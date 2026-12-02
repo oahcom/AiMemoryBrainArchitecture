@@ -5729,7 +5729,7 @@ These are findings from reading the schemas for this audit. None of them was rep
 1. **`secondary_high_waters` key naming, `recovery-cutoff` 1.0.3–1.0.5.** `propertyNames` requires `^[A-Z][A-Za-z0-9]*$`, while the sibling `allOf` branches require keys `receipt_issue`, `receipt_consume`, `producer_domain_inventory_epoch` (I), `producer_registration`, `work_item`, `attempt`, `barrier` (D), `reservation`, `provider_attempt` (C). All nine are snake_case and none matches the pattern. Under `owner_kind` I/D/C, 1.0.3–1.0.5 therefore have no satisfiable instance. 1.0.0–1.0.2 do not have the `allOf` branches, so they are unaffected. This needs a ruling: either the pattern was meant to be `^[A-Za-z][A-Za-z0-9_]*$`, or the required keys were meant to be UpperCamelCase.
 2. **`owner_snapshots` shape change, `coc-jf10-unified` 1.2.5.** 1.2.0–1.2.4 use a 3-element array; 1.2.5 changes the same property to a `required: [I, D, C]` object. Both are non-empty by construction, but a consumer that validates 1.2.4 and 1.2.5 with the same code path will see a type change.
 
-## Convergence state for the 1.2.17 candidate (CANDIDATE)
+## Convergence state for the 1.2.17 DECIDED baseline (DECIDED)
 
 ### Audit coverage and section accounting
 
@@ -5768,12 +5768,12 @@ This structural divergence does not cancel or invalidate the non-empty-constrain
 
 The field-name discrepancy is registered as an unresolved schema defect. Its correction requires a separate schema change and Owner adjudication; this audit section does not provide or imply a schema correction (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`).
 
-### Candidate boundary
+### DECIDED baseline boundary
 
-**Status: CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+**Status: DECIDED.**
 
-This section records measured non-empty constraint audit coverage for Unified artifact revision 1.2.17. It does not elevate the audit document's existing `Draft`, `Unverified`, `Informative`, or `Non-Canonical` metadata (`08-bmcp-protocol/schema-nonempty-audit.md` §document_metadata).
+This section records measured non-empty constraint audit coverage for Unified artifact revision 1.2.17. The DECIDED Phase 1 baseline declaration is recorded in `08-bmcp-protocol/version-release-policy.yaml`, under decision reference `OWNER_RULING_20261201#2`, signed on `2026-12-01` by H_OWNER and ARCHITECTURE_OWNER. This section does not elevate the audit document's existing `Draft`, `Unverified`, `Informative`, or `Non-Canonical` metadata (`08-bmcp-protocol/schema-nonempty-audit.md` §document_metadata).
 
 The 325 measured C-section rows establish the audited non-empty constraint surface, not production runtime conformance, production consistency, complete schema correctness, or resolution of the I-branch field-name divergence (`08-bmcp-protocol/schema-nonempty-audit.md` §C; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`).
 
-The candidate status does not declare a canonical current version, ratify a replacement rule, or record Owner acceptance (`08-bmcp-protocol/protocol-index.md:114`; `08-bmcp-protocol/protocol-index.md:195-205`; `08-bmcp-protocol/protocol-index.md:215`).
+The DECIDED Phase 1 baseline declaration does not declare a canonical current version, record a supersession transition, or record an archival transition (`08-bmcp-protocol/version-release-policy.yaml`; `08-bmcp-protocol/protocol-index.md:114`).

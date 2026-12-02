@@ -5729,7 +5729,7 @@ Owner snapshot 关联证据。此处审计 `1.0.0` 与 `1.0.1`；`1.0.2` 已在�
 1. **`secondary_high_waters` 键名，`recovery-cutoff` 1.0.3–1.0.5。** `propertyNames` 要求 `^[A-Z][A-Za-z0-9]*$`，而同级的 `allOf` 分支要求键为 `receipt_issue`、`receipt_consume`、`producer_domain_inventory_epoch`（I）、`producer_registration`、`work_item`、`attempt`、`barrier`（D）、`reservation`、`provider_attempt`（C）。九个键全为 snake_case，无一匹配该 pattern。故 `owner_kind` 为 I/D/C 时，1.0.3–1.0.5 不存在可满足的实例。1.0.0–1.0.2 没有这些 `allOf` 分支，不受影响。需要裁定：pattern 本意是否为 `^[A-Za-z][A-Za-z0-9_]*$`，或这些 required 键本应为 UpperCamelCase。
 2. **`owner_snapshots` 形态变更，`coc-jf10-unified` 1.2.5。** 1.2.0–1.2.4 为 3 元素数组；1.2.5 将同一属性改为 `required: [I, D, C]` 的对象。两者在构造上都非空，但用同一代码路径校验 1.2.4 与 1.2.5 的消费方会遇到类型变化。
 
-## 1.2.17 候选基线的收敛状态（CANDIDATE）
+## 1.2.17 DECIDED 基线的收敛状态（DECIDED）
 
 ### 审计覆盖与章节计数
 
@@ -5768,12 +5768,12 @@ C 节实测盘点覆盖 18 个 Unified schema 构件。各构件实测数据行�
 
 该字段名差异登记为尚未解决的 schema 缺陷。修正需要单独的 schema 变更及 Owner 裁定；本审计章节不提供或暗示任何 schema 修正（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
 
-### 候选基线边界
+### DECIDED 基线边界
 
-**状态：CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+**状态：DECIDED。**
 
-本节记录 Unified 构件修订号 1.2.17 的非空约束审计实测覆盖情况。本节不提升审计文档现有的 `Draft`、`Unverified`、`Informative` 或 `Non-Canonical` 元数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §document_metadata）。
+本节记录 Unified 构件修订号 1.2.17 的非空约束审计实测覆盖情况。DECIDED Phase 1 基线声明记录于 `08-bmcp-protocol/version-release-policy.yaml`，裁定引用为 `OWNER_RULING_20261201#2`，由 H_OWNER 和 ARCHITECTURE_OWNER 于 `2026-12-01` 双签。本节不提升审计文档现有的 `Draft`、`Unverified`、`Informative` 或 `Non-Canonical` 元数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §document_metadata）。
 
 325 条实测 C 节数据行证明非空约束面的审计覆盖，但不证明生产运行时符合性、生产一致性、schema 完整正确性，也不证明 I 分支字段名分叉已经解决（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
 
-候选状态不声明 canonical current version，不批准替代规则，也不记录 Owner 已接受该候选基线（`08-bmcp-protocol/protocol-index.md:114`；`08-bmcp-protocol/protocol-index.md:195-205`；`08-bmcp-protocol/protocol-index.md:215`）。
+DECIDED Phase 1 基线声明不等于 canonical current version 声明，也不记录任何 supersession 或 archival 转换（`08-bmcp-protocol/version-release-policy.yaml`；`08-bmcp-protocol/protocol-index.md:114`）。

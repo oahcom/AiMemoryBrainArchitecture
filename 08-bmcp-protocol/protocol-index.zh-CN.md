@@ -200,15 +200,15 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
 
-### 候选基线提案
+### Phase 1 DECIDED 基线
 
-拟议候选基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。其最高已观察版本号仅表示工件版本顺序，不代表规范权威性或生产就绪状态。
+`bmcp.coc-jf10-unified-1.2.17.schema.json`：DECIDED；BMCP Phase 1 唯一权威协议基线。BMCP 1.2.17 之后的版本和功能属于 `CANDIDATE (Phase-2)` 演进项，不是 Phase 1 阻塞性要求。
 
 ### 生命周期处置提案
 
 - `bmcp.coc-jf10-unified-1.2.0` 至 `bmcp.coc-jf10-unified-1.2.16`：**PROPOSED SUPERSESSION（拟议取代）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `SUPERSEDED`。
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`：**PROPOSED ARCHIVAL（拟议归档）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `ARCHIVED`。
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`：仅为拟议候选基线；在获得上述批准之前，规范当前版本状态仍未声明。
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`：DECIDED；BMCP Phase 1 唯一权威协议基线。
 
 ### 等价性要求
 
@@ -224,17 +224,19 @@ H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处
 
 在两项批准均完成记录之前，所有处置均保持提案状态。任何实现、索引条目或测试结果均不能单独将拟议状态转为终态生命周期状态。
 
-## Unified 1.2.17 候选基线收敛台账（CANDIDATE）
+## Unified 1.2.17 DECIDED 基线收敛台账（DECIDED）
 
 ### 状态与权威边界
 
-**状态：CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+**状态：DECIDED。**
 
-本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不提升现有文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。
+本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及已裁定的 Phase 1 基线。权威声明及其依据记录于 `08-bmcp-protocol/version-release-policy.yaml`：构件为 `bmcp.coc-jf10-unified-1.2.17`，状态为 `DECIDED`，裁定引用为 `OWNER_RULING_20261201#2`，签署日期为 `2026-12-01`，签署方为 H_OWNER 和 ARCHITECTURE_OWNER。证据引用为 `#2062`、`#1999` 和 `OWNER_RULING_20261201#2`。
 
-现有声明原样保持：**canonical current version: NOT DECLARED**（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。实测最高构件修订号 1.2.17 以及提议中的候选基线，均不构成 canonical current version 声明（`08-bmcp-protocol/protocol-index.zh-CN.md:108-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:189-199`）。
+本裁定不提升现有文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。
 
-本台账不构成批准、批准式确认、取代或归档。此前的构件修订号继续保留其已记录的身份和证据；下文任何拟议替代处置仍然只是提案，不是终态生命周期转换（`08-bmcp-protocol/protocol-index.zh-CN.md:191-199`）。
+现有声明原样保持：**canonical current version: NOT DECLARED**（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。DECIDED Phase 1 基线标识的是 canonical baseline artifact，而不是对所有共存构件修订号作出的 repository-wide canonical current version 声明。发布策略没有记录任何 supersession 转换。
+
+本台账记录 DECIDED Phase 1 基线，但不将此前的构件修订号声明为 SUPERSEDED 或 ARCHIVED。此前的构件修订号继续保留其已记录的身份和证据。发布策略没有记录取代或归档转换。
 
 现有 `## Message types` 区段及其 22 行、6 列表格不属于本台账的修改范围。本台账作为追加章节存在，不修改该表格（`08-bmcp-protocol/protocol-index.zh-CN.md` §Message types；`08-bmcp-protocol/scripts/check_protocol_index.py`）。
 
@@ -300,30 +302,41 @@ Unified schema 包含两条不同的版本轴：
 
 | 编号 | 冲突声明及溯源 | 以哪份为准及原因 | 另一份的处理方式 | 残余风险 / OPEN |
 |---|---|---|---|---|
-| C-a | `canonical current version: NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）与拟议的 1.2.17 候选基线（`08-bmcp-protocol/protocol-index.zh-CN.md:191-195`）。 | canonical-current 状态以明确的 NOT DECLARED 声明为准。后续 1.2.17 文本只对候选提案有效，因为其状态明确保持 CANDIDATE。 | 候选基线文本被限定为提案，不得覆盖或替换 NOT DECLARED。它仍可作为候选证据引用。 | H Owner 和 Architecture Owner 的批准输入仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:191`；`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。 |
+| C-a | `canonical current version: NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）与 DECIDED 的 1.2.17 Phase 1 基线（`08-bmcp-protocol/protocol-index.zh-CN.md:191-195`）。 | canonical-current 状态仍以明确的 NOT DECLARED 声明为准。1.2.17 的 DECIDED 状态是 Phase 1 基线构件的裁定，不是 repository-wide canonical current version 声明。 | DECIDED 基线文本不得覆盖或替换 NOT DECLARED。此前版本仍共存，发布策略未记录任何 SUPERSEDED 转换。 | H Owner 与 Architecture Owner 的发布规则和基线裁定输入已满足，依据为 `08-bmcp-protocol/version-release-policy.yaml` 中的双签 DECIDED 声明及 `OWNER_RULING_20261201#2`。
 | C-b | 构件修订号 1.2.17 与线上族版本 1.3.0（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。 | 两项声明分别对各自版本轴有效：`schema_artifact_revision` 标识 1.2.17；`schema_version` 标识 1.3.0。schema 中明确命名的属性和常量构成区分依据。 | 两个值互不覆盖。任何未限定的 `current 1.2.17` 表述均降级为有歧义的非权威引用。 | canonical-current 声明必须点名版本轴；目前没有提供此类声明（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。 |
 | C-c | 条件要求与封闭的 I 分支对象均使用 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3327`）。 | 条件要求、分支内属性定义和 required 列表在 `additionalProperties: false` 约束下标识相同的 I 分支字段词汇。此前的 artifact 层不匹配已由 #1999（`7eba3c63e`）修正，并合并至 `main`，对应提交为 `21e71a403d`。 | artifact 层分叉判定为 CLOSED。测试夹具 `neg_i_snapshot_legacy_inventory_alias.json` 仍作为回归锚点；当前 Rust validator 仍会接受该 legacy alias，因为尚未实现嵌套字段名检查。 | artifact 层修正已经完成。实现侧嵌套字段名验证仍存在缺口，由 CRATES/BMCP lane 负责，不由本台账判定为已关闭。 |
 | C-d | Summary 和 A 节标题声明 93 与 5599（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-25`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`），而实测各节数据行总计为 5613，A 节为 107 行。A 节含有 1.0.2 行；F 节声明 1.0.2 已在 A 节审计，不重复列出（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`）。 | 实测各节数据行数决定当前审计中物理存在的行数：A=107，A 至 G 合计 5613。各节标题声明值之和仍为 5599，但属于另一项相互冲突的声明计数。A 节的 1.0.2 行决定这些行的实际位置；F 节不重复声明决定其所表达的不重复列出意图。 | 93 和 5599 保留为历史声明，但降级为不能代表当前实测各节数据行的聚合计数。F 节的不重复声明不会消除物理存在于 A 节的 1.0.2 行。 | 5613 实测行与 5599 声明值之间的 14 行差异，以及 A 节 107 实测行与 93 声明约束之间的差异，仍是计数协调证据。不静默删除或重算任何表格行。 |
 | C-e | 审计包含 `88bf4875` 基线章节，并引用 `#500` 和 `f3ddeb76`；protocol index 将 `2f8c00d8` 标识为其审计基线（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/protocol-index.zh-CN.md:23`）。当前 lane 基线为 `d448fd6f657c70e6748870745848e81989e65983`。 | 本候选基线 lane 的身份以提供的当前 lane 基线 `d448fd6f657c70e6748870745848e81989e65983` 为准。没有证据证明任何较早的审计锚点与该基线相同。 | `88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 保留为历史审计引用，不作为当前候选 lane 的审计锚点。 | 经验证的审计运行或明确映射到 `d448fd6f657c70e6748870745848e81989e65983` 的审计锚点仍为 OPEN。`88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 之间的确切关系未提供。 |
 | C-f | 共享契约提出 `OWNER-SNAPSHOT-CONTRACT-1.2.18`（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:779`），候选 schema 构件则为 1.2.17（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。 | schema 的 `schema_artifact_revision` 决定 schema 构件版本轴；phase 契约中明确命名的 `OWNER-SNAPSHOT-CONTRACT` 决定共享契约版本。两者的版本主体不同。 | 不将 `OWNER-SNAPSHOT-CONTRACT-1.2.18` 解释为替代 schema 修订号，也不将其视为 schema 1.2.17 已被替代的证据。该值仍可作为共享契约提案引用。 | 共享契约与候选 schema 具体字段要求之间的关系仍受该契约的 Owner 流程约束。契约声明 RecoveryJoin 1.0.2 标识保持不变，未来升级到 1.0.3 时必须同步迁移文件名和测试命名（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:781-783`）。 |
 
-### 仍缺少的转正输入
+### 已记录的裁定输入
 
-在候选提案考虑改变状态之前，仍需以下输入：
+DECIDED Phase 1 基线所需输入记录如下：
 
-1. **H Owner 的版本发布与替代规则。** 用于确定如何提议将候选构件修订号作为替代版本的版本发布和生命周期规则仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:191-199`）。
-2. **Architecture Owner 对 canonical-current 的独立裁定。** 需要单独的 Architecture Owner 输入，明确是否声明 canonical current version，以及该声明指向哪条版本轴，目前仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:110-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。
-3. **1.2.17 I 分支字段名分叉裁定。** 条件要求与 I 分支对象现在一致使用 `producer_domain_inventory_epoch_ref`；artifact 层冲突依据 #1999（`7eba3c63e`）判定为 CLOSED，该修正已合并至 `main`，对应提交为 `21e71a403d`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3327`）。测试夹具 `neg_i_snapshot_legacy_inventory_alias.json` 仍作为回归锚点，但 Rust validator 仍会接受该 legacy alias，因为尚未实现嵌套字段名检查。实现侧关闭工作仍由 CRATES/BMCP lane 在本台账之外负责。
+1. **H Owner 的版本发布与生命周期规则——已满足。** 仓库版本发布与生命周期策略记录于 `08-bmcp-protocol/version-release-policy.yaml`，适用规则记录于 `08-bmcp-protocol/version-release-and-supersession-rule.en.md`。策略将 `bmcp.coc-jf10-unified-1.2.17` 的 canonical declaration 记录为 `DECIDED`，裁定引用为 `OWNER_RULING_20261201#2`，证据引用为 `#2062`、`#1999` 和 `OWNER_RULING_20261201#2`。
+2. **Architecture Owner 对基线的独立裁定——已满足。** `08-bmcp-protocol/version-release-policy.yaml` 中的双签 canonical declaration 将 H_OWNER 和 ARCHITECTURE_OWNER 记录为签署方，并将 `bmcp.coc-jf10-unified-1.2.17` 确定为 DECIDED Phase 1 基线构件。该声明不等同于 repository-wide canonical current version 声明；`canonical current version: NOT DECLARED` 保持不变。
+3. **1.2.17 I 分支字段名分叉裁定。** 条件要求与 I 分支对象现在一致使用 `producer_domain_inventory_epoch_ref`；artifact 层冲突依据 #1999（`7eba3c63e`）判定为 CLOSED，该修正已合并至 `main`，对应提交为 `21e71a403d`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3327`）。测试夹具 `neg_i_snapshot_legacy_inventory_alias.json` 仍作为回归锚点。实现侧观察仍由 CRATES/BMCP lane 在本次文档裁定之外负责。
 
-本台账不替代上述任何输入，也不记录任何 ratification gate 已完成（`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。
+前两项裁定输入已由已记录的发布策略和 Owner 双签声明满足。剩余实现侧观察不重新开启或推翻已记录的 DECIDED Phase 1 基线。
 
 ### 非主张事项
 
-本候选台账不主张：
+本 DECIDED 基线台账不主张：
 
 - 生产一致性或生产运行时符合性；所记录证据涉及 schema 构件及其结构和非空约束实测数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
 - 超出明确标识的 schema 和契约证据之外的 C、D、I 或 Storage 权威（`08-bmcp-protocol/protocol-index.zh-CN.md:189-211`）。
 - D 已采纳任何 proof 或 proof profile；**OPEN — evidence not supplied**。
-- Owner 已接受候选基线；现有状态仍为 CANDIDATE，且等待 ratification（`08-bmcp-protocol/protocol-index.zh-CN.md:191`）。
 - Unified schema 构件修订号 1.2.17 已通过完整安全审计；现有证据证明的是非空约束审计覆盖，而不是一般意义上的安全审计结果（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
 - 已声明 `canonical current version`；现有声明仍为 `NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。
+
+### 一致性证据
+
+| 证据项 | 实测结果 |
+|---|---|
+| 有效 fixtures | `ok=11`；`bad=[]` |
+| 无效 fixtures | `rejected=19` |
+| 意外接受的无效 fixtures | `accepted={}` |
+| CONTAINS 不匹配数 | `0` |
+| 通用递归 schema-tree 校验器入口 | `crates/bmcp-protocol/src/unified_1_2_17.rs:538` — `validate_node(spec.schema, value, "")?;` |
+| 递归校验核心 | `crates/bmcp-protocol/src/unified_1_2_17.rs:339` |
+| 反事实：注释掉第 538 行入口校验调用 | `0 passed; 4 failed`；无效 fixtures 的拒绝数降至 `11` |

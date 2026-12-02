@@ -124,7 +124,7 @@ All 32 JSON Schema files in the audited `schemas/` directory:
 Evidence:
 - The audited directory contains the 18 distinct Unified artifacts numbered 1.2.0 through 1.2.17.
 - 1.2.17 has the highest observed semantic version and its own description identifies it as artifact revision 1.2.17. That does not declare it the canonical current version.
-- No release/supersession rule or authoritative current-version declaration was found in the Unified schemas or this index.
+- The repository release and lifecycle authority is recorded in `08-bmcp-protocol/version-release-policy.yaml` and `08-bmcp-protocol/version-release-and-supersession-rule.en.md`. The policy declares `bmcp.coc-jf10-unified-1.2.17` as the DECIDED Phase 1 baseline artifact, but does not declare a canonical current version across the coexisting artifact revisions. The `supersession_records` collection is empty. This index therefore retains `canonical current version: NOT DECLARED`.
 - Conformance material still explicitly references earlier versions, including 1.2.8, 1.2.10, 1.2.11, 1.2.12, 1.2.14, 1.2.15 and 1.2.16. The 1.2.10 test has a local skip annotation saying its semantics are superseded by 1.2.11/1.2.12; that test annotation is not a repository-wide release policy.
 - Therefore this index MUST NOT say `Current unified schema: ...1.2.17...` until an authority decision is recorded.
 
@@ -226,17 +226,19 @@ The H Owner MUST review the version-release policy, schema compatibility, and pr
 
 Until both approvals are recorded, all dispositions remain proposals. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
 
-## Unified 1.2.17 Candidate Baseline Convergence Ledger (CANDIDATE)
+## Unified 1.2.17 DECIDED Baseline Convergence Ledger (DECIDED)
 
 ### Status and authority boundary
 
-**Status: CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+**Status: DECIDED.**
 
-This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
+This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and the DECIDED Phase 1 baseline. The canonical declaration and its authority are recorded in `08-bmcp-protocol/version-release-policy.yaml`: artifact `bmcp.coc-jf10-unified-1.2.17`, status `DECIDED`, decision reference `OWNER_RULING_20261201#2`, signed on `2026-12-01` by H_OWNER and ARCHITECTURE_OWNER. The evidence references are `#2062`, `#1999`, and `OWNER_RULING_20261201#2`.
 
-The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the proposed candidate baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
+This decision does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
 
-This ledger does not constitute ratification, approval, supersession, or archival. Earlier artifact revisions retain their recorded identities and evidence; any proposed replacement disposition below remains a proposal, not a terminal lifecycle transition (`08-bmcp-protocol/protocol-index.md:195-205`).
+The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The DECIDED Phase 1 baseline identifies a canonical baseline artifact, not a repository-wide canonical current version across the coexisting artifact revisions. The release policy records no supersession transitions.
+
+This ledger records the DECIDED Phase 1 baseline; it does not declare earlier artifact revisions SUPERSEDED or ARCHIVED. Earlier artifact revisions retain their recorded identities and evidence. No supersession or archival transition is recorded by the release policy.
 
 The existing `## Message types` section and its 22-row, six-column table remain outside this ledger. This ledger is an appended section and does not modify that table (`08-bmcp-protocol/protocol-index.md` §Message types; `08-bmcp-protocol/scripts/check_protocol_index.py`).
 
@@ -302,30 +304,41 @@ Disposition: **DIVERGENT (recorded, OPEN)**. This description is treated as a 1.
 
 | ID | Conflicting statements and provenance | Which source governs and why | Treatment of the other source | Residual risk / OPEN |
 |---|---|---|---|---|
-| C-a | `canonical current version: NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`) versus the proposed 1.2.17 candidate baseline (`08-bmcp-protocol/protocol-index.md:195-199`). | The explicit NOT DECLARED statement governs canonical-current status. The later 1.2.17 text governs only the candidate proposal because its status explicitly remains CANDIDATE. | The candidate-baseline text is limited to a proposal and cannot override or replace NOT DECLARED. It remains citable only as candidate evidence. | H Owner and Architecture Owner ratification inputs remain OPEN (`08-bmcp-protocol/protocol-index.md:195`; `08-bmcp-protocol/protocol-index.md:215`). |
+| C-a | `canonical current version: NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`) versus the DECIDED 1.2.17 Phase 1 baseline (`08-bmcp-protocol/protocol-index.md:195-199`). | The explicit NOT DECLARED statement continues to govern canonical-current status. The DECIDED status of 1.2.17 records the Phase 1 baseline artifact decision, not a repository-wide canonical current version declaration. | The DECIDED baseline text cannot override or replace NOT DECLARED. Earlier versions remain coexisting; the release policy records no SUPERSEDED transitions. | H Owner and Architecture Owner publication-rule and baseline-decision inputs are satisfied, based on the dual-signed DECIDED declaration in `08-bmcp-protocol/version-release-policy.yaml` and `OWNER_RULING_20261201#2`. |
 | C-b | Artifact revision 1.2.17 versus wire family version 1.3.0 (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`). | Both declarations govern their distinct axes: `schema_artifact_revision` identifies 1.2.17; `schema_version` identifies 1.3.0. The schema's named properties and constants establish the distinction. | Neither value overrides the other. Any unqualified `current 1.2.17` wording is downgraded to an ambiguous, non-authoritative reference. | A canonical-current declaration must name its axis; no such declaration is supplied (`08-bmcp-protocol/protocol-index.md:114`). |
 | C-c | The conditional requirement and the closed I-branch object both use `producer_domain_inventory_epoch_ref` (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3327`). | The conditional requirement and branch-local property definition and required list identify the same I-branch field vocabulary under `additionalProperties: false`. The former artifact-level mismatch was corrected by #1999 (`7eba3c63e`), merged into `main` at `21e71a403d`. | The artifact-level divergence is CLOSED. The fixture `neg_i_snapshot_legacy_inventory_alias.json` remains the regression anchor; the current Rust validator still accepts the legacy alias because nested field-name checks are not implemented. | Artifact-level correction is complete. Implementation-side nested field-name validation remains an outstanding gap owned by the CRATES/BMCP lane and is not closed by this ledger. |
 | C-d | Summary and A-section declarations report 93 and 5599 constraints (`08-bmcp-protocol/schema-nonempty-audit.md:22-25`; `08-bmcp-protocol/schema-nonempty-audit.md:53`), while measured section data rows total 5613 and A contains 107 rows. A includes 1.0.2 rows; F states that 1.0.2 was already audited in A and is not repeated (`08-bmcp-protocol/schema-nonempty-audit.md:5629-5631`). | The measured section-row count governs the count of rows physically present in the audit: A=107 and A-through-G=5613. The section-title declaration sum remains 5599 and is a separate, conflicting declared count. A's 1.0.2 rows govern the location of those rows; F's no-repeat statement governs the stated intent not to repeat them. | The 93 and 5599 values are retained as historical declarations but downgraded as aggregate counts of the measured current section rows. F's no-repeat statement does not remove the 1.0.2 rows physically present in A. | The 14-row difference between 5613 measured rows and 5599 declared rows, and the difference between A's 107 measured rows and 93 declared constraints, remain count-reconciliation evidence. No table rows are silently removed or recomputed. |
 | C-e | The audit contains an `88bf4875` baseline section and references `#500` and `f3ddeb76`; the protocol index identifies `2f8c00d8` as its audited base (`08-bmcp-protocol/schema-nonempty-audit.md:53`; `08-bmcp-protocol/protocol-index.md:23`). The current lane base is `d448fd6f657c70e6748870745848e81989e65983`. | The supplied current lane base `d448fd6f657c70e6748870745848e81989e65983` governs the identity of this candidate-baseline lane. None of the older audit anchors is demonstrated to equal that base. | `88bf4875`, `#500`, `f3ddeb76`, and `2f8c00d8` remain historical audit references, not the current candidate-lane audit anchor. | A verified audit run or explicit audit-anchor mapping to `d448fd6f657c70e6748870745848e81989e65983` is OPEN. The exact relationship among `88bf4875`, `#500`, `f3ddeb76`, and `2f8c00d8` is not supplied. |
 | C-f | The shared contract proposes `OWNER-SNAPSHOT-CONTRACT-1.2.18` (`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:779`), while the candidate schema artifact is 1.2.17 (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`). | The schema's `schema_artifact_revision` governs the schema artifact axis; the phase contract's explicitly named `OWNER-SNAPSHOT-CONTRACT` governs a shared contract version. These are differently named version subjects. | `OWNER-SNAPSHOT-CONTRACT-1.2.18` is not interpreted as a replacement schema revision or as evidence that schema 1.2.17 has been replaced. It remains citable as a shared-contract proposal. | The relationship between the shared contract and the candidate schema's detailed field requirements remains subject to the contract's Owner process. The contract states the RecoveryJoin 1.0.2 identifier remains and that a future 1.0.3 upgrade requires synchronized filename and test naming (`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:781-783`). |
 
-### Ratification inputs still missing
+### Recorded decision inputs
 
-The following inputs remain necessary before the candidate proposal can be considered for a change of status:
+The inputs required for the DECIDED Phase 1 baseline are recorded as follows:
 
-1. **H Owner version publication and replacement rules.** The version-publication and lifecycle rules needed to determine how a candidate artifact revision is proposed as a replacement remain OPEN (`08-bmcp-protocol/protocol-index.md:195-205`).
-2. **Architecture Owner's independent canonical-current ruling.** A separate Architecture Owner input identifying whether a canonical current version is to be declared, and which version axis it names, remains OPEN (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:215`).
-3. **The 1.2.17 I-branch field-name divergence ruling.** The conditional requirement and the I-branch object now consistently use `producer_domain_inventory_epoch_ref`; the artifact-level conflict is CLOSED on the basis of #1999 (`7eba3c63e`), merged into `main` at `21e71a403d` (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3327`). The fixture `neg_i_snapshot_legacy_inventory_alias.json` remains the regression anchor, but the Rust validator still accepts the legacy alias because nested field-name checks are not implemented. Implementation-side closure remains owned by CRATES/BMCP outside this ledger.
+1. **H Owner version publication and lifecycle rules — SATISFIED.** The repository release and lifecycle policy is recorded in `08-bmcp-protocol/version-release-policy.yaml`, with the applicable rule documented in `08-bmcp-protocol/version-release-and-supersession-rule.en.md`. The policy records the canonical declaration for `bmcp.coc-jf10-unified-1.2.17` as `DECIDED`, with decision reference `OWNER_RULING_20261201#2` and evidence references `#2062`, `#1999`, and `OWNER_RULING_20261201#2`.
+2. **Architecture Owner's independent baseline ruling — SATISFIED.** The dual-signed canonical declaration in `08-bmcp-protocol/version-release-policy.yaml` records H_OWNER and ARCHITECTURE_OWNER as signers and identifies `bmcp.coc-jf10-unified-1.2.17` as the DECIDED Phase 1 baseline artifact. This declaration does not declare a repository-wide canonical current version; `canonical current version: NOT DECLARED` remains unchanged.
+3. **The 1.2.17 I-branch field-name divergence ruling.** The conditional requirement and the I-branch object consistently use `producer_domain_inventory_epoch_ref`; the artifact-level conflict is CLOSED on the basis of #1999 (`7eba3c63e`), merged into `main` at `21e71a403d` (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3327`). The fixture `neg_i_snapshot_legacy_inventory_alias.json` remains the regression anchor. Implementation-side closure remains owned by CRATES/BMCP outside this documentation decision.
 
-This ledger substitutes for none of these inputs and records no completion of any ratification gate (`08-bmcp-protocol/protocol-index.md:215`).
+The first two decision inputs are satisfied by the recorded release policy and dual-signed Owner declaration. The remaining implementation-side observation does not reopen or reverse the recorded DECIDED Phase 1 baseline.
 
 ### Non-claims
 
-This candidate ledger does not claim:
+This DECIDED baseline ledger does not claim:
 
 - Production consistency or production runtime conformance; the recorded evidence concerns schema artifacts and their measured structural and non-empty-constraint data (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
 - C, D, I, or Storage authority beyond the explicitly identified schema and contract evidence (`08-bmcp-protocol/protocol-index.md:193-215`).
 - That D has adopted any proof or proof profile; **OPEN — evidence not supplied**.
-- That an Owner has accepted the candidate baseline; the existing status remains CANDIDATE and pending ratification (`08-bmcp-protocol/protocol-index.md:195`).
 - That Unified schema artifact revision 1.2.17 has passed a complete safety audit; the available evidence establishes non-empty-constraint audit coverage, not a general safety-audit result (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
 - That `canonical current version` has been declared; the existing declaration remains `NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`).
+
+### Conformance evidence
+
+| Evidence | Measured result |
+|---|---|
+| Valid fixtures | `ok=11`; `bad=[]` |
+| Invalid fixtures | `rejected=19` |
+| Unexpectedly accepted invalid fixtures | `accepted={}` |
+| CONTAINS mismatches | `0` |
+| Generic recursive schema-tree validator entry point | `crates/bmcp-protocol/src/unified_1_2_17.rs:538` — `validate_node(spec.schema, value, "")?;` |
+| Recursive validation core | `crates/bmcp-protocol/src/unified_1_2_17.rs:339` |
+| Counterfactual: comment out the entry-point validation call at line 538 | `0 passed; 4 failed`; invalid fixtures rejected decreased to `11` |
