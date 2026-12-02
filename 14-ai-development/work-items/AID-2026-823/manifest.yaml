@@ -45,8 +45,8 @@ evidence:
     head_commit_sha: "8863c4d9e894147d8d487148b10a8dbbe145a99b"
     head_subject: "docs(authz): drop the retired epoch type name from the v2 export test header"
     registration_branch: "feat/2026-12-01-authz-baseline-rebuild"
-    merge_base_with_main: "5a7e9f969ed4a00acac61fa5103e7c83064fb4a3"
-    main_integration: "main was merged into the branch (no rebase, no force push) at 5a7e9f969e; the merge produced no conflicts and added nothing outside the three files in change_surface."
+    merge_base_with_main: "e02afb91defc192ee4f2382b6cf96aef575ee11b"
+    main_integration: "main was merged into the branch twice (no rebase, no force push), first at 5a7e9f969e and again at e02afb91de. Both merges left the crate diff at exactly the three files in change_surface; the only conflict was the shared work-item INDEX.md, resolved by taking main's file and re-rendering the single AID-2026-823 row with scripts/render_work_item_index.py, so the row is +1/-0 against main."
   claim:
     ref: "refs/heads/aid-claims/AID-2026-823"
     record_commit: PENDING_AT_APPLY
