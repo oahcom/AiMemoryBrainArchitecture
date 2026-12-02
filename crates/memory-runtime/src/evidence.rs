@@ -5,8 +5,7 @@ use memory_authorization::{
     AuthorizationCapability, AuthorizationEffect, AuthorizationOperation, AuthorizationResourceRef,
     PermissionEpoch, PrincipalRef, TenantRef,
 };
-use memory_domain::ScopeRef;
-use memory_storage::CommitReceipt;
+use memory_store::{CommitReceipt, OpaqueId, ScopeRef};
 
 /// Errors encountered while issuing Forget fence evidence.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -24,7 +23,7 @@ pub enum ForgetFenceEvidenceError {
 /// This type cannot be constructed through a struct literal or deserialized.
 ///
 /// ```compile_fail
-/// use memory_store::ForgetFenceEvidence;
+/// use memory_runtime::ForgetFenceEvidence;
 ///
 /// let _evidence = ForgetFenceEvidence {
 ///     resource: todo!(),
@@ -137,7 +136,7 @@ pub enum CommitEvidenceError {
 /// Fields are private, and no serde or unchecked constructor is provided.
 ///
 /// ```compile_fail
-/// use memory_store::CommitEvidence;
+/// use memory_runtime::CommitEvidence;
 ///
 /// let _evidence = CommitEvidence {
 ///     memory_id: todo!(),
@@ -156,8 +155,8 @@ pub enum CommitEvidenceError {
 /// `From<u64>` and `new_unchecked` are intentionally absent.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CommitEvidence {
-    memory_id: memory_domain::OpaqueId,
-    commit_id: memory_domain::OpaqueId,
+    memory_id: OpaqueId,
+    commit_id: OpaqueId,
     idempotency_key: String,
     principal: PrincipalRef,
     tenant: TenantRef,
@@ -284,12 +283,12 @@ impl CommitEvidence {
     }
 
     /// Returns the memory identity.
-    pub fn memory_id(&self) -> &memory_domain::OpaqueId {
+    pub fn memory_id(&self) -> &OpaqueId {
         &self.memory_id
     }
 
     /// Returns the committed version identity.
-    pub fn commit_id(&self) -> &memory_domain::OpaqueId {
+    pub fn commit_id(&self) -> &OpaqueId {
         &self.commit_id
     }
 
@@ -413,11 +412,10 @@ pub fn issue_commit_for_test(
     canonical_commit: u64,
 ) -> Result<CommitEvidence, CommitEvidenceError> {
     let receipt = CommitReceipt {
-        memory_id: memory_domain::OpaqueId::new(memory_id)
+        memory_id: OpaqueId::new(memory_id).map_err(|_| CommitEvidenceError::InvalidReceipt)?,
+        resulting_version_id: OpaqueId::new(commit_id)
             .map_err(|_| CommitEvidenceError::InvalidReceipt)?,
-        resulting_version_id: memory_domain::OpaqueId::new(commit_id)
-            .map_err(|_| CommitEvidenceError::InvalidReceipt)?,
-        commit_sequence: memory_storage::CommitSequence(canonical_commit),
+        commit_sequence: memory_store::storage_types::CommitSequence(canonical_commit),
         idempotency_key: idempotency_key.to_owned(),
     };
 

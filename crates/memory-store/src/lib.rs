@@ -1,21 +1,24 @@
 //! Minimal Phase 1 Memory Store facade.
 //! 仅负责领域校验、Scope 边界与 Storage Port 编排；不拥有持久化实现。
 
-use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
+use memory_domain::{Memory, MemoryVersion};
+pub use memory_domain::{OpaqueId, ScopeRef};
 
 pub mod composition;
 pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
 
-pub mod evidence;
-#[cfg(any(test, feature = "test-fixtures"))]
-pub use evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
-pub use evidence::{
-    CommitEvidence, CommitEvidenceError, ForgetFenceEvidence, ForgetFenceEvidenceError,
-};
+// CommitEvidence is owned by memory-runtime. Re-export the receipt types
+// through this facade so runtime need not depend directly on memory-storage.
+pub mod storage_types {
+    pub use memory_storage::CommitSequence;
+}
+
+pub use memory_storage::CommitReceipt;
+
 use memory_storage::{
-    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
+    ChangePage, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
     PreparedCommitReceipt, PublicationState, StorageError,
 };
 

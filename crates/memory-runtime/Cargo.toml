@@ -11,3 +11,7 @@ memory-store = { path = "../memory-store" }
 memory-authorization = { path = "../memory-authorization", features = ["test-fixtures"] }
 memory-store = { path = "../memory-store", features = ["test-fixtures"] }
 memory-domain = { path = "../memory-domain" }
+
+[features]
+default = []
+test-fixtures = []
