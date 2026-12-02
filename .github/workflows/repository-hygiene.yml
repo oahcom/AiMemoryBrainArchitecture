@@ -410,7 +410,8 @@ jobs:
             scripts/test_check_source_revision_pointers.py \
             scripts/test_precheck_delivery.py \
             tests/test_check_bilingual_docs_full.py \
-            tests/test_policy_inheritance.py; do
+            tests/test_policy_inheritance.py \
+            scripts/ci/test_bind_session_evidence_input.py; do
             echo "Running $f"
             python3 -m unittest "$f"
           done
