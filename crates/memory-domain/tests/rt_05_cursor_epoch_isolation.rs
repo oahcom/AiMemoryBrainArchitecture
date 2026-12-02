@@ -33,9 +33,7 @@ fn artifact_dirs() -> &'static [PathBuf] {
                         .map(Path::to_path_buf)
                 })
             })
-            .unwrap_or_else(|| {
-                Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target")
-            });
+            .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target"));
         let mut found = Vec::new();
         let mut stack = vec![root];
 
