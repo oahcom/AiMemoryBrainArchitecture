@@ -1,7 +1,7 @@
 // Fixture contains_mismatches intentionally preserves the baseline lookup semantics:
 // expected.json keys include ".json", while fixture_name uses file_stem, so this
 // metric does not guard rejection reasons; the Python conformance test guards those.
-// ponytail: Future negative fixtures require only raising MIN_* lower bounds and adding their stems to REQUIRED_REJECTIONS; keep the structure unchanged.
+// ponytail: Future negative fixtures require raising MIN_REJECTED, updating REQUIRED_REJECTIONS and its expected-name equivalence, and increasing path/keyword alignment expectations from 19→20 and 18→19; keep the structure unchanged.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -18,6 +18,8 @@ const FIXTURE_ROOT: &str = concat!(
 
 const MIN_VALID_OK: usize = 11;
 const MIN_REJECTED: usize = 19;
+
+const LEGACY_ALIAS: &str = "neg_i_snapshot_legacy_inventory_alias";
 
 const REQUIRED_REJECTIONS: [&str; 19] = [
     "neg_batch_missing_owner_snapshot_c",
@@ -49,6 +51,11 @@ struct FixtureReport {
     accepted: Vec<String>,
     contains_mismatches: usize,
     expected_invalid_names: BTreeSet<String>,
+    path_aligned: BTreeSet<String>,
+    path_misses: BTreeMap<String, String>,
+    keyword_aligned: BTreeSet<String>,
+    keyword_misses: BTreeMap<String, String>,
+    legacy_alias_actual_keyword: Option<String>,
 }
 
 fn read_json(path: &Path) -> Value {
@@ -112,7 +119,7 @@ fn expected_message_contains(expected: &Value) -> BTreeMap<String, String> {
     result
 }
 
-fn validate_fixture(category: &str, name: &str) -> Result<(), String> {
+fn validate_fixture(category: &str, name: &str) -> Result<(), Unified1217Error> {
     let path = Path::new(FIXTURE_ROOT)
         .join(category)
         .join(format!("{name}.json"));
@@ -120,17 +127,59 @@ fn validate_fixture(category: &str, name: &str) -> Result<(), String> {
     let value = read_json(&path);
 
     match category {
-        "valid" => validate_unified_1_2_17_envelope(&value)
-            .map(|_| ())
-            .map_err(|error| error.to_string()),
-
-        "invalid" => match validate_unified_1_2_17_envelope(&value) {
-            Ok(_) => Ok(()),
-            Err(error) => Err(error.to_string()),
-        },
-
-        _ => Err(format!("unknown fixture category: {category}")),
+        "valid" | "invalid" => validate_unified_1_2_17_envelope(&value).map(|_| ()),
+        _ => panic!("unknown fixture category: {category}, fixture: {name}"),
     }
+}
+
+fn actual_keyword(error: &Unified1217Error) -> &'static str {
+    match error {
+        Unified1217Error::SchemaViolation { keyword, .. } => keyword,
+        Unified1217Error::MissingRequiredField { .. } => "required",
+        Unified1217Error::ConstMismatch { .. } => "const",
+        Unified1217Error::EnumMismatch { .. } => "enum",
+        Unified1217Error::MissingDiscriminator => "required",
+        Unified1217Error::UndeclaredField { .. } => "additionalProperties",
+        Unified1217Error::ForbiddenFieldPresent { .. } => "additionalProperties",
+        _ => "unknown",
+    }
+}
+
+fn expected_path(name: &str, metadata: &Value) -> String {
+    let pointer = metadata
+        .get("pointer")
+        .and_then(Value::as_array)
+        .unwrap_or_else(|| panic!("fixture {name}: expected pointer array is missing"));
+
+    if !pointer.is_empty() {
+        return pointer
+            .iter()
+            .map(|part| {
+                part.as_str()
+                    .unwrap_or_else(|| panic!("fixture {name}: pointer contains a non-string"))
+            })
+            .collect::<Vec<_>>()
+            .join(".");
+    }
+
+    let message = metadata
+        .get("message_contains")
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| {
+            panic!("fixture {name}: root-level required failure lacks message_contains")
+        });
+
+    message
+        .strip_prefix('\'')
+        .and_then(|message| message.strip_suffix('\''))
+        .unwrap_or_else(|| {
+            panic!("fixture {name}: root-level message_contains is not single-quoted: {message}")
+        })
+        .to_owned()
+}
+
+fn actual_detail(error: &Unified1217Error) -> String {
+    error.to_string()
 }
 
 fn collect_report() -> FixtureReport {
@@ -152,9 +201,18 @@ fn collect_report() -> FixtureReport {
         }
     }
 
+    let invalid = expected["invalid"]
+        .as_object()
+        .unwrap_or_else(|| panic!("expected.json invalid must be an object"));
+
     let mut rejected = BTreeSet::new();
     let mut accepted = Vec::new();
     let mut contains_mismatches = 0usize;
+    let mut path_aligned = BTreeSet::new();
+    let mut path_misses = BTreeMap::new();
+    let mut keyword_aligned = BTreeSet::new();
+    let mut keyword_misses = BTreeMap::new();
+    let mut legacy_alias_actual_keyword = None;
 
     for path in json_files(&invalid_dir) {
         let name = fixture_name(&path);
@@ -166,18 +224,64 @@ fn collect_report() -> FixtureReport {
 
                 // Intentionally preserve the baseline file_stem lookup.
                 // expected_message_contains retains keys ending in ".json".
+                let detail = actual_detail(&error);
+
                 if let Some(expected_message) = message_contains.get(&name) {
-                    if !error.contains(expected_message) {
+                    if !detail.contains(expected_message) {
                         contains_mismatches += 1;
                     }
+                }
+
+                let metadata = invalid
+                    .get(&format!("{name}.json"))
+                    .unwrap_or_else(|| panic!("fixture {name}: missing expected.json metadata"));
+
+                let expected_path = expected_path(&name, metadata);
+                let actual_path = match &error {
+                    Unified1217Error::SchemaViolation { path, .. } => path.clone(),
+                    Unified1217Error::MissingRequiredField { field, .. } => field.to_string(),
+                    Unified1217Error::ConstMismatch { field, .. } => field.to_string(),
+                    Unified1217Error::EnumMismatch { field, .. } => field.to_string(),
+                    Unified1217Error::MissingDiscriminator => "message_type".to_owned(),
+                    Unified1217Error::UndeclaredField { field } => field.clone(),
+                    Unified1217Error::ForbiddenFieldPresent { field } => field.to_string(),
+                    _ => detail.clone(),
+                };
+
+                let path_matches = actual_path == expected_path
+                    || actual_path.starts_with(&format!("{expected_path}."));
+
+                if path_matches {
+                    path_aligned.insert(name.clone());
+                } else {
+                    path_misses.insert(
+                        name.clone(),
+                        format!("expected={expected_path}, actual={detail}"),
+                    );
+                }
+
+                let keyword = actual_keyword(&error);
+
+                if name == LEGACY_ALIAS {
+                    legacy_alias_actual_keyword = Some(keyword.to_owned());
+                }
+
+                let expected_keyword = metadata
+                    .get("keyword")
+                    .and_then(Value::as_str)
+                    .unwrap_or_else(|| panic!("fixture {name}: expected keyword is missing"));
+
+                if keyword == expected_keyword {
+                    keyword_aligned.insert(name.clone());
+                } else {
+                    keyword_misses.insert(
+                        name.clone(),
+                        format!("expected={expected_keyword}, actual={keyword}"),
+                    );
                 }
             }
         }
     }
-
-    let invalid = expected["invalid"]
-        .as_object()
-        .unwrap_or_else(|| panic!("expected.json invalid must be an object"));
 
     let expected_invalid_names = invalid
         .keys()
@@ -195,6 +299,11 @@ fn collect_report() -> FixtureReport {
         accepted,
         contains_mismatches,
         expected_invalid_names,
+        path_aligned,
+        path_misses,
+        keyword_aligned,
+        keyword_misses,
+        legacy_alias_actual_keyword,
     }
 }
 
@@ -209,6 +318,16 @@ fn fixtures_report() {
         report.accepted.len()
     );
     println!("CONTAINS mismatches={}", report.contains_mismatches);
+    println!(
+        "PATH aligned={} misses={:?}",
+        report.path_aligned.len(),
+        report.path_misses
+    );
+    println!(
+        "KEYWORD aligned={} misses={:?}",
+        report.keyword_aligned.len(),
+        report.keyword_misses
+    );
 
     assert!(
         report.valid_ok >= MIN_VALID_OK,
@@ -243,6 +362,32 @@ fn fixtures_report() {
         "message_contains mismatches: {}",
         report.contains_mismatches
     );
+
+    assert_eq!(
+        report.path_aligned.len(),
+        19,
+        "path alignment count mismatch; path_misses={:?}",
+        report.path_misses
+    );
+
+    assert_eq!(
+        report.keyword_aligned.len(),
+        18,
+        "keyword alignment count mismatch; keyword_misses={:?}",
+        report.keyword_misses
+    );
+
+    let expected_keyword_misses = BTreeSet::from([LEGACY_ALIAS.to_owned()]);
+    let actual_keyword_misses: BTreeSet<String> = report.keyword_misses.keys().cloned().collect();
+
+    assert_eq!(
+        actual_keyword_misses, expected_keyword_misses,
+        "keyword miss fixture set mismatch; keyword_misses={:?}",
+        report.keyword_misses
+    );
+
+    assert_eq!(report.legacy_alias_actual_keyword.as_deref(), Some("oneOf"));
+    // TODO(1.2.17-errata-01): expected.json says required; current rejection is oneOf, not the contract reason.
 
     for name in REQUIRED_REJECTIONS {
         assert!(
