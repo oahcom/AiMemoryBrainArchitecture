@@ -2051,10 +2051,7 @@ mod tests {
         let result = db.register_producer_work(request_b);
 
         assert!(
-            matches!(
-                &result,
-                Err(AdmissionError::CrossPrincipalReplay)
-            ),
+            matches!(&result, Err(AdmissionError::CrossPrincipalReplay)),
             "cross-principal replay must be rejected"
         );
 
@@ -2065,10 +2062,7 @@ mod tests {
             "error must explicitly identify cross-principal replay"
         );
 
-        assert_eq!(
-            db.producer_receipt(&id("work-1")).unwrap(),
-            receipt_a
-        );
+        assert_eq!(db.producer_receipt(&id("work-1")).unwrap(), receipt_a);
 
         assert_eq!(db.producer_ledger_count().unwrap(), 1);
     }
@@ -2091,10 +2085,7 @@ mod tests {
 
         assert_eq!(first, retry);
 
-        assert_eq!(
-            db.producer_receipt(&id("work-1")).unwrap(),
-            first
-        );
+        assert_eq!(db.producer_receipt(&id("work-1")).unwrap(), first);
 
         assert_eq!(db.producer_ledger_count().unwrap(), 1);
     }
