@@ -31,6 +31,8 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
@@ -84,11 +86,67 @@ struct TemporaryDatabase(PathBuf);
 
 impl TemporaryDatabase {
     fn new(label: &str) -> Self {
-        Self(std::env::temp_dir().join(format!("brain-cli-{label}-{}.sqlite", std::process::id())))
+        // A pid-only name is adopted by the next process that reuses the pid, so
+        // an unnamed run could open a leftover store of its own. The nonce keeps
+        // every default database a name of its own; `--store` stays the only way
+        // to share one.
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        Self(std::env::temp_dir().join(format!(
+            "brain-cli-{label}-{}-{nanos}-{seq}.sqlite",
+            std::process::id()
+        )))
     }
 
     fn path(&self) -> &Path {
         &self.0
+    }
+}
+
+#[cfg(test)]
+mod temporary_database_nonce {
+    use super::*;
+
+    #[test]
+    fn a_reused_pid_cannot_adopt_a_leftover_default_database() {
+        // Pollution: the exact file the pid-only naming selected -- a database
+        // an earlier process with this pid left behind.
+        let leftover =
+            std::env::temp_dir().join(format!("brain-cli-storage-{}.sqlite", std::process::id()));
+        let body = b"leftover from an earlier process";
+        fs::write(&leftover, body).unwrap();
+
+        let first = TemporaryDatabase::new("storage");
+        let second = TemporaryDatabase::new("storage");
+
+        assert_ne!(
+            first.path(),
+            leftover,
+            "an unnamed run must never adopt the pid-only path"
+        );
+        assert_ne!(
+            first.path(),
+            second.path(),
+            "two default databases must not share a name"
+        );
+        assert_eq!(
+            fs::read(&leftover).unwrap(),
+            body,
+            "a database this process did not create must be left alone"
+        );
+
+        let first_path = first.path().to_path_buf();
+        drop(first);
+        assert!(
+            !first_path.exists(),
+            "the default database is removed on drop"
+        );
+        assert!(leftover.exists(), "the leftover is not ours to delete");
+        fs::remove_file(&leftover).unwrap();
     }
 }
 
@@ -440,16 +498,43 @@ fn delivery_adapter(
     }
 }
 
+/// The handler a verb dispatches to.
+type CommandHandler = fn(std::iter::Skip<std::env::Args>) -> Result<(), String>;
+
+/// Every verb `run` dispatches, paired with the handler that serves it.
+///
+/// The table is the only place a verb can be added, so it is also the authority
+/// for what `usage` has to document: `usage_documents_every_dispatched_command`
+/// in `tests/compiler_skip_is_visible.rs` reads the names back out of
+/// `brain --commands` and fails when one of them is missing from the usage text.
+const COMMANDS: &[(&str, CommandHandler)] = &[
+    ("compile", run_compile),
+    ("forget", run_forget),
+    ("forget-authoritative", run_forget_authoritative),
+    ("restore-authoritative", run_restore_authoritative),
+];
+
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    // Dispatch production CLI verbs without shifting claim-carrier line anchors.
-    match args.next().as_deref() {
-        Some("compile") => run_compile(args),
-        Some("forget") => run_forget(args),
-        Some("forget-authoritative") => run_forget_authoritative(args),
-        Some("restore-authoritative") => run_restore_authoritative(args),
-        _ => Err(usage()),
+    let Some(name) = args.next() else {
+        return Err(usage());
+    };
+
+    // Introspection for the usage-parity test. Dispatch is a lookup in
+    // `COMMANDS`, so printing it here cannot disagree with what `run` accepts.
+    if name == "--commands" {
+        for (command, _) in COMMANDS {
+            println!("{command}");
+        }
+
+        return Ok(());
     }
+
+    // Dispatch production CLI verbs without shifting claim-carrier line anchors.
+    COMMANDS
+        .iter()
+        .find(|(command, _)| *command == name)
+        .map_or_else(|| Err(usage()), |(_, handler)| (*handler)(args))
 }
 
 /// The `compile` verb: build a ContextSnapshot from one event envelope.
@@ -1409,7 +1494,12 @@ fn usage() -> String {
         "         --recall-limit      maximum FTS5 hits (default: 32).\n",
         "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
-        "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]"
+        "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
+        "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
+        "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
+        "       --d-fence-generation <n> --d-commit-cursor <n> --i-permission-epoch <n>\n",
+        "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
+        "--live <path> --required-d-generation <n> --required-i-epoch <n>"
     )
     .to_owned()
 }
