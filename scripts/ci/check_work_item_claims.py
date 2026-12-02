@@ -73,8 +73,7 @@ RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 EVENT_PATH_TEMPLATE = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 PR_BOUND = "PR_BOUND"
-CLAIM_RELEASED = "CLAIM_RELEASED"
-EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, CLAIM_RELEASED, "ABANDONED", "EXPIRED"})
+EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, "ABANDONED", "EXPIRED"})
 EVENT_REQUIRED_FIELDS = (
     "work_item_id",
     "event_type",
@@ -365,28 +364,6 @@ def resolve_binding(
     claim = record.get("claim")
     recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
 
-    released = [
-        event
-        for event in events
-        if event.get("event_type") == CLAIM_RELEASED
-        and event.get("work_item_id") == work_item_id
-        and event.get("claim_ref_sha") == claim_ref_sha
-    ]
-    for event in released:
-        released_pr = event.get("related_pr")
-        if recorded is not None and released_pr != recorded:
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} references PR {released_pr}, "
-                f"but the recorded claim is bound to PR {recorded}; refusing release"
-            )
-            return None, problems
-        state = pr_state(released_pr, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} PR {released_pr} is {state}; only closed-unmerged PRs may be released"
-            )
-            return None, problems
-
     matching = [
         event
         for event in events
@@ -395,8 +372,6 @@ def resolve_binding(
         and event.get("claim_ref_sha") == claim_ref_sha
     ]
     if not matching:
-        if released:
-            return -1, problems
         return recorded, problems
     if len(matching) > 1:
         identifiers = ", ".join(
@@ -606,7 +581,7 @@ def validate_record(
         if effective_pull_request is None
         else effective_pull_request
     )
-    if bound not in (None, -1) and pull_request is not None and bound != pull_request:
+    if bound is not None and pull_request is not None and bound != pull_request:
         problems.append(
             f"claim is bound to pull request {bound}, this change is {pull_request}"
         )

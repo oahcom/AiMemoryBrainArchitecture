@@ -1523,12 +1523,10 @@ class BindingTransferTests(unittest.TestCase):
     def tearDown(self):
         self.fixture.close()
 
-    def make_event(
-        self, event_id: str, related_pr: int, event_type: str = "PR_BOUND"
-    ) -> dict:
+    def make_event(self, event_id: str, related_pr: int) -> dict:
         return {
             "schema_version": 1,
-            "event_type": event_type,
+            "event_type": "PR_BOUND",
             "event_id": event_id,
             "work_item_id": self.AID,
             "actor": "oahcom",
@@ -1652,59 +1650,6 @@ class BindingTransferTests(unittest.TestCase):
 
         self.assertEqual(code, 1, output)
         self.assertIn("violates the event contract", output)
-
-    def test_claim_released_on_closed_unmerged_pr_allows_unrelated_pr(self):
-        head = self.head(self.OLD)
-        event = self.make_event(
-            "20261201T080000Z-444444444444",
-            self.OLD,
-            event_type="CLAIM_RELEASED",
-        )
-        self.fixture.write_event(self.AID, event["event_id"], event)
-
-        code, output = self.check(
-            head, self.NEW, pr_states={self.OLD: "CLOSED"}
-        )
-
-        self.assertEqual(code, 0, output)
-
-    def test_claim_released_on_open_or_merged_pr_fails_closed(self):
-        head = self.head(self.OLD)
-        event = self.make_event(
-            "20261201T080000Z-555555555555",
-            self.OLD,
-            event_type="CLAIM_RELEASED",
-        )
-        self.fixture.write_event(self.AID, event["event_id"], event)
-
-        for state in ("OPEN", "MERGED"):
-            with self.subTest(state=state):
-                code, output = self.check(
-                    head, self.NEW, pr_states={self.OLD: state}
-                )
-                self.assertEqual(code, 1, output)
-                self.assertIn("CLAIM_RELEASED", output)
-
-    def test_pr_bound_after_claim_released_still_binds_new_pr(self):
-        head = self.head(self.OLD)
-        released = self.make_event(
-            "20261201T080000Z-666666666666",
-            self.OLD,
-            event_type="CLAIM_RELEASED",
-        )
-        self.fixture.write_event(
-            self.AID, released["event_id"], released
-        )
-        bound = self.make_event(
-            "20261201T080000Z-777777777777", self.NEW
-        )
-        self.fixture.write_event(self.AID, bound["event_id"], bound)
-
-        code, output = self.check(
-            head, self.NEW, pr_states={self.OLD: "CLOSED"}
-        )
-
-        self.assertEqual(code, 0, output)
 
 
 class TreeFallbackTests(unittest.TestCase):

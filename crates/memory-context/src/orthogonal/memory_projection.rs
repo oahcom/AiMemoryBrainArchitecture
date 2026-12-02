@@ -200,10 +200,10 @@ pub struct ProjectionInputs {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct ProjectionThresholds {
     /// Consecutive same-direction steps required for promotion.
-    /// [待实测校准]
+    /// [寰呭疄娴嬫牎鍑哴
     pub promote_after_steps: u32,
     /// Unresolved disagreements required for demotion.
-    /// [待实测校准]
+    /// [寰呭疄娴嬫牎鍑哴
     pub demote_at_disagreements: u32,
 }
 
