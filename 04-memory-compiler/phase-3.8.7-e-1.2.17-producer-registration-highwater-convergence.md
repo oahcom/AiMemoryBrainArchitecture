@@ -1,31 +1,32 @@
 ---
 document_metadata:
-  domain: memory-compiler
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-compiler"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "4078796ac4b77d8a76fa2c3d6a3d0093051fee7220e2158d6bf8a9a8903c991b"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Owner E design-stage review 2026-12-02 (normative contract approved; implementation unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "This document is a normative amendment converging the memory-compiler producer path onto BMCP 1.2.17; Owner approval not obtained; implementation not verified."
-    usage_status: Active
-    modification_status: Modified
+      last_verification_note: "Owner E design-stage approval completed 2026-12-02 (normative contract approved; D transport OPEN); implementation remains Unverified."
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
 
 # Phase 3.8.7-E — BMCP 1.2.17 ProducerRegistrationHighWater Convergence (Memory Compiler)
@@ -34,7 +35,7 @@ document_metadata:
 
 This document is a design-specification amendment for the E module (`memory-compiler`). Its subject is the producer-registration side of BMCP 1.2.17, specifically the typed `ProducerRegistrationHighWater` contract, its D-owned namespace and equality bindings, its sequence cutoff, and the obligations imposed on the compiler's producer `compile` path.
 
-**Status:** Draft / Unverified / Non-Canonical. This document states normative requirements but does not establish that the requirements have been implemented, verified, or approved by the Owner.
+**Status:** Approved (Normative Design) / Unverified / Non-Canonical — approval is design-stage only and does not represent implementation or verification.
 
 The terms MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, and MAY are to be interpreted as RFC-2119 normative keywords. Unless a clause explicitly identifies another authority, MUST and MUST NOT in this document apply to the memory-compiler producer path, including its registration request handling, registration-result handling, and decisions to admit work for subsequent processing.
 
@@ -437,7 +438,7 @@ The following cases define the minimum producer-side conformance suite for this 
 
 1. **No implementation claim.** This document does not claim that BMCP 1.2.17 is implemented in `memory-compiler`, D, or any other module. Its normative requirements are not evidence of code changes or executable conformance.
 
-2. **No Owner approval claim.** This document does not claim Owner approval, approval by D, or approval by the authority responsible for the canonical BMCP contract. Its lifecycle approval status remains Draft.
+2. **Design-stage approval boundary.** Owner E design-stage approval completed 2026-12-02 (normative contract approved; D transport remains OPEN and implementation remains Unverified).
 
 3. **No replacement of module 08 authority.** This document does not replace, supersede, amend by implication, or weaken the normative authority of module 08. Where module 08 owns an applicable authority or protocol decision, that authority remains controlling.
 

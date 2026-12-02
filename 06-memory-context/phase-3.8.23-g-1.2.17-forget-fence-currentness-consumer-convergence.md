@@ -1,32 +1,34 @@
 ---
 document_metadata:
-  domain: memory-context
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-context"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "362ee8c18f41aa4dd41467574d8bc3be8cc612a726772fd76e88eceb03b74c26"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Owner G design-stage approval 2026-12-02 (consumer-side BMCP 1.2.17 convergence approved; implementation unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "Normative consumer-side amendment mapping BMCP 1.2.17 ForgetFence currentness obligations onto the build_context to ContextSnapshot path; no Owner approval was obtained and no implementation was verified."
-    usage_status: Active
-    modification_status: Modified
+      last_verification_note: "Owner G design-stage approval completed 2026-12-02; implementation remains Unverified."
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
+
 # Phase 3.8.23 - G 1.2.17 Forget-Fence Currentness Consumer Convergence
 
 ## 1. Document identity and status
@@ -37,7 +39,7 @@ document_metadata:
 |---|---|
 | Domain | `memory-context` |
 | Role | `design-specification` |
-| Status | `Draft / Unverified / Non-Canonical` |
+| Status | `Approved (Design Only) / Unverified / Non-Canonical` |
 | Steward | Delegated by the user principal |
 | Subject | Consumer-side ForgetFence currentness verification in the `build_context` delivery path |
 | Source contract | BMCP 1.2.17 |
@@ -467,7 +469,7 @@ The observable outcome MUST identify the affected snapshot or reference as block
 This document is limited to consumer-side currentness judgments in the `build_context` path. The following boundaries are explicit:
 
 1. This document does not claim BMCP 1.2.17 is implemented. It defines obligations and does not establish implementation status.
-2. This document does not claim Owner approval. Its status remains Draft / Unverified / Non-Canonical.
+2. This document records Owner G design-stage approval (2026-12-02). Its implementation remains Unverified and Non-Canonical.
 3. This document does not replace the normative authority of the 08 protocol contract.
 4. This document does not claim runtime behaviour is test-covered. Its closure conditions identify evidence required for landing but do not assert that such evidence exists.
 5. This document is not a coverage matrix. Its obligation-to-carrier table is a bounded mapping of selected requirements, not a complete repository coverage assessment.

@@ -1,26 +1,29 @@
 ---
 document_metadata:
-  domain: agent-integration
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "agent-integration"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: "content-hash"
+        value: "ccbb8a24de73572a5e6119109a902d02b9196e85ce304b5892f5848120d310fe"
       approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
+        - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Candidate proposal; the branch-local currentness module provides algebraic comparison and witness validation only. The four-field delivery carrier is not implemented."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,17 +33,17 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "Delivery replay disposition and ForgetFence currentness carrier"
     canonical_scope_id: null
     canonical_scope_keywords:
-      - replay-disposition
-      - forget-fence
-      - currentness
-      - applied-evidence
-    canonical_conflict_status: None
+      - "replay-disposition"
+      - "forget-fence"
+      - "currentness"
+      - "applied-evidence"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Informative"
 ---
 
 ## 1. Scope and non-claims

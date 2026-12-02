@@ -1,45 +1,40 @@
 ---
 document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
-  domain: ai-development
-  role: decision-record
-
+  domain: "ai-development"
+  role: "decision-record"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: content-hash
-        value: null
+        scheme: "content-hash"
+        value: "4716c9e1a092cb30354367dda0c0088a3361dba2e5ee0ef09f5ef2be22f4d462"
       approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md"
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.en.md"
+        - "Owner B/D/H joint design-stage ADR approval 2026-12-02 (contract design frozen; implementation unauthorized & unverified)"
       revocation: null
-
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Recorded by a delegated operator from the round-eight and round-nine session decisions. No independent Owner approval, independent review, exact-Head CI result, or repository acceptance is asserted."
-
-    usage_status: Active
-    modification_status: Unchanged
-
+      last_verification_note: "B/D/H 联合设计阶段 ADR 已于 2026-12-02 批准（契约设计冻结）；实现修改仍未授权且为 Unverified。"
+    usage_status: "Active"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
       effective_date: null
-
     archival:
       archived_date: null
       archival_reason: null
       archival_reference: null
-
   authority:
-    canonical_status: Candidate
+    canonical_status: "Candidate"
     canonical_scope: "Proposed TypedEngineeringMemory data contract for AIMB and its adapter interoperability boundary."
     canonical_scope_id: "ai-development/typed-engineering-memory-contract"
     canonical_scope_keywords:
@@ -47,18 +42,18 @@ document_metadata:
       - "typed-engineering-memory"
       - "engineering-memory"
       - "ADR-RUN-004"
-    canonical_conflict_status: None
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
 ---
 
 # ADR-RUN-004：新增 TypedEngineeringMemory 类型化工程记忆契约
 
-- **Status:** DRAFT — 由被委托的 operator 记录决策；未记录独立 Owner 批准。
+- **Status:** APPROVED — 2026-12-02，Owner B/D/H 联合设计阶段批准（USER-PRINCIPAL-DELEGATED）；仅冻结规范性契约设计，实现仍未获授权且状态为 Unverified。
 - **Date:** 2026-11-30
 - **Work Item:** AID-2026-555
 - **Risk:** R2 — 仅规范性数据契约设计；不含实现、存储迁移、运行时集成或 CI 变更。
-- **Decision authority:** 不主张独立 Owner 批准；本记录仅记录撰写会话给出的决策，并由被委托的 operator 落库。
+- **Decision authority:** USER-PRINCIPAL-DELEGATED；记录 Owner B/D/H 于 2026-12-02 给出的有界联合设计阶段 ADR 批准，仅授权冻结规范性契约设计；不授权任何实现、存储迁移、运行时集成或 CI 变更，所有实现仍为 Unverified。
 - **Target repository:** `oahcom/AiMemoryBrainArchitecture`
 - **Target crate:** `bmcp-protocol`
 - **Related:** AID-2026-517；PR #1854；adapter `docs/architecture/engineering-memory-model.md`；adapter 契约变更 #121。

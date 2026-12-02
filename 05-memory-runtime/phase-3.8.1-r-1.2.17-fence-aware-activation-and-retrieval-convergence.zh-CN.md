@@ -1,31 +1,32 @@
 ---
 document_metadata:
-  domain: memory-runtime
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-runtime"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "993be1c1a7c0bd8845de18bcb23b1279d592c214fac42644d4f42322a82d0fdf"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Owner F/R 设计阶段批准 2026-12-02（§3.1-§3.6 与 §4.1-§4.4 已批准；实现未验证）"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "This file is a normative amendment against BMCP 1.2.17, with no Owner approval and no verified implementation."
-    usage_status: Active
-    modification_status: Modified
+      last_verification_note: "Owner F/R 设计阶段批准已于 2026-12-02 完成（§1.3 闭合条件与实现仍待完成/Unverified）。"
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
 
 # Phase 3.8.1-R — BMCP 1.2.17 感知 Fence 的激活与检索收敛（05-memory-runtime）
@@ -54,7 +55,7 @@ document_metadata:
 
 ### 1.2 生命周期与规范性解释
 
-本修订的状态为 **Draft / Unverified / Non-Canonical**。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
+本修订的状态为 **Approved (Design Only) / Unverified / Non-Canonical**（Owner F/R 2026-12-02 设计阶段批准；§1.3 闭合条件与实现仍待完成/Unverified）。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
 
 关键字 **MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT** 和 **MAY** 应解释为以下规范性要求级别：
 
@@ -339,4 +340,4 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 
 | 日期 | 来源 | 变更 |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。Draft；Unverified；Non-Canonical；不声称已获得 Owner 批准或已完成实现验证。 |
+| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。Approved（仅设计阶段，Owner F/R 2026-12-02）；Unverified；Non-Canonical；§1.3 闭合条件与实现验证仍未完成。 |
