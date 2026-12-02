@@ -622,16 +622,19 @@ fn rt_16_request_after_deadline_is_rejected() {
             .expect("server should start");
 
     let mut stream = TcpStream::connect(server.local_addr()).expect("connect to server");
-    let started = Instant::now();
 
     stream
         .set_read_timeout(Some(Duration::from_secs(3)))
         .expect("set client read timeout");
 
+    // Intentionally wait until after the server's request deadline.
     thread::sleep(Duration::from_millis(1_300));
 
     let request = initialize_request(16);
     let write_result = stream.write_all(request.as_bytes());
+
+    // Measure only the deadline-relevant interval, not the artificial sleep.
+    let started = Instant::now();
 
     if write_result.is_ok() {
         let _ = stream.shutdown(std::net::Shutdown::Write);
