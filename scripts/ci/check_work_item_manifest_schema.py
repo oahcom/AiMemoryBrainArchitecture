@@ -1409,6 +1409,7 @@ def run_legacy(args: argparse.Namespace) -> int:
     baseline = None
     baseline_tree = None
     baseline_paths: set[str] = set()
+    baseline_manifest_paths: set[str] = set()
     baseline_errors: dict[str, set[str]] = {}
     if args.baseline:
         try:
@@ -1416,6 +1417,7 @@ def run_legacy(args: argparse.Namespace) -> int:
             baseline_tree = baseline["baseline_tree"]
             baseline_paths = git_tree_paths(args.root, baseline_tree)
             manifest_paths = discover_manifest_paths(baseline_paths)
+            baseline_manifest_paths = set(manifest_paths)
             for rel in manifest_paths:
                 try:
                     baseline_errors[rel] = set(
@@ -1474,6 +1476,7 @@ def run_legacy(args: argparse.Namespace) -> int:
             return 2
 
     compliant, ac4, other, regressions = [], [], [], []
+    new_manifest_noncompliance: list[tuple[str, list[str]]] = []
     for path in paths:
         rel = path.relative_to(args.root).as_posix()
         errors = validate(path, tree_paths)
@@ -1485,6 +1488,14 @@ def run_legacy(args: argparse.Namespace) -> int:
             ac4.append((rel, ac4_errors))
         if other_errors:
             other.append((rel, other_errors))
+        if baseline_tree and rel not in baseline_manifest_paths:
+            # A manifest absent from the baseline tree has no baseline findings
+            # to differ from; its violations are entry noncompliance, not a
+            # legacy regression. Membership is decided by tree path presence,
+            # never by comparing error text.
+            if errors:
+                new_manifest_noncompliance.append((rel, errors))
+            continue
         old = baseline_errors.get(rel, set()) if baseline_tree else set()
         for error in errors:
             if error not in old:
@@ -1501,14 +1512,31 @@ def run_legacy(args: argparse.Namespace) -> int:
         print(f"  {rel}")
         for error in errors:
             print(f"    - {error}")
-    print(f"Legacy ratchet new regressions: {len(regressions)}")
+    new_findings = sum(len(errors) for _, errors in new_manifest_noncompliance)
+    new_manifests = len(new_manifest_noncompliance)
+    print(
+        f"new_manifest_noncompliance: {new_findings} across {new_manifests} manifests "
+        f"({new_manifests} not present in baseline tree)"
+    )
+    for rel, errors in new_manifest_noncompliance:
+        print(f"  {rel}")
+        for error in errors:
+            print(f"    - {error}")
+    print(f"regressions: {len(regressions)}")
     for rel, error in regressions:
         print(f"  {rel}: {error}")
     if baseline_tree:
         print(f"Legacy ratchet baseline tree: {baseline_tree}")
         print("Legacy ratchet is not repository-wide conformance.")
     print("Read-only: no manifest or repository file is modified.")
-    return 1 if regressions else 0
+    if new_manifest_noncompliance:
+        print(
+            "ERROR: new Work Item manifests must be schema-compliant on entry: "
+            f"new_manifest_noncompliance={new_findings} "
+            f"manifests={new_manifests}",
+            file=sys.stderr,
+        )
+    return 1 if (regressions or new_manifest_noncompliance) else 0
 
 
 def main() -> int:
