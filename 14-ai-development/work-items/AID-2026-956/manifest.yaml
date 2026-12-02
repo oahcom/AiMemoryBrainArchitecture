@@ -1,0 +1,139 @@
+work_item_id: AID-2026-956
+title: "Promote the event-store adapter's storage dependency and land one default brain.sqlite"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  The change adds one normal crate edge, one new unit-of-work type in the storage adapter, and one
+  default-path resolution in the CLI. It does not merge the two adapter crates, does not change any
+  baseline, allowlist, required context or workflow, and does not claim that the two adapters share a
+  transaction. The one normal edge is backed by production code (the event-store schema batch now runs
+  inside a `SqliteUnitOfWork`), so the layering ratchet has a real migration to record rather than a
+  declaration-only dependency.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "5958ff03824ca0424aba6557023164780b7f17c7"
+tracking_issue: "#2180"
+prompt_file: "14-ai-development/work-items/AID-2026-956/prompt-v1.md"
+prompt_sha256: "74be308abe310f445c0713a700803b17abfa41fd43003fa1da1758314405d402"
+prompt_file_blob_sha: "f4ef576a9a472d6e022421d10f0a8e00efb81c30"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Close the two independently landable parts of V3 #2180 OD-01: make `memory-storage-sqlite` a normal
+    dependency of `memory-event-store-sqlite` (OD-01-B), and make a default `brain-cli` run produce one
+    `brain.sqlite` that both adapters share instead of two process-scoped temporary databases
+    (OD-01-A), with a `SqliteUnitOfWork` skeleton that refuses nested transactions (OD-01-C).
+  in_scope:
+    - "crates/memory-event-store-sqlite/Cargo.toml"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/unit_of_work.rs"
+    - "crates/memory-storage-sqlite/tests/unit_of_work_contract.rs"
+    - "crates/brain-cli/src/main.rs"
+    - "14-ai-development/work-items/AID-2026-956/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Merging `memory-storage-sqlite` and `memory-event-store-sqlite` into one crate."
+    - "Changing `scripts/ci/crate_layers.json`, any baseline, allowlist, required context or `.github/**`."
+    - "Claiming that the two adapters share one transaction; they still open their own connections."
+    - "Making the default database durable in the caller's working directory."
+  contract:
+    - "A path not given to `--store`/`--event-store` MUST resolve to the one default `brain.sqlite`."
+    - "A second `begin_immediate` on one `SqliteUnitOfWork` MUST fail with `TransactionAlreadyActive`; no savepoint fallback."
+    - "Dropping an uncommitted `SqliteUnitOfWork` MUST roll back and MUST NOT panic."
+    - "The promoted dependency MUST be used by production code, not only by tests."
+
+evidence:
+  - type: command
+    description: "cargo test -p brain-cli --offline -> exit 0, 16 test binaries green."
+    verification_status: VERIFIED
+  - type: command
+    description: "cargo test -p memory-event-store-sqlite --offline -> exit 0, 9 test binaries green."
+    verification_status: VERIFIED
+  - type: command
+    description: "cargo test -p memory-storage-sqlite --offline -> exit 0; tests/unit_of_work_contract.rs 5 passed."
+    verification_status: VERIFIED
+  - type: command
+    description: "cargo clippy -p brain-cli -p memory-event-store-sqlite --all-targets -- -D warnings -> exit 0."
+    verification_status: VERIFIED
+  - type: command
+    description: "cargo fmt --all -- --check -> exit 0."
+    verification_status: VERIFIED
+  - type: checker
+    description: "python scripts/ci/check_crate_layering.py --mode ratchet -> exit 1: UNEXPECTED_NORMAL_EDGES memory-event-store-sqlite -> memory-storage-sqlite and REMOVED_DEV_EDGES for the same pair, both awaiting the baseline migration this item is not allowed to make."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-956/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-956/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-956/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/src/unit_of_work.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/tests/unit_of_work_contract.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: implementation
+  - path: "crates/memory-event-store-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-event-store-sqlite/Cargo.toml"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2180"
+    implementing_ai_session: "6b0fffbb-6cf4-83ee-8f1c-5e93dc9dbd9e"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-956/prompt-v1.md"
+    executed_prompt_sha256: "74be308abe310f445c0713a700803b17abfa41fd43003fa1da1758314405d402"
+    executed_prompt_bytes: 3071
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-956/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Promoted `memory-storage-sqlite` to a normal dependency of `memory-event-store-sqlite` and made the
+    promotion real by running the event-store schema batch inside a `SqliteUnitOfWork`. Added
+    `SqliteUnitOfWork` to `memory-storage-sqlite` (owned or borrowed connection, one transaction at a
+    time, refused nesting, panic-free `Drop` rollback) with a five-test contract. `brain-cli` now
+    resolves both adapters' paths through one resolver whose default is a single `brain.sqlite`, and
+    opens that database through the unit of work before either adapter touches it. The layering ratchet
+    still reports the pair as an unexpected normal edge because the baseline entry is out of scope for
+    this item. No PR, no merge, no baseline change.
+  files_changed:
+    - "crates/memory-event-store-sqlite/Cargo.toml"
+    - "crates/memory-event-store-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/unit_of_work.rs"
+    - "crates/memory-storage-sqlite/tests/unit_of_work_contract.rs"
+    - "crates/brain-cli/src/main.rs"
+  tests:
+    - "PASS: cargo test -p brain-cli (includes both_adapters_leave_exactly_one_default_sqlite_file)."
+    - "PASS: cargo test -p memory-event-store-sqlite."
+    - "PASS: cargo test -p memory-storage-sqlite (unit_of_work_contract: 5 passed)."
+    - "PASS: cargo clippy -p brain-cli -p memory-event-store-sqlite --all-targets -- -D warnings."
+    - "PASS: cargo fmt --all -- --check."
+    - "EXPECTED FAIL: check_crate_layering --mode ratchet, until baseline.declared_normal_edges gains the pair and baseline.dev_edges loses it."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

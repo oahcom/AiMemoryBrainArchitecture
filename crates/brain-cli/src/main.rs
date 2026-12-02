@@ -35,6 +35,7 @@ use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, F
 use memory_storage_sqlite::AuthoritativeCanonicalFence;
 use memory_storage_sqlite::CanonicalFenceTargetKind as StorageCanonicalFenceTargetKind;
 use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::SqliteUnitOfWork;
 use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -167,6 +168,210 @@ impl Drop for TemporaryDatabase {
         let _ = fs::remove_file(self.0.with_extension("sqlite-wal"));
         let _ = fs::remove_file(self.0.with_extension("sqlite-shm"));
     }
+}
+
+#[cfg(test)]
+mod brain_database_resolution {
+    use super::*;
+
+    fn names(databases: &BrainDatabases) -> (String, String) {
+        (
+            databases.store.display().to_string(),
+            databases.event_store.display().to_string(),
+        )
+    }
+
+    #[test]
+    fn an_unnamed_run_gets_one_brain_sqlite_for_both_adapters() {
+        let databases = resolve_brain_databases(None, None);
+
+        assert_eq!(
+            databases.store, databases.event_store,
+            "an unnamed run must point both adapters at one file"
+        );
+        assert!(
+            databases.store.ends_with(DEFAULT_BRAIN_DATABASE),
+            "the one default file is named {DEFAULT_BRAIN_DATABASE}, got {}",
+            databases.store.display()
+        );
+        assert!(databases._temporary.is_some());
+        assert!(!databases.store_named);
+    }
+
+    #[test]
+    fn one_named_path_names_only_its_own_adapter() {
+        let store = resolve_brain_databases(Some(PathBuf::from("a.sqlite")), None);
+        assert_eq!(
+            names(&store).0,
+            "a.sqlite",
+            "an explicit --store keeps its own path"
+        );
+        assert!(
+            PathBuf::from(names(&store).1).ends_with(DEFAULT_BRAIN_DATABASE),
+            "the unnamed event store falls back to the one default brain.sqlite"
+        );
+        assert!(store._temporary.is_some());
+
+        let events = resolve_brain_databases(None, Some(PathBuf::from("b.sqlite")));
+        assert_eq!(names(&events).1, "b.sqlite");
+        assert!(PathBuf::from(names(&events).0).ends_with(DEFAULT_BRAIN_DATABASE));
+        assert!(events._temporary.is_some());
+    }
+
+    #[test]
+    fn two_named_paths_are_honoured_as_given() {
+        let databases = resolve_brain_databases(Some("a".into()), Some("b".into()));
+
+        assert_eq!(names(&databases), ("a".to_owned(), "b".to_owned()));
+        assert!(databases.store_named);
+        assert!(databases._temporary.is_none());
+    }
+
+    /// The count, not just the path equality: two adapters opening the default
+    /// must leave one `*.sqlite` file in the run's directory, not one each.
+    #[test]
+    fn both_adapters_leave_exactly_one_default_sqlite_file() {
+        let databases = resolve_brain_databases(None, None);
+        let directory = databases
+            .store
+            .parent()
+            .expect("the default database lives in a directory")
+            .to_path_buf();
+
+        // `open` applies each adapter's schema, so this is the two-adapter case
+        // rather than just a path comparison.
+        let event_store =
+            SqliteEventStore::open(&databases.event_store).expect("open the event store");
+        let storage = SqliteMemoryStorage::open(&databases.store).expect("open the memory storage");
+
+        let mut files: Vec<String> = fs::read_dir(&directory)
+            .expect("read the default brain directory")
+            .map(|entry| entry.expect("directory entry").file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".sqlite"))
+            .collect();
+        files.sort();
+
+        assert_eq!(
+            files,
+            vec![DEFAULT_BRAIN_DATABASE.to_owned()],
+            "the run must produce one default database for both adapters, got {files:?}"
+        );
+        assert!(databases.store.is_file());
+
+        drop(storage);
+        drop(event_store);
+    }
+}
+
+/// The single default Brain database file name (OD-01-A).
+const DEFAULT_BRAIN_DATABASE: &str = "brain.sqlite";
+
+/// The per-run directory that holds the one default `brain.sqlite`.
+///
+/// The default database stays process-scoped: an Owner ruling of 2026-11-22
+/// (pinned by `tests/event_store_acceptance.rs`) makes a compile's durable
+/// artifact the accepted event, not a memory database dropped into whatever
+/// directory the caller happened to be in. What OD-01-A changes is the count:
+/// one file named `brain.sqlite` for both adapters, instead of one temporary
+/// file per adapter. The directory is removed in `Drop`.
+struct TemporaryBrainDirectory(PathBuf);
+
+impl TemporaryBrainDirectory {
+    fn new() -> Self {
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "brain-cli-brain-{}-{nanos}-{seq}",
+            std::process::id()
+        ));
+        // A failure here surfaces from the database open, which names the path.
+        let _ = fs::create_dir_all(&path);
+
+        Self(path)
+    }
+
+    fn database(&self) -> PathBuf {
+        self.0.join(DEFAULT_BRAIN_DATABASE)
+    }
+}
+
+impl Drop for TemporaryBrainDirectory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Where this run's two adapters read and write.
+///
+/// An explicit path names only its own adapter. A path that was *not* given
+/// falls back to the one default `brain.sqlite`, so with neither flag both
+/// adapters share one file. Two explicit paths stay two files: that is the only
+/// way to ask for two.
+struct BrainDatabases {
+    store: PathBuf,
+    event_store: PathBuf,
+    /// Whether the caller named the memory database, which decides whether this
+    /// run may describe it as caller-owned.
+    store_named: bool,
+    /// Held for the whole run so the per-run directory is removed on exit.
+    /// `None` when the caller named both paths. The value is never read: the
+    /// point is the `Drop` side effect.
+    _temporary: Option<TemporaryBrainDirectory>,
+}
+
+fn resolve_brain_databases(store: Option<PathBuf>, event_store: Option<PathBuf>) -> BrainDatabases {
+    let store_named = store.is_some();
+
+    match (store, event_store) {
+        (Some(store), Some(event_store)) => BrainDatabases {
+            store,
+            event_store,
+            store_named,
+            _temporary: None,
+        },
+        (store, event_store) => {
+            // At least one path is unnamed: the unnamed one is the default, and
+            // the default needs the directory it lives in.
+            let directory = TemporaryBrainDirectory::new();
+            let default = directory.database();
+
+            BrainDatabases {
+                store: store.unwrap_or_else(|| default.clone()),
+                event_store: event_store.unwrap_or(default),
+                store_named,
+                _temporary: Some(directory),
+            }
+        }
+    }
+}
+
+/// Open the resolved database through one transaction boundary and release it.
+///
+/// This is the run's connection-lifecycle entry point: an unwritable parent
+/// directory, a non-SQLite file at the path, or a database another process
+/// holds a write lock on fails here, before anything is staged. The connection
+/// is closed again on return, so each adapter still opens its own -- this does
+/// not make the two adapters share a transaction.
+fn require_writable_brain_database(path: &Path) -> Result<(), String> {
+    let mut unit = SqliteUnitOfWork::open(path)
+        .map_err(|error| format!("cannot open brain database {}: {error:?}", path.display()))?;
+    unit.begin_immediate().map_err(|error| {
+        format!(
+            "cannot begin transaction on brain database {}: {error}",
+            path.display()
+        )
+    })?;
+    unit.commit().map_err(|error| {
+        format!(
+            "cannot commit to brain database {}: {error}",
+            path.display()
+        )
+    })
 }
 
 fn main() {
@@ -645,22 +850,15 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         }
     };
 
-    // The default database is process-scoped and cleaned up by RAII.
-    // An explicitly supplied path belongs to the caller and is never deleted.
-    let temporary_event_database = if event_store_path.is_none() {
-        Some(TemporaryDatabase::new("event"))
-    } else {
-        None
-    };
+    // One Brain, one file: `--store` and `--event-store` name the same
+    // database unless the caller names two different paths.
+    let databases = resolve_brain_databases(store_path, event_store_path);
+    require_writable_brain_database(&databases.store)?;
+    if databases.event_store != databases.store {
+        require_writable_brain_database(&databases.event_store)?;
+    }
 
-    let event_database_path = event_store_path
-        .as_deref()
-        .or_else(|| {
-            temporary_event_database
-                .as_ref()
-                .map(TemporaryDatabase::path)
-        })
-        .expect("one EventStore database path must be selected");
+    let event_database_path = databases.event_store.as_path();
 
     let mut event_store = SqliteEventStore::open(event_database_path)
         .map_err(|error| format!("cannot open EventStore SQLite database: {error:?}"))?;
@@ -792,24 +990,10 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         .validate()
         .map_err(|error| format!("invalid memory version: {error:?}"))?;
 
-    // Memory storage is process-scoped by default, exactly like the event
-    // store above: an unnamed run leaves no trace. `--store` names a caller-
-    // owned path that this process never deletes, so a later process can open
-    // the same memory. Same rule as `--event-store`, same rule as
-    // `brain forget --store`.
-    let temporary_storage_database = if store_path.is_none() {
-        Some(TemporaryDatabase::new("storage"))
-    } else {
-        None
-    };
-    let storage_database_path = store_path
-        .as_deref()
-        .or_else(|| {
-            temporary_storage_database
-                .as_ref()
-                .map(TemporaryDatabase::path)
-        })
-        .expect("one memory storage database path must be selected");
+    // Same file as the event store above: a Memory written by this run is
+    // readable by a later `brain forget --store <same path>`, and an unnamed
+    // run still leaves nothing behind because the whole directory is RAII.
+    let storage_database_path = databases.store.as_path();
 
     let identity = ContextIdentity {
         context_id: input.context.context_id.clone(),
@@ -1030,13 +1214,16 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     if verbose {
         eprintln!("memory-domain: Event, Memory, Claim and MemoryVersion validated");
-        if store_path.is_some() {
+        if databases.store_named {
             eprintln!(
                 "memory-storage-sqlite: persisted revision to {} (caller-owned, kept)",
                 storage_database_path.display()
             );
         } else {
-            eprintln!("memory-storage-sqlite: persisted revision to a temporary SQLite database");
+            eprintln!(
+                "memory-storage-sqlite: persisted revision to {} (default brain, kept)",
+                storage_database_path.display()
+            );
         }
         eprintln!(
             "memory-store: create_memory -> write_revision -> FTS5 search -> read_current succeeded"
@@ -1870,7 +2057,10 @@ fn usage() -> String {
         "       [--store <memory.sqlite>] [--event-store <events.sqlite>]\n",
         "       [--recall-limit <n>] [--recall-partition <name>]\n",
         "         --store             write the memory database to this path and keep it.\n",
-        "                             Without it the database is temporary and removed on exit.\n",
+        "         --event-store       write the event database to this path and keep it.\n",
+        "                             A path not given falls back to one brain.sqlite that\n",
+        "                             both adapters share; with neither given it is\n",
+        "                             temporary and removed on exit.\n",
         "         --recall-limit      maximum FTS5 hits (default: 32).\n",
         "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",

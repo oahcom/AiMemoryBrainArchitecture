@@ -10,6 +10,7 @@ use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
 use memory_event_store::{
     AcceptedReceipt, EventEnvelope, EventStore, EventStoreError, ProcessingState,
 };
+use memory_storage_sqlite::SqliteUnitOfWork;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -37,6 +38,34 @@ fn enable_wal(connection: &Connection) -> rusqlite::Result<()> {
         }
     }
 }
+
+/// Schema for the durable acceptance tables. Applied inside a
+/// [`SqliteUnitOfWork`] transaction by `initialize`, so the batch itself carries
+/// no `BEGIN`/`COMMIT`.
+const SCHEMA_BATCH: &str = "CREATE TABLE IF NOT EXISTS accepted_events (
+                event_row INTEGER PRIMARY KEY AUTOINCREMENT,
+                producer_actor_ref TEXT NOT NULL,
+                idempotency_key TEXT NOT NULL,
+                payload_digest TEXT NOT NULL,
+                scope_json TEXT NOT NULL,
+                envelope_json TEXT NOT NULL,
+                accepted_at TEXT NOT NULL,
+                processing_state_json TEXT NOT NULL,
+                UNIQUE(producer_actor_ref, idempotency_key)
+            );
+            CREATE TABLE IF NOT EXISTS event_payloads (
+                event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,
+                payload_bytes BLOB NOT NULL,
+                verified_digest TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS compile_outbox (
+                outbox_row INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_row INTEGER NOT NULL UNIQUE REFERENCES accepted_events(event_row) ON DELETE RESTRICT,
+                intent_kind TEXT NOT NULL CHECK (intent_kind = 'compile'),
+                created_at TEXT NOT NULL
+            );
+            INSERT OR IGNORE INTO compile_outbox (event_row, intent_kind, created_at)
+                SELECT event_row, 'compile', accepted_at FROM accepted_events;";
 
 pub struct SqliteEventStore {
     connection: Connection,
@@ -198,34 +227,18 @@ impl SqliteEventStore {
     }
 
     fn initialize(&self) -> Result<(), EventStoreError> {
-        self.connection.execute_batch(
-            "BEGIN IMMEDIATE;
-             CREATE TABLE IF NOT EXISTS accepted_events (
-                event_row INTEGER PRIMARY KEY AUTOINCREMENT,
-                producer_actor_ref TEXT NOT NULL,
-                idempotency_key TEXT NOT NULL,
-                payload_digest TEXT NOT NULL,
-                scope_json TEXT NOT NULL,
-                envelope_json TEXT NOT NULL,
-                accepted_at TEXT NOT NULL,
-                processing_state_json TEXT NOT NULL,
-                UNIQUE(producer_actor_ref, idempotency_key)
-            );
-            CREATE TABLE IF NOT EXISTS event_payloads (
-                event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,
-                payload_bytes BLOB NOT NULL,
-                verified_digest TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS compile_outbox (
-                outbox_row INTEGER PRIMARY KEY AUTOINCREMENT,
-                event_row INTEGER NOT NULL UNIQUE REFERENCES accepted_events(event_row) ON DELETE RESTRICT,
-                intent_kind TEXT NOT NULL CHECK (intent_kind = 'compile'),
-                created_at TEXT NOT NULL
-            );
-            INSERT OR IGNORE INTO compile_outbox (event_row, intent_kind, created_at)
-                SELECT event_row, 'compile', accepted_at FROM accepted_events;
-            COMMIT;"
-        ).map_err(|_| EventStoreError::TransactionUnavailable)
+        // One transaction boundary, and one that refuses to nest: the schema
+        // batch used to carry its own `BEGIN IMMEDIATE`/`COMMIT` inside the
+        // string, so a caller already inside a transaction got SQLite's nested
+        // behaviour and a failed batch left the transaction open.
+        let mut unit = SqliteUnitOfWork::borrow(&self.connection);
+        unit.begin_immediate()
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+        self.connection
+            .execute_batch(SCHEMA_BATCH)
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+        unit.commit()
+            .map_err(|_| EventStoreError::TransactionUnavailable)
     }
 
     fn encode<T: serde::Serialize>(value: &T) -> Result<String, EventStoreError> {
