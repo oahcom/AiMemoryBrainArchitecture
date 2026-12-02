@@ -135,13 +135,14 @@
       { "from": "memory-event-store-sqlite", "to": "memory-domain" },
       { "from": "memory-event-store-sqlite", "to": "memory-event-store" },
       { "from": "memory-runtime", "to": "memory-authorization" },
+      { "from": "memory-runtime", "to": "memory-domain" },
+      { "from": "memory-runtime", "to": "memory-store" },
       { "from": "memory-storage", "to": "memory-domain" },
       { "from": "memory-storage-sqlite", "to": "memory-domain" },
       { "from": "memory-storage-sqlite", "to": "memory-storage" },
       { "from": "memory-store", "to": "memory-domain" },
       { "from": "memory-store", "to": "memory-event-store" },
-      { "from": "memory-store", "to": "memory-storage" },
-      { "from": "memory-store", "to": "memory-authorization" }
+      { "from": "memory-store", "to": "memory-storage" }
     ],
     "declared_optional_edges": [
       { "from": "memory-compiler", "to": "memory-event-store" },
@@ -163,7 +164,8 @@
       { "from": "memory-event-store-sqlite", "to": "memory-storage" },
       { "from": "memory-event-store-sqlite", "to": "memory-storage-sqlite" },
       { "from": "memory-store", "to": "memory-event-store-sqlite" },
-      { "from": "memory-store", "to": "memory-storage-sqlite" }
+      { "from": "memory-store", "to": "memory-storage-sqlite" },
+      { "from": "memory-runtime", "to": "memory-storage-sqlite" }
     ],
     "known_violations": [
       {

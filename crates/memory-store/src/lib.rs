@@ -1,21 +1,14 @@
 //! Minimal Phase 1 Memory Store facade.
 //! 仅负责领域校验、Scope 边界与 Storage Port 编排；不拥有持久化实现。
 
-pub mod authorized;
-pub use authorized::{
-    AuthorizationContext, AuthorizedMemoryStore, AuthorizedOutcome, AuthorizedStoreError,
-};
-
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
 
 pub mod composition;
 pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
-use memory_storage::{
-    CommitReceipt, CommitRequest, MemoryStorage, PrepareRequest, PreparedCommitReceipt,
-    PublicationState, StorageError,
-};
+pub use memory_storage::{ChangePage, CommitReceipt, CommitSequence, MemoryStorage, StorageError};
+use memory_storage::{CommitRequest, PrepareRequest, PreparedCommitReceipt, PublicationState};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MemoryStoreError {
@@ -90,6 +83,16 @@ impl<S: MemoryStorage> MemoryStore<S> {
     ) -> Result<Option<MemoryRevision>, MemoryStoreError> {
         validate_scope(scope)?;
         Ok(self.storage.read_version(memory_id, revision_id, scope)?)
+    }
+
+    pub fn list_changes(
+        &self,
+        after: Option<CommitSequence>,
+        scope: &[ScopeRef],
+        limit: usize,
+    ) -> Result<ChangePage, MemoryStoreError> {
+        validate_scope(scope)?;
+        Ok(self.storage.list_changes(after, scope, limit)?)
     }
 
     pub fn write_revision(

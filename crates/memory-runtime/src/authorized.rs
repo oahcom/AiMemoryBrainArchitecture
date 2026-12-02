@@ -7,17 +7,16 @@ use memory_authorization::{
     Timestamp,
 };
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
-use memory_storage::{
-    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, StorageError,
+use memory_store::{
+    ChangePage, CommitReceipt, CommitSequence, MemoryStorage, MemoryStore, MemoryStoreError,
+    RevisionWrite,
 };
-
-use crate::RevisionWrite;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AuthorizedStoreError {
     Authorization(AuthorizationError),
     Epoch(EpochError),
-    Storage(StorageError),
+    Storage(memory_store::StorageError),
     ScopeMismatch,
     ResourceMismatch,
     InvalidAuditRecord,
@@ -41,16 +40,16 @@ pub struct AuthorizedOutcome<T> {
 }
 
 pub struct AuthorizedMemoryStore<S: MemoryStorage> {
-    storage: S,
+    store: MemoryStore<S>,
 }
 
 impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
-    pub fn new(storage: S) -> Self {
-        Self { storage }
+    pub fn new(store: MemoryStore<S>) -> Self {
+        Self { store }
     }
 
-    pub fn into_storage(self) -> S {
-        self.storage
+    pub fn into_store(self) -> MemoryStore<S> {
+        self.store
     }
 
     pub fn create_memory(
@@ -74,12 +73,9 @@ impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
                 if !memory_scopes_granted {
                     return Err(AuthorizedStoreError::ScopeMismatch);
                 }
-                memory
-                    .validate()
-                    .map_err(AuthorizedStoreError::InvalidDomain)?;
-                self.storage
+                self.store
                     .create_memory(memory, scope)
-                    .map_err(AuthorizedStoreError::Storage)
+                    .map_err(map_store_error)
             },
         )
     }
@@ -97,25 +93,9 @@ impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
             &resource_id,
             scope,
             || {
-                write
-                    .revision
-                    .validate()
-                    .map_err(AuthorizedStoreError::InvalidDomain)?;
-                if write.revision.memory_id != write.memory_id {
-                    return Err(AuthorizedStoreError::ResourceMismatch);
-                }
-                self.storage
-                    .commit_version(
-                        CommitRequest {
-                            memory_id: write.memory_id,
-                            expected_current_version: write.expected_current_version,
-                            new_version: write.revision,
-                            idempotency_key: write.idempotency_key,
-                            request_digest: write.request_digest,
-                        },
-                        scope,
-                    )
-                    .map_err(AuthorizedStoreError::Storage)
+                self.store
+                    .write_revision(write, scope)
+                    .map_err(map_store_error)
             },
         )
     }
@@ -132,9 +112,9 @@ impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
             memory_id.as_str(),
             scope,
             || {
-                self.storage
+                self.store
                     .read_current(memory_id, scope)
-                    .map_err(AuthorizedStoreError::Storage)
+                    .map_err(map_store_error)
             },
         )
     }
@@ -151,9 +131,9 @@ impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
             memory_id.as_str(),
             scope,
             || {
-                self.storage
+                self.store
                     .read_memory(memory_id, scope)
-                    .map_err(AuthorizedStoreError::Storage)
+                    .map_err(map_store_error)
             },
         )
     }
@@ -171,9 +151,9 @@ impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
             memory_id.as_str(),
             scope,
             || {
-                self.storage
-                    .read_version(memory_id, version_id, scope)
-                    .map_err(AuthorizedStoreError::Storage)
+                self.store
+                    .read_revision(memory_id, version_id, scope)
+                    .map_err(map_store_error)
             },
         )
     }
@@ -192,9 +172,9 @@ impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
             resource_id,
             scope,
             || {
-                self.storage
+                self.store
                     .list_changes(after, scope, limit)
-                    .map_err(AuthorizedStoreError::Storage)
+                    .map_err(map_store_error)
             },
         )
     }
@@ -289,6 +269,14 @@ impl<S: MemoryStorage> AuthorizedMemoryStore<S> {
             Ok(_) => None,
             Err(error) => Some(AuthorizedStoreError::Epoch(error)),
         }
+    }
+}
+
+fn map_store_error(error: MemoryStoreError) -> AuthorizedStoreError {
+    match error {
+        MemoryStoreError::InvalidDomain(error) => AuthorizedStoreError::InvalidDomain(error),
+        MemoryStoreError::Storage(error) => AuthorizedStoreError::Storage(error),
+        MemoryStoreError::MemoryIdentityMismatch => AuthorizedStoreError::ResourceMismatch,
     }
 }
 

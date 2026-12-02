@@ -8,11 +8,9 @@ use memory_domain::{
     AuthorizationDecisionData, AuthorizationDecisionKind, AuthorizationDecisionRef, IssuerId,
     Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef, I_DEV_BASELINE_ISSUER,
 };
-use memory_storage::MemoryStorage;
+use memory_runtime::{AuthorizationContext, AuthorizedMemoryStore, AuthorizedStoreError};
 use memory_storage_sqlite::SqliteMemoryStorage;
-use memory_store::{
-    AuthorizationContext, AuthorizedMemoryStore, AuthorizedStoreError, RevisionWrite,
-};
+use memory_store::{MemoryStore, RevisionWrite};
 
 fn id(value: &str) -> OpaqueId {
     OpaqueId::new(value).unwrap()
@@ -116,7 +114,7 @@ fn setup_registry(
 #[test]
 fn authorized_store_allows_valid_crud_and_change_listing_with_desensitized_audit() {
     let sqlite = SqliteMemoryStorage::in_memory().unwrap();
-    let mut store = AuthorizedMemoryStore::new(sqlite);
+    let mut store = AuthorizedMemoryStore::new(MemoryStore::new(sqlite));
     let (registry, domain) = setup_registry("tenant-alpha", 1);
     let allowed_scope = scope("scope-secret-alpha", "ns-private-alpha");
     let now = ts("2026-12-01T12:00:00Z");
@@ -270,7 +268,7 @@ fn authorized_store_allows_valid_crud_and_change_listing_with_desensitized_audit
 #[test]
 fn unauthorized_scope_write_and_read_fail_closed_with_zero_storage_side_effects() {
     let sqlite = SqliteMemoryStorage::in_memory().unwrap();
-    let mut store = AuthorizedMemoryStore::new(sqlite);
+    let mut store = AuthorizedMemoryStore::new(MemoryStore::new(sqlite));
     let (registry, domain) = setup_registry("tenant-alpha", 1);
     let scope_a = scope("scope-a", "ns-a");
     let scope_b = scope("scope-b", "ns-b");
@@ -305,7 +303,7 @@ fn unauthorized_scope_write_and_read_fail_closed_with_zero_storage_side_effects(
     assert_eq!(denied_create.audit.reason_code, ReasonCode::ScopeMismatch);
 
     // Seed a real memory in scope_b directly on underlying storage after verifying zero side effects.
-    let mut raw = store.into_storage();
+    let mut raw = store.into_store();
     assert_eq!(
         raw.read_memory(&id("mem-denied"), std::slice::from_ref(&scope_b))
             .unwrap(),
@@ -345,7 +343,7 @@ fn unauthorized_scope_write_and_read_fail_closed_with_zero_storage_side_effects(
 #[test]
 fn expired_revoked_stale_epoch_and_partition_gap_are_rejected_and_isolated_from_forget_fence() {
     let sqlite = SqliteMemoryStorage::in_memory().unwrap();
-    let mut store = AuthorizedMemoryStore::new(sqlite);
+    let mut store = AuthorizedMemoryStore::new(MemoryStore::new(sqlite));
     let (registry, domain_a) = setup_registry("tenant-a", 1);
     let domain_b = PolicyDomain::new(
         id("tenant-b"),
@@ -469,7 +467,7 @@ fn expired_revoked_stale_epoch_and_partition_gap_are_rejected_and_isolated_from_
     assert!(!gap_out.audit.allowed);
 
     // Confirm zero storage side effects across all rejected attempts.
-    let raw = store.into_storage();
+    let raw = store.into_store();
     assert_eq!(
         raw.read_memory(&id("mem-guarded"), std::slice::from_ref(&allowed_scope))
             .unwrap(),

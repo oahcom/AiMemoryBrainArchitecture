@@ -199,6 +199,11 @@ pub fn emit_results(
         .collect())
 }
 
+pub mod authorized;
+pub use authorized::{
+    AuthorizationContext, AuthorizedMemoryStore, AuthorizedOutcome, AuthorizedStoreError,
+};
+
 pub mod verified_read;
 pub use verified_read::*;
 

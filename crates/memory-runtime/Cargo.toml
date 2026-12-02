@@ -5,3 +5,8 @@ edition = "2021"
 
 [dependencies]
 memory-authorization = { path = "../memory-authorization" }
+memory-domain = { path = "../memory-domain" }
+memory-store = { path = "../memory-store" }
+
+[dev-dependencies]
+memory-storage-sqlite = { path = "../memory-storage-sqlite" }
