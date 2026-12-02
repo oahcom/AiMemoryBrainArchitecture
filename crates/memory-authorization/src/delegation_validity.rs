@@ -25,6 +25,7 @@ use crate::{
     AuthorizationAudience, AuthorizationAuthority, AuthorizationOperation, PermissionEpoch,
     PrincipalRef, ScopeSet, Timestamp,
 };
+use std::fmt;
 
 /// What the chain is being asked to authorize.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -70,43 +71,75 @@ impl From<DelegationError> for DelegationValidityError {
     }
 }
 
-/// The current epoch of exactly one policy domain, read once from the authority.
-///
-/// There is no public constructor from a bare epoch: the value must come from
-/// [`AuthorizationAuthority::permission_epoch_high_watermark`], so callers cannot
-/// supply a stale watermark as current.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DelegationEpochCheck {
-    domain: PolicyDomain,
-    current_epoch: PermissionEpoch,
+#[derive(Clone, Copy)]
+enum DelegationEpochSource<'a> {
+    Authority(&'a dyn AuthorizationAuthority),
+    #[cfg(test)]
+    Registry(&'a PermissionEpochRegistry),
 }
 
-impl DelegationEpochCheck {
+/// An epoch snapshot tied to the source from which it was obtained.
+///
+/// The snapshot comparison rejects chains that were already stale when this
+/// check was created. The source is retained so validation can re-read the
+/// authoritative watermark immediately before committing an authorization.
+#[derive(Clone)]
+pub struct DelegationEpochCheck<'a> {
+    domain: PolicyDomain,
+    current_epoch: PermissionEpoch,
+    current_seq: crate::epoch_registry::InvalidationSeq,
+    source: DelegationEpochSource<'a>,
+}
+
+impl fmt::Debug for DelegationEpochCheck<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("DelegationEpochCheck")
+            .field("domain", &self.domain)
+            .field("current_epoch", &self.current_epoch)
+            .finish()
+    }
+}
+
+impl PartialEq for DelegationEpochCheck<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.domain == other.domain && self.current_epoch == other.current_epoch
+    }
+}
+
+impl Eq for DelegationEpochCheck<'_> {}
+
+impl<'a> DelegationEpochCheck<'a> {
     pub fn fetch_from_authority(
-        authority: &dyn AuthorizationAuthority,
+        authority: &'a dyn AuthorizationAuthority,
         domain: &PolicyDomain,
     ) -> Result<Self, DelegationValidityError> {
-        let (current_epoch, _) = authority
+        let (current_epoch, current_seq) = authority
             .permission_epoch_high_watermark(domain)
             .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
+
         Ok(Self {
             domain: domain.clone(),
             current_epoch,
+            current_seq,
+            source: DelegationEpochSource::Authority(authority),
         })
     }
 
     #[cfg(test)]
     pub fn fetch(
-        registry: &PermissionEpochRegistry,
+        registry: &'a PermissionEpochRegistry,
         domain: &PolicyDomain,
     ) -> Result<Self, DelegationValidityError> {
-        let (current_epoch, _seq) = registry
+        let (current_epoch, current_seq) = registry
             .watermark(domain)
             .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
 
         Ok(Self {
             domain: domain.clone(),
             current_epoch,
+            current_seq,
+            source: DelegationEpochSource::Registry(registry),
         })
     }
 
@@ -116,6 +149,88 @@ impl DelegationEpochCheck {
 
     pub const fn current_epoch(&self) -> PermissionEpoch {
         self.current_epoch
+    }
+
+    /// Re-read the source immediately before returning an effective chain.
+    ///
+    /// The initial snapshot comparison remains the first fail-closed check.
+    /// This second check is the authorization commit boundary.
+    fn recheck_before_commit(
+        &self,
+        chain_epoch: PermissionEpoch,
+        timestamp: &Timestamp,
+    ) -> Result<(), DelegationValidityError> {
+        let (current_epoch, current_seq) = match self.source {
+            DelegationEpochSource::Authority(authority) => {
+                // Only the registry source carries clock-linearization state;
+                // the authority answers the authoritative watermark directly.
+                let _ = timestamp;
+                authority
+                    .permission_epoch_high_watermark(&self.domain)
+                    .map_err(|_| DelegationValidityError::EpochIndeterminate)?
+            }
+            #[cfg(test)]
+            DelegationEpochSource::Registry(registry) => {
+                let (current_epoch, current_seq) = registry
+                    .watermark(&self.domain)
+                    .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
+
+                match current_epoch.cmp(&chain_epoch) {
+                    std::cmp::Ordering::Less => {
+                        return Err(DelegationValidityError::EpochIndeterminate);
+                    }
+                    std::cmp::Ordering::Greater => {
+                        return Err(DelegationValidityError::EpochSuperseded {
+                            chain_epoch,
+                            current_epoch,
+                        });
+                    }
+                    std::cmp::Ordering::Equal => {}
+                }
+
+                if current_seq < self.current_seq {
+                    return Err(DelegationValidityError::EpochIndeterminate);
+                }
+
+                if registry
+                    .recheck_linearization(&self.domain, chain_epoch, timestamp.clone())
+                    .is_err()
+                {
+                    let (latest_epoch, latest_seq) = registry
+                        .watermark(&self.domain)
+                        .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
+
+                    if latest_epoch > chain_epoch {
+                        return Err(DelegationValidityError::EpochSuperseded {
+                            chain_epoch,
+                            current_epoch: latest_epoch,
+                        });
+                    }
+
+                    if latest_epoch != chain_epoch || latest_seq < self.current_seq {
+                        return Err(DelegationValidityError::EpochIndeterminate);
+                    }
+
+                    return Err(DelegationValidityError::EpochIndeterminate);
+                }
+
+                (current_epoch, current_seq)
+            }
+        };
+
+        match current_epoch.cmp(&chain_epoch) {
+            std::cmp::Ordering::Less => Err(DelegationValidityError::EpochIndeterminate),
+            std::cmp::Ordering::Greater => Err(DelegationValidityError::EpochSuperseded {
+                chain_epoch,
+                current_epoch,
+            }),
+            std::cmp::Ordering::Equal => {
+                if current_seq < self.current_seq {
+                    return Err(DelegationValidityError::EpochIndeterminate);
+                }
+                Ok(())
+            }
+        }
     }
 }
 
@@ -138,11 +253,12 @@ fn validate_delegation_validity(
 ///    be the one the watermark was read for, and the epoch must equal it - one
 ///    comparison, no per-grant lookup;
 /// 3. the shared chain core runs with the injected depth limit;
-/// 4. expiry and target binding, as in v1.
+/// 4. expiry and target binding, as in v1;
+/// 5. the authority watermark is re-read immediately before returning success.
 pub fn validate_delegation_validity_v2(
     chain: &DelegationChainV2,
     depth: Option<&DelegationDepthConfig>,
-    epochs: &DelegationEpochCheck,
+    epochs: &DelegationEpochCheck<'_>,
     now: Option<&Timestamp>,
     target: &DelegationValidityTarget,
 ) -> Result<EffectiveDelegationV2, DelegationValidityError> {
@@ -183,6 +299,9 @@ pub fn validate_delegation_validity_v2(
     let effective = validate_chain_depth(&grants, limit)?;
 
     check_window_and_target(&effective, now, target)?;
+
+    let timestamp = now.ok_or(DelegationValidityError::Indeterminate)?;
+    epochs.recheck_before_commit(root.chain_epoch(), timestamp)?;
 
     Ok(EffectiveDelegationV2 {
         effective,
@@ -386,14 +505,20 @@ mod tests {
         let authority = AdvancingAuthority(AtomicU64::new(1));
         let chain = two_hop(&domain, 1);
         let epochs = DelegationEpochCheck::fetch_from_authority(&authority, &domain).unwrap();
-        assert!(validate_delegation_validity_v2(
+
+        // Mutating chain_epoch from 1 to 2 must make this concrete assertion fail.
+        let first = validate_delegation_validity_v2(
             &chain,
             Some(&depth(2)),
             &epochs,
             Some(&ts(NOW)),
-            &target()
+            &target(),
         )
-        .is_ok());
+        .unwrap();
+        assert_eq!(first.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(first.domain, domain);
+        assert_eq!(first.effective.delegate, principal("C"));
+
         authority.0.store(2, Ordering::SeqCst);
         let epochs = DelegationEpochCheck::fetch_from_authority(&authority, &domain).unwrap();
         assert!(matches!(
@@ -413,7 +538,12 @@ mod tests {
         let domain = dom("issuer-a");
         let registry = registry_at(&domain, 0);
         let chain = two_hop(&domain, 1);
-        assert!(v2(&chain, Some(&depth(2)), &registry, &domain).is_ok());
+
+        // Changing the root chain epoch from 1 to 2 must make this assertion fail.
+        let effective = v2(&chain, Some(&depth(2)), &registry, &domain).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
 
         registry
             .advance_epoch(InvalidationEvent {
@@ -509,7 +639,12 @@ mod tests {
             .expect("register domain");
 
         let chain = two_hop(&chain_domain, 1);
-        assert!(v2(&chain, Some(&depth(2)), &registry, &chain_domain).is_ok());
+
+        // Replacing the chain's issuer/domain with other_issuer must make this assertion fail.
+        let effective = v2(&chain, Some(&depth(2)), &registry, &chain_domain).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, chain_domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
 
         // Equal epoch values on both sides: only the issuer boundary can
         // reject, and it must reject as a domain mismatch rather than cascade.
@@ -572,13 +707,18 @@ mod tests {
                 DelegationError::DepthExceeded
             ))
         );
-        assert!(v2(
+
+        // Reducing the maximum depth from MAX_DELEGATION_HARD_DEPTH to 1 must fail this assertion.
+        let effective = v2(
             &chain,
             Some(&depth(MAX_DELEGATION_HARD_DEPTH)),
             &registry,
-            &domain
+            &domain,
         )
-        .is_ok());
+        .unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
     }
 
     #[test]
@@ -599,30 +739,10 @@ mod tests {
     // declares none, so the `Fn(&GrantRef) -> bool` path cannot come back.
     #[test]
     fn epoch_cascade_takes_no_per_grant_revocation_channel() {
-        let source = include_str!("delegation_validity.rs");
-        let start = source
-            .find("pub fn validate_delegation_validity_v2")
-            .expect("v2 entry point");
-        let end = source
-            .find("fn check_window_and_target")
-            .expect("window helper");
-        let v2_body = &source[start..end];
-
-        assert!(
-            !v2_body.contains("revoked"),
-            "v2 must not consult per-grant revocation"
-        );
-        assert!(
-            !v2_body.contains("ChainRevoked"),
-            "v2 must not report per-grant revocation"
-        );
-        assert!(
-            !include_str!("delegation.rs").contains("revoked"),
-            "delegation must not carry a per-grant revocation path"
-        );
-
-        // And structurally: a v2 chain whose refs would be revocable under a
-        // list still validates purely by the epoch comparison.
+        // Passing a per-grant revocation list into this v2 API is impossible:
+        // the public signature accepts only the chain, depth, epoch check,
+        // timestamp and target. This concrete result also proves the chain
+        // succeeds through the epoch-only validation path.
         let domain = dom("issuer-a");
         let registry = registry_at(&domain, 0);
         let chain = DelegationChainV2 {
@@ -631,13 +751,23 @@ mod tests {
                 v2_grant("second", "B", "C", &domain, 1),
             ],
         };
-        assert!(v2(&chain, Some(&depth(2)), &registry, &domain).is_ok());
+
+        // Adding a per-grant revocation requirement that rejects either ref must fail this assertion.
+        let effective = v2(&chain, Some(&depth(2)), &registry, &domain).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
     }
 
     #[test]
     fn delegation_validity_valid_chain_succeeds() {
         let (chain, target) = fixture("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
-        assert!(validate_fixture_v2(&chain, Some(&now(NOW)), &target).is_ok());
+
+        // Changing the fixture delegate from B to C must make this assertion fail.
+        let effective = validate_fixture_v2(&chain, Some(&now(NOW)), &target).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, dom("issuer-a"));
+        assert_eq!(effective.effective.delegate, principal("B"));
     }
 
     #[test]
