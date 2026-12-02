@@ -400,17 +400,17 @@ impl ActivationPolicyEngine {
 
         match gate.commit_cursor_authority {
             CommitCursorAuthority::RequirePositive => {
-                if candidate.canonical_cursor == CanonicalCommitCursor(0)
+                if candidate.canonical_cursor == CanonicalCommitCursor::new(0)
                     || candidate.canonical_cursor != gate.required_commit_cursor
                 {
                     return Some(ActivationReasonCode::CommitCursorLag);
                 }
             }
             CommitCursorAuthority::KnownEmptyInitialStore => {
-                if candidate.canonical_cursor == CanonicalCommitCursor(0)
+                if candidate.canonical_cursor == CanonicalCommitCursor::new(0)
                     && !(gate.authority_verified
-                        && gate.required_commit_cursor == CanonicalCommitCursor(0)
-                        && gate.active_forget_fence_cursor == ForgetFenceCursor(0)
+                        && gate.required_commit_cursor == CanonicalCommitCursor::new(0)
+                        && gate.active_forget_fence_cursor == ForgetFenceCursor::new(0)
                         && gate.required_permission_epoch == PermissionEpoch::new(0))
                 {
                     return Some(ActivationReasonCode::CommitCursorLag);
@@ -420,7 +420,7 @@ impl ActivationPolicyEngine {
                 }
             }
             CommitCursorAuthority::RequireCommittedWithinSnapshot { snapshot_cursor } => {
-                if candidate.canonical_cursor == CanonicalCommitCursor(0)
+                if candidate.canonical_cursor == CanonicalCommitCursor::new(0)
                     || snapshot_cursor < gate.required_commit_cursor
                     || candidate.canonical_cursor < gate.required_commit_cursor
                     || candidate.canonical_cursor > snapshot_cursor

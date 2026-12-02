@@ -652,7 +652,7 @@ pub fn memory_runtime::evidence::CommitEvidence::canonical_commit(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::canonical_scopes(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn memory_runtime::evidence::CommitEvidence::commit_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::idempotency_key(&self) -> &str
-pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_storage::CommitReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
+pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_runtime::evidence::CommitEvidenceReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
 pub fn memory_runtime::evidence::CommitEvidence::memory_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::observed_fence(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::operation(&self) -> memory_authorization::AuthorizationOperation
@@ -699,6 +699,49 @@ impl<T> core::clone::CloneToUninit for memory_runtime::evidence::CommitEvidence 
 pub unsafe fn memory_runtime::evidence::CommitEvidence::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::evidence::CommitEvidence
 pub fn memory_runtime::evidence::CommitEvidence::from(T) -> T
+pub struct memory_runtime::evidence::CommitEvidenceReceipt
+pub memory_runtime::evidence::CommitEvidenceReceipt::idempotency_key: alloc::string::String
+pub memory_runtime::evidence::CommitEvidenceReceipt::memory_id: memory_domain::OpaqueId
+pub memory_runtime::evidence::CommitEvidenceReceipt::resulting_version_id: memory_domain::OpaqueId
+impl core::clone::Clone for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::cmp::PartialEq for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Forget for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Freeze for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Move for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Send for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Sync for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Unpin for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::UnsafeUnpin for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::evidence::CommitEvidenceReceipt
+impl<T, U> core::convert::Into<U> for memory_runtime::evidence::CommitEvidenceReceipt where U: core::convert::From<T>
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::evidence::CommitEvidenceReceipt where U: core::convert::Into<T>
+pub type memory_runtime::evidence::CommitEvidenceReceipt::Error = never
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::evidence::CommitEvidenceReceipt where U: core::convert::TryFrom<T>
+pub type memory_runtime::evidence::CommitEvidenceReceipt::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::evidence::CommitEvidenceReceipt where T: core::clone::Clone
+pub type memory_runtime::evidence::CommitEvidenceReceipt::Owned = T
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::clone_into(&self, &mut T)
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::evidence::CommitEvidenceReceipt where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::evidence::CommitEvidenceReceipt where T: ?core::marker::Sized
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::evidence::CommitEvidenceReceipt where T: ?core::marker::Sized
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::evidence::CommitEvidenceReceipt where T: core::clone::Clone
+pub unsafe fn memory_runtime::evidence::CommitEvidenceReceipt::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::from(T) -> T
 pub struct memory_runtime::evidence::ForgetFenceEvidence
 impl memory_runtime::evidence::ForgetFenceEvidence
 pub fn memory_runtime::evidence::ForgetFenceEvidence::issue(&memory_authorization::forget_fence::ForgetFence, &memory_authorization::AuthorizationResourceRef, memory_authorization::forget_fence::FenceOperation, memory_authorization::PermissionEpoch, u64) -> core::result::Result<Self, memory_runtime::evidence::ForgetFenceEvidenceError>
@@ -2813,7 +2856,7 @@ pub fn memory_runtime::evidence::CommitEvidence::canonical_commit(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::canonical_scopes(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn memory_runtime::evidence::CommitEvidence::commit_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::idempotency_key(&self) -> &str
-pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_storage::CommitReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
+pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_runtime::evidence::CommitEvidenceReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
 pub fn memory_runtime::evidence::CommitEvidence::memory_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::observed_fence(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::operation(&self) -> memory_authorization::AuthorizationOperation

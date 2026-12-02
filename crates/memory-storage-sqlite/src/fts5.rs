@@ -2,21 +2,15 @@ use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{DAuthorityPort, SqliteDAuthority};
 use crate::uow::{ActiveWriteTx, SqliteUnitOfWork};
 use crate::SqliteMemoryStorage;
-use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
+use memory_domain::{
+    CanonicalCommitCursor, LifecycleEventCursor, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
+    ScopeRef,
+};
 use memory_storage::StorageError;
+pub use memory_storage::{IndexPartitionKind, IndexWatermark};
 use rusqlite::{params, Connection, OptionalExtension};
-use serde::{Deserialize, Serialize};
 
 const FTS_SCHEMA_VERSION: &str = "2";
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct IndexWatermark {
-    pub partition_id: String,
-    pub generation: i64,
-    pub applied_canonical_cursor: i64,
-    pub applied_lifecycle_cursor: i64,
-    pub schema_version: String,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fts5ConsistencyMode {
@@ -237,9 +231,11 @@ impl SqliteMemoryStorage {
 
         let stale = match watermark.as_ref() {
             Some(watermark) => {
-                watermark.schema_version != FTS_SCHEMA_VERSION
-                    || watermark.applied_canonical_cursor < 0
-                    || watermark.applied_canonical_cursor < authoritative_cursor
+                // A value that no longer fits i64 is necessarily ahead of any
+                // stored cursor, so it cannot be stale on the cursor axis.
+                let applied = i64::try_from(watermark.applied_through.value()).unwrap_or(i64::MAX);
+                watermark.schema_version.as_deref() != Some(FTS_SCHEMA_VERSION)
+                    || applied < authoritative_cursor
             }
             None => true,
         };
@@ -374,10 +370,8 @@ fn deny_if_d_fenced(
 }
 
 fn validate_watermark(watermark: &IndexWatermark) -> Result<(), StorageError> {
-    if watermark.generation < 0
-        || watermark.applied_canonical_cursor < 0
-        || watermark.applied_lifecycle_cursor < 0
-        || watermark.schema_version != FTS_SCHEMA_VERSION
+    if watermark.schema_version.as_deref() != Some(FTS_SCHEMA_VERSION)
+        || watermark.applied_lifecycle_cursor.is_none()
     {
         return Err(StorageError::InvalidSchema);
     }
@@ -388,7 +382,7 @@ fn read_fts5_watermark(
     connection: &Connection,
     partition_id: &str,
 ) -> Result<Option<IndexWatermark>, StorageError> {
-    connection
+    let row: Option<(String, i64, i64, i64, String)> = connection
         .query_row(
             "SELECT partition_id, generation,
                     applied_canonical_cursor, applied_lifecycle_cursor,
@@ -396,17 +390,38 @@ fn read_fts5_watermark(
              FROM fts5_index_watermarks WHERE partition_id = ?1",
             params![partition_id],
             |row| {
-                Ok(IndexWatermark {
-                    partition_id: row.get(0)?,
-                    generation: row.get(1)?,
-                    applied_canonical_cursor: row.get(2)?,
-                    applied_lifecycle_cursor: row.get(3)?,
-                    schema_version: row.get(4)?,
-                })
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
             },
         )
         .optional()
-        .map_err(|_| StorageError::TransactionUnavailable)
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let Some((partition_id, generation, canonical, lifecycle, schema_version)) = row else {
+        return Ok(None);
+    };
+
+    // Negative columns mean a corrupt watermark, not a wrapped cursor.
+    let generation = u64::try_from(generation).map_err(|_| StorageError::InvalidSchema)?;
+    let canonical = u64::try_from(canonical).map_err(|_| StorageError::InvalidSchema)?;
+    let lifecycle = u64::try_from(lifecycle).map_err(|_| StorageError::InvalidSchema)?;
+
+    Ok(Some(IndexWatermark {
+        partition_id,
+        partition_kind: IndexPartitionKind::Fts5,
+        applied_through: CanonicalCommitCursor::new(canonical),
+        applied_fence_cursor: None,
+        permission_epoch: None,
+        applied_lifecycle_cursor: Some(LifecycleEventCursor::new(lifecycle)),
+        index_generation: generation,
+        schema_version: Some(schema_version),
+        has_gap: false,
+    }))
 }
 
 /// FTS5 upsert inside the caller's single `ActiveWriteTx`.
@@ -526,6 +541,22 @@ pub fn advance_fts5_watermark_in_tx(
 ) -> Result<(), StorageError> {
     validate_watermark(watermark)?;
 
+    let generation =
+        i64::try_from(watermark.index_generation).map_err(|_| StorageError::InvalidSchema)?;
+    let canonical = i64::try_from(watermark.applied_through.value())
+        .map_err(|_| StorageError::InvalidSchema)?;
+    let lifecycle = i64::try_from(
+        watermark
+            .applied_lifecycle_cursor
+            .ok_or(StorageError::InvalidSchema)?
+            .value(),
+    )
+    .map_err(|_| StorageError::InvalidSchema)?;
+    let schema_version = watermark
+        .schema_version
+        .as_deref()
+        .ok_or(StorageError::InvalidSchema)?;
+
     let connection = tx.connection();
 
     let old: Option<(i64, i64, i64)> = connection
@@ -539,11 +570,8 @@ pub fn advance_fts5_watermark_in_tx(
         .optional()
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
-    if let Some((generation, canonical, lifecycle)) = old {
-        if watermark.generation < generation
-            || watermark.applied_canonical_cursor < canonical
-            || watermark.applied_lifecycle_cursor < lifecycle
-        {
+    if let Some((old_generation, old_canonical, old_lifecycle)) = old {
+        if generation < old_generation || canonical < old_canonical || lifecycle < old_lifecycle {
             return Err(StorageError::StaleVersion);
         }
     }
@@ -561,10 +589,10 @@ pub fn advance_fts5_watermark_in_tx(
                schema_version = excluded.schema_version",
             params![
                 watermark.partition_id,
-                watermark.generation,
-                watermark.applied_canonical_cursor,
-                watermark.applied_lifecycle_cursor,
-                watermark.schema_version
+                generation,
+                canonical,
+                lifecycle,
+                schema_version
             ],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -670,17 +698,25 @@ pub fn rebuild_fts5_index_in_tx(
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
     let generation = read_fts5_watermark(connection, partition_id)?
-        .map(|watermark| watermark.generation.saturating_add(1))
+        .map(|watermark| watermark.index_generation.saturating_add(1))
         .unwrap_or(1);
 
     advance_fts5_watermark_in_tx(
         tx,
         &IndexWatermark {
             partition_id: partition_id.to_owned(),
-            generation,
-            applied_canonical_cursor: canonical_cursor,
-            applied_lifecycle_cursor: lifecycle_cursor,
-            schema_version: FTS_SCHEMA_VERSION.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(
+                u64::try_from(canonical_cursor).map_err(|_| StorageError::InvalidSchema)?,
+            ),
+            applied_fence_cursor: None,
+            permission_epoch: None,
+            applied_lifecycle_cursor: Some(LifecycleEventCursor::new(
+                u64::try_from(lifecycle_cursor).map_err(|_| StorageError::InvalidSchema)?,
+            )),
+            index_generation: generation,
+            schema_version: Some(FTS_SCHEMA_VERSION.to_owned()),
+            has_gap: false,
         },
     )
 }
@@ -801,10 +837,14 @@ mod tests {
     ) -> IndexWatermark {
         IndexWatermark {
             partition_id: partition.into(),
-            generation,
-            applied_canonical_cursor: canonical,
-            applied_lifecycle_cursor: lifecycle,
-            schema_version: FTS_SCHEMA_VERSION.into(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(canonical as u64),
+            applied_fence_cursor: None,
+            permission_epoch: None,
+            applied_lifecycle_cursor: Some(LifecycleEventCursor::new(lifecycle as u64)),
+            index_generation: generation as u64,
+            schema_version: Some(FTS_SCHEMA_VERSION.into()),
+            has_gap: false,
         }
     }
 
@@ -936,9 +976,12 @@ mod tests {
         db.advance_fts5_watermark(&watermark("p", 1, 10, 5))
             .unwrap();
         let actual = db.fts5_watermark("p").unwrap().unwrap();
-        assert_eq!(actual.generation, 1);
-        assert_eq!(actual.applied_canonical_cursor, 10);
-        assert_eq!(actual.applied_lifecycle_cursor, 5);
+        assert_eq!(actual.index_generation, 1);
+        assert_eq!(actual.applied_through, CanonicalCommitCursor::new(10));
+        assert_eq!(
+            actual.applied_lifecycle_cursor,
+            Some(LifecycleEventCursor::new(5))
+        );
     }
 
     #[test]
@@ -949,7 +992,7 @@ mod tests {
         assert!(db
             .advance_fts5_watermark(&watermark("p", 1, 30, 20))
             .is_err());
-        assert_eq!(db.fts5_watermark("p").unwrap().unwrap().generation, 2);
+        assert_eq!(db.fts5_watermark("p").unwrap().unwrap().index_generation, 2);
     }
 
     #[test]
@@ -975,8 +1018,11 @@ mod tests {
         let mut db = storage();
         db.rebuild_fts5_index("p", 15, 7).unwrap();
         let watermark = db.fts5_watermark("p").unwrap().unwrap();
-        assert_eq!(watermark.applied_canonical_cursor, 15);
-        assert_eq!(watermark.applied_lifecycle_cursor, 7);
+        assert_eq!(watermark.applied_through, CanonicalCommitCursor::new(15));
+        assert_eq!(
+            watermark.applied_lifecycle_cursor,
+            Some(LifecycleEventCursor::new(7))
+        );
     }
 
     #[test]

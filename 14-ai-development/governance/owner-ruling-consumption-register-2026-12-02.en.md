@@ -9,7 +9,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
@@ -159,9 +159,40 @@ a merged implementation, this register preserves that limitation.
   - It does not claim that the debt ledger changes the original baseline.
   - It does not claim that the entire ADR has been implemented.
 
+## 5. V3 architecture freeze contract
+
+- decision_stem:
+  `architecture-freeze-v3-contract`
+
+- applied_scope:
+  - Section 1: the contract is the normative basis for the subsequent
+    `#2180`-`#2186` execution and the `RT-01`-`RT-20` acceptance criteria. Only
+    its source-binding role as the in-repository verifiable carrier is consumed.
+
+- applied_result:
+  `AID-2026-952` cites `BR-01` and `NT-06` of the V3 freeze contract (external
+  source `ARCH_FREEZE_2180_2186_V3`, repository carrier
+  `13-engineering-decisions/architecture-freeze-v3-contract.md`) as the
+  normative basis for its requirements. This is consumption of the contract as
+  a normative source, not evidence that any of its clauses has passed
+  acceptance.
+
+- evidence:
+  - `14-ai-development/work-items/AID-2026-952/manifest.yaml`
+  - `13-engineering-decisions/architecture-freeze-v3-contract.md`
+  - `13-engineering-decisions/architecture-freeze-v3-contract.en.md`
+  - `scripts/ci/rt_gates.json`
+
+- not_covered:
+  - This does not claim that any of `RT-01`-`RT-20` has passed.
+  - This does not claim that any of `#2180`-`#2186` has been executed.
+  - This does not claim that the contract has been independently reviewed or
+    ratified by the Owner.
+  - This does not claim that any clause of the contract has been implemented.
+
 ## Register limitation
 
-The four entries above record bounded consumption facts and their evidence
+The five entries above record bounded consumption facts and their evidence
 locations. They do not change the approval status, lifecycle status, steward,
 or authority of any referenced ADR. They do not create Owner approval,
 independent review, or acceptance evidence where none is recorded.

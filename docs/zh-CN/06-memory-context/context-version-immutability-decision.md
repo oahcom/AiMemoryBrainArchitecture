@@ -1,29 +1,30 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
-  domain: memory-context
-  role: design-specification
+  domain: "memory-context"
+  role: "design-specification"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: content-hash
-        value: "c517c2c2be56df4656eb4ed42f6c7f243b99880febf055d826c24701ad7f366e"
+        scheme: "content-hash"
+        value: "e17938b81418c887294898cbc81e6a7124905b85e7863fdd460e9f54678fed9e"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
+        - "Owner G exact-version ACCEPT 2026-12-02 (CVI-01..08 PASS)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Direction decision recorded; exact-version Owner acceptance and normative approval pending."
-    usage_status: Active
-    modification_status: Modified
+      last_verification_note: "Owner G 精确版本 ACCEPT（CVI-01..08 PASS）与 Architecture Governance 规范性设计批准已于 2026-12-02 完成；实现验证仍为 Unverified。"
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -33,15 +34,15 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "memory-context decision contract"
     canonical_scope_id: "memory-context/decision-084"
     canonical_scope_keywords:
-      - architecture-decision
-      - memory-context
-    canonical_conflict_status: None
+      - "architecture-decision"
+      - "memory-context"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "06-memory-context/context-version-immutability-decision.md"
     en: "docs/en/06-memory-context/context-version-immutability-decision.md"
@@ -52,7 +53,7 @@ document_metadata:
 日期：2026-11-26
 Owner：G；依赖边界为 B、D、I、C/H 与 Storage/Consistency
 关联 Issue：#1144、#1151
-状态：方向已裁定；精确版本 Owner 验收及规范批准仍待完成。
+状态：设计阶段已批准；Owner G 精确版本已验收（CVI-01..08 PASS）；Architecture Governance 规范性设计批准 2026-12-02；实现仍为 Unverified。
 
 ## 决议与不可变边界
 已提交的 ContextVersion 是一个不可变、内容寻址的快照，表示完整的期望托管 Context 状态。提交后，不得原地修改任何用于标识、描述或改变该快照语义的字段。

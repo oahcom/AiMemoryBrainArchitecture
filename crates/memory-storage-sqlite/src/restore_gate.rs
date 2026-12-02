@@ -228,12 +228,7 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::StaleVersion);
         }
 
-        let max_sequence: i64 = connection
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
+        let max_sequence = Self::latest_committed_sequence(&connection)
             .map_err(|_| StorageError::InvalidSchema)?;
 
         let count: i64 = connection

@@ -15,10 +15,8 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::authoritative_fence::{
-    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
-};
-use crate::authority::{DAuthorityPort, SqliteDAuthority};
+use crate::authoritative_fence::CanonicalFenceTargetKind;
+use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
 use crate::fts5::{Fts5SearchCompleteness, Fts5SearchHit, Fts5SearchRequest, Fts5SearchResponse};
 use crate::SqliteMemoryStorage;
 use memory_domain::{MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
@@ -69,10 +67,17 @@ impl SqliteMemoryStorage {
         .map_err(|_| StorageError::TransactionUnavailable)
     }
 
-    /// T1: fence, project, invalidate, enqueue ??one write transaction.
+    /// T1: advance D authority, project the legacy storage fence, invalidate
+    /// indexes, and enqueue durable cleanup work in one write transaction.
     ///
-    /// Deliberately performs no reclaim work: keeping T1 in the millisecond
-    /// range is the whole point of the split.
+    /// D authority values are derived exclusively from D authority state.
+    /// The legacy fence sequence is used only by legacy projection tables
+    /// and must never be promoted into a D authority value.
+    ///
+    /// Fails closed when canonical D authority watermarks are unavailable.
+    /// No changes become visible unless the entire transaction commits.
+    ///
+    /// Deliberately performs no physical reclaim work.
     pub fn forget_t1(
         &mut self,
         memory_id: &OpaqueId,
@@ -85,7 +90,7 @@ impl SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let mut tx = self.begin_write()?;
+        let tx = self.begin_write()?;
 
         let (scope_json, memory_json): (String, String) = tx
             .connection()
@@ -115,8 +120,20 @@ impl SqliteMemoryStorage {
             return Ok(sequence);
         }
 
-        let sequence = Self::next_fence_sequence(tx.connection())?;
-        let current = Self::read_authority_watermarks(tx.connection())?;
+        // D authority issues the fence; Storage only projects the value it
+        // returned. No local sequence is minted and no legacy sequence is
+        // re-labelled as a D value.
+        let evidence = SqliteDAuthority.advance_fence_for_target(
+            tx.connection(),
+            &AdvanceFenceRequest {
+                target_kind: CanonicalFenceTargetKind::Memory,
+                target_id: memory_id.clone(),
+                memory_id: memory_id.clone(),
+                reason_digest: reason_digest.to_owned(),
+            },
+        )?;
+        let sequence =
+            i64::try_from(evidence.d_fence_generation).map_err(|_| StorageError::InvalidSchema)?;
 
         let mut memory = Self::decode::<memory_domain::Memory>(&memory_json)?;
         memory.lifecycle_state = MemoryLifecycle::Forgotten;
@@ -142,18 +159,6 @@ impl SqliteMemoryStorage {
                 ],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        // D authority projection: same transaction, single authority.
-        let fence = AuthoritativeCanonicalFence {
-            target_kind: CanonicalFenceTargetKind::Memory,
-            target_id: memory_id.clone(),
-            memory_id: memory_id.clone(),
-            d_fence_generation: u64::try_from(sequence).unwrap_or(u64::MAX),
-            d_commit_cursor: u64::try_from(sequence).unwrap_or(u64::MAX),
-            i_permission_epoch: current.max_i_permission_epoch.max(1),
-            reason_digest: reason_digest.to_owned(),
-        };
-        SqliteDAuthority.advance_fence(&mut tx, &fence)?;
 
         Self::invalidate_vector_index(tx.connection(), memory_id.as_str())?;
 
@@ -405,26 +410,6 @@ impl SqliteMemoryStorage {
             hits,
             completeness: Fts5SearchCompleteness::Partial,
         }
-    }
-
-    fn read_authority_watermarks(
-        connection: &Connection,
-    ) -> Result<CanonicalAuthorityWatermarks, StorageError> {
-        connection
-            .query_row(
-                "SELECT max_d_fence_generation, max_i_permission_epoch
-                 FROM canonical_authority_watermarks WHERE singleton = 1",
-                [],
-                |row| {
-                    Ok(CanonicalAuthorityWatermarks {
-                        max_d_fence_generation: row.get::<_, i64>(0)? as u64,
-                        max_i_permission_epoch: row.get::<_, i64>(1)? as u64,
-                    })
-                },
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?
-            .ok_or(StorageError::InvalidSchema)
     }
 
     /// Drops vector rows for `memory_id` when the vector index shares this

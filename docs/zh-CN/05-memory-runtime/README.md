@@ -1,20 +1,19 @@
 ---
-# provenance: AUTHORED_INDEX
 document_metadata:
   steward: "Architecture Governance"
   domain: "memory-runtime"
   role: "guide"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
-        scheme: content-hash
+        scheme: "content-hash"
         value: "5aed6b3797ee0b660c756d6e6765e7c36c8dd91eae1907dcc114cbbe24cb1ee7"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "provenance: AUTHORED_INDEX"
         - "directory inventory: 05-memory-runtime/"
@@ -25,11 +24,11 @@ document_metadata:
         - "no authoritative source; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "AUTHORED_INDEX; no authoritative source exists; this file is a newly authored navigation index. Owner review pending."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -39,16 +38,16 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: "Candidate"
     canonical_scope: "现有 Memory Runtime 候选文档的新建导航索引；不是恢复的源规范"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
       - "documentation-index"
       - "source-provenance"
       - "governance"
-    canonical_conflict_status: None
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "05-memory-runtime/README.md"
     en: "docs/en/05-memory-runtime/README.md"
@@ -87,3 +86,4 @@ document_metadata:
 - 未找到权威根目录 README 源 blob；本索引为新建文件。
 - F 清单 15 项中仍有 10 项缺少现存 EN/ZH-CN 配对，继续阻塞。
 - F watermark / scanned-through 证据及逐版本 Owner 验收仍未完成。
+| Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | 设计阶段已批准 | 尚未验证；§1.3 闭合条件待完成 |

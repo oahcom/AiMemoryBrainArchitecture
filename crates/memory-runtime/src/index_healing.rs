@@ -361,11 +361,11 @@ fn validate_replicas(
             return Err(IndexHealingError::IndexGap);
         }
 
-        if replica.applied_through.0 < authority.commit_cursor.0 {
+        if replica.applied_through.value() < authority.commit_cursor.value() {
             return Err(IndexHealingError::CommitLag);
         }
 
-        if replica.applied_fence_cursor.0 < authority.forget_fence_cursor.0 {
+        if replica.applied_fence_cursor.value() < authority.forget_fence_cursor.value() {
             return Err(IndexHealingError::FenceLag);
         }
 
@@ -399,8 +399,8 @@ mod tests {
 
     fn authority() -> IndexAuthoritySnapshot {
         IndexAuthoritySnapshot {
-            commit_cursor: CanonicalCommitCursor(100),
-            forget_fence_cursor: ForgetFenceCursor(20),
+            commit_cursor: CanonicalCommitCursor::new(100),
+            forget_fence_cursor: ForgetFenceCursor::new(20),
             permission_epoch: PermissionEpoch::new(7),
             fenced_memory_ids: BTreeSet::from(["memory-deleted".to_owned()]),
         }
@@ -415,8 +415,8 @@ mod tests {
     ) -> IndexReplicaProgress {
         IndexReplicaProgress {
             partition_id: id.to_owned(),
-            applied_through: CanonicalCommitCursor(commit),
-            applied_fence_cursor: ForgetFenceCursor(fence),
+            applied_through: CanonicalCommitCursor::new(commit),
+            applied_fence_cursor: ForgetFenceCursor::new(fence),
             permission_epoch: PermissionEpoch::new(epoch),
             has_gap,
         }

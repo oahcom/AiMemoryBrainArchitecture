@@ -1,6 +1,17 @@
 {
   "version": 1,
   "source": "research_reports/ARCH_FREEZE_2180_2186_V3.md",
+  "exclusions": [
+    {
+      "path": "crates/bmcp-server/tests/rt_scenarios.rs",
+      "reason": "This file's rt_01..rt_17 are bmcp-server readiness scenario tests in a different namespace. They are not V3 Red-Team acceptance evidence for RT-01..RT-17, even when their names match: matching names must not be read as gate evidence by the RT checker, an audit report or an acceptance record.",
+      "not_evidence_for": [
+        "RT-01", "RT-02", "RT-03", "RT-04", "RT-05", "RT-06",
+        "RT-07", "RT-08", "RT-09", "RT-10", "RT-11", "RT-12",
+        "RT-13", "RT-14", "RT-15", "RT-16", "RT-17"
+      ]
+    }
+  ],
   "gates": [
     {
       "id": "RT-01",
@@ -44,7 +55,7 @@
       "primary_issues": ["#2181", "#2185"],
       "status": "Pending",
       "verification_kind": "integration_test",
-      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_05_cursor_epoch_isolation.rs",
+      "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -62,7 +73,7 @@
       "primary_issues": ["#2181"],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_07_watermark_conversion.rs",
+      "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {

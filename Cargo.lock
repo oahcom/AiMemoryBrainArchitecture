@@ -508,6 +508,7 @@ version = "0.1.0"
 dependencies = [
  "memory-authorization",
  "memory-domain",
+ "memory-runtime",
  "memory-storage",
 ]
 

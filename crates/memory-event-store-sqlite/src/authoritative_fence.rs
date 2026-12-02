@@ -73,20 +73,9 @@ pub struct AuthorityRestoreGate {
     pub required_targets: Vec<AuthoritativeTargetFenceProjection>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CanonicalFenceTargetKind {
-    Memory,
-    Version,
-}
-
-impl CanonicalFenceTargetKind {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Memory => "Memory",
-            Self::Version => "Version",
-        }
-    }
-}
+/// Canonical definition lives in `memory-domain`; this path is kept as a
+/// re-export so existing callers keep the same type identity.
+pub use memory_domain::CanonicalFenceTargetKind;
 
 /// Canonical identity is (target_kind, target_id).
 /// namespace_key is an associated scope, not target identity.

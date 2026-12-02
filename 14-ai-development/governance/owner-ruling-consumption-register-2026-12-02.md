@@ -9,7 +9,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
@@ -123,6 +123,33 @@ document_metadata:
   - 这不主张债务台账改变了原始基线。
   - 这不主张整个 ADR 已被实现。
 
+## 5. V3 架构冻结契约
+
+- decision_stem:
+  `architecture-freeze-v3-contract`
+
+- applied_scope:
+  - §1 — 本契约作为 `#2180`–`#2186` 后续执行与 `RT-01`–`RT-20` 验收的规范性依据；
+    这里只消费它作为仓内可核验载体的来源绑定作用。
+
+- applied_result:
+  `AID-2026-952` 的工作项清单把 V3 冻结契约（外部来源
+  `ARCH_FREEZE_2180_2186_V3`，仓内载体
+  `13-engineering-decisions/architecture-freeze-v3-contract.md`）的 `BR-01` 与 `NT-06`
+  条款作为其需求的规范性依据。这是对该契约作为规范性来源的消费，不是其任何条款已通过验收的证据。
+
+- evidence:
+  - `14-ai-development/work-items/AID-2026-952/manifest.yaml`
+  - `13-engineering-decisions/architecture-freeze-v3-contract.md`
+  - `13-engineering-decisions/architecture-freeze-v3-contract.en.md`
+  - `scripts/ci/rt_gates.json`
+
+- not_covered:
+  - 这不主张 `RT-01`–`RT-20` 中任何一项门禁已经通过。
+  - 这不主张 `#2180`–`#2186` 的任何执行已完成。
+  - 这不主张本契约已被独立评审或已被所有者追认。
+  - 这不主张本契约的任何条款已被完整实现。
+
 ## 登记表限制
 
-以上四条记录的是有限消费事实及其证据位置。它们不改变任何被引用 ADR 的批准状态、生命周期状态、steward 或权威级别。在并无记录之处，它们不创设所有者批准、独立评审或验收证据。
+以上五条记录的是有限消费事实及其证据位置。它们不改变任何被引用 ADR 的批准状态、生命周期状态、steward 或权威级别。在并无记录之处，它们不创设所有者批准、独立评审或验收证据。

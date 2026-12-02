@@ -36,6 +36,16 @@ as an empty baseline and never falls back to absolute comparison.
 the live platform observation and therefore produces INCOMPLETE (exit 2)
 when both options are supplied.
 
+Installation-level quota exhaustion (HTTP 429, or HTTP 403 whose body reports a
+rate limit) is treated as a retryable transport failure, not as missing
+evidence. Retries, the backoff schedule and the GraphQL entry point live in
+the shared github_api module, which this checker and the GOV-DOC-001 input
+binder both use. Each REST observation is attempted up to four times with the
+shared 1s/4s/16s schedule. When every REST attempt fails, the branch
+protection rules are read once through GraphQL
+(repository.branchProtectionRules). INCOMPLETE is reserved for the case where
+retries and the GraphQL fallback all fail.
+
 Base files are read through git show, not through GitHub or another network
 service. The read_ref_file hook allows this operation to be replaced in tests.
 
@@ -51,11 +61,14 @@ import os
 import re
 import subprocess
 import sys
-import urllib.error
-import urllib.request
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Callable
+
+import github_api
+
+ApiError = github_api.ApiError
 
 REPO_SLUG = "oahcom/AiMemoryBrainArchitecture"
 BRANCH = "main"
@@ -63,9 +76,19 @@ SNAPSHOT_PATH = "scripts/ci/config/main-required-contexts.json"
 DOC_PATH = "14-ai-development/PR-GOVERNANCE-001.md"
 BASELINE_PATH = "scripts/ci/config/required-context-drift-baseline.yaml"
 MARKER = "<!-- declared-check-contexts"
-DEFAULT_API = "https://api.github.com"
-TIMEOUT_SECONDS = 20
 FALLBACK_HTTP_STATUSES = {401, 403, 404}
+GRAPHQL_QUERY = """
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    branchProtectionRules(first: 10) {
+      nodes {
+        requiresStrictStatusChecks
+        requiredStatusCheckContexts
+      }
+    }
+  }
+}
+"""
 FENCE_RE = re.compile(r"^```")
 VIOLATION_TYPES = {
     "missing_from_snapshot",
@@ -86,51 +109,80 @@ class IncompleteError(Exception):
     """The live payload or recorded baseline cannot be safely compared."""
 
 
-class ApiError(Exception):
-    """A GitHub API request failed with a known HTTP status."""
-
-    def __init__(self, message: str, status: int | None = None):
-        super().__init__(message)
-        self.status = status
-
-
 def _api_get(path: str) -> dict:
     """Fetch a GitHub API endpoint and return its JSON object."""
-    base = os.environ.get("GITHUB_API_URL") or DEFAULT_API
-    request = urllib.request.Request(
-        f"{base.rstrip('/')}/{path.lstrip('/')}",
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "required-context-drift",
+    try:
+        payload, _ = github_api.get_json(path)
+    except github_api.TransportError as exc:
+        raise IncompleteError(str(exc)) from exc
+    return payload
+
+
+def _api_post(path: str, payload: dict) -> dict:
+    """POST a JSON body to a GitHub API endpoint and return its JSON object."""
+    try:
+        result, _ = github_api.post_json(path, payload)
+    except github_api.TransportError as exc:
+        raise IncompleteError(str(exc)) from exc
+    return result
+
+
+def _get_with_retry(
+    path: str,
+    api_get: Callable[[str], dict],
+    sleep: Callable[[float], None],
+) -> dict:
+    """GET one endpoint, retrying rate-limit failures with the shared backoff."""
+    return github_api.with_retries(lambda: api_get(path), sleep)
+
+
+def _graphql_required_contexts(repo: str, api_post: Callable) -> list[str]:
+    """Read branch protection contexts through the GraphQL API."""
+    owner, _, name = repo.partition("/")
+    if not owner or not name:
+        raise IncompleteError(f"GraphQL fallback needs owner/name: {repo!r}")
+
+    payload = api_post(
+        github_api.GRAPHQL_PATH,
+        {
+            "query": GRAPHQL_QUERY,
+            "variables": {"owner": owner, "name": name},
         },
     )
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        request.add_header("Authorization", f"Bearer {token}")
+    if payload.get("errors"):
+        raise IncompleteError(f"GraphQL returned errors: {payload['errors']}")
 
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            payload = json.load(response)
-    except urllib.error.HTTPError as exc:
-        try:
-            body = exc.read().decode("utf-8", errors="replace")
-        except Exception:
-            body = ""
-        detail = body.strip() or str(exc)
-        raise ApiError(
-            f"GitHub API returned HTTP {exc.code}: {detail}",
-            status=exc.code,
-        ) from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise IncompleteError(f"GitHub API request failed: {exc}") from exc
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise IncompleteError("GraphQL response has no data object")
+    repository = data.get("repository")
+    if not isinstance(repository, dict):
+        raise IncompleteError("GraphQL response has no repository object")
+    rules = repository.get("branchProtectionRules")
+    nodes = rules.get("nodes") if isinstance(rules, dict) else None
+    if not isinstance(nodes, list) or not nodes:
         raise IncompleteError(
-            f"GitHub API response is not valid JSON: {exc}"
-        ) from exc
+            "GraphQL branchProtectionRules contains no nodes"
+        )
 
-    if not isinstance(payload, dict):
-        raise IncompleteError("GitHub API response is not a JSON object")
-    return payload
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        contexts = node.get("requiredStatusCheckContexts")
+        if (
+            isinstance(contexts, list)
+            and contexts
+            and all(
+                isinstance(context, str) and context
+                for context in contexts
+            )
+        ):
+            return contexts
+
+    raise IncompleteError(
+        "GraphQL branchProtectionRules contain no usable "
+        "requiredStatusCheckContexts"
+    )
 
 
 def _contexts_from_payload(
@@ -176,19 +228,28 @@ def _fetch_required_contexts(
     repo: str,
     branch: str,
     api_get: Callable[[str], dict],
+    graphql_post: Callable[[str, dict], dict],
+    sleep: Callable[[float], None],
 ) -> tuple[list[str], str]:
-    """Read one platform observation, with the established fallback."""
+    """Read one platform observation, with retries and the established fallback.
+
+    Rate-limit failures are retried by _get_with_retry. Every REST failure
+    falls through to the next source; only a total failure is INCOMPLETE.
+    """
     protection_path = f"/repos/{repo}/branches/{branch}/protection"
     branch_path = f"/repos/{repo}/branches/{branch}"
+    failures = []
 
     try:
-        payload = api_get(protection_path)
+        payload = _get_with_retry(protection_path, api_get, sleep)
     except ApiError as exc:
-        if exc.status not in FALLBACK_HTTP_STATUSES:
+        if exc.status not in FALLBACK_HTTP_STATUSES and not github_api.is_rate_limited(
+            exc
+        ):
             raise IncompleteError(
                 f"Protection endpoint failed: {exc}"
             ) from exc
-        protection_error = exc
+        failures.append(f"protection endpoint: {exc}")
     except IncompleteError:
         raise
     except Exception as exc:
@@ -206,20 +267,32 @@ def _fetch_required_contexts(
         )
 
     try:
-        payload = api_get(branch_path)
+        payload = _get_with_retry(branch_path, api_get, sleep)
     except Exception as exc:
-        raise IncompleteError(
-            "Protection endpoint and branch-summary fallback both failed: "
-            f"protection endpoint: {protection_error}; branch summary: {exc}"
-        ) from exc
+        failures.append(f"branch-summary fallback: {exc}")
+    else:
+        try:
+            return (
+                _contexts_from_payload(
+                    payload,
+                    "Branch-summary fallback",
+                    nested=True,
+                ),
+                "branch-summary-fallback",
+            )
+        except IncompleteError as exc:
+            failures.append(f"branch-summary fallback: {exc}")
 
-    return (
-        _contexts_from_payload(
-            payload,
-            "Branch-summary fallback",
-            nested=True,
-        ),
-        "branch-summary-fallback",
+    try:
+        contexts = _graphql_required_contexts(repo, graphql_post)
+    except Exception as exc:
+        failures.append(f"graphql fallback: {exc}")
+    else:
+        return contexts, "graphql-fallback"
+
+    raise IncompleteError(
+        "Protection endpoint, branch-summary fallback, and GraphQL fallback "
+        "all failed: " + "; ".join(failures)
     )
 
 
@@ -742,6 +815,8 @@ def evaluate(
     read_ref_file=None,
     baseline_path=BASELINE_PATH,
     require_clean=False,
+    graphql_post=None,
+    sleep=None,
 ) -> dict:
     """Evaluate drift, ratchet changes, and expiring baseline debt."""
     root = Path(root).resolve()
@@ -811,6 +886,8 @@ def evaluate(
                 repo,
                 branch,
                 api_get or _api_get,
+                graphql_post or _api_post,
+                sleep or time.sleep,
             )
             result["source"] = source
         else:

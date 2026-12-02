@@ -94,20 +94,53 @@ fn ensure_authority_table(index: &SqliteVectorIndex) {
         .connection()
         .execute_batch(
             "CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (
-                 target_kind TEXT NOT NULL,
+                 target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')),
                  target_id TEXT NOT NULL,
+                 d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0),
+                 d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0),
+                 i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0),
+                 reason_digest TEXT NOT NULL,
+                 recorded_at TEXT NOT NULL,
                  PRIMARY KEY (target_kind, target_id)
-             );",
+             );
+             CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (
+                 singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                 max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0),
+                 max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)
+             );
+             INSERT OR IGNORE INTO canonical_authority_watermarks
+                 (singleton, max_d_fence_generation, max_i_permission_epoch)
+                 VALUES (1, 3, 7);",
         )
-        .expect("create authoritative fence table");
+        .expect("create authoritative fence schema");
 }
 
-fn record_fence(index: &SqliteVectorIndex, memory_id: &str) {
+fn set_authority_generation(index: &SqliteVectorIndex, generation: u64) {
+    ensure_authority_table(index);
+
+    let generation = i64::try_from(generation).expect("generation fits SQLite integer");
+
     index
         .connection()
         .execute(
-            "INSERT INTO authoritative_canonical_fences (target_kind, target_id)
-             VALUES ('Memory', ?1)",
+            "UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = ?1
+             WHERE singleton = 1",
+            [generation],
+        )
+        .expect("advance authoritative fence generation");
+}
+
+fn record_fence(index: &SqliteVectorIndex, memory_id: &str) {
+    ensure_authority_table(index);
+
+    index
+        .connection()
+        .execute(
+            "INSERT INTO authoritative_canonical_fences (
+                 target_kind, target_id, d_fence_generation, d_commit_cursor,
+                 i_permission_epoch, reason_digest, recorded_at
+             ) VALUES ('Memory', ?1, 1, 1, 1, 'test-reason-digest', CURRENT_TIMESTAMP)",
             [memory_id],
         )
         .expect("record authoritative fence");
@@ -261,9 +294,16 @@ fn vector_index_enforces_watermark_requirements() {
     );
 
     let mut gen_index = SqliteVectorIndex::in_memory().unwrap();
+
+    // Authority advances first, so projection generation 4 is admissible.
+    set_authority_generation(&gen_index, 4);
+
     let mut generation_mismatch = watermark();
     generation_mismatch.verified_generation = 4;
     set_watermark(&mut gen_index, generation_mismatch).unwrap();
+
+    // The projection is valid relative to authority, but does not satisfy this
+    // query's required generation 3.
     assert_eq!(
         search(&gen_index, &base_query),
         Err(VectorIndexError::GenerationMismatch)
@@ -464,6 +504,8 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
     let path = unique_db_path("watermark-monotonicity");
     let mut index = SqliteVectorIndex::open(&path).expect("open index");
 
+    set_authority_generation(&index, 4);
+
     let initial = watermark();
     set_watermark(&mut index, initial.clone()).expect("set initial watermark");
 
@@ -532,6 +574,8 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
     let fenced_path = unique_db_path("watermark-fenced-document");
     let mut fenced_index = SqliteVectorIndex::open(&fenced_path).expect("open fenced index");
 
+    set_authority_generation(&fenced_index, 4);
+
     let mut fenced_gap = watermark();
     fenced_gap.has_gap = true;
     set_watermark(&mut fenced_index, fenced_gap.clone()).expect("record fenced partition gap");
@@ -555,6 +599,9 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
     let wrong_epoch_path = unique_db_path("watermark-wrong-epoch");
     let mut wrong_epoch_index =
         SqliteVectorIndex::open(&wrong_epoch_path).expect("open wrong-epoch index");
+
+    set_authority_generation(&wrong_epoch_index, 4);
+
     let mut wrong_epoch_gap = watermark();
     wrong_epoch_gap.has_gap = true;
     set_watermark(&mut wrong_epoch_index, wrong_epoch_gap.clone())
@@ -585,6 +632,8 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
 #[test]
 fn vector_index_gap_recovery_rejects_document_fence_lag() {
     let mut index = SqliteVectorIndex::in_memory().expect("open index");
+
+    set_authority_generation(&index, 4);
 
     let mut gap_watermark = watermark();
     gap_watermark.has_gap = true;
@@ -659,4 +708,156 @@ fn vector_index_stale_document_cannot_overwrite_newer_version() {
 
     drop(index);
     remove_db_files(&path);
+}
+
+#[test]
+fn vector_projection_ahead_of_authority_fails_closed() {
+    // 1. set_watermark: reject a new projection at generation 4 while the
+    //    authority remains at generation 3.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        let mut ahead = watermark();
+        ahead.verified_generation = 4;
+
+        assert_eq!(
+            set_watermark(&mut index, ahead),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+    }
+
+    // 2. verify_and_clear_gap: recovery must not clear a gap using a
+    //    generation ahead of the authority.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        let mut existing = watermark();
+        existing.has_gap = true;
+        set_watermark(&mut index, existing.clone()).unwrap();
+
+        let mut recovered = existing;
+        recovered.has_gap = false;
+        recovered.verified_generation = 4;
+
+        assert_eq!(
+            verify_and_clear_gap(&mut index, recovered),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+
+        assert!(
+            index
+                .load_watermark("partition-a")
+                .unwrap()
+                .unwrap()
+                .has_gap
+        );
+    }
+
+    // 3. upsert_document: a legacy projection row already persisted at
+    //    generation 4 must not accept new documents.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        set_watermark(&mut index, watermark()).unwrap();
+
+        index
+            .connection()
+            .execute(
+                "UPDATE vector_watermarks
+                 SET verified_generation = 4
+                 WHERE partition_id = 'partition-a'",
+                [],
+            )
+            .unwrap();
+
+        let doc = document(
+            "projection-ahead-upsert",
+            vec![scope("tenant-a")],
+            vec![1.0, 0.0],
+            10,
+        );
+
+        assert_eq!(
+            upsert(&mut index, "partition-a", &doc),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+
+        let exists: i64 = index
+            .connection()
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM vector_documents
+                 WHERE partition_id = 'partition-a'
+                   AND memory_id = 'projection-ahead-upsert'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(exists, 0);
+    }
+
+    // 4. search: an existing projection ahead of the authority must never
+    //    produce search results.
+    {
+        let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+        set_watermark(&mut index, watermark()).unwrap();
+
+        index
+            .connection()
+            .execute(
+                "UPDATE vector_watermarks
+                 SET verified_generation = 4
+                 WHERE partition_id = 'partition-a'",
+                [],
+            )
+            .unwrap();
+
+        let mut search_query = query(vec![scope("tenant-a")], vec![1.0, 0.0], 10);
+        search_query.required_verified_generation = 4;
+
+        assert_eq!(
+            search(&index, &search_query),
+            Err(VectorIndexError::ProjectionAheadOfAuthority {
+                partition_id: "partition-a".to_owned(),
+                projection_generation: 4,
+                authority_generation: 3,
+            })
+        );
+    }
+}
+
+#[test]
+fn vector_projection_equal_to_authority_is_served() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+    // Fixture authority generation = 3, projection generation = 3.
+    set_watermark(&mut index, watermark()).unwrap();
+
+    let doc = document(
+        "projection-equal",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+
+    upsert(&mut index, "partition-a", &doc).unwrap();
+
+    let hits = search(&index, &query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)).unwrap();
+
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].memory_id, opaque("projection-equal"));
 }

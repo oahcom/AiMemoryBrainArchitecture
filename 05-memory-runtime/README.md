@@ -1,20 +1,19 @@
 ---
-# provenance: AUTHORED_INDEX
 document_metadata:
   steward: "Architecture Governance"
-  domain: memory-runtime
-  role: guide
+  domain: "memory-runtime"
+  role: "guide"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
-        scheme: content-hash
+        scheme: "content-hash"
         value: "4b5e4b2734122bedc39302b0e0a1ed3a2c1452f3f6751d2230389d9b2a68e2dd"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "provenance: AUTHORED_INDEX"
         - "directory source inventory: 05-memory-runtime/"
@@ -25,11 +24,11 @@ document_metadata:
         - "authoritative README source blob: NOT_FOUND; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Created under delegated documentation-only authority; independent review and domain Owner acceptance remain pending."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -39,16 +38,16 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: "Candidate"
     canonical_scope: "Newly authored navigation index for existing Memory Runtime candidate documents; not a recovered source specification"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
-      - documentation-index
-      - source-provenance
-      - governance
-    canonical_conflict_status: None
+      - "documentation-index"
+      - "source-provenance"
+      - "governance"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: null
     en: "docs/en/05-memory-runtime/README.md"
@@ -72,6 +71,7 @@ All five documents below are **Draft / Candidate / Informative**. Their source b
 | [Retrieval Engine](retrieval-engine.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` | [EN](../docs/en/05-memory-runtime/retrieval-engine.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/retrieval-engine.md) |
 | [Runtime Scheduling](runtime-scheduling.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `ca35d8cddd012c1ff067328ee22177f57c40ae36` | [EN](../docs/en/05-memory-runtime/runtime-scheduling.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/runtime-scheduling.md) |
 | [Working Set and Cache](working-set-and-cache.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `a934491950c876701e8ac592a0e6aaea983b44e3` | [EN](../docs/en/05-memory-runtime/working-set-and-cache.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/working-set-and-cache.md) |
+| [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) | Approved (Design Only) / Unverified; §1.3 closure conditions pending | Normative runtime amendment (Owner F/R 2026-12-02) | [EN](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) · [ZH-CN](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) |
 
 ## Governance and use
 

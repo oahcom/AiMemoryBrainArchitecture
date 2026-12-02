@@ -18,6 +18,13 @@ Deleting a baseline never enables ordinary checking or --write-baseline:
 both fail with exit code 2. Once the baseline is on the target branch,
 bootstrap also refuses because REF contains that baseline.
 
+Ordinary checking treats the baseline as a lower bound, not as set
+equality. A pinned finding that disappears fails (deletion, tampering, or a
+fix that did not shrink the baseline, plus any unparseable manifest YAML),
+while debt the baseline does not pin is reported as BASELINE_UNBASELINED
+and does not fail. That debt is admitted only through --preflight, which
+validates every session entry a candidate adds or changes.
+
 Dependencies: Python standard library and PyYAML.
 """
 from __future__ import annotations
@@ -1071,21 +1078,47 @@ def _print_check_result(
     no_evidence_section: int,
     baseline: set[str],
 ) -> int:
+    """Judge the tree against the shrink-only baseline.
+
+    The baseline is a frozen snapshot of the debt one target-branch tree
+    carried when it was bootstrapped. Ordinary checking therefore treats it
+    as a lower bound, not as set equality. Exactly two things fail:
+
+    * a pinned finding that no longer exists in the tree -- a work item,
+      session_evidence entry or violation was deleted, rewritten into a
+      different violation, or fixed without shrinking the baseline;
+    * SESSION_YAML_INVALID, because an unparseable tree cannot be compared.
+
+    Debt absent from the baseline is reported as BASELINE_UNBASELINED and
+    does not fail. Set equality would instead make any later target-branch
+    debt fail every pull request forever, including pull requests that never
+    touch that work item. Admitting new debt is governed by --preflight,
+    which validates every session entry the candidate adds or changes; this
+    mode alone cannot prevent unlimited addition.
+    """
     current = {violation.identity for violation in violations}
-    new = {
+    unbaselined = {
         violation.identity
         for violation in violations
-        if (
-            violation.code == "SESSION_YAML_INVALID"
-            or violation.identity not in baseline
-        )
+        if violation.identity not in baseline
     }
-    baselined = current - new
+    baselined = current - unbaselined
+    stale = baseline - current
+    invalid_yaml = [
+        violation
+        for violation in violations
+        if violation.code == "SESSION_YAML_INVALID"
+    ]
 
     for violation in violations:
         print(violation.render())
 
-    stale = baseline - current
+    for identity in sorted(unbaselined):
+        print(
+            f"BASELINE_UNBASELINED {identity} "
+            "not pinned by the baseline; --preflight governs its admission"
+        )
+
     for identity in sorted(stale):
         print(
             f"BASELINE_STALE {identity} "
@@ -1094,13 +1127,32 @@ def _print_check_result(
 
     print(
         f"SESSION IDENTITY: {len(violations)} violations, "
-        f"{len(baselined)} baselined, {len(new)} new"
+        f"{len(baselined)} baselined, {len(unbaselined)} new"
     )
     print(
         f"SESSION IDENTITY INVENTORY: "
         f"no_evidence_section={no_evidence_section}"
     )
-    return 1 if new or stale else 0
+
+    if invalid_yaml:
+        print(
+            "SESSION IDENTITY RESULT: FAIL "
+            f"({len(invalid_yaml)} unparseable manifest YAML)"
+        )
+        return 1
+
+    if stale:
+        print(
+            "SESSION IDENTITY RESULT: FAIL "
+            f"({len(stale)} pinned findings disappeared)"
+        )
+        return 1
+
+    print(
+        "SESSION IDENTITY RESULT: PASS "
+        f"({len(unbaselined)} unbaselined)"
+    )
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

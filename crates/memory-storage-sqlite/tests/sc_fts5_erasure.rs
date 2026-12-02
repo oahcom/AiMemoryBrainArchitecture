@@ -1,9 +1,11 @@
 use memory_domain::{
-    Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
+    CanonicalCommitCursor, Claim, EpistemicStatus, LifecycleEventCursor, Memory, MemoryLifecycle,
+    MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::fts5::{
-    Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest, IndexWatermark,
+    Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest, IndexPartitionKind,
+    IndexWatermark,
 };
 use memory_storage_sqlite::SqliteMemoryStorage;
 use rusqlite::Connection;
@@ -139,10 +141,14 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
         store
             .advance_fts5_watermark(&IndexWatermark {
                 partition_id: "p".into(),
-                generation: 1,
-                applied_canonical_cursor: 1,
-                applied_lifecycle_cursor: 1,
-                schema_version: "2".into(),
+                partition_kind: IndexPartitionKind::Fts5,
+                applied_through: CanonicalCommitCursor::new(1),
+                applied_fence_cursor: None,
+                permission_epoch: None,
+                applied_lifecycle_cursor: Some(LifecycleEventCursor::new(1)),
+                index_generation: 1,
+                schema_version: Some("2".into()),
+                has_gap: false,
             })
             .expect("advance index watermark");
 

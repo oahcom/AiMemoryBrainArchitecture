@@ -1,19 +1,27 @@
 ---
 document_metadata:
-  domain: ai-development
-  role: decision-record
+  domain: "ai-development"
+  role: "decision-record"
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approval_applicability: "Applicable-To-Current-Version"
+      approved_version:
+        scheme: "content-hash"
+        value: "f689602211140c407d765e4a444078649e7b19677a69afb154500f6d0cfc2362"
+      approval_scope:
+        type: "Full-document"
     evidence_verification:
-      verification_status: Unverified
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Unverified"
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
   bilingual_counterpart:
     source: null
     en: null

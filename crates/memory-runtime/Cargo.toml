@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 memory-authorization = { path = "../memory-authorization" }
 memory-domain = { path = "../memory-domain" }
+# L4 -> L1: `memory-storage` owns the single `IndexWatermark` definition (V3:36).
 memory-storage = { path = "../memory-storage" }
 
 [features]
@@ -13,3 +14,4 @@ test-fixtures = []
 
 [dev-dependencies]
 memory-authorization = { path = "../memory-authorization", features = ["test-fixtures"] }
+memory-runtime = { path = ".", features = ["test-fixtures"] }
