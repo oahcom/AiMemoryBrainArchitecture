@@ -62,8 +62,6 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
     relationship: reference
-  - path: "crates/memory-context/tests/authoritative_fence_context_suppression.rs"
-    relationship: evidence
 
 implementation:
   status: IMPLEMENTED

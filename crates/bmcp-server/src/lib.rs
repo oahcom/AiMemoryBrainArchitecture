@@ -10,6 +10,11 @@ use sha2::{Digest, Sha256};
 
 mod response_writer;
 mod tool_catalog;
+mod transport_auth;
+
+pub use transport_auth::{
+    AuthenticatedTransportIdentity, TransportAuthenticationError, TransportAuthenticator,
+};
 
 pub const DEFAULT_MAX_CONCURRENCY: usize = 4;
 pub const DEFAULT_REQUEST_DEADLINE_MS: u64 = 5_000;
@@ -291,8 +296,28 @@ fn handle_connection(
 }
 
 /// Handles a single JSON-RPC request using the default request deadline.
+///
+/// This remains the compatibility entry point: it carries no transport
+/// identity, so every identity-gated tool fails closed with
+/// `Unauthenticated`.
 pub fn handle_request_body(body: &[u8]) -> RequestOutcome {
-    handle_request_body_with_deadline(body, DEFAULT_REQUEST_DEADLINE_MS)
+    handle_request_body_with_deadline_and_caller(body, DEFAULT_REQUEST_DEADLINE_MS, None)
+}
+
+/// Handles a request after authenticating an out-of-band transport credential.
+///
+/// The credential must be supplied by the transport adapter. This function
+/// never reads identity from JSON-RPC parameters; a failed authentication is
+/// indistinguishable from no credential at all.
+pub fn handle_request_body_with_transport_authenticator(
+    body: &[u8],
+    credential: &[u8],
+    authenticator: &dyn TransportAuthenticator,
+) -> RequestOutcome {
+    let caller = transport_auth::authenticate(authenticator, credential)
+        .map(tool_catalog::AuthenticatedCaller::from_transport);
+
+    handle_request_body_with_deadline_and_caller(body, DEFAULT_REQUEST_DEADLINE_MS, caller.as_ref())
 }
 
 fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> RequestOutcome {
@@ -320,10 +345,27 @@ fn handle_request_body_with_catalog(
     handle_request_body_with_deadline_and_catalog(body, request_deadline_ms, Some(catalog))
 }
 
+fn handle_request_body_with_deadline_and_caller(
+    body: &[u8],
+    request_deadline_ms: u64,
+    caller: Option<&tool_catalog::AuthenticatedCaller>,
+) -> RequestOutcome {
+    handle_request_body_with_deadline_catalog_and_caller(body, request_deadline_ms, None, caller)
+}
+
 fn handle_request_body_with_deadline_and_catalog(
     body: &[u8],
     request_deadline_ms: u64,
     catalog: Option<&str>,
+) -> RequestOutcome {
+    handle_request_body_with_deadline_catalog_and_caller(body, request_deadline_ms, catalog, None)
+}
+
+fn handle_request_body_with_deadline_catalog_and_caller(
+    body: &[u8],
+    request_deadline_ms: u64,
+    catalog: Option<&str>,
+    caller: Option<&tool_catalog::AuthenticatedCaller>,
 ) -> RequestOutcome {
     let request = match parse_request(body) {
         Ok(request) => request,
@@ -377,9 +419,11 @@ fn handle_request_body_with_deadline_and_catalog(
                 ),
             }
         }
-        "tools/call" => {
-            handle_tool_call(&id, request.params_range.map(|(s, e)| &body[s..e]))
-        }
+        "tools/call" => handle_tool_call(
+            &id,
+            request.params_range.map(|(s, e)| &body[s..e]),
+            caller,
+        ),
         _ => RequestOutcome::Responded {
             body: format!(
                 "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":-32601,\"message\":\"Method not found\"}}}}"
@@ -395,7 +439,11 @@ fn tools_catalog() -> String {
     tool_catalog::phase1_tools_json()
 }
 
-fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
+fn handle_tool_call(
+    id: &str,
+    params: Option<&[u8]>,
+    caller: Option<&tool_catalog::AuthenticatedCaller>,
+) -> RequestOutcome {
     let params = match params {
         Some(params) => params,
         None => return invalid_params(id, "tools/call requires params"),
@@ -406,7 +454,7 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
         None => return invalid_params(id, "tools/call requires a string name"),
     };
 
-    match tool_catalog::dispatch(&name, None) {
+    match tool_catalog::dispatch(&name, caller) {
         Ok(result) => tool_result(id, &result.text, result.is_error),
         Err(tool_catalog::ToolError::UnknownTool) => {
             invalid_params(id, &format!("unknown tool: {name}"))
@@ -926,6 +974,10 @@ impl<'a> JsonParser<'a> {
 #[cfg(test)]
 #[path = "protocol_parity_tests.rs"]
 mod protocol_parity_tests;
+
+#[cfg(test)]
+#[path = "transport_auth_ingress_tests.rs"]
+mod transport_auth_ingress_tests;
 
 #[cfg(test)]
 mod tools_list_hash_tests {

@@ -1,5 +1,7 @@
 use std::fmt;
 
+use crate::transport_auth::AuthenticatedTransportIdentity;
+
 pub(crate) const PROTOCOL_VERSION: &str = "2024-11-05";
 pub(crate) const PHASE: &str = "Phase 1";
 
@@ -190,12 +192,38 @@ impl fmt::Display for ToolError {
 
 impl std::error::Error for ToolError {}
 
-/// There is deliberately no production constructor and no public fields.
-/// The only constructor is compiled into test builds.
+/// There is deliberately no public constructor and no public fields.
+/// Production construction happens only at the transport boundary.
 pub(crate) struct AuthenticatedCaller {
+    // Ceiling: the 2C read adapter may consume this identity field.
+    // Until then, it must not be used for any authorization decision.
+    #[allow(dead_code)]
+    principal_id: String,
+
+    // Ceiling: the 2C read adapter may consume this tenant-binding field.
+    // Until then, it must not be used for any authorization decision.
+    #[allow(dead_code)]
+    tenant_id: String,
+
     principal_class: String,
     scopes: Vec<String>,
     capabilities: Vec<String>,
+}
+
+impl AuthenticatedCaller {
+    /// The only production construction path.
+    ///
+    /// The input can only come from the transport authentication boundary,
+    /// which is why JSON-RPC parameters can never become a caller identity.
+    pub(crate) fn from_transport(identity: AuthenticatedTransportIdentity) -> Self {
+        Self {
+            principal_id: identity.principal_id,
+            tenant_id: identity.tenant_id,
+            principal_class: identity.principal_class,
+            scopes: identity.scopes.into_iter().collect(),
+            capabilities: identity.capabilities.into_iter().collect(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -206,6 +234,8 @@ impl AuthenticatedCaller {
         capabilities: &[&str],
     ) -> Self {
         Self {
+            principal_id: "test-principal".to_owned(),
+            tenant_id: "test-tenant".to_owned(),
             principal_class: principal_class.to_owned(),
             scopes: scopes.iter().map(|value| (*value).to_owned()).collect(),
             capabilities: capabilities

@@ -1,0 +1,99 @@
+work_item_id: AID-2026-962
+title: "Drop documentation paths that no longer exist in the tree from two Work Item manifests"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change removes two documentation entries whose targets were deleted from the repository. It
+  adds no claim, no evidence, no scope item and no file, and it touches no checker, workflow or
+  baseline.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "b8762eb9f9c8ed17841064850db91fe8cf2a681e"
+tracking_issue: "#2350"
+prompt_file: "14-ai-development/work-items/AID-2026-962/prompt-v1.md"
+prompt_sha256: "8496307b5a688919d91ce22b743b8f1211c2a459c17556a71ffaa7ecfb0f0e4c"
+prompt_file_blob_sha: "932051d846983e7d9c2f90b4308230881be893df"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Clear the reproducible `Work Item manifest schema (read-only baseline)` failure whose two findings
+    are documentation entries pointing at test files that the tree no longer contains.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-388/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-962/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Repointing either entry at a different file: no equivalent test exists in the tree."
+    - "Changing scope, evidence or implementation sections of the affected work items."
+    - "Changing checkers, workflows, baselines, or any prompt snapshot."
+  contract:
+    - "Every documentation entry MUST resolve inside the committed tree."
+    - "An entry whose target was deleted MUST be removed rather than repointed at an unrelated file."
+    - "The repair MUST NOT add claims about work that was not performed."
+
+evidence:
+  - type: local_test
+    description: "check_work_item_manifest_schema.py --tree HEAD --baseline ... --batch-report: rc=0, new_manifest_noncompliance 0 across 0 manifests, regressions 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_work_item_documentation_links.py --root . --tree HEAD --all: rc=0, enforced=292 grandfathered=60 violations=18 (none introduced by this change)."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-962/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-962/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-962/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-388/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    relationship: implementation
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs:
+      - "#2350"
+    implementing_ai_session: "6b0fad06-05b0-83ec-970b-5795bf99ff71"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-962/prompt-v1.md"
+    executed_prompt_sha256: "8496307b5a688919d91ce22b743b8f1211c2a459c17556a71ffaa7ecfb0f0e4c"
+    executed_prompt_bytes: 1321
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-962/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Removes the two documentation entries whose targets were deleted from the tree, so the schema gate
+    reports zero new non-compliance and zero regressions. The documentation-links check still exits
+    zero. The change edits only the two manifests. Exact-Head CI, independent review and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-388/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+  tests:
+    - "PASS: schema gate reports new_manifest_noncompliance 0 across 0 manifests."
+    - "PASS: schema gate reports regressions 0."
+    - "PASS: documentation links check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

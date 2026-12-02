@@ -58,8 +58,6 @@ documentation:
     relationship: code
   - path: crates/memory-store/tests/sqlite_integration.rs
     relationship: code
-  - path: crates/memory-context/tests/e2e_negative_paths.rs
-    relationship: code
   - path: 14-ai-development/work-items/AID-2026-388/evidence.md
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2026-388/session-evidence.md
