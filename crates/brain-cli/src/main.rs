@@ -845,21 +845,34 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         )
         .map_err(|error| format!("write_revision failed: {error:?}"))?;
 
-    // The existing rebuild implementation indexes every current Memory.
-    // Rebuilding immediately before Strict search initializes the watermark
-    // and avoids relying on an unpopulated incremental index.
+    // FTS5 is an explicit opt-in: only the FTS5 backend rebuilds the index.
+    // The default lexical backend reads canonical tables and must not write
+    // FTS5 state on the production path.
+    let backend = SearchBackend::resolve();
     let mut sqlite = store.into_storage();
 
-    sqlite
-        .rebuild_fts5_index(&recall_partition, 0, 0)
-        .map_err(|error| format!("rebuild_fts5_index failed: {error:?}"))?;
+    if backend == SearchBackend::Fts5 {
+        // The existing rebuild implementation indexes every current Memory.
+        // Rebuilding immediately before Strict search initializes the watermark
+        // and avoids relying on an unpopulated incremental index.
+        sqlite
+            .rebuild_fts5_index(&recall_partition, 0, 0)
+            .map_err(|error| format!("rebuild_fts5_index failed: {error:?}"))?;
+    }
 
     let store = MemoryStore::new(sqlite);
 
-    let query = fts_query_from_text(&input.payload)?;
-
-    let (store, collection) =
-        collect_production_candidates(store, &identity, &query, &recall_partition, recall_limit)?;
+    // Fail-closed read gate: authority is verified before any retrieval, so an
+    // unverifiable Forget Fence projection cannot yield candidates.
+    let (store, collection) = collect_production_candidates_authorized(
+        store,
+        &identity,
+        &input.payload,
+        &recall_partition,
+        recall_limit,
+        storage_database_path,
+        event_database_path,
+    )?;
 
     // Keep the storage alive until candidate collection has completed.
     drop(store);
@@ -1338,6 +1351,35 @@ struct CandidateCollection {
     completeness: Fts5SearchCompleteness,
 }
 
+/// Candidate search backends.
+///
+/// `Lexical` is the production default. `Fts5` is an explicit opt-in selected
+/// with `AIMB_SEARCH_BACKEND=fts5`; it is never reached implicitly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SearchBackend {
+    Lexical,
+    Fts5,
+}
+
+impl SearchBackend {
+    /// Anything unrecognized or unset resolves to the lexical default.
+    fn resolve() -> Self {
+        match std::env::var("AIMB_SEARCH_BACKEND") {
+            Ok(value) if value.trim().eq_ignore_ascii_case("fts5") => Self::Fts5,
+            _ => Self::Lexical,
+        }
+    }
+
+    /// Turn event payload text into this backend's query form.
+    fn query_from_text(self, text: &str) -> Result<String, String> {
+        match self {
+            // Lexical matches substrings, so the payload text is used as-is.
+            Self::Lexical => Ok(text.trim().to_owned()),
+            Self::Fts5 => fts_query_from_text(text),
+        }
+    }
+}
+
 /// Convert event payload text to safe FTS5 terms.
 ///
 /// The payload itself is not passed through as FTS5 syntax. Only Unicode
@@ -1391,16 +1433,55 @@ fn candidate_from_revision(
     })
 }
 
-/// Search the populated FTS5 index and materialize real current Memory
-/// revisions. This function deliberately does not rebuild the index: the
-/// production caller rebuilds immediately after write_revision, while tests
-/// can inject duplicate index rows to exercise defense-in-depth deduplication.
+/// Fail-closed read gate: authority is verified from the D-authoritative
+/// projections before any retrieval runs, so an unverifiable projection cannot
+/// yield candidates. A missing or unreadable authority surfaces as
+/// `ReadAuthorityUnavailable` and no search is attempted.
+fn collect_production_candidates_authorized(
+    store: MemoryStore<SqliteMemoryStorage>,
+    identity: &ContextIdentity,
+    query: &str,
+    partition_id: &str,
+    limit: usize,
+    storage_database_path: &Path,
+    event_database_path: &Path,
+) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
+    read_cli_authority_snapshot(storage_database_path, event_database_path, identity, &[])
+        .map_err(|error| format!("ReadAuthorityUnavailable: {error}"))?;
+
+    collect_production_candidates(store, identity, query, partition_id, limit)
+}
+
+/// Search the production candidate source for the given backend.
+///
+/// Defaults to the lexical canonical scan; `search_fts5` is only reachable via
+/// the explicit `AIMB_SEARCH_BACKEND=fts5` opt-in, never as an implicit
+/// fallback. No index is rebuilt here: tests inject duplicate FTS rows and the
+/// lexical path has no index.
 fn collect_production_candidates(
     store: MemoryStore<SqliteMemoryStorage>,
     identity: &ContextIdentity,
     query: &str,
     partition_id: &str,
     limit: usize,
+) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
+    collect_production_candidates_with_backend(
+        store,
+        identity,
+        query,
+        partition_id,
+        limit,
+        SearchBackend::resolve(),
+    )
+}
+
+fn collect_production_candidates_with_backend(
+    store: MemoryStore<SqliteMemoryStorage>,
+    identity: &ContextIdentity,
+    query: &str,
+    partition_id: &str,
+    limit: usize,
+    backend: SearchBackend,
 ) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
     if query.trim().is_empty() {
         return Err("candidate query must not be empty".to_owned());
@@ -1414,19 +1495,22 @@ fn collect_production_candidates(
         return Err("candidate limit must be greater than zero".to_owned());
     }
 
+    let query = backend.query_from_text(query)?;
+
     let sqlite = store.into_storage();
 
-    let response = sqlite
-        .search_fts5(
-            &Fts5SearchRequest {
-                partition_id: partition_id.to_owned(),
-                query: query.to_owned(),
-                limit,
-                consistency: Fts5ConsistencyMode::Strict,
-            },
-            &identity.scope_refs,
-        )
-        .map_err(|error| format!("search_fts5 failed: {error:?}"))?;
+    let request = Fts5SearchRequest {
+        partition_id: partition_id.to_owned(),
+        query,
+        limit,
+        consistency: Fts5ConsistencyMode::Strict,
+    };
+
+    let response = match backend {
+        SearchBackend::Lexical => sqlite.search_lexical(&request, &identity.scope_refs),
+        SearchBackend::Fts5 => sqlite.search_fts5(&request, &identity.scope_refs),
+    }
+    .map_err(|error| format!("{backend:?} search failed: {error:?}"))?;
 
     let raw_hits = response.hits.len();
     let mut seen_memories = HashSet::new();
@@ -1474,8 +1558,9 @@ fn collect_production_candidates(
             continue;
         };
 
-        // FTS rows can be stale even when their Memory remains readable.
-        // Only the exact current version may be materialized.
+        // Candidate rows can be stale even when their Memory remains readable
+        // (possible for FTS5 opt-in rows). Only the exact current version may
+        // be materialized.
         if current.memory_version_id.as_str() != hit.version_id {
             continue;
         }
@@ -1492,7 +1577,7 @@ fn collect_production_candidates(
         let candidate = candidate_from_revision(
             &current,
             &memory.lifecycle_state,
-            format!("FTS5 recall for partition {partition_id}"),
+            format!("{backend:?} recall for partition {partition_id}"),
         )?;
 
         candidates.push(candidate);
@@ -2087,8 +2172,7 @@ mod tests {
         let store = rebuild_test_index(store);
 
         let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
-                .unwrap();
+            collect_production_candidates(store, &identity, "needle", TEST_PARTITION, 32).unwrap();
 
         assert_eq!(collection.completeness, Fts5SearchCompleteness::Complete);
         assert_eq!(collection.raw_hits, 5);
@@ -2167,8 +2251,7 @@ mod tests {
         let store = rebuild_test_index(store);
 
         let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
-                .unwrap();
+            collect_production_candidates(store, &identity, "needle", TEST_PARTITION, 32).unwrap();
 
         assert!(collection.candidates.len() > 1);
         assert_eq!(collection.distinct_memories, 5);
@@ -2209,8 +2292,7 @@ mod tests {
         let store = rebuild_test_index(store);
 
         let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
-                .unwrap();
+            collect_production_candidates(store, &identity, "needle", TEST_PARTITION, 32).unwrap();
 
         // SQL intersection admits the row into the hit window, but full
         // containment rejects it before ContextCandidate construction.
@@ -2263,10 +2345,15 @@ mod tests {
 
         store = MemoryStore::new(sqlite);
 
-        let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
-                .unwrap();
-
+        let (store, collection) = collect_production_candidates_with_backend(
+            store,
+            &identity,
+            "needle",
+            TEST_PARTITION,
+            32,
+            SearchBackend::Fts5,
+        )
+        .unwrap();
         assert_eq!(collection.raw_hits, 2);
         assert_eq!(collection.distinct_memories, 1);
         assert_eq!(collection.duplicate_hits, 1);
@@ -2275,6 +2362,96 @@ mod tests {
         assert_eq!(collection.candidates[0].memory_id.as_str(), memory_id);
 
         drop(store);
+    }
+
+    /// An unreadable authority source must block retrieval entirely: the store
+    /// below would return a candidate if the gate were skipped.
+    #[test]
+    fn unverifiable_read_authority_blocks_retrieval() {
+        let scope = test_scope("authority-gate");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_database = TemporaryDatabase::new("authority-gate-storage");
+        let event_database = TemporaryDatabase::new("authority-gate-event");
+
+        let mut store =
+            MemoryStore::new(SqliteMemoryStorage::open(storage_database.path()).unwrap());
+        write_test_memory(
+            &mut store,
+            "authority-memory",
+            "authority-claim",
+            std::slice::from_ref(&scope),
+            &["authority-source"],
+        );
+
+        // A directory cannot hold the authoritative watermarks, so the read
+        // authority is unavailable and the gate must fail closed.
+        let unavailable_authority = std::env::temp_dir();
+        let error = match collect_production_candidates_authorized(
+            store,
+            &identity,
+            "needle",
+            TEST_PARTITION,
+            32,
+            &unavailable_authority,
+            event_database.path(),
+        ) {
+            Ok(_) => panic!("retrieval must not run without read authority"),
+            Err(error) => error,
+        };
+
+        assert!(error.starts_with("ReadAuthorityUnavailable"), "{error}");
+
+        let store = MemoryStore::new(SqliteMemoryStorage::open(storage_database.path()).unwrap());
+        let (_, collection) =
+            collect_production_candidates(store, &identity, "needle", TEST_PARTITION, 32).unwrap();
+
+        assert_eq!(collection.raw_hits, 1);
+    }
+
+    /// The production default must find candidates without any FTS5 index at
+    /// all: no rebuild, no upsert_fts5_entry, no watermark.
+    #[test]
+    fn default_candidate_collection_does_not_use_fts5_index() {
+        let scope = test_scope("lexical-default");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..3 {
+            write_test_memory(
+                &mut store,
+                &format!("lexical-memory-{index}"),
+                &format!("lexical-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("lexical-source-{index}")],
+            );
+        }
+
+        let (store, collection) = collect_production_candidates_with_backend(
+            store,
+            &identity,
+            "needle",
+            TEST_PARTITION,
+            32,
+            SearchBackend::Lexical,
+        )
+        .unwrap();
+
+        assert_eq!(collection.raw_hits, 3);
+        assert_eq!(collection.distinct_memories, 3);
+        assert_eq!(collection.candidates.len(), 3);
+        assert_eq!(collection.completeness, Fts5SearchCompleteness::Complete);
+
+        // The FTS5 index was never populated, so the same query through the
+        // opt-in backend would return nothing. The default path cannot be
+        // reading it.
+        let sqlite = store.into_storage();
+        assert_eq!(
+            sqlite.fts5_indexed_match_count("\"needle\"").unwrap(),
+            0,
+            "default path must not populate or read the FTS5 index"
+        );
+        assert!(sqlite.fts5_watermark(TEST_PARTITION).unwrap().is_none());
     }
 
     #[test]

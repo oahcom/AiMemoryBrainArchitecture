@@ -652,14 +652,125 @@ impl SqliteMemoryStorage {
             },
         })
     }
+
+    /// Production-default lexical candidate search.
+    ///
+    /// Reads canonical tables only (`memories`, `versions`); it never touches
+    /// `memories_fts`, `fts5_documents` or `fts5_index_watermarks`, so an
+    /// absent, empty or stale FTS5 index cannot fail or skew this path. The
+    /// query is split on non-alphanumeric characters and both terms and text
+    /// are normalized with `str::to_lowercase`; a Memory matches when any term
+    /// is a case-insensitive substring of its current Claims JSON, the same
+    /// text FTS5 indexes. An empty query returns nothing, never everything,
+    /// and hits are ordered by `(memory_id, version_id)` so repeated calls are
+    /// stable. No BM25 or other ranking, no phrase, prefix or tokenizer
+    /// semantics; `consistency` exists only for `search_fts5` signature parity
+    /// and the response is always `Complete`.
+    ///
+    /// ponytail: one canonical scan per call; add an inverted index when a
+    /// measured full scan, not speculation, becomes the bottleneck.
+    pub fn search_lexical(
+        &self,
+        request: &Fts5SearchRequest,
+        scope: &[ScopeRef],
+    ) -> Result<Fts5SearchResponse, StorageError> {
+        Self::validate_scope_set(scope)?;
+
+        let terms: Vec<String> = request
+            .query
+            .split(|character: char| !character.is_alphanumeric())
+            .filter(|term| !term.is_empty())
+            .map(str::to_lowercase)
+            .collect();
+
+        if terms.is_empty() {
+            return Ok(Fts5SearchResponse {
+                hits: Vec::new(),
+                completeness: Fts5SearchCompleteness::Complete,
+            });
+        }
+
+        let limit = request.limit.clamp(1, 1000);
+
+        let mut stmt = self
+            .connection
+            .prepare(
+                "SELECT m.memory_id, m.memory_json, m.scope_json,
+                        v.version_id, v.version_json
+                 FROM memories m
+                 JOIN versions v ON v.version_id = m.current_version_id",
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let rows = stmt
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, String>(3)?,
+                    row.get::<_, String>(4)?,
+                ))
+            })
+            .map_err(|_| StorageError::InvalidSchema)?;
+
+        let mut hits = Vec::new();
+
+        for row in rows {
+            let (memory_id, memory_json, scope_json, version_id, version_json) =
+                row.map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let memory: Memory = Self::decode(&memory_json)?;
+
+            if memory.lifecycle_state == MemoryLifecycle::Forgotten
+                || Self::is_fenced(&self.connection, "Memory", &memory_id)?
+                || Self::is_fenced(&self.connection, "Version", &version_id)?
+            {
+                continue;
+            }
+
+            if Self::scope_allowed(&scope_json, scope).is_err() {
+                continue;
+            }
+
+            let version: MemoryVersion = Self::decode(&version_json)?;
+            let content_text =
+                serde_json::to_string(&version.claims).map_err(|_| StorageError::InvalidSchema)?;
+            let normalized = content_text.to_lowercase();
+
+            if !terms.iter().any(|term| normalized.contains(term)) {
+                continue;
+            }
+
+            hits.push(Fts5SearchHit {
+                memory_id,
+                version_id,
+                content_text,
+            });
+        }
+
+        hits.sort_by(|left, right| {
+            left.memory_id
+                .cmp(&right.memory_id)
+                .then_with(|| left.version_id.cmp(&right.version_id))
+        });
+        hits.truncate(limit);
+
+        Ok(Fts5SearchResponse {
+            hits,
+            completeness: Fts5SearchCompleteness::Complete,
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::authoritative_fence::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
-    use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
-    use memory_storage::MemoryStorage;
+    use memory_domain::{
+        Claim, EpistemicStatus, Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef,
+    };
+    use memory_storage::{CommitRequest, MemoryStorage};
 
     fn storage() -> SqliteMemoryStorage {
         SqliteMemoryStorage::in_memory().expect("in-memory storage")
@@ -1295,5 +1406,143 @@ mod tests {
                 .all(|hit| hit.memory_id != "out-of-scope-memory"),
             "out-of-scope candidates must be excluded before LIMIT"
         );
+    }
+
+    // search_lexical: the production default.
+
+    /// Persist one Memory plus its canonical current version. No FTS5 write,
+    /// no rebuild, no watermark: the FTS5 index stays entirely empty.
+    fn canonical_entry(
+        db: &mut SqliteMemoryStorage,
+        mem_id: &str,
+        version_id: &str,
+        object_value: &str,
+        scopes: &[ScopeRef],
+    ) {
+        let memory = Memory {
+            memory_id: id(mem_id),
+            memory_kind: "note".into(),
+            scope_refs: scopes.to_vec(),
+            current_version_id: None,
+            lifecycle_state: MemoryLifecycle::Active,
+            retention_class: "standard".into(),
+            sensitivity: "normal".into(),
+            created_at: "2026-12-01T00:00:00Z".into(),
+            updated_at: "2026-12-01T00:00:00Z".into(),
+        };
+        db.create_memory(memory, scopes).unwrap();
+
+        let version = MemoryVersion {
+            memory_version_id: id(version_id),
+            memory_id: id(mem_id),
+            version_number: 1,
+            parent_version_id: None,
+            created_at: "2026-12-01T00:00:00Z".into(),
+            author_kind: "test".into(),
+            change_reason: "lexical fixture".into(),
+            claims: vec![Claim {
+                claim_id: id(&format!("claim-{version_id}")),
+                subject_ref: id("subject"),
+                predicate: "contains".into(),
+                object_value: object_value.into(),
+                polarity: "affirm".into(),
+                epistemic_status: EpistemicStatus::Observed,
+                confidence: None,
+                temporal_ref: None,
+                asserted_at: "2026-12-01T00:00:00Z".into(),
+                scope_refs: scopes.to_vec(),
+                qualifiers: vec![],
+                evidence_refs: vec![],
+            }],
+            entity_refs: vec![],
+            relation_refs: vec![],
+            source_refs: vec![],
+            provenance_refs: vec![],
+            content_digest: format!("digest-{version_id}"),
+            schema_version: "1".into(),
+        };
+
+        db.commit_version(
+            CommitRequest {
+                memory_id: id(mem_id),
+                expected_current_version: None,
+                new_version: version,
+                idempotency_key: format!("op-{version_id}"),
+                request_digest: format!("req-{version_id}"),
+            },
+            scopes,
+        )
+        .unwrap();
+    }
+
+    fn lexical_hits(db: &SqliteMemoryStorage, query: &str, scopes: &[ScopeRef]) -> String {
+        db.search_lexical(&request("p", query, Fts5ConsistencyMode::Strict), scopes)
+            .unwrap()
+            .hits
+            .iter()
+            .map(|hit| hit.memory_id.as_str())
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
+    #[test]
+    fn lexical_search_does_not_touch_fts5_tables() {
+        let mut db = storage();
+        let sc = [scope("a")];
+        canonical_entry(&mut db, "m1", "v-m1", "lexical needle", &sc);
+
+        // Any lexical read of the virtual table would now fail.
+        db.connection
+            .execute_batch("DROP TABLE memories_fts")
+            .unwrap();
+        assert_eq!(lexical_hits(&db, "needle", &sc), "m1");
+        assert!(db.fts5_indexed_match_count("\"needle\"").is_err());
+        assert!(db.fts5_watermark("p").unwrap().is_none());
+    }
+
+    #[test]
+    fn lexical_search_normalizes_case_and_unicode() {
+        let mut db = storage();
+        let sc = [scope("a")];
+        canonical_entry(
+            &mut db,
+            "m1",
+            "v-m1",
+            "\u{c4}PFEL with a Hidden Needle",
+            &sc,
+        );
+
+        // Case-insensitive substring, Unicode lowercase, and any-term matching.
+        for query in [
+            "needle",
+            "NEEDLE",
+            "nEeDlE",
+            "\u{e4}pfel",
+            "\u{c4}PFEL",
+            "hidden needle",
+        ] {
+            assert_eq!(lexical_hits(&db, query, &sc), "m1", "{query}");
+        }
+        assert_eq!(lexical_hits(&db, "apfel", &sc), "");
+
+        // Empty and unmatched queries return nothing, never every Memory.
+        for query in ["", "   ", "\t\n", "absent-token"] {
+            assert_eq!(lexical_hits(&db, query, &sc), "", "{query:?}");
+        }
+    }
+
+    #[test]
+    fn lexical_search_ordering_is_deterministic() {
+        let mut db = storage();
+        let sc = [scope("a")];
+        for mem_id in ["m3", "m1", "m4", "m2"] {
+            let version_id = format!("v-{mem_id}");
+            canonical_entry(&mut db, mem_id, &version_id, "shared needle", &sc);
+        }
+
+        // Ties break on the canonical identifier, not SQLite row order.
+        for _ in 0..5 {
+            assert_eq!(lexical_hits(&db, "needle", &sc), "m1,m2,m3,m4");
+        }
     }
 }
