@@ -1,0 +1,102 @@
+work_item_id: AID-2026-406
+title: "Filter manifest blob-pin diagnostics and wire the unresolved-ledger ratchet"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Touches one hygiene workflow step and two CI helper modules. It changes how the blob-pin checker's own diagnostic output is classified and wires an existing unresolved-ledger ratchet; it changes no checker rule, no baseline entry, no required context and no product code.
+status: MERGED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-11-29"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "b6196c47da929d137e751671787484e489d7d23b"
+
+scope:
+  objective: >-
+    Repair the repository-hygiene manifest blob-pin ratchets while preserving the existing workflow behaviour: separate manifest blob-pin findings from unresolved-ledger findings, wire the manifest-blob-pins-unresolved ratchet, and fail closed when the wrapped checker exits 2 or emits output the filter cannot classify.
+  in_scope:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+    - "scripts/ci/gate_ratchet.py"
+    - "scripts/ci/test_gate_ratchet.py"
+    - "scripts/ci/test_repository_hygiene_ratchet.py"
+    - "14-ai-development/work-items/AID-2026-406/"
+  out_of_scope:
+    - "Changing checker classification, the blob-pin baseline entries or any required workflow context."
+    - "Editing crates/**, product code or any storage, domain or protocol specification."
+    - "Re-running or re-recording the historical base measurement of an incomplete base checkout."
+  contract:
+    - 'The candidate differential scan keeps using --diff-base "$BASE_SHA".'
+    - 'Advisory-only handling for an incomplete historical base measurement is preserved.'
+    - 'Candidate exit-1 tolerance is preserved so the ratchet adjudicates completed findings.'
+    - 'The sed pipeline is replaced by a diagnostic filter that classifies findings explicitly.'
+    - 'A wrapped checker exit 2 and unclassified diagnostic output are reported as INCOMPLETE.'
+
+evidence: "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+    relationship: implementation
+  - path: "scripts/ci/gate_ratchet.py"
+    relationship: implementation
+  - path: "scripts/ci/test_repository_hygiene_ratchet.py"
+    relationship: evidence
+  - path: "scripts/ci/test_gate_ratchet.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1350"
+    implementing_ai_session: "NOT_RECORDED: pull request #1634 merged without a work-item record; no session identifier survives"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+    executed_prompt_sha256: e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4
+    executed_prompt_bytes: 3712
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+prompt_sha256: e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4
+prompt_file_blob_sha: 7a77e75cb850c0ef8bd2664c773b3d1b2b0925dc
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_RECORDED: pull request #1634 merged without a work-item record"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "the pull request merged before any work-item record existed; this record is a post-merge backfill"
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Replaced the shell sed pipeline in the repository-hygiene blob-pin step with scripts/ci/filter_manifest_blob_pin_diagnostics.py, which separates manifest blob-pin findings from unresolved-ledger findings, treats a wrapped exit 2 and unclassifiable output as INCOMPLETE, and keeps the candidate exit-1 tolerance. Wired the manifest-blob-pins-unresolved ratchet in gate_ratchet.py and added regression coverage for diagnostic classification, workflow wiring and ratchet behaviour. Merged as #1634; the pull request carried no work-item record, so this file was added afterwards.
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/filter_manifest_blob_pin_diagnostics.py"
+    - "scripts/ci/gate_ratchet.py"
+    - "scripts/ci/test_gate_ratchet.py"
+    - "scripts/ci/test_repository_hygiene_ratchet.py"
+    - "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-406/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-406/manifest.yaml"
+  tests:
+    - >-
+      NOT_RECORDED: no test output was captured for this work item before #1634 merged; the pull request added scripts/ci/test_repository_hygiene_ratchet.py (196 lines) and extended scripts/ci/test_gate_ratchet.py, but no result transcript survives.
+    - >-
+      NOT_RECORDED: exact-Head CI results, reviewer identity and Owner acceptance were never recorded for AID-2026-406.

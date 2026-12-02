@@ -1,0 +1,82 @@
+work_item_id: AID-2026-950
+title: "Correct the S0/S3 memory-context projection inversion to Stage0Full..Stage3Offloaded"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  Changes the S0/S3 projection mapping inside one memory-context module. The mapping is read by context assembly, so an incorrect inversion silently serves the wrong projection level; the change is confined to crates/memory-context and adds no dependency and no public signature change.
+status: MERGED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e112b3b710ec3db919cb49b8b8312762624b486c"
+
+scope:
+  objective: >-
+    Correct the inverted S0/S3 projection semantics in the memory-context orthogonal projection module so that the stage mapping reads Stage0Full through Stage3Offloaded in the intended direction, closing issue #2183.
+  in_scope:
+    - "crates/memory-context/src/orthogonal/memory_projection.rs"
+    - "14-ai-development/work-items/AID-2026-950/"
+  out_of_scope:
+    - "Any other crate, any public signature, any dependency and any storage or protocol contract."
+    - "Declaring the behaviour change accepted; acceptance authority stays NOT_ASSIGNED."
+  contract:
+    - 'S0 and S3 must not be swapped: Stage0Full is the full projection and Stage3Offloaded the offloaded one.'
+    - 'No public item signature and no dependency may change.'
+
+evidence: "14-ai-development/work-items/AID-2026-950/session-evidence.md"
+
+documentation:
+  - path: "crates/memory-context/src/orthogonal/memory_projection.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-950/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-950/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#2183"
+    implementing_ai_session: "NOT_RECORDED: pull request #2259 merged without a work-item record; no session identifier survives"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-950/prompt-v1.md"
+    executed_prompt_sha256: 9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85
+    executed_prompt_bytes: 2880
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-950/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-950/prompt-v1.md"
+prompt_sha256: 9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85
+prompt_file_blob_sha: e899f225547be95a353412afa23fae447fd94909
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_RECORDED: pull request #2259 merged without a work-item record"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "the pull request merged before any work-item record existed; this record is a post-merge backfill"
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Corrected the S0/S3 projection inversion in the orthogonal memory projection module so the stage mapping runs Stage0Full..Stage3Offloaded, as recorded by the merged pull request #2259 (+525/-39 in one file). The pull request named AID-2026-950 in its own body but carried no work-item record; this file was added afterwards and states no acceptance.
+  files_changed:
+    - "crates/memory-context/src/orthogonal/memory_projection.rs"
+    - "14-ai-development/work-items/AID-2026-950/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-950/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-950/manifest.yaml"
+  tests:
+    - >-
+      NOT_RECORDED: no test output, exact-Head CI result or mutation check was captured for this work item before #2259 merged, and the pull request body marks the session evidence as PENDING.
+    - >-
+      NOT_RECORDED: reviewer identity and Owner acceptance were never recorded for AID-2026-950.
