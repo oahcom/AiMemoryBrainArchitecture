@@ -3,12 +3,6 @@
 //! The cases in this file document both rejected inputs and intentionally
 //! accepted inputs that expose potential validation gaps.
 //!
-//! // TODO(decision): `created_at` / `last_accessed` do not perform RFC3339
-//! // validation; `"not-a-date"` is currently accepted.
-//! // TODO(decision): `id` does not validate UUID version or variant;
-//! // the nil UUID (all zeroes) is currently accepted.
-//! // TODO(decision): Uppercase UUID characters are accepted; no lowercase
-//! // normalization is performed.
 //! // TODO(decision): `metadata` is a bare `serde_json::Value` with no
 //! // shape or size constraints.
 //! // TODO(decision): `DuplicateKey` payloads contain
@@ -17,6 +11,8 @@
 //! // both the variant and a message fragment to distinguish missing fields,
 //! // type errors, syntax errors, and trailing garbage. New cases must assert
 //! // a message fragment as well.
+//!
+//! 已关闭的校验缺口不再以 accepted 用例 pin；相关输入现在由严格校验规则拒绝。
 //!
 //! 本文件的这些 case 是**现状证据**，断言的是当前实现的行为；实现变更时这些断言会失败，届时按新决策更新。
 
@@ -210,28 +206,30 @@ fn id_non_hex_character() {
 }
 
 #[test]
-fn id_uppercase_accepted() {
-    // 当前实现用 is_ascii_hexdigit，接受大写。
-    let memory = expect_ok(
-        "id_uppercase_accepted",
+fn id_uppercase_rejected() {
+    // 缺口已关闭，由规范小写 UUID 规则强制。
+    let err = expect_err(
+        "id_uppercase_rejected",
         &replace_id("550E8400-E29B-41D4-A716-446655440000"),
     );
     assert_eq!(
-        memory.id, "550E8400-E29B-41D4-A716-446655440000",
-        "case=id_uppercase_accepted"
+        err,
+        EngineeringMemoryError::InvalidField("id"),
+        "case=id_uppercase_rejected"
     );
 }
 
 #[test]
-fn id_nil_uuid_accepted() {
-    // 不校验 version/variant，nil UUID 通过。
-    let memory = expect_ok(
-        "id_nil_uuid_accepted",
+fn id_nil_uuid_rejected() {
+    // 缺口已关闭，由非 nil UUID 规则强制。
+    let err = expect_err(
+        "id_nil_uuid_rejected",
         &replace_id("00000000-0000-0000-0000-000000000000"),
     );
     assert_eq!(
-        memory.id, "00000000-0000-0000-0000-000000000000",
-        "case=id_nil_uuid_accepted"
+        err,
+        EngineeringMemoryError::InvalidField("id"),
+        "case=id_nil_uuid_rejected"
     );
 }
 
@@ -358,15 +356,16 @@ fn created_at_spaces() {
 }
 
 #[test]
-fn created_at_invalid_date_accepted() {
-    // 疑似缺口：当前实现只检查 trim().is_empty()，未做 RFC3339 校验。
-    let memory = expect_ok(
-        "created_at_invalid_date_accepted",
+fn created_at_invalid_date_rejected() {
+    // 缺口已关闭，由严格 RFC3339 UTC 判定强制。
+    let err = expect_err(
+        "created_at_invalid_date_rejected",
         &with_field("created_at", r#""not-a-date""#),
     );
     assert_eq!(
-        memory.created_at, "not-a-date",
-        "case=created_at_invalid_date_accepted"
+        err,
+        EngineeringMemoryError::InvalidField("created_at"),
+        "case=created_at_invalid_date_rejected"
     );
 }
 
@@ -398,15 +397,16 @@ fn last_accessed_spaces() {
 }
 
 #[test]
-fn last_accessed_invalid_date_accepted() {
-    // 疑似缺口：当前实现只检查 trim().is_empty()，未做 RFC3339 校验。
-    let memory = expect_ok(
-        "last_accessed_invalid_date_accepted",
+fn last_accessed_invalid_date_rejected() {
+    // 缺口已关闭，由严格 RFC3339 UTC 判定强制。
+    let err = expect_err(
+        "last_accessed_invalid_date_rejected",
         &with_field("last_accessed", r#""not-a-date""#),
     );
     assert_eq!(
-        memory.last_accessed, "not-a-date",
-        "case=last_accessed_invalid_date_accepted"
+        err,
+        EngineeringMemoryError::InvalidField("last_accessed"),
+        "case=last_accessed_invalid_date_rejected"
     );
 }
 

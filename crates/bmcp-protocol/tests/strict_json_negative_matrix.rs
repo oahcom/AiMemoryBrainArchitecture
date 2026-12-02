@@ -5,10 +5,6 @@
 //! - root_non_object: Arrays, strings, and numbers are valid JSON root values and
 //!   are explicitly accepted by Parser::value(). An object-only application profile
 //!   would be narrower than this parser's actual contract.
-//! - long_integer: A 40-digit integer exceeds u64, but serde_json::Number can fall
-//!   back to a finite f64 representation when parsing an integer outside its integer
-//!   range. Parser::number() therefore accepts this input rather than returning
-//!   InvalidNumber.
 
 use bmcp_protocol::strict_json::{parse_strict, StrictJsonError};
 
@@ -145,10 +141,9 @@ fn strict_json_negative_matrix() {
         Case {
             label: "long_integer",
             input: b"1234567890123456789012345678901234567890".to_vec(),
-            // A strict integer-width profile might reject integers exceeding u64.
-            // WIDER THAN EXPECTED: Parser::number() delegates to serde_json::Number,
-            // which can represent this finite integer through f64 fallback.
-            expected: None,
+            // 缺口已关闭，由整数精度 fail-closed 规则强制。
+            // 40 位整数超出 i64/u64 范围，Parser::number() 返回 InvalidNumber。
+            expected: Some(StrictJsonError::InvalidNumber),
         },
         Case {
             label: "root_array",
