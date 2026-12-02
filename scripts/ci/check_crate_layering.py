@@ -231,22 +231,40 @@ def expand_rules(config: dict[str, Any]) -> list[tuple[str, str, str]]:
     for rule in config["rules"]:
         rule_id = rule["id"]
         kind = rule["kind"]
+        rule_pairs: list[tuple[str, str, str]] = []
 
         if kind == "layer":
             for source_layer in rule["source_layers"]:
                 for target_layer in rule["target_layers"]:
                     for source in layers[source_layer]:
                         for target in layers[target_layer]:
-                            pairs.append((source, target, rule_id))
+                            rule_pairs.append((source, target, rule_id))
         elif kind == "pair":
-            pairs.append((rule["from"], rule["to"], rule_id))
+            rule_pairs.append((rule["from"], rule["to"], rule_id))
         elif kind == "adapter":
             for source_layer in rule["source_layers"]:
                 for source in layers[source_layer]:
                     for target in rule["targets"]:
-                        pairs.append((source, target, rule_id))
+                        rule_pairs.append((source, target, rule_id))
         else:
             raise CheckError(f"unknown rule kind {kind!r} in {rule_id}")
+
+        for exception in rule.get("exceptions", []):
+            if not str(exception.get("reason", "")).strip():
+                raise CheckError(
+                    f"exception in {rule_id} must carry a reason: "
+                    f"{exception.get('from')}->{exception.get('to')}"
+                )
+            pair = (exception["from"], exception["to"], rule_id)
+            if pair not in rule_pairs:
+                raise CheckError(
+                    f"exception {exception['from']}->{exception['to']} in {rule_id} "
+                    "is not a pair the rule would otherwise forbid; an exception "
+                    "may only narrow an existing prohibition"
+                )
+            rule_pairs.remove(pair)
+
+        pairs.extend(rule_pairs)
 
     if len(pairs) != len(set(pairs)):
         raise CheckError("forbidden rule set contains duplicate source/target/rule triples")
@@ -304,10 +322,61 @@ def compare_edges(
 
 def self_test(config: dict[str, Any]) -> int:
     rules = expand_rules(config)
-    if len(rules) != 80:
-        raise CheckError(f"self-test expected 80 forbidden pairs, got {len(rules)}")
+    if len(rules) != 79:
+        raise CheckError(f"self-test expected 79 forbidden pairs, got {len(rules)}")
 
     rule_map = {(source, target): rule_id for source, target, rule_id in rules}
+
+    # V3 `#2180` ruling: exactly one L3 -> L4 edge is permitted, and only that one.
+    permitted = ("agent-integration", "memory-runtime")
+    if permitted in rule_map:
+        raise CheckError(
+            "self-test failed: the V3 ruling permits agent-integration -> "
+            "memory-runtime, so DEP-UP-04 must not forbid it"
+        )
+    l3 = config["layers"]["L3"]
+    l4 = config["layers"]["L4"]
+    for source in l3:
+        for target in l4:
+            if (source, target) == permitted:
+                continue
+            if rule_map.get((source, target)) != "DEP-UP-04":
+                raise CheckError(
+                    "self-test failed: the DEP-UP-04 narrowing must cover exactly "
+                    f"one edge; {source} -> {target} must stay forbidden"
+                )
+    narrowing = [
+        exception
+        for rule in config["rules"]
+        if rule["id"] == "DEP-UP-04"
+        for exception in rule.get("exceptions", [])
+    ]
+    if len(narrowing) != 1:
+        raise CheckError(
+            "self-test failed: DEP-UP-04 must carry exactly one exception, "
+            f"got {len(narrowing)}"
+        )
+
+    # An exception may only narrow a prohibition the rule actually generates.
+    widened = copy.deepcopy(config)
+    for rule in widened["rules"]:
+        if rule["id"] == "DEP-UP-04":
+            rule["exceptions"] = [
+                {
+                    "from": "agent-integration",
+                    "to": "memory-domain",
+                    "reason": "self-test: DEP-UP-04 does not forbid L3 -> L0",
+                }
+            ]
+    try:
+        expand_rules(widened)
+    except CheckError:
+        pass
+    else:
+        raise CheckError(
+            "self-test failed: an exception outside the rule's own pairs must be "
+            "rejected instead of silently widening the rule"
+        )
 
     if rule_map.get(("memory-domain", "brain-cli")) != "DEP-UP-01":
         raise CheckError(
@@ -396,9 +465,10 @@ def self_test(config: dict[str, Any]) -> int:
         )
 
     print(
-        "SELF_TEST PASS (80 forbidden pairs; "
+        "SELF_TEST PASS (79 forbidden pairs; "
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
+        "DEP-UP-04 narrowed to the single V3 edge agent-integration->memory-runtime; "
         "RT-19 all-features ratchet; "
         "cycle detection; "
         f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata)"

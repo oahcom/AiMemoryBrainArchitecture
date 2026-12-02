@@ -13,11 +13,11 @@ document_metadata:
         value: "f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -1467,3 +1467,96 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 `#2206` 不构成新增的已通过验收项。
 
 `SqliteVectorIndex` 的具体实现仍必须通过相应门禁的实际验证，方可声明符合本架构契约。
+
+---
+
+# 附录 D：依赖矩阵对账
+
+## D.1 权威判定与对账范围
+
+`#2180` V3 依赖矩阵是本仓库依赖边集合的**唯一权威**。依据：Owner 批准（`2026-12-02`），且已合并入仓（本文件，commit `70564dcd10`）。
+
+`scripts/ci/crate_layers.json` 的 `rules` / `baseline` 与 `scripts/ci/check_crate_layering.py` 的判定逻辑是历史产物，从未与 V3 对账。本附录把两者的差异逐条登记，并给出处置。
+
+对账纪律：
+
+1. 不为了让 V3 通过而放宽 legacy 检查。唯一的规则收窄见 D.3，且只覆盖一条边。
+2. 本附录**不修改**任何 baseline 数值（`declared_normal_edges` / `declared_optional_edges` / `dev_edges` / `known_violations`）。
+3. C 组冲突只登记，代码与基线均不改动。
+
+实测基线：`origin/main @ c70edbf8e6`（2026-12-02）。`python scripts/ci/check_crate_layering.py --mode ratchet` 在该基线为 exit 0（30 条必需 normal edges、2 条 optional、13 条 dev）。
+
+## D.2 处置词汇
+
+| 处置 | 含义 |
+|---|---|
+| `PERMITTED-BY-RULING` | V3 明确要求，legacy 规则与之直接冲突；按 V3 收窄该条规则，并留反例断言 |
+| `TO-BE-BASELINED-AS-IMPLEMENTED` | V3 要求，但代码尚未建立该依赖；等实现落地时随实现登记 baseline |
+| `V3-DOES-NOT-LIST` | legacy 已登记，V3 矩阵未枚举；不构成冲突，仅登记 |
+| `OWNER-DECISION-REQUIRED` | legacy 与 V3 判定相反且无裁决依据；只记录，等 Owner 裁决 |
+
+## D.3 A 组：规则级冲突（1 条）
+
+| 边 | legacy 判定 | V3 判定 | 处置 |
+|---|---|---|---|
+| `agent-integration -> memory-runtime` | `DEP-UP-04` 禁止（L3 → L4） | 冻结决策三要求该依赖 | `PERMITTED-BY-RULING` |
+
+收窄形态（唯一改动，`rules_version` 3 → 4）：
+
+- `crate_layers.json` 的 `DEP-UP-04` 增加 `exceptions`，只含 `agent-integration -> memory-runtime` 一条，并携带理由。
+- `expand_rules()` 只从该规则**自身生成的** pair 集合中删除例外；例外若指向该规则本不禁止的 pair，直接 `CHECK_ERROR`，因此例外只能收窄、不能放宽。
+- 反例断言（`--self-test`，随 `arch-gates` 的 `crate-layering` job 每次运行）：
+  - `agent-integration -> memory-runtime` 不在禁止映射中；
+  - `L3` × `L4` 的全部 12 种组合除该边外**必须**仍为 `DEP-UP-04`（11 条反例，含 `memory-store -> memory-runtime`、`agent-integration -> brain-cli`、`agent-integration -> bmcp-server`）；
+  - `DEP-UP-04` 的例外数必须恰好为 1；
+  - 把例外改指向规则不生成的 pair 必须被拒。
+- 禁止对 pair 总数做放宽：禁止 pair 数由 80 降为 79，差值恰好是该边。
+
+## D.4 B 组：V3 要求、legacy baseline 未登记（12 条）
+
+这些边一旦在代码中出现，会触发 `UNEXPECTED_NORMAL_EDGES`，并可能同时触发对应的 `DEP-UP-*` 规则。处置一律为 `TO-BE-BASELINED-AS-IMPLEMENTED`。
+
+| # | 边 |
+|---|---|
+| 1 | `bmcp-server -> memory-authorization` |
+| 2 | `bmcp-server -> memory-domain` |
+| 3 | `bmcp-server -> memory-event-store` |
+| 4 | `bmcp-server -> memory-event-store-sqlite` |
+| 5 | `bmcp-server -> memory-runtime` |
+| 6 | `bmcp-server -> memory-storage` |
+| 7 | `bmcp-server -> memory-storage-sqlite` |
+| 8 | `bmcp-server -> memory-store` |
+| 9 | `memory-compiler -> memory-authorization` |
+| 10 | `memory-compiler -> memory-store` |
+| 11 | `memory-event-store-sqlite -> memory-storage-sqlite` |
+| 12 | `memory-runtime -> memory-store` |
+
+本附录不登记这 12 条：提前登记等于给尚未实现的依赖预先开口子，ratchet 会失去"依赖出现必须被看见"的作用。登记时机是代码真的加上该依赖、并在同一 PR 内说明依据 V3 的哪一行。
+
+补充（不计入 B 组 12 条）：`memory-compiler -> memory-event-store` 已在 `declared_optional_edges` 中登记，而 V3 把该依赖列为必需。当前它只以 optional 形式存在，故无需登记变更；当编译器依赖变为必需依赖时，按实现登记。
+
+## D.5 C 组：legacy 接受、V3 未列（4 条，其中 3 条冲突）
+
+| 边 | legacy 判定 | V3 判定 | 处置 |
+|---|---|---|---|
+| `agent-integration -> memory-context` | 已登记为正常边 | 未枚举；正文只写"和/或来自 `memory-context` 的已验证上下文边界" | `OWNER-DECISION-REQUIRED`（表述歧义：是允许该依赖，还是只允许使用其已验证上下文边界） |
+| `memory-compiler -> memory-storage` | 已登记为正常边 | 冻结决策三的 `memory-compiler` 依赖清单不含 `memory-storage` | `OWNER-DECISION-REQUIRED` |
+| `memory-runtime -> memory-storage` | 已登记为正常边 | 冻结决策三的 `memory-runtime` 依赖清单不含 `memory-storage` | `OWNER-DECISION-REQUIRED`（盲区：legacy 全绿，V3 判定为越界） |
+| `memory-compiler -> memory-event-store-sqlite` | `DEP-ADAPTER-02` 禁止，仅 `all-features` ratchet | 冻结决策三要求移除该依赖 | 无冲突：双方一致要求移除，保持现有 ratchet |
+
+`memory-runtime -> memory-storage` 是本次对账发现的**盲区**：legacy 检查器把它当作已批准的正常边，而 V3 的 `memory-runtime` 只允许 `memory-domain`、`memory-authorization`、`memory-store`。在该裁决落地前，legacy 门禁不会因它变红。
+
+`brain-cli` 的 10 条已登记正常边（`agent-integration`、`memory-compiler`、`memory-context`、`memory-domain`、`memory-event-store`、`memory-event-store-sqlite`、`memory-runtime`、`memory-storage`、`memory-storage-sqlite`、`memory-store`）不构成冲突：V3 把 `brain-cli` 定义为 composition root，只约束其行为（调用 `memory-runtime` Application Facade、装配 adapters），未逐条枚举其依赖。处置为 `V3-DOES-NOT-LIST`。
+
+## D.6 镜像层标注差异（记录，不改正文）
+
+中文矩阵把 `agent-integration`、`bmcp-server`、`brain-cli` 的层标注为「—」，与 `crate_layers.json` 的 `agent-integration = L3` 一致；英文镜像把 `agent-integration` 标为 `L4`，且未枚举 `bmcp-server` 的依赖清单。
+
+后果：A 组冲突在"中文矩阵 + legacy 层图"下成立（L3 → L4）；若按英文镜像的 `L4` 标注，该边在层规则下本就合法。两种读法下 V3 都要求该依赖，故 D.3 的处置不变。此表述差异本身留待 Owner 核对，本附录不修改矩阵正文。
+
+## D.7 `check_crate_dag.py`（PR #2303，已关闭）：不落地
+
+- 来源：`origin/feat/m20-crate-dag-check @ 3b01660fa7`，`scripts/check_crate_dag.py`，1527 行。
+- 实测（`origin/main @ c70edbf8e6`）：`actual=32 expected=32 unexpected=4 missing=13 layer_violations=0`，exit 1。13 条 `MISSING_EDGE` 即 A 组 1 条 + B 组 12 条；4 条 `UNEXPECTED_EDGE` 即 C 组 3 条冲突 + optional 的 `memory-compiler -> memory-event-store-sqlite`。
+- 决策：**不落地**。理由：该脚本以第二套实现重新遍历 `cargo metadata` 并硬编码 V3 矩阵，没有 ratchet / baseline 概念；即使改成 print-only、exit 0，它给出的仍是"V3 是否已实现"的判定，与 `check_crate_layering.py` 的 B 组登记职责重复，会在每个 PR 上产生一份长期为红的噪声报告。本附录已完整记录其分析结论；需要该实现时从上述分支取回，不与 `check_crate_layering.py` 并行成为门禁。
+
