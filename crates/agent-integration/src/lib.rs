@@ -1,7 +1,9 @@
 //! Deterministic Agent Integration reference model.
 //!
-//! This crate does not perform model inference, network transport, persistence,
-//! BMCP negotiation, or production telemetry.
+//! This crate provides in-process reference models for adapter capability
+//! enforcement, context delivery lifecycle, and Session H negotiation state.
+//! The negotiation model does not implement BMCP wire encoding, authentication,
+//! network transport, model inference, persistence, or production telemetry.
 
 pub mod capability;
 use memory_context::{validate_snapshot, ContextError, ContextSnapshot};
@@ -10,6 +12,9 @@ use std::ffi::OsStr;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+
+pub mod currentness;
+pub mod negotiation;
 
 /// Capability tier demonstrated by an adapter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -123,6 +128,46 @@ pub enum AdapterError {
     /// The durable session record could not be read, decoded, or written.
     Persistence {
         reason: String,
+    },
+    /// Negotiation message ID failed the visible-ASCII/length contract.
+    InvalidNegotiationMessageId {
+        reason: &'static str,
+    },
+    /// A message ID was already used by this registry.
+    DuplicateNegotiationMessageId {
+        message_id: String,
+    },
+    /// The request schema version differs from the registry's configured version.
+    UnsupportedNegotiationSchema {
+        expected: u32,
+        received: u32,
+    },
+    /// The negotiation request contains an invalid declaration.
+    InvalidNegotiationRequest {
+        reason: &'static str,
+    },
+    /// An acknowledgement does not match its request or handshake state.
+    InvalidAcknowledgement {
+        reason: &'static str,
+    },
+    /// A handshake was completed more than once.
+    HandshakeAlreadyCompleted,
+    /// No accepted conformance evidence is available for authorization.
+    MissingConformanceEvidence,
+    /// The requested operation was not declared by the Adapter.
+    OperationNotDeclared,
+    /// A delivery-side currentness reference or evidence reference is invalid.
+    InvalidCurrentnessWitness {
+        field: &'static str,
+        reason: &'static str,
+    },
+    /// The delivery-side witness does not establish current ForgetFence state.
+    ///
+    /// Indeterminate observations, including cross-authority observations and
+    /// observations from a future generation, are not current.
+    ForgetFenceNotCurrent {
+        observed_generation: u64,
+        current_generation: u64,
     },
 }
 
