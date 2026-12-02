@@ -504,6 +504,66 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
 }
 
 #[test]
+fn vector_index_gap_recovery_rejects_document_fence_lag() {
+    let mut index = SqliteVectorIndex::in_memory().expect("open index");
+
+    let mut gap_watermark = watermark();
+    gap_watermark.has_gap = true;
+    index
+        .set_watermark(gap_watermark.clone())
+        .expect("record index gap");
+
+    let mut doc = document(
+        "memory-fence-lag",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+    doc.forget_fence_cursor = gap_watermark.applied_fence_cursor + 1;
+    index
+        .upsert_document("partition-a", &doc)
+        .expect("insert document with an unapplied fence cursor");
+
+    let mut recovered = gap_watermark;
+    recovered.has_gap = false;
+    recovered.verified_generation += 1;
+
+    assert_eq!(
+        index.verify_and_clear_gap(recovered),
+        Err(VectorIndexError::FenceLag)
+    );
+    assert!(
+        index
+            .load_watermark("partition-a")
+            .expect("load watermark")
+            .expect("watermark exists")
+            .has_gap
+    );
+}
+
+#[test]
+fn vector_index_search_excludes_documents_above_required_fence_cursor() {
+    let mut index = SqliteVectorIndex::in_memory().expect("open index");
+    index.set_watermark(watermark()).expect("set watermark");
+
+    let mut doc = document(
+        "memory-fence-cursor-ahead",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+    doc.forget_fence_cursor = 101;
+    index
+        .upsert_document("partition-a", &doc)
+        .expect("insert document with a future forget fence cursor");
+
+    let search = query(vec![scope("tenant-a")], vec![1.0, 0.0], 10);
+    assert!(doc.canonical_cursor <= search.required_commit_cursor);
+    assert!(doc.forget_fence_cursor > search.required_fence_cursor);
+    assert!(index.search(&search).expect("search succeeds").is_empty());
+}
+
+#[test]
 fn vector_index_stale_document_cannot_overwrite_newer_version() {
     let path = unique_db_path("stale-document");
     let mut index = SqliteVectorIndex::open(&path).expect("open index");

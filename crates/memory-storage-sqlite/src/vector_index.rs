@@ -374,7 +374,7 @@ impl SqliteVectorIndex {
         {
             let mut statement = transaction.prepare(
                 "SELECT memory_id, scope_refs_json, embedding_json,
-                        canonical_cursor, permission_epoch
+                        canonical_cursor, forget_fence_cursor, permission_epoch
                  FROM vector_documents
                  WHERE partition_id = ?1",
             )?;
@@ -385,7 +385,8 @@ impl SqliteVectorIndex {
                 let scope_refs_json: String = row.get(1)?;
                 let embedding_json: String = row.get(2)?;
                 let canonical_cursor: i64 = row.get(3)?;
-                let document_permission_epoch: i64 = row.get(4)?;
+                let forget_fence_cursor_raw: i64 = row.get(4)?;
+                let document_permission_epoch: i64 = row.get(5)?;
 
                 let scope_refs: Vec<ScopeRef> =
                     serde_json::from_str(&scope_refs_json).map_err(|error| {
@@ -413,6 +414,12 @@ impl SqliteVectorIndex {
                         ))
                     })?;
                 validate_embedding(&embedding).map_err(VectorIndexError::CorruptedEntry)?;
+
+                let forget_fence_cursor =
+                    decoded_integer(forget_fence_cursor_raw, "forget_fence_cursor")?;
+                if forget_fence_cursor > recovered_watermark.applied_fence_cursor {
+                    return Err(VectorIndexError::FenceLag);
+                }
 
                 let is_fenced: bool = transaction.query_row(
                     "SELECT EXISTS(
@@ -748,6 +755,7 @@ impl SqliteVectorIndex {
 
             if is_fenced
                 || canonical_cursor > query.required_commit_cursor
+                || forget_fence_cursor > query.required_fence_cursor
                 || permission_epoch != query.required_permission_epoch
             {
                 continue;
