@@ -495,13 +495,21 @@ impl SqliteConflictStore {
         let mut statement = self.connection.prepare(
             "SELECT supersedes_id, predecessor_id, successor_id, scope_json, relation_json
              FROM typed_supersedes
-             WHERE supersedes_id = ?1",
+             ORDER BY supersedes_id",
         )?;
 
-        let mut rows = statement.query(params![id.as_str()])?;
-        let row = rows.next()?.ok_or(ConflictStoreError::NotFound)?;
+        let mut rows = statement.query([])?;
+        let mut matching_relation = None;
 
-        Self::decode_relation_row(row)
+        while let Some(row) = rows.next()? {
+            let relation = Self::decode_relation_row(row)?;
+
+            if relation.supersedes_id() == id {
+                matching_relation = Some(relation);
+            }
+        }
+
+        matching_relation.ok_or(ConflictStoreError::NotFound)
     }
 
     pub fn list_supersedes_from(
@@ -511,15 +519,18 @@ impl SqliteConflictStore {
         let mut statement = self.connection.prepare(
             "SELECT supersedes_id, predecessor_id, successor_id, scope_json, relation_json
              FROM typed_supersedes
-             WHERE predecessor_id = ?1
              ORDER BY supersedes_id",
         )?;
 
-        let mut rows = statement.query(params![predecessor.as_str()])?;
+        let mut rows = statement.query([])?;
         let mut relations = Vec::new();
 
         while let Some(row) = rows.next()? {
-            relations.push(Self::decode_relation_row(row)?);
+            let relation = Self::decode_relation_row(row)?;
+
+            if relation.predecessor() == predecessor {
+                relations.push(relation);
+            }
         }
 
         Ok(relations)

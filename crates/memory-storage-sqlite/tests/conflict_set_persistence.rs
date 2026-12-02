@@ -442,6 +442,11 @@ fn e2e_14_load_supersedes_rejects_corrupted_supersedes_id_column() {
             store.load_supersedes(&SupersedesId::new("tampered-id").unwrap()),
             Err(ConflictStoreError::CorruptedAggregate(_))
         ));
+
+        assert!(matches!(
+            store.load_supersedes(&SupersedesId::new("edge-a-b").unwrap()),
+            Err(ConflictStoreError::CorruptedAggregate(_))
+        ));
     }
 
     remove_db_files(&path);
@@ -475,6 +480,11 @@ fn e2e_14_list_supersedes_from_rejects_corrupted_predecessor_column() {
 
         assert!(matches!(
             store.list_supersedes_from(&fact_revision("Z")),
+            Err(ConflictStoreError::CorruptedAggregate(_))
+        ));
+
+        assert!(matches!(
+            store.list_supersedes_from(&fact_revision("A")),
             Err(ConflictStoreError::CorruptedAggregate(_))
         ));
     }
