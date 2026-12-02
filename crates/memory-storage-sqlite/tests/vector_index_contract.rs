@@ -1,0 +1,319 @@
+use rusqlite::Connection;
+use std::path::PathBuf;
+
+use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
+use memory_storage_sqlite::vector_index::{
+    SqliteVectorIndex, VectorDocument, VectorIndexError, VectorSearchQuery, VectorWatermark,
+};
+
+fn unique_db_path(label: &str) -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "vector-index-{label}-{}.sqlite",
+        OpaqueId::new(uuid_like_id()).unwrap().as_str()
+    ))
+}
+
+fn uuid_like_id() -> String {
+    format!(
+        "{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    )
+}
+
+fn opaque(value: &str) -> OpaqueId {
+    OpaqueId::new(value).unwrap()
+}
+
+fn scope(value: &str) -> ScopeRef {
+    ScopeRef {
+        scope_id: OpaqueId::new(value).expect("valid scope id"),
+        scope_kind: ScopeKind::Project,
+        namespace_key: value.to_owned(),
+    }
+}
+
+fn watermark() -> VectorWatermark {
+    VectorWatermark {
+        partition_id: "partition-a".to_owned(),
+        applied_through: 100,
+        applied_fence_cursor: 100,
+        permission_epoch: 7,
+        verified_generation: 3,
+        has_gap: false,
+    }
+}
+
+fn document(
+    memory: &str,
+    scopes: Vec<ScopeRef>,
+    embedding: Vec<f32>,
+    cursor: u64,
+) -> VectorDocument {
+    VectorDocument {
+        memory_id: opaque(memory),
+        version_id: opaque(&format!("version-{memory}")),
+        scope_refs: scopes,
+        canonical_cursor: cursor,
+        forget_fence_cursor: 0,
+        permission_epoch: 7,
+        embedding,
+    }
+}
+
+fn query(scopes: Vec<ScopeRef>, embedding: Vec<f32>, limit: usize) -> VectorSearchQuery {
+    VectorSearchQuery {
+        partition_id: "partition-a".to_owned(),
+        caller_scopes: scopes,
+        query_embedding: embedding,
+        limit,
+        required_commit_cursor: 100,
+        required_fence_cursor: 100,
+        required_permission_epoch: 7,
+        required_verified_generation: 3,
+    }
+}
+
+fn remove_db_files(path: &PathBuf) {
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(path.with_extension("sqlite-wal"));
+    let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
+}
+
+#[test]
+fn vector_index_scope_filtering_precedes_limit() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+    index.set_watermark(watermark()).unwrap();
+
+    index
+        .upsert_document(
+            "partition-a",
+            &document("outside-1", vec![scope("tenant-b")], vec![1.0, 0.0], 10),
+        )
+        .unwrap();
+    index
+        .upsert_document(
+            "partition-a",
+            &document("outside-2", vec![scope("tenant-c")], vec![0.99, 0.01], 11),
+        )
+        .unwrap();
+    index
+        .upsert_document(
+            "partition-a",
+            &document("inside", vec![scope("tenant-a")], vec![0.8, 0.2], 12),
+        )
+        .unwrap();
+
+    let hits = index
+        .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 1))
+        .unwrap();
+
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].memory_id, opaque("inside"));
+}
+
+#[test]
+fn vector_index_forget_fence_suppresses_and_prevents_resurrection() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+    index.set_watermark(watermark()).unwrap();
+
+    let doc = document(
+        "forgotten-memory",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+    index.upsert_document("partition-a", &doc).unwrap();
+    index.record_forget_fence(&doc.memory_id, 50).unwrap();
+
+    let hits = index
+        .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10))
+        .unwrap();
+    assert!(hits.is_empty());
+
+    assert_eq!(
+        index.upsert_document("partition-a", &doc),
+        Err(VectorIndexError::Forgotten)
+    );
+}
+
+#[test]
+fn vector_index_enforces_watermark_requirements() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+
+    let base_query = query(vec![scope("tenant-a")], vec![1.0, 0.0], 5);
+    assert_eq!(index.search(&base_query), Err(VectorIndexError::IndexGap));
+
+    let mut gap = watermark();
+    gap.has_gap = true;
+    index.set_watermark(gap).unwrap();
+    assert_eq!(index.search(&base_query), Err(VectorIndexError::IndexGap));
+
+    let mut commit_lag = watermark();
+    commit_lag.applied_through = 99;
+    index.set_watermark(commit_lag).unwrap();
+    assert_eq!(index.search(&base_query), Err(VectorIndexError::CommitLag));
+
+    let mut fence_lag = watermark();
+    fence_lag.applied_fence_cursor = 99;
+    index.set_watermark(fence_lag).unwrap();
+    assert_eq!(index.search(&base_query), Err(VectorIndexError::FenceLag));
+
+    let mut epoch_mismatch = watermark();
+    epoch_mismatch.permission_epoch = 8;
+    index.set_watermark(epoch_mismatch).unwrap();
+    assert_eq!(
+        index.search(&base_query),
+        Err(VectorIndexError::PermissionEpochMismatch)
+    );
+
+    let mut generation_mismatch = watermark();
+    generation_mismatch.verified_generation = 4;
+    index.set_watermark(generation_mismatch).unwrap();
+    assert_eq!(
+        index.search(&base_query),
+        Err(VectorIndexError::GenerationMismatch)
+    );
+}
+
+#[test]
+fn vector_index_excludes_documents_above_snapshot_cursor() {
+    let mut index = SqliteVectorIndex::in_memory().unwrap();
+    index.set_watermark(watermark()).unwrap();
+
+    index
+        .upsert_document(
+            "partition-a",
+            &document("visible", vec![scope("tenant-a")], vec![1.0, 0.0], 90),
+        )
+        .unwrap();
+    index
+        .upsert_document(
+            "partition-a",
+            &document("future", vec![scope("tenant-a")], vec![1.0, 0.0], 101),
+        )
+        .unwrap();
+
+    let hits = index
+        .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10))
+        .unwrap();
+
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].memory_id, opaque("visible"));
+}
+
+#[test]
+fn vector_index_persists_documents_and_watermarks_across_reopen() {
+    let path = unique_db_path("persistence");
+
+    {
+        let mut index = SqliteVectorIndex::open(&path).unwrap();
+        index.set_watermark(watermark()).unwrap();
+        index
+            .upsert_document(
+                "partition-a",
+                &document("persisted", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+            )
+            .unwrap();
+    }
+
+    {
+        let index = SqliteVectorIndex::open(&path).unwrap();
+        assert_eq!(
+            index.load_watermark("partition-a").unwrap(),
+            Some(watermark())
+        );
+
+        let hits = index
+            .search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10))
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].memory_id, opaque("persisted"));
+    }
+
+    remove_db_files(&path);
+}
+
+#[test]
+fn vector_index_corrupted_embedding_fails_closed() {
+    let path = unique_db_path("corrupt-embedding");
+
+    {
+        let mut index = SqliteVectorIndex::open(&path).unwrap();
+        index.set_watermark(watermark()).unwrap();
+        index
+            .upsert_document(
+                "partition-a",
+                &document(
+                    "corrupt-embedding",
+                    vec![scope("tenant-a")],
+                    vec![1.0, 0.0],
+                    10,
+                ),
+            )
+            .unwrap();
+    }
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE vector_documents SET embedding_json = '[1.0, NaN]'
+                 WHERE memory_id = 'corrupt-embedding'",
+                [],
+            )
+            .unwrap();
+    }
+
+    {
+        let index = SqliteVectorIndex::open(&path).unwrap();
+
+        assert!(matches!(
+            index.search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)),
+            Err(VectorIndexError::CorruptedEntry(_))
+        ));
+    }
+
+    remove_db_files(&path);
+}
+
+#[test]
+fn vector_index_corrupted_scope_json_fails_closed() {
+    let path = unique_db_path("corrupt-scope");
+
+    {
+        let mut index = SqliteVectorIndex::open(&path).unwrap();
+        index.set_watermark(watermark()).unwrap();
+        index
+            .upsert_document(
+                "partition-a",
+                &document("corrupt-scope", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+            )
+            .unwrap();
+    }
+
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE vector_documents SET scope_refs_json = '{not-json'
+                 WHERE memory_id = 'corrupt-scope'",
+                [],
+            )
+            .unwrap();
+    }
+
+    {
+        let index = SqliteVectorIndex::open(&path).unwrap();
+
+        assert!(matches!(
+            index.search(&query(vec![scope("tenant-a")], vec![1.0, 0.0], 10)),
+            Err(VectorIndexError::CorruptedEntry(_))
+        ));
+    }
+
+    remove_db_files(&path);
+}

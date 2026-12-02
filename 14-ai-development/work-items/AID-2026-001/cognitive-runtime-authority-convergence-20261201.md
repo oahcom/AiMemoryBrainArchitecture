@@ -494,7 +494,7 @@ Canonical Commit
 
 **[OPEN]** `ContextSnapshot` 与 `apply_change_set` 的 clone-based successor、base version 检查及 context version 递增，不等于持久化、不可变、可恢复的 Context Version 聚合。
 
-**[NOT IMPLEMENTED]** 当前基线尚未核实到一个具备完整持久化提交语义的 `ContextVersion` 聚合类型。`ContextVersionId`、`ContextHead` 不能单独证明该聚合已实现。
+**[PARTIAL]** SQLite 持久化层已实现 `ContextVersion` 聚合：`crates/memory-storage-sqlite/src/context_version_store.rs` 提供 `SqliteContextVersionStore`、不可变 `ImmutableContextVersion`，并通过 `PinnedTruthRef` 固定精确的 `FactRevisionRef`、`ClaimRevisionRef` 与 `ConflictSetId`。实现包含 parent-chain 与 cursor 单调性约束、Forget-Fence 防复活，以及对损坏版本 fail-closed 的 `CorruptedVersion` 处理；`crates/memory-storage-sqlite/tests/context_version_persistence.rs` 包含 9 个集成测试。**生产调用链尚未收敛**：`memory-context` / `memory-compiler` / `brain-cli` 的调用点接线仍待完成，因此不能据此认定端到端 ContextVersion 生产路径已实现。
 
 **[OPEN]** `06-memory-context/context-version-immutability-decision.md` 记录了不可变 Context Version 的方向，但精确版本 Owner Acceptance / Normative Approval 仍待完成。
 
@@ -557,7 +557,7 @@ pub struct IndexWatermark {
 
 **[已实现]** `search_fts5` 已有 `Strict` / `NonStrict` 行为：Strict 在判断为 stale 时返回 `StaleVersion`；NonStrict 可以返回结果，并将完整性标记为 `Partial`。
 
-**[NOT IMPLEMENTED]** TEC-007 向量索引在当前仓库基线中没有可核实的完整实现。它是目标混合检索架构的候选组成，不得写成已经可运行的向量检索后端。
+**[PARTIAL]** TEC-007 已有 SQLite 向量索引后端实现：`crates/memory-storage-sqlite/src/vector_index.rs` 提供 `SqliteVectorIndex`、`VectorWatermark`、`VectorDocument` 与 `VectorSearchQuery`。实现包含 Scope-before-LIMIT、Forget-Fence suppression 与防复活、六维水位线约束、snapshot upper-bound filtering，以及对损坏条目 fail-closed 的 `CorruptedEntry` 处理；`crates/memory-storage-sqlite/tests/vector_index_contract.rs` 包含 7 个集成测试。**生产调用链尚未收敛**：`memory-context` / `memory-compiler` / `brain-cli` 的调用点接线及跨索引生产门禁仍待完成，因此不能将其表述为已接入生产路径的完整混合检索后端。
 
 **[PARTIAL]** `DerivedIndexWatermark`、`VerifiedIndexGeneration` 及 FTS5 / Vector 双分区验证的 Rust 运行时契约已落地。`VerifiedReadContext` 已覆盖隔离身份、Scope、Permission Epoch、Forget Fence、Canonical Commit 和 Index Generation 六个维度，并验证 FTS5 与 Vector 分区的水位及代际一致性。上述实现证明的是运行时类型与验证契约，不代表 D 权威持久化存储、TEC-007 向量后端或生产全路径接入已经完成；这些能力仍为 `[OPEN]`。
 
@@ -670,9 +670,9 @@ DETECT DRIFT
 | E2E-12 | Fact/Claim Revision | Claim Revision、Fact Revision 与来源证据保持可追溯 | `PARTIAL` — 领域类型存在；跨对象权威裁定待验 |
 | E2E-13 | ConflictSet 生命周期 | D 管理冲突集合成员、状态、证据和裁定历史 | `PARTIAL` — `memory-domain` `ConflictSet` 领域模型及测试已实现；`memory-storage-sqlite::SqliteConflictStore` 已提供 `IMMEDIATE` 事务、乐观 `version` 锁、加载/保存时 fail-closed `validate()` 和 10 项持久化集成测试；生产调用点接入及 D 权威全路径闭环仍待验 |
 | E2E-14 | Correction / Supersedes | 修正与跨对象替代区分；不能按最新录入时间自动覆盖 | `PARTIAL` — `ConflictSet` / `TypedSupersedes` 领域实现及测试已通过；`SqliteConflictStore::record_supersedes` 已实现 BFS 环检测并有持久化集成测试；`verified_suppression_pipeline` 已组合六维验证、候选准入、抑制检查点与结果交付；生产调用点接入及全路径闭环仍待验 |
-| E2E-15 | Context Version Pinning | Context 固定精确 Fact/Claim Revision 与 Canonical Commit | `PARTIAL` — Memory Version Pinning 与 Context Snapshot 存在；持久化 ContextVersion 未证明 |
+| E2E-15 | Context Version Pinning | Context 固定精确 Fact/Claim Revision 与 Canonical Commit | `PARTIAL` — SQLite `ContextVersion` 持久化、精确 Fact/Claim Revision 与 ConflictSet pinning、parent-chain/cursor 单调性及 Forget-Fence 防复活已实现，并有 9 个集成测试；`memory-context` / `memory-compiler` / `brain-cli` 生产调用点接线仍待完成 |
 | E2E-16 | FTS5 Scope-before-LIMIT | Scope 与 Forget 过滤在 LIMIT 前作用于候选集合 | `EXISTING` — PR #2087 已修复并附带 `idx_03` 回归测试 |
-| E2E-17 | 混合检索共享水位线 | FTS5/TEC-007 分别满足 D Cursor、D Fence、I Epoch 与已验证 Generation | `PARTIAL` — `DerivedIndexWatermark` 与 `VerifiedIndexGeneration` 运行时双分区校验已落地；TEC-007 向量后端与跨索引生产门禁仍未实现 |
+| E2E-17 | 混合检索共享水位线 | FTS5/TEC-007 分别满足 D Cursor、D Fence、I Epoch 与已验证 Generation | `PARTIAL` — `DerivedIndexWatermark` 与 `VerifiedIndexGeneration` 运行时双分区校验已落地；TEC-007 SQLite 向量索引后端及其 Scope、Forget-Fence、六维水位线和 snapshot upper-bound 约束已有 7 个集成测试；生产调用点接线与跨索引生产门禁仍待完成 |
 | E2E-18 | 索引自愈与恢复 | 漂移检测、隔离、追赶、重建、验证、原子切换且无 Forget 复活 | `PARTIAL` — `IndexHealingController` 已实现漂移检测、追赶、shadow rebuild、验证及原子代次切换状态转换，并强制 Forget Fence / PermissionEpoch anti-resurrection；13 项 `e2e18_*` 测试已覆盖；生产调用点接入、真实索引后端编排及生产恢复证据仍待验 |
 
 ---
@@ -701,5 +701,7 @@ DETECT DRIFT
 | ConflictSet SQLite Persistence | `crates/memory-storage-sqlite/src/conflict_store.rs::SqliteConflictStore`, `record_supersedes`; `crates/memory-storage-sqlite/tests/conflict_set_persistence.rs`（10 项集成测试） |
 | Verified Suppression Pipeline | `crates/memory-runtime/src/lib.rs::verified_suppression_pipeline` 及其 4 项测试；组合 `VerifiedReadContext::verify_with_partitions`、`admit_candidates`、`apply_suppression_checkpoint`、`emit_results` |
 | Index Healing Runtime | `crates/memory-runtime/src/index_healing.rs::IndexHealingController`, `IndexHealthState`, `detect_drift`, `begin_catching_up`, `mark_caught_up`, `begin_shadow_rebuilding`, `record_shadow_index`, `begin_verifying`, `atomic_switch`；13 项 `e2e18_*` 测试 |
+| ContextVersion SQLite Persistence | `crates/memory-storage-sqlite/src/context_version_store.rs::SqliteContextVersionStore`, `ImmutableContextVersion`, `PinnedTruthRef`; `crates/memory-storage-sqlite/tests/context_version_persistence.rs`（9 项集成测试） |
+| TEC-007 Vector Index SQLite Backend | `crates/memory-storage-sqlite/src/vector_index.rs::SqliteVectorIndex`, `VectorWatermark`, `VectorDocument`, `VectorSearchQuery`; `crates/memory-storage-sqlite/tests/vector_index_contract.rs`（7 项集成测试） |
 
 **最终状态：** Draft / Verified / Active / Modified / Non-Canonical / Informative。本文是统一跨层收敛工作记录，不将尚未实现的架构提案提升为规范或生产能力。
