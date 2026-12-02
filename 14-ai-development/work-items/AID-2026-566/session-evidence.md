@@ -1,23 +1,23 @@
 ---
 document_metadata:
-  domain: AI_DEVELOPMENT
-  role: IMPLEMENTATION_SESSION_EVIDENCE
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: ai-development
+  role: work-record
+  steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: PENDING
-evidence_verification:
-  verification_status: RECORDED
-usage_status: RECORDED
-modification_status: NOT_AUTHORIZED
-authority:
-  canonical_status: NON_CANONICAL
-  normative_status: NON_NORMATIVE
-  canonical_conflict_status: NONE_KNOWN
-bilingual_counterpart:
-  source: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
-  en: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
-  zh-CN: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
 ---
 
 # Session role / use case
