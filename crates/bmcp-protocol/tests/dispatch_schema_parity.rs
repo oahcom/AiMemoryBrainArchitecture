@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use bmcp_protocol::{parse_dispatch, DispatchError};
+use bmcp_protocol::{parse_dispatch, unified_1_2_17::specs, DispatchError};
 use serde_json::{json, Map, Value};
 
 const EXPECTED_SCHEMA_CONSTS: [&str; 11] = [
@@ -319,7 +319,153 @@ fn apply_top_level_enums(branch: &Value, object: &mut Map<String, Value>) {
     }
 }
 
-fn minimal_schema_payload(schema: &Value, branch: &Value) -> Value {
+fn ensure_object_field<'a>(
+    object: &'a mut Map<String, Value>,
+    field: &str,
+) -> &'a mut Map<String, Value> {
+    let value = object.entry(field.to_owned()).or_insert_with(|| json!({}));
+
+    if !value.is_object() {
+        *value = json!({});
+    }
+
+    value
+        .as_object_mut()
+        .unwrap_or_else(|| panic!("fixture field {field} could not be made an object"))
+}
+
+fn apply_field_constraints(
+    object: &mut Map<String, Value>,
+    constraints: &[specs::FieldConstraint],
+) {
+    use specs::FieldConstraint;
+
+    // First establish the top-level shapes and required members. This ensures
+    // that later nested-object construction preserves requirements already
+    // imposed on the same field.
+    for constraint in constraints {
+        match constraint {
+            FieldConstraint::ObjectRequired { field, required } => {
+                let nested = ensure_object_field(object, field);
+
+                for name in *required {
+                    nested
+                        .entry((*name).to_owned())
+                        .or_insert_with(|| json!("x"));
+                }
+            }
+            FieldConstraint::ArrayMinItems { field, minimum } => {
+                let value = object
+                    .entry((*field).to_owned())
+                    .or_insert_with(|| json!([]));
+
+                if !value.is_array() {
+                    *value = json!([]);
+                }
+
+                let items = value
+                    .as_array_mut()
+                    .unwrap_or_else(|| panic!("fixture field {field} could not be made an array"));
+
+                while items.len() < *minimum {
+                    items.push(json!({}));
+                }
+            }
+            FieldConstraint::StringPattern { field, pattern } => {
+                let value = match pattern {
+                    specs::StringPattern::LowerHex64 => "0".repeat(64),
+                };
+
+                object.insert((*field).to_owned(), Value::String(value));
+            }
+            FieldConstraint::NestedObjectRequired { .. }
+            | FieldConstraint::ArrayItemDiscriminator { .. } => {}
+        }
+    }
+
+    // Nested requirements are applied after top-level object requirements,
+    // so a nested insertion cannot discard required members of the parent.
+    for constraint in constraints {
+        if let FieldConstraint::NestedObjectRequired {
+            field,
+            key,
+            required,
+        } = constraint
+        {
+            let parent = ensure_object_field(object, field);
+            let nested_value = parent.entry((*key).to_owned()).or_insert_with(|| json!({}));
+
+            if !nested_value.is_object() {
+                *nested_value = json!({});
+            }
+
+            let nested = nested_value.as_object_mut().unwrap_or_else(|| {
+                panic!("fixture field {field}[{key}] could not be made an object")
+            });
+
+            for name in *required {
+                nested
+                    .entry((*name).to_owned())
+                    .or_insert_with(|| json!("x"));
+            }
+        }
+    }
+
+    // Populate discriminator-bearing array items last. This also covers
+    // elements introduced to satisfy ArrayMinItems.
+    for constraint in constraints {
+        if let FieldConstraint::ArrayItemDiscriminator {
+            field,
+            discriminator,
+            allowed,
+        } = constraint
+        {
+            let allowed_value = allowed
+                .first()
+                .unwrap_or_else(|| panic!("empty discriminator allowlist for field {field}"));
+
+            let value = object
+                .entry((*field).to_owned())
+                .or_insert_with(|| json!([]));
+
+            if !value.is_array() {
+                *value = json!([]);
+            }
+
+            let items = value
+                .as_array_mut()
+                .unwrap_or_else(|| panic!("fixture field {field} could not be made an array"));
+
+            for item in items {
+                if !item.is_object() {
+                    *item = json!({});
+                }
+
+                let item_object = item.as_object_mut().unwrap_or_else(|| {
+                    panic!("fixture array item in field {field} could not be made an object")
+                });
+
+                let valid_discriminator = item_object
+                    .get(*discriminator)
+                    .and_then(Value::as_str)
+                    .is_some_and(|actual| allowed.contains(&actual));
+
+                if !valid_discriminator {
+                    item_object.insert(
+                        (*discriminator).to_owned(),
+                        Value::String((*allowed_value).to_owned()),
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn minimal_schema_payload(
+    schema: &Value,
+    branch: &Value,
+    branch_spec: &specs::BranchSpec,
+) -> Value {
     let properties = properties_for(schema, branch);
     let required = required_for(schema, branch);
 
@@ -352,6 +498,10 @@ fn minimal_schema_payload(schema: &Value, branch: &Value) -> Value {
             break;
         }
     }
+
+    // Schema-derived values are filled first. The generated branch table is
+    // then the authoritative source for additional executable constraints.
+    apply_field_constraints(&mut object, branch_spec.field_constraints);
 
     Value::Object(object)
 }
@@ -393,7 +543,12 @@ fn schema_consts_all_dispatch() {
             .as_str()
             .unwrap_or_else(|| panic!("branch message_type const is not a string"));
 
-        let payload = minimal_schema_payload(&schema, branch);
+        let branch_spec = specs::BRANCHES
+            .iter()
+            .find(|spec| spec.message_type == message_type)
+            .unwrap_or_else(|| panic!("no generated BranchSpec for {message_type}"));
+
+        let payload = minimal_schema_payload(&schema, branch, branch_spec);
         let raw = serde_json::to_vec(&payload)
             .unwrap_or_else(|error| panic!("serialize {message_type} fixture: {error}"));
 

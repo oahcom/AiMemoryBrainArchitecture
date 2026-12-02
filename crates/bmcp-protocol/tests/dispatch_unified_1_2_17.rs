@@ -75,6 +75,78 @@ fn minimal_valid_message(spec: &BranchSpec) -> Value {
         }
     }
 
+    for constraint in spec.field_constraints {
+        if let bmcp_protocol::unified_1_2_17::specs::FieldConstraint::ObjectRequired {
+            field,
+            required,
+        } = *constraint
+        {
+            let mut nested = Map::new();
+            for required_field in required {
+                set_string(&mut nested, required_field, "fixture");
+            }
+            object.insert(field.to_owned(), Value::Object(nested));
+        }
+    }
+
+    for constraint in spec.field_constraints {
+        match *constraint {
+            bmcp_protocol::unified_1_2_17::specs::FieldConstraint::ObjectRequired { .. } => {}
+            bmcp_protocol::unified_1_2_17::specs::FieldConstraint::NestedObjectRequired {
+                field,
+                key,
+                required,
+            } => {
+                let parent = object
+                    .entry(field.to_owned())
+                    .or_insert_with(|| Value::Object(Map::new()));
+                let parent_object = parent
+                    .as_object_mut()
+                    .expect("ObjectRequired fixture must create parent object");
+                let mut child = Map::new();
+                for required_field in required {
+                    set_string(&mut child, required_field, "fixture");
+                }
+                parent_object.insert(key.to_owned(), Value::Object(child));
+            }
+            bmcp_protocol::unified_1_2_17::specs::FieldConstraint::ArrayMinItems {
+                field,
+                minimum,
+            } => {
+                object.insert(
+                    field.to_owned(),
+                    Value::Array(
+                        (0..minimum)
+                            .map(|_| Value::String("fixture".to_owned()))
+                            .collect(),
+                    ),
+                );
+            }
+            bmcp_protocol::unified_1_2_17::specs::FieldConstraint::StringPattern {
+                field,
+                pattern,
+            } => {
+                let value = match pattern {
+                    bmcp_protocol::unified_1_2_17::specs::StringPattern::LowerHex64 => {
+                        "0".repeat(64)
+                    }
+                };
+                object.insert(field.to_owned(), Value::String(value));
+            }
+            bmcp_protocol::unified_1_2_17::specs::FieldConstraint::ArrayItemDiscriminator {
+                field,
+                discriminator,
+                allowed,
+            } => {
+                let mut item = Map::new();
+                if let Some(first_allowed) = allowed.first() {
+                    set_string(&mut item, discriminator, first_allowed);
+                }
+                object.insert(field.to_owned(), Value::Array(vec![Value::Object(item)]));
+            }
+        }
+    }
+
     Value::Object(object)
 }
 
