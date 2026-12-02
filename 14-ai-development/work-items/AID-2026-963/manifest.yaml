@@ -1,0 +1,122 @@
+work_item_id: AID-2026-963
+title: "fix(authz): recheck the delegation epoch watermark before returning Ok (follow-up #2187)"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  Closes an authorization bypass on the v2 delegation path: a reused or cloned
+  `DelegationEpochCheck` kept returning `Ok` after the authority watermark moved,
+  so a superseded chain stayed authorized. The change is confined to one file
+  plus one new black-box test file, adds no dependency, and changes no public
+  contract semantics.
+
+status: DISPATCHED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: NOT_RECORDED
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9df3268874f070ddb8c1fa274dda33e279729a09"
+working_branch: fix/delegation-v2-staleness
+tracking_issue: 2187
+
+prompt_file: "14-ai-development/work-items/AID-2026-963/prompt-v1.md"
+prompt_sha256: "5b8aba5c9c758fe02e53508d94a0d322a4bc35439a8ea5761398fb795ac90548"
+prompt_file_blob_sha: "370aef11d1cc16c877e80a7259c8386460d7ca58"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Stop `validate_delegation_validity_v2` from accepting a chain whose epoch is
+    below the authority's current watermark when the `DelegationEpochCheck` was
+    built earlier and is reused or cloned.
+  in_scope:
+    - Re-read the authoritative watermark immediately before returning `Ok`.
+    - Keep the construction-time `(epoch, seq)` and the first snapshot comparison.
+    - Replace six success-path `is_ok()` assertions with concrete value assertions.
+    - Delete both `include_str!` source-text self-checks.
+  out_of_scope:
+    - Any change outside `crates/memory-authorization/**`.
+    - Removing `fetch_from_authority`, changing v1's test-only status, or altering
+      any `DelegationValidityError` variant or `EffectiveDelegationV2` field.
+    - Dependency or `Cargo.toml` changes.
+    - Reopening PR #2257 or force pushing any branch.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      Before the fix, `cargo test -p memory-authorization --test
+      delegation_epoch_check_freshness` exits 101 on unmodified `main` with
+      left: Ok(EffectiveDelegationV2 { ... chain_epoch: PermissionEpoch(1) }) and
+      right: Err(EpochSuperseded { chain_epoch: PermissionEpoch(1),
+      current_epoch: PermissionEpoch(2) }). After the fix, `cargo test -p
+      memory-authorization` exit 0, `cargo test --workspace --no-fail-fast`
+      exit 0 (125 test binaries, 0 FAILED), `cargo clippy -p
+      memory-authorization --all-targets -- -D warnings` exit 0 and `cargo fmt
+      --all --check` exit 0, all on head 47f651a0562741f8df12dbbcc3f4738cbae44a51.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      NOT_ASSIGNED: the PR body is authored by the coordinating ChatGPT session
+      and no independent review has been completed at PR-open time.
+    verification_status: NOT_VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-963/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-963/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-963/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/delegation_validity.rs"
+    relationship: code
+  - path: "crates/memory-authorization/tests/delegation_epoch_check_freshness.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: [2187]
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-963/prompt-v1.md"
+    executed_prompt_sha256: "5b8aba5c9c758fe02e53508d94a0d322a4bc35439a8ea5761398fb795ac90548"
+    executed_prompt_bytes: 39190
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-963/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    `DelegationEpochCheck<'a>` now retains its watermark source and the
+    construction-time `(epoch, seq)`; `validate_delegation_validity_v2` re-reads
+    the authoritative watermark via the new `recheck_before_commit` between
+    `check_window_and_target` and the construction of `EffectiveDelegationV2`,
+    failing closed on read errors or regression and returning `EpochSuperseded`
+    when the watermark moved past the chain epoch. The registry-backed path
+    reuses `PermissionEpochRegistry::recheck_linearization`.
+  files_changed:
+    - "crates/memory-authorization/src/delegation_validity.rs"
+    - "crates/memory-authorization/tests/delegation_epoch_check_freshness.rs"
+  tests:
+    - "delegation_epoch_check_freshness::reused_epoch_check_rejects_a_superseded_chain"
+    - "delegation_validity::tests::authority_epoch_advance_rejects_old_delegation_chain"
+    - "delegation_validity::tests::delegation_epoch_advance_supersedes_the_whole_chain_including_descendants"
+
+review:
+  status: PENDING
+  reviewer_identity: NOT_ASSIGNED
+  acceptance_authority: USER-PRINCIPAL-DELEGATED
+  independent_review_completed: false
+  approval_status: PENDING
