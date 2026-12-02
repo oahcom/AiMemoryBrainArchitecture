@@ -144,21 +144,40 @@ impl PermissionEpochRegistry {
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let (current_epoch, current_sequence) = {
+            let current = state
+                .domains
+                .get(&event.domain)
+                .ok_or(EpochError::UnknownDomain)?;
+            (current.epoch, current.sequence)
+        };
+
+        if event.epoch.value() <= current_epoch.value() {
+            return Err(EpochError::Regression);
+        }
+        if event.sequence <= current_sequence {
+            return Err(EpochError::Regression);
+        }
+        let high = state
+            .domains
+            .values()
+            .map(|entry| entry.sequence.get())
+            .max()
+            .unwrap_or(0);
+        if high > 0 && event.sequence.get() > high.saturating_add(1) {
+            if let Some(entry) = state.domains.get_mut(&event.domain) {
+                entry.partition_gapped = true;
+            }
+            return Err(EpochError::PartitionGap);
+        }
+        if event.sequence.get() != current_sequence.get().saturating_add(1) {
+            return Err(EpochError::SequenceGap);
+        }
+
         let current = state
             .domains
             .get_mut(&event.domain)
             .ok_or(EpochError::UnknownDomain)?;
-
-        if event.epoch.value() <= current.epoch.value() {
-            return Err(EpochError::Regression);
-        }
-        if event.sequence <= current.sequence {
-            return Err(EpochError::Regression);
-        }
-        if event.sequence.get() != current.sequence.get().saturating_add(1) {
-            return Err(EpochError::SequenceGap);
-        }
-
         current.epoch = event.epoch;
         current.sequence = event.sequence;
         Ok(())
@@ -213,7 +232,6 @@ impl PermissionEpochRegistry {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
 
         let entry = state.domains.get(domain).ok_or(EpochError::UnknownDomain)?;
-
         if entry.partition_gapped {
             return Err(EpochError::PartitionGap);
         }
@@ -399,11 +417,33 @@ mod tests {
     }
 
     #[test]
-    fn epoch_partition_gap_is_indeterminate_for_unknown_domain() {
-        let registry = PermissionEpochRegistry::new();
+    fn epoch_partition_gap_is_detected_after_global_sequence_advances() {
+        let (registry, first) = registry_with_domain();
+        let second = domain(TEST_TENANT, "grant-domain-second", TEST_ISSUER);
+        registry
+            .register_domain(second.clone(), PermissionEpoch::new(1))
+            .unwrap();
+        registry
+            .advance_epoch(InvalidationEvent {
+                domain: first,
+                epoch: PermissionEpoch::new(2),
+                sequence: InvalidationSeq::new(1),
+            })
+            .unwrap();
         assert_eq!(
-            registry.assess_currency(&test_domain(), PermissionEpoch::new(1)),
+            registry.assess_currency(
+                &domain("tenant-unknown", TEST_GRANT_DOMAIN, TEST_ISSUER),
+                PermissionEpoch::new(1)
+            ),
             CurrencyAssessment::Indeterminate(EpochError::UnknownDomain)
+        );
+        assert_eq!(
+            registry.advance_epoch(InvalidationEvent {
+                domain: second,
+                epoch: PermissionEpoch::new(2),
+                sequence: InvalidationSeq::new(3),
+            }),
+            Err(EpochError::PartitionGap)
         );
     }
 
@@ -596,15 +636,15 @@ mod tests {
                 .unwrap();
         }
 
-        // A gap in one domain is refused without touching the other domain,
-        // whose independent stream still starts at one.
+        // A cross-partition gap is refused; the other domain's stream remains
+        // independently usable from sequence one.
         assert_eq!(
             registry.advance_epoch(InvalidationEvent {
                 domain: first.clone(),
                 epoch: PermissionEpoch::new(4),
                 sequence: InvalidationSeq::new(4),
             }),
-            Err(EpochError::SequenceGap)
+            Err(EpochError::PartitionGap)
         );
         registry
             .advance_epoch(InvalidationEvent {
