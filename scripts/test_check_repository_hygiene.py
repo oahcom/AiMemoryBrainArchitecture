@@ -1939,6 +1939,26 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
+    # A4b: benchmark crates own one manifest directly under benchmarks/<name>/.
+    def test_benchmark_manifest_is_admitted(self):
+        base = self.seed_base()
+        head = self.commit({
+            "benchmarks/brain-bench/Cargo.toml":
+                '[package]\nname = "brain-bench"\nversion = "0.1.0"\n',
+        })
+
+        self.assert_admission_passes(base, head)
+
+    # A4b: the benchmark root is flat too; a nested manifest stays refused.
+    def test_nested_benchmark_manifest_is_rejected(self):
+        base = self.seed_base()
+        path = "benchmarks/brain-bench/sub/Cargo.toml"
+        head = self.commit({
+            path: '[package]\nname = "sub"\n',
+        })
+
+        self.assert_admission_fails(base, head, path)
+
     # A5: evidence captures are flat under governance-register/evidence/.
     def test_governance_evidence_capture_is_admitted(self):
         base = self.seed_base()
@@ -2530,7 +2550,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.4 "
+            "Work-item manifest consistency version=2026-12-01.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2575,7 +2595,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.4 "
+            "Work-item manifest consistency version=2026-12-01.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2624,7 +2644,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-11-29.4 "
+            "Work-item manifest consistency version=2026-12-01.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
