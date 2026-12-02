@@ -2,7 +2,7 @@
 document_metadata:
   steward: "Architecture Governance"
   domain: ai-development
-  role: work-record
+  role: prompt-snapshot
   lifecycle:
     approval:
       decision_status: Draft
@@ -10,7 +10,7 @@ document_metadata:
       decision_date: null
       approved_version: null
       approval_scope:
-        type: Full-document
+        type: Not-Applicable
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null

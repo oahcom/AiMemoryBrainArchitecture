@@ -79,8 +79,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 400 executed and skipped test cases.
-EXPECTED_AGGREGATE = 401
+# Aggregate contract: 404 executed and skipped test cases.
+EXPECTED_AGGREGATE = 412
 
 
 def doc(body: str) -> str:
@@ -706,6 +706,7 @@ def run_resolver() -> None:
 
 def registry_text(
     governed, excluded=("tools",), files=None, backlog=None, scopes=None,
+    evidence="",
 ) -> str:
     """A scope registry matching the gate's own enforced roots.
 
@@ -714,15 +715,21 @@ def registry_text(
     governed list instead. `scopes` is the `categorized_scopes` mapping, emitted
     verbatim from the caller's values so a test can declare a wrong count, a
     mirror include, or a reason that restates a number.
+    `evidence` is a ready-made entry block (see
+    `evidence_yaml`), so a fixture can also write the registry by hand when it
+    is testing a malformed entry.
     """
     if files is None:
         files = GOVERNED_FILES
     if backlog is None:
         backlog = {"docs": 1}
-    lines = ['registry_version: "2"', "", "governed:"]
+    lines = ['registry_version: "3"', "", "governed:"]
     lines += [f"  - {name}" for name in governed]
     lines += ["", "governed_files:"]
     lines += [f"  - {rel}" for rel in files]
+    if evidence:
+        lines += ["", "evidence_exemptions:", ""]
+        lines += evidence.rstrip("\n").splitlines()
     lines += ["", "backlog:", ""]
     for name, count in backlog.items():
         lines.append(f"  {name}:")
@@ -754,6 +761,56 @@ def registry_text(
         lines.append('    reason_zh: "非文档"')
         lines.append("")
     return "\n".join(lines) + "\n"
+
+
+def evidence_yaml(path: str, **overrides) -> str:
+    """One `evidence_exemptions` entry, keyed by the exact path."""
+    fields = {
+        "kind": "immutable-prompt-evidence",
+        "codes": ["DM-01", "DM-02", "DM-15"],
+        "pins": ["prompt_sha256", "prompt_bytes", "prompt_file_blob_sha"],
+        "reason": "immutable execution-prompt snapshot",
+        "reason_zh": "不可变执行提示词快照",
+    }
+    fields.update(overrides)
+    lines = [f'  "{path}":']
+    lines.append(f'    exemption_kind: {fields["kind"]}')
+    lines.append("    exempt_rule_codes:")
+    lines += [f"      - {code}" for code in fields["codes"]]
+    lines.append("    pinned_by:")
+    lines += [f"      - {pin}" for pin in fields["pins"]]
+    lines.append(f'    reason: "{fields["reason"]}"')
+    lines.append(f'    reason_zh: "{fields["reason_zh"]}"')
+    if fields.get("extra_key"):
+        lines.append(f'    {fields["extra_key"]}: true')
+    return "\n".join(lines) + "\n"
+
+
+def prompt_snapshot(root: Path, rel: str, text: str, **pins) -> Path:
+    """A prompt-v*.md snapshot plus the sibling manifest that pins it.
+
+    The digests are constants, not a hash of `text`: this gate never compares
+    them (that is the blob-pin gate's job), and using a value that does not match
+    keeps the two responsibilities visibly separate.
+    """
+    target = root / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    manifest = target.parent / "manifest.yaml"
+    values = {
+        "prompt_file": f'"{rel}"',
+        "prompt_sha256": "a" * 64,
+        "prompt_bytes": str(len(text.encode("utf-8"))),
+        "prompt_file_blob_sha": "b" * 40,
+    }
+    values.update({k: str(v) for k, v in pins.items()})
+    manifest.write_text(
+        "work_item_id: FIXTURE\n"
+        + "".join(f"{key}: {value}\n" for key, value in values.items()),
+        encoding="utf-8",
+    )
+    return target
+
 
 def gate_roots():
     import check_document_management as gate
@@ -4022,8 +4079,8 @@ def run_registry_version() -> None:
         reg = root / "00-governance" / "document-scope-registry.yaml"
         text = reg.read_text(encoding="utf-8")
         record("T65 fixture registry declares a version",
-               'registry_version: "2"' in text)
-        reg.write_text(text.replace('registry_version: "2"',
+               'registry_version: "3"' in text)
+        reg.write_text(text.replace('registry_version: "3"',
                                     'registry_version: "1"', 1), encoding="utf-8")
         errors = gate.check_scope_registry(root)
         record("T65 a registry version the gate does not implement is an error",
@@ -5056,7 +5113,7 @@ def run_fault_injection() -> None:
         record(
             "T92d the refusal does not shrink the governed count",
             len(accounting) == 1
-            and "3 classified + 0 unclassified != 4 governed" in accounting[0],
+            and "3 classified + 0 categorized + 0 unclassified + 0 evidence-exempt != 4 governed" in accounting[0],
             f"  accounting {accounting}",
         )
         base_total, base_classified = _summary_counts(base_summary)
@@ -5137,7 +5194,7 @@ def _gate_lines(root: Path, *extra: str) -> list[str]:
 
 def _write_registry(root: Path, body: str) -> None:
     (root / "00-governance" / "document-scope-registry.yaml").write_text(
-        'registry_version: "2"\n' + body, encoding="utf-8"
+        'registry_version: "3"\n' + body, encoding="utf-8"
     )
 
 
@@ -5881,6 +5938,159 @@ def run_symlink_unavailable_self_check() -> None:
     )
 
 
+def run_evidence_exemptions() -> None:
+    """Immutable prompt snapshots: DM-01/DM-02/DM-15 waived, nothing else.
+
+    Owner adjudication recorded in GAP-27 sections 5-6. Every case here is one
+    way the mechanism would be wrong if it were built carelessly:
+
+      * E1 the registered case works on the bytes that were actually executed;
+      * E2 it does not leak to ordinary documents (the GAP-24 failure);
+      * E3-E5 an entry that cannot be honoured is an error, not a no-op;
+      * E6 the waiver is a rule *code* set, so DM-03 still fires;
+      * E7 an unknown key is refused rather than ignored.
+    """
+    print("immutable prompt evidence exemptions")
+    governed = ENFORCED_ROOTS
+    prompt_rel = "14-ai-development/work-items/AID-2026-707/prompt-v1.md"
+    snapshot = "# TASK 707\n\nsecond repair: the module duplicates a type main already has\n"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        prompt_snapshot(root, prompt_rel, snapshot)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, evidence=evidence_yaml(prompt_rel)),
+            encoding="utf-8",
+        )
+        lines = _gate_lines(root, "--strict")
+        code = run_gate(root, "--strict")
+        record(
+            "E1 a registered snapshot with its original bytes passes --strict",
+            code == 0,
+            f"  gate returned {code}; {[l for l in lines if prompt_rel in l][:3]}",
+        )
+        record(
+            "E1 the exemption is reported by path, not silently skipped",
+            any("EVIDENCE-METADATA-EXEMPTIONS: active=1" in line for line in lines)
+            and any(line.strip() == f"evidence-exempt: {prompt_rel}" for line in lines),
+            f"  got {[l for l in lines if 'EVIDENCE-METADATA' in l]}",
+        )
+        record(
+            "E1 the snapshot stays inside the governed set and the accounting identity",
+            any(line.startswith("GOV-DOC-002:") and "3 governed documents" in line
+                for line in lines),
+            f"  got {[l for l in lines if l.startswith('GOV-DOC-002')]}",
+        )
+
+    # The exemption must not become a directory rule. An ordinary work-item
+    # document that lost its metadata is still a DM-01.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        prompt_snapshot(root, prompt_rel, snapshot)
+        ordinary = "14-ai-development/work-items/AID-2026-999/design.md"
+        (root / ordinary).parent.mkdir(parents=True, exist_ok=True)
+        (root / ordinary).write_text("# Design\n", encoding="utf-8")
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, evidence=evidence_yaml(prompt_rel)),
+            encoding="utf-8",
+        )
+        lines = _gate_lines(root, "--strict")
+        record(
+            "E2 an ordinary document beside an exempt snapshot still owes DM-01",
+            any("DM-01 missing document_metadata block: " + ordinary in line
+                for line in lines),
+            f"  got {[l for l in lines if 'DM-01 missing' in l][:3]}",
+        )
+        record(
+            "E2 the exempt snapshot itself raises no DM-01",
+            not any("DM-01 missing document_metadata block: " + prompt_rel in line
+                    for line in lines),
+            f"  got {[l for l in lines if prompt_rel in l][:3]}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        ghost = "14-ai-development/work-items/AID-2026-000/prompt-v1.md"
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, evidence=evidence_yaml(ghost)), encoding="utf-8"
+        )
+        errors = _gate_lines(root)
+        record(
+            "E3 an entry for a file that does not exist is an error",
+            any("is not a regular file inside the repository" in line for line in errors),
+            f"  got {[l for l in errors if 'evidence_exemptions' in l][:2]}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        prompt_snapshot(root, prompt_rel, snapshot, prompt_sha256='""')
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, evidence=evidence_yaml(prompt_rel)),
+            encoding="utf-8",
+        )
+        errors = _gate_lines(root)
+        record(
+            "E4 a snapshot whose manifest declares no digest is not exempt",
+            any("has no valid prompt_sha256" in line for line in errors),
+            f"  got {[l for l in errors if 'evidence_exemptions' in l][:2]}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        prompt_snapshot(root, prompt_rel, snapshot)
+        broad = "14-ai-development/work-items/*/prompt-v*.md"
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, evidence=evidence_yaml(broad)), encoding="utf-8"
+        )
+        errors = _gate_lines(root)
+        record(
+            "E5 a glob or prefix entry is refused: one entry, one exact file",
+            any("must name a prompt-v<N>.md snapshot" in line for line in errors),
+            f"  got {[l for l in errors if 'evidence_exemptions' in l][:2]}",
+        )
+
+    # A snapshot may carry a metadata block (822's does: it was executed that
+    # way). The waiver is a rule-code set, so a rule the registry did not name
+    # must still fail -- otherwise "exempt" would mean "unchecked".
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        stamped = doc(BASE.replace("role: design-specification", "role: prompt-snapshot")
+                      .replace("decision_status: Draft", "decision_status: Approved"))
+        prompt_snapshot(root, prompt_rel, stamped)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, evidence=evidence_yaml(prompt_rel)),
+            encoding="utf-8",
+        )
+        lines = _gate_lines(root)
+        record(
+            "E6 a snapshot carrying metadata raises no DM-02 role error",
+            not any("DM-02 role" in line for line in lines),
+            f"  got {[l for l in lines if 'DM-02' in l][:3]}",
+        )
+        record(
+            "E6 a rule the registry did not name still fires (DM-03)",
+            any("DM-03" in line for line in lines),
+            f"  got {[l for l in lines if 'DM-03' in l][:2]}",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        prompt_snapshot(root, prompt_rel, snapshot)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(
+                governed,
+                evidence=evidence_yaml(prompt_rel, extra_key="all_rules"),
+            ),
+            encoding="utf-8",
+        )
+        errors = _gate_lines(root)
+        record(
+            "E7 an unknown entry key is refused, not ignored",
+            any("declares unknown key(s) ['all_rules']" in line for line in errors),
+            f"  got {[l for l in errors if 'evidence_exemptions' in l][:2]}",
+        )
+
+
 def main() -> int:
     print("check_document_management self-check")
     runners = (
@@ -5926,6 +6136,7 @@ def main() -> int:
         run_fault_injection,
         run_unbound_emissions,
         run_symlink_unavailable_self_check,
+        run_evidence_exemptions,
         run_schema_agreement,
     )
     for runner in runners:

@@ -45,7 +45,7 @@ document_metadata:
 # Architecture Document Management Policy / 架构文档管理条例
 
 - Policy ID: GOV-DOC-002
-- Version: 1.25
+- Version: 1.26
 - Status: **NORMATIVE — PARTIALLY MACHINE-CHECKED** (see §9.1 for exactly which rules a machine can prove)
 - Owner: A — Principal Integration / Architecture Governance
 - Relation to GOV-DOC-001: **SUPPLEMENTARY — does not weaken, replace or waive GOV-DOC-001**
@@ -68,6 +68,12 @@ Where this policy and GOV-DOC-001 differ, GOV-DOC-001 prevails. This policy adds
 Applies to every Markdown file under the normative roots declared in `scripts/check_bilingual_docs.py` (`NORMATIVE_ROOTS`) plus the bilingual mirrors `docs/en` and `docs/zh-CN`. The gate imports the roots from that script rather than restating them, so the two gates cannot disagree about what is governed. It imports the roots **only**: `PAIR_EXEMPT_PREFIXES` is a bilingual-pairing exemption ("this file needs no translated twin"), which is not a governance exemption ("this file need not be classified"). Borrowing that constant silently removed 89 work-item, prompt and ADR files from the governed set. There are no path exemptions. A path that must be out of scope has to be named here with a reason, in this paragraph, and kept in step with the gate.
 
 适用于 `scripts/check_bilingual_docs.py` 中 `NORMATIVE_ROOTS` 声明的所有 Markdown 文件，加上双语镜像 `docs/en` 与 `docs/zh-CN`。门禁直接从该脚本导入根目录清单，不再自行重述，因此两个门禁对"受治理范围"不可能给出不同答案。但**只导入根目录**：`PAIR_EXEMPT_PREFIXES` 是双语配对豁免（"此文件不需要译文"），不等于治理豁免（"此文件不需要分类"）。借用该常量曾静默把 89 个 work-item / prompt / ADR 文件移出受治理集合。本规范不设路径豁免；若某路径确需排除，必须在本段写明理由，并与门禁保持同步。
+
+### Immutable execution-prompt evidence / 不可变执行提示词证据
+
+A `prompt-v*.md` snapshot under a work item is **evidence, not a document**: it is the text that was executed, and the sibling `manifest.yaml` pins its bytes (`prompt_sha256`, `prompt_bytes`, `prompt_file_blob_sha`). Requiring `document_metadata` of it would require prepending metadata, and the file would then no longer be the prompt that ran. The registry therefore grants a **metadata exemption**, registered one exact path at a time under `evidence_exemptions:` in `00-governance/document-scope-registry.yaml`. No directory, no prefix and no wildcard is ever exempt, and an entry that does not match exactly one existing file is an error. An entry waives **DM-01, DM-02 and DM-15 only**, and only while the sibling manifest declares all three pins; a snapshot nobody pinned is not evidence and receives nothing. The file stays inside the governed scan set and is counted and printed as evidence-exempt: this is not a scope exclusion, and it does not shrink the scan set. Byte integrity is not waived — `scripts/ci/check_manifest_blob_pins.py` still compares the bytes and does not know this exemption exists.
+
+work item 下的 `prompt-v*.md` 快照是**证据，不是文档**：它就是被执行的那段文本，其字节由同目录 `manifest.yaml` 的 `prompt_sha256`、`prompt_bytes`、`prompt_file_blob_sha` 钉死。要求它提供 `document_metadata`，等于要求在前面补写元数据，而那样它就不再是跑过的那份提示词。因此登记表在 `evidence_exemptions:` 下**逐条精确路径**授予元数据豁免：目录、前缀、通配符一律不豁免，条目匹配不到且仅匹配一个现存文件即为错误。条目只豁免 **DM-01、DM-02、DM-15**，且仅当同目录 manifest 声明了全部三个钉死字段；无人钉死的快照不构成证据，得不到任何豁免。该文件仍留在受治理扫描集合内，并作为证据豁免被计数与逐条打印——这不是范围排除，也不会缩小扫描集。字节完整性不在豁免之列：`scripts/ci/check_manifest_blob_pins.py` 仍比对字节，且不认识本豁免。
 
 Generated artifacts are **in scope**: they are scanned so that DM-09 can hold them to "not Normative, not Canonical". Being in scope for scanning is not a requirement that they carry an approval.
 
@@ -503,3 +509,4 @@ Amendments require a `decision-record` role document, bilingual, approved by the
 
 | 1.24 | 2026-11-27 | Added DM-15 document stewardship. The schema declares an optional top-level steward for legacy compatibility; incremental checks require a non-empty steward only for newly added governed documents and print the repository-wide missing-steward adoption count. The migration closes only when a whole-tree census reports zero classified governed documents missing a steward. The field is named steward rather than owner because M-08 uses “Consumer owners” for downstream consumers. |
 | 1.25 | 2026-11-27 | DM-12 now models additional mirrors through `bilingual_counterpart.mirrors` and explicit source-less groups through `NO_AUTHORITATIVE_SOURCE` plus `source_absence_reason`. All members of a source-less group must list every other member; ordinary source closure, classification, language-root, metadata-parity, and canonical-authority checks remain enforced. Schema version 3 and T21 positive/negative cases cover the new shape. |
+| 1.26 | 2026-12-02 | Owner adjudication on GAP-27 sections 5-6. Adds `evidence_exemptions:` to the scope registry: exact-path, per-file entries that waive DM-01, DM-02 and DM-15 for an immutable `work-items/*/prompt-v*.md` snapshot whose sibling manifest declares `prompt_file`, `prompt_sha256`, `prompt_bytes` (or `executed_prompt_bytes`) and `prompt_file_blob_sha`. No prefix or wildcard is exempt, an entry matching anything other than exactly one existing file is an error, exempt files stay in the governed scan set and are counted and printed by path, and `scripts/ci/check_manifest_blob_pins.py` continues to compare the bytes independently. Registry version 3. |
