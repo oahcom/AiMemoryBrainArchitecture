@@ -3,7 +3,7 @@ use agent_integration::{
     InMemoryContextDeliveryAdapter,
 };
 use memory_compiler::admission::{
-    rfc3339_utc_now, AdmissionStore, DependencyRegistrationRequest, ProducerRegistrationRequest,
+    rfc3339_utc_now, AdmissionLedger, DependencyRegistrationRequest, ProducerRegistrationRequest,
 };
 use memory_compiler::publication_authority::AdmissionPublicationAuthority;
 use memory_compiler::{
@@ -23,7 +23,7 @@ use memory_event_store::{EventClassification, EventEnvelope};
 use memory_event_store_sqlite::authoritative_fence::{
     AuthoritativeForgetFence, CanonicalFenceTargetKind, D_AUTHORITY_ISSUER,
 };
-use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
+use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteAdmissionLedger, SqliteEventStore};
 use memory_runtime::activation_policy::{
     ActivationAuditRecord, ActivationCandidate, ActivationFeatures, ActivationGateContext,
     ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine, CommitCursorAuthority,
@@ -327,8 +327,13 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
         store.into_storage()
     };
 
-    let mut admission = AdmissionStore::open(request.admission_path)
-        .map_err(|error| format!("cannot open admission ledger: {error}"))?;
+    let mut admission = AdmissionLedger::new(
+        SqliteAdmissionLedger::open(request.admission_path)
+            .map_err(|error| format!("cannot open admission ledger: {error:?}"))?,
+    );
+    admission
+        .initialize()
+        .map_err(|error| format!("cannot initialize admission ledger: {error}"))?;
     // Built from the outbox row, not assembled here. Before this the CLI
     // computed its own digest and hard-coded `compile_intent_durable: true`,
     // which meant `IngestionStage::run`'s durable-intent guard could never fire
@@ -431,8 +436,10 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
         .map_err(|error| format!("register_dependency failed: {error}"))?;
 
     // The adapter reads committed rows through its own handle; it never writes.
-    let authority_admission = AdmissionStore::open(request.admission_path)
-        .map_err(|error| format!("cannot open admission ledger: {error}"))?;
+    let authority_admission = AdmissionLedger::new(
+        SqliteAdmissionLedger::open(request.admission_path)
+            .map_err(|error| format!("cannot open admission ledger: {error:?}"))?,
+    );
     let authority =
         AdmissionPublicationAuthority::new(authority_admission, &storage, work_item_id.clone());
 

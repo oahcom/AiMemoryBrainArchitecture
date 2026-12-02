@@ -223,7 +223,7 @@ fn stale_observed_watermarks_fail_closed() {
 
     assert_eq!(
         wrapped.obtain_proof(&staged(), &lease()),
-        Err(CompilerError::AdmissionStoreFailure)
+        Err(CompilerError::AdmissionLedgerFailure)
     );
     assert_eq!(calls.call_count(), 0);
 
@@ -246,7 +246,7 @@ fn empty_scope_list_fails_closed() {
 
     assert_eq!(
         wrapped.obtain_proof(&staged(), &lease()),
-        Err(CompilerError::AdmissionStoreFailure)
+        Err(CompilerError::AdmissionLedgerFailure)
     );
     assert_eq!(calls.call_count(), 0);
 

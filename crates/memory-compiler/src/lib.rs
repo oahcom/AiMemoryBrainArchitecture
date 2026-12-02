@@ -15,6 +15,9 @@ pub mod pipeline;
 #[cfg(feature = "sqlite")]
 pub mod publication_authority;
 
+#[cfg(feature = "sqlite")]
+use memory_event_store::admission::AdmissionLedgerPort;
+
 use memory_domain::OpaqueId;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
@@ -152,7 +155,7 @@ pub enum CompilerError {
     InvalidPublicationProof,
     IllegalStateTransition,
     LeaseExpired,
-    AdmissionStoreFailure,
+    AdmissionLedgerFailure,
     /// Canonical commit authority could not be established. Carried unchanged
     /// from the validator so the gate never sees it as a disposition.
     #[cfg(feature = "sqlite")]
@@ -671,23 +674,34 @@ impl PublicationGate {
 #[cfg(feature = "sqlite")]
 pub(crate) fn map_admission_error(error: admission::AdmissionError) -> CompilerError {
     match error {
-        admission::AdmissionError::NotFound => CompilerError::MissingProducerAdmission,
-        _ => CompilerError::AdmissionStoreFailure,
+        admission::AdmissionError::NotFound
+        | admission::AdmissionError::Port(
+            memory_event_store::admission::AdmissionPortError::MissingRecord,
+        ) => CompilerError::MissingProducerAdmission,
+        _ => CompilerError::AdmissionLedgerFailure,
     }
 }
 
 /// Reference pipeline: five explicit typed stages.
 /// External authorities remain injected through PublicationAuthority.
 #[cfg(feature = "sqlite")]
-pub struct MemoryCompiler<A> {
+pub struct MemoryCompiler<A, L>
+where
+    A: PublicationAuthority,
+    L: AdmissionLedgerPort,
+{
     pub authority: A,
-    pub admission: admission::AdmissionStore,
+    pub admission: admission::AdmissionLedger<L>,
 }
 
 #[cfg(feature = "sqlite")]
-impl<A: PublicationAuthority> MemoryCompiler<A> {
+impl<A, L> MemoryCompiler<A, L>
+where
+    A: PublicationAuthority,
+    L: AdmissionLedgerPort,
+{
     /// Compile only after the caller has durably registered producer work and
-    /// every dependency in the local AdmissionStore. A receipt proves only that
+    /// every dependency in the local admission ledger. A receipt proves only that
     /// the corresponding local ledger row exists; it does not prove external
     /// producer-registry authorization. No registration is performed here.
     pub fn compile(
@@ -1255,7 +1269,157 @@ mod tests {
     }
 
     #[cfg(feature = "sqlite")]
-    fn register_compile_inputs(store: &mut admission::AdmissionStore) -> ProducerWorkItemId {
+    struct ToggleFailPort {
+        inner: memory_event_store_sqlite::SqliteAdmissionLedger,
+        fail_writes: bool,
+    }
+
+    #[cfg(feature = "sqlite")]
+    impl memory_event_store::admission::AdmissionLedgerPort for ToggleFailPort {
+        fn initialize(&mut self) -> Result<(), memory_event_store::admission::AdmissionPortError> {
+            self.inner.initialize()
+        }
+
+        fn insert_producer(
+            &mut self,
+            producer_id: &str,
+            registered_at: &str,
+            registry_digest: &str,
+        ) -> Result<(), memory_event_store::admission::AdmissionPortError> {
+            self.inner
+                .insert_producer(producer_id, registered_at, registry_digest)
+        }
+
+        fn is_producer_registered(
+            &self,
+            producer_id: &str,
+        ) -> Result<bool, memory_event_store::admission::AdmissionPortError> {
+            self.inner.is_producer_registered(producer_id)
+        }
+
+        fn producer_work(
+            &self,
+            work_item_id: &str,
+        ) -> Result<
+            Option<memory_event_store::admission::ProducerWorkRow>,
+            memory_event_store::admission::AdmissionPortError,
+        > {
+            self.inner.producer_work(work_item_id)
+        }
+
+        fn producer_work_exists(
+            &self,
+            work_item_id: &str,
+        ) -> Result<bool, memory_event_store::admission::AdmissionPortError> {
+            self.inner.producer_work_exists(work_item_id)
+        }
+
+        fn dependency_edges_for_artifact(
+            &self,
+            artifact_ref: &str,
+            artifact_version: &str,
+        ) -> Result<
+            Vec<memory_event_store::admission::DependencyEdgeRow>,
+            memory_event_store::admission::AdmissionPortError,
+        > {
+            self.inner
+                .dependency_edges_for_artifact(artifact_ref, artifact_version)
+        }
+
+        fn producer_ledger_count(
+            &self,
+        ) -> Result<u64, memory_event_store::admission::AdmissionPortError> {
+            self.inner.producer_ledger_count()
+        }
+
+        fn dependency_ledger_count(
+            &self,
+        ) -> Result<u64, memory_event_store::admission::AdmissionPortError> {
+            self.inner.dependency_ledger_count()
+        }
+
+        fn publication_receipt_count(
+            &self,
+        ) -> Result<u64, memory_event_store::admission::AdmissionPortError> {
+            self.inner.publication_receipt_count()
+        }
+
+        fn is_artifact_visible(
+            &self,
+            artifact_ref: &str,
+            artifact_version: &str,
+        ) -> Result<bool, memory_event_store::admission::AdmissionPortError> {
+            self.inner
+                .is_artifact_visible(artifact_ref, artifact_version)
+        }
+
+        fn publication_by_id(
+            &self,
+            publication_id: &str,
+        ) -> Result<
+            Option<memory_event_store::admission::PublicationRow>,
+            memory_event_store::admission::AdmissionPortError,
+        > {
+            self.inner.publication_by_id(publication_id)
+        }
+
+        fn meta(
+            &self,
+        ) -> Result<
+            memory_event_store::admission::MetaRow,
+            memory_event_store::admission::AdmissionPortError,
+        > {
+            self.inner.meta()
+        }
+
+        fn canonical_commit(
+            &self,
+            commit_id: &str,
+        ) -> Result<
+            Option<memory_event_store::admission::CanonicalCommitRow>,
+            memory_event_store::admission::AdmissionPortError,
+        > {
+            self.inner.canonical_commit(commit_id)
+        }
+
+        fn authorization_decision(
+            &self,
+            decision_id: &str,
+        ) -> Result<
+            Option<memory_event_store::admission::AuthorizationDecisionRow>,
+            memory_event_store::admission::AdmissionPortError,
+        > {
+            self.inner.authorization_decision(decision_id)
+        }
+
+        fn attestation(
+            &self,
+            attestation_id: &str,
+        ) -> Result<
+            Option<memory_event_store::admission::AttestationRow>,
+            memory_event_store::admission::AdmissionPortError,
+        > {
+            self.inner.attestation(attestation_id)
+        }
+
+        fn with_immediate_tx<T, E, F>(&mut self, body: F) -> Result<T, E>
+        where
+            F: FnOnce(&mut dyn memory_event_store::admission::AdmissionTx) -> Result<T, E>,
+            E: From<memory_event_store::admission::AdmissionPortError>,
+        {
+            if self.fail_writes {
+                return Err(E::from(
+                    memory_event_store::admission::AdmissionPortError::TransactionAborted,
+                ));
+            }
+            self.inner.with_immediate_tx(body)
+        }
+    }
+
+    #[cfg(feature = "sqlite")]
+    fn register_compile_inputs<L: memory_event_store::admission::AdmissionLedgerPort>(
+        store: &mut admission::AdmissionLedger<L>,
+    ) -> ProducerWorkItemId {
         let producer_id = oid("producer-identity");
         if !store.is_producer_registered(&producer_id).unwrap() {
             store
@@ -1306,7 +1470,9 @@ mod tests {
     #[cfg(feature = "sqlite")]
     #[test]
     fn compile_persists_admission_and_publication_receipts_before_returning_visible_derivative() {
-        let mut store = admission::AdmissionStore::in_memory().unwrap();
+        let mut store = admission::AdmissionLedger::new(
+            memory_event_store_sqlite::SqliteAdmissionLedger::in_memory().unwrap(),
+        );
         let work_id = register_compile_inputs(&mut store);
         let mut compiler = MemoryCompiler {
             authority: TestAuthority {
@@ -1347,7 +1513,9 @@ mod tests {
                 publication_admitted: true,
                 visibility_authorized: true,
             },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: admission::AdmissionLedger::new(
+                memory_event_store_sqlite::SqliteAdmissionLedger::in_memory().unwrap(),
+            ),
         };
         let producer_id = oid("producer-identity");
         compiler
@@ -1370,7 +1538,9 @@ mod tests {
     #[cfg(feature = "sqlite")]
     #[test]
     fn compile_preserves_terminal_suppression_without_persisting_publication_receipt() {
-        let mut store = admission::AdmissionStore::in_memory().unwrap();
+        let mut store = admission::AdmissionLedger::new(
+            memory_event_store_sqlite::SqliteAdmissionLedger::in_memory().unwrap(),
+        );
         let work_id = register_compile_inputs(&mut store);
         let mut compiler = MemoryCompiler {
             authority: TestAuthority {
@@ -1389,9 +1559,12 @@ mod tests {
     #[cfg(feature = "sqlite")]
     #[test]
     fn compile_returns_typed_error_when_publication_receipt_write_fails() {
-        let mut store = admission::AdmissionStore::in_memory().unwrap();
+        let mut store = admission::AdmissionLedger::new(ToggleFailPort {
+            inner: memory_event_store_sqlite::SqliteAdmissionLedger::in_memory().unwrap(),
+            fail_writes: false,
+        });
         let work_id = register_compile_inputs(&mut store);
-        store.block_publication_receipt_writes().unwrap();
+        store.port_mut().fail_writes = true;
         let mut compiler = MemoryCompiler {
             authority: TestAuthority {
                 publication_admitted: true,
@@ -1401,7 +1574,7 @@ mod tests {
         };
         assert_eq!(
             compiler.compile(event(), staging_input(pipeline().2), lease(), 1, &work_id),
-            Err(CompilerError::AdmissionStoreFailure)
+            Err(CompilerError::AdmissionLedgerFailure)
         );
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
     }
@@ -1629,7 +1802,9 @@ mod state_tests {
     fn resume_rejects_terminal_state() {
         let mut compiler = MemoryCompiler {
             authority: RecoveryAuthority { calls: 0 },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: admission::AdmissionLedger::new(
+                memory_event_store_sqlite::SqliteAdmissionLedger::in_memory().unwrap(),
+            ),
         };
         let mut execution = execution();
         execution.state = ExecutionState::Published;
@@ -1647,7 +1822,9 @@ mod state_tests {
     fn resume_rejects_stale_lease() {
         let mut compiler = MemoryCompiler {
             authority: RecoveryAuthority { calls: 0 },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: admission::AdmissionLedger::new(
+                memory_event_store_sqlite::SqliteAdmissionLedger::in_memory().unwrap(),
+            ),
         };
         let mut execution = execution();
         execution.lease = Some(worker_lease(1));
@@ -1664,7 +1841,9 @@ mod state_tests {
     fn resume_from_last_durable_stage_skips_completed_work() {
         let mut compiler = MemoryCompiler {
             authority: RecoveryAuthority { calls: 0 },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: admission::AdmissionLedger::new(
+                memory_event_store_sqlite::SqliteAdmissionLedger::in_memory().unwrap(),
+            ),
         };
         let mut execution = execution();
         execution.state = ExecutionState::PublicationAdmission;

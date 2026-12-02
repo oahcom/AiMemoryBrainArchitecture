@@ -2542,6 +2542,105 @@ class FindingObjectTypeTests(unittest.TestCase):
         self.assertNotIn("object_type=", git_digest.render_body())
 
 
+class AbsentDeclarationSentinelTests(unittest.TestCase):
+    """`NOT_AVAILABLE` declares an absent snapshot; it is not a pin to measure.
+
+    The exemption is narrow: it needs the digest *and* the paired path to be
+    absent. A real file whose digest is merely unmeasured stays INCOMPLETE, so
+    a record cannot escape measurement by writing the sentinel next to a path
+    that exists.
+    """
+
+    MANIFEST = "14-ai-development/work-items/AID-2026-900/manifest.yaml"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        git(self.root, "init", "-q")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_gate(self, commit="HEAD"):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(GATE),
+                "--root",
+                str(self.root),
+                "--commit",
+                commit,
+            ],
+            text=True,
+            capture_output=True,
+        )
+        return result.returncode, result.stdout, result.stderr
+
+    def test_absent_prompt_sentinel_pair_is_excluded(self):
+        commit_tree(self.root, {
+            self.MANIFEST: (
+                "work_item_id: AID-2026-900\n"
+                "prompt_file: NOT_AVAILABLE\n"
+                "prompt_sha256: NOT_AVAILABLE\n"
+                "prompt_bytes: NOT_AVAILABLE\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=2", out)
+        self.assertIn("excluded=2", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("pins_checked=0", out)
+        self.assertNotIn("INCOMPLETE", out)
+        self.assertNotIn("PATH_MISSING", out)
+
+    def test_absent_sentinel_with_real_prompt_file_is_incomplete(self):
+        data = b"real prompt that nobody measured\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            self.MANIFEST: (
+                "work_item_id: AID-2026-900\n"
+                "prompt_version: v1\n"
+                "prompt_file: prompt-v1.md\n"
+                "prompt_sha256: NOT_AVAILABLE\n"
+                "prompt_bytes: NOT_AVAILABLE\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("excluded=0", out)
+        self.assertIn("pins_checked=2", out)
+        self.assertIn("incomplete=2", out)
+        self.assertIn(
+            "INCOMPLETE prompt.top_level.prompt_file algorithm=sha256 "
+            "declared='NOT_AVAILABLE': invalid SHA-256 declaration",
+            out,
+        )
+
+    def test_absent_sentinel_digest_only_still_needs_an_absent_path(self):
+        data = b"real prompt for the digest-only shape\n"
+        commit_tree(self.root, {
+            "prompt-v1.md": data,
+            self.MANIFEST: (
+                "work_item_id: AID-2026-900\n"
+                "prompt_file: prompt-v1.md\n"
+                "prompt_sha256: NOT_AVAILABLE\n"
+            ),
+        })
+
+        code, out, err = self.run_gate()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("excluded=0", out)
+        self.assertIn("pins_checked=1", out)
+        self.assertIn(
+            "INCOMPLETE prompt.top_level.prompt_file algorithm=sha256 "
+            "declared='NOT_AVAILABLE': invalid SHA-256 declaration",
+            out,
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
