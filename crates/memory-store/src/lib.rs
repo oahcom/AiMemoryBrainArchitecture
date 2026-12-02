@@ -13,8 +13,8 @@ pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
 use memory_storage::{
-    CommitReceipt, CommitRequest, MemoryStorage, PrepareRequest, PreparedCommitReceipt,
-    PublicationState, StorageError,
+    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
+    PreparedCommitReceipt, PublicationState, StorageError,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,6 +90,22 @@ impl<S: MemoryStorage> MemoryStore<S> {
     ) -> Result<Option<MemoryRevision>, MemoryStoreError> {
         validate_scope(scope)?;
         Ok(self.storage.read_version(memory_id, revision_id, scope)?)
+    }
+
+    /// Page through committed revisions visible to `scope`.
+    ///
+    /// Lexical recall needs the canonical commit order without owning a search
+    /// index. This is a pass-through of the storage port, not an index: callers
+    /// still re-read `read_current` and re-check scope before admitting a
+    /// candidate.
+    pub fn list_changes(
+        &self,
+        after: Option<CommitSequence>,
+        scope: &[ScopeRef],
+        limit: usize,
+    ) -> Result<ChangePage, MemoryStoreError> {
+        validate_scope(scope)?;
+        Ok(self.storage.list_changes(after, scope, limit)?)
     }
 
     pub fn write_revision(
