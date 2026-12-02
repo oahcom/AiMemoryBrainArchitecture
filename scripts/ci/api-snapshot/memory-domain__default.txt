@@ -1748,6 +1748,54 @@ pub unsafe fn memory_domain::ActorRef::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ActorRef
 pub fn memory_domain::ActorRef::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_domain::ActorRef where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_domain::AggregateRevision(_)
+impl memory_domain::AggregateRevision
+pub const fn memory_domain::AggregateRevision::new(u64) -> Self
+pub const fn memory_domain::AggregateRevision::value(self) -> u64
+impl core::clone::Clone for memory_domain::AggregateRevision
+pub fn memory_domain::AggregateRevision::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::AggregateRevision
+impl core::cmp::Ord for memory_domain::AggregateRevision
+pub fn memory_domain::AggregateRevision::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for memory_domain::AggregateRevision
+pub fn memory_domain::AggregateRevision::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for memory_domain::AggregateRevision
+pub fn memory_domain::AggregateRevision::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for memory_domain::AggregateRevision
+pub fn memory_domain::AggregateRevision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::AggregateRevision
+impl core::marker::StructuralPartialEq for memory_domain::AggregateRevision
+impl core::marker::Forget for memory_domain::AggregateRevision
+impl core::marker::Freeze for memory_domain::AggregateRevision
+impl core::marker::Move for memory_domain::AggregateRevision
+impl core::marker::Send for memory_domain::AggregateRevision
+impl core::marker::Sync for memory_domain::AggregateRevision
+impl core::marker::Unpin for memory_domain::AggregateRevision
+impl core::marker::UnsafeUnpin for memory_domain::AggregateRevision
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::AggregateRevision
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::AggregateRevision
+impl<T, U> core::convert::Into<U> for memory_domain::AggregateRevision where U: core::convert::From<T>
+pub fn memory_domain::AggregateRevision::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::AggregateRevision where U: core::convert::Into<T>
+pub type memory_domain::AggregateRevision::Error = never
+pub fn memory_domain::AggregateRevision::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::AggregateRevision where U: core::convert::TryFrom<T>
+pub type memory_domain::AggregateRevision::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::AggregateRevision::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::AggregateRevision where T: core::clone::Clone
+pub type memory_domain::AggregateRevision::Owned = T
+pub fn memory_domain::AggregateRevision::clone_into(&self, &mut T)
+pub fn memory_domain::AggregateRevision::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::AggregateRevision where T: 'static + ?core::marker::Sized
+pub fn memory_domain::AggregateRevision::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::AggregateRevision where T: ?core::marker::Sized
+pub fn memory_domain::AggregateRevision::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::AggregateRevision where T: ?core::marker::Sized
+pub fn memory_domain::AggregateRevision::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::AggregateRevision where T: core::clone::Clone
+pub unsafe fn memory_domain::AggregateRevision::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::AggregateRevision
+pub fn memory_domain::AggregateRevision::from(T) -> T
 pub struct memory_domain::AttestorData
 pub memory_domain::AttestorData::attestation_id: memory_domain::OpaqueId
 pub memory_domain::AttestorData::issued_at: alloc::string::String
@@ -3764,6 +3812,94 @@ impl<T> core::clone::CloneToUninit for memory_domain::ForgetFenceCursor where T:
 pub unsafe fn memory_domain::ForgetFenceCursor::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ForgetFenceCursor
 pub fn memory_domain::ForgetFenceCursor::from(T) -> T
+pub struct memory_domain::ForgetFenceGeneration(_)
+impl memory_domain::ForgetFenceGeneration
+pub fn memory_domain::ForgetFenceGeneration::new(impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_domain::GenerationFormatError>
+impl core::clone::Clone for memory_domain::ForgetFenceGeneration
+pub fn memory_domain::ForgetFenceGeneration::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::ForgetFenceGeneration
+impl core::cmp::PartialEq for memory_domain::ForgetFenceGeneration
+pub fn memory_domain::ForgetFenceGeneration::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::ForgetFenceGeneration
+pub fn memory_domain::ForgetFenceGeneration::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_domain::ForgetFenceGeneration
+impl core::marker::Forget for memory_domain::ForgetFenceGeneration
+impl core::marker::Freeze for memory_domain::ForgetFenceGeneration
+impl core::marker::Move for memory_domain::ForgetFenceGeneration
+impl core::marker::Send for memory_domain::ForgetFenceGeneration
+impl core::marker::Sync for memory_domain::ForgetFenceGeneration
+impl core::marker::Unpin for memory_domain::ForgetFenceGeneration
+impl core::marker::UnsafeUnpin for memory_domain::ForgetFenceGeneration
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::ForgetFenceGeneration
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::ForgetFenceGeneration
+impl<T, U> core::convert::Into<U> for memory_domain::ForgetFenceGeneration where U: core::convert::From<T>
+pub fn memory_domain::ForgetFenceGeneration::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::ForgetFenceGeneration where U: core::convert::Into<T>
+pub type memory_domain::ForgetFenceGeneration::Error = never
+pub fn memory_domain::ForgetFenceGeneration::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::ForgetFenceGeneration where U: core::convert::TryFrom<T>
+pub type memory_domain::ForgetFenceGeneration::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::ForgetFenceGeneration::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::ForgetFenceGeneration where T: core::clone::Clone
+pub type memory_domain::ForgetFenceGeneration::Owned = T
+pub fn memory_domain::ForgetFenceGeneration::clone_into(&self, &mut T)
+pub fn memory_domain::ForgetFenceGeneration::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::ForgetFenceGeneration where T: 'static + ?core::marker::Sized
+pub fn memory_domain::ForgetFenceGeneration::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::ForgetFenceGeneration where T: ?core::marker::Sized
+pub fn memory_domain::ForgetFenceGeneration::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::ForgetFenceGeneration where T: ?core::marker::Sized
+pub fn memory_domain::ForgetFenceGeneration::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::ForgetFenceGeneration where T: core::clone::Clone
+pub unsafe fn memory_domain::ForgetFenceGeneration::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::ForgetFenceGeneration
+pub fn memory_domain::ForgetFenceGeneration::from(T) -> T
+pub struct memory_domain::GenerationFormatError
+impl core::clone::Clone for memory_domain::GenerationFormatError
+pub fn memory_domain::GenerationFormatError::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::GenerationFormatError
+impl core::cmp::PartialEq for memory_domain::GenerationFormatError
+pub fn memory_domain::GenerationFormatError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_domain::GenerationFormatError
+impl core::fmt::Debug for memory_domain::GenerationFormatError
+pub fn memory_domain::GenerationFormatError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_domain::GenerationFormatError
+pub fn memory_domain::GenerationFormatError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::GenerationFormatError
+impl core::marker::StructuralPartialEq for memory_domain::GenerationFormatError
+impl core::marker::Forget for memory_domain::GenerationFormatError
+impl core::marker::Freeze for memory_domain::GenerationFormatError
+impl core::marker::Move for memory_domain::GenerationFormatError
+impl core::marker::Send for memory_domain::GenerationFormatError
+impl core::marker::Sync for memory_domain::GenerationFormatError
+impl core::marker::Unpin for memory_domain::GenerationFormatError
+impl core::marker::UnsafeUnpin for memory_domain::GenerationFormatError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::GenerationFormatError
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::GenerationFormatError
+impl<T, U> core::convert::Into<U> for memory_domain::GenerationFormatError where U: core::convert::From<T>
+pub fn memory_domain::GenerationFormatError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::GenerationFormatError where U: core::convert::Into<T>
+pub type memory_domain::GenerationFormatError::Error = never
+pub fn memory_domain::GenerationFormatError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::GenerationFormatError where U: core::convert::TryFrom<T>
+pub type memory_domain::GenerationFormatError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::GenerationFormatError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::GenerationFormatError where T: core::clone::Clone
+pub type memory_domain::GenerationFormatError::Owned = T
+pub fn memory_domain::GenerationFormatError::clone_into(&self, &mut T)
+pub fn memory_domain::GenerationFormatError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_domain::GenerationFormatError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_domain::GenerationFormatError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_domain::GenerationFormatError where T: 'static + ?core::marker::Sized
+pub fn memory_domain::GenerationFormatError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::GenerationFormatError where T: ?core::marker::Sized
+pub fn memory_domain::GenerationFormatError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::GenerationFormatError where T: ?core::marker::Sized
+pub fn memory_domain::GenerationFormatError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::GenerationFormatError where T: core::clone::Clone
+pub unsafe fn memory_domain::GenerationFormatError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::GenerationFormatError
+pub fn memory_domain::GenerationFormatError::from(T) -> T
 pub struct memory_domain::IdempotencyIndex
 impl memory_domain::IdempotencyIndex
 pub fn memory_domain::IdempotencyIndex::accept(&mut self, &str, &str) -> core::result::Result<bool, memory_domain::DomainError>
