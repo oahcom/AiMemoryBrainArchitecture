@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-976
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2372
+  source_branch: fix/s9-d-fence-issuer
+  created_at: "2026-12-02T15:29:21Z"
+  expires_at: "2026-12-16T15:29:21Z"
+  nonce: "0589a8bf433b54dfd34caacb9d443e2d"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-976/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-976
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
