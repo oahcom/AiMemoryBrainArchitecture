@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T081008Z-f1c74d6bd7f7
+work_item_id: AID-2026-940
+actor: oahcom
+created_at: '2026-12-02T08:10:21Z'
+reason: 'PR #2211 carries the acceptance preflight delivery for the claim opened from
+  issue #2208'
+related_pr: 2211
+claim_ref_sha: 782a00635860c0d2a7118f98a7da564ddf2f3aeb
+issue_number: 2208
+source_branch: work/mes-acceptance
+repository: oahcom/AiMemoryBrainArchitecture
