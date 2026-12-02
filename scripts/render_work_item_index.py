@@ -22,8 +22,23 @@ Usage:
     python scripts/render_work_item_index.py            # dry run, print diff
     python scripts/render_work_item_index.py --write     # rewrite INDEX.md
     python scripts/render_work_item_index.py --check      # exit 1 if stale
+    python scripts/render_work_item_index.py --prune      # dry run, also show
+                                                          # rows that would go
+    python scripts/render_work_item_index.py --write --prune
 
-Exit codes: 0 in sync, 1 stale (dry run and --check), 2 usage error.
+`--prune` is the one deletion this tool performs, and it is narrow on purpose:
+a row is removed only when its AID has no `14-ai-development/work-items/AID-*`
+directory at all. A row whose directory exists is never touched, no matter what
+its cells say -- renaming, reordering or reformatting stays editorial. If more
+than `MAX_PRUNE_ROWS` rows would go at once the render aborts instead of
+deleting: a mass deletion is far more likely to be a wrong working tree than a
+dozen deleted work items.
+
+`--prune` without `--write` is a dry run; it only prints the diff. `--check`
+never prunes, so its meaning (report missing rows) is unchanged.
+
+Exit codes: 0 in sync, 1 stale (dry run and --check), 2 usage error,
+3 the prune safety valve refused.
 """
 
 from __future__ import annotations
@@ -41,6 +56,15 @@ ROW_ID_RE = re.compile(r"^\|\s*\[\s*(AID-[0-9]{4}-[0-9]{3})\s*\]")
 
 NOT_RECORDED = "NOT_RECORDED"
 NOT_ASSIGNED = "NOT_ASSIGNED"
+
+# Ceiling for one prune pass. Deleting more rows than this in one run is far
+# more likely to be a wrong working tree (a checkout missing the directories)
+# than a batch of removed work items, so the render refuses and changes nothing.
+MAX_PRUNE_ROWS = 5
+
+
+class PruneRefused(Exception):
+    """The prune pass would delete more rows than the safety valve allows."""
 
 
 def _cell(value: object) -> str:
@@ -120,30 +144,58 @@ def _load_manifest(path: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def render(root: Path) -> str:
-    """Return INDEX.md content with one row per AID directory."""
+def _row_id(line: str) -> str | None:
+    """The AID this line registers, or None when it is not a table row."""
+    match = ROW_ID_RE.match(line)
+    return match.group(1) if match else None
+
+def _scan(lines: list[str]) -> tuple[dict[str, int], int]:
+    """Map each AID seen in the table to its first line, and the last row line."""
+    seen: dict[str, int] = {}
+    last_row = -1
+    for position, line in enumerate(lines):
+        aid = _row_id(line)
+        if aid is None:
+            continue
+        seen.setdefault(aid, position)
+        last_row = position
+    return seen, last_row
+
+def render(root: Path, prune: bool = False) -> str:
+    """Return INDEX.md content with one row per AID directory.
+
+    `prune` additionally drops rows whose AID has no work-item directory. It
+    never touches a row whose directory exists, and it never rewrites a cell.
+    """
     index_path = root / INDEX_PATH
     text = _read(index_path)
     lines = text.splitlines(keepends=True)
     eol = "\r\n" if text.endswith("\r\n") else "\n"
 
-    seen = {}
-    last_row = -1
-    for position, line in enumerate(lines):
-        match = ROW_ID_RE.match(line)
-        if not match:
-            continue
-        seen.setdefault(match.group(1), position)
-        last_row = position
+    seen, last_row = _scan(lines)
 
     work_items = root / WORK_ITEMS_DIR
+    if prune:
+        registered_dirs = {path.name for path in work_items.glob("AID-*")
+                           if path.is_dir()}
+        phantom = {aid for aid in seen if aid not in registered_dirs}
+        if len(phantom) > MAX_PRUNE_ROWS:
+            raise PruneRefused(
+                "%d INDEX.md rows have no work-item directory (limit %d): %s. "
+                "Refusing to prune; check the working tree first."
+                % (len(phantom), MAX_PRUNE_ROWS, ", ".join(sorted(phantom)))
+            )
+        if phantom:
+            lines = [line for line in lines if _row_id(line) not in phantom]
+            seen, last_row = _scan(lines)
+
     missing = sorted(
         path.parent.name
         for path in work_items.glob("AID-*/manifest.yaml")
         if path.parent.name not in seen
     )
     if not missing:
-        return text
+        return "".join(lines) if prune else text
 
     if last_row < 0:
         raise SystemExit("%s has no AID rows to anchor the table on" % INDEX_PATH)
@@ -166,9 +218,15 @@ def main(argv: list[str] | None = None) -> int:
                         help="rewrite INDEX.md instead of printing a diff")
     parser.add_argument("--check", action="store_true",
                         help="exit 1 when INDEX.md is not what render() yields")
+    parser.add_argument("--prune", action="store_true",
+                        help="also drop rows whose AID has no work-item "
+                             "directory (dry run unless --write is given)")
     options = parser.parse_args(argv)
     if options.write and options.check:
         parser.error("--write and --check are mutually exclusive")
+    if options.prune and options.check:
+        parser.error("--check reports missing rows and never prunes; "
+                     "run --prune on its own to see what it would delete")
 
     root = Path.cwd()
     index_path = root / INDEX_PATH
@@ -177,7 +235,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     current = _read(index_path)
-    rendered = render(root)
+    try:
+        rendered = render(root, prune=options.prune)
+    except PruneRefused as exc:
+        print("refusing to prune: %s" % exc, file=sys.stderr)
+        return 3
 
     if current == rendered:
         print("INDEX.md is up to date with %d work-item directories"
@@ -197,7 +259,8 @@ def main(argv: list[str] | None = None) -> int:
         tofile=str(INDEX_PATH) + " (rendered)",
     ):
         sys.stdout.write(line)
-    print("\nRun: python scripts/render_work_item_index.py --write")
+    print("\nRun: python scripts/render_work_item_index.py --write%s"
+          % (" --prune" if options.prune else ""))
     return 1
 
 
