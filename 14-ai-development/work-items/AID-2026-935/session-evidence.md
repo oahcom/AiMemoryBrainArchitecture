@@ -15,7 +15,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_conflict_status: None
@@ -49,6 +49,18 @@ document_metadata:
 | Review status | PENDING |
 | Reviewer | NOT_ASSIGNED |
 | Owner acceptance | NOT_RECORDED |
+
+### 1.1 Machine-readable identity declaration
+
+`scripts/ci/check_session_identity.py` requires the file named by the
+manifest's `session_evidence[].session_evidence_ref` to carry one line that
+matches `session_evidence[].implementing_ai_session` byte for byte. The table
+row above is human-readable only, so the declaration is repeated here in the
+form the gate parses:
+
+```text
+implementing_ai_session: 6b0f91e6-5fa8-83ec-b16c-439d48754507
+```
 
 ## 2. Evidence authority and limitations
 
