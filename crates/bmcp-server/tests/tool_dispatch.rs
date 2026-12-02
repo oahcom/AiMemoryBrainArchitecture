@@ -1,8 +1,10 @@
 use bmcp_server::{handle_request_body, RequestOutcome};
 use serde_json::Value;
 
-/// A semantically valid `AppliedDeliveryEvidence` record, taken from
-/// `bmcp-protocol`'s `valid_value()` fixture with `payload_digest` filled in.
+/// A semantically valid AppliedDeliveryEvidence fixture.
+///
+/// The fixture remains here to exercise the JSON-RPC request shape.
+/// Phase 1 must reject the Phase 2 tool before its evidence is validated.
 const VALID_EVIDENCE: &str = concat!(
     r#"{"schema_artifact_revision":"1.0.0","#,
     r#""message_type":"APPLIED_DELIVERY_EVIDENCE_RECORDED","#,
@@ -32,12 +34,10 @@ const VALID_EVIDENCE: &str = concat!(
     r#""signature":"signature","integrity_proof_ref":"proof"}"#
 );
 
-fn is_hex64(value: &str) -> bool {
-    value.len() == 64
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-}
+const PHASE2_TOOLS: [&str; 2] = [
+    "validate_applied_delivery_evidence",
+    "digest_applied_delivery_evidence",
+];
 
 fn responded(body: &str) -> String {
     match handle_request_body(body.as_bytes()) {
@@ -87,147 +87,100 @@ fn tool_payload(response: &Value) -> Value {
         .unwrap_or_else(|error| panic!("tool text is not valid inner JSON ({error}): {text:?}"))
 }
 
-#[test]
-fn tools_list_exposes_validate_and_digest() {
-    let body = responded(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}"#);
+fn assert_unavailable_in_phase(id: u64, tool: &str, evidence: &str) {
+    let body = responded(&tool_call(id, tool, evidence));
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
 
-    assert!(body.contains("\"name\":\"validate_applied_delivery_evidence\""));
-    assert!(body.contains("\"name\":\"digest_applied_delivery_evidence\""));
-    assert!(body.contains("\"inputSchema\":{\"type\":\"object\",\"properties\":{\"evidence\":{\"type\":\"object\"}},\"required\":[\"evidence\"]}"));
     assert_eq!(
-        body.matches("\"name\":\"").count(),
-        3,
-        "tools/list should describe exactly three tools: {body}"
+        response["result"]["isError"], true,
+        "Phase 2 tool invocation must be reported as a tool error: {response}"
+    );
+    assert_eq!(
+        payload["error"], "UnavailableInPhase",
+        "Phase 2 tool must be rejected with UnavailableInPhase: {payload}"
     );
 }
 
 #[test]
-fn validate_tool_accepts_valid_evidence() {
-    let body = responded(&tool_call(
-        2,
-        "validate_applied_delivery_evidence",
-        VALID_EVIDENCE,
-    ));
-    let response = tool_result_json(&body);
-    let payload = tool_payload(&response);
+fn tools_list_exposes_only_phase1_tools() {
+    let body = responded(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}"#);
+    let response = response_json(&body);
 
-    assert_eq!(response["result"]["isError"], false);
-    assert_eq!(payload["valid"], true);
+    assert!(
+        response.get("error").is_none(),
+        "tools/list must succeed: {response}"
+    );
 
-    let digest = payload["digest"]
-        .as_str()
-        .expect("valid validate payload must contain a string digest");
+    let tools = response["result"]["tools"]
+        .as_array()
+        .expect("tools/list result.tools must be an array");
 
-    assert!(is_hex64(digest), "digest is not 64 hex chars: {digest}");
+    assert_eq!(
+        tools.len(),
+        3,
+        "Phase 1 must expose exactly its three approved tools: {tools:?}"
+    );
+
+    for tool in PHASE2_TOOLS {
+        assert!(
+            !body.contains(tool),
+            "Phase 2 tool must not be advertised in Phase 1: {tool}"
+        );
+    }
 }
 
 #[test]
-fn validate_tool_rejects_duplicate_key() {
+fn validate_tool_is_unavailable_in_phase1_even_for_valid_evidence() {
+    assert_unavailable_in_phase(2, "validate_applied_delivery_evidence", VALID_EVIDENCE);
+}
+
+#[test]
+fn validate_tool_is_unavailable_in_phase1_for_duplicate_key_evidence() {
     let duplicated = VALID_EVIDENCE.replace(
         r#""issuer_ref":"issuer""#,
         r#""issuer_ref":"issuer","issuer_ref":"issuer""#,
     );
     assert_ne!(duplicated, VALID_EVIDENCE, "fixture edit did not apply");
 
-    let body = responded(&tool_call(
-        3,
-        "validate_applied_delivery_evidence",
-        &duplicated,
-    ));
-    let response = tool_result_json(&body);
-    let payload = tool_payload(&response);
-
-    assert_eq!(
-        response["result"]["isError"], false,
-        "ordinary validate failure must not be a tool execution error: {response}"
-    );
-    assert_eq!(payload["valid"], false);
-    assert!(
-        payload["error"]
-            .as_str()
-            .is_some_and(|error| error.contains("DuplicateKey")),
-        "duplicate-key validation result must describe DuplicateKey: {payload}"
-    );
+    assert_unavailable_in_phase(3, "validate_applied_delivery_evidence", &duplicated);
 }
 
 #[test]
-fn validate_tool_rejects_missing_field() {
+fn validate_tool_is_unavailable_in_phase1_for_missing_field_evidence() {
     let missing = VALID_EVIDENCE.replace(r#""audience":"audience","#, "");
 
-    let body = responded(&tool_call(
-        4,
-        "validate_applied_delivery_evidence",
-        &missing,
-    ));
-    let response = tool_result_json(&body);
-    let payload = tool_payload(&response);
-
-    assert_eq!(
-        response["result"]["isError"], false,
-        "ordinary validate failure must not be a tool execution error: {response}"
-    );
-    assert_eq!(payload["valid"], false);
-    assert!(
-        payload["error"]
-            .as_str()
-            .is_some_and(|error| !error.is_empty()),
-        "missing-field validation result must contain an error description: {payload}"
-    );
+    assert_unavailable_in_phase(4, "validate_applied_delivery_evidence", &missing);
 }
 
 #[test]
-fn digest_tool_returns_hex64() {
-    let body = responded(&tool_call(
-        5,
-        "digest_applied_delivery_evidence",
-        VALID_EVIDENCE,
-    ));
-    let response = tool_result_json(&body);
-    let payload = tool_payload(&response);
-
-    assert_eq!(response["result"]["isError"], false);
-
-    let digest = payload["digest"]
-        .as_str()
-        .expect("valid digest payload must contain a string digest");
-
-    assert!(is_hex64(digest), "digest is not 64 hex chars: {digest}");
-    assert_eq!(
-        digest, "1554fe033d057e297281fee1f748b70cd20d2e2bdee7e92d52621bfe7d79a478",
-        "digest must be the p0 digest of the fixture"
-    );
+fn digest_tool_is_unavailable_in_phase1_even_for_valid_evidence() {
+    assert_unavailable_in_phase(5, "digest_applied_delivery_evidence", VALID_EVIDENCE);
 }
 
 #[test]
-fn digest_tool_rejects_invalid_evidence() {
-    let body = responded(&tool_call(
+fn digest_tool_is_unavailable_in_phase1_for_invalid_evidence() {
+    assert_unavailable_in_phase(
         6,
         "digest_applied_delivery_evidence",
         r#"{"schema_artifact_revision":"1.0.0"}"#,
-    ));
-    let response = tool_result_json(&body);
-    let payload = tool_payload(&response);
-
-    assert_eq!(
-        response["result"]["isError"], true,
-        "invalid digest evidence must be a tool execution error: {response}"
-    );
-    assert_eq!(payload["valid"], false);
-    assert!(
-        payload["error"]
-            .as_str()
-            .is_some_and(|error| !error.is_empty()),
-        "invalid digest payload must contain an error description: {payload}"
     );
 }
 
 #[test]
 fn unknown_tool_is_invalid_params() {
     let body = responded(&tool_call(7, "no_such_tool", VALID_EVIDENCE));
+    let response = response_json(&body);
 
-    assert!(body.contains("\"code\":-32602"), "unexpected body: {body}");
-    assert!(body.contains("unknown tool"), "unexpected body: {body}");
-    assert!(body.contains("\"id\":7"), "unexpected body: {body}");
+    assert_eq!(response["error"]["code"], -32602);
+    assert!(
+        response["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("unknown tool")),
+        "unknown tool must remain an Invalid params error: {response}"
+    );
+    assert_eq!(response["id"], 7);
+    assert!(response.get("result").is_none());
 }
 
 #[test]
@@ -241,81 +194,74 @@ fn initialize_advertises_tools_capability() {
 }
 
 #[test]
-fn call_tool_result_has_text_content_block() {
-    let body = responded(&tool_call(
-        9,
-        "validate_applied_delivery_evidence",
-        VALID_EVIDENCE,
-    ));
-    let response = tool_result_json(&body);
-    let payload = tool_payload(&response);
+fn phase2_tool_call_returns_tool_error_not_protocol_error() {
+    for (offset, tool) in PHASE2_TOOLS.iter().enumerate() {
+        let id = 9 + offset as u64;
+        let body = responded(&tool_call(id, tool, VALID_EVIDENCE));
+        let response = tool_result_json(&body);
+        let payload = tool_payload(&response);
 
-    assert_eq!(response["result"]["isError"], false);
-    assert_eq!(payload["valid"], true);
-
-    let digest = payload["digest"]
-        .as_str()
-        .expect("text payload must contain a string digest");
-
-    assert!(
-        is_hex64(digest),
-        "text payload digest is not a 64-character hex string: {payload}"
-    );
-}
-
-#[test]
-fn invalid_evidence_yields_tool_error_not_protocol_error() {
-    let body = responded(&tool_call(
-        10,
-        "digest_applied_delivery_evidence",
-        r#"{"schema_artifact_revision":"1.0.0"}"#,
-    ));
-    let response = tool_result_json(&body);
-    let payload = tool_payload(&response);
-
-    assert_eq!(response["result"]["isError"], true);
-    assert_eq!(payload["valid"], false);
-    assert!(
-        payload["error"]
-            .as_str()
-            .is_some_and(|error| !error.is_empty()),
-        "tool error payload must contain a non-empty error description: {payload}"
-    );
+        assert_eq!(response["id"], id);
+        assert_eq!(response["result"]["isError"], true);
+        assert_eq!(payload["error"], "UnavailableInPhase");
+    }
 }
 
 #[test]
 fn malformed_call_params_remain_protocol_errors() {
-    let requests = [
+    let protocol_error_requests = [
         r#"{"jsonrpc":"2.0","id":11,"method":"tools/call"}"#,
         r#"{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{}}"#,
-        r#"{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"digest_applied_delivery_evidence","arguments":{}}}"#,
     ];
 
-    for request in requests {
-        let body = responded(request);
+    for request in protocol_error_requests {
+        let response = response_json(&responded(request));
 
-        assert!(
-            body.contains(r#""code":-32602"#),
-            "malformed tools/call params must return -32602: {body}"
+        assert_eq!(
+            response["error"]["code"], -32602,
+            "malformed tools/call request must return -32602: {response}"
         );
         assert!(
-            !body.contains(r#""result""#),
-            "protocol error must not contain a result field: {body}"
+            response.get("result").is_none(),
+            "JSON-RPC protocol error must not contain a result field: {response}"
         );
     }
+
+    // The tool is known, but it is unavailable in Phase 1. The phase gate
+    // returns a tool execution error before the Phase 2 handler examines
+    // its arguments.
+    let known_phase2_tool_without_arguments = response_json(&responded(
+        r#"{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"digest_applied_delivery_evidence","arguments":{}}}"#,
+    ));
+
+    assert!(
+        known_phase2_tool_without_arguments.get("error").is_none(),
+        "known Phase 2 tool must return a tool result, not a JSON-RPC error: {known_phase2_tool_without_arguments}"
+    );
+    assert_eq!(
+        known_phase2_tool_without_arguments["result"]["isError"],
+        true
+    );
+
+    let payload_text = known_phase2_tool_without_arguments["result"]["content"][0]["text"]
+        .as_str()
+        .expect("tool error content must be text");
+
+    let payload: Value =
+        serde_json::from_str(payload_text).expect("tool error content must contain valid JSON");
+
+    assert_eq!(payload["error"], "UnavailableInPhase");
 }
 
 #[test]
 fn unknown_tool_name_remains_protocol_error() {
     let body = responded(&tool_call(14, "no_such_tool", VALID_EVIDENCE));
+    let response = response_json(&body);
 
+    assert_eq!(response["error"]["code"], -32602);
     assert!(
-        body.contains(r#""code":-32602"#),
-        "unknown tool name must return -32602: {body}"
-    );
-    assert!(
-        !body.contains(r#""result""#),
-        "unknown tool protocol error must not contain a result field: {body}"
+        response.get("result").is_none(),
+        "unknown tool must remain a JSON-RPC error: {response}"
     );
 }
 
@@ -324,7 +270,6 @@ fn structural_protocol_error_cases_remain_json_rpc_errors() {
     let malformed_requests = [
         r#"{"jsonrpc":"2.0","id":21,"method":"tools/call"}"#,
         r#"{"jsonrpc":"2.0","id":22,"method":"tools/call","params":{}}"#,
-        r#"{"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"digest_applied_delivery_evidence","arguments":{}}}"#,
         r#"{"jsonrpc":"2.0","id":24,"method":"tools/call","params":{"name":7,"arguments":{"evidence":{}}}}"#,
     ];
 

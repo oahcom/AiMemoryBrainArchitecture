@@ -228,22 +228,19 @@ impl SqliteMemoryStorage {
 
         let watermark = self.fts5_watermark(&request.partition_id)?;
 
-        // Only compare values belonging to the same namespace.
-        //
-        // applied_canonical_cursor is a CanonicalCommitCursor, whereas
-        // max_d_fence_generation is a Forget Fence generation.
-        //
-        // applied_lifecycle_cursor is a LifecycleEventCursor, whereas
-        // max_i_permission_epoch is an authorization epoch.
-        //
-        // Neither pair is interchangeable. The authoritative fence
-        // watermarks therefore must not be used as cursor freshness bounds.
-        //
-        // This FTS adapter currently exposes no authoritative canonical
-        // commit-cursor or lifecycle-cursor high-watermark to compare against.
-        // Schema compatibility remains the directly comparable validation.
+        // The authoritative canonical commit cursor is read from
+        // authoritative_canonical_fences; it is not interchangeable with
+        // Forget Fence generations or other cursor/epoch namespaces.
+        let authoritative_cursor =
+            i64::try_from(authority.read_canonical_commit_cursor(&self.connection)?)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
         let stale = match watermark.as_ref() {
-            Some(watermark) => watermark.schema_version != FTS_SCHEMA_VERSION,
+            Some(watermark) => {
+                watermark.schema_version != FTS_SCHEMA_VERSION
+                    || watermark.applied_canonical_cursor < 0
+                    || watermark.applied_canonical_cursor < authoritative_cursor
+            }
             None => true,
         };
 
@@ -1308,7 +1305,7 @@ mod tests {
         )
         .unwrap();
 
-        db.advance_fts5_watermark(&watermark("p", 1, 10, 1))
+        db.advance_fts5_watermark(&watermark("p", 1, 200, 1))
             .unwrap();
 
         let result = search(
