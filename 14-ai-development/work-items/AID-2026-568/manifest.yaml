@@ -153,7 +153,7 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2026-568/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-568/prompt-v1.md"
     executed_prompt_sha256: "278c50baf99c5e307adc17670d38a6e7125176de3ee12cc1c1cbbda00af7d0b5"
-    executed_prompt_bytes: "7207"
+    executed_prompt_bytes: 7207
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
 
