@@ -64,6 +64,13 @@ session_evidence:
             encoding="utf-8",
         )
 
+    def pin(self, name, code, index=1):
+        """Pin one finding for NAME so it is baselined rather than unbaselined."""
+        relative = (
+            self.work_items / name / "manifest.yaml"
+        ).relative_to(self.root).as_posix()
+        self.write_baseline([f"{code} {relative}#{index}"])
+
     def run_checker(self, *args):
         return subprocess.run(
             [
@@ -149,52 +156,55 @@ session_evidence:
             with self.subTest(value=value):
                 directory = f"AID-004C-{index}"
                 self.write_session(directory, value)
-                self.write_baseline()
+                self.pin(directory, "SESSION_UNPARSEABLE")
                 result = self.run_checker()
-                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertEqual(
+                    result.returncode, 0, result.stdout + result.stderr
+                )
                 self.assertIn("SESSION_UNPARSEABLE", result.stdout)
 
     def test_uuid_v3_is_not_parseable(self):
         self.write_session("AID-005", UUID_V3)
-        self.write_baseline()
+        self.pin("AID-005", "SESSION_UNPARSEABLE")
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SESSION_UNPARSEABLE", result.stdout)
 
     def test_uuid_with_non_rfc_variant_is_not_parseable(self):
         self.write_session("AID-006", UUID_BAD_VARIANT)
-        self.write_baseline()
+        self.pin("AID-006", "SESSION_UNPARSEABLE")
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SESSION_UNPARSEABLE", result.stdout)
 
     def test_recorded_human_label_is_unparseable(self):
         self.write_session("AID-007", "ChatGPT-GPT-6")
-        self.write_baseline()
+        self.pin("AID-007", "SESSION_UNPARSEABLE")
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SESSION_UNPARSEABLE", result.stdout)
 
     def test_not_recorded_with_human_label_is_mismatch(self):
         self.write_session("AID-008", "S6-B", status="NOT_RECORDED")
-        self.write_baseline()
+        self.pin("AID-008", "SESSION_SENTINEL_MISMATCH")
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SESSION_SENTINEL_MISMATCH", result.stdout)
 
     def test_not_recorded_with_uuid_is_mismatch(self):
         self.write_session("AID-009", UUID_V8_REAL, status="NOT_RECORDED")
-        self.write_baseline()
+        self.pin("AID-009", "SESSION_SENTINEL_MISMATCH")
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SESSION_SENTINEL_MISMATCH", result.stdout)
 
-    def test_recorded_sentinel_is_rejected(self):
+    def test_recorded_sentinel_is_detected_and_left_unbaselined(self):
         self.write_session("AID-010", "NOT_AVAILABLE")
         self.write_baseline()
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SESSION_RECORDED_SENTINEL", result.stdout)
+        self.assertIn("BASELINE_UNBASELINED", result.stdout)
 
     def test_not_recorded_with_sentinel_is_accepted(self):
         self.write_session("AID-011", "NOT_RECORDED", status="NOT_RECORDED")
@@ -210,12 +220,114 @@ session_evidence:
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("1 violations, 1 baselined, 0 new", result.stdout)
 
-    def test_new_violation_blocks(self):
+    def test_unbaselined_debt_does_not_block_every_pull_request(self):
+        """A target branch that gains unpinned debt must not wedge all PRs."""
         self.write_session("AID-013", "S6-B", status="NOT_RECORDED")
         self.write_baseline()
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("1 violations, 0 baselined, 1 new", result.stdout)
+        self.assertIn("BASELINE_UNBASELINED", result.stdout)
+        self.assertIn("SESSION IDENTITY RESULT: PASS", result.stdout)
+
+    def test_deleting_a_pinned_entry_fails(self):
+        path = self.write_session("AID-030", "ChatGPT-GPT-6")
+        relative = path.relative_to(self.root).as_posix()
+        self.write_baseline([f"SESSION_UNPARSEABLE {relative}#1"])
+
+        path.write_text("title: entry removed\n", encoding="utf-8")
+
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(
+            f"BASELINE_STALE SESSION_UNPARSEABLE {relative}#1",
+            result.stdout,
+        )
+        self.assertIn("SESSION IDENTITY RESULT: FAIL", result.stdout)
+
+    def test_modifying_a_pinned_entry_fails(self):
+        path = self.write_session("AID-031", "ChatGPT-GPT-6")
+        relative = path.relative_to(self.root).as_posix()
+        self.write_baseline([f"SESSION_UNPARSEABLE {relative}#1"])
+
+        # Same slot, different violation: the pinned finding disappeared.
+        self.write_session("AID-031", "S6-B", status="NOT_RECORDED")
+
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("BASELINE_STALE SESSION_UNPARSEABLE", result.stdout)
+        self.assertIn("SESSION_SENTINEL_MISMATCH", result.stdout)
+
+    def test_pinned_entry_edited_in_place_stays_green_for_preflight(self):
+        """Ratchet mode cannot see same-code content edits; preflight can."""
+        path = self.write_session("AID-036", "ChatGPT-GPT-6")
+        relative = path.relative_to(self.root).as_posix()
+        self.write_baseline([f"SESSION_UNPARSEABLE {relative}#1"])
+
+        self.write_session("AID-036", "ChatGPT-GPT-7")
+
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SESSION IDENTITY RESULT: PASS", result.stdout)
+
+    def test_deleting_a_pinned_manifest_fails(self):
+        path = self.write_session("AID-032", "ChatGPT-GPT-6")
+        relative = path.relative_to(self.root).as_posix()
+        self.write_baseline([f"SESSION_UNPARSEABLE {relative}#1"])
+
+        path.unlink()
+
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("BASELINE_STALE", result.stdout)
+
+    def test_same_tree_twice_is_identical(self):
+        path = self.write_session("AID-033", "ChatGPT-GPT-6")
+        self.write_session("AID-034", "S6-B", status="NOT_RECORDED")
+        relative = path.relative_to(self.root).as_posix()
+        self.write_baseline([f"SESSION_UNPARSEABLE {relative}#1"])
+
+        first = self.run_checker()
+        second = self.run_checker()
+
+        self.assertEqual(first.returncode, second.returncode)
+        self.assertEqual(first.stdout, second.stdout)
+
+    def test_result_does_not_depend_on_root_path(self):
+        self.write_session("AID-035", "ChatGPT-GPT-6")
+        self.write_baseline()
+        first = self.run_checker()
+
+        with tempfile.TemporaryDirectory() as other:
+            other_root = Path(other)
+            target = (
+                other_root / "14-ai-development" / "work-items" / "AID-035"
+            )
+            target.mkdir(parents=True)
+            (target / "manifest.yaml").write_text(
+                (self.work_items / "AID-035" / "manifest.yaml").read_text(
+                    encoding="utf-8"
+                ),
+                encoding="utf-8",
+            )
+            other_baseline = other_root / "baseline.txt"
+            other_baseline.write_bytes(self.baseline.read_bytes())
+            second = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--root",
+                    str(other_root),
+                    "--baseline",
+                    str(other_baseline),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertEqual(first.returncode, second.returncode)
+        self.assertEqual(first.stdout, second.stdout)
 
     def test_missing_baseline_exits_two(self):
         self.write_session("AID-014", "NOT_RECORDED", status="NOT_RECORDED")
@@ -255,8 +367,8 @@ session_evidence:
         )
         self.write_baseline()
         result = self.run_checker()
-        self.assertEqual(result.returncode, 1)
         self.assertIn("SESSION_FIELD_MISSING", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_write_baseline_is_idempotent(self):
         path = self.write_session("AID-018", "ChatGPT-GPT-6")
