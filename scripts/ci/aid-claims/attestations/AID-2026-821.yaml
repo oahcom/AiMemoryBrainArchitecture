@@ -1,0 +1,9 @@
+schema_version: 1
+work_item_id: AID-2026-821
+status: QUARANTINED
+authorization_established: false
+approved_issue: oahcom/AiMemoryBrainArchitecture#2204
+attestation:
+  original_tip_sha: 7800f5952341678822c06f097c7561eb33cc042c
+  reason: HISTORICAL_RECORD_MISSING
+  quarantined_at: "2026-12-02T05:30:00Z"
