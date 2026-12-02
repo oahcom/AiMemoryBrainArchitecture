@@ -1,0 +1,115 @@
+work_item_id: AID-2026-835
+title: "feat(storage): add adapter-level search_lexical as the canonical-state retrieval contract"
+class: CODE/TEST
+risk: R1
+risk_rationale: "The change adds one read-only search function to crates/memory-storage-sqlite/src/fts5.rs and four unit tests beside it (+280 / -2). Nothing calls it on the production path yet: the CLI recall default and the read-authority ordering landed in #2289, which routes brain-cli through MemoryStore::list_changes instead of the SQLite adapter. So this PR changes no runtime behaviour, no schema and no dependency; it supplies the adapter-level function the Owner ruling asked for, with the request/response/error shapes copied from search_fts5 so a later facade port has one contract to implement."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "aaf032fe32c813d3573de0463eec730141798399"
+scope:
+  objective: >
+    Add search_lexical to memory-storage-sqlite's existing retrieval module as
+    the canonical-state lexical contract, per the Owner ruling recorded at
+    chatgpt-session-ops acct3 reply-6b0ce1c9-184405 Q1=A. The ruling's
+    "switch the production default" half is already in main: #2289 replaced
+    the unconditional search_fts5(Strict) call in brain-cli with
+    MemoryStore::list_changes recall and moved the authority snapshot ahead of
+    collection, so brain-cli no longer touches the SQLite adapter or FTS5 for
+    recall. What main still lacks is the adapter-level function itself.
+  contract:
+    - "search_lexical reuses Fts5SearchRequest, Fts5SearchResponse, Fts5SearchHit, Fts5SearchCompleteness and StorageError; no second candidate-result protocol is introduced."
+    - "It reads only canonical tables (memories joined to its current versions row) and never reads memories_fts, fts5_documents or fts5_index_watermarks."
+    - "Lifecycle Forgotten, D-authority Memory/Version fences and scope intersection are filtered exactly as search_fts5 filters them."
+    - "Query terms are split on non-alphanumeric characters; terms and text are both normalized with str::to_lowercase and a Memory matches when any term is a case-insensitive substring of its current Claims JSON."
+    - "An empty or whitespace-only query returns no hits, never every Memory; an unmatched query returns an empty set."
+    - "Hits are ordered by (memory_id, version_id), so repeated calls are stable and no undeclared SQLite row order leaks into results."
+    - "No BM25, phrase, prefix or tokenizer semantics are claimed; consistency exists only for signature parity with search_fts5 and the response is always Complete."
+    - "brain-cli is deliberately untouched: #2289 established that recall goes through the MemoryStore facade, so wiring the CLI to this adapter function would reverse that layering."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "cargo test -p memory-storage-sqlite"
+  test_result: "lib 97 passed / 0 failed / 0 ignored, including the four new fts5::tests::lexical_search_* tests; every integration target green (10, 16, 1, 4, 6, 5, 4, 5, 5, 4, 5, 2, 14 passed 3 ignored, 13)."
+  clippy_command: "cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings"
+  clippy_result: "exit 0, no diagnostics."
+  fmt_command: "cargo fmt -p memory-storage-sqlite -- --check"
+  fmt_result: "exit 0, no diff."
+  cargo_check_command: "python -X utf8 D:\\code\\opencode-supervisor\\oc_tools.py cargo-check --worktree <worktree> --test -p memory-storage-sqlite"
+  cargo_check_result: "Finished test profile; no diagnostics."
+  change_surface:
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+  branch:
+    name: "feat/2026-12-02-search-lexical-adapter"
+    merge_base_with_main: "aaf032fe32c813d3573de0463eec730141798399"
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-835"
+    record_commit: PENDING_AT_APPLY
+    record_commit_subject: "claim(AID-2026-835): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-835 --pull-request <PR_NUMBER> --source-branch feat/2026-12-02-search-lexical-adapter --repository oahcom/AiMemoryBrainArchitecture"
+    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-835/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-835/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-storage-sqlite/src/fts5.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-835/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-835/prompt-v1.md"
+    executed_prompt_sha256: d674b3277098a7f5dd869ddefc2735c6d3abb284f805cbd77bfd00dcb30a01c7
+    executed_prompt_bytes: 6516
+    executed_prompt_provenance: "RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent; the ChatGPT-side original ruling request is NOT_AVAILABLE in this session."
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IMPLEMENTED
+  summary: >
+    search_lexical was added beside search_fts5 in
+    crates/memory-storage-sqlite/src/fts5.rs with an identical parameter shape,
+    return type and error type. It scans canonical memories joined to the
+    current versions row, filters lifecycle Forgotten, D-authority canonical
+    fences and scope intersection, matches case-insensitively on lowercased
+    query terms against the serialized Claims JSON, sorts by
+    (memory_id, version_id) and truncates to the request limit. brain-cli was
+    not touched: #2289 already removed its search_fts5 call and moved the
+    authority snapshot ahead of recall, and its recall goes through the
+    MemoryStore facade rather than the SQLite adapter.
+  files_changed:
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+    - "14-ai-development/work-items/AID-2026-835/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-835/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-835/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "fts5::tests::lexical_search_does_not_touch_fts5_tables: drops memories_fts, then still returns the canonical hit; fts5_indexed_match_count fails and no watermark exists."
+    - "fts5::tests::lexical_search_normalizes_case_and_unicode: case-insensitive substring, Unicode lowercase (ÄPFEL/äpfel) and any-term matching."
+    - "fts5::tests::lexical_search_empty_or_unmatched_query_returns_empty: empty, whitespace-only and unmatched queries return an empty set, never every Memory."
+    - "fts5::tests::lexical_search_ordering_is_deterministic: four Memories inserted out of order return m1,m2,m3,m4 on five consecutive calls."
+    - "cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings: exit 0, no diagnostics."
+    - "cargo fmt -p memory-storage-sqlite -- --check: exit 0, no diff."
+prompt_file: "14-ai-development/work-items/AID-2026-835/prompt-v1.md"
+prompt_sha256: d674b3277098a7f5dd869ddefc2735c6d3abb284f805cbd77bfd00dcb30a01c7
+prompt_bytes: 6516
+prompt_file_blob_sha: 600e6ed01b42cb4ff616d02b52e3b6976c7859eb
+prompt_commit_trace_initial_registration: true
