@@ -18,7 +18,7 @@ document_metadata:
         value: "cd20c8069baa8084e37083559115ba71ec3a11eb42889b490b7db986de9912c3"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -27,7 +27,7 @@ document_metadata:
       last_verified_date: "2026-11-26"
       last_verification_note: "Source blob provenance and mirror pairing were checked; semantic parity was reviewed at heading and cross-reference level only."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
