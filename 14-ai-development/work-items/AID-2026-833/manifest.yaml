@@ -1,0 +1,152 @@
+work_item_id: AID-2026-833
+title: "Fall back to local git when the recursive tree response is truncated"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The claim preflight reads the whole base tree through GET
+  /git/trees/{sha}?recursive=1. That body is ~1MB on this repository and the
+  local link truncates it at ~981KB (http.client.IncompleteRead, 6/6 attempts,
+  quota unaffected), so the preflight could not run at all. The fix falls back
+  to the local object database through git ls-tree -r, which is complete by
+  construction, and treats a missing local commit as an explicit error rather
+  than a partial tree. Claim semantics, record format, ref naming and
+  render_record output are unchanged; the blob read still uses REST but now
+  refuses a body that is not a complete base64 blob.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "4ea14b1938a7e78c1ef69e56af3ad14b8bd5fba6"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+prompt_sha256: "b56e898a9b52449f5d6ecf11fb03e5499e8f86ea4e0c6928c7e6ba963675bce9"
+prompt_file_blob_sha: "86ddbd2d76d205f4e9d13322412c0aae1c8389bb"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Let the claim preflight finish when the REST recursive tree body is
+    truncated, without ever treating a partial or empty listing as the
+    authoritative tree.
+  in_scope:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-833/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - Claim semantics, claim record schema, claim ref naming.
+    - render_record() output.
+    - Any other scripts/ci gate or checker.
+    - Any crates/ change.
+  contract:
+    fallback_command: "git ls-tree -r <base_sha>"
+    fallback_precondition: "git cat-file -e <base_sha>^{commit}"
+    missing_local_object: explicit error, never an empty or partial tree
+    blob_read: REST, but a non-base64 or undecodable body is an error
+
+evidence:
+  - type: test
+    description: >-
+      python -X utf8 -m unittest discover -s scripts/ci -p
+      "test_claim_work_item_id.py" ran 74 tests with the two pre-existing
+      origin/main failures unchanged and no new failure. The four new
+      TreeFallbackTests pass.
+    path: scripts/ci/test_claim_work_item_id.py
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      TreeFallbackTests.test_unreadable_rest_tree_falls_back_to_a_complete_local_tree
+      covers a truncated REST body and an unreadable commit read; both return
+      the complete local listing with the real blob SHAs.
+    path: scripts/ci/test_claim_work_item_id.py
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      TreeFallbackTests.test_missing_local_object_fails_instead_of_returning_an_empty_tree
+      asserts ApiError when the base commit is absent locally.
+    path: scripts/ci/test_claim_work_item_id.py
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      TreeFallbackTests.test_a_body_that_stops_mid_read_is_an_error_not_a_tree
+      asserts github.IncompleteRead surfaces as ApiError rather than an empty
+      body, and test_blob_content_is_never_accepted_as_a_partial_body asserts
+      a non-base64 blob body is refused.
+    path: scripts/ci/test_claim_work_item_id.py
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      python -X utf8 scripts/ci/check_test_reachability.py reported 127 test
+      files, 127 reachable, 0 unreachable; no workflow edit was needed because
+      the tests live in an already-wired file.
+    path: scripts/ci/check_test_reachability.py
+    verification_status: VERIFIED
+  - type: bootstrap-claim
+    description: >-
+      claim_work_item.py --id AID-2026-833 --pull-request <PR> run with the
+      fixed tool; the recursive tree read truncates, the local fallback answers
+      it, and the create-only ref is the only allocation step.
+    verification_status: PENDING
+  - type: prompt-integrity
+    description: >-
+      prompt-v1.md SHA-256 and Git blob SHA recorded in the manifest above.
+    path: 14-ai-development/work-items/AID-2026-833/prompt-v1.md
+    verification_status: VERIFIED
+
+documentation:
+  - path: "scripts/ci/claim_work_item_id.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-833/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-833/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+    executed_prompt_sha256: "b56e898a9b52449f5d6ecf11fb03e5499e8f86ea4e0c6928c7e6ba963675bce9"
+    executed_prompt_bytes: 4423
+    executed_prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator mechanical application and local verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The claim preflight falls back to git ls-tree -r on the base commit when the
+    REST recursive tree read fails, and treats a missing local object as an
+    explicit error instead of an empty tree. The transport layer converts a
+    mid-read body into an error, and the blob read refuses a body that is not a
+    complete base64 blob. Claim semantics, record format, ref naming and
+    render_record output are unchanged.
+  files_changed:
+    - "scripts/ci/claim_work_item_id.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-833/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-833/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: TreeFallbackTests (4 tests): ok"
+    - "PASS: python -X utf8 scripts/ci/check_test_reachability.py: 127 of 127 reachable, exit 0"
+    - "PASS: python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-833 --pull-request 2189: CLAIMED, exit 0"

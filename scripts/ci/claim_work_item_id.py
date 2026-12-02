@@ -23,10 +23,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import json
 import os
 import re
 import secrets
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -310,8 +312,8 @@ class GitHub:
             request.add_header("Content-Type", "application/json")
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
+                status = response.status
                 payload = response.read()
-                return response.status, (json.loads(payload) if payload else None)
         except urllib.error.HTTPError as exc:
             payload = exc.read()
             try:
@@ -319,8 +321,23 @@ class GitHub:
             except json.JSONDecodeError:
                 parsed = payload.decode("utf-8", "replace")
             return exc.code, parsed
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            http.client.HTTPException,
+        ) as exc:
             raise ApiError(f"{method} {path}: {type(exc).__name__}: {exc}") from exc
+        if not payload:
+            return status, None
+        try:
+            return status, json.loads(payload)
+        except json.JSONDecodeError as exc:
+            # A body that stops mid-JSON is a truncated read, not an answer.
+            raise ApiError(
+                f"{method} {path}: response body is not complete JSON "
+                f"({type(exc).__name__}: {exc})"
+            ) from exc
 
     def repo_path(self, suffix: str) -> str:
         return f"/repos/{self.repository}{suffix}"
@@ -333,12 +350,7 @@ def resolve_base_commit(api, base_ref: str) -> str:
     return data["object"]["sha"]
 
 
-def base_tree_entries(api, base_sha: str) -> dict[str, str]:
-    """Every blob path in the base commit's tree, or an error.
-
-    A truncated listing is not a partial answer: it is an unreadable tree, and
-    the claim must not proceed on it.
-    """
+def _remote_tree_entries(api, base_sha: str) -> dict[str, str]:
     status, commit = api.call("GET", api.repo_path(f"/git/commits/{base_sha}"))
     if status != 200 or not isinstance(commit, dict):
         raise ApiError(f"cannot read base commit {base_sha}: HTTP {status}")
@@ -358,12 +370,89 @@ def base_tree_entries(api, base_sha: str) -> dict[str, str]:
     return entries
 
 
+def _local_tree_entries(base_sha: str, repo_root: str) -> dict[str, str]:
+    """Every blob in ``base_sha``'s tree, read from the local object database.
+
+    ``git ls-tree -r`` over a present commit is complete by construction, which
+    is exactly what a truncated ``?recursive=1`` response is not. A missing
+    object is an error, never an empty or partial answer: the caller must
+    ``git fetch`` it and retry.
+    """
+    probe = subprocess.run(
+        ["git", "cat-file", "-e", f"{base_sha}^{{commit}}"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    if probe.returncode:
+        raise ApiError(
+            f"base commit {base_sha} is not present in the local repository at "
+            f"{repo_root}; cannot fall back to git ls-tree "
+            f"({probe.stderr.strip() or f'exit {probe.returncode}'})"
+        )
+    listing = subprocess.run(
+        ["git", "ls-tree", "-r", "-z", base_sha],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    if listing.returncode:
+        raise ApiError(
+            f"git ls-tree -r {base_sha} failed in {repo_root}: "
+            f"{listing.stderr.strip() or f'exit {listing.returncode}'}"
+        )
+    entries: dict[str, str] = {}
+    for record in listing.stdout.split("\0"):
+        if not record:
+            continue
+        meta, _, path = record.partition("\t")
+        fields = meta.split()
+        if len(fields) != 3 or fields[1] != "blob":
+            continue
+        entries[path] = fields[2]
+    return entries
+
+
+def base_tree_entries(
+    api, base_sha: str, repo_root: str | None = None
+) -> dict[str, str]:
+    """Every blob path in the base commit's tree, or an error.
+
+    A truncated listing is not a partial answer: it is an unreadable tree, and
+    the claim must not proceed on it. The REST walk is what truncates in
+    practice (~1MB ``?recursive=1`` bodies), so a failed REST read falls back to
+    the local object database through ``git ls-tree -r``. The fallback is
+    complete or it raises: a base commit that is absent locally is an explicit
+    error, never a partial or empty tree.
+
+    Unverified hypothesis for why the body stops at ~981KB: a compressed
+    response read as raw ``Content-Length`` bytes rather than through a declared
+    ``Content-Encoding`` (AID-2026-824's claim only passed with a temporary
+    copy that sent ``Accept-Encoding: gzip``). This fallback does not depend on
+    that hypothesis being true.
+    """
+    try:
+        return _remote_tree_entries(api, base_sha)
+    except ApiError as remote_exc:
+        try:
+            return _local_tree_entries(base_sha, repo_root or os.getcwd())
+        except ApiError as local_exc:
+            raise ApiError(f"{remote_exc}; local git fallback failed: {local_exc}") from local_exc
+
+
 def _blob_text(api, blob_sha: str) -> str:
     status, data = api.call("GET", api.repo_path(f"/git/blobs/{blob_sha}"))
     if status != 200 or not isinstance(data, dict):
         raise ApiError(f"cannot read blob {blob_sha}: HTTP {status}")
+    if data.get("encoding") != "base64":
+        raise ApiError(
+            f"blob {blob_sha} was not returned base64-encoded "
+            f"(encoding={data.get('encoding')!r}); a body GitHub declined to "
+            "encode is not the blob"
+        )
+    compact = "".join(str(data.get("content", "")).split())
     try:
-        return base64.b64decode(data.get("content", "")).decode("utf-8", "replace")
+        return base64.b64decode(compact, validate=True).decode("utf-8", "replace")
     except (ValueError, UnicodeDecodeError) as exc:
         raise ApiError(f"cannot decode blob {blob_sha}: {exc}") from exc
 
