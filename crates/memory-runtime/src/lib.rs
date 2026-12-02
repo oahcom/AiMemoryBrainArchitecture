@@ -7,6 +7,13 @@
 //! assert_eq!(fence, epoch);
 //! ```
 
+pub mod evidence;
+#[cfg(any(test, feature = "test-fixtures"))]
+pub use evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
+pub use evidence::{
+    CommitEvidence, CommitEvidenceError, ForgetFenceEvidence, ForgetFenceEvidenceError,
+};
+
 pub mod forget_fence_activation;
 pub use forget_fence_activation::{
     decide_activation, ActivationCandidate, ActivationDecision, FenceAuthorityState,

@@ -2,6 +2,17 @@ use std::collections::BTreeSet;
 
 use crate::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 
+/// Authority basis for interpreting a zero canonical commit cursor.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CommitCursorAuthority {
+    /// A positive canonical commit cursor is required.
+    RequirePositive,
+    /// Both authoritative stores were read successfully and confirmed
+    /// that the initial store has no canonical commits, forget fences,
+    /// or permission epochs.
+    KnownEmptyInitialStore,
+}
+
 /// The policy's recommendation for an authorized activation candidate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ActivationOutcome {
@@ -75,6 +86,7 @@ pub struct ActivationGateContext {
     pub required_scopes: BTreeSet<String>,
     pub required_permission_epoch: PermissionEpoch,
     pub required_commit_cursor: CanonicalCommitCursor,
+    pub commit_cursor_authority: CommitCursorAuthority,
     pub active_forget_fence_cursor: ForgetFenceCursor,
     pub fenced_memory_ids: BTreeSet<String>,
     pub verified_index_has_gap: bool,
@@ -369,7 +381,7 @@ impl ActivationPolicyEngine {
         if gate.fenced_memory_ids.contains(&candidate.memory_id)
             || candidate
                 .forget_fence_cursor
-                .is_some_and(|cursor| cursor > gate.active_forget_fence_cursor)
+                .is_some_and(|cursor| cursor != gate.active_forget_fence_cursor)
         {
             return Some(ActivationReasonCode::ForgetFenced);
         }
@@ -382,7 +394,20 @@ impl ActivationPolicyEngine {
             return Some(ActivationReasonCode::ScopeDenied);
         }
 
-        if candidate.canonical_cursor > gate.required_commit_cursor {
+        if candidate.canonical_cursor == CanonicalCommitCursor(0) {
+            let known_empty_authority_verified = gate.commit_cursor_authority
+                == CommitCursorAuthority::KnownEmptyInitialStore
+                && gate.authority_verified
+                && gate.required_commit_cursor == CanonicalCommitCursor(0)
+                && gate.active_forget_fence_cursor == ForgetFenceCursor(0)
+                && gate.required_permission_epoch == PermissionEpoch::new(0);
+
+            if !known_empty_authority_verified {
+                return Some(ActivationReasonCode::CommitCursorLag);
+            }
+        }
+
+        if candidate.canonical_cursor != gate.required_commit_cursor {
             return Some(ActivationReasonCode::CommitCursorLag);
         }
 

@@ -2,6 +2,22 @@
 use sha2::{Digest, Sha256};
 use std::fmt;
 
+/// Identity fields are private; construct validated identities with `new`.
+///
+/// ```compile_fail
+/// use agent_integration::DeliveryIdentity;
+/// let _forged = DeliveryIdentity {
+///     delivery_id: String::new(),
+///     context_id: String::new(),
+///     context_session_id: String::new(),
+///     target_context_version: 1,
+///     adapter_id: String::new(),
+///     adapter_instance_id: String::new(),
+///     agent_instance_id: String::new(),
+///     boundary_id: String::new(),
+///     applied_at: String::new(),
+/// };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeliveryIdentity {
     delivery_id: String,
@@ -64,6 +80,7 @@ pub enum BoundDeliveryState {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BoundDeliveryRecord {
     identity: DeliveryIdentity,
+    trusted_verifier: AttestationVerifier,
     state: BoundDeliveryState,
     attestation: Option<BoundAppliedAttestation>,
 }
@@ -98,6 +115,20 @@ impl std::error::Error for AttestationError {}
 pub struct AttestationAuthority {
     authority_id: String,
     secret_key: [u8; 32],
+}
+
+#[derive(Clone, Eq, PartialEq)]
+pub struct AttestationVerifier {
+    authority_id: String,
+    verification_key: [u8; 32],
+}
+
+impl fmt::Debug for AttestationVerifier {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AttestationVerifier")
+            .field("authority_id", &self.authority_id)
+            .finish_non_exhaustive()
+    }
 }
 
 pub fn managed_region_digest(bytes: &[u8]) -> String {
@@ -244,6 +275,13 @@ impl DeliveryIdentity {
 }
 
 impl AttestationAuthority {
+    pub fn verifier(&self) -> AttestationVerifier {
+        AttestationVerifier {
+            authority_id: self.authority_id.clone(),
+            verification_key: self.secret_key,
+        }
+    }
+
     pub fn new(
         authority_id: impl Into<String>,
         secret_key: [u8; 32],
@@ -291,13 +329,29 @@ impl AttestationAuthority {
         attestation: &BoundAppliedAttestation,
         managed_region_bytes: &[u8],
     ) -> Result<(), AttestationError> {
+        self.verifier()
+            .verify_applied(identity, attestation, managed_region_bytes)
+    }
+}
+
+impl AttestationVerifier {
+    pub fn authority_id(&self) -> &str {
+        &self.authority_id
+    }
+
+    pub fn verify_applied(
+        &self,
+        identity: &DeliveryIdentity,
+        attestation: &BoundAppliedAttestation,
+        managed_region_bytes: &[u8],
+    ) -> Result<(), AttestationError> {
         attestation.validate_against(identity)?;
         if attestation.authority_id != self.authority_id {
             return Err(AttestationError::InvalidAttestationSignature);
         }
         verify_managed_region_digest(&attestation.managed_region_digest, managed_region_bytes)?;
         let expected = mac(
-            &self.secret_key,
+            &self.verification_key,
             &self.authority_id,
             identity,
             &attestation.managed_region_digest,
@@ -413,10 +467,14 @@ impl BoundAppliedAttestation {
 }
 
 impl BoundDeliveryRecord {
-    pub fn new(identity: DeliveryIdentity) -> Result<Self, AttestationError> {
+    pub fn new(
+        identity: DeliveryIdentity,
+        trusted_verifier: AttestationVerifier,
+    ) -> Result<Self, AttestationError> {
         identity.validate()?;
         Ok(Self {
             identity,
+            trusted_verifier,
             state: BoundDeliveryState::Delivered,
             attestation: None,
         })
@@ -457,14 +515,12 @@ impl BoundDeliveryRecord {
         &mut self,
         attestation: BoundAppliedAttestation,
         managed_region_bytes: &[u8],
-        authority: &AttestationAuthority,
     ) -> Result<(), AttestationError> {
         if self.state != BoundDeliveryState::Accepted {
             return Err(AttestationError::InvalidState);
         }
-        attestation.validate_against(&self.identity)?;
-        authority.verify_applied(&self.identity, &attestation, managed_region_bytes)?;
-        verify_managed_region_digest(&attestation.managed_region_digest, managed_region_bytes)?;
+        self.trusted_verifier
+            .verify_applied(&self.identity, &attestation, managed_region_bytes)?;
         self.attestation = Some(attestation);
         self.state = BoundDeliveryState::Applied;
         Ok(())

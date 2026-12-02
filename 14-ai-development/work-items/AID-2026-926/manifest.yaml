@@ -108,3 +108,14 @@ implementation:
     - >-
       NOT_RECORDED: exact-Head GitHub Actions results, independent review and
       Owner acceptance.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -18,6 +18,10 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
+mod sealed {
+    pub trait Sealed {}
+}
+
 pub mod audit;
 pub mod break_glass;
 pub mod decision_cache;
@@ -668,7 +672,32 @@ impl CapabilityReplayGuard {
 ///     );
 /// }
 /// ```
-pub trait AuthorizationAuthority: Send + Sync {
+///
+/// Downstream crates cannot implement this sealed authority boundary:
+///
+/// ```compile_fail
+/// struct ExternalAuthority;
+/// impl memory_authorization::AuthorizationAuthority for ExternalAuthority {
+///     fn decide(
+///         &self,
+///         _: &memory_authorization::AuthorizationRequest,
+///     ) -> Result<
+///         memory_authorization::AuthorizationDecision,
+///         memory_authorization::AuthorizationError,
+///     > {
+///         todo!()
+///     }
+///     fn revalidate(
+///         &self,
+///         _: &memory_authorization::AuthorizationCapability,
+///         _: &memory_authorization::AuthorizationTarget,
+///     ) -> Result<(), memory_authorization::AuthorizationError> {
+///         todo!()
+///     }
+/// }
+/// ```
+#[allow(private_bounds)]
+pub trait AuthorizationAuthority: sealed::Sealed + Send + Sync {
     /// Produces the raw decision for a request.
     ///
     /// Implementations must bind the authenticated transport principal to
@@ -728,6 +757,8 @@ pub trait AuthorizationAuthority: Send + Sync {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UnavailableAuthorizationAuthority;
+
+impl sealed::Sealed for UnavailableAuthorizationAuthority {}
 
 impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
     fn decide(
@@ -956,6 +987,8 @@ mod tests {
                 .is_some_and(|data| self.revoked.contains(data.decision_id.as_str()))
         }
     }
+
+    impl sealed::Sealed for TestAuthority {}
 
     impl AuthorizationAuthority for TestAuthority {
         fn decide(

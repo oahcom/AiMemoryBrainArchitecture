@@ -18,8 +18,6 @@ use crate::delegation::{
     validate_chain_depth, DelegationChainV2, DelegationDepthConfig, DelegationError,
     DelegationGrantRef, EffectiveDelegation, EffectiveDelegationV2,
 };
-#[cfg(test)]
-use crate::epoch_registry::PermissionEpochRegistry;
 use crate::epoch_registry::PolicyDomain;
 use crate::{
     AuthorizationAudience, AuthorizationAuthority, AuthorizationOperation, PermissionEpoch,
@@ -70,52 +68,22 @@ impl From<DelegationError> for DelegationValidityError {
     }
 }
 
-/// The current epoch of exactly one policy domain, read once from the authority.
-///
-/// There is no public constructor from a bare epoch: the value must come from
-/// [`AuthorizationAuthority::permission_epoch_high_watermark`], so callers cannot
-/// supply a stale watermark as current.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DelegationEpochCheck {
+/// A live authority reference for checking one policy domain at validation time.
+pub struct DelegationEpochCheck<'a> {
     domain: PolicyDomain,
-    current_epoch: PermissionEpoch,
+    authority: &'a dyn AuthorizationAuthority,
 }
 
-impl DelegationEpochCheck {
-    pub fn fetch_from_authority(
-        authority: &dyn AuthorizationAuthority,
-        domain: &PolicyDomain,
-    ) -> Result<Self, DelegationValidityError> {
-        let (current_epoch, _) = authority
-            .permission_epoch_high_watermark(domain)
-            .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
-        Ok(Self {
+impl<'a> DelegationEpochCheck<'a> {
+    pub fn new(authority: &'a dyn AuthorizationAuthority, domain: &PolicyDomain) -> Self {
+        Self {
             domain: domain.clone(),
-            current_epoch,
-        })
-    }
-
-    #[cfg(test)]
-    pub fn fetch(
-        registry: &PermissionEpochRegistry,
-        domain: &PolicyDomain,
-    ) -> Result<Self, DelegationValidityError> {
-        let (current_epoch, _seq) = registry
-            .watermark(domain)
-            .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
-
-        Ok(Self {
-            domain: domain.clone(),
-            current_epoch,
-        })
+            authority,
+        }
     }
 
     pub fn domain(&self) -> &PolicyDomain {
         &self.domain
-    }
-
-    pub const fn current_epoch(&self) -> PermissionEpoch {
-        self.current_epoch
     }
 }
 
@@ -134,15 +102,14 @@ fn validate_delegation_validity(
 ///
 /// Fail-closed order:
 /// 1. a missing or out-of-ceiling depth configuration stops the evaluation;
-/// 2. every grant must share one policy domain and one epoch, that domain must
-///    be the one the watermark was read for, and the epoch must equal it - one
-///    comparison, no per-grant lookup;
+/// 2. every grant must share one policy domain and one epoch; the authority's
+///    live watermark for that domain is read during this validation;
 /// 3. the shared chain core runs with the injected depth limit;
 /// 4. expiry and target binding, as in v1.
 pub fn validate_delegation_validity_v2(
     chain: &DelegationChainV2,
     depth: Option<&DelegationDepthConfig>,
-    epochs: &DelegationEpochCheck,
+    epochs: &DelegationEpochCheck<'_>,
     now: Option<&Timestamp>,
     target: &DelegationValidityTarget,
 ) -> Result<EffectiveDelegationV2, DelegationValidityError> {
@@ -167,11 +134,16 @@ pub fn validate_delegation_validity_v2(
         return Err(DelegationValidityError::PolicyDomainMismatch);
     }
 
-    match root.chain_epoch().cmp(&epochs.current_epoch()) {
+    let (current_epoch, _) = epochs
+        .authority
+        .permission_epoch_high_watermark(epochs.domain())
+        .map_err(|_| DelegationValidityError::EpochIndeterminate)?;
+
+    match root.chain_epoch().cmp(&current_epoch) {
         std::cmp::Ordering::Less => {
             return Err(DelegationValidityError::EpochSuperseded {
                 chain_epoch: root.chain_epoch(),
-                current_epoch: epochs.current_epoch(),
+                current_epoch,
             });
         }
         std::cmp::Ordering::Greater => return Err(DelegationValidityError::EpochIndeterminate),
@@ -224,7 +196,7 @@ fn check_window_and_target(
 mod tests {
     use super::*;
     use crate::delegation::{DelegationGrant, DelegationGrantV2, MAX_DELEGATION_HARD_DEPTH};
-    use crate::epoch_registry::{InvalidationEvent, InvalidationSeq};
+    use crate::epoch_registry::{InvalidationEvent, InvalidationSeq, PermissionEpochRegistry};
     use crate::{
         AuthorizationCapability, AuthorizationDecision, AuthorizationError, AuthorizationRequest,
         AuthorizationTarget, UnavailableAuthorizationAuthority,
@@ -334,7 +306,8 @@ mod tests {
         registry: &PermissionEpochRegistry,
         domain: &PolicyDomain,
     ) -> Result<EffectiveDelegationV2, DelegationValidityError> {
-        let epochs = DelegationEpochCheck::fetch(registry, domain)?;
+        let authority = RegistryAuthority(registry);
+        let epochs = DelegationEpochCheck::new(&authority, domain);
         validate_delegation_validity_v2(chain, depth, &epochs, Some(&ts(NOW)), &target())
     }
 
@@ -342,7 +315,36 @@ mod tests {
         DelegationDepthConfig::new(limit).expect("limit inside the ceiling")
     }
 
+    struct RegistryAuthority<'a>(&'a PermissionEpochRegistry);
+    impl crate::sealed::Sealed for RegistryAuthority<'_> {}
+
+    impl AuthorizationAuthority for RegistryAuthority<'_> {
+        fn decide(
+            &self,
+            _: &AuthorizationRequest,
+        ) -> Result<AuthorizationDecision, AuthorizationError> {
+            Err(AuthorizationError::AuthorityUnavailable)
+        }
+        fn revalidate(
+            &self,
+            _: &AuthorizationCapability,
+            _: &AuthorizationTarget,
+        ) -> Result<(), AuthorizationError> {
+            Err(AuthorizationError::AuthorityUnavailable)
+        }
+        fn permission_epoch_high_watermark(
+            &self,
+            domain: &PolicyDomain,
+        ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
+            self.0
+                .watermark(domain)
+                .map_err(|_| AuthorizationError::AuthorityUnavailable)
+        }
+    }
+
     struct AdvancingAuthority(AtomicU64);
+
+    impl crate::sealed::Sealed for AdvancingAuthority {}
 
     impl AuthorizationAuthority for AdvancingAuthority {
         fn decide(
@@ -370,11 +372,17 @@ mod tests {
     }
 
     #[test]
-    fn unavailable_authority_cannot_issue_epoch_check() {
+    fn unavailable_authority_fails_closed_during_validation() {
+        let domain = dom("issuer-a");
+        let authority = UnavailableAuthorizationAuthority;
+        let epochs = DelegationEpochCheck::new(&authority, &domain);
         assert_eq!(
-            DelegationEpochCheck::fetch_from_authority(
-                &UnavailableAuthorizationAuthority,
-                &dom("issuer-a"),
+            validate_delegation_validity_v2(
+                &two_hop(&domain, 1),
+                Some(&depth(2)),
+                &epochs,
+                Some(&ts(NOW)),
+                &target(),
             ),
             Err(DelegationValidityError::EpochIndeterminate)
         );
@@ -385,7 +393,7 @@ mod tests {
         let domain = dom("issuer-a");
         let authority = AdvancingAuthority(AtomicU64::new(1));
         let chain = two_hop(&domain, 1);
-        let epochs = DelegationEpochCheck::fetch_from_authority(&authority, &domain).unwrap();
+        let epochs = DelegationEpochCheck::new(&authority, &domain);
         assert!(validate_delegation_validity_v2(
             &chain,
             Some(&depth(2)),
@@ -395,7 +403,6 @@ mod tests {
         )
         .is_ok());
         authority.0.store(2, Ordering::SeqCst);
-        let epochs = DelegationEpochCheck::fetch_from_authority(&authority, &domain).unwrap();
         assert!(matches!(
             validate_delegation_validity_v2(
                 &chain,
@@ -721,7 +728,8 @@ mod tests {
                 .collect(),
         };
         let registry = registry_at(&domain, 0);
-        let epochs = DelegationEpochCheck::fetch(&registry, &domain)?;
+        let authority = RegistryAuthority(&registry);
+        let epochs = DelegationEpochCheck::new(&authority, &domain);
         validate_delegation_validity_v2(&chain, Some(&depth(1)), &epochs, now, target)
     }
 

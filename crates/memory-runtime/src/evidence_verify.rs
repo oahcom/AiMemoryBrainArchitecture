@@ -1,8 +1,9 @@
 use std::collections::BTreeSet;
 
+use crate::evidence::{CommitEvidence, ForgetFenceEvidence};
+
 use memory_authorization::forget_fence::{FenceOperation, ForgetFenceState};
 use memory_authorization::{AuthorizationEvidence, AuthorizationOperation};
-use memory_store::{CommitEvidence, ForgetFenceEvidence};
 
 use crate::{CanonicalCommitCursor, ForgetFenceCursor, ResolvedPrincipal, VerifiedReadAuthority};
 
@@ -175,17 +176,17 @@ impl VerifiedReadAuthority {
 mod tests {
     use super::*;
 
+    use crate::{
+        evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state},
+        DerivedIndexWatermark, IndexPartitionKind, TrustedPartitionRegistry,
+        VerifiedIndexGeneration, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
+    };
+
     use memory_authorization::forget_fence::FenceOperation;
     use memory_authorization::{
         issue_for_test as issue_authorization_for_test, AuthorizationOperation, PermissionEpoch,
     };
     use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
-    use memory_store::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
-
-    use crate::{
-        DerivedIndexWatermark, IndexPartitionKind, TrustedPartitionRegistry,
-        VerifiedIndexGeneration, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
-    };
 
     const EPOCH: u64 = 7;
     const FENCE: u64 = 20;

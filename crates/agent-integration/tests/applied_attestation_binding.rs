@@ -127,7 +127,9 @@ fn attestation(
 }
 
 fn accepted_record(identity: DeliveryIdentity) -> BoundDeliveryRecord {
-    let mut record = BoundDeliveryRecord::new(identity).expect("valid delivery identity");
+    let trusted = authority(7);
+    let mut record =
+        BoundDeliveryRecord::new(identity, trusted.verifier()).expect("valid delivery identity");
     record.mark_received().expect("delivery can be received");
     record
         .mark_accepted()
@@ -162,7 +164,9 @@ fn file_adapter_reports_local_materialization_and_idempotent_replay() {
 
 #[test]
 fn local_materialization_cannot_advance_attestation_to_applied() {
-    let mut record = BoundDeliveryRecord::new(delivery_identity()).expect("valid identity");
+    let trusted = authority(7);
+    let mut record =
+        BoundDeliveryRecord::new(delivery_identity(), trusted.verifier()).expect("valid identity");
     record
         .mark_materialized_locally()
         .expect("local materialization is a valid state");
@@ -171,7 +175,6 @@ fn local_materialization_cannot_advance_attestation_to_applied() {
         record.verify_and_record_applied(
             attestation(&delivery_identity(), REGION, &authority(7)),
             REGION,
-            &authority(7),
         ),
         Err(AttestationError::InvalidState)
     );
@@ -181,12 +184,16 @@ fn local_materialization_cannot_advance_attestation_to_applied() {
 #[test]
 fn unauthorized_authority_signature_is_rejected_fail_closed() {
     let identity = delivery_identity();
-    let signer = authority(7);
-    let verifier = authority(8);
+    let signer = AttestationAuthority::new("attacker-controlled", [8; 32])
+        .expect("attacker can construct its own authority");
+    let verifier = authority(7);
     let proof = attestation(&identity, REGION, &signer);
-    let mut record = accepted_record(identity);
+    let mut record =
+        BoundDeliveryRecord::new(identity, verifier.verifier()).expect("valid delivery identity");
+    record.mark_received().expect("delivery can be received");
+    record.mark_accepted().expect("delivery can be accepted");
     assert_eq!(
-        record.verify_and_record_applied(proof, REGION, &verifier),
+        record.verify_and_record_applied(proof, REGION),
         Err(AttestationError::InvalidAttestationSignature)
     );
     assert_eq!(record.state(), BoundDeliveryState::Accepted);
@@ -200,7 +207,7 @@ fn modified_managed_region_bytes_are_rejected_fail_closed() {
     let proof = attestation(&identity, REGION, &signer);
     let mut record = accepted_record(identity);
     assert_eq!(
-        record.verify_and_record_applied(proof, b"tampered managed bytes", &signer),
+        record.verify_and_record_applied(proof, b"tampered managed bytes"),
         Err(AttestationError::DigestMismatch)
     );
     assert_eq!(record.state(), BoundDeliveryState::Accepted);
@@ -215,10 +222,7 @@ fn authority_signed_identity_and_region_are_applied() {
     assert_eq!(proof.authority_id(), "authority-test");
     assert_eq!(proof.managed_region_digest(), managed_region_digest(REGION));
     let mut record = accepted_record(identity);
-    assert_eq!(
-        record.verify_and_record_applied(proof, REGION, &signer),
-        Ok(())
-    );
+    assert_eq!(record.verify_and_record_applied(proof, REGION), Ok(()));
     assert_eq!(record.state(), BoundDeliveryState::Applied);
     assert!(record.applied_attestation().is_some());
 }
