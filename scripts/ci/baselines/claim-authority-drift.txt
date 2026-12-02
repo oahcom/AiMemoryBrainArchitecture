@@ -46,10 +46,16 @@ B_ONLY_ACTIVE AID-2026-421
 B_ONLY_ACTIVE AID-2026-422
 B_ONLY_ACTIVE AID-2026-423
 B_ONLY_ACTIVE AID-2026-426
+B_ONLY_ACTIVE AID-2026-791
 
 # Known A-side claims whose B projections were lost by the #1733 saga.
 # AID-2026-452 was observed missing its B projection in a parallel session.
 # Remove an entry once the corresponding projection has been repaired.
+#
+# B_ONLY_ACTIVE entries record known active ledger claims whose A-side
+# authority has been quarantined or is otherwise absent. They acknowledge
+# unresolved cross-authority state; they do not authorize the claim, create
+# an A-side record, or replace an Owner-approved ledger disposition.
 A_ONLY AID-2026-425
 A_ONLY AID-2026-428
 A_ONLY AID-2026-452
@@ -57,3 +63,11 @@ A_ONLY AID-2026-452
 # legacy: claim ref created 2026-12-01T20:04+08:00, ledger predates B projection;
 # no record can be backfilled (create-only ledger)
 A_ONLY AID-2026-700
+A_ONLY AID-2026-456
+A_ONLY AID-2026-457
+A_ONLY AID-2026-458
+A_ONLY AID-2026-461
+A_ONLY AID-2026-470
+A_ONLY AID-2026-485
+A_ONLY AID-2026-566
+A_ONLY AID-2026-641
