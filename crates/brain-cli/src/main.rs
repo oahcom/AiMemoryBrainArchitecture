@@ -440,16 +440,43 @@ fn delivery_adapter(
     }
 }
 
+/// The handler a verb dispatches to.
+type CommandHandler = fn(std::iter::Skip<std::env::Args>) -> Result<(), String>;
+
+/// Every verb `run` dispatches, paired with the handler that serves it.
+///
+/// The table is the only place a verb can be added, so it is also the authority
+/// for what `usage` has to document: `usage_documents_every_dispatched_command`
+/// in `tests/compiler_skip_is_visible.rs` reads the names back out of
+/// `brain --commands` and fails when one of them is missing from the usage text.
+const COMMANDS: &[(&str, CommandHandler)] = &[
+    ("compile", run_compile),
+    ("forget", run_forget),
+    ("forget-authoritative", run_forget_authoritative),
+    ("restore-authoritative", run_restore_authoritative),
+];
+
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    // Dispatch production CLI verbs without shifting claim-carrier line anchors.
-    match args.next().as_deref() {
-        Some("compile") => run_compile(args),
-        Some("forget") => run_forget(args),
-        Some("forget-authoritative") => run_forget_authoritative(args),
-        Some("restore-authoritative") => run_restore_authoritative(args),
-        _ => Err(usage()),
+    let Some(name) = args.next() else {
+        return Err(usage());
+    };
+
+    // Introspection for the usage-parity test. Dispatch is a lookup in
+    // `COMMANDS`, so printing it here cannot disagree with what `run` accepts.
+    if name == "--commands" {
+        for (command, _) in COMMANDS {
+            println!("{command}");
+        }
+
+        return Ok(());
     }
+
+    // Dispatch production CLI verbs without shifting claim-carrier line anchors.
+    COMMANDS
+        .iter()
+        .find(|(command, _)| *command == name)
+        .map_or_else(|| Err(usage()), |(_, handler)| (*handler)(args))
 }
 
 /// The `compile` verb: build a ContextSnapshot from one event envelope.
@@ -1409,7 +1436,12 @@ fn usage() -> String {
         "         --recall-limit      maximum FTS5 hits (default: 32).\n",
         "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
-        "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]"
+        "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
+        "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
+        "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
+        "       --d-fence-generation <n> --d-commit-cursor <n> --i-permission-epoch <n>\n",
+        "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
+        "--live <path> --required-d-generation <n> --required-i-epoch <n>"
     )
     .to_owned()
 }
