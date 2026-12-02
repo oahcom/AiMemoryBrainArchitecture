@@ -35,7 +35,6 @@ scope:
     - "scripts/ci/config/main-required-contexts.json"
     - "14-ai-development/PR-GOVERNANCE-001.md"
     - "scripts/ci/check_claim_authority_drift.py"
-    - "scripts/ci/scope_claim_authority_drift.py"
     - "scripts/ci/test_check_claim_authority_drift.py"
     - ".github/workflows/claim-authority-drift.yml"
     - "14-ai-development/work-items/AID-2026-565/"
@@ -75,8 +74,6 @@ documentation:
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: implementation
   - path: "scripts/ci/check_claim_authority_drift.py"
-    relationship: implementation
-  - path: "scripts/ci/scope_claim_authority_drift.py"
     relationship: implementation
   - path: "scripts/test_check_repository_hygiene.py"
     relationship: evidence
@@ -128,7 +125,6 @@ implementation:
     - "scripts/ci/config/main-required-contexts.json"
     - "14-ai-development/PR-GOVERNANCE-001.md"
     - "scripts/ci/check_claim_authority_drift.py"
-    - "scripts/ci/scope_claim_authority_drift.py"
     - "scripts/ci/test_check_claim_authority_drift.py"
     - ".github/workflows/claim-authority-drift.yml"
     - "14-ai-development/work-items/AID-2026-565/prompt-v1.md"

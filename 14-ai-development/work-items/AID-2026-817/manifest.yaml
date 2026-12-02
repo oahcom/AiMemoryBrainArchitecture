@@ -1,9 +1,92 @@
 work_item_id: AID-2026-817
 title: "feat(authz): executable Delegation chain and DelegationValidity contracts (#1962, #2010)"
+class: CODE/AUTHZ
+risk: R2
+risk_rationale: "Turns the delegation-chain and delegation-validity contracts into executable modules in memory-authorization; no wire version, claim ledger, workflow or required context changes."
 status: IN_PROGRESS
-owner: ai-agent
-created_at: "2026-12-01"
-related_issues:
-  - "#1962"
-  - "#2010"
-  - "#1872"
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "eb280ce9403bf755126086a84ca8e7688cb7850a"
+tracking_issue: "#1962"
+prompt_file: "14-ai-development/work-items/AID-2026-817/prompt-v1.md"
+prompt_sha256: "381871c312e45523e4cdd2f2087495dd4571e3f2b9a858bcd0893d732ba75ab2"
+prompt_file_blob_sha: "686563cdfd4214aef6a95d88e12751610d1fbd94"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the Delegation chain and DelegationValidity contracts executable in memory-authorization.
+  in_scope:
+    - "crates/memory-authorization/src/delegation.rs"
+    - "crates/memory-authorization/src/delegation_validity.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-817/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the wire protocol version or any schema artifact"
+    - "Changing the break-glass, scope-binding or epoch contracts"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - "A delegation chain MUST be validated link by link and MUST fail closed on a broken link."
+    - "Delegation validity MUST be evaluated against the declared epoch window."
+    - "An expired or not-yet-valid delegation MUST be rejected."
+    - "Both modules MUST be exported from the crate root."
+
+evidence: "14-ai-development/work-items/AID-2026-817/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-817/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-817/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/delegation.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/delegation_validity.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1962", "#2010", "#1872"]
+    implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-817/prompt-v1.md"
+    executed_prompt_sha256: "381871c312e45523e4cdd2f2087495dd4571e3f2b9a858bcd0893d732ba75ab2"
+    executed_prompt_bytes: 188
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-817/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds executable delegation-chain and delegation-validity modules to memory-authorization and exports them from the crate root.
+  files_changed:
+    - "crates/memory-authorization/src/delegation.rs"
+    - "crates/memory-authorization/src/delegation_validity.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-817/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-817/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-817/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-authorization: 126/126 unit + 2/2 doc-tests PASS."
+    - "PASS: cargo clippy -p memory-authorization --all-targets -- -D warnings."
+    - "PASS: cargo fmt -p memory-authorization -- --check."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
