@@ -16,7 +16,7 @@ document_metadata:
         type: "Full-document"
     evidence_verification:
       verification_status: "Unverified"
-      last_verification_note: "规则文本尚未经 H Owner 与 Architecture Owner 双签批准；本文引用的 OWNER_RULING_20261201#2 是对 1.2.17 基线的裁决。"
+      last_verification_note: "H Owner 与 Architecture Owner 设计阶段双签已于 2026-12-02 批准；本文引用的 OWNER_RULING_20261201#2 是对 1.2.17 基线的裁决；实现与一致性检查器验证仍为 Unverified。"
     usage_status: "Active"
     modification_status: "Modified"
   authority:

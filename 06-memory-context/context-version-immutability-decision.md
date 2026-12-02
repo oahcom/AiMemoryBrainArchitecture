@@ -22,7 +22,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS); normative approval and implementation verification remain pending."
+      last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS) and Architecture Governance normative design approval 2026-12-02; implementation verification remains Unverified."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:

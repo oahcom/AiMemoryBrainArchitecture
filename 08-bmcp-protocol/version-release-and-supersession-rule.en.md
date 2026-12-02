@@ -16,7 +16,7 @@ document_metadata:
         type: "Full-document"
     evidence_verification:
       verification_status: "Unverified"
-      last_verification_note: "The rule text has not yet been approved by dual signatures from the H Owner and Architecture Owner; OWNER_RULING_20261201#2 cited herein is a ruling on the 1.2.17 baseline."
+      last_verification_note: "H Owner and Architecture Owner dual-sign design-stage approval completed 2026-12-02; OWNER_RULING_20261201#2 governs the 1.2.17 baseline; implementation and checker verification remain Unverified."
     usage_status: "Active"
     modification_status: "Modified"
   authority:
