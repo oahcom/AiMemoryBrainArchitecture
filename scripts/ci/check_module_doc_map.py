@@ -11,6 +11,7 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -21,6 +22,10 @@ CHECK_ROW_COUNT = "row-count"
 
 SEPARATOR_CELL_PATTERN = re.compile(r"^:?-+:?$")
 CELL_PATTERN = re.compile(r"^\s*`([^`]+)`\s*$")
+
+MAPPING_RELATIVE_PATH = Path(
+    "01-system-architecture"
+) / "governance" / "MODULE_DOC_MAP.md"
 
 
 class InputError(Exception):
@@ -39,6 +44,11 @@ def parse_arguments():
         "--json",
         action="store_true",
         help="Output machine-readable JSON results.",
+    )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="Run offline self-tests using temporary fixture repositories.",
     )
     return parser.parse_args()
 
@@ -492,6 +502,65 @@ def count_problems(results):
     )
 
 
+def validate_mapping(root, mapping_file):
+    """Read and validate a mapping file against a repository tree."""
+    if not mapping_file.is_file():
+        raise InputError(
+            "MODULE_DOC_MAP.md does not exist: {}".format(
+                mapping_file.as_posix()
+            )
+        )
+
+    try:
+        markdown = mapping_file.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        raise InputError(
+            "cannot read MODULE_DOC_MAP.md: {}".format(error)
+        ) from error
+
+    rows = parse_mapping_table(markdown)
+    discovered_crates = discover_crates(root)
+
+    results = []
+
+    check_crate_manifests(
+        root,
+        rows,
+        discovered_crates,
+        results,
+    )
+
+    check_documentation_roots(
+        root,
+        rows,
+        results,
+    )
+
+    check_bijection(
+        rows,
+        discovered_crates,
+        results,
+    )
+
+    check_row_count(
+        rows,
+        discovered_crates,
+        results,
+    )
+
+    problems = count_problems(results)
+    doc_roots = len(set(row["doc_root"] for row in rows))
+
+    return (
+        1 if problems else 0,
+        results,
+        len(rows),
+        len(discovered_crates),
+        doc_roots,
+        problems,
+    )
+
+
 def emit_text(results, rows, crates, doc_roots, problems):
     """Print the human-readable report."""
     for result in results:
@@ -535,94 +604,279 @@ def emit_json(results, rows, crates, doc_roots, problems):
     )
 
 
+def create_self_test_fixture(root, crate_count=14):
+    """Create a temporary repository with a complete mapping fixture."""
+    root.mkdir(parents=True, exist_ok=True)
+    crates_directory = root / "crates"
+    crates_directory.mkdir(parents=True, exist_ok=True)
+
+    rows = []
+
+    for index in range(1, crate_count + 1):
+        crate_name = "fixture-crate-{:02d}".format(index)
+        doc_root = "fixture-doc-{:02d}".format(index)
+
+        crate_directory = crates_directory / crate_name
+        crate_directory.mkdir(parents=True, exist_ok=True)
+        (crate_directory / "Cargo.toml").write_text(
+            '[package]\nname = "{}"\nversion = "0.1.0"\nedition = "2021"\n'.format(
+                crate_name
+            ),
+            encoding="utf-8",
+        )
+
+        (root / doc_root).mkdir(parents=True, exist_ok=True)
+
+        rows.append(
+            "| {} | `{}` | `{}` | fixture | fixture | DECIDED |".format(
+                index,
+                doc_root,
+                crate_name,
+            )
+        )
+
+    markdown = "\n".join(
+        [
+            "# Fixture Module Documentation Map",
+            "",
+            "| # | 文档根路径 | 承载 crate | crate 职责 | 文档职责 | 状态 |",
+            "|---:|---|---|---|---|---|",
+            *rows,
+            "",
+        ]
+    )
+
+    mapping_file = root / MAPPING_RELATIVE_PATH
+    mapping_file.parent.mkdir(parents=True, exist_ok=True)
+    mapping_file.write_text(markdown, encoding="utf-8")
+
+    return mapping_file, rows
+
+
+def self_test_passed(root, mapping_file):
+    """Return whether a fixture repository passes every mapping check."""
+    try:
+        result = validate_mapping(root, mapping_file)
+    except InputError:
+        return False
+
+    return result[0] == 0
+
+
+def run_self_tests():
+    """Exercise the mapping checker against isolated temporary repositories."""
+    cases = 0
+    failures = []
+
+    def record(case_name, passed):
+        nonlocal cases
+        cases += 1
+        if not passed:
+            failures.append(case_name)
+            print("SELF-TEST FAIL: {}".format(case_name), file=sys.stderr)
+
+    with tempfile.TemporaryDirectory(
+        prefix="module-doc-map-self-test-"
+    ) as temp:
+        base = Path(temp)
+
+        # Case 1: all fourteen rows form a valid one-to-one mapping.
+        valid_root = base / "valid"
+        valid_mapping, _ = create_self_test_fixture(valid_root)
+        valid = self_test_passed(valid_root, valid_mapping)
+        record("14-row bijection passes", valid)
+
+        # Case 2: deleting one row must fail row-count and bijection checks.
+        missing_row_root = base / "missing-row"
+        missing_row_mapping, rows = create_self_test_fixture(
+            missing_row_root
+        )
+        missing_row_mapping.write_text(
+            missing_row_mapping.read_text(encoding="utf-8").replace(
+                rows[0] + "\n",
+                "",
+                1,
+            ),
+            encoding="utf-8",
+        )
+
+        try:
+            missing_result = validate_mapping(
+                missing_row_root,
+                missing_row_mapping,
+            )
+            missing_row_fails = (
+                missing_result[0] == 1
+                and any(
+                    item["check_id"] == CHECK_ROW_COUNT
+                    and item["status"] == "FAIL"
+                    for item in missing_result[1]
+                )
+                and any(
+                    item["check_id"] == CHECK_BIJECTION
+                    and item["status"] == "FAIL"
+                    for item in missing_result[1]
+                )
+            )
+        except InputError:
+            missing_row_fails = False
+
+        record("deleting a mapping row fails", missing_row_fails)
+
+        # Case 3: a mapped documentation root that does not exist must fail.
+        missing_doc_root = base / "missing-doc-root"
+        missing_doc_mapping, _ = create_self_test_fixture(
+            missing_doc_root
+        )
+        missing_doc_rows = parse_mapping_table(
+            missing_doc_mapping.read_text(encoding="utf-8")
+        )
+        missing_doc_path = (
+            missing_doc_root / missing_doc_rows[0]["doc_root"]
+        )
+
+        import shutil
+
+        shutil.rmtree(missing_doc_path)
+
+        try:
+            doc_result = validate_mapping(
+                missing_doc_root,
+                missing_doc_mapping,
+            )
+            missing_doc_fails = (
+                doc_result[0] == 1
+                and any(
+                    item["check_id"] == CHECK_DOC_ROOTS
+                    and item["status"] == "FAIL"
+                    for item in doc_result[1]
+                )
+            )
+        except InputError:
+            missing_doc_fails = False
+
+        record("missing documentation root fails", missing_doc_fails)
+
+        # Case 4: repeating a crate must fail the bijection check.
+        duplicate_root = base / "duplicate-crate"
+        duplicate_mapping, duplicate_rows = create_self_test_fixture(
+            duplicate_root
+        )
+        duplicate_markdown = duplicate_mapping.read_text(
+            encoding="utf-8"
+        ).replace(
+            duplicate_rows[1],
+            duplicate_rows[1].replace(
+                "`fixture-crate-02`",
+                "`fixture-crate-01`",
+            ),
+            1,
+        )
+        duplicate_mapping.write_text(
+            duplicate_markdown,
+            encoding="utf-8",
+        )
+
+        try:
+            duplicate_result = validate_mapping(
+                duplicate_root,
+                duplicate_mapping,
+            )
+            duplicate_fails = (
+                duplicate_result[0] == 1
+                and any(
+                    item["check_id"] == CHECK_BIJECTION
+                    and item["status"] == "FAIL"
+                    and "duplicate crate" in item["detail"]
+                    for item in duplicate_result[1]
+                )
+            )
+        except InputError:
+            duplicate_fails = False
+
+        record("duplicate crate fails", duplicate_fails)
+
+        # Case 5: a mapped crate without Cargo.toml must fail.
+        missing_manifest_root = base / "missing-manifest"
+        missing_manifest_mapping, _ = create_self_test_fixture(
+            missing_manifest_root
+        )
+        missing_manifest = (
+            missing_manifest_root
+            / "crates"
+            / "fixture-crate-01"
+            / "Cargo.toml"
+        )
+        missing_manifest.unlink()
+
+        try:
+            manifest_result = validate_mapping(
+                missing_manifest_root,
+                missing_manifest_mapping,
+            )
+            manifest_fails = (
+                manifest_result[0] == 1
+                and any(
+                    item["check_id"] == CHECK_CRATE_MANIFESTS
+                    and item["status"] == "FAIL"
+                    and "fixture-crate-01" in item["detail"]
+                    for item in manifest_result[1]
+                )
+            )
+        except InputError:
+            manifest_fails = False
+
+        record("missing Cargo.toml fails", manifest_fails)
+
+    if failures:
+        return 1
+
+    print("SELF-TEST PASS: {} cases".format(cases))
+    return 0
+
+
 def main():
     """Run all mapping checks."""
     arguments = parse_arguments()
+
+    if arguments.self_test:
+        return run_self_tests()
+
     root = repository_root()
-
-    mapping_file = (
-        root
-        / "docs"
-        / "architecture"
-        / "MODULE_DOC_MAP.md"
-    )
-
-    if not mapping_file.is_file():
-        print(
-            "FAIL input MODULE_DOC_MAP.md does not exist: {}".format(
-                mapping_file.as_posix()
-            )
-        )
-        print("RESULT: FAIL (1 problems)")
-        return 2
+    mapping_file = root / MAPPING_RELATIVE_PATH
 
     try:
-        markdown = mapping_file.read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as error:
-        print(
-            "FAIL input cannot read MODULE_DOC_MAP.md: {}".format(
-                error
-            )
-        )
-        print("RESULT: FAIL (1 problems)")
-        return 2
-
-    try:
-        rows = parse_mapping_table(markdown)
-        discovered_crates = discover_crates(root)
+        (
+            exit_code,
+            results,
+            rows,
+            crates,
+            doc_roots,
+            problems,
+        ) = validate_mapping(root, mapping_file)
     except InputError as error:
         print("FAIL input {}".format(error))
         print("RESULT: FAIL (1 problems)")
         return 2
 
-    results = []
-
-    check_crate_manifests(
-        root,
-        rows,
-        discovered_crates,
-        results,
-    )
-
-    check_documentation_roots(
-        root,
-        rows,
-        results,
-    )
-
-    check_bijection(
-        rows,
-        discovered_crates,
-        results,
-    )
-
-    check_row_count(
-        rows,
-        discovered_crates,
-        results,
-    )
-
-    problems = count_problems(results)
-    doc_roots = len(set(row["doc_root"] for row in rows))
-
     if arguments.json:
         emit_json(
             results,
-            len(rows),
-            len(discovered_crates),
+            rows,
+            crates,
             doc_roots,
             problems,
         )
     else:
         emit_text(
             results,
-            len(rows),
-            len(discovered_crates),
+            rows,
+            crates,
             doc_roots,
             problems,
         )
 
-    return 1 if problems else 0
+    return exit_code
 
 
 if __name__ == "__main__":

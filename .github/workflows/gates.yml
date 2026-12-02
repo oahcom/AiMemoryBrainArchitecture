@@ -66,6 +66,25 @@ permissions:
   issues: read
 
 jobs:
+  module-doc-map:
+    name: Module documentation map (hard gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run module documentation map self-tests
+        run: python3 scripts/ci/check_module_doc_map.py --self-test
+
+      - name: Validate module documentation map
+        run: python3 scripts/ci/check_module_doc_map.py
+
   conformance:
     name: BMCP conformance suite (hard gate)
     runs-on: ubuntu-latest
