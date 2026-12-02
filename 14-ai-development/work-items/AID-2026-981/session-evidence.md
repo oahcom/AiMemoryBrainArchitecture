@@ -22,7 +22,7 @@ document_metadata:
 
 ## Work Item
 
-- ID: AID-2026-962
+- ID: AID-2026-981
 - Class: CODE/ARCH
 - Risk: R2
 - Status: DISPATCHED
@@ -38,12 +38,12 @@ document_metadata:
 
 This work-item file was added by a subsequent commit on the same branch. The implementation commit contains only crate changes.
 
-The implementation commit message uses the old work-item ID `AID-2026-955`. The observed CI configuration contains no gate comparing commit messages against the work-item ID in the manifest. Accordingly, the commit message is not rewritten. The authoritative work-item ID is `AID-2026-962`, as recorded in the manifest and this session-evidence file.
+The implementation commit message uses the old work-item ID `AID-2026-955`. The observed CI configuration contains no gate comparing commit messages against the work-item ID in the manifest. Accordingly, the commit message is not rewritten. The authoritative work-item ID is `AID-2026-981`, as recorded in the manifest and this session-evidence file.
 
 ## Implementing session
 
 - Implementing AI session: `NOT_RECORDED`
-- Frozen task snapshot: `14-ai-development/work-items/AID-2026-962/prompt-v1.md`
+- Frozen task snapshot: `14-ai-development/work-items/AID-2026-981/prompt-v1.md`
 - Frozen task snapshot size: `34048` bytes
 
 The coordination party was another supervisory session. It did not provide a session identifier. No session identity is inferred or fabricated.
