@@ -5,12 +5,12 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Owner"
       decision_date: "2026-12-02"
       approved_version:
         scheme: git
-        value: null
+        value: "ec3472a6540c1569ca692b5652378966c5aac965"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
