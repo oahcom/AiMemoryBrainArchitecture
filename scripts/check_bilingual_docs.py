@@ -38,40 +38,6 @@ def outside_root_markdown_paths(
     ]
 
 
-def _is_existing_normative_mirror(
-    path: str,
-    changed_status: dict[str, str],
-    normative_roots: set[str],
-) -> bool:
-    """Allow a mirror only when its exact normative source exists.
-
-    A mirror is a reader-facing rendering of a governed source, not an
-    independent document outside the repository's normative structure.
-    Requiring the corresponding source prevents this exception from
-    becoming a general exemption for arbitrary files under docs/.
-    """
-    parts = Path(path).parts
-
-    if (
-        len(parts) < 4
-        or parts[0] != "docs"
-        or parts[1] not in {"en", "zh-CN"}
-        or parts[2] not in normative_roots
-    ):
-        return False
-
-    source = Path(*parts[2:]).as_posix()
-
-    # A source added or modified in this change is present in the resulting
-    # tree even when a fixture has not materialized it on disk.
-    if changed_status.get(source) in {"A", "M"}:
-        return True
-
-    # Existing sources must be verified against the actual checkout rather
-    # than inferred from the mirror's directory or filename.
-    return (ROOT / source).is_file()
-
-
 def outside_root_additions(
     changed_status: dict[str, str],
     normative_roots: set[str],
@@ -81,11 +47,6 @@ def outside_root_additions(
         path
         for path in outside_root_markdown_paths(changed_status, normative_roots)
         if changed_status[path] == "A"
-        and not _is_existing_normative_mirror(
-            path,
-            changed_status,
-            normative_roots,
-        )
     ]
 ROOT = Path(__file__).resolve().parents[1]
 _missing_roots = sorted(r for r in NORMATIVE_ROOTS if not (ROOT / r).is_dir())

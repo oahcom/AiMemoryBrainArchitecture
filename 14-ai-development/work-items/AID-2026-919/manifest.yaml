@@ -1,4 +1,4 @@
-﻿work_item_id: AID-2026-919
+work_item_id: AID-2026-919
 title: "test(memory-domain): add relation registry contract tests"
 class: CODE/TEST
 risk: R1
@@ -66,3 +66,14 @@ implementation:
     - "cargo test -p memory-domain: 147 passed / 0 failed (verified 2026-12-02 against origin/main, per session-evidence.md)."
     - "cargo clippy -D warnings: exit 0 (per session-evidence.md)."
     - "cargo fmt --all -- --check: exit 0 (per session-evidence.md)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

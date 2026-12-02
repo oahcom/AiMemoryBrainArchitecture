@@ -1,0 +1,107 @@
+work_item_id: AID-2026-956
+title: "Repair the two non-compliant Work Item manifests blocking the manifest schema gate"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change only adds the four top-level structures that the schema validator already requires to
+  two existing manifests. It changes no checker, no workflow, no baseline and no prompt snapshot, and
+  it does not assert evidence, review or acceptance that the repository does not already record.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "6e5cd212b6d3be93451cb5b071e83e6b01d1ecd3"
+tracking_issue: "#2298"
+prompt_file: "14-ai-development/work-items/AID-2026-956/prompt-v1.md"
+prompt_sha256: "a0fc51376247c26911ee47b741b9031ee7944e3dbbd3cb3dd177d66092913139"
+prompt_file_blob_sha: "442086df3f44d1af5fef870b7f4cade3a04e95b0"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Clear the reproducible `Work Item manifest schema (read-only baseline)` failure by supplying the
+    missing `documentation`, `scope`, `evidence` and `implementation` structures in the two manifests
+    that were introduced non-compliant, without changing any validator, workflow or baseline.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-956/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing check_work_item_manifest_schema.py or any other checker."
+    - "Refreshing 14-ai-development/reports/work-item-manifest-ac4-baseline.json."
+    - "Rewriting either work item's prompt snapshot or any prompt_* field."
+    - "Adding evidence, review or acceptance claims that the existing records do not support."
+    - "Changing GitHub Actions workflows, branch protection or required contexts."
+  contract:
+    - "Both manifests MUST declare documentation, scope, evidence and implementation."
+    - "Declared documentation paths MUST exist in the committed tree."
+    - "The four repaired structures MUST NOT introduce claims the existing records cannot support."
+
+evidence:
+  - type: local_test
+    description: "check_work_item_manifest_schema.py --tree HEAD --baseline ... --batch-report: rc=0, new_manifest_noncompliance 0 across 0 manifests, regressions 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_work_item_documentation_links.py --root . --tree HEAD --all: rc=0, enforced=290 grandfathered=60 violations=12 (none in the repaired manifests)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "test_work_item_manifest_schema_gate.py: OK, Ran 4 tests."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-956/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-956/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-956/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    relationship: implementation
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs:
+      - "#2298"
+    implementing_ai_session: "6b0fad06-05b0-83ec-970b-5795bf99ff71"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-956/prompt-v1.md"
+    executed_prompt_sha256: "a0fc51376247c26911ee47b741b9031ee7944e3dbbd3cb3dd177d66092913139"
+    executed_prompt_bytes: 1250
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-956/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Supplies the four missing top-level structures in the two manifests that the validator reported
+    as newly non-compliant, so that the schema gate reports zero new non-compliance and zero
+    regressions. The documentation links check and the gate's own wiring test both pass locally. The
+    change touches no checker, workflow, baseline or prompt snapshot. Exact-Head CI, independent
+    review and Owner acceptance are not asserted.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+  tests:
+    - "PASS: schema gate reports new_manifest_noncompliance 0 across 0 manifests."
+    - "PASS: schema gate reports regressions 0."
+    - "PASS: documentation links check exits 0."
+    - "PASS: gate wiring reports 4 tests OK."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

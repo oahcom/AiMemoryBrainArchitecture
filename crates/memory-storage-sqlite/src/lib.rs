@@ -4,6 +4,7 @@
 pub mod authority;
 pub mod conflict_store;
 pub mod context_version_store;
+pub mod forget;
 pub mod fts5;
 pub mod uow;
 pub mod vector_index;
@@ -45,12 +46,15 @@ fn enable_wal(connection: &Connection) -> rusqlite::Result<()> {
 
 pub struct SqliteMemoryStorage {
     connection: Connection,
+    /// `None` for `in_memory()`. T2's byte-level canary needs real files.
+    db_path: Option<std::path::PathBuf>,
 }
 
 impl SqliteMemoryStorage {
     pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self, StorageError> {
+        let path = path.as_ref().to_path_buf();
         let connection =
-            Connection::open(path).map_err(|_| StorageError::TransactionUnavailable)?;
+            Connection::open(&path).map_err(|_| StorageError::TransactionUnavailable)?;
         connection
             .busy_timeout(Duration::from_secs(5))
             .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -62,7 +66,10 @@ impl SqliteMemoryStorage {
              PRAGMA busy_timeout = 5000;",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
-        let store = Self { connection };
+        let store = Self {
+            connection,
+            db_path: Some(path),
+        };
         store.initialize()?;
         Ok(store)
     }
@@ -80,13 +87,17 @@ impl SqliteMemoryStorage {
              PRAGMA busy_timeout = 5000;",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
-        let store = Self { connection };
+        let store = Self {
+            connection,
+            db_path: None,
+        };
         store.initialize()?;
         Ok(store)
     }
 
     fn initialize(&self) -> Result<(), StorageError> {
         Self::init_fts5_schema(&self.connection)?;
+        Self::init_forget_cleanup_schema(&self.connection)?;
         self.connection
             .execute_batch(
                 "PRAGMA foreign_keys = ON;
@@ -4378,6 +4389,3 @@ pub use gid_terminal_authority::GidAuthorityResolution;
 
 mod crash_recovery_profile;
 pub use crash_recovery_profile::{RecoveryProfile, RecoveryReport};
-
-mod unit_of_work;
-pub use unit_of_work::{ActiveWriteTx, SqliteUnitOfWork, UnitOfWorkConfig, UnitOfWorkError};
