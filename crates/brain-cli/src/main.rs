@@ -31,6 +31,8 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
@@ -84,11 +86,67 @@ struct TemporaryDatabase(PathBuf);
 
 impl TemporaryDatabase {
     fn new(label: &str) -> Self {
-        Self(std::env::temp_dir().join(format!("brain-cli-{label}-{}.sqlite", std::process::id())))
+        // A pid-only name is adopted by the next process that reuses the pid, so
+        // an unnamed run could open a leftover store of its own. The nonce keeps
+        // every default database a name of its own; `--store` stays the only way
+        // to share one.
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        Self(std::env::temp_dir().join(format!(
+            "brain-cli-{label}-{}-{nanos}-{seq}.sqlite",
+            std::process::id()
+        )))
     }
 
     fn path(&self) -> &Path {
         &self.0
+    }
+}
+
+#[cfg(test)]
+mod temporary_database_nonce {
+    use super::*;
+
+    #[test]
+    fn a_reused_pid_cannot_adopt_a_leftover_default_database() {
+        // Pollution: the exact file the pid-only naming selected -- a database
+        // an earlier process with this pid left behind.
+        let leftover =
+            std::env::temp_dir().join(format!("brain-cli-storage-{}.sqlite", std::process::id()));
+        let body = b"leftover from an earlier process";
+        fs::write(&leftover, body).unwrap();
+
+        let first = TemporaryDatabase::new("storage");
+        let second = TemporaryDatabase::new("storage");
+
+        assert_ne!(
+            first.path(),
+            leftover,
+            "an unnamed run must never adopt the pid-only path"
+        );
+        assert_ne!(
+            first.path(),
+            second.path(),
+            "two default databases must not share a name"
+        );
+        assert_eq!(
+            fs::read(&leftover).unwrap(),
+            body,
+            "a database this process did not create must be left alone"
+        );
+
+        let first_path = first.path().to_path_buf();
+        drop(first);
+        assert!(
+            !first_path.exists(),
+            "the default database is removed on drop"
+        );
+        assert!(leftover.exists(), "the leftover is not ours to delete");
+        fs::remove_file(&leftover).unwrap();
     }
 }
 
