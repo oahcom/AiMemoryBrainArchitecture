@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T101706Z-e7e60fc74709
+work_item_id: AID-2026-947
+actor: oahcom
+created_at: '2026-12-02T10:17:11Z'
+reason: 'INVERSION lane: root/en/zh memory-brain overview alignment plus 06-memory-context/context-architecture.md
+  classification'
+related_pr: 2248
+claim_ref_sha: 00b868ed7af32b10c7c8124373576109e9722f97
+issue_number: null
+source_branch: fix/inversion-19-20-c94cc83
+repository: oahcom/AiMemoryBrainArchitecture
