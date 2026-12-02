@@ -4,7 +4,9 @@
 //! assertion across accepted_events, event_payloads, and compile_outbox.
 
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
-use memory_event_store::{EventClassification, EventEnvelope, EventStoreError};
+use memory_event_store::{
+    EventClassification, EventEnvelope, EventStore, EventStoreError, ProcessingState,
+};
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
@@ -312,3 +314,309 @@ fn committed_payload_survives_process_crash_and_wal_recovery() {
     );
     cleanup(&path);
 }
+
+// ---------------------------------------------------------------------------
+// Outbox commit/ack fault injection.
+//
+// The cells these cover are "crashed after commit, before ack" and "crashed
+// after ack, before the response". Both run in a real child process that
+// aborts at the boundary, because the property under test is what survives a
+// process that never gets to run its own cleanup or report success. An
+// in-process fixture with an `if crashed { .. }` branch would test the branch.
+// ---------------------------------------------------------------------------
+
+const ACK_CRASH_PAYLOAD: &[u8] = b"outbox-ack-fault-injection-payload";
+const ACK_CRASH_KEY: &str = "outbox-ack-fault-injection";
+
+/// Child entry point shared by both crash tests.
+///
+/// `mode` selects the abort point: `before-ack` aborts after the acceptance
+/// transaction committed and before any acknowledgement; `after-ack` aborts
+/// after the acknowledgement committed and before the caller could report it.
+/// The `eprintln!` markers are the only evidence the parent has about how far
+/// the child got, so they are asserted, not decorative.
+fn run_ack_crash_child(mode: &str) -> ! {
+    let path = PathBuf::from(std::env::var_os("F_PR_ACK_CRASH_PATH").unwrap());
+    let mut store = SqliteEventStore::open(&path).unwrap();
+
+    let receipt = store
+        .accept_with_payload(
+            envelope(ACK_CRASH_KEY, ACK_CRASH_PAYLOAD),
+            ACK_CRASH_PAYLOAD,
+            &[scope()],
+        )
+        .unwrap();
+    eprintln!(
+        "ack-crash:committed event={} receipt={}",
+        receipt.event_id.as_str(),
+        receipt.receipt_id.as_str()
+    );
+
+    let pending = store.pending_compile_intents().unwrap();
+    assert_eq!(pending.len(), 1, "child must see exactly one intent");
+    let outbox_row = pending[0].outbox_row();
+    eprintln!("ack-crash:pending-read outbox_row={outbox_row}");
+
+    if mode == "after-ack" {
+        let ack = store
+            .acknowledge_compile_intent(&receipt.event_id, &[scope()])
+            .unwrap();
+        assert!(!ack.is_replay());
+        eprintln!("ack-crash:acknowledged outbox_row={}", ack.outbox_row());
+    }
+
+    eprintln!("ack-crash:aborting mode={mode}");
+    std::process::abort();
+}
+
+fn spawn_ack_crash_child(test_name: &str, mode: &str, path: &Path) -> std::process::Output {
+    let output = Command::new(std::env::current_exe().unwrap())
+        .arg("--exact")
+        .arg(test_name)
+        .arg("--nocapture")
+        .env("F_PR_ACK_CRASH_MODE", mode)
+        .env("F_PR_ACK_CRASH_PATH", path)
+        .output()
+        .unwrap();
+    assert!(
+        !output.status.success(),
+        "crash child must not exit successfully; mode={mode}"
+    );
+    output
+}
+
+fn outbox_row_count(path: &Path) -> i64 {
+    let connection = Connection::open(path).unwrap();
+    let count = connection
+        .query_row("SELECT COUNT(*) FROM compile_outbox", [], |row| row.get(0))
+        .unwrap();
+    drop(connection);
+    count
+}
+
+/// Crash between the acceptance commit and the acknowledgement.
+///
+/// Asserts the four properties a "commit succeeded, ack failed" retry must not
+/// paper over: the outbox is unchanged, the event is not reported as confirmed,
+/// the replay republishes at most once, and a duplicate acknowledgement is
+/// idempotent.
+#[test]
+fn outbox_commit_then_ack_crash_is_unconfirmed_and_replays_once() {
+    if let Some(mode) = std::env::var_os("F_PR_ACK_CRASH_MODE") {
+        run_ack_crash_child(mode.to_str().unwrap());
+    }
+
+    let path = db_path("ack-crash-before-ack");
+    let output = spawn_ack_crash_child(
+        "outbox_commit_then_ack_crash_is_unconfirmed_and_replays_once",
+        "before-ack",
+        &path,
+    );
+
+    // The child's own trace has to show it committed and then died before it
+    // acknowledged. Otherwise a child that aborted too early would make the
+    // assertions below pass for the wrong reason.
+    let child_stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(
+        child_stderr.contains("ack-crash:committed"),
+        "child must commit before aborting:\n{child_stderr}"
+    );
+    assert!(
+        child_stderr.contains("ack-crash:pending-read"),
+        "child must read its intent back from the committed outbox:\n{child_stderr}"
+    );
+    assert!(
+        child_stderr.contains("ack-crash:aborting mode=before-ack"),
+        "child must abort at the before-ack boundary:\n{child_stderr}"
+    );
+    assert!(
+        !child_stderr.contains("ack-crash:acknowledged"),
+        "child must not acknowledge before aborting:\n{child_stderr}"
+    );
+
+    // The commit is durable and the outbox holds exactly one row: the crash
+    // neither lost the intent nor split it in two.
+    assert_eq!(outbox_row_count(&path), 1);
+
+    let mut store = SqliteEventStore::open(&path).unwrap();
+    let after_crash = store.pending_compile_intents().unwrap();
+    assert_eq!(
+        after_crash.len(),
+        1,
+        "the committed intent must survive the crash and still be pending"
+    );
+    let event_id = after_crash[0].receipt().event_id.clone();
+    let outbox_row = after_crash[0].outbox_row();
+
+    // A missing acknowledgement is not a confirmation. This is the assertion
+    // that fails if "ack failed" is ever implemented as "treat as done".
+    let unconfirmed = store
+        .status(&event_id, &[scope()])
+        .unwrap()
+        .expect("accepted event must be visible");
+    assert_eq!(unconfirmed.processing_state, ProcessingState::Pending);
+    assert_ne!(unconfirmed.processing_state, ProcessingState::Compiled);
+
+    // Replay: the same physical row is delivered once, not twice.
+    let replay = store.pending_compile_intents().unwrap();
+    assert_eq!(replay.len(), 1, "replay must publish exactly one row");
+    assert_eq!(
+        replay[0].outbox_row(),
+        outbox_row,
+        "replay must reuse the committed outbox row, not enqueue another"
+    );
+    assert_eq!(replay[0].payload_bytes(), ACK_CRASH_PAYLOAD);
+    assert_eq!(outbox_row_count(&path), 1);
+
+    // Acknowledge, then replay again: no second publication.
+    let first_ack = store
+        .acknowledge_compile_intent(&event_id, &[scope()])
+        .unwrap();
+    assert_eq!(first_ack.outbox_row(), outbox_row);
+    assert!(!first_ack.is_replay());
+    assert!(
+        store.pending_compile_intents().unwrap().is_empty(),
+        "an acknowledged intent must not be republished"
+    );
+
+    let confirmed = store.status(&event_id, &[scope()]).unwrap().unwrap();
+    assert_eq!(confirmed.processing_state, ProcessingState::Compiled);
+
+    // Duplicate acknowledgement: idempotent, and it does not resurrect the
+    // intent or write a second row.
+    let duplicate = store
+        .acknowledge_compile_intent(&event_id, &[scope()])
+        .unwrap();
+    assert!(duplicate.is_replay());
+    assert_eq!(duplicate.event_row(), first_ack.event_row());
+    assert_eq!(duplicate.outbox_row(), outbox_row);
+    assert!(store.pending_compile_intents().unwrap().is_empty());
+    assert_eq!(outbox_row_count(&path), 1);
+
+    // The same retry across a reopen, which is what a restarted process does.
+    drop(store);
+    let mut reopened = SqliteEventStore::open(&path).unwrap();
+    let after_reopen = reopened
+        .acknowledge_compile_intent(&event_id, &[scope()])
+        .unwrap();
+    assert!(after_reopen.is_replay());
+    assert!(reopened.pending_compile_intents().unwrap().is_empty());
+    assert_eq!(
+        reopened
+            .status(&event_id, &[scope()])
+            .unwrap()
+            .unwrap()
+            .processing_state,
+        ProcessingState::Compiled
+    );
+    assert_eq!(outbox_row_count(&path), 1);
+    drop(reopened);
+    cleanup(&path);
+}
+
+/// Crash after the acknowledgement committed, before the caller was told.
+///
+/// This is the retry a caller cannot distinguish from "ack never happened". It
+/// must find the acknowledgement already recorded, and re-acknowledging must be
+/// a no-op rather than a second state change.
+#[test]
+fn outbox_ack_survives_crash_before_response() {
+    if let Some(mode) = std::env::var_os("F_PR_ACK_CRASH_MODE") {
+        run_ack_crash_child(mode.to_str().unwrap());
+    }
+
+    let path = db_path("ack-crash-after-ack");
+    let output = spawn_ack_crash_child(
+        "outbox_ack_survives_crash_before_response",
+        "after-ack",
+        &path,
+    );
+
+    let child_stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(
+        child_stderr.contains("ack-crash:acknowledged"),
+        "child must acknowledge before aborting:\n{child_stderr}"
+    );
+    assert!(
+        child_stderr.contains("ack-crash:aborting mode=after-ack"),
+        "child must abort after the acknowledgement:\n{child_stderr}"
+    );
+
+    assert_eq!(outbox_row_count(&path), 1);
+
+    let mut store = SqliteEventStore::open(&path).unwrap();
+    assert!(
+        store.pending_compile_intents().unwrap().is_empty(),
+        "an acknowledged intent must not come back as pending after a restart"
+    );
+
+    // The receipt the caller never received is still readable, and it says
+    // compiled: the acknowledgement committed before the crash.
+    let event_id = id("event:1");
+    let confirmed = store.status(&event_id, &[scope()]).unwrap().unwrap();
+    assert_eq!(confirmed.processing_state, ProcessingState::Compiled);
+
+    // Retry the acknowledgement whose response was lost: idempotent, no second
+    // row, and still no publication.
+    let replayed = store
+        .acknowledge_compile_intent(&event_id, &[scope()])
+        .unwrap();
+    assert!(replayed.is_replay());
+    assert_eq!(replayed.event_row().to_string(), "1");
+    assert!(store.pending_compile_intents().unwrap().is_empty());
+    assert_eq!(outbox_row_count(&path), 1);
+    drop(store);
+    cleanup(&path);
+}
+
+/// An acknowledgement may only promote a pending event.
+///
+/// Without this guard a late delivery of an event that was suppressed or
+/// dead-lettered after acceptance would report it as compiled, which is the
+/// other half of "ack failed, call it done": ack succeeding on a row that was
+/// never publishable.
+#[test]
+fn ack_refuses_to_confirm_an_event_that_is_not_pending() {
+    let path = db_path("ack-not-pending");
+    let mut store = SqliteEventStore::open(&path).unwrap();
+    let receipt = store
+        .accept_with_payload(
+            envelope("ack-not-pending", b"suppressed-payload"),
+            b"suppressed-payload",
+            &[scope()],
+        )
+        .unwrap();
+
+    // No writer in this crate produces a suppressed state yet, so it is
+    // injected at the storage boundary the same way the tamper tests inject
+    // corruption. The point under test is the acknowledgement's reaction, not
+    // how the state got there.
+    let connection = Connection::open(&path).unwrap();
+    connection
+        .execute(
+            "UPDATE accepted_events SET processing_state_json = ?1 WHERE event_row = 1",
+            rusqlite::params!["\"Suppressed\""],
+        )
+        .unwrap();
+    drop(connection);
+
+    assert_eq!(
+        store.acknowledge_compile_intent(&receipt.event_id, &[scope()]),
+        Err(EventStoreError::IdempotencyConflict),
+        "a non-pending event must not be acknowledged as compiled"
+    );
+
+    // The refusal wrote nothing.
+    assert_eq!(
+        store
+            .status(&receipt.event_id, &[scope()])
+            .unwrap()
+            .unwrap()
+            .processing_state,
+        ProcessingState::Suppressed
+    );
+    assert_eq!(outbox_row_count(&path), 1);
+    drop(store);
+    cleanup(&path);
+}
+

@@ -110,7 +110,10 @@ impl std::fmt::Display for AcceptedEventRow {
 /// A pending compile intent read from the durable compile outbox.
 ///
 /// This is a read-only snapshot. Reading does not consume, delete, or mark the
-/// intent. Callers may read the same intent again after compilation fails.
+/// intent. Callers may read the same intent again after compilation fails. The
+/// only thing that removes an intent from the pending set is
+/// [`SqliteEventStore::acknowledge_compile_intent`], which records the
+/// acknowledgement durably against the accepted event.
 ///
 /// The payload and envelope are carried because an outbox row alone is not
 /// enough to start a compile: the compiler needs the accepted payload, its
@@ -156,6 +159,37 @@ impl PendingCompileIntent {
 
     pub fn payload_bytes(&self) -> Vec<u8> {
         self.payload_bytes.clone()
+    }
+}
+
+/// The durable outcome of acknowledging one compile outbox row.
+///
+/// The only source is [`SqliteEventStore::acknowledge_compile_intent`], which
+/// writes the compiled state and reads the resulting row back from the database
+/// in the same transaction. A caller therefore cannot report "compiled" from a
+/// local flag: absence of a `CompileAck` means absence of an acknowledgement.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CompileAck {
+    outbox_row: CompileOutboxRow,
+    event_row: AcceptedEventRow,
+    replayed: bool,
+}
+
+impl CompileAck {
+    pub fn outbox_row(&self) -> CompileOutboxRow {
+        self.outbox_row
+    }
+
+    pub fn event_row(&self) -> AcceptedEventRow {
+        self.event_row
+    }
+
+    /// True when this event had already been acknowledged before the call and
+    /// nothing was written. Re-acknowledging is a no-op, never a second state
+    /// change, so a retry after an unreported acknowledgement cannot resurrect
+    /// the intent or produce a second publication.
+    pub fn is_replay(&self) -> bool {
+        self.replayed
     }
 }
 
@@ -329,6 +363,7 @@ impl SqliteEventStore {
     /// audit metadata; it is not an ordering authority, and neither row
     /// identifier is a logical cursor.
     pub fn pending_compile_intents(&self) -> Result<Vec<PendingCompileIntent>, EventStoreError> {
+        let compiled = Self::encode(&ProcessingState::Compiled)?;
         let mut statement = self
             .connection
             .prepare(
@@ -338,12 +373,13 @@ impl SqliteEventStore {
                  FROM compile_outbox o
                  INNER JOIN accepted_events e ON e.event_row = o.event_row
                  INNER JOIN event_payloads p ON p.event_row = o.event_row
+                 WHERE e.processing_state_json <> ?1
                  ORDER BY e.event_row ASC, o.outbox_row ASC",
             )
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
         let rows = statement
-            .query_map([], |row| {
+            .query_map(params![compiled], |row| {
                 Ok((
                     row.get::<_, i64>(0)?,
                     row.get::<_, i64>(1)?,
@@ -393,6 +429,106 @@ impl SqliteEventStore {
             });
         }
         Ok(intents)
+    }
+
+    /// Durably acknowledge the compile intent of one accepted event, after its
+    /// publication succeeded and before the caller reports success upward.
+    ///
+    /// This is the only writer that moves an accepted event out of the pending
+    /// compile set. Without it a committed event is indistinguishable from an
+    /// unprocessed one, and every restart republishes the same outbox row.
+    ///
+    /// The acknowledgement is addressed by event identity, not by
+    /// [`CompileOutboxRow`]: the row identifier is sealed storage state and a
+    /// restarted process cannot produce one, but a retry after a lost
+    /// acknowledgement is exactly the case that has to work across a restart.
+    /// `compile_outbox.event_row` is UNIQUE, so the event identifies at most one
+    /// intent.
+    ///
+    /// The state is recorded as `ProcessingState::Compiled` on `accepted_events`,
+    /// the same column `status()` and `replay()` already serve, so the receipt a
+    /// caller reads back is the persisted one and not a value this call
+    /// produced. Pending is the only state an acknowledgement may promote: a
+    /// suppressed, dead-lettered or still-processing event must not be reported
+    /// as compiled because a late delivery was attempted after the fence closed,
+    /// so those return `IdempotencyConflict` (the operation conflicts with the
+    /// established state) and leave the row untouched.
+    ///
+    /// Re-acknowledging an acknowledged event is a no-op that reports
+    /// [`CompileAck::is_replay`]: a retry after an unreported acknowledgement
+    /// must not flip the state again or cause a second publication.
+    ///
+    /// ponytail: two states, one column, no separate ack ledger. Add a
+    /// `compile_acks` table when delivery needs per-recipient acknowledgement or
+    /// first-ack latency; today the compiler acknowledges once per outbox row.
+    pub fn acknowledge_compile_intent(
+        &mut self,
+        event_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<CompileAck, EventStoreError> {
+        Self::validate_scope(scope)?;
+        let event_row = Self::row_id(event_id)?;
+        let compiled = Self::encode(&ProcessingState::Compiled)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        let (outbox_row, state_json, scope_json) = tx
+            .query_row(
+                "SELECT o.outbox_row, e.processing_state_json, e.scope_json
+                   FROM compile_outbox o
+                   INNER JOIN accepted_events e ON e.event_row = o.event_row
+                  WHERE e.event_row = ?1",
+                params![event_row],
+                |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|_| EventStoreError::TransactionUnavailable)?
+            .ok_or(EventStoreError::NotFoundOrNotVisible)?;
+        Self::scope_allowed(&scope_json, scope)?;
+
+        let state: ProcessingState = Self::decode(&state_json)?;
+        let replayed = state == ProcessingState::Compiled;
+        if !replayed {
+            if state != ProcessingState::Pending {
+                return Err(EventStoreError::IdempotencyConflict);
+            }
+            tx.execute(
+                "UPDATE accepted_events SET processing_state_json = ?1 WHERE event_row = ?2",
+                params![compiled, event_row],
+            )
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+        }
+
+        // Read the persisted state back inside the same transaction. Returning
+        // the value this call intended to write would make the acknowledgement
+        // a claim; returning the stored one makes it evidence.
+        let stored: String = tx
+            .query_row(
+                "SELECT processing_state_json FROM accepted_events WHERE event_row = ?1",
+                params![event_row],
+                |row| row.get(0),
+            )
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+        if Self::decode::<ProcessingState>(&stored)? != ProcessingState::Compiled {
+            return Err(EventStoreError::TransactionUnavailable);
+        }
+
+        tx.commit()
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        Ok(CompileAck {
+            outbox_row: CompileOutboxRow(outbox_row),
+            event_row: AcceptedEventRow(event_row),
+            replayed,
+        })
     }
 }
 
