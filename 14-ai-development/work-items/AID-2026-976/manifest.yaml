@@ -9,7 +9,7 @@ risk_rationale: >-
   the forget and restore paths plus their tests, and both are covered by the D-issuer regression
   suite that was red before the change.
 status: DISPATCHED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
