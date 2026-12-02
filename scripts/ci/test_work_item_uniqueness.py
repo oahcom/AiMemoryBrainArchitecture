@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import os
 import tempfile
 import unittest
 import unittest.mock
@@ -1923,6 +1924,60 @@ class TouchedManifestOwnershipTests(unittest.TestCase):
             base, _ = self.make_existing(repo)
             result, output = check_with_authority(repo, base, base)
             self.assertEqual(result, 0, output)
+
+
+class OrphanClaimRefBaselineTests(unittest.TestCase):
+    """A claim ref that never carried a record is exempt only when pinned."""
+
+    def read_records(
+        self, repo: Path, sha: str, baseline: str
+    ) -> tuple[dict, list[str]]:
+        path = repo / checker.ORPHAN_BASELINE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(baseline, encoding="utf-8")
+        previous = Path.cwd()
+        os.chdir(repo)
+        try:
+            return checker.read_aid_claim_records({"AID-2026-279": sha})
+        finally:
+            os.chdir(previous)
+
+    def orphan_tip(self, repo: Path) -> str:
+        sha = commit_file(repo, "marker.txt", "orphan\n", "orphan tip")
+        git(repo, "update-ref", "refs/heads/aid-claims/AID-2026-279", sha)
+        return sha
+
+    def test_registered_orphan_ref_is_skipped(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.orphan_tip(repo)
+            records, problems = self.read_records(
+                repo, sha, f"AID-2026-279 {sha}\n"
+            )
+            self.assertEqual(problems, [])
+            self.assertEqual(records, {})
+
+    def test_unregistered_orphan_ref_is_still_invalid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.orphan_tip(repo)
+            records, problems = self.read_records(repo, sha, "")
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("exactly one of records/" in p for p in problems), problems
+            )
+
+    def test_orphan_exemption_pinned_to_the_wrong_tip_is_invalid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo, _ = init_repo(Path(temp))
+            sha = self.orphan_tip(repo)
+            records, problems = self.read_records(
+                repo, sha, f"AID-2026-279 {'0' * 40}\n"
+            )
+            self.assertEqual(records, {})
+            self.assertTrue(
+                any("exactly one of records/" in p for p in problems), problems
+            )
 
 
 if __name__ == "__main__":

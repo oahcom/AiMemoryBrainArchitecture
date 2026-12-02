@@ -9,7 +9,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Pending-Approval
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative

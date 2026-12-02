@@ -1,0 +1,29 @@
+# Claim refs that exist but never carried a claim.
+#
+# Each ref below resolves to a commit that contains neither
+# scripts/ci/aid-claims/records/<AID>.yaml nor
+# scripts/ci/aid-claims/attestations/<AID>.yaml: the ref points at a
+# pull-request branch head that predates the carrier contract, so the tip is
+# not an A claim at all.
+#
+# Claim refs are immutable (ruleset 28372909). The missing record can never be
+# added retroactively and the ref can never be rewritten or deleted from this
+# change, so an exemption is the only representation that does not fabricate
+# provenance.
+#
+# Entries are pinned to the exact tip sha. A different tip on the same AID, or
+# an AID that is not listed here, is new drift and still fails closed.
+#
+# legacy: claim ref created before binding; ledger predates B projection, record cannot be backfilled (create-only ledger)
+
+# legacy: AID-2026-957 tip is PR #2334 branch head fix/pi-candidate-residual-ratification; no records/ or attestations/; created before binding ruleset 28372909, cannot be retrofitted
+AID-2026-957 9bfb77fb378e72aaf920932afaf3b7e681fc8ed7
+
+# legacy: AID-2026-958 tip is closed PR #2325 branch head fix/gate-mirror-exception; no records/ or attestations/; cannot be retrofitted, PR cannot be bound
+AID-2026-958 0b52e319da116ac8180e5b6e54ebdb2d6e5ea39b
+
+# legacy: AID-2026-960 tip carries no records/ or attestations/; created before binding ruleset 28372909, cannot be retrofitted
+AID-2026-960 e3989726f08edc1b078049e0469b641d6c027f1f
+
+# legacy: AID-2026-961 tip carries no records/ or attestations/; created before binding ruleset 28372909, cannot be retrofitted
+AID-2026-961 a8add9322f1c6bc1dd143e50876590c4fce7f211
