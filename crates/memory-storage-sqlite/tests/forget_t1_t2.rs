@@ -389,15 +389,27 @@ fn t1_without_d_authority_fails_closed_instead_of_projecting_legacy_fence() {
         drop(conn);
     }
 
-    // No D authority must mean no forget operation, even though legacy
-    // fence sequence values are available.
-    let result = fx
-        .store
-        .forget_t1(&memory_id, "reason-no-d-authority", &[scope()]);
+    // No D-issued authority must mean no forget operation, even though
+    // legacy fence sequence values are available: storage no longer reads
+    // either source, so a fence that carries no D-issued generation is
+    // rejected before anything is projected.
+    let result = fx.store.forget_t1(
+        &AuthoritativeCanonicalFence {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: memory_id.clone(),
+            memory_id: memory_id.clone(),
+            d_fence_generation: 0,
+            d_commit_cursor: 0,
+            i_permission_epoch: 0,
+            reason_digest: "reason-no-d-authority".into(),
+        },
+        &[scope()],
+    );
 
-    assert!(
-        result.is_err(),
-        "forget_t1 must fail when canonical D authority is unavailable; got {result:?}"
+    assert_eq!(
+        result,
+        Err(memory_storage::StorageError::InvalidSchema),
+        "forget_t1 must fail closed when the fence carries no D-issued authority; got {result:?}"
     );
 
     // The failed transaction must not create an authoritative fence.
@@ -430,7 +442,7 @@ fn t1_uses_d_authority_values_not_legacy_max_plus_one() {
     );
 
     // Establish a legacy maximum of 7 and independent D authority
-    // watermarks. The expected D generation is therefore 501, not 8.
+    // watermarks. The D-issued generation is 501, not 8.
     {
         let conn = rusqlite::Connection::open(&fx.path).expect("open raw connection");
         conn.busy_timeout(std::time::Duration::from_secs(5))
@@ -470,13 +482,22 @@ fn t1_uses_d_authority_values_not_legacy_max_plus_one() {
         drop(conn);
     }
 
-    let result = fx
-        .store
-        .forget_t1(&memory_id, "reason-d-authority-values", &[scope()]);
+    let result = fx.store.forget_t1(
+        &AuthoritativeCanonicalFence {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: memory_id.clone(),
+            memory_id: memory_id.clone(),
+            d_fence_generation: 501,
+            d_commit_cursor: 1,
+            i_permission_epoch: 3,
+            reason_digest: "reason-d-authority-values".into(),
+        },
+        &[scope()],
+    );
 
     assert!(
         result.is_ok(),
-        "forget_t1 must succeed with valid D authority; got {result:?}"
+        "forget_t1 must succeed with a D-issued fence; got {result:?}"
     );
 
     // Inspect the actual persisted authoritative values.
