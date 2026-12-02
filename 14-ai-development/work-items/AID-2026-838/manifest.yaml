@@ -1,0 +1,143 @@
+work_item_id: AID-2026-838
+title: "fix(ci): make the RT gate checker distinguish missing, not-runnable, failed and passed"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The change makes a required gate stricter: `rt-gates` will now fail on a tree whose
+  RT tests have not landed, where it used to print PASS. That is the intended effect of
+  Owner ruling Q1 = C, and it is the only way the gate can stop publishing a green state
+  for twenty absent files. The residual exposure is a false NOT_RUNNABLE only through
+  `--run`, which nothing in CI invokes, plus a textual `#[ignore]` heuristic that can
+  change a no-run verdict but can never produce PASSED. No crate code, no test file and
+  no baseline is touched.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "944ee462afcff2e0ce99478c78d65c74e14194c2"
+tracking_issue: "NONE"
+
+scope:
+  objective: >-
+    Make `scripts/ci/check_rt_gates.py` report, for each of the twenty RT gates, exactly one
+    of PATH_MISSING / NOT_RUNNABLE / FAILED / PASSED, with exit codes that separate "not ready"
+    from "failed", and make `crates/bmcp-server/tests/rt_scenarios.rs` unable to count as V3
+    evidence even though its test names match RT-01..RT-17.
+  in_scope:
+    - "scripts/ci/check_rt_gates.py"
+    - "scripts/ci/rt_gates.json"
+    - "scripts/ci/test_check_rt_gates.py"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-838/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/** -- no RT test is written, no crate file is touched."
+    - "Any claim that an RT gate passes; all twenty remain PATH_MISSING."
+    - "Any other gate, baseline or checker."
+    - "Merging, force-pushing or rewriting another item's claim record."
+  contract:
+    - >-
+      Only a recorded run may produce PASSED; a file that merely exists is NOT_RUNNABLE at
+      best, and PATH_MISSING when its planned_test_path is absent or excluded.
+    - >-
+      PATH_MISSING and NOT_RUNNABLE are never counted as passed in the summary or in the
+      exit code.
+    - >-
+      The exit code distinguishes not-ready (4) from missing (5) from failed (3).
+    - >-
+      A path listed in `exclusions` is dropped from discovery, so a matching test name in it
+      cannot be attributed to any RT gate; if it is a gate's own planned_test_path the gate is
+      PATH_MISSING, not NOT_RUNNABLE.
+    - >-
+      `rt_gates.json` keeps every existing gate row and mapping byte-identical; only the
+      top-level `exclusions` block is added.
+
+evidence: "14-ai-development/work-items/AID-2026-838/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/check_rt_gates.py"
+    relationship: implementation
+  - path: "scripts/ci/rt_gates.json"
+    relationship: implementation
+  - path: "scripts/ci/test_check_rt_gates.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-838/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-838/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    implementing_ai_session: NOT_RECORDED
+    issue_refs: []
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-838/session-evidence.md"
+    session_reference_status: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-838/prompt-v1.md"
+    executed_prompt_sha256: "f720b85689e0c48b8384a74b8620651ee548d3f1821a62cc50bf8ee2f786c1b2"
+    executed_prompt_bytes: 4489
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent; the
+      ChatGPT-side original ruling request is NOT_AVAILABLE in this session.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    check_rt_gates.py now evaluates every gate into one of four states. PATH_MISSING when the
+    planned_test_path does not exist (or is excluded), NOT_RUNNABLE when it exists but no run
+    was recorded, and FAILED/PASSED only from run_test_path(), which is reachable only through
+    the new --run flag; nothing in CI passes --run, so a tree with no RT tests reports
+    path_missing=20 and exits 5. A new top-level `exclusions` block in rt_gates.json names
+    crates/bmcp-server/tests/rt_scenarios.rs as evidence for no RT gate, and discovery drops
+    excluded paths before attribution, so its rt_01..rt_17 cannot be read as RT-01..RT-17.
+    Nine new self-test cases run inside --self-test, and seven pytest/unittest cases live in
+    scripts/ci/test_check_rt_gates.py, wired into the same required job.
+  files_changed:
+    - "scripts/ci/check_rt_gates.py"
+    - "scripts/ci/rt_gates.json"
+    - "scripts/ci/test_check_rt_gates.py"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-838/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-838/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-838/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS (local): python -X utf8 -m pytest scripts/ci/test_check_rt_gates.py -q -- 7 passed.
+    - >-
+      PASS (local): python -X utf8 scripts/ci/check_rt_gates.py --self-test -- SELF-TEST OK
+      (validator cases plus the five four-state scenarios).
+    - >-
+      EXPECTED RED BY DESIGN: python -X utf8 scripts/ci/check_rt_gates.py prints
+      "RT SUMMARY: passed=0 failed=0 not_runnable=0 path_missing=20" and exits 5. This is the
+      gate reporting the truth about twenty absent planned_test_path values.
+    - >-
+      KNOWN PRE-EXISTING RED, not from this change: scripts/ci/check_test_reachability.py
+      exits 1 on origin/main at 944ee462af already, naming
+      scripts/ci/test_red_required_merges_debt.py and scripts/ci/test_roadmap_crate_topology.py.
+      The new test file is wired, so the count stays at those two.
+    - >-
+      NOT_RECORDED: exact-head GitHub Actions results, independent review and Owner acceptance.
+
+prompt_file: "14-ai-development/work-items/AID-2026-838/prompt-v1.md"
+prompt_sha256: "f720b85689e0c48b8384a74b8620651ee548d3f1821a62cc50bf8ee2f786c1b2"
+prompt_bytes: 4489
+prompt_file_blob_sha: "08431433e1248bbfe808562734e5686148f6aca7"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
