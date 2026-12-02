@@ -24,6 +24,7 @@ pub mod decision_cache;
 pub mod delegation;
 pub mod delegation_validity;
 pub mod epoch_registry;
+pub mod evidence;
 pub mod forget_fence;
 pub mod issuer_trust;
 mod obligation;
@@ -53,6 +54,11 @@ pub use delegation_validity::{
 pub use epoch_registry::{
     CurrencyAssessment, EpochError, InvalidationEvent, InvalidationSeq, PermissionEpochRegistry,
     PolicyDomain,
+};
+#[cfg(any(test, feature = "test-fixtures"))]
+pub use evidence::issue_for_test;
+pub use evidence::{
+    issue_authorization_evidence, AuthorizationEvidence, AuthorizationEvidenceError, TenantRef,
 };
 pub use forget_fence::{
     FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,

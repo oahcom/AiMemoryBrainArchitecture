@@ -12,6 +12,13 @@ pub mod composition;
 pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
+
+pub mod evidence;
+#[cfg(any(test, feature = "test-fixtures"))]
+pub use evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
+pub use evidence::{
+    CommitEvidence, CommitEvidenceError, ForgetFenceEvidence, ForgetFenceEvidenceError,
+};
 use memory_storage::{
     CommitReceipt, CommitRequest, MemoryStorage, PrepareRequest, PreparedCommitReceipt,
     PublicationState, StorageError,

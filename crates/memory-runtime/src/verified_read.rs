@@ -227,6 +227,28 @@ pub struct VerifiedReadAuthority {
 }
 
 impl VerifiedReadAuthority {
+    /// Constructs authority bound to three independently issued evidence values.
+    ///
+    /// This constructor intentionally leaves index generation unknown.
+    /// Evidence verification is not derived-index verification.
+    pub(super) fn from_bound_evidence(
+        principal: ResolvedPrincipal,
+        scopes: BTreeSet<String>,
+        permission_epoch: PermissionEpoch,
+        fence_cursor: ForgetFenceCursor,
+        commit_cursor: CanonicalCommitCursor,
+    ) -> Self {
+        Self {
+            knowledge: AuthorityKnowledge::Known,
+            principal: Some(principal),
+            scopes: Some(scopes),
+            permission_epoch: Some(permission_epoch),
+            fence_cursor: Some(fence_cursor),
+            commit_cursor: Some(commit_cursor),
+            index_generation: None,
+        }
+    }
+
     /// Obtains and validates a snapshot from a trusted provider.
     pub fn from_provider<P: AuthorityProvider + ?Sized>(
         provider: &P,

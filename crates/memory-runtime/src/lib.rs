@@ -202,6 +202,9 @@ pub fn emit_results(
 pub mod verified_read;
 pub use verified_read::*;
 
+pub mod evidence_verify;
+pub use evidence_verify::*;
+
 pub mod activation_policy;
 pub mod index_healing;
 pub use index_healing::*;
