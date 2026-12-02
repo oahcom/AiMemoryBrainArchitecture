@@ -162,13 +162,30 @@ impl SqliteMemoryStorage {
     }
 
     pub fn erase_and_reindex(&mut self, memory_ids: &[OpaqueId]) -> Result<usize, StorageError> {
-        let authority = SqliteDAuthority;
-        let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
-        let erased = erase_and_reindex_in_tx(&mut tx, &authority, memory_ids)?;
-        tx.commit()?;
+        let erased = {
+            let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
+            let erased = erase_index_in_tx(&mut tx, memory_ids)?;
+            tx.commit()?;
+            erased
+        };
 
-        // T2 maintenance only: VACUUM and WAL checkpoint never run inside the
-        // T1 transaction.
+        // T2 maintenance: only reached after the T1 transaction committed.
+        self.reclaim_after_commit()?;
+
+        Ok(erased)
+    }
+
+    /// T2 tail of [`Self::erase_and_reindex`]: physical reclamation
+    /// (`optimize`, WAL checkpoint, `VACUUM`). Never call this while a T1
+    /// erase transaction is open.
+    pub fn reclaim_after_commit(&mut self) -> Result<(), StorageError> {
+        self.connection
+            .execute(
+                "INSERT INTO memories_fts(memories_fts) VALUES ('optimize')",
+                [],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
         // Checkpoint busy results are SQLite status values, not SQL errors.
         // The checkpoint itself must still execute successfully.
         self.connection
@@ -195,7 +212,7 @@ impl SqliteMemoryStorage {
             })
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        Ok(erased)
+        Ok(())
     }
 
     pub fn fts5_indexed_match_count(&self, query: &str) -> Result<usize, StorageError> {
@@ -683,14 +700,23 @@ pub fn rebuild_fts5_index_in_tx(
     )
 }
 
-/// Erase the FTS documents of forgotten or fenced memories inside the
-/// caller's single `ActiveWriteTx`. Physical maintenance stays outside.
-pub fn erase_and_reindex_in_tx(
+/// T1: erase the FTS documents of forgotten or fenced targets inside the
+/// caller's single `ActiveWriteTx`. Physical maintenance (`optimize`,
+/// checkpoint, `VACUUM`) is T2 and lives in
+/// [`SqliteMemoryStorage::reclaim_after_commit`]; it never runs here.
+pub fn erase_index_in_tx(
     tx: &mut ActiveWriteTx<'_>,
-    authority: &dyn DAuthorityPort,
     memory_ids: &[OpaqueId],
 ) -> Result<usize, StorageError> {
-    let connection = tx.connection();
+    erase_index(tx.connection(), memory_ids)
+}
+
+/// The connection-level T1 core, for callers already inside an open
+/// transaction (`rusqlite::Transaction` or [`ActiveWriteTx`]).
+pub(crate) fn erase_index(
+    connection: &Connection,
+    memory_ids: &[OpaqueId],
+) -> Result<usize, StorageError> {
     let mut erased = 0usize;
 
     for memory_id in memory_ids {
@@ -713,16 +739,15 @@ pub fn erase_and_reindex_in_tx(
             None => false,
         };
 
-        let fenced = authority.is_fenced(connection, CanonicalFenceTargetKind::Memory, id)?;
+        // Union read: the D Authority table and the local canonical Forget
+        // fence projection both mean "the body must leave the index".
+        let memory_fenced = SqliteMemoryStorage::is_fenced(connection, "Memory", id)?;
+        let memory_wide = forgotten || memory_fenced;
 
-        if !forgotten && !fenced {
-            continue;
-        }
-
-        let documents: Vec<(i64, String)> = {
+        let documents: Vec<(i64, String, String)> = {
             let mut stmt = connection
                 .prepare(
-                    "SELECT doc_id, content_text
+                    "SELECT doc_id, version_id, content_text
                      FROM fts5_documents
                      WHERE memory_id = ?1",
                 )
@@ -730,7 +755,11 @@ pub fn erase_and_reindex_in_tx(
 
             let rows = stmt
                 .query_map(params![id], |row| {
-                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
                 })
                 .map_err(|_| StorageError::TransactionUnavailable)?;
 
@@ -738,7 +767,11 @@ pub fn erase_and_reindex_in_tx(
                 .map_err(|_| StorageError::TransactionUnavailable)?
         };
 
-        for (doc_id, content_text) in &documents {
+        for (doc_id, version_id, content_text) in &documents {
+            if !memory_wide && !SqliteMemoryStorage::is_fenced(connection, "Version", version_id)? {
+                continue;
+            }
+
             connection
                 .execute(
                     "INSERT INTO memories_fts(memories_fts, rowid, content_text)
@@ -746,24 +779,17 @@ pub fn erase_and_reindex_in_tx(
                     params![doc_id, content_text],
                 )
                 .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            connection
+                .execute(
+                    "DELETE FROM fts5_documents WHERE doc_id = ?1",
+                    params![doc_id],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            erased = erased.saturating_add(1);
         }
-
-        connection
-            .execute(
-                "DELETE FROM fts5_documents WHERE memory_id = ?1",
-                params![id],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        erased = erased.saturating_add(documents.len());
     }
-
-    connection
-        .execute(
-            "INSERT INTO memories_fts(memories_fts) VALUES ('optimize')",
-            [],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
 
     Ok(erased)
 }

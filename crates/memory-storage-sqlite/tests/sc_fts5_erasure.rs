@@ -54,7 +54,7 @@ fn search(
 }
 
 #[test]
-fn fts5_forget_erasure_is_logical_only_not_physical() {
+fn fts5_forget_erasure_covers_index_and_canonical_body() {
     let path = temp_db_path("fts5-erasure");
     remove_db_files(&path);
 
@@ -187,13 +187,12 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
     let bytes = fs::read(&path).expect("read compacted database");
     let database_text = String::from_utf8_lossy(&bytes);
 
-    // This assertion pins the remaining gap: the index is external-content and
-    // Forget-plus-erase purges it, but the canonical version payload is still
-    // not physically purged. It must be flipped to assert absence when
-    // physical Forget purge of canonical version rows lands.
+    // Forget now erases the external-content index rows and tombstones the
+    // canonical version payload inside the fence transaction, so the token
+    // must be absent from the compacted database file.
     assert!(
-        database_text.contains(&token),
-        "the canonical version payload still physically contains the forgotten token"
+        !database_text.contains(&token),
+        "the forgotten token survived Forget in the compacted database"
     );
 
     remove_db_files(&path);

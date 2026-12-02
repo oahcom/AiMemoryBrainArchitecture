@@ -173,6 +173,52 @@ impl SqliteMemoryStorage {
         }
     }
 
+    /// Tombstone the free-text payload of the given versions in place.
+    /// Identity, ordering, parent links and `content_digest` stay: Forget edits
+    /// the row, it never deletes history.
+    pub(crate) fn tombstone_versions(
+        connection: &Connection,
+        memory_id: &str,
+        version_id: Option<&str>,
+    ) -> Result<(), StorageError> {
+        let mut stmt = connection
+            .prepare(
+                "SELECT version_id, version_json FROM versions
+                 WHERE memory_id = ?1 AND (?2 IS NULL OR version_id = ?2)",
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let rows = stmt
+            .query_map(params![memory_id, version_id], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(|_| StorageError::TransactionUnavailable)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        for (version_id, version_json) in rows {
+            let mut version: MemoryVersion = Self::decode(&version_json)?;
+
+            for claim in &mut version.claims {
+                claim.object_value.clear();
+                claim.qualifiers.clear();
+            }
+
+            let tombstoned = Self::encode(&version)?;
+
+            if tombstoned != version_json {
+                connection
+                    .execute(
+                        "UPDATE versions SET version_json = ?1 WHERE version_id = ?2",
+                        params![tombstoned, version_id],
+                    )
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+            }
+        }
+
+        Ok(())
+    }
+
     fn is_fenced(
         connection: &Connection,
         target_kind: &str,
@@ -1125,6 +1171,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
+        // T1: fence, index erasure and payload tombstone share this one
+        // transaction. No physical maintenance runs here.
+        Self::tombstone_versions(&tx, memory_id.as_str(), None)?;
+        fts5::erase_index(&tx, std::slice::from_ref(memory_id))?;
+
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(sequence)
@@ -1211,6 +1262,11 @@ impl MemoryStorage for SqliteMemoryStorage {
             ],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        // T1: fence, index erasure and payload tombstone share this one
+        // transaction. No physical maintenance runs here.
+        Self::tombstone_versions(&tx, memory_id.as_str(), Some(version_id.as_str()))?;
+        fts5::erase_index(&tx, std::slice::from_ref(memory_id))?;
 
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;

@@ -151,8 +151,9 @@ fn scenario(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
-    // 2. Forget all three memories. Search must hide them logically,
-    //    while the physical FTS index must still contain the terms.
+    // 2. Forget all three memories. Erasure happens inside the same
+    //    transaction as the fence (T1), so the index rows must already be
+    //    gone here: a logical filter would leave them behind.
     for memory_id in &forgotten_ids {
         store
             .forget_memory(
@@ -169,21 +170,21 @@ fn scenario(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
 
     assert_eq!(logical_result.hits.len(), 0);
 
-    let indexed_before_erasure = store
-        .fts5_indexed_match_count("ERASUREPROBE*")
-        .expect("count matches before physical erasure");
-
-    assert!(
-        indexed_before_erasure > 0,
-        "logical filtering must not be mistaken for physical erasure"
+    assert_eq!(
+        store
+            .fts5_indexed_match_count("ERASUREPROBE*")
+            .expect("count matches after Forget"),
+        0,
+        "Forget must erase the index row itself, not merely filter it"
     );
 
-    // 3. Physically erase the forgotten documents and rebuild FTS segments.
+    // 3. The explicit maintenance entry point is now an idempotent no-op for
+    //    already-erased memories, and still reclaims physical storage.
     assert_eq!(
         store
             .erase_and_reindex(&forgotten_ids)
             .expect("erase forgotten documents"),
-        3
+        0
     );
 
     assert_eq!(

@@ -263,6 +263,15 @@ impl super::SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?;
         }
 
+        // T1: fence, index erasure and payload tombstone share this one
+        // transaction. No physical maintenance runs here.
+        let target_version = match fence.target_kind {
+            CanonicalFenceTargetKind::Memory => None,
+            CanonicalFenceTargetKind::Version => Some(fence.target_id.as_str()),
+        };
+        Self::tombstone_versions(&tx, fence.memory_id.as_str(), target_version)?;
+        crate::fts5::erase_index(&tx, std::slice::from_ref(&fence.memory_id))?;
+
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(updated)
