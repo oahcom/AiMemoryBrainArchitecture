@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T063838Z-42f16bdb7aee
+work_item_id: AID-2026-938
+actor: oahcom
+created_at: '2026-12-02T06:39:06Z'
+reason: PR 2193 carries the protocol-index metadata self-description fix (AID-2026-938)
+related_pr: 2193
+claim_ref_sha: 2c9191e6fa1ef1faa03303910665818b2bd1fbda
+issue_number: null
+source_branch: fix/protocol-index-metadata-consistency
+repository: oahcom/AiMemoryBrainArchitecture
