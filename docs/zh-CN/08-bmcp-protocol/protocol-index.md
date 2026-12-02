@@ -190,7 +190,7 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 ## BMCP Schema 整合与规范基线
 
-**状态：CANDIDATE — 等待 H OWNER 与 ARCHITECTURE OWNER 正式批准。** 本节仅为提案，不构成已批准的协议决策、规范基线声明、版本取代或归档决定。
+**状态：Phase 1 基线已裁定（DECIDED）——BMCP Unified 1.2.17，裁定记录见 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`。** `canonical current version` 仍为 NOT DECLARED；1.2.17 validator 缺口与版本发布/公布规则仍为 OPEN。本节保留的提案文本是记录该裁定所解决对象的历史记载，其本身不构成规范基线声明、版本取代或归档决定。
 
 本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
 
@@ -210,9 +210,9 @@ Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQU
 
 等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，不得表述为已经等价。
 
-### 正式批准门禁
+### 正式批准门禁（历史门槛记录）
 
-H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处置。Architecture Owner MUST 独立批准规范基线及生命周期状态转换。两项批准 MUST 标明精确审查版本并提供可审计证据。
+本门禁所约束的 Phase 1 基线问题已由 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` 裁定（BMCP Unified 1.2.17 = DECIDED）；`canonical current version` 仍为 NOT DECLARED，版本发布/公布规则仍为 OPEN。以下条件保留为历史门槛记录。H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处置。Architecture Owner MUST 独立批准规范基线及生命周期状态转换。两项批准 MUST 标明精确审查版本并提供可审计证据。
 
 在两项批准均完成记录之前，所有处置均保持提案状态。任何实现、索引条目或测试结果均不能单独将拟议状态转为终态生命周期状态。
 
@@ -220,7 +220,7 @@ H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处
 
 ### 状态与权威边界
 
-**状态：CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+**状态：Phase 1 基线已裁定（DECIDED）——BMCP Unified 1.2.17，裁定记录见 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`；`canonical current version` 仍为 NOT DECLARED，1.2.17 validator 缺口与版本发布/公布规则仍为 OPEN。** 下文台账行是支撑该裁定的实测记录，不是尚待处理的转正请求。
 
 本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不覆盖或提升现有文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持其已记录状态（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。本节不构成对元数据的覆盖或升级，不声明 canonical current version。
 
@@ -299,9 +299,9 @@ Unified schema 包含两条不同的版本轴：
 | C-e | 审计包含 `88bf4875` 基线章节，并引用 `#500` 和 `f3ddeb76`；protocol index 将 `2f8c00d8` 标识为其审计基线（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/protocol-index.zh-CN.md:23`）。当前 lane 基线为 `d448fd6f657c70e6748870745848e81989e65983`。 | 本候选基线 lane 的身份以提供的当前 lane 基线 `d448fd6f657c70e6748870745848e81989e65983` 为准。没有证据证明任何较早的审计锚点与该基线相同。 | `88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 保留为历史审计引用，不作为当前候选 lane 的审计锚点。 | 经验证的审计运行或明确映射到 `d448fd6f657c70e6748870745848e81989e65983` 的审计锚点仍为 OPEN。`88bf4875`、`#500`、`f3ddeb76` 和 `2f8c00d8` 之间的确切关系未提供。 |
 | C-f | 共享契约提出 `OWNER-SNAPSHOT-CONTRACT-1.2.18`（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:779`），候选 schema 构件则为 1.2.17（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`）。 | schema 的 `schema_artifact_revision` 决定 schema 构件版本轴；phase 契约中明确命名的 `OWNER-SNAPSHOT-CONTRACT` 决定共享契约版本。两者的版本主体不同。 | 不将 `OWNER-SNAPSHOT-CONTRACT-1.2.18` 解释为替代 schema 修订号，也不将其视为 schema 1.2.17 已被替代的证据。该值仍可作为共享契约提案引用。 | 共享契约与候选 schema 具体字段要求之间的关系仍受该契约的 Owner 流程约束。契约声明 RecoveryJoin 1.0.2 标识保持不变，未来升级到 1.0.3 时必须同步迁移文件名和测试命名（`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:781-783`）。 |
 
-### 仍缺少的转正输入
+### 仍缺少的转正输入（历史门槛记录）
 
-在候选提案考虑改变状态之前，仍需以下输入：
+以下输入系本条提案实测时记录为缺失。Phase 1 基线问题其后已由 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` 裁定（BMCP Unified 1.2.17 = DECIDED）；版本发布/公布规则、独立的 `canonical current version` 决策及 1.2.17 validator 缺口仍为 OPEN。该清单继续作为历史门槛记录保留。
 
 1. **H Owner 的版本发布与替代规则。** 用于确定如何提议将候选构件修订号作为替代版本的版本发布和生命周期规则仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:191-199`）。
 2. **Architecture Owner 对 canonical-current 的独立裁定。** 需要单独的 Architecture Owner 输入，明确是否声明 canonical current version，以及该声明指向哪条版本轴，目前仍为 OPEN（`08-bmcp-protocol/protocol-index.zh-CN.md:110-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:211`）。

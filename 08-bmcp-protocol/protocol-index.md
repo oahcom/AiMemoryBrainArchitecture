@@ -192,7 +192,7 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 
 ## BMCP Schema Consolidation & Canonical Baseline
 
-**Status: CANDIDATE — PENDING H OWNER & ARCHITECTURE OWNER RATIFICATION.** This section is a proposal only and does not establish an approved protocol decision, canonical baseline, supersession, or archival decision.
+**Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`.** `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN. The proposal text retained in this section is the historical record of what that decision resolved; it does not by itself establish a canonical baseline, supersession, or archival disposition.
 
 The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
 
@@ -212,9 +212,9 @@ Recovery Cutoff, Recovery Join, attestation, and related schemas remain `EQUIVAL
 
 Equivalence MUST include field-level and semantic mapping of message types, required/optional fields, constraints, lifecycle meaning, producer/consumer responsibilities, and authority boundaries. Unresolved mappings MUST remain `OPEN` and MUST NOT be represented as equivalent.
 
-### Ratification Gate
+### Ratification Gate (historical threshold record)
 
-The H Owner MUST review the version-release policy, schema compatibility, and proposed lifecycle dispositions. The Architecture Owner MUST independently ratify the canonical baseline and lifecycle transitions. Both approvals MUST identify the exact reviewed revision and provide auditable evidence.
+The Phase 1 baseline question this gate guarded was adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` (BMCP Unified 1.2.17 = DECIDED); `canonical current version` remains NOT DECLARED, and the version-release/publication rules remain OPEN. The conditions below are retained as the historical threshold record. The H Owner MUST review the version-release policy, schema compatibility, and proposed lifecycle dispositions. The Architecture Owner MUST independently ratify the canonical baseline and lifecycle transitions. Both approvals MUST identify the exact reviewed revision and provide auditable evidence.
 
 Until both approvals are recorded, all dispositions remain proposals. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
 
@@ -222,7 +222,7 @@ Until both approvals are recorded, all dispositions remain proposals. No impleme
 
 ### Status and authority boundary
 
-**Status: CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+**Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`; `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN.** The ledger rows below are the measured record that supported that decision, not an open ratification request.
 
 This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
 
@@ -301,9 +301,9 @@ Disposition: **DIVERGENT (recorded, OPEN)**. This description is treated as a 1.
 | C-e | The audit contains an `88bf4875` baseline section and references `#500` and `f3ddeb76`; the protocol index identifies `2f8c00d8` as its audited base (`08-bmcp-protocol/schema-nonempty-audit.md:53`; `08-bmcp-protocol/protocol-index.md:23`). The current lane base is `d448fd6f657c70e6748870745848e81989e65983`. | The supplied current lane base `d448fd6f657c70e6748870745848e81989e65983` governs the identity of this candidate-baseline lane. None of the older audit anchors is demonstrated to equal that base. | `88bf4875`, `#500`, `f3ddeb76`, and `2f8c00d8` remain historical audit references, not the current candidate-lane audit anchor. | A verified audit run or explicit audit-anchor mapping to `d448fd6f657c70e6748870745848e81989e65983` is OPEN. The exact relationship among `88bf4875`, `#500`, `f3ddeb76`, and `2f8c00d8` is not supplied. |
 | C-f | The shared contract proposes `OWNER-SNAPSHOT-CONTRACT-1.2.18` (`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:779`), while the candidate schema artifact is 1.2.17 (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`). | The schema's `schema_artifact_revision` governs the schema artifact axis; the phase contract's explicitly named `OWNER-SNAPSHOT-CONTRACT` governs a shared contract version. These are differently named version subjects. | `OWNER-SNAPSHOT-CONTRACT-1.2.18` is not interpreted as a replacement schema revision or as evidence that schema 1.2.17 has been replaced. It remains citable as a shared-contract proposal. | The relationship between the shared contract and the candidate schema's detailed field requirements remains subject to the contract's Owner process. The contract states the RecoveryJoin 1.0.2 identifier remains and that a future 1.0.3 upgrade requires synchronized filename and test naming (`08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md:781-783`). |
 
-### Ratification inputs still missing
+### Ratification inputs still missing (historical threshold record)
 
-The following inputs remain necessary before the candidate proposal can be considered for a change of status:
+The following inputs were recorded as missing when this proposal was measured. The Phase 1 baseline question has since been adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` (BMCP Unified 1.2.17 = DECIDED); the version-release/publication rules, any independent `canonical current version` decision, and the 1.2.17 validator gap remain OPEN. The list is retained as the historical threshold record.
 
 1. **H Owner version publication and replacement rules.** The version-publication and lifecycle rules needed to determine how a candidate artifact revision is proposed as a replacement remain OPEN (`08-bmcp-protocol/protocol-index.md:195-205`).
 2. **Architecture Owner's independent canonical-current ruling.** A separate Architecture Owner input identifying whether a canonical current version is to be declared, and which version axis it names, remains OPEN (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:215`).
