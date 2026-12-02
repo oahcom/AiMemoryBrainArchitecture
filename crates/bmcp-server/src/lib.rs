@@ -390,6 +390,7 @@ fn handle_request_body_with_deadline_and_catalog(
 const VALIDATE_TOOL: &str = "validate_applied_delivery_evidence";
 const DIGEST_TOOL: &str = "digest_applied_delivery_evidence";
 const UNIFIED_ENVELOPE_TOOL: &str = "validate_unified_1_2_17_envelope";
+const VALIDATE_BMCP_MESSAGE_TOOL: &str = "validate_bmcp_message";
 
 const EVIDENCE_INPUT_SCHEMA: &str =
     r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#;
@@ -397,24 +398,30 @@ const EVIDENCE_INPUT_SCHEMA: &str =
 const ENVELOPE_INPUT_SCHEMA: &str =
     r#"{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}"#;
 
+const BMCP_MESSAGE_INPUT_SCHEMA: &str =
+    r#"{"type":"object","properties":{"message":{"type":"object"}},"required":["message"]}"#;
+
 fn tools_catalog() -> String {
     format!(
         concat!(
             r#"{{"name":"{}","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{}}}"#,
             ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}",
-            ",{{\"name\":\"{}\",\"description\":\"Validate a unified 1.2.17 protocol envelope.\",\"inputSchema\":{}}}"
+            ",{{\"name\":\"{}\",\"description\":\"Validate a unified 1.2.17 protocol envelope.\",\"inputSchema\":{}}}",
+            ",{{\"name\":\"{}\",\"description\":\"Strictly parse and dispatch a root-level BMCP message; report its established validation state.\",\"inputSchema\":{}}}"
         ),
         VALIDATE_TOOL,
         EVIDENCE_INPUT_SCHEMA,
         DIGEST_TOOL,
         EVIDENCE_INPUT_SCHEMA,
         UNIFIED_ENVELOPE_TOOL,
-        ENVELOPE_INPUT_SCHEMA
+        ENVELOPE_INPUT_SCHEMA,
+        VALIDATE_BMCP_MESSAGE_TOOL,
+        BMCP_MESSAGE_INPUT_SCHEMA
     )
 }
 
 const APPROVED_TOOLS_CATALOG_SHA256: &str =
-    "b38579c88b7f0b95c50ceb0cde491524267a90dde46a22a30ed61d7401c2fbd8";
+    "e10553b6b128c69656c4cf89bf4f52eb4df53c1c5065c80dccea2eb4fa74e20a";
 
 fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
     let params = match params {
@@ -466,6 +473,75 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
                 ),
                 true,
             ),
+        };
+    }
+
+    if name == VALIDATE_BMCP_MESSAGE_TOOL {
+        let message = object_value(params, "arguments")
+            .and_then(|arguments| object_value(arguments, "message"));
+
+        let message = match message {
+            Some(message) => message,
+            None => return invalid_params(id, "tools/call requires arguments.message"),
+        };
+
+        // Preserve the exact message bytes. In particular, do not rebuild the
+        // object through serde_json::Value before strict duplicate-key checks.
+        let received_message_type = object_value(message, "message_type").and_then(json_string);
+
+        return match bmcp_protocol::parse_dispatch(message) {
+            Ok(dispatched) => {
+                let validation_state = match dispatched.validation_state() {
+                    bmcp_protocol::DispatchValidationState::SemanticallyValidated => {
+                        "semantically_validated"
+                    }
+                    bmcp_protocol::DispatchValidationState::StructurallyParsed => {
+                        "structurally_parsed"
+                    }
+                    bmcp_protocol::DispatchValidationState::RootDiscriminatorOnly => {
+                        "root_discriminator_only"
+                    }
+                };
+
+                tool_result(
+                    id,
+                    &format!(
+                        "{{\"valid\":true,\"message_type\":\"{}\",\"validation_state\":\"{}\"}}",
+                        json_escape(dispatched.message_type()),
+                        validation_state
+                    ),
+                    false,
+                )
+            }
+            Err(error) => {
+                use bmcp_protocol::DispatchError;
+
+                let message_type = match &error {
+                    DispatchError::InvalidJson(_)
+                    | DispatchError::RootNotObject
+                    | DispatchError::MissingMessageType
+                    | DispatchError::MessageTypeNotString => None,
+                    DispatchError::UnknownMessageType(message_type) => Some(message_type.as_str()),
+                    DispatchError::InvalidEvidence(_)
+                    | DispatchError::InvalidStorageReceipt(_)
+                    | DispatchError::InvalidUnified1217(_) => received_message_type.as_deref(),
+                };
+
+                let message_type_json = message_type.map_or_else(
+                    || "null".to_owned(),
+                    |value| format!("\"{}\"", json_escape(value)),
+                );
+
+                tool_result(
+                    id,
+                    &format!(
+                        "{{\"valid\":false,\"message_type\":{},\"error\":\"{}\"}}",
+                        message_type_json,
+                        json_escape(&format!("{error:?}"))
+                    ),
+                    true,
+                )
+            }
         };
     }
 
@@ -1083,10 +1159,9 @@ mod tools_list_hash_tests {
 
     #[test]
     fn production_catalog_matches_approved_digest() {
-        assert_eq!(
-            format!("{:x}", Sha256::digest(tools_catalog().as_bytes())),
-            APPROVED_TOOLS_CATALOG_SHA256
-        );
+        let digest = format!("{:x}", Sha256::digest(tools_catalog().as_bytes()));
+        println!("production_tools_catalog_sha256={digest}");
+        assert_eq!(digest, APPROVED_TOOLS_CATALOG_SHA256);
     }
 
     #[test]
@@ -1247,7 +1322,7 @@ mod tools_list_hash_tests {
             (
                 request("tools/list", "2"),
                 RequestOutcome::Responded {
-                    body: r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}}]}}"#
+                    body: r#"{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}},{"name":"validate_bmcp_message","description":"Strictly parse and dispatch a root-level BMCP message; report its established validation state.","inputSchema":{"type":"object","properties":{"message":{"type":"object"}},"required":["message"]}}]}}"#
                         .to_owned(),
                 },
             ),
@@ -1335,14 +1410,14 @@ mod tools_list_hash_tests {
             (
                 request("tools/list", r#""abc""#),
                 RequestOutcome::Responded {
-                    body: r#"{"jsonrpc":"2.0","id":"abc","result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}}]}}"#
+                    body: r#"{"jsonrpc":"2.0","id":"abc","result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}},{"name":"validate_bmcp_message","description":"Strictly parse and dispatch a root-level BMCP message; report its established validation state.","inputSchema":{"type":"object","properties":{"message":{"type":"object"}},"required":["message"]}}]}}"#
                         .to_owned(),
                 },
             ),
             (
                 br#"{"jsonrpc":"2.0","id":null,"method":"tools/list"}"#.to_vec(),
                 RequestOutcome::Responded {
-                    body: r#"{"jsonrpc":"2.0","id":null,"result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}}]}}"#
+                    body: r#"{"jsonrpc":"2.0","id":null,"result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}},{"name":"validate_bmcp_message","description":"Strictly parse and dispatch a root-level BMCP message; report its established validation state.","inputSchema":{"type":"object","properties":{"message":{"type":"object"}},"required":["message"]}}]}}"#
                         .to_owned(),
                 },
             ),
@@ -1393,5 +1468,385 @@ mod tools_list_hash_tests {
                 String::from_utf8_lossy(&body)
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod validate_bmcp_message_tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    const VALID_EVIDENCE: &str = concat!(
+        r#"{"schema_artifact_revision":"1.0.0","#,
+        r#""message_type":"APPLIED_DELIVERY_EVIDENCE_RECORDED","#,
+        r#""issuer_ref":"issuer","sender_authority_ref":"authority","#,
+        r#""sender_subject_ref":"subject","audience":"audience","#,
+        r#""message_id":"message","message_nonce":"nonce","#,
+        r#""signing_sequence_namespace_ref":"namespace","signing_record_sequence":"1","#,
+        r#""signature_profile_id":"profile","key_id_ref":"key","key_version":"1","#,
+        r#""adapter_instance_ref":"adapter-instance","runtime_session_ref":"runtime-session","#,
+        r#""delivery_id":"delivery","delivery_attempt_id":"attempt","#,
+        r#""inference_request_id":"inference","final_request_boundary_id":"boundary","#,
+        r#""adapter_capability_epoch":"1","evidence_kind":"APPLIED_CONTEXT_OBSERVED","#,
+        r#""evidence_tier":"TIER_2","adapter_ref":"adapter","runtime_instance_ref":"runtime","#,
+        r#""context_id":"context","context_version":"v1","materialized_context_version":"v1","#,
+        r#""final_request_boundary_type":"final","managed_region_id":"region","#,
+        r#""managed_region_revision":"1","#,
+        r#""managed_region_inventory_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","#,
+        r#""managed_region_coverage":"PARTIAL","#,
+        r#""managed_region_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","#,
+        r#""digest_profile":"p0","evidence_issuer_ref":"evidence-issuer","#,
+        r#""evidence_schema_version":"1.0.0","submission_observed_at":"2026-01-01T12:30:45Z","#,
+        r#""correlation_ref":"correlation","causation_ref":"causation","audit_ref":"audit","#,
+        r#""c_submit_outcome_ref":"submit","c_outcome_record_ref":"record","#,
+        r#""c_outcome_record_sequence":"2","#,
+        r#""c_outcome_payload_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","#,
+        r#""payload_digest":"1554fe033d057e297281fee1f748b70cd20d2e2bdee7e92d52621bfe7d79a478","#,
+        r#""signature":"signature","integrity_proof_ref":"proof"}"#
+    );
+
+    const VALID_UNIFIED: &str = include_str!(
+        "../../../08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/coc_recovery_cutoff_batch.json"
+    );
+
+    fn responded(body: &str) -> String {
+        match handle_request_body(body.as_bytes()) {
+            RequestOutcome::Responded { body } => body,
+            other => panic!("expected response, got {other:?}"),
+        }
+    }
+
+    fn response_json(body: &str) -> Value {
+        serde_json::from_str(body).expect("response must be JSON")
+    }
+
+    fn tool_payload(response: &Value) -> Value {
+        serde_json::from_str(
+            response["result"]["content"][0]["text"]
+                .as_str()
+                .expect("tool response must contain text"),
+        )
+        .expect("tool text must contain JSON")
+    }
+
+    fn message_call(id: u64, raw_message: &str) -> String {
+        format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"validate_bmcp_message","arguments":{{"message":{raw_message}}}}}}}"#
+        )
+    }
+
+    fn assert_success(raw_message: &str, message_type: &str, state: &str) {
+        let body = responded(&message_call(100, raw_message));
+        let response = response_json(&body);
+        assert!(response.get("error").is_none(), "{response}");
+        assert_eq!(response["result"]["isError"], false);
+        let payload = tool_payload(&response);
+        assert_eq!(
+            payload,
+            json!({
+                "valid": true,
+                "message_type": message_type,
+                "validation_state": state
+            })
+        );
+    }
+
+    fn assert_failure(raw_message: &str, message_type: Option<&str>, error_name: &str) {
+        let body = responded(&message_call(101, raw_message));
+        let response = response_json(&body);
+        assert!(
+            response.get("error").is_none(),
+            "must be an MCP tool result, not a JSON-RPC error: {response}"
+        );
+        assert_eq!(response["result"]["isError"], true);
+        let payload = tool_payload(&response);
+        assert_eq!(payload["valid"], false);
+        match message_type {
+            Some(expected) => assert_eq!(payload["message_type"], expected),
+            None => assert!(payload["message_type"].is_null()),
+        }
+        assert_eq!(
+            payload.as_object().expect("payload object").len(),
+            3,
+            "failure envelope must contain exactly valid, message_type, and error"
+        );
+        assert!(
+            payload["error"]
+                .as_str()
+                .is_some_and(|error| error.contains(error_name)),
+            "expected {error_name} in {payload}"
+        );
+    }
+
+    fn storage_receipt_message() -> String {
+        let digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        serde_json::to_string(&json!({
+            "schema_id": "bmcp.storage-prepared-participant-proof",
+            "schema_version": "1.0.0",
+            "message_type": "Storage.PreparedParticipantReceipt",
+            "message_id": "message-id",
+            "message_nonce": "message-nonce",
+            "signature_envelope": {
+                "payload_type": "Storage.PreparedParticipantReceipt",
+                "schema_version": "1.0.0",
+                "issuer_principal_ref": "issuer",
+                "subject_ref": "subject",
+                "owner_authority_ref": "owner",
+                "audience_ref": "audience",
+                "target_environment_ref": "environment",
+                "purpose": "prepared receipt",
+                "key_id": "key",
+                "key_version": "1",
+                "algorithm_profile_ref": "algorithm",
+                "canonicalization_profile_ref": "canonicalization",
+                "digest_profile_ref": "digest",
+                "issued_at": "2026-01-01T00:00:00Z",
+                "trust_status_evidence_ref": "trust",
+                "payload_digest": digest,
+                "signature": "signature"
+            },
+            "payload": {
+                "prepared_participant_ref": "participant",
+                "prepared_transaction_gid": "gid_1",
+                "postgresql_native_xid": 0,
+                "canonical_authority_db_ref": "database",
+                "database_incarnation_ref": "incarnation",
+                "postgresql_system_identifier": "12345",
+                "postgresql_database_oid": "123",
+                "original_prepare_timeline": 1,
+                "original_prepare_lsn": "0/1",
+                "publication_operation_id": "publication",
+                "request_digest": digest,
+                "participant_tuple_digest": digest,
+                "owner_boundary_ref": "boundary",
+                "causal_order_domain_ref": "causal-domain",
+                "policy_domain_ref": "policy-domain",
+                "coc_prepare_intent_position": "position",
+                "coc_prepare_intent_digest": digest,
+                "prepare_attempt_ref": "attempt",
+                "prepare_attempt_generation": 1,
+                "participant_ledger_ref": "ledger",
+                "participant_ledger_version": 1,
+                "prepared_state": "PREPARED",
+                "prepared_observation_source": "AUTHORITATIVE_WRITABLE_PRIMARY_READBACK",
+                "prepared_observed_at": "2026-01-01T00:00:00Z"
+            }
+        }))
+        .expect("storage receipt fixture must serialize")
+    }
+
+    #[test]
+    fn tools_list_contains_validate_bmcp_message() {
+        let response = response_json(&responded(
+            r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}"#,
+        ));
+        let tools = response["result"]["tools"]
+            .as_array()
+            .expect("tools must be an array");
+        assert_eq!(tools.len(), 4);
+
+        assert_eq!(tools[0]["name"], VALIDATE_TOOL);
+        assert_eq!(tools[0]["description"], "Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.");
+        assert_eq!(
+            tools[0]["inputSchema"],
+            json!({
+                "type":"object",
+                "properties":{"evidence":{"type":"object"}},
+                "required":["evidence"]
+            })
+        );
+
+        assert_eq!(tools[1]["name"], DIGEST_TOOL);
+        assert_eq!(
+            tools[1]["description"],
+            "Compute the p0 digest of a valid AppliedDeliveryEvidence record."
+        );
+        assert_eq!(tools[1]["inputSchema"], tools[0]["inputSchema"]);
+
+        assert_eq!(tools[2]["name"], UNIFIED_ENVELOPE_TOOL);
+        assert_eq!(
+            tools[2]["description"],
+            "Validate a unified 1.2.17 protocol envelope."
+        );
+        assert_eq!(
+            tools[2]["inputSchema"],
+            json!({
+                "type":"object",
+                "properties":{"envelope":{"type":"object"}},
+                "required":["envelope"]
+            })
+        );
+
+        assert_eq!(tools[3]["name"], VALIDATE_BMCP_MESSAGE_TOOL);
+        assert_eq!(
+            tools[3]["inputSchema"],
+            json!({
+                "type":"object",
+                "properties":{"message":{"type":"object"}},
+                "required":["message"]
+            })
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_semantically_validated_unified_type() {
+        assert_success(
+            VALID_UNIFIED,
+            "COC_RECOVERY_CUTOFF_BATCH",
+            "semantically_validated",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_semantically_validated_applied_delivery_evidence() {
+        assert_success(
+            VALID_EVIDENCE,
+            "APPLIED_DELIVERY_EVIDENCE_RECORDED",
+            "semantically_validated",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_structurally_parsed_storage_receipt() {
+        let message = storage_receipt_message();
+        assert_success(
+            &message,
+            "Storage.PreparedParticipantReceipt",
+            "structurally_parsed",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_coc_participant_manifest() {
+        assert_success(
+            r#"{"message_type":"COC_PARTICIPANT_MANIFEST"}"#,
+            "COC_PARTICIPANT_MANIFEST",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_i_jf10_terminal_decision_observed() {
+        assert_success(
+            r#"{"message_type":"I_JF10_TERMINAL_DECISION_OBSERVED"}"#,
+            "I_JF10_TERMINAL_DECISION_OBSERVED",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_owner_admission_entry() {
+        assert_success(
+            r#"{"message_type":"OWNER_ADMISSION_ENTRY"}"#,
+            "OWNER_ADMISSION_ENTRY",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_owner_admission_snapshot_attestation() {
+        assert_success(
+            r#"{"message_type":"OWNER_ADMISSION_SNAPSHOT_ATTESTATION"}"#,
+            "OWNER_ADMISSION_SNAPSHOT_ATTESTATION",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_owner_gate_release_attestation() {
+        assert_success(
+            r#"{"message_type":"OWNER_GATE_RELEASE_ATTESTATION"}"#,
+            "OWNER_GATE_RELEASE_ATTESTATION",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_recovery_cutoff_batch() {
+        assert_success(
+            r#"{"message_type":"RECOVERY_CUTOFF_BATCH"}"#,
+            "RECOVERY_CUTOFF_BATCH",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_recovery_join_proof() {
+        assert_success(
+            r#"{"message_type":"RECOVERY_JOIN_PROOF"}"#,
+            "RECOVERY_JOIN_PROOF",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_storage_jf10_participant_resolved() {
+        assert_success(
+            r#"{"message_type":"STORAGE_JF10_PARTICIPANT_RESOLVED"}"#,
+            "STORAGE_JF10_PARTICIPANT_RESOLVED",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_reports_root_only_storage_resolution_proof() {
+        assert_success(
+            r#"{"message_type":"Storage.StorageResolutionProof"}"#,
+            "Storage.StorageResolutionProof",
+            "root_discriminator_only",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_rejects_missing_message_type() {
+        assert_failure(r#"{"other":true}"#, None, "MissingMessageType");
+    }
+
+    #[test]
+    fn validate_bmcp_message_rejects_non_string_message_type() {
+        assert_failure(r#"{"message_type":7}"#, None, "MessageTypeNotString");
+    }
+
+    #[test]
+    fn validate_bmcp_message_rejects_unknown_message_type() {
+        assert_failure(
+            r#"{"message_type":"AIMB_UNKNOWN_TEST_TYPE"}"#,
+            Some("AIMB_UNKNOWN_TEST_TYPE"),
+            "UnknownMessageType",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_rejects_known_type_with_invalid_body() {
+        assert_failure(
+            r#"{"message_type":"APPLIED_DELIVERY_EVIDENCE_RECORDED"}"#,
+            Some("APPLIED_DELIVERY_EVIDENCE_RECORDED"),
+            "InvalidEvidence",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_rejects_invalid_json() {
+        // The outer request parser accepts this JSON number lexically, while
+        // strict_json rejects its out-of-range integer representation.
+        assert_failure(
+            r#"{"message_type":"COC_PARTICIPANT_MANIFEST","oversized":18446744073709551616}"#,
+            None,
+            "InvalidJson",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_rejects_duplicate_message_keys() {
+        assert_failure(
+            r#"{"message_type":"COC_PARTICIPANT_MANIFEST","message_type":"OWNER_ADMISSION_ENTRY"}"#,
+            None,
+            "InvalidJson",
+        );
+    }
+
+    #[test]
+    fn validate_bmcp_message_rejects_non_object_root() {
+        assert_failure("[]", None, "RootNotObject");
     }
 }

@@ -95,9 +95,14 @@ fn tools_list_exposes_validate_and_digest() {
     assert!(body.contains("\"name\":\"digest_applied_delivery_evidence\""));
     assert!(body.contains("\"inputSchema\":{\"type\":\"object\",\"properties\":{\"evidence\":{\"type\":\"object\"}},\"required\":[\"evidence\"]}"));
     assert_eq!(
+        body,
+        r#"{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"validate_applied_delivery_evidence","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"digest_applied_delivery_evidence","description":"Compute the p0 digest of a valid AppliedDeliveryEvidence record.","inputSchema":{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}},{"name":"validate_unified_1_2_17_envelope","description":"Validate a unified 1.2.17 protocol envelope.","inputSchema":{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}},{"name":"validate_bmcp_message","description":"Strictly parse and dispatch a root-level BMCP message; report its established validation state.","inputSchema":{"type":"object","properties":{"message":{"type":"object"}},"required":["message"]}}]}}"#,
+        "tools/list must match the exact four-tool catalog"
+    );
+    assert_eq!(
         body.matches("\"name\":\"").count(),
-        3,
-        "tools/list should describe exactly three tools: {body}"
+        4,
+        "tools/list should describe exactly four tools: {body}"
     );
 }
 
