@@ -1,0 +1,125 @@
+work_item_id: AID-2026-979
+title: "refactor(memory-storage-sqlite): seal the ActiveWriteTx backdoor and drop begin_nested (BR-01/NT-06)"
+class: CODE/ARCH
+risk: R1
+risk_rationale: >-
+  Narrows one accessor from pub to pub(crate) and deletes one public method that
+  has no caller in src/. No write path, no control flow and no dependency edge
+  changes; the bounded-retry behaviour introduced by #2345 is preserved byte for
+  byte. The blast radius is the ActiveWriteTx surface plus the two integration
+  tests that used it.
+
+status: IMPLEMENTED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: NOT_RECORDED
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "487b96b4fcd6e5d5f8ee5cd9e119d8a8ce53e31e"
+working_branch: refactor/2026-12-02-uow-tighten
+tracking_issue: 2180
+
+prompt_file: "14-ai-development/work-items/AID-2026-979/prompt-v1.md"
+prompt_sha256: "d6fa4f4e30e4a526a57c6fbbc2e2bddc42c0db8939e37e2a53c54eb2a9574f35"
+prompt_file_blob_sha: "a75aa3e1364f24cc207a6aba6dcbf0961aed9fa7"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Close the two remaining bypasses on the single write coordinator required by
+    BR-01 / NT-06 of ARCH_FREEZE_2180_2186_V3.md line 50: the public raw-connection
+    accessor and the public nested-transaction method.
+  in_scope:
+    - Narrow ActiveWriteTx::connection to pub(crate) in uow.rs.
+    - Delete ActiveWriteTx::begin_nested; it has no caller in src/.
+    - Add in-crate unit tests for transaction-local visibility, drop rollback and
+      in-transaction busy-timeout restoration.
+    - Add a compile_fail,E0624 doctest proving external crates cannot reach the accessor.
+    - Remove the two external tx.connection() uses in tests/uow_atomicity.rs and the
+      begin_nested assertion in tests/rt02_single_uow_fence.rs, moving the lost
+      assertions into the crate.
+  out_of_scope:
+    - Wiring the eight transaction_with_behavior(Immediate) sites in lib.rs.
+    - lib.rs:47 self-owned Connection.
+    - crates/memory-event-store-sqlite/src/forget_fence.rs raw BEGIN IMMEDIATE.
+    - Any Cargo.toml or dependency-graph change.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      cargo test -p memory-storage-sqlite exit 0 (91 lib tests, 17
+      sc_physical_evidence, 6 uow_atomicity, 15 vector_index_contract, 1 doc-test
+      "compile fail ... ok"); cargo test --workspace --no-fail-fast exit 0;
+      cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings exit 0;
+      cargo fmt --all --check exit 0. Base 487b96b4fcd6e5d5f8ee5cd9e119d8a8ce53e31e.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      NOT_ASSIGNED: the patch is authored by the coordinating ChatGPT session and
+      no independent review has been completed at PR-open time.
+    verification_status: NOT_VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-979/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-979/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-979/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    relationship: normative
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: [2180]
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-979/prompt-v1.md"
+    executed_prompt_sha256: "d6fa4f4e30e4a526a57c6fbbc2e2bddc42c0db8939e37e2a53c54eb2a9574f35"
+    executed_prompt_bytes: 2732
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-979/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    ActiveWriteTx::connection is now pub(crate); ActiveWriteTx::begin_nested is
+    deleted. External crates therefore cannot extract the connection handle or
+    reach a nested-transaction entry point, while the crate-internal adapters
+    (authority, forget, fts5, vector_index) keep working unchanged. #2345's
+    bounded retry loop, error variants and busy-timeout save/restore are
+    untouched.
+  files_changed:
+    - "crates/memory-storage-sqlite/src/uow.rs"
+    - "crates/memory-storage-sqlite/tests/uow_atomicity.rs"
+    - "crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs"
+  tests:
+    - "uow::tests::dropping_uncommitted_write_tx_rolls_back_insert"
+    - "uow::tests::begin_with_config_restores_original_busy_timeout_while_transaction_is_active"
+    - "uow_atomicity::uow_atomicity_rolls_back_fence_and_index_together"
+    - "uow_atomicity::uow_fts_write_path_requires_active_write_tx"
+    - "rt02_single_uow_fence::rt02_d_fence_advanced_in_same_tx_fails_closed"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
