@@ -1,21 +1,24 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "8f5f4bc18ef3f2a1e20046795d804175b8b99c915fccae2a79aa2382bfcdc941"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: CANDIDATE implementation seam; no backend is selected). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 8ccce8ecee41ee46e5a38693eb0126b3e7aad08b."
     usage_status: Active
@@ -31,7 +34,7 @@ document_metadata:
   authority:
     canonical_status: Non-Canonical
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "02-domain-model/phase-1-storage-trait-contract.md"
     en: null
@@ -39,7 +42,7 @@ document_metadata:
 ---
 # Phase 1 Storage Trait Contract
 
-Status: CANDIDATE implementation seam; no backend is selected.
+Status: DECIDED (per 14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md)
 
 ## Purpose
 

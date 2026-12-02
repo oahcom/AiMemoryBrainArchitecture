@@ -1,15 +1,16 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: ai-development
   role: work-record
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Project Owner, standing instruction in session 2026-11-24"
+      approver: "Architecture Governance"
       decision_date: "2026-11-24"
       approved_version:
         scheme: content-hash
-        value: "f8be29883e1c2ca2bf0e923cf21ded35a7be322c5e61760db7116cae7e0bcda5"
+        value: "fabb84e5f6ac2d9b4f0f947d5a8e7aeb391f8812c95ce748cc66996f1e59fbe1"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

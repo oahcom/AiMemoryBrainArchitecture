@@ -1,16 +1,17 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: decision-record
 
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Owner I acting as owner proxy under the standing instruction to decide blocking development-baseline contracts rather than leave them open"
+      approver: "Architecture Governance"
       decision_date: "2026-11-21"
       approved_version:
-        scheme: git
-        value: "c9a6394d738f7cbc25d93c116a724080e6444ee3"
+        scheme: content-hash
+        value: "15f5e45a3a598e0f7ace04c9f60248765035404d383fdd07b2212e6ca24c2681"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version

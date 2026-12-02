@@ -1,0 +1,42 @@
+work_item_id: AID-2026-802
+title: "Add end-to-end D authoritative forget-fence and anti-resurrection tests for memory-context"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Adds standalone integration tests in memory-context verifying D authoritative forget-fence suppression and backup anti-resurrection without modifying production code or claim-carrier line anchors."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8492044f7a861fc67a4173422878a657e7d6adfb"
+tracking_issue: "#1870"
+prompt_file: "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+prompt_sha256: "e03fea2e16c0030059a6d9183dc3251e76c96a476d64cf500212d9f87a77d9e0"
+prompt_file_blob_sha: "cd6b607933ccd42d5f250e56d3860eecaab0f74f"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0ec989-0900-83e8-a140-d6437cd875e6"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+    executed_prompt_sha256: "e03fea2e16c0030059a6d9183dc3251e76c96a476d64cf500212d9f87a77d9e0"
+    executed_prompt_bytes: 906
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

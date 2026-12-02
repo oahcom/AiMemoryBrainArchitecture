@@ -1,0 +1,42 @@
+work_item_id: AID-2026-811
+title: "Add post-forget delivery revocation and stale-replay rejection tests for agent-integration"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Adds standalone integration tests in agent-integration verifying post-forget snapshot supersession, restart-persistent stale-replay rejection, and fail-closed version-gap handling without modifying production code."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8492044f7a861fc67a4173422878a657e7d6adfb"
+tracking_issue: "#1871"
+prompt_file: "14-ai-development/work-items/AID-2026-811/prompt-v1.md"
+prompt_sha256: "623d17526b56dfc1ac4f679b5685ddbd4628157f1edd612156883b18a72015be"
+prompt_file_blob_sha: "c45a0c2306734da782fa747d4d27f86e37eebc03"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0ed4b9-62b4-83ec-983d-2034dcc0a08f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-811/prompt-v1.md"
+    executed_prompt_sha256: "623d17526b56dfc1ac4f679b5685ddbd4628157f1edd612156883b18a72015be"
+    executed_prompt_bytes: 2402
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-811/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -91,8 +91,6 @@ impl RunningServer {
         let shutdown = Arc::new(AtomicBool::new(false));
         let thread_shutdown = Arc::clone(&shutdown);
 
-        // A zero concurrency limit would otherwise prevent every connection
-        // from being accepted. Treat it as a single worker.
         let max_concurrency = config.max_concurrency.max(1);
         let request_deadline_ms = config.request_deadline_ms.max(1);
 
@@ -108,8 +106,6 @@ impl RunningServer {
             })
             .map_err(StartError::Io)?;
 
-        // The listener has been bound and the accept loop has been started.
-        // Callers may safely use local_addr() after this point.
         Ok(Self {
             local_addr,
             shutdown,
@@ -166,14 +162,6 @@ fn accept_loop(
                     break;
                 }
 
-                // Windows accepted sockets inherit the listener's nonblocking
-                // mode. The listener must stay nonblocking for this accept
-                // loop, but client sockets must be blocking or the configured
-                // read/write timeouts below never take effect.
-                //
-                // ponytail: Linux does not inherit O_NONBLOCK on accept, so
-                // this is a no-op there; it is unconditional to keep the two
-                // platforms on one code path.
                 let stream = match stream.set_nonblocking(false) {
                     Ok(()) => stream,
                     Err(_) => continue,
@@ -205,7 +193,6 @@ fn accept_loop(
         }
     }
 
-    // Shutdown drains all accepted connections before the accept thread exits.
     for worker in workers {
         let _ = worker.join();
     }
@@ -242,15 +229,6 @@ fn handle_connection(mut stream: TcpStream, request_deadline_ms: u64) {
 
         let read_result = stream.read(&mut buffer);
 
-        // A socket read timeout does not guarantee that read returns before
-        // the absolute deadline: the thread may be descheduled after data
-        // becomes available. Recheck here so a complete buffered request
-        // cannot be dispatched after the connection deadline.
-        //
-        // This is a real race, not defensive filler, but it has no stable
-        // black-box trigger: it needs the thread to be descheduled between
-        // set_read_timeout and read. Verified by mutation that no test covers
-        // it; documented rather than papered over with a flaky sleep test.
         if std::time::Instant::now() >= deadline {
             return;
         }
@@ -286,9 +264,6 @@ fn handle_connection(mut stream: TcpStream, request_deadline_ms: u64) {
     let outcome = handle_request_body_with_deadline(&body, request_deadline_ms);
 
     if let RequestOutcome::Responded { body } = outcome {
-        // Response writing uses the same absolute connection deadline as
-        // accept/read and request processing. Every underlying write and
-        // flush recomputes its remaining budget inside the write helper.
         let _ = response_writer::write_response_until(
             &mut stream,
             body.as_bytes(),
@@ -353,17 +328,27 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
 
 const VALIDATE_TOOL: &str = "validate_applied_delivery_evidence";
 const DIGEST_TOOL: &str = "digest_applied_delivery_evidence";
+const UNIFIED_ENVELOPE_TOOL: &str = "validate_unified_1_2_17_envelope";
 
 const EVIDENCE_INPUT_SCHEMA: &str =
     r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#;
+
+const ENVELOPE_INPUT_SCHEMA: &str =
+    r#"{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}"#;
 
 fn tools_catalog() -> String {
     format!(
         concat!(
             r#"{{"name":"{}","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{}}}"#,
-            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}"
+            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}",
+            ",{{\"name\":\"{}\",\"description\":\"Validate a unified 1.2.17 protocol envelope.\",\"inputSchema\":{}}}"
         ),
-        VALIDATE_TOOL, EVIDENCE_INPUT_SCHEMA, DIGEST_TOOL, EVIDENCE_INPUT_SCHEMA
+        VALIDATE_TOOL,
+        EVIDENCE_INPUT_SCHEMA,
+        DIGEST_TOOL,
+        EVIDENCE_INPUT_SCHEMA,
+        UNIFIED_ENVELOPE_TOOL,
+        ENVELOPE_INPUT_SCHEMA
     )
 }
 
@@ -377,6 +362,48 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
         Some(name) => name,
         None => return invalid_params(id, "tools/call requires a string name"),
     };
+
+    if name == UNIFIED_ENVELOPE_TOOL {
+        let envelope = match object_value(params, "arguments")
+            .and_then(|arguments| object_value(arguments, "envelope"))
+        {
+            Some(envelope) => envelope,
+            None => return invalid_params(id, "tools/call requires arguments.envelope"),
+        };
+
+        let value = match bmcp_protocol::strict_json::parse_strict(envelope) {
+            Ok(value) => value,
+            Err(error) => {
+                return invalid_params(
+                    id,
+                    &format!("tools/call arguments.envelope is invalid JSON: {error:?}"),
+                );
+            }
+        };
+
+        return match bmcp_protocol::unified_1_2_17::validate_unified_1_2_17_envelope_report(
+            &value,
+        ) {
+            Ok(report) => tool_result(
+                id,
+                &format!(
+                    "{{\"valid\":true,\"message_type\":\"{}\",\"conditionals_total\":{},\"conditionals_evaluated\":{}}}",
+                    json_escape(report.spec.message_type),
+                    report.conditionals_total,
+                    report.conditionals_evaluated
+                ),
+                false,
+            ),
+            Err(error) => tool_result(
+                id,
+                &format!(
+                    "{{\"valid\":false,\"error\":\"{}\"}}",
+                    json_escape(&error.to_string())
+                ),
+                true,
+            ),
+        };
+    }
 
     // Preserve the raw evidence bytes so parse_and_validate can reject
     // duplicate keys rather than silently accepting a reconstructed object.
@@ -422,8 +449,6 @@ fn invalid_evidence_result(
         json_escape(&description)
     );
 
-    // tool_result performs the separate outer-envelope escaping for the text
-    // content block. The description above is escaped only for the inner JSON.
     tool_result(id, &payload, is_error)
 }
 

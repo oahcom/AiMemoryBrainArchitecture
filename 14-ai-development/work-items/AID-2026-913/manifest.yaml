@@ -1,0 +1,89 @@
+work_item_id: AID-2026-913
+title: "Replace Two E2E Fail-Closed Exit-Code Assertions with Error-Class Assertions"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Test-only change with no production source modifications: two stderr error-class assertions are added to one existing E2E test file, the four original assertions and test names are untouched, and no file under crates/*/src/ is modified."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "1dce654c495f95fd9fbdf99c2a6cb2e79b338d6c"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-913/prompt-v1.md"
+prompt_sha256: "d7c324cbf6b1c63439fc99df161bb58e2ffc79b85e3c53ee8d56b13d861b025f"
+prompt_file_blob_sha: "0858e0eb902ffa3a175993f137a414b2793ca7b0"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Make the two fail-closed assertions in crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs distinguish the intended fail-closed behavior from unrelated CLI failures. Every CLI error path shares crates/brain-cli/src/main.rs:95-96 (eprintln!(\"brain: {error}\"); std::process::exit(1);), so a nonzero exit also accepts argument-parsing and missing-target errors. Adding stderr error-class assertions (StaleVersion, StaleProjection) makes the intended failure path part of the test contract."
+  in_scope:
+    - "Add a StaleVersion stderr assertion immediately after the existing regression exit-status assertion in test ③."
+    - "Add a StaleProjection stderr assertion immediately after the existing stale-gate exit-status assertion in test ④."
+    - "Preserve both existing exit-status assertions and their failure messages."
+    - "Keep the change limited to assertions in crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs."
+  out_of_scope:
+    - "No changes to crates/*/src/."
+    - "No changes to e2e_vs_01_five_layer_vertical_slice.rs or its similar weak .is_err() assertion at :406."
+    - "No changes to test function names, CLI behavior, exit codes, or production implementation."
+  contract:
+    - "A fail-closed assertion states the expected error class, not merely a nonzero exit status."
+    - "The two measured counterexamples (--forget m-does-not-exist, --required-d-generation not-a-number) turn red under the strengthened assertions."
+    - "cargo fmt --all --check stays clean: each added assertion is the rustfmt canonical four-line form."
+
+evidence:
+  - type: gate_execution
+    description: "cargo test -p brain-cli --test e2e_vs_01_vertical_slice returns 4 passed; the two measured counterexamples fail at :498 and :587 with the new assertion messages; cargo test --workspace --no-fail-fast reports 80 suites and 1105 passed with zero FAILED suites; cargo clippy -p brain-cli --all-targets -- -D warnings and cargo fmt --all --check are clean."
+    verification_status: VERIFIED
+  - type: source_proof
+    description: "git diff shows +8 / -0 in the single test file: two four-line stderr assertions, no deletion, no crates/*/src/ change, no test name change."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-913/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-913/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-913/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0f12e5-619c-83ee-8e9c-7fc5c0d7e71a"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-913/prompt-v1.md"
+    executed_prompt_sha256: "d7c324cbf6b1c63439fc99df161bb58e2ffc79b85e3c53ee8d56b13d861b025f"
+    executed_prompt_bytes: 4496
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-913/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Added two stderr error-class assertions to crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs. The regression path must report StaleVersion and the stale projection gate must report StaleProjection; the existing nonzero-exit assertions remain unchanged."
+  files_changed:
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+  tests:
+    - "cargo test -p brain-cli --test e2e_vs_01_vertical_slice"
+    - "cargo test --workspace --no-fail-fast"
+    - "cargo clippy -p brain-cli --all-targets -- -D warnings"
+    - "cargo fmt --all --check"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

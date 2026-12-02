@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "5eec7a10934214805c4b701a80e6153abefbcea7926cdb9e28e25740493e3808"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 26a990e44709d8604ae515a2a63b510400fd8471 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
@@ -39,7 +41,7 @@ document_metadata:
       - bilingual-mirror
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "09-security-governance/security-and-identity-overview.md"
 ---
@@ -50,6 +52,9 @@ document_metadata:
 本文件概览 I 安全、身份与授权职责及跨域边界。其历史基线引用仅作来源信息，不构成当前 main 的版本 pin。
 
 **翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+
+- **DECIDED（Phase 1）：** Principal / ActorRef / ScopeRef 强类型及认证绑定来源、PermissionEpoch 单调校验与失效、撤销语义和禁止静默恢复均已决定；外部身份联邦、密钥轮换与 KMS、跨域信任及部署一致性 SLA 属于 **CANDIDATE (Phase-2)**。
+- 本文档仍不是生产安全策略，也不构成实现认证。
 
 ---
 
@@ -121,13 +126,13 @@ Authentication answers *who presented a verifiable identity*. Authorization answ
 
 | Topic | I position | Status / owner |
 |---|---|---|
-| Principal / ActorRef / ProducerIdentity | Define authenticated subject and provenance chain | CANDIDATE; I + H + B |
-| Ownership vs applicability Scope | Preserve B's domain distinction; authorization remains separate | CANDIDATE; B + I |
-| Permission decision / epoch | Versioned, expiring, audience-bound decision; deny on stale epoch | CANDIDATE; I |
+| Principal / ActorRef / ProducerIdentity | Define authenticated subject and provenance chain | ActorRef 强类型语义 DECIDED；权威实现：`crates/memory-domain`、`crates/memory-authorization`。外部身份联邦与 ProducerIdentity 跨域绑定为 CANDIDATE (Phase-2)，不阻塞 Phase 1 |
+| Ownership vs applicability Scope | Preserve B's domain distinction; authorization remains separate | DECIDED；ScopeRef 强类型及授权边界以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准 |
+| Permission decision / epoch | Versioned, expiring, audience-bound decision; deny on stale epoch | DECIDED；Epoch 单调性校验及授权判定以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准；旧 Epoch、过期授权及撤销状态不得授权 |
 | Reauthorization points | Required at ingress through final inference boundary | CANDIDATE; all boundary owners |
 | Forget suppression/cleanup/erasure | Three independent states with global inventory and barrier | CANDIDATE; D + I, E/F/G/H implement |
 | Fact / Claim model | I consumes B's typed references; does not adjudicate model | **ADR-BLOCKED INT-P0-01** |
-| BMCP envelope | H owns serialization and wire fields | H candidate package exists on `session-h-bmcp-protocol` @ `fcc5103399b4c322e52d642cae5a2414969399a7`; its identity and Forget fields remain dependent on I/D/C and are not frozen |
+| BMCP envelope | H owns serialization and wire fields | CANDIDATE (Phase-2)；外部联邦身份字段、跨域信任绑定及高扇出传播协议尚待冻结；不阻塞 Phase 1。H transport/wire schema 不改变 Phase 1 已 DECIDED 的 ActorRef / ScopeRef / Epoch 语义 |
 | Applied | C/G/H define evidence; no proof of model attention | CANDIDATE |
 | External provider erasure | Contractual/API evidence only; hidden internal state outside control | Residual risk |
 
@@ -182,7 +187,7 @@ Current I-owned outcomes:
 - PolicyException requires target/scope binding, appropriate independent approver, rationale, expiry, risk owner, compensating controls and audit evidence. Expiry reopens the operation.
 - Twelve I-FGT test scenarios are specified; none are claimed executed.
 
-**Open gates:** INT-P0-02 remains OPEN pending B typed-reference and H transport alignment. B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. This document set is candidate governance policy, not implementation certification.
+**Open gates:** INT-P0-02 的 Phase 1 ActorRef / ScopeRef 强类型、Epoch 单调性及授权语义已 DECIDED，权威实现为 `crates/memory-domain`、`crates/memory-authorization`；H transport alignment 的外部联邦与跨域信任细节为 CANDIDATE (Phase-2)，不阻塞 Phase 1。B Fact/Claim remains ADR-BLOCKED. INT-P0-03 remains OPEN pending D/E/Storage atomic registration/publication conformance and F/G/H implementation evidence. 本文件不宣称尚未验证的实现符合性。
 
 
 

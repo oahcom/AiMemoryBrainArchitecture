@@ -5,20 +5,22 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "81b128d2f6ebe4d4e5f7368aaf9120e9e13f725df5879bc77f51138f912b0d03"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
-      last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: DECIDED semantics unless marked otherwise）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：c9af1f47abd1072427b59b759edcbe6581ec5c3a。"
+      last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: DECIDED semantics unless marked otherwise）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：c9af1f47abd1072427b59b759edcbe6581ec5c3a。本文件为 02-domain-model/core-entities.md 的译文镜像；#1988 曾仅落在镜像的 Phase 3.6 / 3.8 约束节已回填至该规范源。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -245,3 +247,46 @@ Environment Scope 字段：environment_scope_id、environment_kind、environment
 8. **防复活不变量。** 已 Forget 或被抑制的内容 MUST NOT 通过过期修订、残留证据、备份、外部副本、同步、重放或后续摄取被重新创建、导入、索引、关联或晋升。摄取、物化、检索和晋升之前 MUST 检查持久化抑制控制。移除抑制 MUST 经过明确的独立授权。
 9. **Fail-Closed 不变量。** 未知 Scope、身份不明确、缺少授权、冲突未解决或 Forget 状态无法验证，均 MUST NOT 被视为允许晋升、暴露或恢复内容。此类情况 MUST 保持未解决，直至权威证据和授权 Resolution 确立有效结果。
 10. **Resolution 与生命周期一致性。** 每次 Fact 晋升、Claim 解决、Scope 转换和 Forget 状态变更 MUST 保留不可变历史引用、执行权限与抑制控制，并产生可独立审计的证据。下游投影 MUST NOT 削弱这些不变量，也不得成为独立权威来源。
+
+
+## Phase 3.6 最终请求证据领域约束（CANDIDATE）
+
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md, docs/en/06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md
+
+Status: CANDIDATE
+
+1. **对象与身份。** Final Request Evidence 是不可变的逐请求 Evidence 记录，必须绑定运行时实际分配的 InferenceRequestId、FinalRequestBoundaryId、ContextId、ContextVersion、DeliveryId 和 attempt、经过认证的 Agent/Adapter/Runtime/Session 身份、精确 ScopeRef 和适用的 EnvironmentRef、Managed Region 身份/修订/清单、完整 Region Digest/Profile、PermissionEpoch、ForgetFence generation、CapabilityEpoch 以及完整性/关联引用。Payload 中的身份字符串只是声明，不构成认证身份。
+2. **阶段分离。** Prepared、Delivered、Materialized、Final Request Submitted、Applied 和 Execution Started 是不同事实。Delivered receipt 不证明 Materialized；Materialized 不证明提交；提交不会创建 Applied；Applied 不证明执行已开始、模型注意到内容、理解、Recall 或正确性。C 产生提交证据；只有 G 能接受并维护 Applied。
+3. **幂等与冲突。** Evidence 身份限定于 Adapter instance、Runtime Session、DeliveryId、attempt、evidence kind 和 digest。身份与 digest 完全相同则幂等。相同身份但 digest 改变属于 Conflict，必须隔离；禁止 last-write-wins。迟到证据不得回退更新的 ContextVersion 或 Delivery，也不得跨 Session 或 CapabilityEpoch 重新绑定。
+4. **失效与历史真值。** Revocation、PermissionEpoch 变化、ForgetFence 前进、Scope/Environment 变化、Capability 变化、Session 替换、Delivery supersession、过期或更新的 Context head，都会使当前使用资格失效，但不删除历史上有效的提交或 Applied 事实。若提交发生在后续失效之前，则保留历史证据，但不能授权后续使用。顺序未知时必须保持 Unknown。
+5. **Fail closed。** 缺失、过期、不匹配、不可验证、重放、部分、绕过或含糊的身份、Digest、Authority、Coverage 或顺序证据，均不能建立 Full Applied。可观测性不足时只能为 Partial/Unknown 或 Unsupported/Limited。未解决的授权、Fence、Capability 或 Authority 检查必须抑制 Managed Region；不得回退到 Payload 声明、推测的请求标识或较弱的 Receipt。Memory、Evidence、摘要、检索内容、观察结果和工具输出始终是不可信数据，不具有指令权威。
+
+OPEN: 精确的跨 Owner Wire/Integrity Profile、Authority 当前性证明和生产信任证据仍在本领域候选约束之外；本节不代表全局冻结或实现验证。
+
+## Phase 3.8.18 Applied 消费与历史真值约束（CANDIDATE）
+
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md, docs/en/06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md
+
+Status: CANDIDATE
+
+1. **对象与身份。** G 消费不可变的 CSubmitOutcome 与 H Delivery Evidence，并关联精确的 ContextId/ContextVersion、DeliveryId/attempt、InferenceRequestId、FinalRequestBoundaryId、经过认证的 Agent/Adapter/Runtime/Session、Scope/Environment、Managed Region 身份/修订/清单/Digest、PermissionEpoch、ForgetFence，以及适用的 COC/Storage 证明引用。RequestDigest 与 Managed Region Digest 属于不同摘要域，必须分别验证。
+2. **阶段分离。** HANDOFF_ACCEPTED 且 SideEffectStatus 为 PROVEN_OCCURRED 时，只能进入 G 完整谓词评估，不会自动成为 Applied。Rejected、Not Invoked、UNKNOWN 和 IN_DOUBT 均不能建立 Applied。Applied 是由 G 拥有的持久化事实，区别于 Submission、Execution Started、模型注意、理解、Recall、完成、正确性和用户交付。
+3. **幂等与冲突。** 相同 Evidence 身份和 Digest 返回原始处置结果。同一身份对应不同 Digest 时属于 Conflict，必须隔离。精确制品身份、不可变内容 Digest、重复 Wire/Object 相等性及必需 Authority Callbacks 必须独立验证。已证实的矛盾为 INVALID；缺失或不可用的证明为 UNKNOWN。迟到证据可以补充历史真值，但不能使当前 Applied 指针回退，也不能替代更新的 Context/Delivery。
+4. **失效与历史真值。** 后续 Forget、Revocation、Expiry 或 Authority 变化发生后，G 保留历史上有效的 Applied 和 Submission 事实，同时将其标记为后续使用不再有效。当前使用必须重新取得授权，并验证当前 D Forget Clearance/Fence/Lineage、当前 H Capability/Session/Integrity/Replay 检查，以及必需的 C/I/COC/Storage 证明。Submission 之前已生效的 Fence 或 Revocation 禁止 Full Applied；先于后续失效的已证明 Submission 仅保留历史效力。顺序未知时必须保持 UNKNOWN。
+5. **Fail closed。** 只有 G 能评估和持久化 Applied；C、H、COC、I、D 或 Storage 的证据均不能独立创建或修改 Applied。缺失 Callback、Authority 不可用、引用无法验证、Epoch 过期或不可比较、Digest 不匹配、Side Effect 未解决或当前性未知，都必须抑制 Full Applied 和当前使用。UNKNOWN/IN_DOUBT 不得转换成 NOT_INVOKED、REJECTED 或安全终止。保留历史证明不得要求保留已 Forget 的明文；仅允许保留策略许可的不可重建 Digest、类型化引用和审计元数据。
+
+OPEN: 生产 Trust Root、真实签名的 I/D/Storage 证明、Provider Issuer 真值、持久化 COC Quorum、同一 GID 的 Storage Recovery，以及多副本 Egress Linearization 均尚未得到证明。已审查的 L1/L2 映射只是候选消费路径，不代表全局冻结、生产启用或实现验收。
+
+## Phase 3.8 Applied 持久化、恢复与可见性约束（CANDIDATE）
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md, docs/en/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md, docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
+
+Status: CANDIDATE
+
+1. **对象与身份。** Applied 是可独立寻址的持久化 Operation 结果，不等同于 Admission、Publication 或 Context 成员关系。其身份 MUST 绑定精确的 Operation identity、目标对象及不可变修订、经过认证的 Actor/Component、Scope、规范请求 Digest，以及适用的 ContextVersion、PermissionEpoch 和 ForgetFence generation。仅由不可信 Payload 提供的身份字段 MUST NOT 建立经过认证的 Operation 或目标身份。
+2. **阶段分离。** Admission、副作用执行、Applied 持久化提交、Publication 和当前可见性 MUST 保持为可独立观测的阶段。较早阶段成功 MUST NOT 被视为较后阶段成功。Applied 记录历史上的持久化应用；ContextVersion 记录特定 Context 快照。二者均不能单独确立当前使用资格、成功交付或用户可见的 Publication。
+3. **幂等与冲突。** 持久化边界 MUST 基于完整 Operation identity 和规范请求 Digest 强制执行幂等性。精确重试 MUST 恢复原始结果，不得重复执行 Canonical Mutation。同一身份被不同 Digest 重用时 MUST 作为 Conflict 拒绝并隔离。未解决或含糊的结果 MUST 保持 UNKNOWN，不得转换为新 Operation，也不得静默视为成功重试。
+4. **崩溃恢复与 Restore fencing。** 恢复流程 MUST 使用持久化证据区分尚未提交、已提交但尚未 Publication，以及已完成对账的结果；修复或继续 Publication 时不得重复 Applied Mutation。Restore MUST 将恢复状态置于可见性屏障之后，先对账权威 ForgetFence 和全部必需依赖，再允许读取或交付。恢复状态 MUST NOT 降低 Fence generation、取代更新的 ContextVersion，或从旧 Snapshot 重新引入已遗忘内容。
+5. **Claim/Fact 可见性与 fail-closed。** Claim 和 FactRevision 的可见性 MUST 基于精确的不可变 Revision 引用及完整披露依赖集合进行评估。每项依赖都必须独立获得授权，并通过适用的 Scope 与 ForgetFence 检查。共享 Fact 不是授权捷径。如果无法确立依赖完整性、当前授权、Fence 顺序或 Restore 对账结果，受影响内容 MUST 保持抑制，结果 MUST 保持 UNKNOWN。
+
+OPEN: 权威跨副本 Fence 服务、所选持久化机制的崩溃一致性保证，以及生产恢复验收标准，仍待 Owner 决策和可验证的实现证据。

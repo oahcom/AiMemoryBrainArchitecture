@@ -1,13 +1,16 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "6dd88dca299b8adf7e55520bdedc8f7d1c74ba858cfbbae4316886bd8749c634"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -25,7 +28,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "The separate 13-section handoff source is now independently retrievable on a recovery branch; only architecture-level content consistent with current Owner decisions is reflected here. PR #487 adds only bounded in-memory reference delivery; exact C-H operation mapping remains open and Runtime is not authorized."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -467,7 +470,7 @@ The four root documents remain the normative C-owned source baseline. The guide 
 |---|---|---|
 | H `08-bmcp-protocol/protocol-index.md` | `a5b64941cdc783b385348de1b22e0eaace2c003d` | Index now records RecoveryJoin 1.0.2 artifacts; artifact presence is not D proof adoption, production conformance, or a complete C-H operation registry |
 | H `08-bmcp-protocol/schemas/bmcp.recovery-join-1.0.2.schema.json` | `bbac8742401249230c629e858d033a09cd8f3acb` | RecoveryJoin 1.0.2 schema/validator/fixtures exist; this does not establish D proof adoption, production conformance, or a frozen C-H operation registry |
-| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `d83cde77e98db2e74cf6827d874b0babb4157304` | Version 1.3.0 CANDIDATE |
+| H `08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md` | `331567bca23756a19e4266102855ff796083b3a2` | BMCP 1.2.17 Phase 1 DECIDED baseline; 1.3.0 CANDIDATE (Phase-2) |
 | H `08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md` | `afa294bc42a8488e4569e6a8bdf5437c7a90e247` | Candidate remediation; exact CI and H/I/D acceptance pending |
 | H `08-bmcp-protocol/phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | `7b73491c765091728af6f5306b9efd502cf7f30a` | Resolver reference/tests added; real C ledger resolver and C/G acceptance open |
 | H `08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json` | `2ce8776ca5ee5e014b234dc3eb34a7cb7961e608` | One versioned evidence schema; not a complete family operation registry |

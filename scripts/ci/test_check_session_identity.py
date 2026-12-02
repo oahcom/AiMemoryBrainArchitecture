@@ -130,6 +130,30 @@ session_evidence:
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_observed_ses_identifier_is_parseable(self):
+        self.write_session("AID-004B", "ses_de4fb1bdbffeK5RK6uAt7PN4n6")
+        self.write_baseline()
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0 violations, 0 baselined, 0 new", result.stdout)
+
+    def test_malformed_ses_identifier_is_not_parseable(self):
+        for index, value in enumerate(
+            (
+                "ses_de4fb1bdbffeK5RK6uAt7PN4n",
+                "ses_de4fb1bdbffeK5RK6uAt7PN4n6-extra",
+                "ses_",
+            ),
+            start=1,
+        ):
+            with self.subTest(value=value):
+                directory = f"AID-004C-{index}"
+                self.write_session(directory, value)
+                self.write_baseline()
+                result = self.run_checker()
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("SESSION_UNPARSEABLE", result.stdout)
+
     def test_uuid_v3_is_not_parseable(self):
         self.write_session("AID-005", UUID_V3)
         self.write_baseline()

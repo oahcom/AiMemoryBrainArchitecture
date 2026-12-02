@@ -1,13 +1,16 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "dbac6bcef0b610504862974c774dfe10c9419eb0fc92f533ae4bd984db4382fb"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -39,21 +42,18 @@ document_metadata:
       - "ingress-evidence"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
 ---
 # Accepted Receipt, Compiler Completion and Idempotency Contract
-
 **Status:** CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN.
 **Owner:** Session E — Memory Compiler.
 **Integration:** INT-P1-03, INT-P1-04, INT-P1-06, INT-X-01, INT-X-06.
 **Authority:** E owns durable ingress receipt and compiler execution evidence. D owns Producer Admission ledger, canonical commit and CanonicalCommitCursor. F owns IndexWatermark. H owns wire/transport binding. I owns identity, authorization, PermissionEpoch, retention and global Forget policy.
-
 ## 1. Evidence is deliberately split
-
 These evidence objects prove different facts and MUST NOT be collapsed into one Accepted/Success boolean.
 
 | Evidence | Issuer / owner | What it proves | What it does not prove |

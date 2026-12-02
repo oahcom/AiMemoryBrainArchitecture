@@ -5,6 +5,7 @@
 //! The negotiation model does not implement BMCP wire encoding, authentication,
 //! network transport, model inference, persistence, or production telemetry.
 
+pub mod capability;
 use memory_context::{validate_snapshot, ContextError, ContextSnapshot};
 use std::collections::BTreeMap;
 use std::ffi::OsStr;

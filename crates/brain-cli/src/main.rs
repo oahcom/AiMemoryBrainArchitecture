@@ -16,21 +16,31 @@ use memory_context::{
     build_context, ContextBudget, ContextCandidate, ContextIdentity, ContextTier,
 };
 use memory_domain::{
-    CanonicalCommitRef, Claim, Event, IssuerId, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
-    ScopeRef, DEV_BASELINE_ISSUER,
+    scope_set_contains_all, CanonicalCommitRef, Claim, Event, IssuerId, Memory, MemoryLifecycle,
+    MemoryVersion, OpaqueId, ScopeRef, DEV_BASELINE_ISSUER,
 };
 use memory_event_store::{EventClassification, EventEnvelope};
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use memory_storage::{MemoryStorage, PrepareRequest};
+use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
+
+const DEFAULT_RECALL_LIMIT: usize = 32;
+
+// ponytail: stage-1-global rebuilds the complete FTS table immediately before
+// each Strict query; upgrade: isolated partition indexes with independent
+// canonical/lifecycle cursor proofs before enabling concurrent incremental indexing.
+const DEFAULT_RECALL_PARTITION: &str = "brain-cli:stage-1-global";
 
 #[derive(Deserialize)]
 struct Input {
@@ -433,11 +443,11 @@ fn delivery_adapter(
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     // Dispatch production CLI verbs without shifting claim-carrier line anchors.
-    // Authoritative forget enforces D/I single-authority projections.
     match args.next().as_deref() {
         Some("compile") => run_compile(args),
         Some("forget") => run_forget(args),
         Some("forget-authoritative") => run_forget_authoritative(args),
+        Some("restore-authoritative") => run_restore_authoritative(args),
         _ => Err(usage()),
     }
 }
@@ -451,6 +461,8 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut delivery_root: Option<PathBuf> = None;
     let mut verbose = false;
     let mut issue_canonical_commit = false;
+    let mut recall_limit = DEFAULT_RECALL_LIMIT;
+    let mut recall_partition = DEFAULT_RECALL_PARTITION.to_owned();
 
     while let Some(argument) = args.next() {
         match argument.as_str() {
@@ -484,6 +496,26 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             // Dev-baseline issuance. Without it the run keeps the legacy pending
             // reference and the unchanged `blocked` disposition.
             "--canonical-commit" => issue_canonical_commit = true,
+            "--recall-limit" => {
+                recall_limit = args
+                    .next()
+                    .ok_or_else(|| "--recall-limit requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --recall-limit: {error}"))?;
+
+                if recall_limit == 0 {
+                    return Err("--recall-limit must be greater than zero".to_owned());
+                }
+            }
+            "--recall-partition" => {
+                recall_partition = args
+                    .next()
+                    .ok_or_else(|| "--recall-partition requires a value".to_owned())?;
+
+                if recall_partition.trim().is_empty() {
+                    return Err("--recall-partition must not be empty".to_owned());
+                }
+            }
             _ => return Err(format!("unknown argument: {argument}\n{}", usage())),
         }
     }
@@ -686,75 +718,69 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         })
         .expect("one memory storage database path must be selected");
 
-    let snapshot = {
-        let sqlite = SqliteMemoryStorage::open(storage_database_path)
-            .map_err(|error| format!("cannot open SQLite storage: {error:?}"))?;
-        let mut store = MemoryStore::new(sqlite);
-
-        store
-            .create_memory(memory.clone(), &input.event.scope_refs)
-            .map_err(|error| format!("create_memory failed: {error:?}"))?;
-        store
-            .write_revision(
-                RevisionWrite {
-                    memory_id: memory.memory_id.clone(),
-                    expected_current_version: None,
-                    revision,
-                    idempotency_key,
-                    request_digest: content_digest,
-                },
-                &input.event.scope_refs,
-            )
-            .map_err(|error| format!("write_revision failed: {error:?}"))?;
-
-        let current = store
-            .read_current(&memory.memory_id, &input.event.scope_refs)
-            .map_err(|error| format!("read_current failed: {error:?}"))?
-            .ok_or_else(|| "read_current returned no revision".to_owned())?;
-        let claim = current
-            .claims
-            .first()
-            .ok_or_else(|| "stored revision contains no Claim".to_owned())?;
-        let rendered_content = serde_json::to_string(claim)
-            .map_err(|error| format!("cannot serialize Claim: {error}"))?;
-        let candidate = ContextCandidate {
-            entry_id: claim.claim_id.clone(),
-            memory_id: current.memory_id.clone(),
-            memory_version_id: current.memory_version_id.clone(),
-            memory_lifecycle: memory.lifecycle_state.clone(),
-            scope_refs: claim.scope_refs.clone(),
-            tier: ContextTier::P0,
-            priority: 0,
-            activation_reason: format!("source event {}", input.event.event_id.as_str()),
-            content_hash: memory_context::content_hash_for(&rendered_content),
-            rendered_content,
-            source_refs: current.source_refs.clone(),
-            evidence_refs: claim.evidence_refs.clone(),
-            epistemic_qualifiers: claim.qualifiers.clone(),
-        };
-        let identity = ContextIdentity {
-            context_id: input.context.context_id,
-            scope_refs: input.event.scope_refs.clone(),
-            agent_id: input.context.agent_id,
-            agent_instance_id: input.context.agent_instance_id,
-            session_id: input.context.session_id,
-            task_id: input.context.task_id,
-            environment_id: input.context.environment_id,
-            purpose: input.context.purpose,
-            schema_version: input.context.schema_version,
-        };
-
-        build_context(
-            identity,
-            1,
-            ContextBudget {
-                max_entries: 64,
-                max_rendered_bytes: 1_048_576,
-            },
-            vec![candidate],
-        )
-        .map_err(|error| format!("build_context failed: {error:?}"))?
+    let identity = ContextIdentity {
+        context_id: input.context.context_id.clone(),
+        scope_refs: input.event.scope_refs.clone(),
+        agent_id: input.context.agent_id.clone(),
+        agent_instance_id: input.context.agent_instance_id.clone(),
+        session_id: input.context.session_id.clone(),
+        task_id: input.context.task_id.clone(),
+        environment_id: input.context.environment_id.clone(),
+        purpose: input.context.purpose.clone(),
+        schema_version: input.context.schema_version.clone(),
     };
+
+    let sqlite = SqliteMemoryStorage::open(storage_database_path)
+        .map_err(|error| format!("cannot open SQLite storage: {error:?}"))?;
+
+    let mut store = MemoryStore::new(sqlite);
+
+    store
+        .create_memory(memory.clone(), &input.event.scope_refs)
+        .map_err(|error| format!("create_memory failed: {error:?}"))?;
+
+    store
+        .write_revision(
+            RevisionWrite {
+                memory_id: memory.memory_id.clone(),
+                expected_current_version: None,
+                revision,
+                idempotency_key,
+                request_digest: content_digest,
+            },
+            &input.event.scope_refs,
+        )
+        .map_err(|error| format!("write_revision failed: {error:?}"))?;
+
+    // The existing rebuild implementation indexes every current Memory.
+    // Rebuilding immediately before Strict search initializes the watermark
+    // and avoids relying on an unpopulated incremental index.
+    let mut sqlite = store.into_storage();
+
+    sqlite
+        .rebuild_fts5_index(&recall_partition, 0, 0)
+        .map_err(|error| format!("rebuild_fts5_index failed: {error:?}"))?;
+
+    let store = MemoryStore::new(sqlite);
+
+    let query = fts_query_from_text(&input.payload)?;
+
+    let (store, collection) =
+        collect_production_candidates(store, &identity, &query, &recall_partition, recall_limit)?;
+
+    // Keep the storage alive until candidate collection has completed.
+    drop(store);
+
+    let snapshot = build_context(
+        identity.clone(),
+        1,
+        ContextBudget {
+            max_entries: 64,
+            max_rendered_bytes: 1_048_576,
+        },
+        collection.candidates.clone(),
+    )
+    .map_err(|error| format!("build_context failed: {error:?}"))?;
 
     // The admission ledger is per-run scratch, not a durable artifact: every
     // row it holds is keyed by this event (`work:{event_id}`,
@@ -787,6 +813,70 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         .map_err(|error| format!("cannot serialize ContextSnapshot: {error:?}"))?;
     fs::write(&output_path, &output)
         .map_err(|error| format!("cannot write output {}: {error}", output_path))?;
+
+    let completeness_label = match collection.completeness {
+        Fts5SearchCompleteness::Complete => "complete",
+        Fts5SearchCompleteness::Partial => "partial",
+    };
+
+    if verbose {
+        eprintln!(
+            "candidate_collection: raw_hits={} distinct_memories={} duplicates={} scope_rejected={} completeness={} candidates={}",
+            collection.raw_hits,
+            collection.distinct_memories,
+            collection.duplicate_hits,
+            collection.scope_rejected,
+            completeness_label,
+            collection.candidates.len(),
+        );
+    }
+
+    let scope_bytes = serde_json::to_vec(&input.event.scope_refs)
+        .map_err(|error| format!("cannot serialize scope fingerprint: {error}"))?;
+
+    let scope_fingerprint = sha256_hex(&scope_bytes);
+
+    let sample = serde_json::json!({
+        "event_id": input.event.event_id.as_str(),
+        "store": storage_database_path.display().to_string(),
+        "scope_fingerprint": scope_fingerprint,
+        "query_source": "event.payload",
+        "completeness": completeness_label,
+        "raw_hits": collection.raw_hits,
+        "distinct_memories": collection.distinct_memories,
+        "candidate_count": collection.candidates.len(),
+        "duplicates": collection.duplicate_hits,
+        "scope_rejected": collection.scope_rejected,
+    });
+
+    let mut samples_name = std::ffi::OsString::from(output_path.as_str());
+    samples_name.push(".candidate-samples.jsonl");
+
+    let samples_path = PathBuf::from(samples_name);
+
+    let mut samples_file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&samples_path)
+        .map_err(|error| {
+            format!(
+                "cannot open candidate samples {}: {error}",
+                samples_path.display()
+            )
+        })?;
+
+    writeln!(
+        samples_file,
+        "{}",
+        serde_json::to_string(&sample)
+            .map_err(|error| format!("cannot serialize candidate sample: {error}"))?
+    )
+    .map_err(|error| {
+        format!(
+            "cannot append candidate sample {}: {error}",
+            samples_path.display()
+        )
+    })?;
 
     // Context delivery is independent of the compiler publication gate.
     // Delivery failures are observable but must not change CLI success.
@@ -821,7 +911,9 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         } else {
             eprintln!("memory-storage-sqlite: persisted revision to a temporary SQLite database");
         }
-        eprintln!("memory-store: create_memory -> write_revision -> read_current succeeded");
+        eprintln!(
+            "memory-store: create_memory -> write_revision -> FTS5 search -> read_current succeeded"
+        );
         eprintln!(
             "memory-context: build_context produced {} entr(y/ies)",
             snapshot.total_entries()
@@ -1029,6 +1121,271 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
     Ok(())
 }
 
+fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    use memory_event_store_sqlite::authoritative_fence::{
+        AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
+        D_AUTHORITY_ISSUER,
+    };
+
+    let mut fence_path = None;
+    let mut backup_path = None;
+    let mut live_path = None;
+    let mut required_d_generation = None;
+    let mut required_i_epoch = None;
+
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--fence" => fence_path = args.next(),
+            "--backup" => backup_path = args.next(),
+            "--live" => live_path = args.next(),
+            "--required-d-generation" => {
+                required_d_generation = Some(
+                    args.next()
+                        .ok_or_else(usage)?
+                        .parse::<u64>()
+                        .map_err(|error| format!("{error:?}"))?,
+                );
+            }
+            "--required-i-epoch" => {
+                required_i_epoch = Some(
+                    args.next()
+                        .ok_or_else(usage)?
+                        .parse::<u64>()
+                        .map_err(|error| format!("{error:?}"))?,
+                );
+            }
+            _ => return Err(usage()),
+        }
+    }
+
+    let fence_path = fence_path.ok_or_else(usage)?;
+    let backup_path = backup_path.ok_or_else(usage)?;
+    let live_path = live_path.ok_or_else(usage)?;
+    let required_d_fence_generation = required_d_generation.ok_or_else(usage)?;
+    let required_i_permission_epoch = required_i_epoch.ok_or_else(usage)?;
+
+    let fence =
+        AuthoritativeForgetFence::open(&fence_path).map_err(|error| format!("{error:?}"))?;
+
+    // The fence is per namespace, so the operator-declared D generation and I
+    // epoch are applied to every namespace that carries a projection. Storage
+    // supplies the cursor and digest it already holds; it never invents them.
+    let required_projections = fence
+        .projections()
+        .map_err(|error| format!("{error:?}"))?
+        .into_iter()
+        .map(|stored| AuthoritativeFenceProjection {
+            namespace_key: stored.namespace_key,
+            issuer: D_AUTHORITY_ISSUER.to_owned(),
+            d_fence_generation: required_d_fence_generation,
+            d_commit_cursor: stored.d_commit_cursor,
+            i_permission_epoch: required_i_permission_epoch,
+            reason_digest: stored.reason_digest,
+        })
+        .collect();
+
+    let purged = fence
+        .restore_backup_with_gate(
+            &backup_path,
+            &live_path,
+            &AuthorityRestoreGate {
+                required_targets: Vec::new(),
+                required_projections,
+            },
+        )
+        .map_err(|error| format!("{error:?}"))?;
+
+    println!(
+        "authoritative restore applied: purged={purged} required_d_generation={required_d_fence_generation} required_i_epoch={required_i_permission_epoch}"
+    );
+
+    Ok(())
+}
+
+struct CandidateCollection {
+    candidates: Vec<ContextCandidate>,
+    raw_hits: usize,
+    distinct_memories: usize,
+    duplicate_hits: usize,
+    scope_rejected: usize,
+    completeness: Fts5SearchCompleteness,
+}
+
+/// Convert event payload text to safe FTS5 terms.
+///
+/// The payload itself is not passed through as FTS5 syntax. Only Unicode
+/// alphanumeric tokens are retained, individually quoted, and joined with OR.
+fn fts_query_from_text(text: &str) -> Result<String, String> {
+    let terms: Vec<String> = text
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|term| !term.is_empty())
+        .map(|term| format!("\"{term}\""))
+        .collect();
+
+    if terms.is_empty() {
+        return Err("event.payload contains no searchable terms".to_owned());
+    }
+
+    Ok(terms.join(" OR "))
+}
+
+/// Build one ContextCandidate from the current stored revision.
+///
+/// A Memory contributes at most one ContextCandidate. The first stored Claim
+/// is retained as the entry representation, matching the previous CLI
+/// behavior.
+fn candidate_from_revision(
+    revision: &MemoryVersion,
+    memory_lifecycle: &MemoryLifecycle,
+    activation_reason: String,
+) -> Result<ContextCandidate, String> {
+    let claim = revision
+        .claims
+        .first()
+        .ok_or_else(|| "stored revision contains no Claim".to_owned())?;
+
+    let rendered_content =
+        serde_json::to_string(claim).map_err(|error| format!("cannot serialize Claim: {error}"))?;
+
+    Ok(ContextCandidate {
+        entry_id: claim.claim_id.clone(),
+        memory_id: revision.memory_id.clone(),
+        memory_version_id: revision.memory_version_id.clone(),
+        memory_lifecycle: memory_lifecycle.clone(),
+        scope_refs: claim.scope_refs.clone(),
+        tier: ContextTier::P0,
+        priority: 0,
+        activation_reason,
+        content_hash: memory_context::content_hash_for(&rendered_content),
+        rendered_content,
+        source_refs: revision.source_refs.clone(),
+        evidence_refs: claim.evidence_refs.clone(),
+        epistemic_qualifiers: claim.qualifiers.clone(),
+    })
+}
+
+/// Search the populated FTS5 index and materialize real current Memory
+/// revisions. This function deliberately does not rebuild the index: the
+/// production caller rebuilds immediately after write_revision, while tests
+/// can inject duplicate index rows to exercise defense-in-depth deduplication.
+fn collect_production_candidates(
+    store: MemoryStore<SqliteMemoryStorage>,
+    identity: &ContextIdentity,
+    query: &str,
+    partition_id: &str,
+    limit: usize,
+) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
+    if query.trim().is_empty() {
+        return Err("candidate query must not be empty".to_owned());
+    }
+
+    if partition_id.trim().is_empty() {
+        return Err("candidate partition_id must not be empty".to_owned());
+    }
+
+    if limit == 0 {
+        return Err("candidate limit must be greater than zero".to_owned());
+    }
+
+    let sqlite = store.into_storage();
+
+    let response = sqlite
+        .search_fts5(
+            &Fts5SearchRequest {
+                partition_id: partition_id.to_owned(),
+                query: query.to_owned(),
+                limit,
+                consistency: Fts5ConsistencyMode::Strict,
+            },
+            &identity.scope_refs,
+        )
+        .map_err(|error| format!("search_fts5 failed: {error:?}"))?;
+
+    let raw_hits = response.hits.len();
+    let mut seen_memories = HashSet::new();
+    let mut candidates = Vec::new();
+    let mut duplicate_hits = 0usize;
+    let mut scope_rejected = 0usize;
+
+    let store = MemoryStore::new(sqlite);
+
+    for hit in response.hits {
+        if !seen_memories.insert(hit.memory_id.clone()) {
+            duplicate_hits += 1;
+            continue;
+        }
+
+        let memory_id = OpaqueId::new(hit.memory_id.clone())
+            .map_err(|error| format!("invalid FTS memory_id: {error:?}"))?;
+
+        let memory = store
+            .read_memory(&memory_id, &identity.scope_refs)
+            .map_err(|error| format!("read_memory failed: {error:?}"))?;
+
+        let Some(memory) = memory else {
+            continue;
+        };
+
+        // FTS SQL performs scope intersection. Context construction requires
+        // full containment, so enforce the stronger rule again here.
+        if !scope_set_contains_all(&memory.scope_refs, &identity.scope_refs) {
+            scope_rejected += 1;
+            continue;
+        }
+
+        if memory.lifecycle_state != MemoryLifecycle::Active
+            && memory.lifecycle_state != MemoryLifecycle::Consolidated
+        {
+            continue;
+        }
+
+        let current = store
+            .read_current(&memory_id, &identity.scope_refs)
+            .map_err(|error| format!("read_current failed: {error:?}"))?;
+
+        let Some(current) = current else {
+            continue;
+        };
+
+        // FTS rows can be stale even when their Memory remains readable.
+        // Only the exact current version may be materialized.
+        if current.memory_version_id.as_str() != hit.version_id {
+            continue;
+        }
+
+        let Some(claim) = current.claims.first() else {
+            continue;
+        };
+
+        if !scope_set_contains_all(&claim.scope_refs, &identity.scope_refs) {
+            scope_rejected += 1;
+            continue;
+        }
+
+        let candidate = candidate_from_revision(
+            &current,
+            &memory.lifecycle_state,
+            format!("FTS5 recall for partition {partition_id}"),
+        )?;
+
+        candidates.push(candidate);
+    }
+
+    let distinct_memories = seen_memories.len();
+
+    Ok((
+        store,
+        CandidateCollection {
+            candidates,
+            raw_hits,
+            distinct_memories,
+            duplicate_hits,
+            scope_rejected,
+            completeness: response.completeness,
+        },
+    ))
+}
+
 /// Produces bare SHA-256 hex for non-content_hash digests such as payload_digest
 /// and content_digest. Context entry content_hash values use memory_context::content_hash_for.
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -1046,8 +1403,11 @@ fn usage() -> String {
     concat!(
         "usage: brain compile --input <event.json> --out <context.json> [--verbose]\n",
         "       [--store <memory.sqlite>] [--event-store <events.sqlite>]\n",
-        "         --store       write the memory database to this path and keep it.\n",
-        "                       Without it the database is temporary and removed on exit.\n",
+        "       [--recall-limit <n>] [--recall-partition <name>]\n",
+        "         --store             write the memory database to this path and keep it.\n",
+        "                             Without it the database is temporary and removed on exit.\n",
+        "         --recall-limit      maximum FTS5 hits (default: 32).\n",
+        "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
         "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]"
     )
@@ -1056,7 +1416,124 @@ fn usage() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::sha256_hex;
+    use super::*;
+    use memory_context::{select_within_budget, SelectionDropReason};
+    use memory_domain::{EpistemicStatus, ScopeKind};
+
+    const TEST_PARTITION: &str = "brain-cli:test-global";
+
+    fn test_id(value: &str) -> OpaqueId {
+        OpaqueId::new(value).unwrap()
+    }
+
+    fn test_scope(name: &str) -> ScopeRef {
+        ScopeRef {
+            scope_id: test_id(&format!("scope-{name}")),
+            scope_kind: ScopeKind::User,
+            namespace_key: format!("user:{name}"),
+        }
+    }
+
+    fn test_identity(scopes: Vec<ScopeRef>) -> ContextIdentity {
+        ContextIdentity {
+            context_id: test_id("context-test"),
+            scope_refs: scopes,
+            agent_id: test_id("agent-test"),
+            agent_instance_id: test_id("agent-instance-test"),
+            session_id: test_id("session-test"),
+            task_id: None,
+            environment_id: None,
+            purpose: "candidate-collection-test".into(),
+            schema_version: "1".into(),
+        }
+    }
+
+    /// Persist one genuine Memory and one genuine MemoryVersion through
+    /// MemoryStore. Returns the stored version ID and serialized index text.
+    fn write_test_memory(
+        store: &mut MemoryStore<SqliteMemoryStorage>,
+        memory_name: &str,
+        entry_name: &str,
+        scopes: &[ScopeRef],
+        sources: &[&str],
+    ) -> (String, String) {
+        let memory_id = test_id(memory_name);
+        let version_id = test_id(&format!("version-{memory_name}"));
+
+        let memory = Memory {
+            memory_id: memory_id.clone(),
+            memory_kind: "knowledge".into(),
+            scope_refs: scopes.to_vec(),
+            current_version_id: None,
+            lifecycle_state: MemoryLifecycle::Active,
+            retention_class: "default".into(),
+            sensitivity: "normal".into(),
+            created_at: "2026-12-01T00:00:00Z".into(),
+            updated_at: "2026-12-01T00:00:00Z".into(),
+        };
+
+        let claim = Claim {
+            claim_id: test_id(entry_name),
+            subject_ref: test_id(&format!("subject-{memory_name}")),
+            predicate: "contains".into(),
+            object_value: format!("needle searchable content {memory_name}"),
+            polarity: "affirm".into(),
+            epistemic_status: EpistemicStatus::Observed,
+            confidence: None,
+            temporal_ref: None,
+            asserted_at: "2026-12-01T00:00:00Z".into(),
+            scope_refs: scopes.to_vec(),
+            qualifiers: vec!["observed".into()],
+            evidence_refs: vec![test_id(&format!("evidence-{memory_name}"))],
+        };
+
+        let revision = MemoryVersion {
+            memory_version_id: version_id.clone(),
+            memory_id: memory_id.clone(),
+            version_number: 1,
+            parent_version_id: None,
+            created_at: "2026-12-01T00:00:00Z".into(),
+            author_kind: "test".into(),
+            change_reason: "initial test revision".into(),
+            claims: vec![claim],
+            entity_refs: Vec::new(),
+            relation_refs: Vec::new(),
+            source_refs: sources.iter().map(|source| test_id(source)).collect(),
+            provenance_refs: Vec::new(),
+            content_digest: format!("digest-{memory_name}"),
+            schema_version: "1".into(),
+        };
+
+        store.create_memory(memory, scopes).unwrap();
+
+        store
+            .write_revision(
+                RevisionWrite {
+                    memory_id: memory_id.clone(),
+                    expected_current_version: None,
+                    revision,
+                    idempotency_key: format!("test:{memory_name}"),
+                    request_digest: format!("digest-{memory_name}"),
+                },
+                scopes,
+            )
+            .unwrap();
+
+        (
+            memory_id.as_str().to_owned(),
+            version_id.as_str().to_owned(),
+        )
+    }
+
+    fn rebuild_test_index(
+        store: MemoryStore<SqliteMemoryStorage>,
+    ) -> MemoryStore<SqliteMemoryStorage> {
+        let mut sqlite = store.into_storage();
+
+        sqlite.rebuild_fts5_index(TEST_PARTITION, 0, 0).unwrap();
+
+        MemoryStore::new(sqlite)
+    }
 
     #[test]
     fn sha256_output_is_stable() {
@@ -1064,5 +1541,251 @@ mod tests {
             sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    /// Five real SQLite-backed Memories must enter build_context.
+    ///
+    /// This test additionally verifies marginal coverage selection. The first
+    /// four entry IDs have only one shared coverage unit. The lexicographically
+    /// last entry has two independent units. A simple first-N truncation would
+    /// miss those two units; greedy marginal selection must select z-high.
+    #[test]
+    fn build_context_with_multiple_candidates() {
+        let scope = test_scope("multi");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        write_test_memory(
+            &mut store,
+            "memory-low-a",
+            "a-low-a",
+            std::slice::from_ref(&scope),
+            &["shared-source"],
+        );
+
+        write_test_memory(
+            &mut store,
+            "memory-low-b",
+            "b-low-b",
+            std::slice::from_ref(&scope),
+            &["shared-source"],
+        );
+
+        write_test_memory(
+            &mut store,
+            "memory-low-c",
+            "m-low-c",
+            std::slice::from_ref(&scope),
+            &["shared-source"],
+        );
+
+        write_test_memory(
+            &mut store,
+            "memory-low-d",
+            "n-low-d",
+            std::slice::from_ref(&scope),
+            &["shared-source"],
+        );
+
+        write_test_memory(
+            &mut store,
+            "memory-high",
+            "z-high",
+            std::slice::from_ref(&scope),
+            &["independent-source-1", "independent-source-2"],
+        );
+
+        let store = rebuild_test_index(store);
+
+        let (store, collection) =
+            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
+                .unwrap();
+
+        assert_eq!(collection.completeness, Fts5SearchCompleteness::Complete);
+        assert_eq!(collection.raw_hits, 5);
+        assert_eq!(collection.distinct_memories, 5);
+        assert_eq!(collection.candidates.len(), 5);
+
+        let snapshot = build_context(
+            identity.clone(),
+            1,
+            ContextBudget {
+                max_entries: 64,
+                max_rendered_bytes: 1_048_576,
+            },
+            collection.candidates.clone(),
+        )
+        .unwrap();
+
+        assert_eq!(snapshot.total_entries(), 5);
+
+        let selection = select_within_budget(
+            &identity,
+            &ContextBudget {
+                max_entries: 3,
+                max_rendered_bytes: 1_048_576,
+            },
+            collection.candidates,
+        )
+        .unwrap();
+
+        assert_eq!(selection.selected.len(), 2);
+        assert!(!selection.dropped.is_empty());
+
+        let selected_ids: Vec<&str> = selection
+            .selected
+            .iter()
+            .map(|candidate| candidate.entry_id.as_str())
+            .collect();
+
+        // The high-gain candidate must defeat the four earlier entry IDs.
+        assert!(selected_ids.contains(&"z-high"));
+
+        // The two independent source units plus the shared source unit.
+        // Greedy coverage is 3; simple truncation of the first two low-gain
+        // candidates would cover only 1.
+        assert_eq!(selection.coverage.total_units, 3);
+        assert_eq!(selection.coverage.covered_units, 3);
+        assert_eq!(selection.coverage.uncovered_units, 0);
+
+        assert!(selection
+            .dropped
+            .iter()
+            .any(|dropped| dropped.reason == SelectionDropReason::ZeroMarginalGain));
+
+        drop(store);
+    }
+
+    /// The actual production collector must return multiple different
+    /// SQLite-backed Memories, not repeated Claims from one Memory.
+    #[test]
+    fn production_candidate_collection_is_not_singleton() {
+        let scope = test_scope("production");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..5 {
+            write_test_memory(
+                &mut store,
+                &format!("production-memory-{index}"),
+                &format!("production-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("production-source-{index}")],
+            );
+        }
+
+        let store = rebuild_test_index(store);
+
+        let (store, collection) =
+            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
+                .unwrap();
+
+        assert!(collection.candidates.len() > 1);
+        assert_eq!(collection.distinct_memories, 5);
+        assert_eq!(collection.candidates.len(), 5);
+
+        let unique_ids: HashSet<&str> = collection
+            .candidates
+            .iter()
+            .map(|candidate| candidate.memory_id.as_str())
+            .collect();
+
+        assert_eq!(unique_ids.len(), collection.candidates.len());
+        assert_eq!(collection.duplicate_hits, 0);
+
+        drop(store);
+    }
+
+    /// SQL scope intersection is insufficient for context admission.
+    /// A Memory intersecting only one of two requested scopes must be rejected
+    /// by the production collector's full containment check.
+    #[test]
+    fn candidate_collection_respects_scope() {
+        let scope_a = test_scope("scope-a");
+        let scope_b = test_scope("scope-b");
+
+        let identity = test_identity(vec![scope_a.clone(), scope_b.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        write_test_memory(
+            &mut store,
+            "scope-boundary-memory",
+            "scope-boundary-claim",
+            std::slice::from_ref(&scope_a),
+            &["scope-boundary-source"],
+        );
+
+        let store = rebuild_test_index(store);
+
+        let (store, collection) =
+            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
+                .unwrap();
+
+        // SQL intersection admits the row into the hit window, but full
+        // containment rejects it before ContextCandidate construction.
+        assert_eq!(collection.raw_hits, 1);
+        assert_eq!(collection.distinct_memories, 1);
+        assert_eq!(collection.scope_rejected, 1);
+        assert!(collection.candidates.is_empty());
+
+        drop(store);
+    }
+
+    /// Duplicate FTS rows for one genuine Memory must not become multiple
+    /// ContextCandidates or inflate the distinct Memory count.
+    #[test]
+    fn candidate_collection_excludes_duplicates() {
+        let scope = test_scope("duplicates");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        let (memory_id, _version_id) = write_test_memory(
+            &mut store,
+            "duplicate-memory",
+            "duplicate-claim",
+            std::slice::from_ref(&scope),
+            &["duplicate-source"],
+        );
+
+        let mut store = rebuild_test_index(store);
+
+        // Simulate a stale duplicate index row after the normal full rebuild.
+        // The external-content FTS schema enforces one document per
+        // (memory_id, version_id), so the duplicate must represent an older
+        // version of the same genuine Memory rather than a repeated upsert
+        // of its current version.
+        //
+        // upsert_fts5_entry does not require version_id to exist in the
+        // versions table, allowing this test to construct the stale index row
+        // through the real SQLite FTS writer and the real stored Memory.
+        let mut sqlite = store.into_storage();
+
+        sqlite
+            .upsert_fts5_entry(
+                &memory_id,
+                "version-duplicate-memory-stale",
+                "needle duplicate index entry",
+                std::slice::from_ref(&scope),
+            )
+            .unwrap();
+
+        store = MemoryStore::new(sqlite);
+
+        let (store, collection) =
+            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
+                .unwrap();
+
+        assert_eq!(collection.raw_hits, 2);
+        assert_eq!(collection.distinct_memories, 1);
+        assert_eq!(collection.duplicate_hits, 1);
+        assert_eq!(collection.candidates.len(), 1);
+
+        assert_eq!(collection.candidates[0].memory_id.as_str(), memory_id);
+
+        drop(store);
     }
 }

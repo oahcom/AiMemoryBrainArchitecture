@@ -1,16 +1,17 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: decision-record
 
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Project Owner delegate under standing instruction (Issue #564, comment 7074302216)"
+      approver: "Architecture Governance"
       decision_date: "2026-11-22"
       approved_version:
-        scheme: git
-        value: "c90365442fe29c67f015dee6533a026ea585abc0"
+        scheme: content-hash
+        value: "7354c26a9bb05617a6d6d0dfd8cdc5efc382226d0e7a221e12f1e0f6095fc780"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version

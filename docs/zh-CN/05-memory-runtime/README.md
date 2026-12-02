@@ -1,16 +1,17 @@
 ---
 # provenance: AUTHORED_INDEX
 document_metadata:
+  steward: "Architecture Governance"
   domain: "memory-runtime"
   role: "guide"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
       approved_version:
-        scheme: git
-        value: null
+        scheme: content-hash
+        value: "5aed6b3797ee0b660c756d6e6765e7c36c8dd91eae1907dcc114cbbe24cb1ee7"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -47,7 +48,7 @@ document_metadata:
       - "governance"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "05-memory-runtime/README.md"
     en: "docs/en/05-memory-runtime/README.md"

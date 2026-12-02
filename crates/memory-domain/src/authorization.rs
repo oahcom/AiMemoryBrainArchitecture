@@ -104,22 +104,45 @@ pub struct AuthorizationDecisionData {
 enum AuthorizationDecisionRefState {
     Absent,
     Pending,
+    Unbound(OpaqueId),
     Issued(AuthorizationDecisionData),
 }
 
 /// Authorization decision presence and issued content.
 ///
-/// Three states: `Absent` blocks publication, `Pending` satisfies the presence
-/// gate, `Issued` carries the five fields §4.2 compares against a durable row.
-/// No state independently establishes authority.
+/// Four states: `Absent` blocks publication, `Pending` satisfies the presence
+/// gate, `Unbound` preserves the legacy id-only candidate without establishing
+/// evidence, and `Issued` carries the five fields §4.2 compares against a
+/// durable row. No state independently establishes authority.
 ///
 /// The wire form is fixed by §2.4 and is not derivable: `Absent` is the string
-/// `"absent"`, `Pending` is the legacy unit value (JSON `null`), and `Issued` is
-/// a flat five-field object. A derived enum would emit `"pending_i"` and wrap
-/// issued content in `{"issued": ..}`, both of which break Phase 1.
+/// `"absent"`, `Pending` is the legacy unit value (JSON `null`), and both
+/// `Unbound` and `Issued` use a flat five-field object. The reserved sentinel
+/// tuple identifies `Unbound` on the wire and can never be accepted as issued
+/// data. A derived enum would emit tagged variants and break Phase 1.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AuthorizationDecisionRef {
     state: AuthorizationDecisionRefState,
+}
+
+fn unbound_decision_data(decision_id: OpaqueId) -> AuthorizationDecisionData {
+    AuthorizationDecisionData {
+        decision_id,
+        issuer: IssuerId::new(I_DEV_BASELINE_ISSUER)
+            .expect("the dev-baseline issuer literal is a valid opaque id"),
+        subject_digest: OpaqueId::new("0".repeat(64))
+            .expect("64 lowercase hexadecimal zeroes are a valid opaque id"),
+        issued_at: "1970-01-01T00:00:00Z".to_owned(),
+        decision_kind: AuthorizationDecisionKind::Conditional,
+    }
+}
+
+fn is_unbound_decision_data(data: &AuthorizationDecisionData) -> bool {
+    data.issuer.as_str() == I_DEV_BASELINE_ISSUER
+        && data.subject_digest.as_str()
+            == "0000000000000000000000000000000000000000000000000000000000000000"
+        && data.issued_at == "1970-01-01T00:00:00Z"
+        && data.decision_kind == AuthorizationDecisionKind::Conditional
 }
 
 impl AuthorizationDecisionRef {
@@ -138,23 +161,14 @@ impl AuthorizationDecisionRef {
         }
     }
 
-    /// A claimed I-issued reference when only an id is at hand.
+    /// Construct an unbound candidate when only an id is at hand.
     ///
-    /// The remaining fields are explicit sentinels: a zero digest, the epoch, and
-    /// `Conditional` (the weakest kind). This is deliberately NOT valid issued
-    /// data — `validate_authorization_decision` will not match it against any row,
-    /// and no row can be written from it. Use `from_issued_data` for real content.
+    /// The id is retained for legacy wire compatibility, but the candidate
+    /// carries no decision evidence. Complete data must be supplied through
+    /// `from_issued_data`.
     pub fn issued(decision_id: OpaqueId) -> Self {
         Self {
-            state: AuthorizationDecisionRefState::Issued(AuthorizationDecisionData {
-                decision_id,
-                issuer: IssuerId::new(I_DEV_BASELINE_ISSUER)
-                    .expect("the dev-baseline issuer literal is a valid opaque id"),
-                subject_digest: OpaqueId::new("0".repeat(64))
-                    .expect("64 lowercase hexadecimal zeroes are a valid opaque id"),
-                issued_at: "1970-01-01T00:00:00Z".to_owned(),
-                decision_kind: AuthorizationDecisionKind::Conditional,
-            }),
+            state: AuthorizationDecisionRefState::Unbound(decision_id),
         }
     }
 
@@ -174,10 +188,15 @@ impl AuthorizationDecisionRef {
         matches!(self.state, AuthorizationDecisionRefState::Pending)
     }
 
-    /// The issued content, if this reference carries any.
+    /// The validated issued content, if this reference carries any.
+    ///
+    /// An id-only `Unbound` candidate deliberately returns `None`, because
+    /// callers use this accessor as the evidence-presence gate.
     pub fn data(&self) -> Option<&AuthorizationDecisionData> {
         match &self.state {
-            AuthorizationDecisionRefState::Absent | AuthorizationDecisionRefState::Pending => None,
+            AuthorizationDecisionRefState::Absent
+            | AuthorizationDecisionRefState::Pending
+            | AuthorizationDecisionRefState::Unbound(_) => None,
             AuthorizationDecisionRefState::Issued(data) => Some(data),
         }
     }
@@ -198,6 +217,9 @@ fn validate_authorization_decision_data(
     if !is_rfc3339_utc(&data.issued_at) {
         return Err(DomainError::InvalidCanonicalCommitField("issued_at"));
     }
+    if is_unbound_decision_data(data) {
+        return Err(DomainError::InvalidCanonicalCommitField("issued_data"));
+    }
     Ok(())
 }
 
@@ -207,6 +229,18 @@ impl serde::Serialize for AuthorizationDecisionRef {
             AuthorizationDecisionRefState::Absent => serializer.serialize_str("absent"),
             AuthorizationDecisionRefState::Pending => {
                 serializer.serialize_unit_struct("AuthorizationDecisionRef")
+            }
+            AuthorizationDecisionRefState::Unbound(decision_id) => {
+                let data = unbound_decision_data(decision_id.clone());
+                use serde::ser::SerializeStruct;
+
+                let mut object = serializer.serialize_struct("AuthorizationDecisionRef", 5)?;
+                object.serialize_field("decision_id", &data.decision_id)?;
+                object.serialize_field("issuer", &data.issuer)?;
+                object.serialize_field("subject_digest", &data.subject_digest)?;
+                object.serialize_field("issued_at", &data.issued_at)?;
+                object.serialize_field("decision_kind", &data.decision_kind)?;
+                object.end()
             }
             AuthorizationDecisionRefState::Issued(data) => {
                 use serde::ser::SerializeStruct;
@@ -277,6 +311,10 @@ impl<'de> serde::de::Visitor<'de> for AuthorizationDecisionRefVisitor {
             issued_at: wire.issued_at,
             decision_kind: wire.decision_kind,
         };
+
+        if is_unbound_decision_data(&data) {
+            return Ok(AuthorizationDecisionRef::issued(data.decision_id));
+        }
 
         AuthorizationDecisionRef::from_issued_data(data).map_err(|error| {
             Error::custom(format!("invalid issued authorization decision: {error:?}"))
@@ -481,6 +519,16 @@ mod tests {
         }
     }
 
+    fn valid_decision_data() -> AuthorizationDecisionData {
+        AuthorizationDecisionData {
+            decision_id: OpaqueId::new("authorization-domain-test").unwrap(),
+            issuer: IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+            subject_digest: OpaqueId::new("a".repeat(64)).unwrap(),
+            issued_at: "2026-11-22T00:00:00Z".to_owned(),
+            decision_kind: AuthorizationDecisionKind::Approved,
+        }
+    }
+
     #[test]
     fn attestor_data_accepts_valid_issued_data() {
         assert!(validate_attestor_data(&valid_attestor_data()).is_ok());
@@ -663,5 +711,169 @@ mod tests {
                 "Serde must reject legacy lowercase value {legacy_json}"
             );
         }
+    }
+
+    #[test]
+    fn id_only_issued_reference_is_not_decision_evidence() {
+        let candidate =
+            AuthorizationDecisionRef::issued(OpaqueId::new("authorization-never-issued").unwrap());
+
+        assert_eq!(candidate.data(), None);
+        assert!(!candidate.is_absent());
+        assert!(!candidate.is_pending());
+    }
+
+    #[test]
+    fn absent_and_pending_references_are_not_decision_evidence() {
+        let absent = AuthorizationDecisionRef::absent();
+        let pending = AuthorizationDecisionRef::pending_i();
+
+        assert_eq!(absent.data(), None);
+        assert!(absent.is_absent());
+        assert_eq!(pending.data(), None);
+        assert!(pending.is_pending());
+    }
+
+    #[test]
+    fn from_issued_data_rejects_empty_decision_id() {
+        let mut data = valid_decision_data();
+        data.decision_id = serde_json::from_str("\"\"").unwrap();
+
+        assert_eq!(
+            AuthorizationDecisionRef::from_issued_data(data),
+            Err(DomainError::EmptyId)
+        );
+    }
+
+    #[test]
+    fn from_issued_data_rejects_whitespace_decision_id() {
+        let mut data = valid_decision_data();
+        data.decision_id = OpaqueId::new(" ").unwrap();
+
+        assert_eq!(
+            AuthorizationDecisionRef::from_issued_data(data),
+            Err(DomainError::EmptyId)
+        );
+    }
+
+    #[test]
+    fn from_issued_data_rejects_invalid_issuer() {
+        let mut data = valid_decision_data();
+        data.issuer = IssuerId::new("someone-else").unwrap();
+
+        assert_eq!(
+            AuthorizationDecisionRef::from_issued_data(data),
+            Err(DomainError::InvalidCanonicalCommitField("issuer"))
+        );
+    }
+
+    #[test]
+    fn from_issued_data_rejects_invalid_issued_at() {
+        let mut data = valid_decision_data();
+        data.issued_at = "yesterday".to_owned();
+
+        assert_eq!(
+            AuthorizationDecisionRef::from_issued_data(data),
+            Err(DomainError::InvalidCanonicalCommitField("issued_at"))
+        );
+    }
+
+    #[test]
+    fn from_issued_data_rejects_invalid_subject_digest() {
+        let mut data = valid_decision_data();
+        data.subject_digest = OpaqueId::new("not-a-digest").unwrap();
+
+        assert_eq!(
+            AuthorizationDecisionRef::from_issued_data(data),
+            Err(DomainError::InvalidCanonicalCommitField("subject_digest"))
+        );
+    }
+
+    #[test]
+    fn from_issued_data_rejects_the_reserved_unbound_sentinel() {
+        let data = unbound_decision_data(OpaqueId::new("reserved-sentinel-id").unwrap());
+
+        assert_eq!(
+            AuthorizationDecisionRef::from_issued_data(data),
+            Err(DomainError::InvalidCanonicalCommitField("issued_data"))
+        );
+    }
+
+    #[test]
+    fn issued_reference_cannot_equal_a_successfully_validated_reference() {
+        let id = OpaqueId::new("same-decision-id").unwrap();
+        let unbound = AuthorizationDecisionRef::issued(id.clone());
+        let mut complete = valid_decision_data();
+        complete.decision_id = id;
+
+        let validated = AuthorizationDecisionRef::from_issued_data(complete).unwrap();
+
+        assert_ne!(unbound, validated);
+        assert_eq!(unbound.data(), None);
+        assert!(validated.data().is_some());
+    }
+
+    #[test]
+    fn unbound_reference_round_trip_preserves_non_evidence_state() {
+        let original =
+            AuthorizationDecisionRef::issued(OpaqueId::new("round-trip-unbound-id").unwrap());
+        let wire = serde_json::to_string(&original).unwrap();
+
+        assert!(wire.starts_with("{\"decision_id\""), "got {wire}");
+
+        let decoded: AuthorizationDecisionRef = serde_json::from_str(&wire).unwrap();
+
+        assert_eq!(decoded, original);
+        assert_eq!(original.data().is_some(), decoded.data().is_some());
+        assert_eq!(original.data(), None);
+        assert_eq!(decoded.data(), None);
+    }
+
+    #[test]
+    fn validated_reference_round_trip_preserves_evidence_state() {
+        let original = AuthorizationDecisionRef::from_issued_data(valid_decision_data()).unwrap();
+        let wire = serde_json::to_string(&original).unwrap();
+
+        assert!(wire.starts_with("{\"decision_id\""), "got {wire}");
+
+        let decoded: AuthorizationDecisionRef = serde_json::from_str(&wire).unwrap();
+
+        assert_eq!(decoded, original);
+        assert_eq!(original.data().is_some(), decoded.data().is_some());
+        assert!(decoded.data().is_some());
+    }
+
+    #[test]
+    fn legacy_authorization_decision_wire_forms_remain_readable() {
+        let absent: AuthorizationDecisionRef = serde_json::from_str("\"absent\"").unwrap();
+        let pending_null: AuthorizationDecisionRef = serde_json::from_str("null").unwrap();
+        let pending_string: AuthorizationDecisionRef =
+            serde_json::from_str("\"pending_i\"").unwrap();
+
+        assert!(absent.is_absent());
+        assert!(absent.data().is_none());
+        assert!(pending_null.is_pending());
+        assert!(pending_null.data().is_none());
+        assert!(pending_string.is_pending());
+        assert!(pending_string.data().is_none());
+    }
+
+    #[test]
+    fn issued_reference_keeps_flat_five_field_wire_form() {
+        let reference = AuthorizationDecisionRef::from_issued_data(valid_decision_data()).unwrap();
+        let wire = serde_json::to_string(&reference).unwrap();
+
+        assert!(
+            wire.starts_with("{\"decision_id\""),
+            "issued wire must be flat, got {wire}"
+        );
+        assert!(wire.contains("\"issuer\""));
+        assert!(wire.contains("\"subject_digest\""));
+        assert!(wire.contains("\"issued_at\""));
+        assert!(wire.contains("\"decision_kind\""));
+        assert_eq!(
+            serde_json::from_str::<AuthorizationDecisionRef>(&wire).unwrap(),
+            reference
+        );
     }
 }

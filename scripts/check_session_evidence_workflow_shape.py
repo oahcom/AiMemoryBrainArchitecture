@@ -58,7 +58,7 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-WORKFLOW_PATH = ".github/workflows/session-evidence.yml"
+WORKFLOW_PATH = ".github/workflows/architecture-consistency.yml"
 
 REQUIRED_JOB_IDS = ("self-test-trusted-base", "self-test-pr-head", "validate")
 HEAD_JOB = "self-test-pr-head"
@@ -215,7 +215,11 @@ def _checkout_refs(block: JobBlock) -> list[str]:
 
 
 def trigger_block(text: str) -> TriggerBlock | None:
-    """The `pull_request:` trigger's raw block. None if no `on:` block is readable."""
+    """The `pull_request:` trigger's raw block.
+
+    None means either no readable `on:` block exists or the readable `on:`
+    block does not declare a `pull_request:` trigger.
+    """
     lines = text.splitlines()
     start = next((i for i, line in enumerate(lines) if ON_KEY_RE.match(line)), None)
     if start is None:
@@ -270,6 +274,13 @@ def _trigger_violations(text: str) -> list[str]:
     """The `edited` trigger property, named specifically. Empty means conformant."""
     block = trigger_block(text)
     if block is None:
+        lines = text.splitlines()
+        has_readable_on = any(ON_KEY_RE.match(line) for line in lines)
+        if has_readable_on:
+            # Workflows without a pull_request trigger do not need the
+            # pull_request.edited activity type. This preserves intentionally
+            # narrowed non-required workflow triggers (AID-2026-600).
+            return []
         return [
             f"no `pull_request:` trigger is readable under `on:` in {WORKFLOW_PATH}; "
             "the trigger cannot be verified, so the `edited` activity type is not "

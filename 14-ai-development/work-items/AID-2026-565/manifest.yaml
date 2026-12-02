@@ -1,0 +1,147 @@
+work_item_id: AID-2026-565
+title: "Scope the review-contract ratchet to manifest and baseline changes and converge two gate false kills"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change narrows when one existing ratchet runs and narrows the verdict of
+  one existing checker. Every other repository-hygiene check still runs
+  unconditionally, the claim-authority checker keeps its whole-repository
+  default when no scope is supplied, and the required-context snapshot loses
+  two entries that the platform does not require. No check is deleted, no
+  baseline gains an entry, no required context is added or removed on the
+  platform, and no branch-protection, workflow-dispatch, or claim-ledger
+  semantics change.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "Owner-ruled defect-fix scope; executor performed mechanical application and verification"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: d448fd6f657c70e6748870745848e81989e65983
+
+scope:
+  objective: >-
+    Stop three repository gates from failing work they do not govern: run the
+    review-contract ratchet only when the change touches a work-item manifest
+    or the review baseline, align the required-context snapshot and the §7
+    declaration with the platform's required set, and limit the
+    claim-authority drift verdict to the Work Item IDs a pull request declares.
+  in_scope:
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "scripts/ci/check_claim_authority_drift.py"
+    - "scripts/ci/scope_claim_authority_drift.py"
+    - "scripts/ci/test_check_claim_authority_drift.py"
+    - ".github/workflows/claim-authority-drift.yml"
+    - "14-ai-development/work-items/AID-2026-565/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/ci/check_base_branch_health.py"
+    - "scripts/check_session_evidence_workflow_shape.py"
+    - "Adding entries to scripts/ci/baselines/review-contract.txt or scripts/ci/baselines/required-context-drift-baseline.yaml"
+    - "Changing prohibited-path, index-membership, manifest-consistency, new-file admission, line-ending, or test-reachability checks"
+    - "Changing GitHub branch protection, rulesets, or the platform required-context set"
+    - "Changing claim-ledger semantics or the immutable A claim authority"
+  contract:
+    - >-
+      The review-contract ratchet MUST run when at least one changed path is a
+      work-item manifest or the review baseline, and MUST NOT run otherwise.
+    - >-
+      Every non-review-contract repository-hygiene check MUST remain
+      unconditional.
+    - >-
+      The required-context snapshot MUST NOT list a context the platform does
+      not require, and the §7 declaration MUST agree with it.
+    - >-
+      The claim-authority drift checker MUST keep whole-repository behaviour
+      when no scope is supplied, and MUST limit its verdict to the named Work
+      Item IDs when a scope is supplied.
+    - >-
+      An empty scope MUST be passed explicitly, and MUST NOT be confused with
+      the absence of a scope.
+
+evidence: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: implementation
+  - path: "scripts/ci/check_claim_authority_drift.py"
+    relationship: implementation
+  - path: "scripts/ci/scope_claim_authority_drift.py"
+    relationship: implementation
+  - path: "scripts/test_check_repository_hygiene.py"
+    relationship: evidence
+  - path: "scripts/ci/test_check_claim_authority_drift.py"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    executed_prompt_sha256: "3fd3ae02991068a12a4e5810e250fc52ce7eb588006b4341e01ff5de1f714102"
+    executed_prompt_bytes: 3105
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+prompt_sha256: "3fd3ae02991068a12a4e5810e250fc52ce7eb588006b4341e01ff5de1f714102"
+prompt_file_blob_sha: "66d4cdb89153b3c0b903a438e4a1a8f04ac9d1b6"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Coordinator local execution of an Owner-ruled defect-fix scope; implementing session identifier not supplied to this lane"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The review-contract ratchet now runs only when the change touches a
+    work-item manifest or the review baseline, and the two historical tests
+    that depend on the ratchet running were given a review-contract input to
+    change. The required-context snapshot and the §7 declaration no longer
+    list `Session Evidence` or `Required context drift`. The claim-authority
+    drift checker gained a repeatable `--scope-work-item`, with the workflow
+    passing the declared Work Item IDs for a pull request and the union of
+    queue-member declarations for a merge group; the whole-repository default
+    is unchanged when no scope is supplied.
+  files_changed:
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/test_check_repository_hygiene.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "scripts/ci/check_claim_authority_drift.py"
+    - "scripts/ci/scope_claim_authority_drift.py"
+    - "scripts/ci/test_check_claim_authority_drift.py"
+    - ".github/workflows/claim-authority-drift.yml"
+    - "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-565/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python scripts/test_check_repository_hygiene.py — 141 tests, OK (1 skipped)."
+    - "PASS: python scripts/ci/test_check_claim_authority_drift.py — 25/25 passed."
+    - "PASS: python scripts/ci/check_required_context_drift.py --offline — REQUIRED CONTEXT DRIFT: PASS."
+    - "PASS: python scripts/test_check_declared_check_contexts.py — 19 tests, OK."
+    - "PASS: python scripts/ci/test_check_required_context_drift.py — 41 tests, OK."
+    - >-
+      NOT_RECORDED: post-change execution and exact-Head verification of the
+      3 claim-drift cases in a live run; only the offline self-check is
+      measured here.

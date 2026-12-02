@@ -9,7 +9,7 @@ document_metadata:
       decision_date: "2026-11-26"
       approved_version:
         scheme: content-hash
-        value: "e467d7cf3e8feb0457843b5f4f0fd038b01608c32a9fbe35e585cc41e49c665a"
+        value: "83d4e097685e05315439560e90b4a409da46ac1bbd79996d3cd34c68dab9f3e1"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
