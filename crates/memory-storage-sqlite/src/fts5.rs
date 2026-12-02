@@ -757,53 +757,62 @@ pub fn erase_and_reindex_in_tx(
             continue;
         }
 
-        let documents: Vec<(i64, String)> = {
-            let mut stmt = connection
-                .prepare(
-                    "SELECT doc_id, content_text
-                     FROM fts5_documents
-                     WHERE memory_id = ?1",
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
+        erased = erased.saturating_add(erase_documents_in_tx(connection, memory_id, None)?);
+    }
 
-            let rows = stmt
-                .query_map(params![id], |row| {
-                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-                })
-                .map_err(|_| StorageError::TransactionUnavailable)?;
+    Ok(erased)
+}
 
-            rows.collect::<Result<Vec<_>, _>>()
-                .map_err(|_| StorageError::TransactionUnavailable)?
-        };
+/// Erase the FTS5 documents of one memory, or of one of its versions, on the
+/// caller's transaction connection. `version_id: None` means the whole memory.
+///
+/// No `optimize` here: segment merging is global physical maintenance and does
+/// not belong to a visibility-changing (T1) transaction.
+pub(crate) fn erase_documents_in_tx(
+    connection: &Connection,
+    memory_id: &OpaqueId,
+    version_id: Option<&OpaqueId>,
+) -> Result<usize, StorageError> {
+    let version = version_id.map(OpaqueId::as_str);
 
-        for (doc_id, content_text) in &documents {
-            connection
-                .execute(
-                    "INSERT INTO memories_fts(memories_fts, rowid, content_text)
-                     VALUES ('delete', ?1, ?2)",
-                    params![doc_id, content_text],
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-        }
-
-        connection
-            .execute(
-                "DELETE FROM fts5_documents WHERE memory_id = ?1",
-                params![id],
+    let documents: Vec<(i64, String)> = {
+        let mut stmt = connection
+            .prepare(
+                "SELECT doc_id, content_text
+                 FROM fts5_documents
+                 WHERE memory_id = ?1 AND (?2 IS NULL OR version_id = ?2)",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        erased = erased.saturating_add(documents.len());
+        let rows = stmt
+            .query_map(params![memory_id.as_str(), version], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|_| StorageError::TransactionUnavailable)?
+    };
+
+    for (doc_id, content_text) in &documents {
+        connection
+            .execute(
+                "INSERT INTO memories_fts(memories_fts, rowid, content_text)
+                 VALUES ('delete', ?1, ?2)",
+                params![doc_id, content_text],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
     }
 
     connection
         .execute(
-            "INSERT INTO memories_fts(memories_fts) VALUES ('optimize')",
-            [],
+            "DELETE FROM fts5_documents
+             WHERE memory_id = ?1 AND (?2 IS NULL OR version_id = ?2)",
+            params![memory_id.as_str(), version],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
-    Ok(erased)
+    Ok(documents.len())
 }
 
 #[cfg(test)]
