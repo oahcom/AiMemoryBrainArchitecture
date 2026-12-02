@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T102922Z-6b81f923e3fa
+work_item_id: AID-2026-949
+actor: oahcom
+created_at: '2026-12-02T10:29:37Z'
+reason: FTS5 overclaim scope correction PR; docs-only, crates/ untouched
+related_pr: 2252
+claim_ref_sha: 79316a3f421af243d08f396f10934351fa2d0252
+issue_number: null
+source_branch: fix/aid-fts5-overclaim-scope
+repository: oahcom/AiMemoryBrainArchitecture
