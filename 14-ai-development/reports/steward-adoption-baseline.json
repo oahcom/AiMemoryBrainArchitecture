@@ -1,6 +1,6 @@
 {
-    "classified": 1274,
-    "governed": 1639,
+    "classified": 1357,
+    "governed": 1742,
     "missing": [
         "00-governance/architecture-invariants.md",
         "00-governance/design-principles.md",
@@ -11,8 +11,6 @@
         "03-memory-brain/forget-fence-operation-and-publication-gate.md",
         "06-memory-context/context-implementation-coverage.md",
         "06-memory-context/context-implementation-coverage.zh-CN.md",
-        "07-agent-integration/adapter-capability-tiers.md",
-        "07-agent-integration/adapter-capability-tiers.zh-CN.md",
         "14-ai-development/AI-EXEC-002.md",
         "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.en.md",
         "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.md",
@@ -359,9 +357,9 @@
         "docs/zh-CN/14-ai-development/work-items/AID-2026-240/evidence.md"
     ],
     "normative_status": {
-        "Informative": 1007,
-        "Normative": 267
+        "Informative": 1079,
+        "Normative": 278
     },
-    "pin": "4046c3068551f82a9fc85db3aa59c98c62c1985f",
-    "present": 919
+    "pin": "67ca3e28347fa969fc9ea71279c7b5bbb4a87b60",
+    "present": 1004
 }
