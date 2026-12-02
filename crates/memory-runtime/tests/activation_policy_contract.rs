@@ -26,8 +26,8 @@ fn gate() -> ActivationGateContext {
     ActivationGateContext {
         required_scopes: BTreeSet::from(["memory:read".to_owned()]),
         required_permission_epoch: PermissionEpoch::new(7),
-        required_commit_cursor: CanonicalCommitCursor(100),
-        active_forget_fence_cursor: ForgetFenceCursor(20),
+        required_commit_cursor: CanonicalCommitCursor::new(100),
+        active_forget_fence_cursor: ForgetFenceCursor::new(20),
         fenced_memory_ids: BTreeSet::new(),
         verified_index_has_gap: false,
         authority_verified: true,
@@ -41,8 +41,8 @@ fn candidate(memory_id: &str) -> ActivationCandidate {
         memory_id: memory_id.to_owned(),
         version_id: format!("{memory_id}-v1"),
         scope_id: "memory:read".to_owned(),
-        canonical_cursor: CanonicalCommitCursor(90),
-        forget_fence_cursor: Some(ForgetFenceCursor(20)),
+        canonical_cursor: CanonicalCommitCursor::new(90),
+        forget_fence_cursor: Some(ForgetFenceCursor::new(20)),
         permission_epoch: PermissionEpoch::new(7),
         conflict_set_id: None,
         evaluated_at_unix_secs: 1_000,
@@ -119,7 +119,7 @@ fn scope_denial_fails_closed() {
 fn commit_cursor_ahead_of_required_cursor_fails_closed() {
     let engine = engine();
     let mut candidate = candidate("memory-future");
-    candidate.canonical_cursor = CanonicalCommitCursor(101);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(101);
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -221,7 +221,7 @@ fn batch_evaluation_consumes_budget_and_records_audit_trail() {
     assert_eq!(audit[0].outcome, ActivationOutcome::RecommendNow);
     assert_eq!(audit[0].estimated_tokens, 10);
     assert_eq!(audit[0].permission_epoch, PermissionEpoch::new(7));
-    assert_eq!(audit[0].forget_fence_cursor, Some(ForgetFenceCursor(20)));
+    assert_eq!(audit[0].forget_fence_cursor, Some(ForgetFenceCursor::new(20)));
     assert_eq!(audit[0].evaluated_at_unix_secs, 1_000);
     assert_eq!(audit[1].outcome, ActivationOutcome::RecommendDeferred);
 }

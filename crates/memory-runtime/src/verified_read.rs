@@ -8,14 +8,14 @@ use std::collections::BTreeSet;
 /// ```compile_fail
 /// use memory_runtime::{ForgetFenceCursor, VerifiedIndexGeneration};
 /// let generation = VerifiedIndexGeneration(7);
-/// let fence = ForgetFenceCursor(7);
+/// let fence = ForgetFenceCursor::new(7);
 /// assert_eq!(generation, fence);
 /// ```
 ///
 /// ```compile_fail
 /// use memory_runtime::{CanonicalCommitCursor, VerifiedIndexGeneration};
 /// let generation = VerifiedIndexGeneration(7);
-/// let commit = CanonicalCommitCursor(7);
+/// let commit = CanonicalCommitCursor::new(7);
 /// assert_eq!(generation, commit);
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -147,8 +147,8 @@ pub enum AuthorityProviderError {
 ///     }),
 ///     scopes: Some(BTreeSet::from(["memory:read".to_owned()])),
 ///     permission_epoch: Some(PermissionEpoch::new(1)),
-///     fence_cursor: Some(ForgetFenceCursor(1)),
-///     commit_cursor: Some(CanonicalCommitCursor(1)),
+///     fence_cursor: Some(ForgetFenceCursor::new(1)),
+///     commit_cursor: Some(CanonicalCommitCursor::new(1)),
 ///     index_generation: Some(VerifiedIndexGeneration(1)),
 /// };
 /// ```
@@ -559,10 +559,10 @@ impl VerifiedReadContext {
         if watermark.permission_epoch != request.permission_epoch {
             return Err(VerifiedReadError::PartitionPermissionEpochMismatch);
         }
-        if watermark.applied_fence_cursor.0 < request.fence_cursor.0 {
+        if watermark.applied_fence_cursor.value() < request.fence_cursor.value() {
             return Err(VerifiedReadError::PartitionFenceBehind);
         }
-        if watermark.applied_through.0 < request.commit_cursor.0 {
+        if watermark.applied_through.value() < request.commit_cursor.value() {
             return Err(VerifiedReadError::PartitionCommitBehind);
         }
         if watermark.verified_generation != request.index_generation {
@@ -583,7 +583,7 @@ impl VerifiedReadContext {
         let mut admitted = Vec::with_capacity(candidates.len());
 
         for candidate in candidates {
-            if candidate.canonical_cursor.0 > key.commit_cursor.0 {
+            if candidate.canonical_cursor.value() > key.commit_cursor.value() {
                 return Err(VerifiedReadError::CandidateBeyondCommitCursor);
             }
             if !key.scopes.contains(&candidate.scope_id) {
@@ -596,10 +596,10 @@ impl VerifiedReadContext {
             let candidate_fence = candidate
                 .forget_fence_cursor
                 .ok_or(VerifiedReadError::CandidateMissingFenceCursor)?;
-            if candidate_fence.0 < key.fence_cursor.0 {
+            if candidate_fence.value() < key.fence_cursor.value() {
                 return Err(VerifiedReadError::CandidateFenceBehind);
             }
-            if candidate_fence.0 > key.fence_cursor.0 {
+            if candidate_fence.value() > key.fence_cursor.value() {
                 return Err(VerifiedReadError::CandidateBeyondFenceCursor);
             }
 
@@ -766,8 +766,8 @@ mod tests {
             principal,
             scopes(&["memory:read"]),
             PermissionEpoch::new(permission_epoch),
-            ForgetFenceCursor(fence_cursor),
-            CanonicalCommitCursor(commit_cursor),
+            ForgetFenceCursor::new(fence_cursor),
+            CanonicalCommitCursor::new(commit_cursor),
             VerifiedIndexGeneration(generation),
         )
     }
@@ -816,8 +816,8 @@ mod tests {
         DerivedIndexWatermark {
             partition_id: partition_id.to_owned(),
             partition_kind: kind,
-            applied_through: CanonicalCommitCursor(commit_cursor),
-            applied_fence_cursor: ForgetFenceCursor(fence_cursor),
+            applied_through: CanonicalCommitCursor::new(commit_cursor),
+            applied_fence_cursor: ForgetFenceCursor::new(fence_cursor),
             permission_epoch: PermissionEpoch::new(permission_epoch),
             verified_generation: VerifiedIndexGeneration(generation),
             has_gap,
@@ -871,7 +871,7 @@ mod tests {
             memory_id: memory_id.to_owned(),
             version_id: version_id.to_owned(),
             scope_id: scope_id.to_owned(),
-            canonical_cursor: CanonicalCommitCursor(canonical_cursor),
+            canonical_cursor: CanonicalCommitCursor::new(canonical_cursor),
             forget_fence_cursor: fence_cursor.map(ForgetFenceCursor),
             permission_epoch: PermissionEpoch::new(permission_epoch),
         }
@@ -1017,7 +1017,7 @@ mod tests {
         let current = request(principal("alice", "tenant-a"), 1, 12, 20, 3);
         let mut stale = watermarks(&current);
         for item in &mut stale {
-            item.applied_fence_cursor = ForgetFenceCursor(11);
+            item.applied_fence_cursor = ForgetFenceCursor::new(11);
         }
         assert_eq!(
             verify(&current, &authority(&current), &stale),
@@ -1025,7 +1025,7 @@ mod tests {
         );
 
         let mut changed_stamp = stamp_for(&current);
-        changed_stamp.fence_cursor = Some(ForgetFenceCursor(13));
+        changed_stamp.fence_cursor = Some(ForgetFenceCursor::new(13));
         let changed_authority = authority_from_stamp(&current, changed_stamp).unwrap();
         assert_eq!(
             verify(&current, &changed_authority, &watermarks(&current)),
@@ -1038,7 +1038,7 @@ mod tests {
         let current = request(principal("alice", "tenant-a"), 1, 10, 30, 3);
         let mut lagging = watermarks(&current);
         for item in &mut lagging {
-            item.applied_through = CanonicalCommitCursor(29);
+            item.applied_through = CanonicalCommitCursor::new(29);
         }
         assert_eq!(
             verify(&current, &authority(&current), &lagging),
@@ -1046,7 +1046,7 @@ mod tests {
         );
 
         let mut rolled_back = watermarks(&current);
-        rolled_back[1].applied_through = CanonicalCommitCursor(20);
+        rolled_back[1].applied_through = CanonicalCommitCursor::new(20);
         assert_eq!(
             verify(&current, &authority(&current), &rolled_back),
             Err(VerifiedReadError::PartitionCommitBehind)
@@ -1093,7 +1093,7 @@ mod tests {
         );
 
         let mut stamp = stamp_for(&base);
-        stamp.fence_cursor = Some(ForgetFenceCursor(11));
+        stamp.fence_cursor = Some(ForgetFenceCursor::new(11));
         assert_eq!(
             verify(
                 &base,
@@ -1104,7 +1104,7 @@ mod tests {
         );
 
         let mut stamp = stamp_for(&base);
-        stamp.commit_cursor = Some(CanonicalCommitCursor(21));
+        stamp.commit_cursor = Some(CanonicalCommitCursor::new(21));
         assert_eq!(
             verify(
                 &base,
@@ -1149,7 +1149,7 @@ mod tests {
         );
 
         let mut inconsistent = indexes;
-        inconsistent[1].applied_through = CanonicalCommitCursor(21);
+        inconsistent[1].applied_through = CanonicalCommitCursor::new(21);
         assert_eq!(
             verify(&current, &admitted, &inconsistent),
             Err(VerifiedReadError::CrossPartitionInconsistency)
@@ -1201,7 +1201,7 @@ mod tests {
         let admitted = authority(&current);
         let mut indexes = watermarks(&current);
         for item in &mut indexes {
-            item.applied_through = CanonicalCommitCursor(30);
+            item.applied_through = CanonicalCommitCursor::new(30);
         }
         let context = verify(&current, &admitted, &indexes).unwrap();
 

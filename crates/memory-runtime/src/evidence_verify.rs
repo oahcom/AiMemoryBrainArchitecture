@@ -166,8 +166,8 @@ impl VerifiedReadAuthority {
             principal,
             scopes,
             auth_epoch,
-            ForgetFenceCursor(commit.observed_fence()),
-            CanonicalCommitCursor(commit.canonical_commit()),
+            ForgetFenceCursor::new(commit.observed_fence()),
+            CanonicalCommitCursor::new(commit.canonical_commit()),
         ))
     }
 }
@@ -555,8 +555,8 @@ mod tests {
             ResolvedPrincipal::new("alice", "tenant-a").expect("valid principal"),
             BTreeSet::from(["User:scope-a:user".to_owned()]),
             PermissionEpoch::new(EPOCH),
-            ForgetFenceCursor(FENCE),
-            CanonicalCommitCursor(COMMIT),
+            ForgetFenceCursor::new(FENCE),
+            CanonicalCommitCursor::new(COMMIT),
             VerifiedIndexGeneration(1),
         );
 
@@ -567,8 +567,8 @@ mod tests {
                 DerivedIndexWatermark {
                     partition_id: "fts".to_owned(),
                     partition_kind: IndexPartitionKind::Fts5,
-                    applied_through: CanonicalCommitCursor(COMMIT),
-                    applied_fence_cursor: ForgetFenceCursor(FENCE),
+                    applied_through: CanonicalCommitCursor::new(COMMIT),
+                    applied_fence_cursor: ForgetFenceCursor::new(FENCE),
                     permission_epoch: PermissionEpoch::new(EPOCH),
                     verified_generation: VerifiedIndexGeneration(1),
                     has_gap: false,
@@ -576,8 +576,8 @@ mod tests {
                 DerivedIndexWatermark {
                     partition_id: "vector".to_owned(),
                     partition_kind: IndexPartitionKind::Vector,
-                    applied_through: CanonicalCommitCursor(COMMIT),
-                    applied_fence_cursor: ForgetFenceCursor(FENCE),
+                    applied_through: CanonicalCommitCursor::new(COMMIT),
+                    applied_fence_cursor: ForgetFenceCursor::new(FENCE),
                     permission_epoch: PermissionEpoch::new(EPOCH),
                     verified_generation: VerifiedIndexGeneration(1),
                     has_gap: false,
