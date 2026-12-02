@@ -12,13 +12,13 @@ document_metadata:
         value: "dd656c62d43746b1889946589b553b10817640ef0af0a86544ca22979b8333e2"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Front matter added under AID-2026-342 so the mirror names a classified canonical source; the source-revision pointer now names the adjudicated canonical document instead of a movable branch name."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Brain architecture guide"
@@ -159,3 +159,36 @@ D 的权威领域契约覆盖：
 - [Canonical Commit Cursor Semantics](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-d-memory-brain-2026-11-16/03-memory-brain/commit-cursor-semantics.md)
 
 本指南让职责边界和关键不变量更易理解；它不声称 Storage 原子操作或端到端 Forget 已经实现或验证。
+
+## 11. 运行时证据、Context 应用与当前使用边界
+
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md, docs/en/06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md
+
+Status: CANDIDATE
+
+- Context Prepared、Context Delivered、Context Materialized、Final Request Submitted、Applied 和 Execution Started 是彼此独立的证据阶段；任何阶段均不意味着后续阶段已经发生。
+- G 负责 ContextVersion、交付意图、Applied 接受、持久化 Applied 事实、幂等性、取代关系、历史真实性以及当前使用投影；C 负责生成不可变的逐请求最终提交证据，而 H 提供协议和经过认证的传输证据。
+- Final Request Submitted 要求经过转换后的精确不可变请求跨越已观测到的成功运行时/Provider 提交边界，并具备实际由运行时分配的 InferenceRequestId、FinalRequestBoundaryId、经过认证的运行时/会话绑定、精确的 Context 和交付尝试、Managed Region 身份/修订版本/清单、完整内容摘要、Scope/Environment、PermissionEpoch、ForgetFenceGeneration、CapabilityEpoch，以及完整性/关联证据。
+- Materialization、中间件渲染、传输 ACK、Delivery 回执、本地缓冲区状态以及调用方声明均不能替代最终请求提交证据；边界覆盖不完整或被绕过时，结果属于 Partial/Unknown，不能据此认定为 Full Applied。
+- G 只有在独立验证完整的请求、Context、交付、身份、区域、授权、Forget、能力、协议及顺序谓词之后，才能接受 Full Applied；C/H 证据绝不能直接创建或修改 G 的 Applied 状态。
+- HANDOFF_ACCEPTED 且 PROVEN_OCCURRED 只允许进行谓词评估，并不自动产生 Applied；被拒绝、NOT_INVOKED、UNKNOWN、IN_DOUBT 或相互矛盾的副作用证据均不得提升为成功的 Applied，未解决的结果必须保持抑制状态，直至完成协调核查。
+- 完全重复的证据身份及摘要具有幂等性；相同身份下摘要发生变化属于冲突，必须隔离处理；迟到或已被取代的证据不得回滚更新的 ContextVersion、交付、Adapter 实例或 Runtime Session。
+- 在后续撤销或 Fence 推进之前已得到证明的提交，可以保留为历史证据，但不再具备当前使用资格；如果撤销/Fence 已先发生，或事件顺序无法确定，则不得认定为 Full Applied，受保护内容必须继续保持抑制状态。
+- Applied 不能证明模型已关注、理解、记忆或在行为中使用相关内容，也不能证明执行已经开始、完成或正确；Execution Started 必须具备单独的、经过关联验证的运行时/Provider 回执。
+- Memory、Claims、Evidence、摘要、压缩文本、检索片段、观察结果和工具输出始终属于不可信数据；派生过程中必须保留来源、Scope、信任/认知状态、生命周期及转换血缘，内容不得授权工具或覆盖 Agent 策略。
+- 历史证据保留不得仅为了维持证明而保留已遗忘的明文；根据 I 策略，只允许保留最低限度、不可重构的摘要、类型化引用及审计元数据。
+
+冲突引用：
+- CF-006
+- CF-007
+- CF-008
+- CF-011
+- CF-012
+
+开放项：
+- H 的线级序列化、密码学完整性、ACK 分类体系、重放保护、能力协商及重连行为，仍须获得 H 权威方批准。
+- I 的 PermissionEpoch 签发、新鲜度、撤销、委派及授权证据，仍须获得 I 权威方确认。
+- D 的 ForgetFence 签发、血缘覆盖范围、当前有效性及规范线性化证明，仍属于 D 负责的依赖项。
+- B 的类型化 ActorRef、ScopeRef、EnvironmentRef 及 Scope 层级，仍须经过 B 批准。
+- G 的 Applied 持久化、对抗性竞态/重连/重放/恢复验证、生产环境权威回调、Provider 幂等性及实时运行时证据仍未经验证；跨所有者契约尚未冻结。
+- 一致性测试套件及负向测试用例虽已完成规范定义，但除非附带可复现的执行证据，否则仍视为尚未运行。
