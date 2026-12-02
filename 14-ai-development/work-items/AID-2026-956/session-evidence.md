@@ -19,11 +19,11 @@ document_metadata:
     en: null
     zh-CN: null
 ---
-# Session Evidence — AID-2026-952
+# Session Evidence — AID-2026-956
 
 ## Work Item
 
-- ID: AID-2026-952
+- ID: AID-2026-956
 - Class: CODE/ARCH
 - Risk: R2
 - Status: DISPATCHED
@@ -35,16 +35,17 @@ document_metadata:
 - Branch: feat/v3b-sqlite-uow
 - Base branch: main
 - Base commit: 97f68978b75eec4ed5b218f47c75a14772e3af74
-- Implementation commit: 6d82736f144b695d61ae8301f4c6bb1fafcd00ee
+- Implementation commit: 44f1817b55 (squash-merge of PR #2271 onto main)
 
-The work-item files in this directory are added by a later commit on the same
-branch; the implementation commit above carries only the crate change.
+This file and the code landed together in the squash-merged PR; the
+identifier was corrected from the pre-merge placeholder AID-2026-952 to the
+claimed AID-2026-956 after that squash merge.
 
 ## Implementing session
 
 - Implementing AI session: NOT_RECORDED
 - Frozen task snapshot:
-  14-ai-development/work-items/AID-2026-952/prompt-v1.md
+  14-ai-development/work-items/AID-2026-956/prompt-v1.md
 - Coordinator: a separate supervising session dispatched this lane; no session
   identifier was supplied to the implementing subagent and none is inferred.
 
@@ -115,4 +116,4 @@ itself was not re-verified for this work item.
 - Reviewed head SHA: NOT_AVAILABLE
 - Acceptance authority: USER-PRINCIPAL-DELEGATED
 - Acceptance status: PENDING
-- PR status: PR_OPENED_PENDING_CHECKS
+- PR status: MERGED (squash-merged as 44f1817b55 via PR #2271)
