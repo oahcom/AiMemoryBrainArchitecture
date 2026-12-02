@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-02"
       approved_version:
         scheme: "content-hash"
-        value: "f8537645467367902a3cc3359dd5293ed9aa93a1678c48283cbe89d635ad1a9f"
+        value: "e17938b81418c887294898cbc81e6a7124905b85e7863fdd460e9f54678fed9e"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Applicable-To-Current-Version"
@@ -53,7 +53,7 @@ document_metadata:
 日期：2026-11-26
 Owner：G；依赖边界为 B、D、I、C/H 与 Storage/Consistency
 关联 Issue：#1144、#1151
-状态：方向已裁定；Owner G 精确版本已验收（CVI-01..08 PASS）；规范批准仍待完成。
+状态：设计阶段已批准；Owner G 精确版本已验收（CVI-01..08 PASS）；Architecture Governance 规范性设计批准 2026-12-02；实现仍为 Unverified。
 
 ## 决议与不可变边界
 已提交的 ContextVersion 是一个不可变、内容寻址的快照，表示完整的期望托管 Context 状态。提交后，不得原地修改任何用于标识、描述或改变该快照语义的字段。
