@@ -90,7 +90,7 @@ impl SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let mut tx = self.begin_write()?;
+        let tx = self.begin_write()?;
 
         let (scope_json, memory_json): (String, String) = tx
             .connection()
