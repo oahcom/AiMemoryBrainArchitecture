@@ -118,11 +118,13 @@ The physical crate count MUST remain thirteen; merging logical pillars MUST NOT 
 |---|---|---|---|
 | `brain-ingress` | `crates/bmcp-protocol` + `crates/bmcp-server` + `crates/memory-authorization` | DECIDED | Owner Ruling 2026-12-01 §1 |
 | `brain-storage` | `crates/memory-storage` + `crates/memory-storage-sqlite` + `crates/memory-event-store` + `crates/memory-event-store-sqlite` + `crates/memory-store` | DECIDED | Owner Ruling 2026-12-01 §1 |
-| `brain-context` | `crates/memory-domain` + `crates/memory-compiler` + `crates/memory-context` | DECIDED | Owner Ruling 2026-12-01 §1 |
+| `brain-context` | `crates/memory-domain` + `crates/memory-compiler` + `crates/memory-context` + `crates/memory-runtime` | DECIDED | Owner Ruling 2026-12-01 §1; Owner Ruling O-6 |
 | `brain-adapter-sdk` | `crates/agent-integration` | DECIDED | Owner Ruling 2026-12-01 §1 |
 | Vertical Slice Assembly Entry | `crates/brain-cli` (`E2E-VS-01`) | DECIDED | Owner Ruling 2026-12-01 §1 |
 
-All 13 physical Crates defined in the existing `Cargo.toml` are retained without destructive merging. This decision requires zero code rework and preserves the existing physical crate boundaries. `crates/brain-cli` serves as the vertical slice assembly entry point and carries the `E2E-VS-01` end-to-end executable closure.
+All 14 physical Crates defined in the existing `Cargo.toml` are retained without destructive merging. This decision requires zero code rework and preserves the existing physical crate boundaries. `crates/brain-cli` serves as the vertical slice assembly entry point and carries the `E2E-VS-01` end-to-end executable closure.
+
+DDL ownership is strictly restricted to `crates/memory-storage-sqlite` and `crates/memory-event-store-sqlite`; `crates/memory-runtime` owns runtime retrieval contracts only and holds no DDL.
 
 ## 4. Normalized Specification Queue
 
