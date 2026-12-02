@@ -2,7 +2,7 @@
 document_metadata:
   domain: system-architecture
   role: architecture-roadmap
-  steward: "account owner (OWNER DECIDED)"
+  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Decided
