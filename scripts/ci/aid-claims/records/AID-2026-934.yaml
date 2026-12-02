@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-934
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2201
+  pull_request_number: null
+  source_branch: work/gov-owner-ruling-consumption
+  created_at: "2026-12-02T06:37:39Z"
+  expires_at: "2026-12-16T06:37:39Z"
+  nonce: "8d3a8b9e5737cba899cba3dcbcd5a0ed"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-934/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-934
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
