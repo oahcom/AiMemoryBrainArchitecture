@@ -411,3 +411,73 @@ fn e2e_13_two_connections_racing_same_version_allow_only_one_winner() {
 
     remove_db_files(&path);
 }
+
+#[test]
+fn e2e_14_load_supersedes_rejects_corrupted_supersedes_id_column() {
+    let path = unique_db_path("e2e14-corrupted-supersedes-id");
+    let relation = supersedes("edge-a-b", "A", "B");
+
+    {
+        let mut store = SqliteConflictStore::open(&path).unwrap();
+        store.record_supersedes(&relation).unwrap();
+    }
+
+    // Tamper with the denormalized ID while preserving relation_json.
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE typed_supersedes
+                 SET supersedes_id = 'tampered-id'
+                 WHERE supersedes_id = ?1",
+                rusqlite::params![relation.supersedes_id().as_str()],
+            )
+            .unwrap();
+    }
+
+    {
+        let store = SqliteConflictStore::open(&path).unwrap();
+
+        assert!(matches!(
+            store.load_supersedes(&SupersedesId::new("tampered-id").unwrap()),
+            Err(ConflictStoreError::CorruptedAggregate(_))
+        ));
+    }
+
+    remove_db_files(&path);
+}
+
+#[test]
+fn e2e_14_list_supersedes_from_rejects_corrupted_predecessor_column() {
+    let path = unique_db_path("e2e14-corrupted-predecessor");
+    let relation = supersedes("edge-a-b", "A", "B");
+
+    {
+        let mut store = SqliteConflictStore::open(&path).unwrap();
+        store.record_supersedes(&relation).unwrap();
+    }
+
+    // Tamper with the denormalized predecessor while preserving relation_json.
+    {
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute(
+                "UPDATE typed_supersedes
+                 SET predecessor_id = 'Z'
+                 WHERE supersedes_id = ?1",
+                rusqlite::params![relation.supersedes_id().as_str()],
+            )
+            .unwrap();
+    }
+
+    {
+        let store = SqliteConflictStore::open(&path).unwrap();
+
+        assert!(matches!(
+            store.list_supersedes_from(&fact_revision("Z")),
+            Err(ConflictStoreError::CorruptedAggregate(_))
+        ));
+    }
+
+    remove_db_files(&path);
+}
