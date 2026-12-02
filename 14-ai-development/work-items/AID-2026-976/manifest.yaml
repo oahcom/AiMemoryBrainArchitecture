@@ -1,0 +1,143 @@
+work_item_id: AID-2026-976
+title: "Make D the only canonical forget-fence issuer on the storage path"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  The change moves canonical forget-fence authority from a local per-database sequence to the
+  D-issued authoritative projection, so a wrong mapping would either reject legitimate forgets or
+  admit unissued ones. It touches no schema, no migration and no network surface; the blast radius is
+  the forget and restore paths plus their tests, and both are covered by the D-issuer regression
+  suite that was red before the change.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c7779b2a82e94862b0144b18fae1161ddb02fe95"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-976/prompt-v1.md"
+prompt_sha256: "6d1a638be8a2edaed3b093e83ca08d71de7d7562a13b582d577c9ebeb15399d2"
+prompt_bytes: 2290
+prompt_file_blob_sha: "9538e97db71c58b5f9b3ca1d4048df8c3847573e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Close the storage-side half of the Owner decision recorded in #2233: D issues canonical
+    forget-fence generations, storage consumes them, and no storage path can mint one locally.
+  in_scope:
+    - "crates/memory-storage/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/forget.rs"
+    - "crates/memory-event-store-sqlite/src/forget_fence.rs"
+    - "crates/memory-store/src/lib.rs"
+    - "crates/brain-cli/src/main.rs"
+    - "the storage, context, Event Store and CLI tests that call the migrated APIs"
+  out_of_scope:
+    - "V-03: the commit_log cursor self-allocation in CommitSequence (Owner has not ruled)."
+    - "The #[cfg(test)] FakeStorage in crates/memory-store/src/lib.rs."
+    - "Changing the fn forget_memory/forget_version signatures."
+    - "Any schema migration or new column."
+    - "Pushing, opening further PRs, or touching other lanes' branches."
+  contract:
+    - "forget_memory/forget_version return the D-issued generation or FenceAuthorityRequired."
+    - "canonical_forget_fences is read-only and never returns its own sequence."
+    - "Legacy restore fails closed and names the authoritative gate."
+    - "brain forget fails closed and names forget-authoritative."
+
+evidence:
+  - type: gate_execution
+    description: "Local gate output recorded on the rebased head, with the target directory kept off D:."
+    verification_status: VERIFIED
+    commands:
+      - "cargo fmt --all -- --check -> exit 0"
+      - "cargo clippy --workspace --all-targets -- -D warnings -> exit 0"
+      - "cargo test --workspace --all-targets --no-fail-fast -> 120 targets, 1823 passed, 0 failed, exit 0"
+      - "python scripts/ci/check_crate_layering.py --mode ratchet -> RESULT: PASS, exit 0"
+  - type: regression
+    description: "D-issuer regression tests that were red before the change."
+    verification_status: VERIFIED
+    references:
+      - "crates/memory-storage-sqlite/tests/d_issuer_fence_minting.rs"
+      - "crates/memory-storage-sqlite/tests/d_issuer_visibility_gate.rs"
+      - "crates/memory-event-store-sqlite/tests/d_issuer_restore_local_seq.rs"
+      - "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-976/manifest.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-976/prompt-v1.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2026-976/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "crates/memory-storage/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-event-store-sqlite/src/forget_fence.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b1008c1-6e20-83ec-8988-86e5d2d9e92f"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-976/prompt-v1.md"
+    executed_prompt_sha256: "6d1a638be8a2edaed3b093e83ca08d71de7d7562a13b582d577c9ebeb15399d2"
+    executed_prompt_bytes: 2290
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-976/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Storage no longer mints canonical forget-fence sequences. forget_memory/forget_version read and return the D-issued authoritative_canonical_fences.d_fence_generation and fail closed with StorageError::FenceAuthorityRequired when the D record is missing; legacy canonical_forget_fences stays read-only as a tombstone. brain forget fails closed toward forget-authoritative, and the legacy ForgetFence::restore_backup fails closed toward AuthoritativeForgetFence::restore_backup_with_gate. V-03 (commit_log cursor self-allocation) is deliberately not included."
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/compile_persists_store.rs"
+    - "crates/brain-cli/tests/e2e_full_pipeline.rs"
+    - "crates/brain-cli/tests/e2e_negative_paths.rs"
+    - "crates/brain-cli/tests/forget_excludes_from_context.rs"
+    - "crates/brain-cli/tests/forget_is_reachable.rs"
+    - "crates/memory-event-store-sqlite/src/forget_fence.rs"
+    - "crates/memory-event-store-sqlite/tests/d_issuer_restore_local_seq.rs"
+    - "crates/memory-event-store-sqlite/tests/forget_fence.rs"
+    - "crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs"
+    - "crates/memory-storage-sqlite/src/forget.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/tests/d_issuer_fence_minting.rs"
+    - "crates/memory-storage-sqlite/tests/d_issuer_visibility_gate.rs"
+    - "crates/memory-storage-sqlite/tests/forget_t1_t2.rs"
+    - "crates/memory-storage-sqlite/tests/fts5_erasure_consistency.rs"
+    - "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
+    - "crates/memory-storage-sqlite/tests/sc_fts5_erasure.rs"
+    - "crates/memory-storage/src/lib.rs"
+    - "crates/memory-store/src/lib.rs"
+    - "crates/memory-store/tests/forget_e2e.rs"
+  tests:
+    - "cargo fmt --all -- --check -> exit 0"
+    - "cargo clippy --workspace --all-targets -- -D warnings -> exit 0"
+    - "cargo test --workspace --all-targets --no-fail-fast -> 120 targets, 1823 passed, 0 failed (exit 0)"
+    - "d_issuer_fence_minting + d_issuer_visibility_gate -> 2 passed (exit 0)"
+    - "d_issuer_restore_local_seq -> 1 passed (exit 0)"
+    - "check_crate_layering.py --mode ratchet -> RESULT: PASS (exit 0)"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
