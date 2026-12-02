@@ -87,6 +87,7 @@ impl SqliteMemoryStorage {
 
     fn initialize(&self) -> Result<(), StorageError> {
         Self::init_fts5_schema(&self.connection)?;
+        vector_index::init_vector_schema(&self.connection)?;
         self.connection
             .execute_batch(
                 "PRAGMA foreign_keys = ON;
