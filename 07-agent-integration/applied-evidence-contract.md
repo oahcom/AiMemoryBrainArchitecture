@@ -3,7 +3,6 @@ document_metadata:
   steward: "Architecture Governance"
   domain: agent-integration
   role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Approved
@@ -110,40 +109,6 @@ The exact cryptographic algorithm, key lifecycle and transport encoding remain s
 Before projecting Applied, G verifies: Delivery ID and Attempt ID; Context ID/Session/immutable Version ID/sequence; snapshot digest; Agent/Adapter/instance identities; final boundary and inference request; managed-region ID/digest against actual contents; issuer authenticity/signature or verifier receipt under a pinned security profile; and non-stale status against current Context head, attempt, supersession and Forget/revocation state.
 
 Missing, malformed, mismatched, unverifiable or stale evidence yields Unknown/Rejected according to failure class, never Applied. Historical evidence remains immutable; current-use validity is recomputed.
-
-## Candidate delivery-side ForgetFence currentness carrier
-
-**CANDIDATE:** The delivery/application boundary MUST be able to carry references to the applicable D-owned ForgetFence currentness evidence in both the delivery payload and the resulting Applied evidence. The required references are:
-
-- `forget_fence_currentness_proof_ref`
-- `forget_fence_currentness_proof_digest`
-- `forget_fence_namespace_ref`
-- `forget_fence_generation_high_water`
-
-These are references to the D-owned evidence and fields; this contract does not copy, redefine, or assume ownership of their field definitions.
-
-**CANDIDATE:** Before a delivery payload may be treated as current and applied, the consumer MUST establish that the referenced currentness evidence is present, resolvable, and current for the applicable operation, namespace, target set, and generation. Missing, stale, rejected, expired, or unavailable currentness evidence MUST fail closed: the affected payload and Applied evidence MUST NOT authorize current delivery or application. The consumer MUST NOT silently fall back to a previous snapshot, a last-known-good snapshot, cached Fence state, or any other stale snapshot.
-
-**CANDIDATE — current crate status:** `crates/agent-integration` does not currently carry these four ForgetFence currentness references in its delivery payload or Applied evidence. This paragraph records a candidate contract obligation and does not describe an existing crate capability.
-
-**CANDIDATE — closure-condition reference:** The consumer-side obligations are mapped to `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §1.3, conditions 1–8:
-1. Explicit `forget_fence_currentness_proof` input (or explicitly named equivalent) in the consumer construction path.
-2. Explicit snapshot-carried references for the proof, proof digest, namespace, and generation high-water.
-3. Binding `evidence.fence_generation` to the proof generation.
-4. Binding `evidence.target_set_digest` to the proof target-set digest without substituting `lineage_manifest_digest`.
-5. An identifiable ordered consumer-side verification sequence.
-6. Independently identifiable generation-format and generation-versus-high-water predicates.
-7. At least one negative validation test or executable contract check.
-8. An observable fail-closed outcome, with no silent fallback to a previous snapshot.
-
-**CANDIDATE:** The referenced #2022 document is merged on `main` as `Draft / Unverified / Non-Canonical`. Its §1.3 conditions are cited here as candidate consumer-closure criteria, not as an adopted, approved or satisfied contract.
-
-## Candidate stage-transition evidence
-
-- **CANDIDATE:** A stage-transition evidence record MUST include at least: `entry_id`, `from_stage`, `to_stage`, the triggering signal, `policy_tier`, before/after `content_hash`, the post-transition `context_version`, a `loss_or_omission` declaration, and an idempotency key.
-- **CANDIDATE:** Stage 3 exit means removal from the active projection, represented by `removed` plus a tombstone. It is not Forget; the canonical memory and its evidence remain in the memory store and are not altered by this transition.
-- **CANDIDATE:** The current `memory-context` crate does not implement this stage-transition evidence surface. This section defines a candidate obligation, not an implementation claim.
-- **CANDIDATE:** A stage-transition record is one kind of operation record and MUST be represented in `ContextSnapshot.operation_records`, associated with the resulting `context_version`.
 
 ## Reviewer PASS/FAIL
 - AP-01 PASS iff Applied requires C/H attestation from final inference boundary; else FAIL.
