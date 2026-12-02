@@ -1,5 +1,5 @@
 ---
-work_item_id: AID-2026-915
+work_item_id: AID-2026-926
 title: Historical Red Required Merges Debt Ledger
 role: work-record
 decision_status: Draft
@@ -8,15 +8,17 @@ canonical_status: Non-Canonical
 normative_status: Informative
 ---
 
-# AID-2026-915 — Historical Red Required Merges Debt Ledger
+# AID-2026-926 — Historical Red Required Merges Debt Ledger
 
 ## 1. Work identification
 
-**AID-2026-915 未认领（UNCLAIMED）。**
+**AID-2026-926 未认领（UNCLAIMED）。**
 
-本文件依任务书放置于 `14-ai-development/work-items/AID-2026-915/`，仅记录本工作项相关的执行证据与设计约束；目录存在不代表该 AID 已被认领、批准或进入实施状态。
+本文件依任务书放置于 `14-ai-development/work-items/AID-2026-926/`，仅记录本工作项相关的执行证据与设计约束；目录存在不代表该 AID 已被认领、批准或进入实施状态。
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
+
+变更记录（编号链，保留不删）：`AID-2026-905` → `AID-2026-908` → `AID-2026-915` → `AID-2026-926`。目录名与文内标识统一为 `AID-2026-926`，历史编号仅在本行保留用于追溯。
 
 ## 2. Objective
 
@@ -334,6 +336,15 @@ RED_REQUIRED_MERGES_SUMMARY total=71 red=62 missing=9 baselined=62 new=0 superse
 
 执行结果：`exit=0`，耗时约 `533s`。
 
+### 6.1 Rebase 后复核（base `1a271c6e1b`）
+
+本工作项 rebase 到 `origin/main` `1a271c6e1ba8e23e55c02186e3825ae315fde7aa` 之后，用同一 token、同一窗口、同一 limit、同一 baseline 与同一 62 条 active 台账重跑同一命令：
+
+- stdout 与 §6 记录的 109 行逐行完全一致（`Compare-Object` 差异 0 行）。
+- summary 行：`RED_REQUIRED_MERGES_SUMMARY total=71 red=62 missing=9 baselined=62 new=0 supersessions=37 filtered_out_of_window=7 unrecorded_inventories=0`
+- `exit=0`，耗时 `631s`。
+- 单元测试复核（rebase 后）：`Ran 146 tests ... OK`；`test_red_required_merges_debt.py` 单跑 `Ran 26 tests ... OK`。
+
 
 这一差异不影响结论：62 条历史债务被精确抵扣，after-run 的 `new=0`。
 
@@ -406,7 +417,7 @@ exit=0
 
 ## 10. Governance
 
-AID-2026-915 remains **UNCLAIMED**.
+AID-2026-926 remains **UNCLAIMED**.
 
 This work record is non-canonical and informative. It does not claim Owner approval, implementation ownership, or verification completion.
 
