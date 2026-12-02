@@ -1624,13 +1624,7 @@ pub fn build_context_with_selection(
 
     let must_select = candidates.len() > budget.max_entries || exceeds_byte_budget;
 
-    let (
-        mut candidates,
-        dropped,
-        omissions,
-        coverage,
-        budget_usage,
-    ) = if must_select {
+    let (mut candidates, dropped, omissions, coverage, budget_usage) = if must_select {
         let outcome = select_within_budget(&identity, &budget, candidates)?;
         let available_bytes = budget
             .max_rendered_bytes

@@ -85,10 +85,7 @@ fn p0_entry_dropped_for_budget_is_reported_with_reason_and_gap() {
     assert_eq!(outcome.omissions.len(), 1);
     let omission = &outcome.omissions[0];
     assert_eq!(omission.entry_id, id("p0-large"));
-    assert_eq!(
-        omission.reason,
-        SelectionDropReason::BudgetInsufficient
-    );
+    assert_eq!(omission.reason, SelectionDropReason::BudgetInsufficient);
     assert_eq!(omission.required_entries, 1);
     assert_eq!(omission.available_entries, 3);
     assert_eq!(omission.required_bytes, 10);
