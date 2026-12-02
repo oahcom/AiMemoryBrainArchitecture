@@ -4698,3 +4698,5 @@ pub use sufficiency_report::{
     BlockedRefs, DimensionCoverage, OmissionReason, PartitionCompleteness, PartitionState,
     SafeOmission, SafeOmissions, SufficiencyReport,
 };
+
+pub mod orthogonal;
