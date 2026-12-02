@@ -84,6 +84,45 @@ impl super::SqliteMemoryStorage {
         Self::read_watermarks(&self.connection)
     }
 
+    /// Returns whether the exact canonical Memory or Version target is fenced.
+    pub fn is_canonical_target_fenced(
+        &self,
+        target_kind: CanonicalFenceTargetKind,
+        target_id: &str,
+    ) -> Result<bool, StorageError> {
+        if target_id.trim().is_empty() {
+            return Err(StorageError::InvalidReference);
+        }
+
+        self.connection
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1
+                    FROM authoritative_canonical_fences
+                    WHERE target_kind = ?1 AND target_id = ?2
+                )",
+                params![target_kind.as_str(), target_id],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)
+    }
+
+    /// Returns the greatest D canonical commit cursor persisted with a target
+    /// fence, or zero when no authoritative canonical target fence exists.
+    pub fn max_canonical_commit_cursor(&self) -> Result<u64, StorageError> {
+        let cursor: i64 = self
+            .connection
+            .query_row(
+                "SELECT COALESCE(MAX(d_commit_cursor), 0)
+                 FROM authoritative_canonical_fences",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        u64::try_from(cursor).map_err(|_| StorageError::TransactionUnavailable)
+    }
+
     pub fn apply_authoritative_forget_fence(
         &mut self,
         fence: &AuthoritativeCanonicalFence,
