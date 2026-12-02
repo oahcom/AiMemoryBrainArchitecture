@@ -73,8 +73,8 @@ session_evidence:
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-822/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-822/prompt-v1.md"
-    executed_prompt_sha256: e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb
-    executed_prompt_bytes: 3982
+    executed_prompt_sha256: 3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747
+    executed_prompt_bytes: 3977
     executed_prompt_provenance: NOT_VERIFIED
 review:
   required: true
@@ -103,7 +103,8 @@ implementation:
     - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
     - "cargo fmt --check: exit 0."
 prompt_file: "14-ai-development/work-items/AID-2026-822/prompt-v1.md"
-prompt_sha256: e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb
-prompt_bytes: 3982
-prompt_file_blob_sha: 83382d286534212df94fd74be1a9b0df1636a969
+prompt_sha256: 3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747
+prompt_bytes: 3977
+prompt_file_blob_sha: d1ed6a8728edebc4bacaaa90343963aa5403665d
 prompt_commit_trace_initial_registration: true
+prompt_revised_by: c2b0031dd09fb05f1eb45a2f9b0ff6747e472130

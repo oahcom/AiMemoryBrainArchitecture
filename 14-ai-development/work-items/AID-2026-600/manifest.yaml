@@ -19,9 +19,10 @@ base_commit_sha: "017cc3a90c3139d7347fcb5eb06af7aa3924e57b"
 prompt_status: RECORDED_NOT_FROZEN
 prompt_provenance: USER_AUTHORIZED_DELEGATED_REQUEST
 prompt_file: "14-ai-development/work-items/AID-2026-600/prompt-v1.md"
-prompt_sha256: "96fc4705281d7b38ff63416b44d4144c4c5c5ad5fd02da1166073fcbd22a0d82"
-prompt_file_blob_sha: "38d21a6f23982b5871b25b6c6eee63f8d648b4e2"
+prompt_sha256: "8a829185e6106ebc3ef8ffd716dcba115fb249ce0ba0e52cbf37b7fa286f3d8e"
+prompt_file_blob_sha: "258154422b053b03648475525b94982810228e0a"
 prompt_commit_trace_initial_registration: true
+prompt_revised_by: "36be2ba5b2ac0066960f0fc9253f9f371c28d4c4"
 scope:
   summary: >-
     Reduce the main-branch required context set from 23 checks to the three
@@ -71,8 +72,8 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: "6b0ea2fa-b4f8-83ec-82ac-0dc3aa692572"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-600/prompt-v1.md"
-    executed_prompt_sha256: "96fc4705281d7b38ff63416b44d4144c4c5c5ad5fd02da1166073fcbd22a0d82"
-    executed_prompt_bytes: 1836
+    executed_prompt_sha256: "8a829185e6106ebc3ef8ffd716dcba115fb249ce0ba0e52cbf37b7fa286f3d8e"
+    executed_prompt_bytes: 1798
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-600/session-evidence.md"

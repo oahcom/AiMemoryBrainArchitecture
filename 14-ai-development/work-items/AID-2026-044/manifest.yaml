@@ -137,7 +137,7 @@ documentation:
     relationship: reference
   - path: "crates/bmcp-server/src/lib.rs"
     relationship: code
-  - path: "crates/bmcp-server/tests/protocol_parity.rs"
+  - path: "crates/bmcp-server/src/protocol_parity_tests.rs"
     relationship: code
   - path: "crates/bmcp-server/tests/tool_dispatch.rs"
     relationship: code
