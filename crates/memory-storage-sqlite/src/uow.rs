@@ -197,6 +197,17 @@ impl SqliteMemoryStorage {
 ///
 /// The guard owns no SQLite connection. It borrows the connection whose
 /// transaction it manages. Dropping an uncommitted guard rolls back.
+///
+/// The connection accessor is crate-private: external consumers cannot reach
+/// the underlying connection through this guard.
+///
+/// ```compile_fail,E0624
+/// use memory_storage_sqlite::uow::ActiveWriteTx;
+///
+/// fn external_access_is_rejected(tx: &ActiveWriteTx<'_>) {
+///     let _ = tx.connection();
+/// }
+/// ```
 pub struct ActiveWriteTx<'conn> {
     connection: &'conn Connection,
     committed: bool,
@@ -205,15 +216,12 @@ pub struct ActiveWriteTx<'conn> {
 impl ActiveWriteTx<'_> {
     /// The connection bound to this transaction. Statements executed here
     /// run inside it; there is no second connection to reach.
-    pub fn connection(&self) -> &Connection {
+    ///
+    /// Crate-private on purpose: a `&Connection` still admits
+    /// `unchecked_transaction()` and `execute_batch("BEGIN ...")`, so handing
+    /// it to another crate would let callers bypass the single coordinator.
+    pub(crate) fn connection(&self) -> &Connection {
         self.connection
-    }
-
-    /// Adapters must never nest. SQLite rejects BEGIN inside an open
-    /// transaction, and this method always fails closed.
-    pub fn begin_nested(&self) -> Result<(), StorageError> {
-        let _ = self.connection.execute_batch("BEGIN IMMEDIATE");
-        Err(StorageError::TransactionUnavailable)
     }
 
     /// The single commit point of the unit of work.
@@ -232,5 +240,86 @@ impl Drop for ActiveWriteTx<'_> {
         if !self.committed {
             let _ = self.connection.execute_batch("ROLLBACK");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SqliteUnitOfWork;
+    use rusqlite::Connection;
+
+    #[test]
+    fn dropping_uncommitted_write_tx_rolls_back_insert() {
+        let mut connection = Connection::open_in_memory().unwrap();
+
+        connection
+            .execute_batch(
+                "CREATE TABLE uow_rollback_test (
+                    id INTEGER PRIMARY KEY
+                )",
+            )
+            .unwrap();
+
+        {
+            let tx = SqliteUnitOfWork::begin(&mut connection).unwrap();
+
+            tx.connection()
+                .execute("INSERT INTO uow_rollback_test (id) VALUES (1)", [])
+                .unwrap();
+
+            let count_inside: i64 = tx
+                .connection()
+                .query_row("SELECT COUNT(*) FROM uow_rollback_test", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+
+            assert_eq!(
+                count_inside, 1,
+                "the uncommitted insert must be visible inside its transaction"
+            );
+        }
+
+        let count_after_drop: i64 = connection
+            .query_row("SELECT COUNT(*) FROM uow_rollback_test", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+
+        assert_eq!(
+            count_after_drop, 0,
+            "dropping an uncommitted ActiveWriteTx must roll back its insert"
+        );
+    }
+
+    #[test]
+    fn begin_with_config_restores_original_busy_timeout_while_transaction_is_active() {
+        use super::UowRetryConfig;
+        use std::time::Duration;
+
+        let mut connection = Connection::open_in_memory().unwrap();
+        let original_timeout = Duration::from_secs(5);
+
+        connection.busy_timeout(original_timeout).unwrap();
+
+        let config = UowRetryConfig {
+            max_attempts: 3,
+            per_attempt_busy_timeout: Duration::from_millis(10),
+            retry_backoff: Duration::from_millis(100),
+        };
+
+        let tx = SqliteUnitOfWork::begin_with_config(&mut connection, config).unwrap();
+
+        let actual_timeout_ms: i64 = tx
+            .connection()
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(
+            actual_timeout_ms, 5_000,
+            "successful begin must restore the caller's original busy timeout while the transaction is active"
+        );
+
+        tx.commit().unwrap();
     }
 }
