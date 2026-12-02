@@ -1,20 +1,19 @@
 ---
-# provenance: AUTHORED_INDEX
 document_metadata:
   steward: "Architecture Governance"
   domain: "memory-runtime"
   role: "guide"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
-        scheme: content-hash
+        scheme: "content-hash"
         value: "308d310037a5236bba5f140ff0884727c7cadbbed0779a5f55ca0a614f9c568b"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "provenance: AUTHORED_INDEX"
         - "directory inventory: 05-memory-runtime/"
@@ -25,11 +24,11 @@ document_metadata:
         - "no authoritative source; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "AUTHORED_INDEX; no authoritative source exists; this file is a newly authored navigation index. Owner review pending."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -39,16 +38,16 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: "Candidate"
     canonical_scope: "Newly authored navigation index for existing Memory Runtime candidate documents; not a recovered source specification"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
       - "documentation-index"
       - "source-provenance"
       - "governance"
-    canonical_conflict_status: None
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "05-memory-runtime/README.md"
     en: null
@@ -87,3 +86,4 @@ All five source documents are Draft / Candidate / Informative. Their source blob
 - No authoritative root README source blob was found; this index is newly authored.
 - Ten of fifteen F inventory entries lack an existing EN/ZH-CN pair and remain blocked.
 - F watermark/scanned-through evidence and exact-version Owner acceptance remain open.
+| Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | Approved (Design Only) | Unverified; §1.3 closure conditions pending |

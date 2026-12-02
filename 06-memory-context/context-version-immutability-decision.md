@@ -1,29 +1,30 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
-  domain: memory-context
-  role: design-specification
+  domain: "memory-context"
+  role: "design-specification"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: content-hash
-        value: "fde105fefada1197af6da4e3ffd798b3933063488fa63333ca639aea81a2445f"
+        scheme: "content-hash"
+        value: "24258231152e134a672a5d13c2bd7de1e70dad98774a291311b17e281f6049c5"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
+        - "Owner G exact-version ACCEPT 2026-12-02 (CVI-01..08 PASS)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Direction decision recorded; exact-version Owner acceptance and normative approval pending."
-    usage_status: Active
-    modification_status: Modified
+      last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS) and Architecture Governance normative design approval 2026-12-02; implementation verification remains Unverified."
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -33,26 +34,27 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: "Canonical"
     canonical_scope: "memory-context decision contract"
     canonical_scope_id: "memory-context/decision-084"
     canonical_scope_keywords:
-      - architecture-decision
-      - memory-context
-    canonical_conflict_status: None
+      - "architecture-decision"
+      - "memory-context"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     en: "docs/en/06-memory-context/context-version-immutability-decision.md"
     zh-CN: "docs/zh-CN/06-memory-context/context-version-immutability-decision.md"
 ---
+
 # ContextVersion Immutability Decision
 Decision ID: CV-IMM-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
 Owner: G; dependent boundaries B, D, I, C/H and Storage/Consistency
 Issues: #1144, #1151
-Status: Direction decided; exact-version Owner acceptance and normative approval pending.
+Status: Approved (Design Only); Owner G exact-version ACCEPT (CVI-01..08 PASS); Architecture Governance normative design approval 2026-12-02; implementation Unverified.
 
 ## Decision and immutable boundary
 A committed ContextVersion is an immutable, content-addressed snapshot of one complete desired managed Context state. No field that identifies, describes or changes the meaning of that committed snapshot may be edited in place.

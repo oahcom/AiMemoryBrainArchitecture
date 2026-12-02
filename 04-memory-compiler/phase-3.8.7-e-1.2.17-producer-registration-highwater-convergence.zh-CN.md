@@ -1,31 +1,32 @@
 ---
 document_metadata:
-  domain: memory-compiler
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-compiler"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "5b578915b3c3a8088e3c0af32d897facd380899067266215ec385365edc26841"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Owner E 设计阶段审查 2026-12-02 （规范性契约已批准；实现尚未验证）"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "本文档是一项规范性修订，旨在使 memory-compiler 生产者路径收敛到 BMCP 1.2.17；尚未获得 Owner 批准；尚未验证实现。"
-    usage_status: Active
-    modification_status: Modified
+      last_verification_note: "Owner E 设计阶段批准已于 2026-12-02 完成（规范契约已批准；D 传输保持 OPEN）；实现仍为 Unverified。"
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
 
 # Phase 3.8.7-E — BMCP 1.2.17 ProducerRegistrationHighWater 收敛（Memory Compiler）
@@ -34,7 +35,7 @@ document_metadata:
 
 本文档是面向 E 模块（`memory-compiler`）的设计规范修订。其主题是 BMCP 1.2.17 的生产者注册侧，具体包括类型化的 `ProducerRegistrationHighWater` 契约、其 D 所有的命名空间与相等性绑定、其序列截止值，以及这些义务对编译器生产者 `compile` 路径的约束。
 
-**状态：** Draft / Unverified / Non-Canonical（草案 / 未验证 / 非规范版本）。本文档规定规范性要求，但不证明这些要求已经实现、验证或获得 Owner 批准。
+**状态：** Approved (Normative Design) / Unverified / Non-Canonical — 此批准仅适用于设计阶段，不代表已经实现或验证。
 
 MUST、MUST NOT、REQUIRED、SHALL、SHALL NOT、SHOULD、SHOULD NOT 和 MAY 均按照 RFC-2119 规范性关键词解释。除非某条款明确指出其他责任主体，否则本文档中的 MUST 和 MUST NOT 均适用于 memory-compiler 生产者路径，包括其注册请求处理、注册结果处理，以及决定是否准许工作进入后续处理阶段的逻辑。
 
@@ -437,7 +438,7 @@ MUST NOT 通过使用新创建的工作项身份重试，将已拒绝的注册�
 
 1. **不声明已实现。** 本文档不声称 BMCP 1.2.17 已在 `memory-compiler`、D 或任何其他模块中实现。其规范性要求不构成代码变更或可执行一致性的证据。
 
-2. **不声明已获得 Owner 批准。** 本文档不声称已获得 Owner、D 或负责规范 BMCP 契约的 authority 批准。其生命周期审批状态仍为 Draft。
+2. **设计阶段批准边界。** Owner E 设计阶段批准已于 2026-12-02 完成（仅批准规范契约；D 传输仍为 OPEN 且实现仍为 Unverified）。
 
 3. **不取代 module 08 的 authority。** 本文档不取代、不隐含 supersede、不通过暗示修订，也不削弱 module 08 的规范性 authority。对于 module 08 所拥有的适用 authority 或协议决策，仍以该 authority 为准。
 

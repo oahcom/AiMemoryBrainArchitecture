@@ -1,19 +1,28 @@
 ---
 document_metadata:
-  domain: ai-development
-  role: work-record
+  domain: "ai-development"
+  role: "work-record"
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      approved_version:
+        scheme: "content-hash"
+        value: "c564bf4523fc054aa2204cd784d6a0726a40bf7b1d70acab8bb5e9757f794935"
     evidence_verification:
-      verification_status: Verified
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Unverified"
+      last_verification_note: "Cross-layer architecture arbitration (4 OPEN items) DECIDED 2026-12-02; full runtime implementation closure remains Unverified."
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Informative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Informative"
+    canonical_conflict_status: "None"
   bilingual_counterpart:
     source: null
     en: null
@@ -713,4 +722,13 @@ DETECT DRIFT
 | Wave 4 — Activation Policy Engine | `crates/memory-runtime/src/activation_policy.rs::ActivationPolicyEngine`, `ActivationGateContext`, `ActivationDecision`, `ActivationAuditRecord`; `crates/memory-runtime/tests/activation_policy_contract.rs` (Authority、Missing/behind/equal/ahead Fence cursor、candidate identity、threshold boundary 与 zero-token budget 契约测试)；`crates/brain-cli/src/main.rs::gate_candidates_with_activation_policy_and_cursors` (非空 identity Scope、完整 candidate Scope-set containment、`require_candidate_fence_proof: true`、`forget_fence_cursor: Some(active_forget_fence_cursor)`、从批次级 active Fence Cursor 合成候选级 Fence proof（逐候选历史 Fence proof 仍为 `[OPEN]`）；通过双存储 `fenced_memory_ids` 执行候选 Forget exclusion；FTS5 completeness gap、conflict/explicit-recall flags 与 warning propagation)。`read_authority_snapshot`、`validate_candidate_fences`、`merge_authority_snapshot` 分别读取 `SqliteMemoryStorage` 和 `AuthoritativeForgetFence`，合并 Fence/Commit/Epoch 最大值及 fenced Memory ID 并集；双存储读取不是原子跨库快照，存在残余并发竞态。Namespace projection/fence 按 `ScopeRef.namespace_key` 查询；`run_compile` 在输出写入和 delivery 前分别重读并校验双存储 authority snapshot（缩小 TOCTOU，但不构成原子跨库快照）。`is_canonical_target_fenced` 同时检查 `canonical_forget_fences` 与 `authoritative_canonical_fences`。provisional `ActivationFeatures` 从候选 `evidence_refs`、`epistemic_qualifiers` 和 `rendered_content` 派生，完整校准仍为 `[OPEN]`。候选 `permission_epoch` 固定为 `PermissionEpoch::new(0)`，无逐候选持久化 epoch 时对正数 required epoch fail closed。Storage-side `apply_authoritative_forget_fence` D-issuance authentication 与 `scope_allowed` / `scope_set_contains_all` harmonization 仍为 `[OPEN]`。`persist_activation_audit` 使用 `OpenOptions::create(true).append(true)` 追加 JSONL；该文件不具备防篡改、fsync 或多进程帧原子性保证。多层 `memory-context` / `bmcp-server` 生产接线及规范化权重校准仍为 `[OPEN]`；optimistic feature defaults 不是实测事实。`read_authority_snapshot` 读取 `max_commit_sequence()` 并记录 `commit_log_max_sequence` 作为已验证 snapshot 上界，而不将其并入 `required_commit_cursor`；候选真实 `record.commit_sequence.0` 满足 `required_commit_cursor <= candidate.canonical_cursor <= commit_log_max_sequence` 时使用 `RequireCommittedWithinSnapshot`（低于 required、高于 snapshot 或为零均以 `CommitCursorLag` fail closed），支持多个 Memory 以不同正数提交序号同时准入。`KnownEmptyInitialStore` 仅在 `authority_verified && commit_log_max_sequence == 0 && 0/0/0` 时授予；无候选 Cursor 或无有效 snapshot 上界时仍使用 `RequirePositive`。两条 revalidation 失败路径比较 `commit_log_max_sequence` 并由 `cleanup_compile_artifacts` 清理 output/sidecar，报告非 `NotFound` 清理错误。 |
 
 **最终状态：** Draft / Verified / Active / Modified / Non-Canonical / Informative。本文是统一跨层收敛工作记录，不将尚未实现的架构提案提升为规范或生产能力。
+
+## Cross-Layer Architecture Arbitration — DECIDED (2026-12-02)
+
+1. **D Issuance:** D is the sole FenceToken issuer. Storage MUST authenticate D-issued signed tokens, validate monotonic ForgetFenceGeneration and Principal/Scope binding, and MUST NOT locally mint authoritative fences.
+2. **Scope:** Runtime/Activation/Storage MUST enforce strict set containment, explicit Deny precedence, and empty/missing/invalid Scope Fail-Closed semantics.
+3. **Fact Time:** `valid_time`, `recorded_at`, `attested_at`, and `credential.issued_at` are distinct immutable semantics. Late-arriving facts MUST preserve both valid and recorded times.
+4. **Watermarks:** `CanonicalWatermark` and `IndexWatermark` retain independent identities. `VerifiedReadContext` MUST jointly validate provenance and monotonicity at the read gate; invalid or regressing watermarks MUST Fail-Closed or explicitly downgrade to non-authoritative reads.
+
+**Governance:** All four OPEN items are DECIDED. Design approval does not imply implementation verification or canonicalization.
 
