@@ -38,8 +38,8 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: null
-    en: "14-ai-development/session-evidence/PR-fix-claim-drift-baseline.md"
-    zh-CN: "14-ai-development/session-evidence/PR-fix-claim-drift-baseline.zh-CN.md"
+    en: null
+    zh-CN: null
 ---
 
 # 会话证据 — 声明权威漂移基线
