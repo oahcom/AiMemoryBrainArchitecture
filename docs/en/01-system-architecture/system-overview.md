@@ -256,6 +256,44 @@ This guide describes the architecture baseline and candidate implementation dire
 6. Detailed Owner specifications
 7. [Technology Architecture Overview](../13-engineering-decisions/technology-architecture-overview.md)
 
+## 10. Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `01-system-architecture/` | Canonical architecture source documents are available for mapping. | ASSET PRESENT |
+| `02-domain-model/` | Domain specifications describe intended memory semantics and boundaries. | DOCUMENTED |
+| `03-memory-brain/` | Canonical source index and reading companions are available. | ASSET PRESENT |
+| `crates/` | Complete architecture-to-code conformance has not been independently established. | UNKNOWN |
+
+## 11. Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| A-DEV-01 | Architecture responsibilities must map to implementation evidence. | Documentation establishes intended boundaries, not complete implementation conformance. | NOT ESTABLISHED |
+| A-DEV-02 | Quantitative targets require representative workloads and hardware baselines. | The canonical source explicitly leaves these targets OPEN. | OPEN BY DESIGN |
+
+## 12. Unimplemented and Unverified Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| A-OPEN-01 | Complete architecture-to-implementation crosswalk. | Record exact source paths, symbols, tests and reviewed commit evidence. |
+| A-OPEN-02 | Cross-component consistency and runtime guarantees. | Obtain independently reviewed integration evidence from responsible Owners. |
+| A-OPEN-03 | Quantitative performance and hardware targets. | Define representative workloads, baselines and acceptance criteria. |
+| A-OPEN-04 | Retention and physical-erasure guarantees. | Obtain evidence and acceptance from the responsible subsystem Owners and Governance. |
+
+## 13. Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Architecture and cross-component boundaries | A — Architecture | NEEDS-HUMAN |
+| Domain model | B — Domain Model | NEEDS-HUMAN |
+| Agent integration | C — Agent Integration | NEEDS-HUMAN |
+| Memory Brain | D — Memory Brain | NEEDS-HUMAN |
+| Compiler | E — Compiler | NEEDS-HUMAN |
+| Context | G — Context | NEEDS-HUMAN |
+| BMCP | H — BMCP | NEEDS-HUMAN |
+| Security Governance | I — Security Governance | NEEDS-HUMAN |
+
 ---
 **Chinese counterpart:** [AI Memory Brain 系统架构总览](../../zh-CN/01-system-architecture/system-overview.md)
 

@@ -652,6 +652,44 @@ No R1-R5 item may be marked CLOSED solely from author assertions.
 
 No test execution may be dispatched until R1-R5 have all been independently confirmed closed.
 
+## 14. Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `02-domain-model/` | Canonical domain specifications describe identities, versions and lifecycle semantics. | DOCUMENTED |
+| `03-memory-brain/` | D source index and reading companions provide domain-source references. | ASSET PRESENT |
+| `crates/` | Complete implementation correspondence for every domain invariant is not independently established. | UNKNOWN |
+| `08-bmcp-protocol/` | Protocol specifications establish contract boundaries, not production implementation conformance. | DOCUMENTED |
+
+## 15. Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| B-DEV-01 | Canonical identity, version and lifecycle semantics must correspond to implementation behavior. | Specifications exist; complete implementation evidence is not established. | NOT ESTABLISHED |
+| B-DEV-02 | Schema and contract decisions must not imply production implementation acceptance. | Existing governance boundaries distinguish documentation decisions from implementation conformance. | DOCUMENTED |
+
+## 16. Unimplemented and Unverified Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| B-OPEN-01 | Complete canonical identity and version implementation mapping. | Identify exact symbols, persistence paths and independently reviewed tests. |
+| B-OPEN-02 | Lifecycle transition and retention conformance. | Demonstrate specified transitions with commit-pinned implementation and test evidence. |
+| B-OPEN-03 | Cross-module domain consistency. | Obtain explicit dependent-Owner acceptance and integration evidence. |
+| B-OPEN-04 | Schema and runtime conformance. | Independently verify exact schema, runtime implementation and applicable tests. |
+
+## 17. Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Domain identities, versions and invariants | B — Domain Model | NEEDS-HUMAN |
+| Architecture boundaries | A — Architecture | NEEDS-HUMAN |
+| Agent integration | C — Agent Integration | NEEDS-HUMAN |
+| Canonical memory and lifecycle | D — Memory Brain | NEEDS-HUMAN |
+| Compilation | E — Compiler | NEEDS-HUMAN |
+| Context | G — Context | NEEDS-HUMAN |
+| BMCP | H — BMCP | NEEDS-HUMAN |
+| Security Governance | I — Security Governance | NEEDS-HUMAN |
+
 ## Change History
 
 ### AID-2026-014 R3 correction synchronization

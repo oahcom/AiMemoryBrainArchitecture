@@ -13,7 +13,7 @@ document_metadata:
         value: "628c0b8e3610b2ea2a54d627bcd85d3b8382b4cea29cb6d3dccebfc043e3f137"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "03-memory-brain/README.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Bilingual mirror of a candidate root restored by AID-2026-100; content acceptance and semantic parity review remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -73,3 +73,39 @@ D 拥有 Canonical Memory Identity/Version、Lifecycle 语义、Canonical Cursor
 ## 源版本纪律
 
 每份文档都记录准确 Owner 分支和源 Blob SHA。将这些伴随文档作为实现基线前，必须重新查询 D 分支。翻译文档不等于合并或批准源分支。
+
+## 实现映射
+
+| 实现位置 | 证据 | 状态 |
+|---|---|---|
+| `03-memory-brain/` | 规范源索引记录了源资产和固定的 Blob SHA。 | ASSET PRESENT |
+| `crates/` | 本阅读指南不证明索引要求已经在实现中落实。 | UNKNOWN |
+| D 所有的 Lifecycle 与 Forget 行为 | 本指南标明 D 的权威边界，但不提供完整运行时符合性证据。 | DOCUMENTED |
+
+## 偏差登记
+
+| ID | 要求 | 证据 | 状态 |
+|---|---|---|---|
+| D-DEV-01 | 阅读指南中的权威声明必须能够追溯到规范源要求和实现证据。 | 已有源引用，但完整实现交叉映射尚未确立。 | NOT ESTABLISHED |
+| D-DEV-02 | 阅读伴随文档不得暗示规范批准或实现接受。 | 既有源版本纪律明确排除了这种推断。 | DOCUMENTED |
+
+## 未实现事项
+
+| ID | 事项 | 关闭条件 |
+|---|---|---|
+| D-OPEN-01 | D 规范源索引到实现的映射。 | 确认准确实现构件并取得独立复审证据。 |
+| D-OPEN-02 | Lifecycle 与 Cursor 符合性。 | 提供固定 Commit 的实现及测试证据。 |
+| D-OPEN-03 | Forget Operation 与 Fence 符合性。 | 通过独立复审证明所需行为及依赖/Barrier 证据。 |
+| D-OPEN-04 | 跨模块运行时边界。 | 取得依赖模块 Owner 与治理方分别作出的接受。 |
+
+## 责任与所有权
+
+| 责任 | 角色 | 人员指派 |
+|---|---|---|
+| Canonical Memory 与 Lifecycle | D — 记忆脑 | NEEDS-HUMAN |
+| 领域模型 | B — 领域模型 | NEEDS-HUMAN |
+| 架构 | A — 架构 | NEEDS-HUMAN |
+| 编译器 | E — 编译器 | NEEDS-HUMAN |
+| 上下文 | G — 上下文 | NEEDS-HUMAN |
+| BMCP | H — BMCP | NEEDS-HUMAN |
+| 安全治理 | I — 安全治理 | NEEDS-HUMAN |
