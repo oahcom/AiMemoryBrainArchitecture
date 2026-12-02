@@ -113,6 +113,59 @@ backlog:
     reason: "Backlog of architecture documents under docs/ outside the mirrors and the individually governed gap record. They remain subject to GOV-DOC-002 scanning and classification; this entry is not an exemption. Some entries may already carry metadata; they remain in the backlog until the directory is fully migrated. The prose deliberately does not restate the count: `documents:` is the only place a count may appear."
     reason_zh: "docs/ 下镜像与单独受治理的缺口记录之外的架构文档积压。它们仍受 GOV-DOC-002 扫描和分类要求约束；列入此处不构成豁免。其中部分条目可能已经带有元数据；在整个目录完成迁移前，它们仍保留在积压中。此处刻意不复述数量：`documents:` 是唯一允许出现数量的位置。"
 
+# Classification scopes (path C): named ownership for governed documents that
+# will never carry a `document_metadata` block. This is not a fourth state and
+# not an exemption: the file is still governed, still counted, and still fails
+# `--strict`. What a scope adds is an auditable answer to "which register does
+# this belong to", plus a count the gate checks against the disk, so the answer
+# cannot become a place to file documents nobody has looked at. Scope membership
+# is computed only over documents that already lack metadata; it never moves a
+# document into `classified`, and it never covers `docs/en` or `docs/zh-CN`,
+# whose mirrors stay governed and uncategorized (DM-14).
+# 分类归属（路径 C）：为**永远不会带 `document_metadata` 块**的受治理文档登记具名归属。
+# 它不是第四种状态，也不是豁免：文件仍受治理、仍被计数、仍会在 `--strict` 下失败。
+# 归属提供的是可审计的答案——"这份文档属于哪个登记册"，以及一个门禁会与磁盘核对的
+# 数量；因此它不能变成堆放没人看过的文档的地方。归属只在**已经缺元数据**的文档上
+# 计算，绝不把文档移入 `classified`，也绝不覆盖 `docs/en`、`docs/zh-CN`：
+# 镜像永远受治理、永不归类（DM-14）。
+categorized_scopes:
+
+  historical-archive:
+    documents: 241
+    include:
+      - "14-ai-development/work-items/**"
+      - "13-engineering-decisions/technology-research/**"
+      - "13-engineering-decisions/domain-model-research/**"
+      - "14-ai-development/governance-register/**"
+      - "14-ai-development/research/**"
+      - "00-governance/reports/**"
+      - "00-governance/drafts/**"
+      - "02-domain-model/phase-*.md"
+      - "04-memory-compiler/phase-*.md"
+      - "06-memory-context/phase-*.md"
+      - "08-bmcp-protocol/phase-*.md"
+    exclude: []
+    reason: "Immutable historical records: work-item evidence, completed research programmes, governance registers, review reports, drafts, and phase-review contracts. Their body is the record of what happened at a date; inserting metadata into them would rewrite the evidence, and their content is not a rule anyone must now follow. They remain governed and are still scanned for the rules that do not depend on metadata."
+    reason_zh: "不可变的历史记录：工作项证据、已完成的研究计划、治理登记、评审报告、草稿与阶段性评审契约。它们的正文是某日发生了什么的记录；往里插入元数据等于改写证据，而其内容也不是当下必须遵循的规则。它们仍受治理，仍会被扫描那些不依赖元数据的规则。"
+
+  prompt-snapshot:
+    documents: 16
+    include:
+      - "14-ai-development/prompts/**"
+    exclude: []
+    reason: "Captured prompt text consumed by tools at runtime. It is an input snapshot: editing it to attach governance fields would change what was actually sent, which is the one property a snapshot has to keep. The tool-facing `prompts/` directory at the repository root is excluded as not-documentation; these are the snapshots kept inside the governed tree."
+    reason_zh: "运行时被工具消费的提示词原文，属于输入快照：为了附加治理字段而改写它，等于改变当时实际发出的内容，而『保持原样』正是快照唯一的属性。仓库根部的 `prompts/` 是运行时目录、按非文档排除；此处是留在受治理树内的快照。"
+
+  declared-backlog:
+    documents: 23
+    include:
+      - "docs/**"
+    exclude:
+      - "docs/en/**"
+      - "docs/zh-CN/**"
+    reason: "The unclassified remainder of the directory already declared as backlog above. Listing it here names the register it belongs to; it does not complete it. The count is separate from the backlog registration count because that one counts every document in the directory while this one counts only those still without metadata."
+    reason_zh: "上文已声明为 backlog 的目录中仍未分类的剩余部分。在此登记只说明它属于哪个登记册，并不等于完成它。此处的数量与 backlog 登记数量不同：后者统计该目录下的全部文档，前者只统计仍缺元数据的文档。"
+
 excluded:
 
   ".github":
