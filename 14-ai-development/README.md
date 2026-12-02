@@ -1,3 +1,21 @@
+---
+document_metadata:
+  domain: ai-development
+  role: index
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+---
+
 # AI Development Governance
 # AI 开发治理
 
@@ -14,6 +32,8 @@ This directory defines how all AI developers work on AiMemoryBrainArchitecture. 
 5. [Global ChatGPT Session Contract](prompts/global/chatgpt-session-contract-v1.md) — shared constraints inherited by all Owner conversations.
 6. [Independent Reviewer Session Prompt](prompts/global/independent-reviewer-session-v1.md) — reusable fresh-context review instructions.
 7. [Owner Prompt Directory](prompts/owners/README.md) — A–I role-specific session prompts.
+
+8. Work-item evidence templates: [session evidence](templates/work-item-session-evidence.template.md) and [dispatch prompt v1](templates/work-item-prompt-v1.template.md) — start session evidence from the template; do not hand-write front matter or put manifest fields in `document_metadata`. / work-item 证据模板：会话证据与派工提示词；会话证据必须从模板开始，不要手写 front matter，也不要将 manifest 字段写入 `document_metadata`。
 
 ## Required usage
 
