@@ -195,3 +195,244 @@ pub fn emit_results(
 
 pub mod verified_read;
 pub use verified_read::*;
+
+pub mod index_healing;
+pub use index_healing::*;
+
+/// Errors returned by the verified suppression pipeline.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum VerifiedSuppressionError {
+    VerifiedRead(VerifiedReadError),
+    Suppression(RuntimeSuppressionError),
+}
+
+/// The recommended end-to-end controlled suppression pipeline.
+#[allow(clippy::too_many_arguments)]
+pub fn verified_suppression_pipeline(
+    request: &VerifiedReadRequest,
+    authority: &VerifiedReadAuthority,
+    watermarks: &[DerivedIndexWatermark],
+    expected_partitions: (&str, &str),
+    registry: &dyn TrustedPartitionRegistry,
+    candidates: &[CandidateRecord],
+    checkpoint: &mut SuppressionCheckpoint,
+    final_authority: &SuppressionAuthorityState,
+) -> Result<Vec<CandidateRecord>, VerifiedSuppressionError> {
+    let context = VerifiedReadContext::verify_with_partitions(
+        request,
+        authority,
+        watermarks,
+        expected_partitions,
+        registry,
+    )
+    .map_err(VerifiedSuppressionError::VerifiedRead)?;
+
+    let admitted = context
+        .admit_candidates(candidates)
+        .map_err(VerifiedSuppressionError::VerifiedRead)?;
+
+    let checked = apply_suppression_checkpoint(
+        CandidateBatch {
+            candidates: admitted,
+        },
+        checkpoint,
+        final_authority,
+    )
+    .map_err(VerifiedSuppressionError::Suppression)?;
+
+    emit_results(checked, checkpoint, final_authority)
+        .map_err(VerifiedSuppressionError::Suppression)
+}
+
+#[cfg(test)]
+mod verified_suppression_pipeline_tests {
+    use super::*;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    const FTS5_ID: &str = "fts5-primary";
+    const VECTOR_ID: &str = "vector-primary";
+
+    struct TestPartitionRegistry {
+        partitions: BTreeMap<String, IndexPartitionKind>,
+    }
+
+    impl TestPartitionRegistry {
+        fn new() -> Self {
+            Self {
+                partitions: BTreeMap::from([
+                    (FTS5_ID.to_owned(), IndexPartitionKind::Fts5),
+                    (VECTOR_ID.to_owned(), IndexPartitionKind::Vector),
+                ]),
+            }
+        }
+    }
+
+    impl TrustedPartitionRegistry for TestPartitionRegistry {
+        fn kind_for(&self, partition_id: &str) -> Option<IndexPartitionKind> {
+            self.partitions.get(partition_id).copied()
+        }
+    }
+
+    fn request() -> VerifiedReadRequest {
+        VerifiedReadRequest::new(
+            ResolvedPrincipal::new("alice", "tenant-a").unwrap(),
+            BTreeSet::from(["memory:read".to_owned()]),
+            PermissionEpoch(7),
+            ForgetFenceCursor(20),
+            CanonicalCommitCursor(100),
+            VerifiedIndexGeneration(3),
+        )
+    }
+
+    fn watermarks() -> Vec<DerivedIndexWatermark> {
+        vec![
+            DerivedIndexWatermark {
+                partition_id: FTS5_ID.to_owned(),
+                partition_kind: IndexPartitionKind::Fts5,
+                applied_through: CanonicalCommitCursor(100),
+                applied_fence_cursor: ForgetFenceCursor(20),
+                permission_epoch: PermissionEpoch(7),
+                verified_generation: VerifiedIndexGeneration(3),
+                has_gap: false,
+            },
+            DerivedIndexWatermark {
+                partition_id: VECTOR_ID.to_owned(),
+                partition_kind: IndexPartitionKind::Vector,
+                applied_through: CanonicalCommitCursor(100),
+                applied_fence_cursor: ForgetFenceCursor(20),
+                permission_epoch: PermissionEpoch(7),
+                verified_generation: VerifiedIndexGeneration(3),
+                has_gap: false,
+            },
+        ]
+    }
+
+    fn candidate(memory_id: &str, cursor: u64) -> CandidateRecord {
+        CandidateRecord {
+            memory_id: memory_id.to_owned(),
+            version_id: format!("{memory_id}-v1"),
+            scope_id: "memory:read".to_owned(),
+            canonical_cursor: CanonicalCommitCursor(cursor),
+            forget_fence_cursor: Some(ForgetFenceCursor(20)),
+            permission_epoch: PermissionEpoch(7),
+        }
+    }
+
+    fn final_authority() -> SuppressionAuthorityState {
+        SuppressionAuthorityState::Current {
+            active_fence_cursor: ForgetFenceCursor(20),
+            fenced_memory_ids: vec!["memory-deleted".to_owned()],
+            current_permission_epoch: PermissionEpoch(7),
+        }
+    }
+
+    #[test]
+    fn verified_pipeline_admits_then_suppresses_and_emits() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let candidates = vec![
+            candidate("memory-live", 99),
+            candidate("memory-deleted", 99),
+        ];
+        let mut checkpoint = SuppressionCheckpoint::default();
+
+        let result = verified_suppression_pipeline(
+            &request,
+            &authority,
+            &watermarks(),
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            &candidates,
+            &mut checkpoint,
+            &final_authority(),
+        )
+        .unwrap();
+
+        assert_eq!(result, vec![candidate("memory-live", 99)]);
+        assert!(checkpoint.suppressed_memory_ids.contains("memory-deleted"));
+        assert_eq!(
+            checkpoint.observed_fence_cursor,
+            Some(ForgetFenceCursor(20))
+        );
+    }
+
+    #[test]
+    fn verified_pipeline_rejects_unregistered_partition_before_checkpoint_mutation() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let original = checkpoint.clone();
+
+        let result = verified_suppression_pipeline(
+            &request,
+            &authority,
+            &watermarks(),
+            ("unregistered-fts", VECTOR_ID),
+            &registry,
+            &[candidate("memory-live", 99)],
+            &mut checkpoint,
+            &final_authority(),
+        );
+
+        assert_eq!(
+            result,
+            Err(VerifiedSuppressionError::VerifiedRead(
+                VerifiedReadError::UnregisteredPartition
+            ))
+        );
+        assert_eq!(checkpoint, original);
+    }
+
+    #[test]
+    fn verified_pipeline_rejects_out_of_snapshot_candidate_before_checkpoint_mutation() {
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let registry = TestPartitionRegistry::new();
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let original = checkpoint.clone();
+
+        let result = verified_suppression_pipeline(
+            &request,
+            &authority,
+            &watermarks(),
+            (FTS5_ID, VECTOR_ID),
+            &registry,
+            &[candidate("memory-future", 101)],
+            &mut checkpoint,
+            &final_authority(),
+        );
+
+        assert_eq!(
+            result,
+            Err(VerifiedSuppressionError::VerifiedRead(
+                VerifiedReadError::CandidateBeyondCommitCursor
+            ))
+        );
+        assert_eq!(checkpoint, original);
+    }
+
+    #[test]
+    fn legacy_suppression_primitives_remain_callable() {
+        let filter = RetrievalScopeFilter {
+            trusted_scopes: vec!["memory:read".to_owned()],
+            principal_id: "alice".to_owned(),
+            required_cursor: CanonicalCommitCursor(10),
+        };
+        let watermark = IndexWatermark {
+            partition_id: "legacy-index".to_owned(),
+            applied_through: CanonicalCommitCursor(10),
+            has_gap: false,
+        };
+        let raw = vec![candidate("memory-live", 10)];
+
+        let batch = candidate_generation(&filter, &watermark, &raw).unwrap();
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let checked =
+            apply_suppression_checkpoint(batch, &mut checkpoint, &final_authority()).unwrap();
+        let emitted = emit_results(checked, &checkpoint, &final_authority()).unwrap();
+
+        assert_eq!(emitted, raw);
+    }
+}
