@@ -7,6 +7,12 @@
 //! assert_eq!(fence, epoch);
 //! ```
 
+pub mod forget_fence_activation;
+pub use forget_fence_activation::{
+    decide_activation, ActivationCandidate, ActivationDecision, FenceAuthorityState,
+    ForgetFenceBinding, ForgetFenceGeneration, GenerationFormatError, SchemaArtifactFacts,
+};
+
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
