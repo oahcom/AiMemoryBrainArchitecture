@@ -1,10 +1,92 @@
 work_item_id: AID-2026-813
 title: "feat(authz): instant Timestamp ordering, ForgetFence, and Revocation contracts (#1968, #2036, #2068)"
+class: CODE/AUTHZ
+risk: R2
+risk_rationale: "Adds executable ForgetFence, retention/legal-hold and Revocation contracts plus instant Timestamp ordering inside memory-authorization; no wire version, claim ledger, workflow or required context changes."
 status: IN_PROGRESS
-owner: ai-agent
-created_at: "2026-12-01"
-related_issues:
-  - "#1968"
-  - "#2036"
-  - "#2068"
-  - "#1872"
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "416a03cbd0d4de9264b6b001f5c1c260ffa331ae"
+tracking_issue: "#1968"
+prompt_file: "14-ai-development/work-items/AID-2026-813/prompt-v1.md"
+prompt_sha256: "6bc75cbfdcb20d54b63b44dbd840f12dc369f97ac6cee94aed2434f40317ded4"
+prompt_file_blob_sha: "b09a79d0a05b3f911ef97002ec9e2bce4f505eb2"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the authorization Timestamp ordering instant, and turn the ForgetFence (retention/legal-hold) and Revocation contracts into executable code in memory-authorization.
+  in_scope:
+    - "crates/memory-authorization/src/forget_fence.rs"
+    - "crates/memory-authorization/src/revocation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-813/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the wire protocol version or any schema artifact"
+    - "Changing memory-domain, storage or compiler behaviour"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - "Timestamp ordering MUST be instant and MUST NOT depend on wall-clock resolution of the host."
+    - "A ForgetFence decision MUST be executable and MUST fail closed on an unusable epoch."
+    - "A Revocation decision MUST be executable and MUST reject a revoked subject."
+    - "The crate MUST keep building and testing without any new external dependency."
+
+evidence: "14-ai-development/work-items/AID-2026-813/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-813/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-813/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/forget_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/revocation.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1968", "#2036", "#2068", "#1872"]
+    implementing_ai_session: "6b0ef39d-9008-83ec-932f-21dc3014a637"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-813/prompt-v1.md"
+    executed_prompt_sha256: "6bc75cbfdcb20d54b63b44dbd840f12dc369f97ac6cee94aed2434f40317ded4"
+    executed_prompt_bytes: 268
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-813/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds instant Timestamp ordering plus executable ForgetFence (retention/legal-hold) and Revocation contracts to memory-authorization, exported from the crate root.
+  files_changed:
+    - "crates/memory-authorization/src/forget_fence.rs"
+    - "crates/memory-authorization/src/revocation.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-813/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-813/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-813/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-authorization: 70/70 unit + 2/2 doc-tests PASS."
+    - "PASS: cargo clippy -p memory-authorization --all-targets -- -D warnings."
+    - "PASS: cargo fmt -p memory-authorization -- --check."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

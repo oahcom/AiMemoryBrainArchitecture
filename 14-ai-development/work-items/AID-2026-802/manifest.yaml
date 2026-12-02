@@ -30,6 +30,60 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-802/session-evidence.md"
 
+scope:
+  objective: >-
+    Prove end to end, from the memory-context boundary, that a D authoritative
+    forget fence suppresses forgotten memory during context compilation and
+    that restoring a pre-forget backup cannot resurrect it.
+  in_scope:
+    - "crates/memory-context/tests/authoritative_fence_context_suppression.rs"
+    - "14-ai-development/work-items/AID-2026-802/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Modifying production code in memory-context or any other crate"
+    - "Changing the compiler publication gate, the storage restore gate or fence semantics"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - >-
+      A D-fenced memory MUST NOT appear in `build_context` output.
+    - >-
+      A pre-forget backup restored through the authoritative gate MUST NOT
+      re-expose the forgotten memory.
+    - >-
+      A stale restore watermark MUST be rejected fail-closed.
+    - >-
+      The suite MUST remain additive: no production file changes.
+
+evidence: "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-context/tests/authoritative_fence_context_suppression.rs"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds three executable end-to-end tests in memory-context covering D
+    authoritative forget-fence suppression into `build_context`, pre-forget
+    backup restore anti-resurrection through `restore_backup_with_gate` plus
+    `apply_authoritative_forget_fence`, and fail-closed rejection of stale
+    restore watermarks.
+  files_changed:
+    - "crates/memory-context/tests/authoritative_fence_context_suppression.rs"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-context --test authoritative_fence_context_suppression: 3/3 PASS."
+    - "PASS: cargo clippy -p memory-context --all-targets -- -D warnings."
+    - "PASS: cargo fmt --all -- --check."
+    - "PASS: verify_claim_carrier.py (26 anchors satisfied)."
+
 review:
   required: true
   status: PENDING

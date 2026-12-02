@@ -1,0 +1,113 @@
+work_item_id: AID-2026-920
+title: "Re-pin the owner-snapshot blob after PR #2085 normalised it and retire the stale .gitattributes CRLF pin"
+class: DOCS/GOVERNANCE
+risk: R1
+risk_rationale: "Documentation-only re-pin inside .gitattributes and six contract files; no schema, validator, test, crate or workflow change, and no status is promoted."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d971e9396ae8e29259d83e5229b1252494e36cda"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-920/prompt-v1.md"
+prompt_sha256: "90d291545b8b1c417ec2fd1ee7057d703f95b7c9ef20d7d336bf8c244f86f623"
+prompt_file_blob_sha: "f33d78f56052fa202f2f86e891980001bc06b292"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Repair the content-address regression PR #2085 left behind: the owner-snapshot contract was normalised to LF without re-pinning its citations, so .gitattributes still pinned it as -text and nine references still named the retired blob."
+  in_scope:
+    - "Delete the 08-specific explanation block and the 08 -text rule from .gitattributes, keeping the file self-consistent with a single remaining exemption (the frozen prompt pin)."
+    - "Re-pin the three 07-agent-integration overview table rows to blob 331567bca23756a19e4266102855ff796083b3a2."
+    - "Rewrite those rows' status column per Owner Ruling 2026-12-01 decision 2 (BMCP 1.2.17 Phase 1 DECIDED baseline; 1.3.0 CANDIDATE (Phase-2))."
+    - "Re-pin the three h-idempotency namespace bullets, keeping the namespace-disambiguation sentence unchanged."
+    - "Set modification_status / approval_applicability on the six changed documents as DM-10 requires."
+    - "Regenerate 14-ai-development/work-items/INDEX.md."
+  out_of_scope:
+    - "Rewriting the dated 2026-11-26 implementation-evidence review (three historical d83cde77 references stay)."
+    - "Changing any crate, schema, validator, test or workflow."
+    - "Declaring BMCP 1.2.17 or 1.3.0 canonical current version."
+  contract:
+    - "Every changed Markdown file keeps a document_metadata block."
+    - "Bilingual pairing holds for every changed normative document."
+    - "Only the targeted line changes in each contract file; all other bytes are untouched."
+    - "The 2026-11-26 review keeps its original blob because it is a dated timepoint record."
+
+evidence:
+  - type: gate_execution
+    description: "check_line_endings, check_bilingual_docs, check_document_management --require-changed origin/main, check_markdown_link_integrity, render_work_item_index --write and check_repository_hygiene run against the PR head."
+    verification_status: PENDING
+  - type: source_proof
+    description: "git diff origin/main...HEAD shows .gitattributes losing the 08 -text rule and 08 block, plus three re-pinned rows and three re-pinned bullets."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-920/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-920/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-920/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: ".gitattributes"
+    relationship: reference
+  - path: "07-agent-integration/agent-integration-overview.md"
+    relationship: design
+  - path: "docs/en/07-agent-integration/agent-integration-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/07-agent-integration/agent-integration-overview.md"
+    relationship: design
+  - path: "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    relationship: design
+  - path: "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    relationship: design
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0f0606-7130-83ec-8c8e-d7a9c5fc4f49"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-920/prompt-v1.md"
+    executed_prompt_sha256: "1e99aa88b17003eeec367aaacffc253d8459bd6969e88dae7008c53edf9f845e"
+    executed_prompt_bytes: 219932
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-920/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Removed the stale 08 -text pin and its explanation block from .gitattributes, re-pinned three overview rows and three h-idempotency bullets to blob 331567bc, rewrote the overview status column per Owner Ruling 2026-12-01 decision 2, applied the DM-10 metadata requirements, and regenerated the work-item index."
+  files_changed:
+    - ".gitattributes"
+    - "07-agent-integration/agent-integration-overview.md"
+    - "docs/en/07-agent-integration/agent-integration-overview.md"
+    - "docs/zh-CN/07-agent-integration/agent-integration-overview.md"
+    - "08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python -X utf8 scripts/ci/check_line_endings.py"
+    - "BASE_SHA/HEAD_SHA python -X utf8 scripts/check_bilingual_docs.py"
+    - "python -X utf8 scripts/check_document_management.py --require-changed origin/main"
+    - "python -X utf8 scripts/ci/check_markdown_link_integrity.py"
+    - "python -X utf8 scripts/render_work_item_index.py --check"
+    - "python -X utf8 scripts/ci/check_repository_hygiene.py --base c91bb39b --head HEAD"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -40,7 +40,9 @@ jobs:
           set +e
           python3 scripts/ci/check_protection_fingerprint.py \
             --repo "${GITHUB_REPOSITORY}" \
-            --branch main 2>&1 | tee "$output_file"
+            --branch main \
+            --required-contexts scripts/ci/config/main-required-contexts.json \
+            2>&1 | tee "$output_file"
           checker_status=${PIPESTATUS[0]}
           set -e
 
