@@ -1,0 +1,98 @@
+work_item_id: AID-2026-953
+title: "Anti-Forgery Evidence Types and 7-Dimension Cross-Evidence Membrane (BR-02)"
+class: CODE/SECURITY
+risk: R2
+risk_rationale: "Additive-only security contract: three private-field evidence types, their constructors, and one pure verification function. No existing type, write path, dependency edge, or memory-domain type is modified; the failure mode is a compile break, not a runtime regression."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "97f68978b7"
+tracking_issue: 2181
+prompt_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+prompt_sha256: "ec067c85f6fe426034c93451f469b7ace3a68bc5238c7434b963f45932424916"
+prompt_file_blob_sha: "9c6982f67225306bce5f061dc8d233bdae77617e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Land the anti-forgery evidence surface required by ARCH_FREEZE_2180_2186_V3 section 3 (BR-02): private-field AuthorizationEvidence / ForgetFenceEvidence / CommitEvidence with no Deserialize, no new_unchecked and no From<u64>, plus one 7-dimension cross-evidence verification function whose every dimension fails with its own error variant."
+  in_scope:
+    - "crates/memory-authorization/src/evidence.rs: AuthorizationEvidence, derivable only from an authority-issued VerifiedAuthorization plus its PolicyDomain."
+    - "crates/memory-store/src/evidence.rs: ForgetFenceEvidence, CommitEvidence, EvidenceError, EvidenceBindingError, verify_cross_evidence."
+    - "One assertion per dimension: seven mutation cases plus an expiry case and a no-serde structural proof."
+  out_of_scope:
+    - "Deleting the external AuthorityProvider: Sealed trait trap (registered as the next PR; deletion breaks existing callers)."
+    - "DerivedIndexWatermark and the single derive(IndexWatermark, ..) conversion (needs memory-storage::IndexWatermark to exist first)."
+    - "Moving the membrane into memory-runtime (needs the memory-runtime -> memory-store edge in scripts/ci/crate_layers.json)."
+    - "Any change to memory-domain, any existing write path, or any Cargo.toml dependency."
+  contract:
+    - "Evidence fields are private; no derive of Deserialize or Serialize; the crate graph carries no serde for these modules."
+    - "The only constructors consume authority-issued or receipt-backed values; no raw u64 input path exists."
+    - "verify_cross_evidence evaluates Principal, Tenant, Scope, Operation, PermissionEpoch, ForgetFence and CanonicalCommit as separate statements with distinct error variants, and fails closed on expiry."
+    - "A blocking fence state is refused at construction, never defaulted to inactive."
+
+evidence:
+  - type: gate_execution
+    description: "cargo test -p memory-authorization -p memory-store -p memory-runtime --no-fail-fast exit 0; cargo test --workspace --no-fail-fast exit 0 with 1651 passing tests across 122 test targets and zero failures; cargo clippy -p memory-authorization -p memory-store -p memory-runtime --all-targets -- -D warnings exit 0; cargo fmt --all --check exit 0."
+    verification_status: VERIFIED
+  - type: source_proof
+    description: "Additive-only diff: two new modules plus two re-export blocks, 613 added lines and 0 deleted lines; no Cargo.toml, no memory-domain, and no existing function body touched."
+    verification_status: VERIFIED
+  - type: negative_proof
+    description: "The serde ban is enforced by two runnable assertions over the module token stream and the crate manifest, plus a compile_fail doctest for the private-field struct literal."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-953/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/evidence.rs"
+    relationship: implementation
+  - path: "crates/memory-store/src/evidence.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: [2181]
+    implementing_ai_session: "NOT_AVAILABLE"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    executed_prompt_sha256: "ec067c85f6fe426034c93451f469b7ace3a68bc5238c7434b963f45932424916"
+    executed_prompt_bytes: 4212
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Added AuthorizationEvidence to memory-authorization and ForgetFenceEvidence, CommitEvidence plus verify_cross_evidence to memory-store. Every dimension has its own error variant and its own mutation assertion; the serde escape hatch is asserted absent rather than assumed."
+  files_changed:
+    - "crates/memory-authorization/src/evidence.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "crates/memory-store/src/evidence.rs"
+    - "crates/memory-store/src/lib.rs"
+  tests:
+    - "cargo test -p memory-authorization -p memory-store -p memory-runtime --no-fail-fast"
+    - "cargo test --workspace --no-fail-fast"
+    - "cargo clippy -p memory-authorization -p memory-store -p memory-runtime --all-targets -- -D warnings"
+    - "cargo fmt --all --check"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

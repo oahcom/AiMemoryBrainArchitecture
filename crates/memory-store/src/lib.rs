@@ -6,6 +6,11 @@ pub use authorized::{
     AuthorizationContext, AuthorizedMemoryStore, AuthorizedOutcome, AuthorizedStoreError,
 };
 
+pub mod evidence;
+pub use evidence::{
+    verify_cross_evidence, CommitEvidence, EvidenceBindingError, EvidenceError, ForgetFenceEvidence,
+};
+
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
 
 pub mod composition;
