@@ -5,7 +5,7 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Revoked
       evidence_reference:
         - "本文件 §1.3：仓库外本机文件的 size、SHA-256、创建时间与最后写入时间"
         - "本文件 §1.3：该文件未入库，且无签署字段、签署人标识、密钥或时间戳"
@@ -18,12 +18,24 @@ document_metadata:
         - "ARCHITECTURE_ROADMAP.md:11"
         - "04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md:22"
         - "git merge-base --is-ancestor 779d3b51b1 origin/main: rc=1"
-      revocation: null
+      revocation:
+        revocation_decision_id: "GOV-REV-2026-12-02-BMCP-1217-STATUS"
+        revoked_date: "2026-12-02"
+        revoker: "Architecture Governance"
+        revocation_reason: "本裁定提出时的争议点（BMCP 1.2.17 的 `DECIDED` 声称缺少可审计批准依据、应回退 `CANDIDATE`）已被 2026-12-02 的 V3 批准与 Owner 裁决 2 取代：Phase 1 基线确认为 BMCP 1.2.17（DECIDED），`canonical current version` 仍为 `NOT DECLARED`。本文件不再作为当前口径，仅保留为历史记录。"
+        revocation_evidence:
+          - "08-bmcp-protocol/protocol-index.md §Dual approval record — Unified 1.2.17：H Owner 与 Architecture Owner 双批准，并明确取代此前的 pending-ratification 表述"
+          - "docs/en/08-bmcp-protocol/protocol-index.md §Dual approval record — Unified 1.2.17（英文镜像同名段落）"
+          - "docs/zh-CN/08-bmcp-protocol/protocol-index.md §双重批准记录 — Unified 1.2.17（中文镜像同名段落）"
+          - "08-bmcp-protocol/protocol-index.zh-CN.md §双重批准记录 — Unified 1.2.17（中文镜像同名段落）"
+          - "2026-12-02 V3 批准（V3_APPROVED_EXECUTION_UNLOCKED）：原文未入库，本机 D:\\code\\opencode-supervisor\\research_reports\\ARCH_FREEZE_2180_2186_V3.md"
+          - "PR #2251（M4 车道，已开）：在四份 protocol-index 中记录『批准已记录』，与本文件结论方向相反"
+        superseding_document: "08-bmcp-protocol/protocol-index.md §Dual approval record — Unified 1.2.17"
     evidence_verification:
       verification_status: Verified
       last_verified_date: "2026-12-01"
       last_verification_note: "已按所列本地证据文件、协议索引行号、双语镜像命中情况及提交祖先关系核对。本裁定只确认当前 DECIDED 声称缺乏可审计的批准依据，并规定回退与追认门槛；不将候选基线提升为规范权威。"
-    usage_status: Active
+    usage_status: Superseded
     modification_status: Modified
     supersession:
       supersedes: []
@@ -46,6 +58,8 @@ document_metadata:
 ---
 
 > STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.
+
+> **Superseded notice（2026-12-02）** — 本裁定提出时的争议点（BMCP 1.2.17 的 `DECIDED` 声称缺少可审计的批准依据）已由 2026-12-02 的 V3 批准（`V3_APPROVED_EXECUTION_UNLOCKED`）与 Owner 裁决 2 解决；本文件保留作为历史记录，不再作为当前口径。取代记录见 `08-bmcp-protocol/protocol-index.md` 的 §Dual approval record — Unified 1.2.17 及其三份双语镜像，以及 PR #2251 的同向结论；V3 批准原文未入库，在本机 `D:\code\opencode-supervisor\research_reports\ARCH_FREEZE_2180_2186_V3.md`。以下正文为 append-only 原始内容，未作任何删改。
 
 # OWNER RULING — BMCP 1.2.17 Phase 1 基线状态、证据效力与追认门槛
 
