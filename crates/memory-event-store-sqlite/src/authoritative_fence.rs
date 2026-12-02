@@ -916,6 +916,23 @@ impl AuthoritativeForgetFence {
     }
 }
 
+impl memory_event_store::ports::FenceProjectionSource for AuthoritativeForgetFence {
+    fn projection_for(
+        &self,
+        namespace_key: &str,
+    ) -> Result<Option<memory_event_store::ports::FenceProjection>, String> {
+        AuthoritativeForgetFence::projection_for(self, namespace_key)
+            .map(|projection| {
+                projection.map(|projection| memory_event_store::ports::FenceProjection {
+                    namespace_key: projection.namespace_key,
+                    d_fence_generation: projection.d_fence_generation,
+                    i_permission_epoch: projection.i_permission_epoch,
+                })
+            })
+            .map_err(|error| error.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1459,3 +1476,4 @@ mod tests {
         let _ = fs::remove_file(live);
     }
 }
+

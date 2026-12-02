@@ -176,3 +176,6 @@ mod tests {
 
 pub mod acceptance;
 pub use acceptance::{decide_acceptance, AcceptanceDecision, ExistingAcceptance};
+
+pub mod ports;
+pub use ports::{FenceProjection, FenceProjectionSource, PendingCompileIntentView};

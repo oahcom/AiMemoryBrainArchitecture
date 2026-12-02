@@ -3,7 +3,7 @@
 //! This type is an adapter, not a decider. `OWNER-DECISION-PUBLICATION-RECORD-001`
 //! designates two durable records as *the* publication record (D1):
 //!
-//! 1. the admission ledger row written by `AdmissionStore`, and
+//! 1. the admission ledger row behind the injected `AdmissionLedger`, and
 //! 2. the storage `publication_preparations` row for the same publication.
 //!
 //! The adapter reads exactly those two records and reports what they say (D2).
@@ -15,7 +15,7 @@
 use memory_domain::OpaqueId;
 use memory_storage::{MemoryStorage, PublicationState};
 
-use crate::admission::AdmissionStore;
+use crate::admission::AdmissionLedger;
 use crate::{
     map_admission_error, CompilerError, ProducerWorkItemId, PublicationAuthority, PublicationProof,
     StagedDerivative, WorkerLease,
@@ -27,15 +27,15 @@ use crate::{
 /// The admission store is owned rather than borrowed so this value can be moved
 /// into `MemoryCompiler`, which owns its own handle to the same database. Both
 /// handles read committed rows only; the adapter never writes.
-pub struct AdmissionPublicationAuthority<'a> {
-    admission: AdmissionStore,
+pub struct AdmissionPublicationAuthority<'a, L: AdmissionLedger> {
+    admission: L,
     storage: &'a dyn MemoryStorage,
     producer_work_item_id: OpaqueId,
 }
 
-impl<'a> AdmissionPublicationAuthority<'a> {
+impl<'a, L: AdmissionLedger> AdmissionPublicationAuthority<'a, L> {
     pub fn new(
-        admission: AdmissionStore,
+        admission: L,
         storage: &'a dyn MemoryStorage,
         producer_work_item_id: ProducerWorkItemId,
     ) -> Self {
@@ -73,7 +73,7 @@ impl<'a> AdmissionPublicationAuthority<'a> {
     }
 }
 
-impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
+impl<L: AdmissionLedger> PublicationAuthority for AdmissionPublicationAuthority<'_, L> {
     fn obtain_proof(
         &mut self,
         staged: &StagedDerivative,
@@ -153,6 +153,7 @@ mod tests {
     };
     use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, ScopeKind, ScopeRef};
     use memory_storage::PrepareRequest;
+    use memory_storage_sqlite::admission::AdmissionStore;
     use memory_storage_sqlite::SqliteMemoryStorage;
 
     fn id(value: &str) -> OpaqueId {

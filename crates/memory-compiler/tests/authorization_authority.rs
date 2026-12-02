@@ -1,9 +1,10 @@
-#![cfg(feature = "sqlite")]
+#![cfg(feature = "event-store")]
 
-use memory_compiler::admission::{AdmissionStore, AuthorizationDecisionValidationError};
+use memory_compiler::admission::AuthorizationDecisionValidationError;
 use memory_domain::{
     AuthorizationDecisionKind, AuthorizationDecisionRef, IssuerId, OpaqueId, I_DEV_BASELINE_ISSUER,
 };
+use memory_storage_sqlite::admission::AdmissionStore;
 
 fn id(value: &str) -> OpaqueId {
     OpaqueId::new(value).unwrap()

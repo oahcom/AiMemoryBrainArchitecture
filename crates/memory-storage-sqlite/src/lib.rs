@@ -1,6 +1,7 @@
 //! SQLite implementation of the Phase 1 MemoryStorage port.
 //! 这是第一个具体持久化适配器；事务边界仍严格受 Storage Trait 约束。
 
+pub mod admission;
 pub mod conflict_store;
 pub mod context_version_store;
 pub mod fts5;

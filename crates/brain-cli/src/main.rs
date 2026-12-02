@@ -3,7 +3,7 @@ use agent_integration::{
     InMemoryContextDeliveryAdapter,
 };
 use memory_compiler::admission::{
-    rfc3339_utc_now, AdmissionStore, DependencyRegistrationRequest, ProducerRegistrationRequest,
+    rfc3339_utc_now, DependencyRegistrationRequest, ProducerRegistrationRequest,
 };
 use memory_compiler::publication_authority::AdmissionPublicationAuthority;
 use memory_compiler::{
@@ -30,6 +30,7 @@ use memory_runtime::activation_policy::{
 };
 use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 use memory_storage::{MemoryStorage, PrepareRequest};
+use memory_storage_sqlite::admission::AdmissionStore;
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
 #[cfg(test)]
 use memory_storage_sqlite::AuthoritativeCanonicalFence;

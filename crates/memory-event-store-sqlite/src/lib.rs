@@ -159,6 +159,20 @@ impl PendingCompileIntent {
     }
 }
 
+impl memory_event_store::ports::PendingCompileIntentView for PendingCompileIntent {
+    fn receipt(&self) -> &AcceptedReceipt {
+        PendingCompileIntent::receipt(self)
+    }
+
+    fn envelope(&self) -> &EventEnvelope {
+        PendingCompileIntent::envelope(self)
+    }
+
+    fn payload_bytes(&self) -> Vec<u8> {
+        PendingCompileIntent::payload_bytes(self)
+    }
+}
+
 impl SqliteEventStore {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EventStoreError> {
         let connection =

@@ -2,16 +2,15 @@
 
 use crate::{CompilerError, PublicationAuthority, PublicationProof, StagedDerivative, WorkerLease};
 use memory_domain::ScopeRef;
-use memory_event_store_sqlite::authoritative_fence::{
-    AuthoritativeFenceError, AuthoritativeFenceProjection, AuthoritativeForgetFence,
-};
+use memory_event_store::ports::{FenceProjection, FenceProjectionSource};
 use std::error::Error;
 use std::fmt;
-use std::path::Path;
+use std::sync::Arc;
 
 #[derive(Debug)]
 pub enum AuthoritativeCompilerFenceError {
-    FenceStore(AuthoritativeFenceError),
+    /// The injected projection source could not answer.
+    FenceStore(String),
     EmptyScopeList,
     StaleObservedWatermark {
         observed_d_fence_generation: u64,
@@ -42,14 +41,14 @@ impl fmt::Display for AuthoritativeCompilerFenceError {
 impl Error for AuthoritativeCompilerFenceError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
-            Self::FenceStore(error) => Some(error),
+            Self::FenceStore(_) => None,
             Self::EmptyScopeList | Self::StaleObservedWatermark { .. } => None,
         }
     }
 }
 
-impl From<AuthoritativeFenceError> for AuthoritativeCompilerFenceError {
-    fn from(error: AuthoritativeFenceError) -> Self {
+impl From<String> for AuthoritativeCompilerFenceError {
+    fn from(error: String) -> Self {
         Self::FenceStore(error)
     }
 }
@@ -59,22 +58,22 @@ pub enum AuthoritativeCompilerFenceDecision {
     Allowed,
     Suppressed {
         fenced_namespace_key: String,
-        authoritative_projection: AuthoritativeFenceProjection,
+        authoritative_projection: FenceProjection,
     },
 }
 
-#[derive(Clone, Debug)]
+/// Publication gate over the authoritative D/I Forget Fence watermarks.
+///
+/// The projection source is injected; this type owns no connection and names no
+/// driver, so the compiler depends only on the `FenceProjectionSource` port.
+#[derive(Clone)]
 pub struct AuthoritativeCompilerFenceGate {
-    fence: AuthoritativeForgetFence,
+    source: Arc<dyn FenceProjectionSource>,
 }
 
 impl AuthoritativeCompilerFenceGate {
-    pub fn open(path: impl AsRef<Path>) -> Result<Self, AuthoritativeCompilerFenceError> {
-        Ok(Self::from_fence(AuthoritativeForgetFence::open(path)?))
-    }
-
-    pub fn from_fence(fence: AuthoritativeForgetFence) -> Self {
-        Self { fence }
+    pub fn new(source: Arc<dyn FenceProjectionSource>) -> Self {
+        Self { source }
     }
 
     pub fn evaluate_scopes(
@@ -111,9 +110,9 @@ impl AuthoritativeCompilerFenceGate {
         scope_refs: &[ScopeRef],
         observed_d_fence_generation: u64,
         observed_i_permission_epoch: u64,
-    ) -> Result<Option<AuthoritativeFenceProjection>, AuthoritativeCompilerFenceError> {
+    ) -> Result<Option<FenceProjection>, AuthoritativeCompilerFenceError> {
         for scope in scope_refs {
-            let Some(projection) = self.fence.projection_for(&scope.namespace_key)? else {
+            let Some(projection) = self.source.projection_for(&scope.namespace_key)? else {
                 continue;
             };
 

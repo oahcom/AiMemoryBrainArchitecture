@@ -1,4 +1,7 @@
-#![cfg(feature = "sqlite")]
+//! The compiler must accept the exact digest the SQLite event store issued.
+//!
+//! Moved out of `memory-compiler` together with its SQLite event-store
+//! dependency; the composition root owns the concrete store.
 
 use memory_compiler::{AcceptedEvent, Identity, IngestionStage};
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};

@@ -1,18 +1,20 @@
 //! Memory Compiler reference pipeline.
-//! Deterministic five-stage reference pipeline with a local SQLite admission ledger.
+//! Deterministic five-stage reference pipeline with an injected admission ledger.
 //! Production D/Storage authority integrations are provided by the
 //! `publication_authority` adapter.
 //!
-//! Without the `sqlite` feature the crate exposes the five pure stages, the
+//! Without the `event-store` feature the crate exposes the five pure stages, the
 //! domain types, and `PublicationAuthority`. `MemoryCompiler`, the admission
-//! ledger, and `accepted_event_from` require the feature because the only
-//! admission store is SQLite-backed.
+//! ledger seam, and `accepted_event_from` require the feature because they are
+//! typed against the `memory-event-store` ports. The crate depends on no
+//! persistence driver: the ledger and the pending compile intent are injected
+//! by the composition root.
 
-#[cfg(feature = "sqlite")]
+#[cfg(feature = "event-store")]
 pub mod admission;
 pub mod evidence;
 pub mod pipeline;
-#[cfg(feature = "sqlite")]
+#[cfg(feature = "event-store")]
 pub mod publication_authority;
 
 use memory_domain::OpaqueId;
@@ -155,7 +157,7 @@ pub enum CompilerError {
     AdmissionStoreFailure,
     /// Canonical commit authority could not be established. Carried unchanged
     /// from the validator so the gate never sees it as a disposition.
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     CanonicalCommitNotEstablished(crate::admission::CanonicalCommitValidationError),
     /// The stored payload is not valid UTF-8. Kept distinct from
     /// `PayloadDigestMismatch` because no digest can be computed at all: the
@@ -278,9 +280,9 @@ pub struct AcceptedEvent {
 /// `compile_intent_durable` is not a lie. `IngestionStage::run` rejects
 /// `compile_intent_durable == false`, so the flag has to come from evidence
 /// rather than from the caller. The evidence here is that the row was returned
-/// by `SqliteEventStore::pending_compile_intents()`, whose query inner-joins
-/// `compile_outbox` with `accepted_events` and `event_payloads`: a row exists
-/// only because a `compile_outbox` row exists.
+/// by a `PendingCompileIntentView` produced by `pending_compile_intents()`,
+/// whose query inner-joins `compile_outbox` with `accepted_events` and
+/// `event_payloads`: a row exists only because a `compile_outbox` row exists.
 ///
 /// The bytes are re-digested instead of trusted. The store verified them on
 /// write, but the intent is a snapshot taken later, and an adapter that copies
@@ -288,14 +290,14 @@ pub struct AcceptedEvent {
 /// straight into compilation.
 ///
 /// The struct is sealed: its fields are private, and its only source is a
-/// store-backed row returned by `SqliteEventStore::pending_compile_intents()`.
+/// store-backed row returned as a `PendingCompileIntentView`.
 /// Callers cannot construct a forged intent with
 /// `compile_intent_durable: true`. The remaining guarantee boundary is that
 /// the payload bytes are re-digested by this adapter rather than trusted from
 /// the stored receipt or envelope.
-#[cfg(feature = "sqlite")]
+#[cfg(feature = "event-store")]
 pub fn accepted_event_from(
-    intent: &memory_event_store_sqlite::PendingCompileIntent,
+    intent: &dyn memory_event_store::ports::PendingCompileIntentView,
 ) -> Result<AcceptedEvent, CompilerError> {
     let event_id = Identity::new(intent.receipt().event_id.as_str().to_owned())?;
     let receipt_id = Identity::new(intent.receipt().receipt_id.as_str().to_owned())?;
@@ -668,24 +670,25 @@ impl PublicationGate {
     }
 }
 
-#[cfg(feature = "sqlite")]
-pub(crate) fn map_admission_error(error: admission::AdmissionError) -> CompilerError {
+#[cfg(feature = "event-store")]
+pub(crate) fn map_admission_error(error: admission::AdmissionLedgerError) -> CompilerError {
     match error {
-        admission::AdmissionError::NotFound => CompilerError::MissingProducerAdmission,
+        admission::AdmissionLedgerError::NotFound => CompilerError::MissingProducerAdmission,
         _ => CompilerError::AdmissionStoreFailure,
     }
 }
 
 /// Reference pipeline: five explicit typed stages.
 /// External authorities remain injected through PublicationAuthority.
-#[cfg(feature = "sqlite")]
-pub struct MemoryCompiler<A> {
+/// The durable admission ledger is injected as any `AdmissionLedger`.
+#[cfg(feature = "event-store")]
+pub struct MemoryCompiler<A, L: admission::AdmissionLedger> {
     pub authority: A,
-    pub admission: admission::AdmissionStore,
+    pub admission: L,
 }
 
-#[cfg(feature = "sqlite")]
-impl<A: PublicationAuthority> MemoryCompiler<A> {
+#[cfg(feature = "event-store")]
+impl<A: PublicationAuthority, L: admission::AdmissionLedger> MemoryCompiler<A, L> {
     /// Compile only after the caller has durably registered producer work and
     /// every dependency in the local AdmissionStore. A receipt proves only that
     /// the corresponding local ledger row exists; it does not prove external
@@ -1240,12 +1243,12 @@ mod tests {
         assert_eq!(result.derivative.visibility, Visibility::Hidden);
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     fn oid(value: &str) -> OpaqueId {
         OpaqueId::new(value).unwrap()
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     fn admission_scope() -> memory_domain::ScopeRef {
         memory_domain::ScopeRef {
             scope_id: oid("scope-1"),
@@ -1254,8 +1257,10 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "sqlite")]
-    fn register_compile_inputs(store: &mut admission::AdmissionStore) -> ProducerWorkItemId {
+    #[cfg(feature = "event-store")]
+    fn register_compile_inputs(
+        store: &mut memory_storage_sqlite::admission::AdmissionStore,
+    ) -> ProducerWorkItemId {
         let producer_id = oid("producer-identity");
         if !store.is_producer_registered(&producer_id).unwrap() {
             store
@@ -1303,10 +1308,10 @@ mod tests {
         ProducerWorkItemId::new(work_id)
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     #[test]
     fn compile_persists_admission_and_publication_receipts_before_returning_visible_derivative() {
-        let mut store = admission::AdmissionStore::in_memory().unwrap();
+        let mut store = memory_storage_sqlite::admission::AdmissionStore::in_memory().unwrap();
         let work_id = register_compile_inputs(&mut store);
         let mut compiler = MemoryCompiler {
             authority: TestAuthority {
@@ -1339,7 +1344,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     #[test]
     fn compile_requires_preexisting_producer_receipt_and_succeeds_after_registration() {
         let mut compiler = MemoryCompiler {
@@ -1347,7 +1352,7 @@ mod tests {
                 publication_admitted: true,
                 visibility_authorized: true,
             },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: memory_storage_sqlite::admission::AdmissionStore::in_memory().unwrap(),
         };
         let producer_id = oid("producer-identity");
         compiler
@@ -1367,10 +1372,10 @@ mod tests {
         assert_eq!(result.disposition, PublicationDisposition::Published);
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     #[test]
     fn compile_preserves_terminal_suppression_without_persisting_publication_receipt() {
-        let mut store = admission::AdmissionStore::in_memory().unwrap();
+        let mut store = memory_storage_sqlite::admission::AdmissionStore::in_memory().unwrap();
         let work_id = register_compile_inputs(&mut store);
         let mut compiler = MemoryCompiler {
             authority: TestAuthority {
@@ -1386,10 +1391,10 @@ mod tests {
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     #[test]
     fn compile_returns_typed_error_when_publication_receipt_write_fails() {
-        let mut store = admission::AdmissionStore::in_memory().unwrap();
+        let mut store = memory_storage_sqlite::admission::AdmissionStore::in_memory().unwrap();
         let work_id = register_compile_inputs(&mut store);
         store.block_publication_receipt_writes().unwrap();
         let mut compiler = MemoryCompiler {
@@ -1453,7 +1458,7 @@ mod state_tests {
         }
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     fn normalized() -> NormalizedIR {
         let payload = "A deterministic recovery test.".to_owned();
         let event = AcceptedEvent {
@@ -1468,7 +1473,7 @@ mod state_tests {
         NormalizationStage::run(extracted, 1).unwrap()
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     fn staging_input() -> StagingInput {
         StagingInput {
             normalized: normalized(),
@@ -1481,12 +1486,12 @@ mod state_tests {
         }
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     struct RecoveryAuthority {
         calls: usize,
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     impl PublicationAuthority for RecoveryAuthority {
         fn obtain_proof(
             &mut self,
@@ -1624,12 +1629,12 @@ mod state_tests {
         assert!(!execution.lease_is_current(5));
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     #[test]
     fn resume_rejects_terminal_state() {
         let mut compiler = MemoryCompiler {
             authority: RecoveryAuthority { calls: 0 },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: memory_storage_sqlite::admission::AdmissionStore::in_memory().unwrap(),
         };
         let mut execution = execution();
         execution.state = ExecutionState::Published;
@@ -1642,12 +1647,12 @@ mod state_tests {
         assert_eq!(compiler.authority.calls, 0);
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     #[test]
     fn resume_rejects_stale_lease() {
         let mut compiler = MemoryCompiler {
             authority: RecoveryAuthority { calls: 0 },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: memory_storage_sqlite::admission::AdmissionStore::in_memory().unwrap(),
         };
         let mut execution = execution();
         execution.lease = Some(worker_lease(1));
@@ -1659,12 +1664,12 @@ mod state_tests {
         assert_eq!(compiler.authority.calls, 0);
     }
 
-    #[cfg(feature = "sqlite")]
+    #[cfg(feature = "event-store")]
     #[test]
     fn resume_from_last_durable_stage_skips_completed_work() {
         let mut compiler = MemoryCompiler {
             authority: RecoveryAuthority { calls: 0 },
-            admission: admission::AdmissionStore::in_memory().unwrap(),
+            admission: memory_storage_sqlite::admission::AdmissionStore::in_memory().unwrap(),
         };
         let mut execution = execution();
         execution.state = ExecutionState::PublicationAdmission;
@@ -2046,116 +2051,7 @@ mod scenario_tests {
     }
 }
 
-#[cfg(all(test, feature = "sqlite"))]
-mod outbox_adapter_tests {
-    use super::*;
-    use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
-    use memory_event_store::{EventClassification, EventEnvelope};
-    use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
-
-    fn id(value: &str) -> OpaqueId {
-        OpaqueId::new(value).expect("test identifier should be valid")
-    }
-
-    fn scope() -> ScopeRef {
-        ScopeRef {
-            scope_id: id("scope-1"),
-            scope_kind: ScopeKind::User,
-            namespace_key: "user:scope-1".into(),
-        }
-    }
-
-    fn envelope(payload: &[u8]) -> EventEnvelope {
-        EventEnvelope {
-            event_kind: "observation".into(),
-            source_type: "compiler-test".into(),
-            source_id: id("source-1"),
-            producer_actor_ref: id("actor-1"),
-            scope_refs: vec![scope()],
-            event_time: None,
-            payload_ref: "payload://source-1".into(),
-            payload_digest: raw_payload_digest(
-                std::str::from_utf8(payload).expect("test payload is utf-8"),
-            ),
-            classification: EventClassification::Observed,
-            idempotency_key: "compile-test-1".into(),
-            retention_class: "default".into(),
-            correlation_id: id("correlation-1"),
-        }
-    }
-
-    fn envelope_with_raw_payload_digest(payload: &[u8]) -> EventEnvelope {
-        EventEnvelope {
-            event_kind: "observation".into(),
-            source_type: "compiler-test".into(),
-            source_id: id("source-1"),
-            producer_actor_ref: id("actor-1"),
-            scope_refs: vec![scope()],
-            event_time: None,
-            payload_ref: "payload://source-1".into(),
-            payload_digest: format!("sha256:{:x}", Sha256::digest(payload)),
-            classification: EventClassification::Observed,
-            idempotency_key: "compile-test-1".into(),
-            retention_class: "default".into(),
-            correlation_id: id("correlation-1"),
-        }
-    }
-
-    /// The positive path: accept, read the outbox, adapt, ingest. Every digest
-    /// the compiler sees must be the one the store issued, not one computed
-    /// alongside it.
-    #[test]
-    fn outbox_adapter_builds_accepted_event_from_real_acceptance() {
-        let mut store = SqliteEventStore::in_memory().expect("store should open");
-        let payload = b"A durable observation for compiler ingestion.";
-
-        let receipt = store
-            .accept_with_payload(envelope(payload), payload, &[scope()])
-            .expect("accept should succeed");
-
-        let pending = store
-            .pending_compile_intents()
-            .expect("outbox read should succeed");
-        assert_eq!(pending.len(), 1);
-
-        let accepted = accepted_event_from(&pending[0]).expect("adapter should accept real intent");
-
-        assert_eq!(accepted.payload_digest, receipt.payload_digest);
-        assert_eq!(accepted.receipt_id.0, receipt.receipt_id.as_str());
-        assert_eq!(accepted.event_id.0, receipt.event_id.as_str());
-        assert!(accepted.compile_intent_durable);
-
-        let ingested = IngestionStage::run(accepted, 1).expect("ingestion should accept the event");
-        assert_eq!(ingested.payload_digest, receipt.payload_digest);
-    }
-
-    /// Genuinely non-UTF-8 bytes can be accepted and retrieved intact, but
-    /// the compiler adapter rejects them rather than decoding them lossily.
-    #[test]
-    fn outbox_adapter_rejects_non_utf8_payload() {
-        let mut store = SqliteEventStore::in_memory().expect("store should open");
-        let payload = &[0xff, 0xfe];
-
-        store
-            .accept_with_payload(
-                envelope_with_raw_payload_digest(payload),
-                payload,
-                &[scope()],
-            )
-            .expect("accept should succeed");
-
-        let pending = store
-            .pending_compile_intents()
-            .expect("outbox read should succeed");
-
-        assert_eq!(
-            accepted_event_from(&pending[0]),
-            Err(CompilerError::InvalidPayloadEncoding)
-        );
-    }
-}
-
-#[cfg(feature = "sqlite")]
+#[cfg(feature = "event-store")]
 pub mod authoritative_fence;
 
 pub mod producer_admission;

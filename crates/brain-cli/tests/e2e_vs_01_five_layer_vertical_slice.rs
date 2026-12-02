@@ -23,6 +23,7 @@ use memory_store::{MemoryStore, RevisionWrite};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 static NEXT_WORKSPACE: AtomicU64 = AtomicU64::new(1);
 
@@ -256,9 +257,10 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
         AuthoritativeForgetFence::open(&fence_path).expect("open authoritative forget fence");
 
     assert!(matches!(
-        AuthoritativeCompilerFenceGate::open(&fence_path)
-            .unwrap()
-            .evaluate_scopes(std::slice::from_ref(&fenced), 0, 0),
+        AuthoritativeCompilerFenceGate::new(Arc::new(
+            AuthoritativeForgetFence::open(&fence_path).expect("open authoritative forget fence")
+        ))
+        .evaluate_scopes(std::slice::from_ref(&fenced), 0, 0),
         Ok(AuthoritativeCompilerFenceDecision::Allowed)
     ));
 
@@ -327,9 +329,10 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     // Stage 4: Verify suppression, canonical deletion, and delivery revocation.
     assert!(matches!(
-        AuthoritativeCompilerFenceGate::open(&fence_path)
-            .unwrap()
-            .evaluate_scopes(std::slice::from_ref(&fenced), 1, 1),
+        AuthoritativeCompilerFenceGate::new(Arc::new(
+            AuthoritativeForgetFence::open(&fence_path).expect("open authoritative forget fence")
+        ))
+        .evaluate_scopes(std::slice::from_ref(&fenced), 1, 1),
         Ok(AuthoritativeCompilerFenceDecision::Suppressed {
             fenced_namespace_key,
             ..

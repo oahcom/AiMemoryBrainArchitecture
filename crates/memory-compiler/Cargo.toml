@@ -10,20 +10,14 @@ memory-domain = { path = "../memory-domain" }
 memory-context = { path = "../memory-context" }
 memory-storage = { path = "../memory-storage" }
 memory-event-store = { path = "../memory-event-store", optional = true }
-memory-event-store-sqlite = { path = "../memory-event-store-sqlite", optional = true }
-rusqlite = { version = "0.43.0", features = ["bundled"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 
 [features]
 default = []
-sqlite = [
-    "dep:rusqlite",
-    "dep:memory-event-store",
-    "dep:memory-event-store-sqlite",
-]
+event-store = ["dep:memory-event-store"]
 
 [dev-dependencies]
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
-memory-compiler = { path = ".", features = ["sqlite"] }
+memory-compiler = { path = ".", features = ["event-store"] }
