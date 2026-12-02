@@ -1,6 +1,7 @@
 name: Required Context Audit
 
-# Read-only drift alarm for the 19 required contexts.
+# Read-only drift alarm for the required contexts recorded in
+# scripts/ci/config/main-required-contexts.json.
 #
 # Pull requests are audited individually. Scheduled and manually dispatched
 # runs retain the repository-wide open-PR audit.

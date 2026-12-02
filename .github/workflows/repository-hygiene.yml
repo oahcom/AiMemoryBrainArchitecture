@@ -452,8 +452,8 @@ jobs:
       # missing `00-governance/requirements-registry.yaml` took the whole run
       # with it (#1071). This step runs that half alone.
       #
-      # It is not `|| true` and it is not a new workflow: it is a step in the
-      # job that is already a required context. `merge=union` on
+      # It is not `|| true` and it is not a new workflow: it is a step in this
+      # existing hygiene job. `merge=union` on
       # `14-ai-development/work-items/INDEX.md` is only safe because this
       # runs — union turns a visible conflict into a silent duplicate row,
       # and this is what refuses the duplicate (#1064, #1069).
