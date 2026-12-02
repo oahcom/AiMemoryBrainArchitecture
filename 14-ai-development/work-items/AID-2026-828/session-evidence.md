@@ -31,16 +31,28 @@ identity is `NOT_RECORDED`; no free-text session label is asserted.
 
 ## Actual AI input
 
-`NOT_AVAILABLE`. The prompt that drove the branch work was not retained by this
-session, and no transcript is reproduced or reconstructed here. The prompt
-fields in the manifest (`prompt_file`, `prompt_sha256`, `prompt_bytes`,
-`prompt_file_blob_sha`, `executed_prompt_snapshot_file`) therefore read
-`NOT_AVAILABLE`, and `executed_prompt_provenance` stays `NOT_VERIFIED`.
+Two different things are recorded here, and they must not be conflated.
 
-What is held, and is stated here without a transcript, is the registration
-assignment: take `feat/2026-12-01-authz-revocation-handle-v2-rb`, merge current
-`main` into it (no rebase, no force push), verify, register it under
-`AID-2026-828`, and open a pull request against `main` without merging it.
+**What is held.** `prompt-v1.md` in this directory is the assignment that was
+actually dispatched to the implementing subagent for this branch. It was written
+into that file verbatim — same wording, same order, nothing added, removed,
+summarised or polished — and its SHA-256 and Git blob are pinned in the manifest
+(`prompt_sha256`, `prompt_file_blob_sha`), with the pinned bytes equal to the
+file at this commit. Its provenance is therefore "the task book actually issued
+to the subagent", not a reconstruction of one.
+
+**What is not held.** The ChatGPT-side request that produced the Owner ruling on
+this work item — the text sent to the ruling session, together with that
+session's own transcript — is `NOT_AVAILABLE`. It was not retained by this
+session, and no part of it is reproduced, paraphrased or reconstructed here.
+`prompt-v1.md` is **not** that conversational prompt and must not be read as
+one: `executed_prompt_provenance` stays `NOT_VERIFIED` for the ruling-session
+request, and the platform recorded no AI session identity for this work, so
+`implementing_ai_session` stays `NOT_RECORDED`.
+
+What this record establishes is only that the dispatched assignment is
+reproduced exactly. It does not establish what was asked of the ruling session,
+and it does not claim that any missing conversational text has been recovered.
 
 ## AI-visible output
 
