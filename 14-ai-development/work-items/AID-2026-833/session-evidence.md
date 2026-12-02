@@ -137,6 +137,19 @@ the self-bootstrapping proof: the preflight reads the base tree, the REST body
 truncates, the local fallback answers with the complete listing, and the
 create-only ref decides ownership.
 
+## Root-cause Hypothesis (unverified)
+
+有一条旁证：`AID-2026-824` 的 claim 是用临时副本跑通的，唯一改动是给请求头加
+`Accept-Encoding: gzip`（零逻辑改动）。这说明截断很可能是**未声明压缩、按
+`Content-Length` 读原始字节**的协议层问题，而非链路容量限制——与"多次稳定截断、
+改号重试偶尔成功"两个观察都吻合。
+
+**状态：待验证。** 本轮没有抓包、没有比对响应头与体长度，也没有因此改动执行层。
+该假设无法解释全部观察（`Accept-Encoding` 未声明时服务端本不应压缩；若为压缩层
+问题，失败通常出现在解码阶段而不是 `read()`）。本 work item 的修复**不依赖**该假设：
+REST 读取失败的任一来源都会落到本地对象库，本地对象缺失即明确失败。补齐 gzip /
+`Content-Length` 这一层属于另一个改动。
+
 ## Residual Risks
 
 - A shallow or partial local clone has no base commit, so the fallback fails

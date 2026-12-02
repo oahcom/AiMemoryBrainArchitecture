@@ -424,6 +424,12 @@ def base_tree_entries(
     the local object database through ``git ls-tree -r``. The fallback is
     complete or it raises: a base commit that is absent locally is an explicit
     error, never a partial or empty tree.
+
+    Unverified hypothesis for why the body stops at ~981KB: a compressed
+    response read as raw ``Content-Length`` bytes rather than through a declared
+    ``Content-Encoding`` (AID-2026-824's claim only passed with a temporary
+    copy that sent ``Accept-Encoding: gzip``). This fallback does not depend on
+    that hypothesis being true.
     """
     try:
         return _remote_tree_entries(api, base_sha)
