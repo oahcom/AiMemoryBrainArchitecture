@@ -1,4 +1,4 @@
-work_item_id: AID-2026-735
+work_item_id: AID-2026-736
 title: "Repair the 15 work-item manifests that regressed the schema AC4 ratchet and return the tree gate to green"
 class: GATE/CI/TEST
 risk: R1
@@ -19,9 +19,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
 tracking_issue: null
-prompt_file: "14-ai-development/work-items/AID-2026-735/prompt-v1.md"
-prompt_sha256: "054722af8be8d4ac4aeaf72255df7a595cb7585f75d532ca02bb532d41aece46"
-prompt_file_blob_sha: "f53df2ce4b315280030e8874166d1050208b83ff"
+prompt_file: "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
+prompt_sha256: "8389c54b70fb132a030d2f03fbd52b3dabd5dd799376df920400f16a525fe352"
+prompt_file_blob_sha: "e4c0f4e17d97732f93053fc78188e2d1af88a377"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -45,7 +45,7 @@ scope:
     - "14-ai-development/work-items/AID-2026-818/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-819/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-821/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-735/"
+    - "14-ai-development/work-items/AID-2026-736/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Changing 14-ai-development/work-items/work-item-manifest.schema.yaml, including relationship_enum"
@@ -66,12 +66,12 @@ scope:
       `check_work_item_manifest_schema.py --tree HEAD` MUST exit 0 with zero new
       regressions, and the compliant count MUST rise.
 
-evidence: "14-ai-development/work-items/AID-2026-735/session-evidence.md"
+evidence: "14-ai-development/work-items/AID-2026-736/session-evidence.md"
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-735/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-736/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-735/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -84,12 +84,12 @@ session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: "9router_hermes (Little Code Sauce, opencode 2.4, Windows PowerShell)"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-735/prompt-v1.md"
-    executed_prompt_sha256: "054722af8be8d4ac4aeaf72255df7a595cb7585f75d532ca02bb532d41aece46"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
+    executed_prompt_sha256: "8389c54b70fb132a030d2f03fbd52b3dabd5dd799376df920400f16a525fe352"
     executed_prompt_bytes: 1180
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-735/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-736/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -118,9 +118,9 @@ implementation:
     - "14-ai-development/work-items/AID-2026-818/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-819/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-821/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-735/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-735/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-735/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-736/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-736/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: exit 0, AC4 violations 0, new regressions 0, total=316 compliant=197."

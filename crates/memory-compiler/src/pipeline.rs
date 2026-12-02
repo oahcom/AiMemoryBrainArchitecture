@@ -1,26 +1,15 @@
-//! Deterministic Phase 1 candidate pipeline: content dedupe, revision
-//! invalidation, and budget trimming.
-//!
-//! Every ordering below is a total order over `OpaqueId`, and grouping uses
-//! `BTreeMap`/`BTreeSet`, so the output never depends on input order or on
-//! hash-map iteration order.
-
 use memory_context::{ContextBudget, ContextCandidate};
 use memory_domain::OpaqueId;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
 use std::fmt;
 
-/// A candidate plus the metadata the pipeline needs that `ContextCandidate`
-/// does not carry.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct CompilableCandidate {
     pub candidate: ContextCandidate,
-    /// Logical identity of the fact/claim, e.g. `fact:user:timezone`.
     pub identity_key: String,
-    /// Revision of that identity; a higher revision supersedes lower ones.
     pub revision: u64,
-    /// Required candidates are never dropped by budget trimming.
     pub required: bool,
 }
 
@@ -31,14 +20,26 @@ impl CompilableCandidate {
         revision: u64,
         required: bool,
     ) -> Result<Self, PipelineError> {
-        let candidate = Self {
+        let identity_key = identity_key.into();
+
+        if identity_key.trim().is_empty() {
+            return Err(PipelineError::EmptyIdentityKey {
+                entry_id: candidate.entry_id.clone(),
+            });
+        }
+
+        if candidate.content_hash.trim().is_empty() {
+            return Err(PipelineError::EmptyContentHash {
+                entry_id: candidate.entry_id.clone(),
+            });
+        }
+
+        Ok(Self {
             candidate,
-            identity_key: identity_key.into(),
+            identity_key,
             revision,
             required,
-        };
-        validate_one(&candidate)?;
-        Ok(candidate)
+        })
     }
 }
 
@@ -51,25 +52,17 @@ pub enum PipelineError {
 }
 
 impl fmt::Display for PipelineError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidBudget => write!(formatter, "budget limits must be non-zero"),
+            Self::InvalidBudget => write!(f, "invalid context budget"),
             Self::EmptyIdentityKey { entry_id } => {
-                write!(
-                    formatter,
-                    "empty identity_key for entry {}",
-                    entry_id.as_str()
-                )
+                write!(f, "empty identity key for entry {entry_id:?}")
             }
             Self::EmptyContentHash { entry_id } => {
-                write!(
-                    formatter,
-                    "empty content_hash for entry {}",
-                    entry_id.as_str()
-                )
+                write!(f, "empty content hash for entry {entry_id:?}")
             }
             Self::DuplicateEntryId { entry_id } => {
-                write!(formatter, "duplicate entry_id {}", entry_id.as_str())
+                write!(f, "duplicate entry id {entry_id:?}")
             }
         }
     }
@@ -105,226 +98,285 @@ pub struct PipelineOutcome {
     pub required_overflow: bool,
 }
 
-fn validate_one(candidate: &CompilableCandidate) -> Result<(), PipelineError> {
-    let entry_id = &candidate.candidate.entry_id;
-    if candidate.identity_key.trim().is_empty() {
-        return Err(PipelineError::EmptyIdentityKey {
-            entry_id: entry_id.clone(),
-        });
-    }
-    if candidate.candidate.content_hash.trim().is_empty() {
-        return Err(PipelineError::EmptyContentHash {
-            entry_id: entry_id.clone(),
-        });
-    }
-    Ok(())
-}
-
 fn validate_candidates(candidates: &[CompilableCandidate]) -> Result<(), PipelineError> {
-    let mut seen = BTreeSet::new();
     for candidate in candidates {
-        validate_one(candidate)?;
-        if !seen.insert(candidate.candidate.entry_id.clone()) {
-            return Err(PipelineError::DuplicateEntryId {
+        if candidate.identity_key.trim().is_empty() {
+            return Err(PipelineError::EmptyIdentityKey {
+                entry_id: candidate.candidate.entry_id.clone(),
+            });
+        }
+
+        if candidate.candidate.content_hash.trim().is_empty() {
+            return Err(PipelineError::EmptyContentHash {
                 entry_id: candidate.candidate.entry_id.clone(),
             });
         }
     }
+
+    let mut entry_ids: Vec<&OpaqueId> = candidates
+        .iter()
+        .map(|candidate| &candidate.candidate.entry_id)
+        .collect();
+
+    entry_ids.sort_unstable();
+
+    for pair in entry_ids.windows(2) {
+        if pair[0] == pair[1] {
+            return Err(PipelineError::DuplicateEntryId {
+                entry_id: pair[0].clone(),
+            });
+        }
+    }
+
     Ok(())
 }
 
-fn check_budget(budget: &ContextBudget) -> Result<(), PipelineError> {
-    budget.validate().map_err(|_| PipelineError::InvalidBudget)
+fn find_root(parent: &mut [usize], index: usize) -> usize {
+    if parent[index] != index {
+        parent[index] = find_root(parent, parent[index]);
+    }
+
+    parent[index]
 }
 
-/// Keeps exactly one candidate per equivalent group: same `content_hash`, or
-/// same `(identity_key, revision)`. The winner is the smallest `entry_id`, so
-/// the outcome is independent of input order.
+fn merge_groups(parent: &mut [usize], a: usize, b: usize) {
+    let root_a = find_root(parent, a);
+    let root_b = find_root(parent, b);
+
+    if root_a != root_b {
+        let (smaller, larger) = if root_a < root_b {
+            (root_a, root_b)
+        } else {
+            (root_b, root_a)
+        };
+
+        parent[larger] = smaller;
+    }
+}
+
+fn sort_by_entry_id(candidates: &mut [CompilableCandidate]) {
+    candidates.sort_by(|a, b| a.candidate.entry_id.cmp(&b.candidate.entry_id));
+}
+
 pub fn deduplicate(
     mut candidates: Vec<CompilableCandidate>,
 ) -> Result<(Vec<CompilableCandidate>, Vec<DroppedDuplicate>), PipelineError> {
     validate_candidates(&candidates)?;
-    candidates.sort_by(|left, right| left.candidate.entry_id.cmp(&right.candidate.entry_id));
+    sort_by_entry_id(&mut candidates);
 
-    let mut by_hash: BTreeMap<String, OpaqueId> = BTreeMap::new();
-    let mut by_identity: BTreeMap<(String, u64), OpaqueId> = BTreeMap::new();
-    let mut kept = Vec::new();
-    let mut dropped = Vec::new();
+    let len = candidates.len();
+    let mut parent: Vec<usize> = (0..len).collect();
 
-    for candidate in candidates {
-        let hash_key = candidate.candidate.content_hash.clone();
-        let identity_key = (candidate.identity_key.clone(), candidate.revision);
-        let duplicate_of = by_hash
-            .get(&hash_key)
-            .or_else(|| by_identity.get(&identity_key))
-            .cloned();
-        if let Some(kept_entry_id) = duplicate_of {
-            dropped.push(DroppedDuplicate {
-                candidate: candidate.candidate,
-                kept_entry_id,
-            });
-            continue;
+    for (i, candidate) in candidates.iter().enumerate() {
+        for (j, other) in candidates.iter().enumerate().skip(i + 1) {
+            let same_content = candidate.candidate.content_hash == other.candidate.content_hash;
+
+            let same_identity_revision = candidate.identity_key == other.identity_key
+                && candidate.revision == other.revision;
+
+            if same_content || same_identity_revision {
+                merge_groups(&mut parent, i, j);
+            }
         }
-        by_hash
-            .entry(hash_key)
-            .or_insert_with(|| candidate.candidate.entry_id.clone());
-        by_identity
-            .entry(identity_key)
-            .or_insert_with(|| candidate.candidate.entry_id.clone());
-        kept.push(candidate);
     }
 
-    dropped.sort_by(|left, right| {
-        left.kept_entry_id
-            .cmp(&right.kept_entry_id)
-            .then_with(|| left.candidate.entry_id.cmp(&right.candidate.entry_id))
-    });
-    Ok((kept, dropped))
+    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+
+    for index in 0..len {
+        let root = find_root(&mut parent, index);
+        groups.entry(root).or_default().push(index);
+    }
+
+    let mut retained = Vec::new();
+    let mut dropped = Vec::new();
+
+    for group in groups.into_values() {
+        let winner_index = *group
+            .first()
+            .expect("deduplication groups must not be empty");
+
+        let kept_entry_id = candidates[winner_index].candidate.entry_id.clone();
+
+        retained.push(candidates[winner_index].clone());
+
+        for &index in group.iter().skip(1) {
+            dropped.push(DroppedDuplicate {
+                candidate: candidates[index].candidate.clone(),
+                kept_entry_id: kept_entry_id.clone(),
+            });
+        }
+    }
+
+    sort_by_entry_id(&mut retained);
+
+    dropped.sort_by(|a, b| a.candidate.entry_id.cmp(&b.candidate.entry_id));
+
+    Ok((retained, dropped))
 }
 
-/// Keeps only the winning revision per `identity_key`: highest `revision`,
-/// then smallest `entry_id`. All revisions are aggregated before the decision,
-/// so A-then-B and B-then-A produce the same result.
 pub fn invalidate_superseded(
     mut candidates: Vec<CompilableCandidate>,
 ) -> Result<(Vec<CompilableCandidate>, Vec<InvalidatedCandidate>), PipelineError> {
     validate_candidates(&candidates)?;
-    candidates.sort_by(|left, right| left.candidate.entry_id.cmp(&right.candidate.entry_id));
+    sort_by_entry_id(&mut candidates);
 
-    let mut winners: BTreeMap<String, (u64, OpaqueId)> = BTreeMap::new();
-    for candidate in &candidates {
-        let replace = match winners.get(&candidate.identity_key) {
-            None => true,
-            Some((revision, entry_id)) => {
-                candidate.revision > *revision
-                    || (candidate.revision == *revision && candidate.candidate.entry_id < *entry_id)
+    let mut winners: BTreeMap<String, usize> = BTreeMap::new();
+
+    for (index, candidate) in candidates.iter().enumerate() {
+        match winners.get(&candidate.identity_key) {
+            None => {
+                winners.insert(candidate.identity_key.clone(), index);
             }
-        };
-        if replace {
-            winners.insert(
-                candidate.identity_key.clone(),
-                (candidate.revision, candidate.candidate.entry_id.clone()),
-            );
+            Some(&current_index) => {
+                let current = &candidates[current_index];
+
+                let ordering = candidate.revision.cmp(&current.revision).then_with(|| {
+                    current
+                        .candidate
+                        .entry_id
+                        .cmp(&candidate.candidate.entry_id)
+                });
+
+                if ordering == Ordering::Greater {
+                    winners.insert(candidate.identity_key.clone(), index);
+                }
+            }
         }
     }
 
-    let mut kept = Vec::new();
+    let mut retained = Vec::new();
     let mut invalidated = Vec::new();
-    for candidate in candidates {
-        let superseded_by = winners
+
+    for (index, candidate) in candidates.iter().enumerate() {
+        let winner_index = *winners
             .get(&candidate.identity_key)
-            .map(|(_, entry_id)| entry_id.clone())
-            .expect("every identity key inserted a winner");
-        if superseded_by == candidate.candidate.entry_id {
-            kept.push(candidate);
+            .expect("every identity must have a winner");
+
+        if index == winner_index {
+            retained.push(candidate.clone());
         } else {
             invalidated.push(InvalidatedCandidate {
-                candidate: candidate.candidate,
-                superseded_by,
+                candidate: candidate.candidate.clone(),
+                superseded_by: candidates[winner_index].candidate.entry_id.clone(),
             });
         }
     }
 
-    invalidated.sort_by(|left, right| {
-        left.superseded_by
-            .cmp(&right.superseded_by)
-            .then_with(|| left.candidate.entry_id.cmp(&right.candidate.entry_id))
-    });
-    Ok((kept, invalidated))
+    retained.sort_by(|a, b| a.candidate.entry_id.cmp(&b.candidate.entry_id));
+
+    invalidated.sort_by(|a, b| a.candidate.entry_id.cmp(&b.candidate.entry_id));
+
+    Ok((retained, invalidated))
 }
 
-/// Required candidates are always retained. Optional candidates are admitted
-/// by descending `priority`, ascending `tier`, ascending `entry_id`, skipping
-/// any candidate that would overflow the entry or rendered-byte limit.
+fn candidate_output_order(a: &CompilableCandidate, b: &CompilableCandidate) -> Ordering {
+    a.candidate
+        .tier
+        .cmp(&b.candidate.tier)
+        .then_with(|| b.candidate.priority.cmp(&a.candidate.priority))
+        .then_with(|| a.candidate.entry_id.cmp(&b.candidate.entry_id))
+}
+
 pub fn trim_to_budget(
     budget: &ContextBudget,
     mut candidates: Vec<CompilableCandidate>,
 ) -> Result<TrimOutcome, PipelineError> {
-    check_budget(budget)?;
+    budget
+        .validate()
+        .map_err(|_| PipelineError::InvalidBudget)?;
+
     validate_candidates(&candidates)?;
-    candidates.sort_by(|left, right| left.candidate.entry_id.cmp(&right.candidate.entry_id));
 
-    let (required, mut optional): (Vec<_>, Vec<_>) = candidates
-        .into_iter()
-        .partition(|candidate| candidate.required);
-
-    let mut required_bytes = 0usize;
-    let mut bytes_overflowed = false;
-    for candidate in &required {
-        match required_bytes.checked_add(candidate.candidate.rendered_content.len()) {
-            Some(total) => required_bytes = total,
-            None => bytes_overflowed = true,
-        }
-    }
-    let required_overflow = bytes_overflowed
-        || required.len() > budget.max_entries
-        || required_bytes > budget.max_rendered_bytes;
-
-    let mut retained: Vec<ContextCandidate> = required
-        .into_iter()
-        .map(|candidate| candidate.candidate)
+    let mut required: Vec<CompilableCandidate> = candidates
+        .iter()
+        .filter(|candidate| candidate.required)
+        .cloned()
         .collect();
+
+    let optional: Vec<CompilableCandidate> = candidates
+        .drain(..)
+        .filter(|candidate| !candidate.required)
+        .collect();
+
+    required.sort_by(candidate_output_order);
+
+    let required_bytes = required.iter().fold(0usize, |total, candidate| {
+        total.saturating_add(candidate.candidate.rendered_content.len())
+    });
+
+    let required_overflow =
+        required.len() > budget.max_entries || required_bytes > budget.max_rendered_bytes;
+
+    let mut retained = required;
     let mut dropped = Vec::new();
 
     if required_overflow {
         dropped.extend(optional.into_iter().map(|candidate| candidate.candidate));
     } else {
-        optional.sort_by(|left, right| {
-            right
-                .candidate
+        let mut optional = optional;
+
+        optional.sort_by(|a, b| {
+            b.candidate
                 .priority
-                .cmp(&left.candidate.priority)
-                .then_with(|| left.candidate.tier.cmp(&right.candidate.tier))
-                .then_with(|| left.candidate.entry_id.cmp(&right.candidate.entry_id))
+                .cmp(&a.candidate.priority)
+                .then_with(|| a.candidate.tier.cmp(&b.candidate.tier))
+                .then_with(|| a.candidate.entry_id.cmp(&b.candidate.entry_id))
         });
 
-        let mut entries = retained.len();
-        let mut rendered_bytes = required_bytes;
+        let mut used_bytes = retained.iter().fold(0usize, |total, candidate| {
+            total.saturating_add(candidate.candidate.rendered_content.len())
+        });
+
         for candidate in optional {
-            let next_bytes = rendered_bytes.checked_add(candidate.candidate.rendered_content.len());
-            let fits = entries < budget.max_entries
-                && next_bytes
-                    .map(|total| total <= budget.max_rendered_bytes)
-                    .unwrap_or(false);
-            if fits {
-                entries += 1;
-                rendered_bytes = next_bytes.expect("checked above");
-                retained.push(candidate.candidate);
+            let candidate_bytes = candidate.candidate.rendered_content.len();
+
+            let fits_entries = retained.len() < budget.max_entries;
+
+            let fits_bytes = candidate_bytes <= budget.max_rendered_bytes - used_bytes;
+
+            if fits_entries && fits_bytes {
+                used_bytes += candidate_bytes;
+                retained.push(candidate);
             } else {
                 dropped.push(candidate.candidate);
             }
         }
     }
 
-    retained.sort_by(|left, right| {
-        left.tier
-            .cmp(&right.tier)
-            .then_with(|| right.priority.cmp(&left.priority))
-            .then_with(|| left.entry_id.cmp(&right.entry_id))
-    });
-    dropped.sort_by(|left, right| left.entry_id.cmp(&right.entry_id));
+    retained.sort_by(candidate_output_order);
+    dropped.sort_by(|a, b| a.entry_id.cmp(&b.entry_id));
 
     Ok(TrimOutcome {
-        retained,
+        retained: retained
+            .into_iter()
+            .map(|candidate| candidate.candidate)
+            .collect(),
         dropped,
         required_overflow,
     })
 }
 
-/// Fixed order: dedupe, then invalidate stale revisions, then trim to budget.
 pub fn run_minimal_pipeline(
     budget: &ContextBudget,
     candidates: Vec<CompilableCandidate>,
 ) -> Result<PipelineOutcome, PipelineError> {
-    check_budget(budget)?;
+    budget
+        .validate()
+        .map_err(|_| PipelineError::InvalidBudget)?;
+
+    validate_candidates(&candidates)?;
+
     let (deduplicated, dropped_duplicates) = deduplicate(candidates)?;
-    let (live, invalidated) = invalidate_superseded(deduplicated)?;
-    let trimmed = trim_to_budget(budget, live)?;
+
+    let (non_superseded, invalidated) = invalidate_superseded(deduplicated)?;
+
+    let trim = trim_to_budget(budget, non_superseded)?;
+
     Ok(PipelineOutcome {
-        retained: trimmed.retained,
+        retained: trim.retained,
         dropped_duplicates,
         invalidated,
-        dropped_by_budget: trimmed.dropped,
-        required_overflow: trimmed.required_overflow,
+        dropped_by_budget: trim.dropped,
+        required_overflow: trim.required_overflow,
     })
 }

@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-Builder implementation session for AID-2026-735, repairing the fifteen work-item manifests that
+Builder implementation session for AID-2026-736, repairing the fifteen work-item manifests that
 regressed the manifest schema AC4 ratchet on `--tree HEAD` and returning the tree gate to green.
 
 implementing_ai_session: 9router_hermes (Little Code Sauce, opencode 2.4, Windows PowerShell)
