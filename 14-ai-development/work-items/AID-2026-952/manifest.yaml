@@ -69,6 +69,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "14-ai-development/adr/ADR-RUN-001-durable-store-and-transaction-boundaries.md"
+    relationship: reference
 
 session_evidence:
   - role: implementation_authoring
