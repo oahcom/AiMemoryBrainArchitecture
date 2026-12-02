@@ -16,7 +16,7 @@ base_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
 scope:
   objective: >
     Register the forget-fence triple snapshot branch
-    (feat/2026-12-01-authz-forget-fence-triple-rb, head 8809596fcf after the
+    (feat/2026-12-01-authz-forget-fence-triple-rb, merge head 95ab1da93b after the
     main merge) as one integration unit on top of the PolicyDomain baseline.
     The branch makes the fence snapshot attribution explicit: a policy-scope
     row carries its domain, a legacy two-part row never acquires one by
@@ -35,22 +35,22 @@ scope:
     - "Do not merge the resulting pull request."
 evidence:
   test_command: "cargo test -p memory-authorization"
-  test_result: "158 tests pass, 0 failed at head 8809596fcf: 151 unit (src/lib.rs), 5 integration (tests/epoch_monotonic_authorization.rs), 2 doc."
+  test_result: "158 tests pass, 0 failed at the merge head 95ab1da93b: 151 unit (src/lib.rs), 5 integration (tests/epoch_monotonic_authorization.rs), 2 doc."
   clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
   clippy_result: "exit 0, no diagnostics."
   fmt_command: "cargo fmt -p memory-authorization -- --check"
   fmt_result: "exit 0, no diff."
   merge:
-    merged_main_sha: "5a7e9f969ed4a00acac61fa5103e7c83064fb4a3"
-    merge_commit_sha: "8809596fcf8b493257eb8e8fa062cec28ff5fd17"
-    conflicts: "None. The merge of origin/main into 66d39ae972 was textually clean, and the diff against origin/main contains crates/memory-authorization/src/forget_fence.rs only."
+    merged_main_sha: "e02afb91defc192ee4f2382b6cf96aef575ee11b"
+    merge_commit_sha: "95ab1da93b40e364d8b96c52cc6dcd0370d69962"
+    conflicts: "One conflict, in 14-ai-development/work-items/INDEX.md only, resolved by taking origin/main's file and re-rendering the index with scripts/render_work_item_index.py so the file carries exactly one added AID-2026-824 row. crates/memory-authorization/src/forget_fence.rs merged textually clean; the code diff against origin/main is that file only."
   change_surface:
     - "crates/memory-authorization/src/forget_fence.rs"
   branch:
     name: "feat/2026-12-01-authz-forget-fence-triple-rb"
-    head_commit_sha: "8809596fcf8b493257eb8e8fa062cec28ff5fd17"
-    head_subject: "Merge remote-tracking branch 'origin/main' into feat/2026-12-01-authz-forget-fence-triple-rb"
-    previous_head_commit_sha: "66d39ae9721fd9f9ee4d5437c7d6252ab6c5ea70"
+    head_commit_sha: "95ab1da93b40e364d8b96c52cc6dcd0370d69962"
+    head_subject: "Merge remote-tracking branch 'origin/main' into HEAD (second main merge, before the registration commit)"
+    previous_head_commit_sha: "8809596fcf8b493257eb8e8fa062cec28ff5fd17"
     registration_branch: "feat/2026-12-01-authz-forget-fence-triple-rb"
     merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
   claim:
@@ -87,7 +87,7 @@ review:
 
 implementation:
   status: IMPLEMENTED
-  summary: "The branch rewrites crates/memory-authorization/src/forget_fence.rs so the fence snapshot holds resource, state and the three-dimensional PolicyDomain side by side, keeps the legacy two-part row as a written shadow, and makes every unattributable legacy row a denial: load_scope reports the scope indeterminable, restore_scope marks the fence indeterminate, and the retirement of the legacy read path is gated on an explicit decision rather than performed here. The branch carries a merge of origin/main 5a7e9f969e; it is not rebased."
+  summary: "The branch rewrites crates/memory-authorization/src/forget_fence.rs so the fence snapshot holds resource, state and the three-dimensional PolicyDomain side by side, keeps the legacy two-part row as a written shadow, and makes every unattributable legacy row a denial: load_scope reports the scope indeterminable, restore_scope marks the fence indeterminate, and the retirement of the legacy read path is gated on an explicit decision rather than performed here. The branch carries a merge of origin/main e02afb91de; it is not rebased."
   files_changed:
     - "crates/memory-authorization/src/forget_fence.rs"
     - "14-ai-development/work-items/AID-2026-824/manifest.yaml"

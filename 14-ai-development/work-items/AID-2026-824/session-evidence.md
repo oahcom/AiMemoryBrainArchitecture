@@ -76,8 +76,8 @@ pair and makes attribution explicit:
 
 ## Verification
 
-Executed against the registration head `8809596fcf` (the branch after
-`origin/main` `5a7e9f969e` was merged in, no rebase):
+Executed against the registration base `95ab1da93b`, the branch head after
+`origin/main` `e02afb91de` was merged in (merge only, no rebase):
 
 - `cargo test -p memory-authorization`: 158 passed, 0 failed — 151 unit
   (`src/lib.rs`), 5 integration (`tests/epoch_monotonic_authorization.rs`),
@@ -85,11 +85,17 @@ Executed against the registration head `8809596fcf` (the branch after
 - `cargo clippy -p memory-authorization --all-targets -- -D warnings`: exit 0,
   no diagnostics.
 - `cargo fmt -p memory-authorization -- --check`: exit 0, no diff.
-- `git diff --name-only origin/main HEAD`: `crates/memory-authorization/src/forget_fence.rs` only.
+- `git diff --name-only origin/main HEAD`: the code diff is
+  `crates/memory-authorization/src/forget_fence.rs` only; the remaining paths
+  are this registration's `14-ai-development/work-items/AID-2026-824/` files and
+  the single `INDEX.md` row.
 - `git grep -n "EpochDomain\|IssuerRef" -- crates/memory-authorization`: no hits.
 
-The merge of `origin/main` into `66d39ae972` was textually clean; no conflict
-resolution was needed.
+Two `origin/main` merges were needed while the branch was open (`5a7e9f969e`,
+then `e02afb91de`). The code file merged textually clean both times; the only
+conflict was `14-ai-development/work-items/INDEX.md`, resolved by taking
+`origin/main`'s file and re-rendering it so it holds exactly one added
+AID-2026-824 row.
 
 ## Executed prompt
 
