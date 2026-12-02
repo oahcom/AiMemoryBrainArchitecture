@@ -100,11 +100,24 @@ impl Drop for TemporaryDatabase {
     }
 }
 
+#[repr(i32)]
+enum ExitCode {
+    /// Successful command execution.
+    Success = 0,
+    /// Command usage error or runtime failure.
+    UsageOrRuntimeError = 1,
+}
+
 fn main() {
-    if let Err(error) = run() {
-        eprintln!("brain: {error}");
-        std::process::exit(1);
-    }
+    let code = match run() {
+        Ok(()) => ExitCode::Success,
+        Err(error) => {
+            eprintln!("brain: {error}");
+            ExitCode::UsageOrRuntimeError
+        }
+    };
+
+    std::process::exit(code as i32);
 }
 
 /// Everything the compiler stage needs from the CLI input. The derivative is
