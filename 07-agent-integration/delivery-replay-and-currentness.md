@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate proposal; the currentness module exists on a branch, not on main."
+      last_verification_note: "Candidate proposal; the branch-local currentness module provides algebraic comparison and witness validation only. The four-field delivery carrier is not implemented."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -45,97 +45,95 @@ document_metadata:
 
 ## 1. Scope and non-claims
 
-- **CANDIDATE:** This document proposes delivery replay disposition, delivery-side ForgetFence currentness carriage, and stage-transition evidence requirements.
-- **CANDIDATE:** It is Informative design material, not an adopted normative contract, implementation declaration, or approval record.
-- **CANDIDATE:** It does not redefine ownership, schemas, or field semantics established by existing authoritative contracts.
-- **CANDIDATE:** Stage definitions, CapabilityTier, ContextTier, cache degradation, eviction costs, and recall behavior remain governed by `context-staging-and-cache-policy.md`; this document addresses only their related evidence requirements.
+- **CANDIDATE:** This document proposes delivery replay disposition, delivery-side ForgetFence currentness carriage, and Stage-transition evidence requirements.
+- **CANDIDATE:** It is Draft / Informative / Non-Canonical material, not an adopted normative contract, implementation declaration, or approval record.
+- **CANDIDATE:** `usage_status: Active` means the document is available for ongoing reference and review only. It does not mean approved, normative, implemented, or applicable to the current version.
+- **CANDIDATE:** This document does not redefine ownership, schemas, or field semantics established by authoritative contracts.
+- **CANDIDATE:** Stage definitions, CapabilityTier, ContextTier, cache degradation, eviction costs, and recall behavior remain governed by `context-staging-and-cache-policy.md`.
 
 ## 2. Duplicate submission and replay disposition
 
+**CANDIDATE:** The following rules define mutually exclusive outcomes. A submission MUST first be classified by idempotency identity and canonical declaration; an H-specific receipt rule MUST NOT create a second processing path for the same classification.
+
 | Condition | Classification | Required disposition |
 |---|---|---|
-| Same idempotency identity + same declaration | Idempotent replay | Return the original result; create no new logical operation and report no error. |
-| Same idempotency identity + different declaration | Idempotency identity conflict | Explicitly reject; preserve evidence for both declarations; never silently overwrite. |
-| Different idempotency identities + same correlation ID | Correlation ID reuse | A correlation ID is not an idempotency key; process as two distinct operations or reject under H rules. |
-| Same idempotency identity but H specifies receipt disposition | Receipt | Return a DUPLICATE-class receipt without producing a second side effect. |
+| Same idempotency identity; same canonical declaration | Duplicate replay | Return a `DUPLICATE` receipt referencing the original operation and its outcome. Do not create another logical operation or execute another side effect. |
+| Same idempotency identity; different canonical declaration | Identity conflict | Reject explicitly. Preserve evidence of both declarations. Do not overwrite the original binding or execute the conflicting operation. |
+| Different idempotency identities; same correlation ID | Correlation reuse | Treat as distinct operations unless an independently established H rule requires rejection. Correlation ID alone never establishes identity. |
 
-1. **CANDIDATE:** Normal replay is receipt disposition, using the DUPLICATE-class receipt state defined by H. It is not a protocol-level error. Protocol errors are reserved for irreconcilable conflicts, such as the same correlation ID being bound to different declarations.
-2. **CANDIDATE:** Idempotency identity is an owner-defined multidimensional namespace. On the H side, its dimensions are authority, tenant/scope, operation kind, key profile, and key. Agent and Session are request and authorization attributes, not implicit namespace dimensions.
-3. **CANDIDATE:** A correlation ID exists only to associate a response or receipt with its request. It MUST NOT serve as an idempotency key.
+**CANDIDATE:** A canonical declaration is the complete, immutable, effect-determining request declaration associated with an idempotency identity. Its comparison MUST include, at minimum, operation kind, authority, tenant/scope, target-set binding, and the canonical payload or parameter declaration that determines the requested effect. Any additional effect-determining field MUST also participate; transport-only metadata, receipt metadata, and correlation ID MUST NOT participate unless independently declared effect-determining by an approved contract.
+
+**CANDIDATE:** Equality means equality of the canonical declaration, not similarity of intent or equality of selected fields. The proposed comparison is deterministic canonical serialization followed by exact byte equality, or equality of a collision-resistant digest backed by the canonical declaration. Serialization rules, field encoding, normalization, digest algorithm, and schema version remain **OPEN / UNVERIFIED** pending owner definition. Implementations MUST NOT silently choose different normalization rules.
+
+**CANDIDATE:** The idempotency identity is the tuple `(authority, tenant/scope, operation_kind, key_profile, key)`. All five dimensions participate in identity comparison. Equality requires exact equality of each dimension under its owner-defined canonical representation. Agent and Session are request/authorization attributes, not implicit identity dimensions.
+
+**CANDIDATE:** For an equal identity and equal declaration, `DUPLICATE` is the single proposed replay disposition: return a receipt identifying the original operation and its original outcome, without repeating its side effect. It MUST NOT create a second logical operation. Whether the receipt contains the original result inline or only an immutable result reference is **OPEN**.
+
+**CANDIDATE:** For an equal identity and unequal declaration, reject as an identity conflict; do not return a successful duplicate receipt. The evidence for the original and conflicting declarations MUST remain distinguishable.
+
+**OPEN / UNVERIFIED:** The authoritative basis and exact applicability of H rules, including any H-specific receipt requirements and correlation-reuse rejection rules, have not been established here. H rules MUST be identified by an approved source and version before implementation or normative adoption. They MUST NOT be inferred from branch behavior.
+
+**CANDIDATE:** A correlation ID associates a request with its response or receipt. It is not an idempotency key and MUST NOT replace the five-dimensional identity. Reuse across different identities is not, by itself, proof of duplicate submission.
 
 ## 3. Delivery-side ForgetFence currentness carrier
 
-**CANDIDATE:** The delivery/application boundary MUST be able to carry references to the applicable D-owned ForgetFence currentness evidence in both the delivery payload and the resulting Applied evidence. The required references are:
+**CANDIDATE:** The proposed delivery/application boundary MUST eventually carry the following four D-owned ForgetFence currentness references in both the delivery payload and resulting Applied evidence:
 
 - `forget_fence_currentness_proof_ref`
 - `forget_fence_currentness_proof_digest`
 - `forget_fence_namespace_ref`
 - `forget_fence_generation_high_water`
 
-**CANDIDATE:** These are references to D-owned evidence and fields. This contract does not copy, redefine, or assume ownership of their field definitions.
+**CANDIDATE:** These are references to D-owned evidence and fields. This proposal does not redefine their schemas, transfer their ownership, or authorize delivery-side generation or modification of that evidence.
 
-**CANDIDATE:** Before a delivery payload may be treated as current and applied, the consumer MUST establish that the referenced currentness evidence is present, resolvable, and current for the applicable operation, namespace, target set, and generation.
+**CANDIDATE:** The four-field currentness carrier is **NOT IMPLEMENTED**. Neither the presence of a branch-local comparison module nor the existence of witness types establishes that the four references are present in delivery payloads, Applied evidence, snapshots, or persistent storage.
 
-**CANDIDATE:** Missing, stale, rejected, expired, or unavailable currentness evidence MUST fail closed. The affected payload and Applied evidence MUST NOT authorize current delivery or application. The consumer MUST NOT silently fall back to a previous snapshot, a last-known-good snapshot, cached Fence state, or any other stale snapshot.
+**CANDIDATE:** Before delivery or application is authorized, a consumer would need to resolve the proof and digest, verify namespace and operation applicability, bind the actual target set to the proof, and establish generation currentness. Missing, stale, rejected, expired, unresolvable, or unavailable evidence MUST fail closed. Previous snapshots, last-known-good snapshots, and cached Fence state MUST NOT silently substitute for current evidence.
 
-**CANDIDATE — current crate status:** `crates/agent-integration` does not currently carry these four ForgetFence currentness references in its delivery payload or Applied evidence. This paragraph records a candidate contract obligation, not an existing crate capability.
+**CANDIDATE:** The target set MUST be the exact set of targets affected by the operation. The proposed binding is a digest over a canonical representation of the complete target set, with deterministic ordering, duplicate handling, and identifier encoding. The consumer MUST compare the operation's target-set digest with the proof's target-set digest; `lineage_manifest_digest` MUST NOT substitute for this binding.
 
-**CANDIDATE — closure-condition reference:** Consumer-side obligations are mapped to `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §1.3, conditions 1–8:
+**OPEN / UNVERIFIED:** Target identifier semantics, canonical ordering, duplicate handling, serialization, digest algorithm, and the authoritative proof schema have not been established by this proposal. These details require an owner-approved definition.
 
-1. Explicit `forget_fence_currentness_proof` input, or explicitly named equivalent, in the consumer construction path.
-2. Explicit snapshot-carried references for the proof, proof digest, namespace, and generation high-water.
-3. Binding `evidence.fence_generation` to the proof generation.
-4. Binding `evidence.target_set_digest` to the proof target-set digest without substituting `lineage_manifest_digest`.
-5. An identifiable ordered consumer-side verification sequence.
-6. Independently identifiable generation-format and generation-versus-high-water predicates.
-7. At least one negative validation test or executable contract check.
-8. An observable fail-closed outcome, with no silent fallback to a previous snapshot.
+**CANDIDATE:** The referenced #2022 document's §1.3 conditions 1–8 are candidate consumer-closure criteria only. Its `Draft / Unverified / Non-Canonical` status is unchanged; those conditions are not an approved or satisfied contract.
 
-**CANDIDATE:** The referenced #2022 document is on `main` as `Draft / Unverified / Non-Canonical`. Its §1.3 conditions are candidate consumer-closure criteria, not an adopted, approved, or satisfied contract.
+## 4. Current crate boundaries and non-claims
 
-## 4. What the current crate does and does not do
-
-- **CANDIDATE:** The branch `feat/agent-integration-h-replay-alignment`, at HEAD `44a221ff46`, contains `crates/agent-integration/src/currentness.rs`. Its public surface includes:
-  - `FENCE_REF_MAX_LEN: usize = 128`
-  - `EVIDENCE_REF_MAX_LEN: usize = 256`
-  - `FenceGeneration(u64)`, a monotonic generation value with `Display`.
-  - `FenceRef`, carrying `authority_ref`, `scope_ref`, and `generation`.
-  - `CurrentnessWitness`, carrying `fence`, `observed_at_generation`, and `evidence_ref`.
-  - `CurrentnessVerdict::{Current, Stale { observed, current }, Unknown}`.
-  - `require_current(witness: &CurrentnessWitness, current: &FenceRef) -> Result<(), AdapterError>`.
-- **CANDIDATE:** `AdapterError` also contains `InvalidCurrentnessWitness { field, reason }` and `ForgetFenceNotCurrent { observed_generation, current_generation }`.
-- **CANDIDATE:** The three-valued comparison semantics are:
-  - Different `authority_ref` or `scope_ref` produces `Unknown`, not `Stale`.
-  - Equal generations produce `Current`.
-  - An observed generation lower than the current generation produces `Stale`.
-  - An observed generation higher than the current generation produces `Unknown`.
-  - `require_current` returns `Err` for both `Stale` and `Unknown`; only `Current` satisfies the requirement.
-- **CANDIDATE:** This module provides generation comparison and witness validation. It does not carry the four delivery-side references specified in §3 and does not provide their persistence.
-- **CANDIDATE:** The existence of these types on the named branch MUST NOT be interpreted as completion of the delivery/application currentness carrier obligation or as a capability available on `main`.
-- **CANDIDATE:** `crates/agent-integration/tests/authoritative_forget_delivery_revocation.rs` on `main` exercises stale detection and post-forget revocation through `context_version` jumps and rollback. Its comparison concerns `context_version` algebra, not ForgetFence generation algebra.
-- **CANDIDATE:** `context_version` revocation evidence MUST NOT be substituted for ForgetFence currentness evidence. The two mechanisms have distinct generation domains, evidence requirements, and verification responsibilities.
+- **CANDIDATE:** Branch `feat/agent-integration-h-replay-alignment`, HEAD `44a221ff46`, contains `crates/agent-integration/src/currentness.rs`. Its reported public surface includes `FenceGeneration(u64)`, `FenceRef`, `CurrentnessWitness`, `CurrentnessVerdict::{Current, Stale, Unknown}`, and `require_current`.
+- **CANDIDATE:** The module provides algebraic generation comparison and witness validation only. It does not implement the four-field delivery carrier, proof resolution, persistence, target-set binding, an ordered end-to-end consumer verification sequence, or the complete ForgetFence protection guarantee.
+- **CANDIDATE:** Different authority or scope produces `Unknown`; equal generations produce `Current`; a lower observed generation produces `Stale`; a higher observed generation produces `Unknown`. `require_current` rejects both `Stale` and `Unknown`.
+- **CANDIDATE:** These branch-local capabilities MUST NOT be represented as capabilities available on `main`, or as completion of the delivery/application currentness contract.
+- **CANDIDATE:** `context_version` revocation tests and ForgetFence generation comparison concern distinct generation domains. Evidence of a `context_version` jump, rollback, or post-forget revocation MUST NOT substitute for ForgetFence proof, namespace, target-set, or generation evidence.
+- **OPEN / UNVERIFIED:** The branch-local API, implementation behavior, and test coverage require independent verification. No broader implementation or security guarantee is claimed.
 
 ## 5. Stage-transition evidence
 
-- **CANDIDATE:** A stage-transition evidence record MUST include at least: `entry_id`, `from_stage`, `to_stage`, the triggering signal, `policy_tier`, before/after `content_hash`, the post-transition `context_version`, a `loss_or_omission` declaration, and an idempotency key.
-- **CANDIDATE:** Stage 3 exit means removal from the active projection, represented by `removed` plus a tombstone. It is not Forget. The canonical memory and its evidence remain in the memory store and are not altered by this transition.
-- **CANDIDATE:** The current `memory-context` crate does not implement this stage-transition evidence surface. This section defines a candidate obligation, not an implementation claim.
-- **CANDIDATE:** A stage-transition record is one kind of operation record and MUST be represented in `ContextSnapshot.operation_records`, associated with the resulting `context_version`.
-- **CANDIDATE:** Stage 0–3 definitions, Cache Policy Tiers, degradation behavior, eviction costs, and recall behavior remain in [`context-staging-and-cache-policy.md`](context-staging-and-cache-policy.md). This document adds evidence requirements without duplicating or replacing that policy.
+- **CANDIDATE:** A Stage-transition evidence record MUST identify `entry_id`, `from_stage`, `to_stage`, transition signal, transition reason, `policy_tier`, before/after `content_hash`, resulting `context_version`, `loss_or_omission`, and an idempotency key.
+- **CANDIDATE:** `transition_reason` is the explicit, auditable explanation of why the transition was selected. It MUST be distinguishable from the triggering signal: the signal records the observed input; the reason records the policy interpretation and transition rationale.
+- **OPEN / UNVERIFIED:** The permitted signal vocabulary, reason vocabulary, reason schema, and mandatory reason fields require owner definition.
+- **CANDIDATE:** `loss_or_omission` MUST explicitly declare whether the transition loses, omits, truncates, or relocates content or evidence. A no-loss transition MUST carry an explicit no-loss declaration; absence of a declaration MUST NOT mean no loss.
+- **OPEN / UNVERIFIED:** The declaration's exact schema, affected-content granularity, evidence references, and verification procedure remain undefined.
+- **CANDIDATE:** The proposed Stage 3 exit representation is `removed` plus a tombstone. This is a **CANDIDATE REPRESENTATION**, not an adopted schema or an implementation claim. It means removal from the active projection, not Forget or deletion of canonical memory. Canonical memory and its evidence remain unchanged and retained.
+- **CANDIDATE:** A transition commit MUST atomically publish the resulting ContextSnapshot, its operation record, and the new `context_version`. The operation record MUST be associated with that exact resulting version. A partially committed state in which the transition is visible without its evidence, or evidence is visible without its resulting snapshot version, MUST NOT be accepted.
+- **CANDIDATE:** The proposed commit uses the predecessor `context_version` as a concurrency precondition. On successful commit, the resulting version advances according to the owner-defined version rule exactly once for that committed transition. A failed or conflicting commit MUST publish neither a partial transition nor a partially advanced version.
+- **OPEN / UNVERIFIED:** The version increment rule, transaction boundary, compare-and-swap mechanism, and crash-recovery behavior require owner definition and implementation verification.
+- **CANDIDATE:** The idempotency key MUST identify one logical transition attempt within an owner-defined namespace. A retry with the same key and same canonical transition declaration MUST resolve to the original committed result; the same key with a different declaration MUST be rejected. Its namespace tuple, declaration fields, encoding, and retention period remain **OPEN / UNVERIFIED**.
+- **CANDIDATE:** The current `memory-context` crate does not implement this proposed Stage-transition evidence surface.
+- **CANDIDATE:** Stage definitions, Cache Policy Tiers, CapabilityTier, ContextTier, degradation, eviction costs, and recall remain governed by `context-staging-and-cache-policy.md`.
 
 ## 6. Relationship to the approved applied-evidence contract
 
-- **CANDIDATE:** `applied-evidence-contract.md` is an Approved / Normative document with a content-hash approval pin. Its approved body is governed by its existing approval evidence and hash.
-- **CANDIDATE:** This document is a separate Draft / Informative / Non-Canonical candidate proposal. It does not modify, extend in place, or recalculate the approved document's content-hash pin.
-- **CANDIDATE:** This document does not restate, replace, or redefine the field definitions, ownership boundaries, or normative requirements of `applied-evidence-contract.md`.
-- **CANDIDATE:** If any statement in this proposal conflicts with the approved applied-evidence contract, the approved contract takes precedence. This proposal MUST NOT be used to weaken, override, or silently amend its requirements.
-- **CANDIDATE:** Any future normative adoption requires a separate decision and the applicable approval process. Inclusion here does not confer approval.
+- **CANDIDATE:** `applied-evidence-contract.md` is an Approved / Normative document with an existing content-hash approval pin.
+- **CANDIDATE:** This document is Draft / Informative / Non-Canonical and MUST NOT extend, override, supplement, or implicitly modify the Approved contract. No CANDIDATE or OPEN statement here changes its approved scope, field definitions, ownership, requirements, approval applicability, or content-hash pin.
+- **CANDIDATE:** The Approved contract takes precedence in any conflict. This proposal MUST NOT be used to weaken, bypass, reinterpret, or silently amend its requirements.
+- **CANDIDATE:** Any proposed change to the Approved contract requires its own explicit owner decision and applicable approval process. Merely referencing, implementing, or adopting a candidate idea from this document does not amend the Approved contract.
+- **CANDIDATE:** No candidate statement in this document creates normative authority over an Approved contract.
 
 ## 7. Decision status
 
-- **OPEN:** Delivery-side carriage of all four ForgetFence currentness references remains a candidate contract obligation.
-- **OPEN:** Consumer-side resolution, generation binding, ordered verification, negative validation, and fail-closed behavior remain subject to the closure criteria in §3.
-- **OPEN:** Replay disposition and idempotency namespace semantics remain candidate proposals requiring the applicable owner decision.
-- **OPEN:** Stage-transition evidence remains a candidate obligation pending its own implementation and contract decisions.
-- **TO_VALIDATE:** The branch-local currentness API and its documented three-valued semantics require independent review before any claim of broader capability or normative adoption.
+- **OPEN:** H rule provenance, version, applicability, and receipt-specific requirements.
+- **OPEN:** Canonical declaration schema, canonical equality procedure, and DUPLICATE receipt result-reference behavior.
+- **OPEN:** Four-field ForgetFence currentness carrier, persistence, resolution, target-set binding, and end-to-end consumer verification.
+- **OPEN:** Branch-local currentness API verification and any broader ForgetFence protection claims.
+- **OPEN:** Transition signal/reason definitions, loss declaration schema, Stage 3 representation, atomic commit protocol, and `context_version` advancement rule.
+- **OPEN:** Stage-transition idempotency namespace, canonical declaration, encoding, and retention.
 - **CANDIDATE:** This document remains `Draft / Unverified / Non-Canonical / Informative` and has no approval applicability to the current version.

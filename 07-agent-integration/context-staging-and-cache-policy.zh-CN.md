@@ -44,161 +44,186 @@ document_metadata:
 ---
 
 # 上下文分级退化与缓存策略档位
+
 **Context Staging and Cache Policy**
 
-**状态：** Draft / Informative / Unverified  
-**所属领域：** Agent Integration  
+**状态：** Draft / Informative / Unverified
+**所属领域：** Agent Integration
 **决策依据：** Owner direction, 2026-12-01
 
 ## 1. 目的与基本原则
 
-[DECIDED] 上下文注入（Context Injection）与上下文擦除（Context Erasure）是同时进行的操作。记忆不能被建模为只有全量保留和彻底删除两种状态，而必须根据任务推进、注意力需求和冷却状态逐级退化。
+[CANDIDATE] 上下文注入（Context Injection）与上下文擦除（Context Erasure）是相互配合的操作。随着任务相关性、注意力需求和冷却条件发生变化，记忆的表示形态及其在活跃上下文中的存在状态可以逐级退化。这是一项拟议的生命周期设计，并非对现有实现行为的描述。
 
-[DECIDED] 每条记忆在活跃上下文中的生命周期采用四个阶段：Stage 0、Stage 1、Stage 2 和 Stage 3。阶段描述的是记忆当前被注入时的表示形态与存在状态，不等同于记忆本身的权威生命周期。
+[CANDIDATE] 本设计提出四个概念性阶段，用于描述单条记忆在活跃上下文中的表示形态和存在状态：Stage 0 至 Stage 3。
 
-[DECIDED] 缓存布局遵循单调稳定性原则：越固定、越不容易变化的信息越靠前；越容易变化、越容易退化的信息越靠后。该原则要求稳定前缀与动态尾部具有明确边界，不能为了局部排序方便而任意重排已经建立的缓存前缀。
+[CANDIDATE] Cache 布局应优先保持稳定前缀，将变化更加频繁的信息安排在后部，但必须服从第 4 节规定的实际上下文构建和排序规则。
 
-[CANDIDATE] Cache Policy Tiers 提供三种可配置运行档位：High-Cache / Low-Cost、Balanced、Low-Cache / High-Freedom。每个档位分别约束位置变化、内容替换、压缩和退场操作。
+[CANDIDATE] Cache Policy Tiers 提出三种运行策略：High-Cache / Low-Cost、Balanced 和 Low-Cache / High-Freedom。
 
-[TO_VALIDATE] 本文规定的是目标设计与操作边界，不代表仓库已经实现，也不代表相关运行时行为已经经过独立验证。
+[UNVERIFIED] 本文的概念状态图、Stage 迁移、缓存策略、运行阈值和操作保证均未被证明为现有运行时行为。本文不声称 Stage 已经实现。
 
 ## 2. 四级上下文退化阶梯
 
-以下 Token 数量以同一条记忆的 Stage 0 渲染结果为基准。比例是设计预算区间，不是已经测量的实际运行结果。
+以下 Token 数量以同一条记忆的 Stage 0 渲染结果为基准。比例仅用于设计预算，不是实际运行测量结果，也不是供应商保证。
 
-| 阶段 | 表示形态 | 活跃上下文位置 | 相对 Token 数量 | 典型迁移条件 |
-|---|---|---|---:|---|
-| S0 | 完整内容、详细证据与认知限定信息 | 高注意力、高优先级区域 | 100% | 初次激活；有证据支持的重新激活 |
-| S1 | 单行结论，减少辅助证据细节 | 向低优先级区域移动，位于稳定前缀之后 | 20–40% | 注意力下降；任务推进；结论可以在不损害必要语义的前提下独立表达 |
-| S2 | 极简指针索引 `[mem_id:标题/标签]` | 低优先级尾部或引用区域 | 5–15% | 不再需要详细内容，但仍需要保留可发现性 |
-| S3 | 活跃上下文中不再存在该条目，记忆留在记忆库 | 完全退出活跃上下文 | 0% | 冷却完成，任务结束，连指针也不再值得占用上下文 |
+| Stage | 表示形态 | 预期存在状态 | 相对 Token 数量 |
+|---|---|---|---:|
+| S0 | 完整内容、适用证据和限定信息 | 存在于活跃上下文 | 100% |
+| S1 | 主要结论和必要限定信息 | 以精简表示存在于活跃上下文 | 20–40% |
+| S2 | `[mem_id:标题/标签]` 指针 | 仅保留指针 | 5–15% |
+| S3 | 不再存在于活跃上下文，记忆保留在存储中 | 完全退出活跃上下文 | 0% |
 
-[DECIDED] S0 保留完整渲染内容，包括适用的证据引用（Evidence References）和认识限定信息（Epistemic Qualifiers）。
+[CANDIDATE] S0 保留完整渲染表示，包括适用的 Evidence References 和 Epistemic Qualifiers。
 
-[CANDIDATE] S1 保留主要结论和必要限定条件。详细证据不再出现在当前渲染结果中，但不意味着权威记忆记录中的证据被删除。表示简化必须保证结论不会因为省略证据而产生错误的确定性。
+[CANDIDATE] S1 保留主要结论及必要限定条件。被省略的辅助证据细节仍然保留在权威记忆记录中。摘要不得使结论表现出超过现有证据支持程度的确定性，也不得因为减少 Token 而丢失必要语义。
 
-[CANDIDATE] S2 只保留紧凑的记忆标识、标题和标签。Agent 必须通过显式 Retrieval 操作才能展开完整内容，不得将指针误认为完整记忆。
+[CANDIDATE] S2 只保留紧凑的记忆标识、标题和标签。展开指针必须执行显式 Retrieval，并核验返回内容的身份与来源。指针本身不等于完整记忆，也不能代替权威内容。
 
-[DECIDED] S3 将条目从活跃上下文移除，但不执行 Forget。原始记忆仍保留在记忆库中，可以通过主动检索工具重新发现。
+[CANDIDATE] S3 将记忆条目从活跃上下文移除，但不执行 Forget。底层记忆仍然保留，并继续受权威记忆存储和检索机制约束。
 
-[TO_VALIDATE] 所有阶段迁移必须保留记忆身份和足够的来源信息，防止退化后的渲染结果被误认为新的权威记忆。
+[OPEN] 各阶段迁移所需的注意力阈值、任务相关性评分、冷却阈值以及最低语义保真判据尚未定义。
 
-## 3. 生命周期状态机
+## 3. 概念生命周期状态机与 context_version
 
-[DECIDED] 四级状态的概念迁移关系如下：
+[CANDIDATE] 以下关系仅为概念性设计图，不代表仓库中已经存在相应状态机，也不代表当前运行时支持这些迁移。
 
 ```text
 S0 <-> S1 <-> S2 <-> S3
 ```
 
-| 迁移 | 触发条件 | 是否要求检索证据 | Context Version |
-|---|---|---|---|
-| S0 → S1 | 注意力下降，但结论仍然足够 | 不要求新检索 | 渲染快照发生变化时递增 |
-| S1 → S0 | 任务相关性或注意力重新提高 | 是，必须能够取得权威内容 | 渲染快照发生变化时递增 |
-| S1 → S2 | 不再需要详细内容 | 否 | 新版本 |
-| S2 → S1 | Agent 请求展开指针并成功检索 | 是 | 新版本 |
-| S2 → S3 | 指针也不再具有保留价值 | 否 | 新版本 |
-| S3 → S2 | 显式检索重新发现该记忆 | 是 | 新版本 |
-| S3 → S0 | 直接恢复完整表示 | 是，必须成功检索并核验权威证据 | 新版本 |
+| 迁移 | 最低拟议条件 | 检索要求 |
+|---|---|---|
+| S0 → S1 | 注意力或任务相关性下降，且结论仍然充分 | 不要求新检索 |
+| S1 → S0 | 任务相关性重新提高，权威完整内容可用 | 必须成功检索 |
+| S1 → S2 | 详细表示已不再具有必要性 | 不要求新检索 |
+| S2 → S1 | 显式请求展开指针 | 必须成功检索并核验身份 |
+| S2 → S3 | 指针也不再具有保留价值 | 不要求新检索 |
+| S3 → S2 | 显式检索重新发现该记忆 | 必须成功检索并核验身份 |
+| S3 → S0 | 显式请求恢复完整表示 | 必须成功检索并核验权威证据 |
 
-[DECIDED] 不允许没有检索证据的 S3 → S0。历史记忆标识、过期缓存条目或以前生成的上下文快照，都不能单独构成直接恢复完整内容的有效依据。
+[CANDIDATE] 不得仅凭历史记忆标识、过期缓存条目或以前生成的快照授权 S3 → S0。必须重新取得当前权威内容，并核验适用证据。检索失败、来源不明或权威内容不可用时，不得将历史渲染结果当作完整恢复依据。
 
-[DECIDED] 每次 Stage 迁移必须写入 `operation_records`，保证状态变化能够被审计和重放。
+[CANDIDATE] 每次实际发生的 Stage 迁移都应具有可审计的 `operation_records` 记录。最低字段包括：条目身份、迁移前 Stage、迁移后 Stage、迁移原因、触发操作、证据或检索引用，以及产生的 `context_version`。
 
-[CANDIDATE] 每条迁移记录至少包含以下信息：条目身份、迁移前阶段、迁移后阶段、迁移原因、触发操作、证据或检索引用，以及产生的 Context Version。
+### 3.1 context_version 唯一递增规则
 
-[DECIDED] 如果 Stage 迁移改变了实际渲染的活跃上下文快照，就必须产生新的 `context_version`。如果仅更新内部生命周期观察信息，既不改变渲染条目，也不改变快照语义，则不要求仅为该观察信息单独增加版本。
+[CANDIDATE] `context_version` 使用唯一规则：只有当一个新的活跃上下文快照成功发布，并且其可观察的渲染内容、条目成员关系、顺序、放置位置或快照语义相对于当前已发布快照发生变化时，才递增一次。
 
-[DECIDED] S3 是上下文层面的 Remove，而不是 Forget。Forget 必须遵循独立的权威擦除和 ForgetFence 语义。上下文移除不能被当作记忆已经从权威存储中擦除的证明。
+| 事件 | 是否递增 | 判定规则 |
+|---|---|---|
+| 仅 Stage metadata 变化 | 不递增 | Stage 元数据变化，但渲染条目、顺序、位置和快照语义均未改变 |
+| Stage 迁移改变渲染表示 | 递增 | 改变后的快照成功发布 |
+| 发布的快照改变可观察内容或语义 | 递增 | 每次成功发布一个变化后的快照，递增一次 |
+| 发布的快照与当前快照完全相同 | 不递增 | 仅重新发布相同快照不构成变化 |
+| 实际 placement change | 递增 | 条目的实际放置位置或最终顺序发生变化，即使渲染文字相同 |
+| 提出位置变化但没有改变最终顺序 | 不递增 | 实际发布的快照保持等价 |
+| 仅更新内部生命周期观察 | 不递增 | 没有可观察的快照变化 |
 
-[TO_VALIDATE] Stage 迁移、快照发布、`operation_records` 写入和 ForgetFence currentness 之间的原子性与执行顺序，需要独立验证。
+[CANDIDATE] `context_version` 必须在成功发布时分配，而不是在提出迁移请求或构造快照时提前分配。多个内部修改如果被合并到同一次快照发布中，只递增一次，不按内部修改数量分别递增。
 
-## 4. 与仓库既有三套阶梯的关系
+该规则同时覆盖以下三种容易混淆的情况：
 
-仓库已经存在两套不同的 Tier 系统。本设计新增的是正交的记忆生命周期维度，不能把三套概念合并成一套编号。
+1. **Stage-only metadata 变化：** 如果只修改 Stage 状态字段，而没有改变最终渲染内容、成员关系、位置或快照语义，则不递增。
+2. **Snapshot publication：** 如果发布的新快照与当前已发布快照存在可观察差异，则恰好递增一次；如果完全相同，则不递增。
+3. **Placement change：** 如果实际位置或排序发生变化，则即使每个条目的渲染文本都没有变化，也必须递增。仅提出 placement change、但最终排序没有变化，则不递增。
 
-| 维度 | 状态 | 含义 | 主要职责 |
-|---|---|---|---|
-| `ContextTier P0..P3` | 已有 | 上下文排序维度 | 决定位置和排序 |
-| `CapabilityTier Tier1..3` | 已有 | Adapter 能力等级 | 决定交付、证明和快照对账能力 |
-| `Stage 0..3` | 新增设计 | 记忆条目生命周期及表示形态 | 决定渐进退化和活跃上下文退场 |
+[OPEN] 快照原子发布、并发发布者协调、版本持久化，以及与 ForgetFence currentness 的关系仍需要独立的实现契约。
 
-[DECIDED] Stage 不是 `ContextTier`。
+## 4. 与仓库既有 Tier 系统的关系
 
-[DECIDED] Stage 不是 `CapabilityTier`。
+Stage 是新增的概念维度，与仓库已有的两套 Tier 系统正交。三者不得合并，也不得因为编号相似而推导映射关系。
 
-[DECIDED] 三套维度之间不存在隐含的一对一映射，也不得因为编号相似而推导能力、优先级或生命周期关系。
+| 维度 | 状态 | 主要职责 |
+|---|---|---|
+| `ContextTier P0..P3` | 已有 | 上下文放置和排序 |
+| `CapabilityTier Tier1..3` | 已有 | Adapter 交付、证明和对账保证 |
+| Stage 0..3 | 拟议设计 | 记忆表示形态和活跃上下文存在状态 |
 
-**仓库既有事实基线：**
+[CANDIDATE] Stage 不得修改、替代或隐式推导 `ContextTier` 与 `CapabilityTier`。仅发生 Stage 迁移，不能自动提升或降低条目的 ContextTier，也不能改变 Adapter 的 CapabilityTier。
+
+**仓库既有事实：**
 
 - `crates/memory-context/src/lib.rs:63`：存在 `ContextTier { P0, P1, P2, P3 }`。
-- `crates/memory-context/src/lib.rs:1560`：`build_context` 的排序顺序为 tier 升序、priority 降序、entry_id 升序。
-- `crates/memory-context/src/lib.rs:71`：`ContextCandidate` 已包含身份、生命周期、tier、priority、渲染内容、证据、限定信息和 content hash，但没有明确的退化阶段或寿命字段。
+- `crates/memory-context/src/lib.rs:1560`：`build_context` 的排序规则为 tier 升序、priority 降序、entry_id 升序。
+- `crates/memory-context/src/lib.rs:71`：`ContextCandidate` 当前没有明确的 Stage 或 lifetime 字段。
 - `crates/memory-context/src/lib.rs:169-202`：已有 `ContextSnapshot`、`ChangeSetDelta`、`EntryExpiry` 和 `ContextAcknowledgements` 等快照与对账结构。
-- 当前 crate 内没有 Compaction 类型。
-- `06-memory-context/context-edit-operations.md:64-67,86,88`：文档已经描述 Compact 的输入输出；Compact 不等于 canonical consolidation；Remove 不等于 Forget；保真度仍为 TO_VALIDATE。
-- `06-memory-context/context-budget-and-sufficiency.md:22,52,75,79`：已有 per-tier reserved capacity、protected-entry、P0–P2 放置、P3 延后、冗余清理和 Insufficient 语义。
-- `07-agent-integration/adapter-capability-tiers.md:62-63,85,104,122,157-174,187,212,226`：已有 Adapter Capability 保证、状态机、Session H 清单及 OPEN wire-level 问题。
-- `07-agent-integration/applied-evidence-contract.md`：已有 Minimum immutable AppliedAttestation record、Verification rules，以及 Candidate delivery-side ForgetFence currentness carrier。
+- 当前 crate 没有 Compaction 类型。
+- `06-memory-context/context-edit-operations.md`：Compact 不等于 canonical consolidation；Remove 不等于 Forget；保真度仍需验证。
+- `06-memory-context/context-budget-and-sufficiency.md`：已有 per-tier reserved capacity、protected entries、P0–P2 放置、P3 延后、冗余清理和 Insufficient 语义。
+- `07-agent-integration/adapter-capability-tiers.md`：已有 Adapter 能力保证、状态机及尚未解决的 wire-level 问题。
+- `07-agent-integration/applied-evidence-contract.md`：已有 AppliedAttestation、Verification rules，以及候选 delivery-side ForgetFence currentness carrier。
 
-[CANDIDATE] Stage 决定条目以何种表示形态参与上下文构建，`ContextTier` 决定表示完成后的放置位置。因此，一条 Stage 1 记忆仍然可以因为当前任务的重要性而位于 P0；一条 Stage 0 记忆也可以因为优先级较低而位于较低 ContextTier。
+[CANDIDATE] Stage 负责选择条目参与上下文构建时拟采用的表示形态，不负责决定最终排序和放置位置。
 
-[CANDIDATE] `CapabilityTier` 只决定 Adapter 对快照交付和对账能够提供什么保证，不决定记忆自身处于哪个 Stage。
+[CANDIDATE] 所有条目仍必须遵守现有 `build_context` 的实际排序规则：
+
+```text
+tier 升序 → priority 降序 → entry_id 升序
+```
+
+这条规则是实际上下文构建的排序依据。Stage 的精简表示不能改变上述排序规则，Cache Policy Tiers 也不能通过固定缓存前缀绕过该规则。
+
+[CANDIDATE] 缓存前缀优化必须建立在已经按照 `build_context` 正确排序的结果之上。缓存机制不得为了制造可复用前缀而固定、重排、提升、降低或以其他方式移动与实际排序结果冲突的条目。
+
+[CANDIDATE] 缓存边界只能识别正确构建的快照中保持不变的前缀，不能覆盖 placement、priority 或确定性排序规则。
+
+[CANDIDATE] CapabilityTier 决定 Adapter 可以对交付和对账提供什么保证，不决定记忆自身处于哪个 Stage。
 
 ## 5. Cache Policy Tiers 与操作边界
 
-三种档位分别定义缓存前缀保护程度与允许的上下文修改自由度。
+三种 Cache Policy Tiers 分别定义缓存前缀保护程度与上下文修改自由度，但所有策略都必须服从第 4 节的实际构建规则和第 8 节的预算约束。
 
-| 档位 | 主要目标 | 前缀规则 | 修改自由度 |
+| 策略 | 主要目标 | 前缀规则 | 修改自由度 |
 |---|---|---|---|
-| High-Cache / Low-Cost | 最大化已有前缀复用 | 严格保护已建立前缀 | 仅尾部轮替 |
-| Balanced | 平衡前缀复用和上下文新鲜度 | 尽可能保留稳定前缀 | 有条件地移动和替换 |
-| Low-Cache / High-Freedom | 最大化表示与位置准确性 | 允许主动牺牲前缀命中 | 允许受控的大范围修改 |
+| High-Cache / Low-Cost | 最大化已有前缀复用 | 保护已建立的稳定前缀 | 仅尾部修改 |
+| Balanced | 平衡前缀复用与上下文新鲜度 | 条件允许时保留稳定前缀 | 有控制的修改 |
+| Low-Cache / High-Freedom | 优先保证当前正确性 | 允许牺牲缓存命中 | 较大范围的受控修改 |
 
 ### 5.1 操作边界矩阵
 
-下表针对活跃上下文的实际渲染布局。这里的缓存前缀是已经建立并希望复用的稳定前缀。
+以下矩阵是拟议的策略边界。任何操作均不能绕过 `build_context` 的排序规则、现有 placement 约束或 protected-entry 规则。
 
 | 操作 | High-Cache / Low-Cost | Balanced | Low-Cache / High-Freedom |
 |---|---|---|---|
 | 追加尾部 | 允许 | 允许 | 允许 |
-| 尾部轮替 | 允许，仅限尾部 | 允许 | 允许 |
-| 原位替换 | 禁止修改受保护前缀；尾部有条件允许 | 有条件：保持原位置且渲染兼容 | 允许，但必须产生版本化快照 |
-| 跨区位置降级 | 禁止修改缓存前缀内部的位置；前缀外允许 | 有条件：必须说明移动理由并尽量保留稳定前缀 | 允许 |
-| 精细重排 | 禁止修改缓存前缀内部顺序 | 有条件：保留稳定前缀 | 允许 |
-| 删除中段 | 禁止删除缓存前缀内部条目 | 有条件：仅在确有必要且产生版本化快照时允许 | 允许 |
-| 压缩改写 | 有条件：仅限前缀之外，或建立新的缓存边界 | 有条件：保留必要证据并记录修改 | 允许，但必须保留来源信息并版本化 |
-| S3 退场 | 有条件：只允许尾部退场，禁止删除前缀中段 | 允许，必须产生版本化快照 | 允许，必须产生版本化快照 |
+| 尾部轮替 | 仅允许尾部 | 有条件允许 | 允许 |
+| 原位替换 | 仅允许修改受保护前缀之外的内容 | 有条件允许 | 必须使用版本化快照 |
+| 跨区移动 | 仅允许在受保护前缀之外操作 | 有条件允许 | 仍须遵守 build_context |
+| 精细重排 | 不允许修改受保护前缀 | 有条件允许，仍须服从实际排序 | 不得绕过实际排序规则 |
+| 中段删除 | 禁止删除受保护前缀内部条目 | 有条件允许 | 仍须服从预算规则 |
+| Compaction / 表示改写 | 仅限前缀之外或建立新边界 | 保留必要证据 | 必须保留来源并版本化 |
+| S3 退场 | 仅允许尾部退场 | 必须发布版本化快照 | 必须发布版本化快照 |
 
-[DECIDED] High-Cache / Low-Cost 下，禁止缓存前缀内部的位置降级。
+[CANDIDATE] High-Cache / Low-Cost 禁止对受保护缓存前缀内部的条目执行位置降级和中段删除。
 
-[DECIDED] High-Cache / Low-Cost 下，禁止缓存前缀内部的中段删除。
+[CANDIDATE] 如果某条记忆需要退化，不得为了维持或制造缓存前缀而静默地跨越其他条目移动它。只有通过现有上下文构建和放置规则允许的布局操作，才可以改变其最终位置。
 
-[CANDIDATE] 在 High-Cache / Low-Cost 档位，如果某条记忆需要退化，必须先通过独立允许的布局操作使其处于受保护前缀之外，或者等待建立新的缓存边界。不得通过静默重排或中段删除破坏现有前缀。
+[CANDIDATE] Balanced 允许在准确性或新鲜度收益足以抵消预期缓存成本时使缓存前缀失效。修改必须明确记录，并按第 3.1 节的规则处理 `context_version`。
 
-[CANDIDATE] Balanced 允许在明确的准确性或新鲜度收益足以抵消缓存成本时修改前缀。每次修改必须显式记录并产生版本变化。
+[CANDIDATE] Low-Cache / High-Freedom 允许更大的缓存修改自由度，但不代表可以绕过 `build_context`、protected-entry 或上下文预算约束。
 
-[CANDIDATE] Low-Cache / High-Freedom 允许在正确性、当前任务相关性或表示保真度优先于缓存复用时，主动修改缓存前缀。
+[OPEN] 供应商特定的缓存边界、前缀身份判定、相等性定义和失效成本统计尚未规范。
 
-[TO_VALIDATE] 缓存边界的识别、前缀保护机制和修改成本统计仍需明确的实现级定义。
+[UNVERIFIED] 本文不声称运行时已经存在缓存边界识别或前缀保护机制。
 
-## 6. 缓存击穿成本模型
+## 6. 缓存经济模型与失效成本
 
 定义：
 
 - `H`：相关缓存前缀成功复用的概率。
 - `r`：缓存前缀读取成本倍率。
 - `w`：未命中后重新写入前缀的成本倍率。
-- `B`：基础输入 Token 单位成本。
+- `B`：每个 Token 的基础输入成本。
 - `P`：受影响缓存前缀经过渲染后的 Token 数量。
 
-[CANDIDATE] 期望归一化前缀成本公式：
+[CANDIDATE] 期望归一化前缀成本：
 
 ```text
 C/B = H·r + (1-H)·w
 ```
 
-对于指定的 Anthropic 5-minute cache 档位成本假设：
+对于指定 Anthropic 5-minute cache 档位的成本假设：
 
 ```text
 r = 0.1
@@ -213,82 +238,136 @@ C/B = 0.1H + 1.25(1-H)
 MismatchCost ≈ P × 1.25 × B
 ```
 
-[TO_VALIDATE] 上述系数是指定 Anthropic 5-minute cache 档位的成本假设，不是所有模型供应商的通用保证，也不能直接外推到其他缓存周期或定价方案。
+[TO_VALIDATE] 上述系数仅为指定 Anthropic 5-minute cache 档位的定价假设，不是所有供应商的通用保证，也不能直接外推到其他缓存周期或定价方案。
 
-[DECIDED] 该成本模型只计算缓存前缀 Token 的期望成本，不包括动态尾部 Token、模型输出 Token 和其他无关供应商费用。
+[CANDIDATE] 该模型只计算缓存前缀 Token 的成本，不包括动态尾部 Token、模型输出 Token 和其他无关供应商费用。
 
-[CANDIDATE] Cache Policy 档位选择应同时考虑预期前缀复用概率，以及一次失配所影响的实际 Token 数量和成本，而不能仅以缓存命中率作为孤立优化指标。
+[CANDIDATE] Cache Policy Tiers 的选择应同时考虑预期前缀复用概率，以及一次失配实际影响的 Token 数量和成本，不得只把缓存命中率作为孤立优化指标。
+
+[OPEN] H 的实际测量窗口、估算方法以及不同策略档位的选择阈值尚未明确。
 
 ## 7. Stage 3 退场后的低 Token 召回
 
-[DECIDED] Stage 3 条目不再存在于活跃上下文，但仍然保留在记忆库中，通过显式 Retrieval 工具进行主动搜索。
+[CANDIDATE] Stage 3 条目不再存在于活跃上下文，但可以通过显式 Retrieval 重新发现。检索发现不等于自动恢复完整内容。
 
-[CANDIDATE] 当检索机制发现与当前任务相关的 Stage 3 记忆时，可以只发出一行显式信号：
+[CANDIDATE] 当检索机制发现与当前任务相关的 Stage 3 记忆时，可以发出一行紧凑通知：
 
 ```text
 Available memory: [mem_id:title/tags]
 ```
 
-[CANDIDATE] 该信号只是检索通知，不是完整内容的自动注入，也不能直接触发未经授权的 S0 恢复。
+[CANDIDATE] 成功检索至少要求返回权威记忆记录，并核验其身份和来源。只有搜索命中或历史记忆标识，不构成成功展开。
 
-[CANDIDATE] 去重键定义为：
+[CANDIDATE] 检索通知不属于完整内容自动注入，也不能单独授权 S3 → S0。
+
+### 7.1 去重规则
+
+[CANDIDATE] 拟议的通知去重键：
 
 ```text
 context_version + scope + tag
 ```
 
-同一个去重键最多提示一次。新的 context_version、scope 或 tag 组成新的通知键，可以独立触发新的提示。
+[CANDIDATE] 同一个去重键最多产生一条通知。`context_version`、scope 或 tag 任意一项发生变化，均构成新的去重键，可以独立触发通知。
 
-[CANDIDATE] 如果通知没有产生成功展开或相关使用，应写入 cooling 记录，避免同一个候选记忆在冷却周期内被重复提示。未命中、未展开和展开后未使用应保留可区分的状态，避免把不同检索结果错误合并。
+[OPEN] Scope 的规范化方式、tag 的大小写敏感性、空标签处理方式以及通知键的持久化范围尚未定义。
 
-[TO_VALIDATE] Cooling duration、过期行为，以及未成功查找到记忆与成功查找但未展开之间的状态区分，需要独立规范。
+### 7.2 Cooling 规则
 
-[CANDIDATE] Stage 2 指针索引的目标 Token 预算为每条约 8–16 Tokens，包含紧凑记忆标识和标题或标签表示。实际 Token 数量受供应商和 Tokenizer 影响。
+[CANDIDATE] 如果通知没有产生成功展开或相关使用，可以针对对应候选记忆和检索 scope 建立 cooling 记录，避免同一候选在适用冷却区间内反复出现。
 
-[CANDIDATE] Stage 3 的搜索必须保持 demand-driven。后台检索不得静默地将完整 Stage 0 内容重新注入活跃上下文。
+[CANDIDATE] 以下结果必须分别记录，不得合并成一个笼统的失败状态：
 
-## 8. 与上下文预算和充分性机制的关系
+- 没有发现匹配的记忆。
+- 已发现记忆，但权威检索失败。
+- 权威检索成功，但没有请求展开。
+- 展开成功，但后续没有发生相关使用。
+- 展开成功，并且产生了相关使用。
 
-[DECIDED] 上下文退化不能覆盖现有预算充分性规则和 protected-entry 语义。
+[CANDIDATE] Cooling 只能在适用的 scope 和时间区间内抑制重复通知。它不得阻止用户明确请求的检索，也不得覆盖权威检索规则或 ForgetFence 语义。
 
-仓库既有文档已经规定 per-tier reserved capacity、protected entries、P0–P2 放置、P3 延后，以及预算不足时报告 Insufficient，而不是静默丢弃 P0 条目。
+[OPEN] Cooling duration、冷却起始事件、过期行为、重置条件，以及跨 context_version 是否持续有效，仍需要独立规范。
 
-[CANDIDATE] 预算压力可以触发 S0 → S1 → S2 → S3，但前提是对应的生命周期迁移在语义上成立。Token 减少本身不是删除必要证据或受保护内容的充分理由。
+### 7.3 Token 目标
 
-[DECIDED] 不得为了满足预算而静默丢弃受保护的 P0 内容。
+[CANDIDATE] Stage 2 指针索引的目标预算为每条约 8–16 Tokens，包含紧凑的记忆标识和标题或标签表示。
 
-[TO_VALIDATE] Stage 感知的预算分配机制，以及 protected entries 与生命周期冷却之间的交互，需要明确验证。
+[UNVERIFIED] 实际 Token 数量受到供应商、Tokenizer、序列化方式和语言影响。8–16 Tokens 是设计目标，不是运行时保证，也不应被当作硬性截断依据。
+
+[CANDIDATE] Stage 3 的查找应保持 demand-driven。后台检索不得在没有明确请求和必要授权的情况下，静默地将完整 Stage 0 内容重新注入活跃上下文。
+
+## 8. 与上下文预算和 protected-entry 的关系
+
+[CANDIDATE] Stage 退化必须服从现有上下文预算和充分性规则，不得替代、削弱或绕过以下既有约束：
+
+- Per-tier reserved capacity：每个 Tier 的预留容量约束。
+- Protected-entry：受保护条目的保留要求。
+- P0–P2 placement：P0–P2 的放置和选择规则。
+- P3 deferral：P3 延后处理规则。
+- Redundancy cleanup：冗余清理约束。
+- Insufficient：必要上下文无法满足预算时的不足报告机制。
+
+[CANDIDATE] 预算压力可以提出 S0 → S1 → S2 → S3 的候选迁移，但只有在迁移语义成立、且不会违反现有约束时才可以考虑执行。Token 减少本身不是删除必要证据或受保护内容的授权依据。
+
+[CANDIDATE] Stage 退化不得被用来静默丢弃必要的 P0–P2 放置要求、protected-entry 或必要证据。
+
+[CANDIDATE] Stage 退化不得成为将受保护条目移动到 P3、绕过 P3 deferral 语义或压制 Insufficient 结果的理由。
+
+[CANDIDATE] 如果所有允许的操作完成后，必要上下文仍然无法满足预算，必须保留现有 Insufficient 行为。不得通过强制退化、静默省略或删除受保护内容制造表面上的预算满足。
+
+[CANDIDATE] P0–P2 放置、protected-entry、P3 延后和 Insufficient 的既有规则具有优先约束地位。Stage 只描述表示形态和生命周期，不具备修改这些规则的权限。
+
+[OPEN] Stage 感知的预算分配、预算压力下的迁移资格，以及生命周期 cooling 与 protected-entry 的交互，仍需明确的独立验证。
 
 ## 9. Applied Evidence 与状态对账
 
-[CANDIDATE] 经过 Stage 处理的上下文快照仍然必须遵守现有 AppliedAttestation 和 Verification Contract。生成了目标 Stage 或上下文快照，并不代表 Adapter 已经实际应用该快照。
+[CANDIDATE] 经过 Stage 处理的快照仍然必须遵守现有 AppliedAttestation 和 Verification Contract。提出目标 Stage 或生成上下文快照，都不能证明 Adapter 已经实际应用该快照。
 
-[CANDIDATE] Applied Evidence 应明确标识实际应用的快照版本和最终渲染表示，使系统能够区分降级表示的交付与完整内容的交付，避免仅凭记忆 ID 或旧快照推断实际应用状态。
+[CANDIDATE] Applied Evidence 应明确标识实际应用的快照版本及其最终渲染表示，使系统能够区分精简表示交付和完整内容交付。
 
-[DECIDED] Stage 迁移不得削弱权威 ForgetFence 语义。通过 S3 从活跃上下文移除一条记忆，不构成该记忆已经被权威擦除的证明。
+[CANDIDATE] Stage 迁移不得削弱权威 ForgetFence 语义。通过 S3 将记忆从活跃上下文移除，不构成该记忆已经从权威存储中擦除的证明。
 
-[OPEN] Stage 在线协议中的表示方式、Cache Policy 档位选择、迁移操作和对账证据格式仍未解决。
+[OPEN] Stage 的在线协议表示、Cache Policy Tiers 选择、迁移操作和对账证据格式仍未解决。
 
-[OPEN] Delivery-side ForgetFence currentness 与缓存前缀复用之间的关系仍需要独立的契约裁决。
+[OPEN] Delivery-side ForgetFence currentness 与缓存前缀复用之间的关系仍需独立的契约裁决。本文不修改 `applied-evidence-contract.md`。
 
-## 10. 决策状态与非声明事项
+## 10. Metadata usage_status 的含义边界
+
+本文 front matter 保留：
+
+```yaml
+usage_status: Active
+```
+
+[CANDIDATE] `usage_status: Active` 只表示该文档当前可用于持续设计工作、审查、参考和提出修改。它是文档使用生命周期字段，仅用于描述文档是否仍处于可使用状态。
+
+[CANDIDATE] `usage_status: Active` 不表示本文已经 Approved，不表示本文具有规范效力或 Canonical Authority，也不表示本文已经实现、经过独立验证，或者对运行时行为具有强制约束力。
+
+当前审批状态仍然是 Draft，验证状态仍然是 Unverified，Canonical 状态仍然是 Non-Canonical，规范状态仍然是 Informative。
+
+因此，不得根据 `usage_status: Active` 推导功能已实现、设计已批准、规则已生效或其他权威状态发生变化。
+
+## 11. 状态汇总与非声明事项
 
 | 条目 | 状态 |
 |---|---|
-| 四级渐进退化方向 | DECIDED |
-| 注入与擦除同时进行的原则 | DECIDED |
-| 缓存布局单调稳定性原则 | DECIDED |
-| 三种可配置缓存策略档位 | CANDIDATE |
-| 第 5 节操作边界 | CANDIDATE，包含明确的硬性禁止条件 |
-| Stage 与 context_version 的关系 | CANDIDATE |
-| 退场后的检索通知和去重规则 | CANDIDATE |
-| Stage 2 每条 8–16 Token 索引预算 | CANDIDATE |
-| 缓存成本公式和指定系数 | CANDIDATE / TO_VALIDATE |
-| Stage 感知实现与 Wire Format | OPEN |
-| Cooling Interval 和运行阈值 | TO_VALIDATE |
-| Adapter 端到端行为 | TO_VALIDATE |
+| 四级概念退化模型 | CANDIDATE |
+| 注入与擦除作为互补操作 | CANDIDATE |
+| 缓存布局单调稳定性原则 | CANDIDATE |
+| 三种 Cache Policy Tiers | CANDIDATE |
+| Stage 与 context_version 递增规则 | CANDIDATE |
+| Stage 与 ContextTier、CapabilityTier 的独立性 | CANDIDATE |
+| build_context 排序规则优先于缓存优化 | CANDIDATE |
+| 检索通知和去重规则 | CANDIDATE |
+| Stage 2 每条 8–16 Token 目标 | CANDIDATE / UNVERIFIED |
+| 缓存成本系数 | CANDIDATE / TO_VALIDATE |
+| Cooling duration 和运行阈值 | OPEN |
+| 缓存边界实现 | OPEN |
+| Stage-aware 预算集成 | OPEN |
+| Stage 实现和 Wire Format | OPEN |
+| Adapter 端到端行为 | UNVERIFIED |
 
-本文记录的是 Agent Integration 的设计提案，不声明相关功能已经实现、经过独立验证、获得正式批准或取得 Canonical Authority。
+本文记录的是 Agent Integration 领域的一项拟议设计，不声明相关功能已经实现、经过独立验证、获得正式批准或取得 Canonical Authority。
 
 `08-bmcp-protocol/protocol-index.md:114` 当前明确记录：
 
@@ -298,6 +377,6 @@ canonical current version: NOT DECLARED
 
 本文不改变该声明，也不将 BMCP 1.2.17 宣称为 Canonical Version。
 
-本文与英文版本构成成对设计文档，后续修改应保持两种语言的状态标记、操作边界、公式、迁移条件和非声明事项一致。中文术语可以保留英文原文，但不得通过翻译改变 DECIDED、CANDIDATE、TO_VALIDATE 和 OPEN 的权威含义。
+本文与英文版本构成成对设计文档。后续修改必须保持两种语言的状态标记、context_version 递增规则、Stage 迁移条件、Cache Policy Tiers 操作边界、预算优先级、公式和非声明事项一致。
 
----
+中文术语可以保留英文原文，但不得通过翻译改变 CANDIDATE、TO_VALIDATE、OPEN 和 UNVERIFIED 的含义及其权威边界。

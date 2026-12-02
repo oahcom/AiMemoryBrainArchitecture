@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate proposal; the currentness module exists on a branch, not on main."
+      last_verification_note: "Candidate proposal; the branch-local currentness module provides algebraic comparison and witness validation only. The four-field delivery carrier is not implemented."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -43,99 +43,182 @@ document_metadata:
     normative_status: Informative
 ---
 
-## 1. Scope and non-claims
+## 1. 范围与非声明
 
-- **CANDIDATE：** 本文提出交付重放处置、交付侧 ForgetFence currentness 承载，以及 Stage 迁移证据要求。
-- **CANDIDATE：** 本文属于 Informative 设计材料，不构成已经采纳的规范性契约、实现能力声明或批准记录。
-- **CANDIDATE：** 本文不重新定义现有权威契约已经规定的字段归属、Schema 或字段语义。
-- **CANDIDATE：** Stage 定义、CapabilityTier、ContextTier、缓存降级、击穿成本及退场召回仍由 `context-staging-and-cache-policy.md` 规定；本文只补充与这些机制相关的证据要求，不重复定义原有策略。
+- **CANDIDATE：** 本文提出 delivery replay disposition、delivery-side ForgetFence currentness 承载，以及 Stage 迁移证据要求。
+- **CANDIDATE：** 本文属于 Draft / Informative / Non-Canonical 设计提案，不构成已经采纳的规范性契约、实现能力声明或批准记录。
+- **CANDIDATE：** `usage_status: Active` 仅表示本文可以用于持续参考、讨论和审查，不表示本文已经批准、具有规范效力、已经实现，或对当前版本具有批准适用性。
+- **CANDIDATE：** 本文不重新定义现有权威契约已经规定的字段归属、Schema、字段语义或批准要求。
+- **CANDIDATE：** Stage 定义、CapabilityTier、ContextTier、缓存降级、击穿成本、退场及召回行为仍由 `context-staging-and-cache-policy.md` 负责。本文仅补充相关的交付重放、ForgetFence currentness 和迁移证据要求。
 
-## 2. Duplicate submission and replay disposition
+## 2. Duplicate submission 与 replay disposition
 
-| Condition | Classification | Required disposition |
+**CANDIDATE：** 以下规则定义互斥的处理结果。一次提交必须先依据 idempotency identity 和 canonical declaration 进行分类。H 特定 receipt 规则不得针对同一个分类结果再建立第二套相互重叠的处理路径。
+
+| 条件 | 分类 | 必须采取的处置 |
 |---|---|---|
-| Same idempotency identity + same declaration | Idempotent replay | Return the original result; create no new logical operation and report no error. |
-| Same idempotency identity + different declaration | Idempotency identity conflict | Explicitly reject; preserve evidence for both declarations; never silently overwrite. |
-| Different idempotency identities + same correlation ID | Correlation ID reuse | A correlation ID is not an idempotency key; process as two distinct operations or reject under H rules. |
-| Same idempotency identity but H specifies receipt disposition | Receipt | Return a DUPLICATE-class receipt without producing a second side effect. |
+| idempotency identity 相同，canonical declaration 相同 | Duplicate replay | 返回引用原始 operation 及其结果的 `DUPLICATE` receipt；不得创建第二个逻辑 operation，也不得再次执行副作用。 |
+| idempotency identity 相同，canonical declaration 不同 | Identity conflict | 显式拒绝；分别保留双方 declaration 的证据；不得覆盖原始绑定，也不得执行冲突提交所请求的 operation。 |
+| idempotency identity 不同，correlation ID 相同 | Correlation reuse | 原则上视为两个不同 operation；只有已经确立的独立 H 规则明确要求时才拒绝。不得仅凭 correlation ID 判断为同一 operation。 |
 
-1. **CANDIDATE：** 正常重放的处置形态是 receipt，即由 H 定义的 DUPLICATE 类 receipt state，而不是协议级错误。协议错误只保留给不可调和的冲突，例如同一个 correlation ID 被绑定到不同声明。对于相同幂等身份与相同声明，必须返回原始结果，不得创建新的逻辑操作，也不得因为重复提交而报告错误。对于相同幂等身份但声明不同的情况，必须显式拒绝，并保留双方证据，不得静默覆盖原有声明。对于 H 明确规定采用 receipt 处置的情况，必须返回 DUPLICATE 类回执，不得产生第二次副作用。
-2. **CANDIDATE：** 幂等身份是由 owner 定义的多维命名空间。H 侧的五个维度依次为 authority、tenant/scope、operation kind、key profile 和 key。这五个维度共同确定幂等身份，不能通过单独一个关联标识替代。Agent 和 Session 属于请求属性及授权属性，不是隐式的命名空间维度，不得因为请求携带 Agent 或 Session 就自动把它们加入幂等身份。不同幂等身份即使使用相同 correlation ID，也不能因此被判断为同一个逻辑操作；必须按两个不同操作处理，或者依据 H 的明确规则拒绝。
-3. **CANDIDATE：** correlation ID 的职责仅限于把响应或 receipt 关联回原始请求，用于请求与响应之间的对应关系。correlation ID 不是幂等身份，不是幂等键，不得被用于去重、判定重放身份或替代 owner 定义的多维幂等命名空间。相同 correlation ID 绑定不同声明属于不可调和的关联冲突，必须显式处理，不得通过静默覆盖使双方声明失去可追溯性。
+**CANDIDATE：** canonical declaration 是与某个 idempotency identity 绑定的完整、不可变且能够决定实际执行效果的请求声明。比较范围至少必须包含 operation kind、authority、tenant/scope、target-set binding，以及决定所请求效果的 canonical payload 或参数声明。任何其他能够改变实际执行效果的字段也必须参与比较。仅用于传输、回执展示或请求关联的元数据不得参与比较；除非已有 Approved 契约明确将其定义为影响执行效果的字段，否则 correlation ID 不参与 canonical declaration。
+
+**CANDIDATE：** canonical declaration 的相等性是完整声明相等，而不是请求意图相似，也不是挑选几个字段比较后就认为相等。候选比较方式为：先对完整声明执行确定性的 canonical serialization，再进行逐字节相等比较；或者比较由该 canonical declaration 生成、并由原始声明支持验证的抗碰撞 digest。不能仅凭部分字段相同就认定声明相同。
+
+**OPEN / UNVERIFIED：** canonical serialization 的精确规则尚未确定，包括字段编码、字符串规范化、数值表示、集合排序、缺省值处理、digest 算法和 Schema version。上述规则必须由 owner 明确规定，并形成可验证的统一定义。在这些定义获得确认之前，不同实现不得自行选择不同的规范化方式，也不得把不同编码得到的结果直接视为相等。
+
+**CANDIDATE：** idempotency identity 是以下五个维度共同构成的命名空间元组：
+
+`(authority, tenant/scope, operation_kind, key_profile, key)`
+
+五个维度全部参与身份比较。只有五个维度分别按照其 owner 定义的 canonical representation 相等时，才能认定 idempotency identity 相同。不能只比较 key，也不能仅凭 operation kind 或 tenant/scope 相同就认定两个请求属于同一幂等身份。
+
+**CANDIDATE：** Agent 和 Session 是请求属性及授权属性，不是默认的幂等命名空间维度。除非另有经过批准的契约明确规定，否则不得因为请求携带了 Agent 或 Session，就自动将其加入上述五维 identity。反过来，也不得通过忽略已经属于五维 identity 的 authority 或 tenant/scope 来扩大去重范围。
+
+**CANDIDATE：** 对于 identity 相同且 canonical declaration 相同的提交，唯一的候选重放处置是返回 `DUPLICATE` receipt。该 receipt 必须能够关联到原始 operation，并能够指明原始 operation 的结果。重复提交不得创建新的逻辑 operation，不得重新执行副作用，也不得被作为普通的新提交再次应用。
+
+**CANDIDATE：** `DUPLICATE` receipt 表达的是已经存在相同幂等身份和相同声明的原始 operation，不代表本次提交成功创建了一个新的 operation。receipt 可以引用原始结果，但不能通过生成第二次副作用来构造所谓的重复执行结果。
+
+**OPEN / UNVERIFIED：** `DUPLICATE` receipt 究竟内嵌原始结果，还是只包含不可变的原始结果引用，尚未确定。receipt 的 Schema、结果引用的有效期、结果不可用时的处理，以及是否需要保留原始 receipt，均需要 owner 定义。本文不擅自指定这些实现细节。
+
+**CANDIDATE：** 对于 identity 相同但 canonical declaration 不同的提交，必须拒绝为 identity conflict，不能返回表示成功重放的 `DUPLICATE` receipt。原始 declaration 和冲突 declaration 必须分别保留可区分的证据，以便审计和追溯。不得通过静默覆盖原始绑定来使冲突消失。
+
+**OPEN / UNVERIFIED：** H 规则的权威依据、具体版本、适用范围以及是否规定额外 receipt 要求，目前尚未在本文中得到确认。H 规则必须能够追溯到明确的 Approved 来源及其版本，之后才能作为实现依据或规范性采纳依据。不得从某个分支的行为、测试结果或未批准设计推断 H 已经规定了某项规则。
+
+**CANDIDATE：** correlation ID 的职责仅是将请求与其响应或 receipt 关联起来。它不是 idempotency key，不是 idempotency identity，也不能替代上述五维命名空间。不同幂等身份使用相同 correlation ID，本身不能证明发生了重复提交。是否对 correlation ID 冲突采取拒绝措施，仍须有独立、明确的规则依据。
 
 ## 3. Delivery-side ForgetFence currentness carrier
 
-**CANDIDATE：** delivery/application boundary 必须能够在 delivery payload 和最终生成的 Applied evidence 中同时承载适用的、由 D 所有的 ForgetFence currentness evidence 引用。必须承载以下四项引用：
+**CANDIDATE：** delivery/application boundary 最终需要能够在 delivery payload 和由该操作产生的 Applied evidence 中同时承载以下四项 D-owned ForgetFence currentness 引用：
 
 - `forget_fence_currentness_proof_ref`
 - `forget_fence_currentness_proof_digest`
 - `forget_fence_namespace_ref`
 - `forget_fence_generation_high_water`
 
-**CANDIDATE：** 上述字段是对 D-owned evidence 及其字段的引用。本文不复制、不重新定义这些字段，也不假定本文或 delivery/application boundary 拥有这些字段的定义权。D 对其自身证据字段的所有权不因这些引用出现在 delivery payload 或 Applied evidence 中而改变。引用的传递不等于证据所有权转移，也不意味着交付侧可以自行生成、修改或替换 D-owned evidence。
+**CANDIDATE：** 上述四项是对 D-owned evidence 及其字段的引用。本文不重新定义这些字段的 Schema，不转移其所有权，也不授权 delivery/application boundary 自行生成、修改或替换 D-owned evidence。引用的传递不等于证据所有权转移。
 
-**CANDIDATE：** 在 delivery payload 被视为 current 并允许 application 之前，consumer 必须确认所引用的 currentness evidence 已经存在、能够解析，并且对于适用的 operation、namespace、target set 和 generation 仍然 current。仅仅存在一个引用字符串、摘要值或历史快照，不足以证明当前操作满足 ForgetFence currentness。consumer 必须能够将证据与实际执行的操作、命名空间、目标集合及对应 generation 建立明确关联。
+**CANDIDATE：** 必须明确：上述四字段 currentness carrier **尚未实现**。当前不能声称 delivery payload、Applied evidence、ContextSnapshot 或持久化存储已经完整承载这四项引用。即使分支上存在 generation 比较类型、witness 类型或错误类型，也不能据此认定四字段承载已经实现。
 
-**CANDIDATE：** 如果 currentness evidence 缺失、过期、已失效、被拒绝、无法解析或暂时不可用，必须 fail closed。受影响的 payload 和 Applied evidence 均不得授权当前 delivery 或 application。consumer 不得静默退回 previous snapshot、last-known-good snapshot、缓存的 Fence state 或其他任何 stale snapshot。不得把无法确认 currentness 当作 current，也不得通过保留旧快照的方式绕过当前操作的证据要求。
+**CANDIDATE：** 在允许 delivery 或 application 之前，未来的 consumer 必须能够解析 proof 和 digest，确认 namespace 与实际 operation 相符，将实际 target set 绑定到 proof，并验证 generation currentness。仅有引用字符串、摘要值或历史快照，不足以证明当前操作满足 ForgetFence currentness 要求。
 
-**CANDIDATE — current crate status：** 当前 `crates/agent-integration` 的 delivery payload 和 Applied evidence 尚未承载上述四项 ForgetFence currentness 引用。本条记录的是候选契约义务，不是对现有 crate 能力的描述。特别是，存在代数比较和 witness 校验类型，并不意味着四项引用已经进入交付数据结构，也不意味着这些引用已经得到持久化或在交付与应用边界之间得到完整传递。
+**CANDIDATE：** 如果 currentness evidence 缺失、过期、已失效、被拒绝、无法解析或暂时不可用，必须 fail closed。受影响的 delivery payload 和 Applied evidence 均不得被用来授权当前 delivery 或 application。consumer 不得静默退回 previous snapshot、last-known-good snapshot、缓存的 Fence state 或其他 stale snapshot。不能将无法确认 currentness 解释为 current，也不能因为历史证据曾经有效就绕过当前操作的验证。
 
-**CANDIDATE — closure-condition reference：** consumer 侧义务对应 `06-memory-context/phase-3.8.23-g-1.2.17-forget-fence-currentness-consumer-convergence.md` §1.3 的 conditions 1–8：
+**CANDIDATE：** target set 必须是实际 operation 将影响的完整目标集合，而不是某个历史 manifest 中的目标集合，也不是由 consumer 任意推断出来的子集。候选绑定方式是：对完整 target set 的 canonical representation 计算 digest。该表示必须具有确定性的目标排序、重复目标处理方式和标识符编码。consumer 必须将实际 operation 的 target-set digest 与 proof 中的 target-set digest 进行比较。
 
-1. 在 consumer construction path 中显式提供 `forget_fence_currentness_proof` 输入，或者提供名称明确、语义等价的输入；不得依赖无法识别的隐式状态。
-2. snapshot 必须显式携带 proof、proof digest、namespace 和 generation high-water 四项引用。
-3. 必须将 `evidence.fence_generation` 绑定到 proof generation，确保实际 evidence 使用的 Fence 代数与所引用证明一致。
-4. 必须将 `evidence.target_set_digest` 绑定到 proof 的 target-set digest；不得用 `lineage_manifest_digest` 替代目标集合摘要。
-5. 必须存在能够识别的、有明确顺序的 consumer-side verification sequence，使验证顺序及各步骤职责可以独立审查。
-6. generation 格式谓词与 generation 相对于 high-water 的比较谓词必须分别可识别，不得把两种校验混为一个无法独立判断的条件。
-7. 至少必须存在一项 negative validation test 或 executable contract check，用于检查不满足 currentness 条件的输入。
-8. 必须具有可观察的 fail-closed outcome；不得静默回退到 previous snapshot，也不得通过 last-known-good snapshot 绕过 currentness 检查。
+**CANDIDATE：** `evidence.target_set_digest` 必须绑定 proof 的 target-set digest。不得以 `lineage_manifest_digest` 替代 target-set binding，因为 lineage manifest 的摘要不能自动证明本次 operation 实际作用的目标集合与 ForgetFence proof 所覆盖的目标集合完全一致。
 
-**CANDIDATE：** 被引用的 #2022 文档在 `main` 上的状态为 `Draft / Unverified / Non-Canonical`。本文引用其 §1.3 的八项条件，仅将它们作为候选 consumer-closure criteria，不表示这些条件已经成为采纳的规范、已经获得批准，或已经全部满足。引用该文档不改变其自身的 Draft、Unverified 和 Non-Canonical 状态。
+**OPEN / UNVERIFIED：** target identifier 的语义、canonical ordering、重复目标处理、序列化格式、digest 算法以及权威 proof Schema 尚未由本文确定。这些内容必须由相应 owner 明确规定。未完成定义之前，不得声称 target-set binding 已经具有统一且可验证的实现语义。
 
-## 4. What the current crate does and does not do
+**CANDIDATE：** 被引用的 #2022 文档 §1.3 conditions 1–8 仅作为候选 consumer-closure criteria。该文档仍保持 `Draft / Unverified / Non-Canonical` 状态。引用其中的条件不意味着它们已经成为 Approved 契约，也不意味着它们已经得到实现或全部满足。
 
-- **CANDIDATE：** 分支 `feat/agent-integration-h-replay-alignment`，HEAD `44a221ff46`，包含 `crates/agent-integration/src/currentness.rs`。其公开接口包括：
-  - `FENCE_REF_MAX_LEN: usize = 128`
-  - `EVIDENCE_REF_MAX_LEN: usize = 256`
-  - `FenceGeneration(u64)`：单调递增的 generation 数值类型，提供 `Display`。
-  - `FenceRef`：包含 `authority_ref`、`scope_ref` 和 `generation`。
-  - `CurrentnessWitness`：包含 `fence`、`observed_at_generation` 和 `evidence_ref`。
-  - `CurrentnessVerdict::{Current, Stale { observed, current }, Unknown}`。
-  - `require_current(witness: &CurrentnessWitness, current: &FenceRef) -> Result<(), AdapterError>`。
-- **CANDIDATE：** `AdapterError` 还包含两个相关变体：`InvalidCurrentnessWitness { field, reason }` 和 `ForgetFenceNotCurrent { observed_generation, current_generation }`。前者表示 witness 的字段或内容存在校验问题，后者用于表达观测 generation 不满足当前 Fence 要求的情况。不得将这两个错误变体解释为四项 delivery-side 引用已经得到承载或持久化。
-- **CANDIDATE：** currentness 比较采用三个明确的结果：`Current`、`Stale` 和 `Unknown`。这三个结果不是可以互相替换的状态，必须保留其各自的判定含义：
-  - `authority_ref` 不一致或者 `scope_ref` 不一致时，结果为 `Unknown`，不是 `Stale`。因为 authority 或 scope 不匹配时，不能将两个不同的比较对象直接解释为同一 Fence 上的代数过期。
-  - 当观测 generation 与当前 generation 相同时，结果为 `Current`。
-  - 当观测 generation 小于当前 generation 时，结果为 `Stale`，表示观测依据落后于当前 Fence generation。
-  - 当观测 generation 大于当前 generation 时，结果为 `Unknown`，不是 `Current`，也不是 `Stale`。不能把未来 generation 自动解释为有效的当前证据。
-  - `require_current` 对 `Stale` 和 `Unknown` 一律返回 `Err`。只有 `Current` 能满足 require_current 的要求。调用方不得将 `Unknown` 当成允许继续交付的成功状态。
-- **CANDIDATE：** 上述模块提供的是 generation 比较和 witness 校验能力。它不承载 §3 所要求的四项 delivery-side ForgetFence currentness 引用，也不提供这四项引用的持久化能力。不得因为 `FenceRef`、`CurrentnessWitness` 或 `CurrentnessVerdict` 类型存在，就推断 delivery payload 和 Applied evidence 已经能够完整保存、传递和解析这些引用。
-- **CANDIDATE：** 上述类型目前位于指定分支，不得将分支上的类型存在描述成 `main` 已具有相同能力，也不得将该模块的代数比较能力描述成完整的 consumer-side currentness contract 已经闭合。类型存在、引用承载、证据解析、持久化、验证顺序和 fail-closed 行为属于不同的能力边界。
-- **CANDIDATE：** `main` 上的 `crates/agent-integration/tests/authoritative_forget_delivery_revocation.rs` 使用 `context_version` 的跳版和回退检测 stale，并检查 post-forget revocation。该测试针对的是 `context_version` 代数，不是 ForgetFence generation 代数。两种 generation 不得混用，也不得把该测试的断言解释为 ForgetFence currentness witness 的验证。
-- **CANDIDATE：** `context_version` 的撤销证据不得替代 ForgetFence currentness evidence。前者描述 Context 版本变化及其与交付撤销之间的关系；后者描述特定 authority、scope 和 generation 下的 Fence currentness。两者的比较对象、证据字段、代数语义和验证责任均不同。即使某项 post-forget revocation 测试通过，也不能据此推断四项 ForgetFence 引用已经被交付侧承载，或 consumer 已经能够解析并验证相应的 D-owned evidence。
+**CANDIDATE：** consumer-closure 的候选检查范围包括：
+
+1. consumer construction path 显式提供 `forget_fence_currentness_proof` 输入，或提供名称和语义均明确的等价输入。
+2. snapshot 显式携带 proof、proof digest、namespace 和 generation high-water 四项引用。
+3. `evidence.fence_generation` 与 proof generation 建立明确绑定。
+4. `evidence.target_set_digest` 与 proof 的 target-set digest 建立明确绑定，不得使用 `lineage_manifest_digest` 替代。
+5. consumer-side verification sequence 具有可识别的步骤及明确顺序。
+6. generation 格式检查与 generation 相对于 high-water 的比较分别具有可识别的验证谓词。
+7. 至少存在一项 negative validation test 或 executable contract check。
+8. 验证失败具有可观察的 fail-closed outcome，不允许静默回退到 previous snapshot 或 last-known-good snapshot。
+
+**OPEN：** 上述八项只是候选审查清单，不是实现已经闭合的证明。每项均需要独立验证其代码路径、数据来源、负向测试和实际失败行为。
+
+## 4. 当前 crate 的能力边界与非声明
+
+- **CANDIDATE：** 分支 `feat/agent-integration-h-replay-alignment`，HEAD `44a221ff46`，包含 `crates/agent-integration/src/currentness.rs`。已报告的公开接口包括 `FenceGeneration(u64)`、`FenceRef`、`CurrentnessWitness`、`CurrentnessVerdict::{Current, Stale, Unknown}` 和 `require_current`。
+- **CANDIDATE：** 该模块提供的是 generation 的代数比较与 witness 校验能力。它不实现四字段 delivery-side currentness carrier，不实现 proof resolution、四字段持久化、target-set binding，也不实现完整且有序的 consumer-side 端到端验证流程。
+- **CANDIDATE：** 因此，该模块不能被描述为完整的 ForgetFence 保障，也不能被描述为完整的 ForgetFence currentness contract 已经闭合。代数比较与 witness 校验只是局部能力，不能代替证据承载、解析、持久化、操作绑定和端到端 fail-closed 验证。
+- **CANDIDATE：** 当前报告的三值比较语义如下：
+  - `authority_ref` 不一致或者 `scope_ref` 不一致时，结果为 `Unknown`，不是 `Stale`。比较对象的 authority 或 scope 不同，不能直接解释为同一个 Fence 上的 generation 过期。
+  - 观测 generation 与当前 generation 相同时，结果为 `Current`。
+  - 观测 generation 小于当前 generation 时，结果为 `Stale`，表示观测依据落后于当前 Fence generation。
+  - 观测 generation 大于当前 generation 时，结果为 `Unknown`，不能将未来 generation 自动解释为有效的 current evidence。
+  - `require_current` 对 `Stale` 和 `Unknown` 均返回 `Err`，只有 `Current` 满足该局部方法的要求。
+- **CANDIDATE：** 上述语义仅描述分支上所报告模块的局部比较和校验行为。它们不能证明四字段已经进入 delivery payload 或 Applied evidence，也不能证明 consumer 已经完成 D-owned proof 的解析和验证。
+- **CANDIDATE：** 分支 `feat/agent-integration-h-replay-alignment` 上的类型存在，不代表 `main` 已经具备相同能力。不得将分支上的局部 API 描述成 main 上已实现的功能，也不得将其作为四字段 carrier 已实现的证据。
+- **CANDIDATE：** `main` 上的 `crates/agent-integration/tests/authoritative_forget_delivery_revocation.rs` 涉及 `context_version` 的跳版、回退检测及 post-forget revocation。该测试所涉及的是 `context_version` 代数，不是 ForgetFence generation 代数。
+- **CANDIDATE：** `context_version` 的跳版、回退或撤销测试证据不得替代 ForgetFence currentness evidence。两者具有不同的 generation 域、比较对象、证据字段和验证责任。即使某项 post-forget revocation 测试通过，也不能据此推断 proof、namespace、target set 和 generation high-water 四项引用已经被完整承载，或 consumer 已经能够解析并验证 D-owned evidence。
+- **OPEN / UNVERIFIED：** 分支 API 的实际代码行为、边界条件、测试覆盖和错误处理仍需独立审查。在审查完成之前，不得据此作出更广泛的实现能力或安全保障声明。
 
 ## 5. Stage-transition evidence
 
-- **CANDIDATE：** Stage 迁移必须形成独立的 stage-transition evidence record。该记录至少包含 `entry_id`、`from_stage`、`to_stage`、触发迁移的 signal、`policy_tier`、迁移前后的 `content_hash`、迁移后的 `context_version`、`loss_or_omission` 声明，以及 idempotency key。上述字段用于说明具体哪个 entry 发生了什么迁移、迁移由什么信号触发、采用了哪个 policy tier、迁移前后内容如何变化，以及迁移结果如何与后续操作关联。不得仅记录最终 Stage，而省略迁移前状态、触发依据或内容变化证据。
-- **CANDIDATE：** Stage 3 exit 的准确含义是从 active projection 中移除。该状态必须表示为 `removed` 加 tombstone。Stage 3 exit 不是 Forget，不代表 canonical memory 被删除，也不代表其证据被销毁。canonical memory 及其相关 evidence 必须继续保留在 memory store 中，该迁移不得修改 canonical memory 本身或篡改其既有证据。active projection 中不再出现某个 entry，与该 entry 的 canonical memory 已经被 Forget，是两个不同的语义，不得合并为同一个状态。
-- **CANDIDATE：** 当前 `memory-context` crate 尚未提供上述 stage-transition evidence surface。本节规定的是候选证据义务，不是现有实现能力声明。不得将 Stage 0–3 状态模型的存在解释为迁移证据记录已经具备，也不得将 active projection 的移除解释为完整的迁移审计证据已经形成。
-- **CANDIDATE：** stage-transition record 是 operation record 的一种。它必须表示在 `ContextSnapshot.operation_records` 中，并与迁移完成后产生的 `context_version` 关联。不能只把迁移事件放在独立日志中而不建立其与结果 ContextSnapshot 版本之间的明确关联。该关联用于追溯某次 Stage 变化对应的操作、结果版本和迁移证据。
-- **CANDIDATE：** Stage 0–3 的定义、Cache Policy Tiers、CapabilityTier、ContextTier、降级行为、击穿成本、退场召回及相关策略边界，继续由 [`context-staging-and-cache-policy.md`](context-staging-and-cache-policy.md) 负责。本文只定义与 delivery replay、ForgetFence currentness 和 stage-transition evidence 有关的补充证据要求，不重新定义 Stage 生命周期，不复制缓存策略，也不替代相邻文档已经规定的策略语义。
+**CANDIDATE：** 每次 Stage 迁移必须形成独立的 stage-transition evidence record。候选记录至少包括：
 
-## 6. Relationship to the approved applied-evidence contract
+- `entry_id`：发生迁移的 entry 标识。
+- `from_stage`：迁移前 Stage。
+- `to_stage`：迁移后 Stage。
+- `signal`：触发迁移的实际信号或观测输入。
+- `transition_reason`：选择该迁移的明确理由。
+- `policy_tier`：迁移时适用的 policy tier。
+- `before_content_hash`：迁移前内容摘要。
+- `after_content_hash`：迁移后内容摘要。
+- `context_version`：迁移完成后产生的 Context 版本。
+- `loss_or_omission`：迁移期间内容或证据损失、遗漏、截断或迁移位置变化的声明。
+- `idempotency_key`：用于识别同一逻辑迁移的幂等键。
 
-- **CANDIDATE：** `applied-evidence-contract.md` 是 Approved / Normative 文档，并带有 content-hash approval pin。该文档的批准正文及其哈希属于既有批准证据的一部分。其批准状态和批准适用性不得因为本文的创建、内容增加或镜像同步而改变。
-- **CANDIDATE：** 本文是独立的 Draft / Informative / Non-Canonical 补充提案，与 `applied-evidence-contract.md` 具有不同的文档身份、决策状态和规范效力。本文不得向已批准正文中追加候选条款，不得原地扩展其规范范围，也不得重新计算、替换或自行声明其 content-hash approval pin。
-- **CANDIDATE：** 本文不重述、不替换、不重新定义 `applied-evidence-contract.md` 中已有的字段定义、字段所有权边界、证据结构或规范要求。特别是，本文中出现的四项 ForgetFence 引用只是对候选 delivery-side 承载义务的引用要求，不构成对 D-owned 字段定义权的转移，也不构成对 Applied evidence 既有字段语义的重新定义。
-- **CANDIDATE：** 如果本文任何候选条款与已批准的 `applied-evidence-contract.md` 存在冲突，必须以已批准的 `applied-evidence-contract.md` 为准。不得使用本文的候选条款削弱、覆盖、绕过或静默修改已批准契约的规范要求。本文不得作为修改批准哈希、撤销批准适用性或改变已批准字段定义的依据。
-- **CANDIDATE：** 将本文中的任何候选要求提升为规范要求，必须经过独立的 owner 决策和适用的批准流程。本文被创建、引用、镜像或纳入文档索引，均不自动赋予其 Approved、Normative 或 Applicable-To-Current-Version 状态。
+**CANDIDATE：** `signal` 和 `transition_reason` 是两个不同的字段，不能合并。`signal` 记录实际观察到的输入，例如某项资源压力、策略条件或生命周期事件；`transition_reason` 记录系统如何解释该信号，以及为什么根据适用策略选择当前迁移。只记录 signal 而没有 reason，无法完整说明迁移决策依据。只记录 reason 而没有 signal，也无法追溯实际触发来源。
 
-## 7. Decision status
+**OPEN / UNVERIFIED：** signal 的允许值、reason 的允许值、reason 的结构、必填字段和可审计性规则尚未确定。必须由 owner 明确规定，不能由不同实现自行发明互不兼容的原因编码，也不能把自由文本说明直接视为已经满足规范化的 transition reason 要求。
 
-- **OPEN：** delivery/application boundary 对四项 ForgetFence currentness 引用的完整承载仍然属于候选契约义务，尚不能仅凭现有 branch-local 类型推断该义务已经满足。
-- **OPEN：** consumer 对 currentness evidence 的解析、generation 绑定、有序验证、negative validation 和 fail-closed 行为，仍须依据 §3 的八项 closure criteria 独立审查。
-- **OPEN：** Duplicate submission、receipt disposition、idempotency identity 的五维命名空间，以及 correlation ID 的职责边界，仍属于等待适用 owner 决策的候选提案。
-- **OPEN：** Stage-transition evidence 的字段完整性、operation record 关联及其与结果 `context_version` 的关系，仍属于候选证据义务，不能仅凭现有 Stage 状态定义推断已经具备。
-- **TO_VALIDATE：** 指定分支上的 currentness API、三值比较语义及 `require_current` 的错误行为，仍需独立审查，之后才能讨论更广泛的能力声明或规范性采纳。
-- **CANDIDATE：** 本文保持 `Draft / Unverified / Non-Canonical / Informative` 状态，对当前版本不具有批准适用性。本文不是已批准契约的修订，也不替代任何现有 Approved / Normative 文档。
+**CANDIDATE：** `loss_or_omission` 必须是明确声明，而不是通过字段缺失来推断。它至少必须能够区分以下情况：迁移没有造成内容或证据损失；迁移导致内容被丢弃；迁移导致内容被遗漏；迁移导致内容被截断；迁移将内容或证据移动到了其他位置。对于没有损失的迁移，也必须显式提供 no-loss 声明。没有该字段、字段为空或无法解析时，不得默认解释为没有损失。
+
+**OPEN / UNVERIFIED：** loss declaration 的精确 Schema、受影响内容的粒度、被省略内容的引用方式、迁移后证据的位置以及验证程序尚未确定。特别是，不能只使用一个无法追溯的布尔值，就声称已经完整描述所有可能的内容与证据损失。
+
+**CANDIDATE：** Stage 3 exit 的候选表示是 `removed` 加 tombstone。这一组合是**候选表示（CANDIDATE REPRESENTATION）**，不是已经批准的 Schema、已采用的规范，也不是对现有实现的声明。其候选语义仅为：将相应 entry 从 active projection 中移除，同时保留能够表明该 entry 已退出活动投影的 tombstone。
+
+**CANDIDATE：** Stage 3 exit 不等于 Forget，也不意味着 canonical memory 已经删除、证据已经销毁或原始记录已经失效。canonical memory 及其相关 evidence 必须继续保留在 memory store 中。active projection 不再包含某个 entry，与该 entry 的 canonical memory 已被 Forget，是两个完全不同的语义，不得合并为同一状态。
+
+**CANDIDATE：** Stage-transition record 是 operation record 的一种，必须与迁移后的 ContextSnapshot 建立明确关联，并表示在 `ContextSnapshot.operation_records` 中。不能只在独立日志中记录迁移事件，却不建立它与实际结果版本之间的关系。
+
+**CANDIDATE：** transition commit 与 `context_version` 必须具有原子关系。候选提交必须在同一个原子提交边界内发布以下内容：
+
+1. 迁移完成后的 ContextSnapshot。
+2. 对应的 stage-transition operation record。
+3. 与该次迁移结果对应的新 `context_version`。
+
+三者必须共同成功或共同失败。不得出现迁移状态已经对外可见、但 operation record 尚未写入的部分提交；也不得出现 operation record 已经发布、但对应 ContextSnapshot 或 `context_version` 尚未提交的部分状态。
+
+**CANDIDATE：** 候选提交协议以迁移前的 `context_version` 作为并发前置条件。提交成功时，结果版本必须按照 owner 定义的版本规则，对该次已提交迁移恰好推进一次。提交失败或发生并发冲突时，不得发布部分迁移，不得单独推进 `context_version`，也不得留下一个无法关联到完整结果快照的迁移证据记录。
+
+**OPEN / UNVERIFIED：** `context_version` 的具体推进规则、事务边界、compare-and-swap 机制、持久化顺序和崩溃恢复行为尚未确定。必须由 owner 定义，并通过实现和故障场景测试验证。本文提出原子关系要求，不代表当前 crate 已经具备对应事务机制。
+
+**CANDIDATE：** stage-transition idempotency key 必须用于识别 owner 定义命名空间内的一次逻辑迁移。相同 key 且 canonical transition declaration 相同的重试，必须解析到原始迁移结果，不得再次提交相同逻辑迁移。相同 key 但 declaration 不同，必须拒绝为幂等身份冲突，不能覆盖原始迁移声明，也不能执行第二种迁移。
+
+**OPEN / UNVERIFIED：** Stage-transition idempotency key 的命名空间元组、canonical declaration 字段、编码方式、digest 规则和保留期限尚未确定。必须由 owner 给出精确定义。不得假定 delivery replay 使用的幂等命名空间可以不经审查直接复用于 Stage-transition，也不得假定两个不同 operation kind 可以共享相同的幂等身份。
+
+**CANDIDATE：** 当前 `memory-context` crate 尚未实现本文提出的 stage-transition evidence surface。本文规定的是候选证据义务，不是现有实现能力声明。Stage 状态模型存在，不代表迁移记录、loss declaration、幂等提交或原子版本关联已经实现。
+
+**CANDIDATE：** Stage 0–3 定义、Cache Policy Tiers、CapabilityTier、ContextTier、降级行为、击穿成本、退场召回及相关策略边界，继续由 `context-staging-and-cache-policy.md` 负责。本文不重新定义 Stage 生命周期，不复制缓存策略，也不替代相邻文档已经规定的策略语义。
+
+## 6. 与 Approved applied-evidence contract 的关系
+
+**CANDIDATE：** `applied-evidence-contract.md` 是 Approved / Normative 文档，并具有既有的 content-hash approval pin。其批准正文、字段定义、所有权边界和规范要求属于既有批准证据的一部分。本文的创建、修改、引用或双语同步均不得改变该文档的批准状态、批准适用性或批准哈希。
+
+**CANDIDATE：** 本文是独立的 Draft / Informative / Non-Canonical 提案，与 `applied-evidence-contract.md` 具有不同的文档身份、决策状态和规范效力。本文中的任何 CANDIDATE 或 OPEN 内容，均不得用于扩展、覆盖、补充或隐式修改 Approved 契约。
+
+**CANDIDATE：** 特别是，本文不得通过新增字段解释、扩大字段适用范围、重新解释字段语义、改变字段所有权、增加隐式验证要求或改变证据关联规则，间接修改 `applied-evidence-contract.md`。本文不得向已批准正文追加候选条款，不得原地扩展其规范范围，也不得重新计算、替换或自行声明其 content-hash approval pin。
+
+**CANDIDATE：** 本文中提及的四项 ForgetFence 引用，仅表达候选 delivery-side 承载要求，不构成 D-owned 字段定义权的转移，也不构成对 Applied evidence 既有 Schema 或字段语义的重新定义。
+
+**CANDIDATE：** 如果本文任何候选内容与已批准的 `applied-evidence-contract.md` 存在冲突，必须以 Approved 契约为准。不得使用本文的候选内容削弱、覆盖、绕过、重新解释或静默修改 Approved 契约的规范要求。本文也不得作为撤销批准适用性、修改批准哈希或改变既有字段定义的依据。
+
+**CANDIDATE：** 这一约束是明确的权威边界：Approved 契约不受 CANDIDATE 文档扩展、覆盖或隐式修改。即使未来某项候选设计已经完成实现，也不能仅凭实现存在或本文被引用，就认为 Approved 契约已经发生变化。
+
+**CANDIDATE：** 如果未来确实需要修改 Approved 契约，必须针对该契约单独提出变更，经过独立 owner 决策及适用的批准流程，并按照其既有批准机制处理批准正文和 content-hash approval pin。不得通过修改本文、同步中文对稿或增加引用来替代这一流程。
+
+**CANDIDATE：** 本文被创建、引用、镜像、纳入文档索引或用于实现讨论，均不会自动赋予本文 Approved、Normative 或 Applicable-To-Current-Version 状态，也不会改变其他 Approved 文档的规范效力。
+
+## 7. 决策状态
+
+- **OPEN：** H 规则的权威来源、版本、适用范围及 receipt 特定要求尚未确定。
+- **OPEN：** canonical declaration 的完整 Schema、相等性算法、规范化规则和 `DUPLICATE` receipt 的原始结果引用行为尚未确定。
+- **OPEN：** 四字段 ForgetFence currentness carrier 尚未实现；其持久化、解析、target-set binding 和端到端 consumer 验证仍待定义与验证。
+- **OPEN：** branch-local currentness API 的独立审查尚未完成，不得将其描述为完整 ForgetFence 保障。
+- **OPEN：** target-set identifier、规范排序、digest 算法及 proof 绑定规则尚未获得完整定义。
+- **OPEN：** Stage transition signal、transition reason、loss declaration 的 Schema 和审计规则尚未确定。
+- **OPEN：** Stage 3 的 `removed` 加 tombstone 仍为候选表示，尚未获得规范性采纳。
+- **OPEN：** transition commit 与 `context_version` 的原子提交机制、版本推进规则和故障恢复语义尚未确定。
+- **OPEN：** Stage-transition idempotency key 的命名空间、canonical declaration、编码和保留期限尚未确定。
+- **CANDIDATE：** 本文保持 `Draft / Unverified / Non-Canonical / Informative` 状态，对当前版本不具有批准适用性。本文不是任何已批准契约的修订，也不替代现有 Approved / Normative 文档。
