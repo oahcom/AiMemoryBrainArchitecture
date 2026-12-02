@@ -31,7 +31,7 @@ document_metadata:
 
 ## Scope
 
-The manifest maps SC-04 through SC-18 to SQLite FTS5 (`crates/memory-storage-sqlite/src/fts5.rs`), authoritative fencing (`crates/memory-storage-sqlite/src/authoritative_fence.rs`), storage exports (`crates/memory-storage-sqlite/src/lib.rs`), and the vertical-slice integration test (`crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs`).
+The manifest references related implementation material for SC-04 through SC-18 — SQLite FTS5 (`crates/memory-storage-sqlite/src/fts5.rs`), authoritative fencing (`crates/memory-storage-sqlite/src/authoritative_fence.rs`), storage exports (`crates/memory-storage-sqlite/src/lib.rs`), and the vertical-slice integration test (`crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs`). A file reference is candidate material for review, not evidence that a scenario passes: SC-04 through SC-18 are not considered verified because of this mapping. FTS5 remains `TO_VALIDATE` — the index implementation exists, it is not bound to a public memory-storage Port, and no lexical fallback is running.
 
 It maps TAB-G1 through TAB-G5 to their corresponding contract, persistence, API/protocol, security/governance, and release-freeze evidence.
 

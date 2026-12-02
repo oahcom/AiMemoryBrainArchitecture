@@ -7,7 +7,7 @@ document_metadata:
     approval:
       decision_status: Draft
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
     usage_status: Active
     modification_status: Modified
   authority:
@@ -21,6 +21,14 @@ document_metadata:
 ---
 
 # TAB-001 Evidence Manifest
+
+## Scope limitation / 范围限定
+
+- **FTS5 status: `TO_VALIDATE`.** The index implementation exists (`crates/memory-storage-sqlite/src/fts5.rs`), but it is not bound to a public memory-storage Port and no lexical fallback is running. This manifest does not make it available.
+- **`evidence_files` entries are candidate material references, not verification results.** A file reference proves only that the implementation file exists at the recorded baseline.
+- **What the index-layer evidence covers:** FTS5 external-content index deletion for the scenarios exercised by `crates/memory-storage-sqlite/tests/fts5_erasure_consistency.rs` — index match counts, the scanned `{db, -wal, -shm}` files of one normally-closed connection after `rebuild` + `VACUUM` + `wal_checkpoint(TRUNCATE)`, and repeat-call idempotency.
+- **What it does not cover:** the canonical `versions` payload, `Connection.backup()` / `VACUUM INTO` / pre-delete copies, a second connection holding a read snapshot (checkpoint busy), `-journal` and temporary files, the crash window between commit and checkpoint/VACUUM, and connection-scoped PRAGMAs.
+- **SC-05 / SC-13 / SC-18:** `crates/memory-storage-sqlite/src/fts5.rs` is cited as related implementation material only. Whether each SC's acceptance criteria are met is pending SC re-verification on a separate lane; this manifest asserts neither that they are met nor that they are unmet.
 
 ```json
 {
@@ -47,6 +55,7 @@ document_metadata:
         "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
       ],
       "references": ["TAB-001", "TEC-006", "SC-05"],
+      "evidence_scope": "index-layer implementation material only; acceptance pending SC re-verification, see the Scope limitation section above",
       "owner_signoffs": {
         "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
         "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
@@ -151,6 +160,7 @@ document_metadata:
         "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
       ],
       "references": ["TAB-001", "TEC-006", "SC-13"],
+      "evidence_scope": "index-layer implementation material only; restore anti-rollback acceptance pending SC re-verification, backup-copy plaintext not covered",
       "owner_signoffs": {
         "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
         "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"
@@ -216,6 +226,7 @@ document_metadata:
         "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
       ],
       "references": ["TAB-001", "TEC-006", "SC-18"],
+      "evidence_scope": "index-layer implementation material only; backup/copy rollback and RPO-RTO acceptance pending SC re-verification, not satisfied by this file reference",
       "owner_signoffs": {
         "D": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md",
         "I": "14-ai-development/work-items/AID-2026-001/pillar-a-bdei-joint-signoff.md"

@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
+
 # ARCH-CONVERGENCE-001 — Minimum Runnable Architecture
 # ARCH-CONVERGENCE-001 — 最小可运行架构
 
@@ -80,7 +98,7 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 | Forget / recovery | BUILD | D fence/barrier, I global inventory/exception, owner-specific cleanup and restore proofs | DELETE endpoint or product filter is insufficient |
 | Durable execution | WRAP | SQL work table, leases, attempts, transactional outbox, idempotent handlers and reconciliation | PR #75 recommends narrow SQL runner; Temporal/Restate/DBOS deferred |
 | Structured retrieval | BUILD | F query planner and D/I revalidation over canonical typed refs | Required for MVP; product-native retrieval cannot authorize |
-| Lexical retrieval | ADOPT | Native SQLite FTS5 or PostgreSQL FTS per selected storage profile | No separate search cluster initially |
+| Lexical retrieval | ADOPT as architecture candidate | Native SQLite FTS5 or PostgreSQL FTS per selected storage profile. The SQLite FTS5 index implementation exists (`crates/memory-storage-sqlite/src/fts5.rs`) but its storage status remains `TO_VALIDATE`: no public memory-storage Port binding, no running lexical fallback, and no Forget-erasure conformance across `SC-04..18` / `TAB-G1..G5`. ADOPT states the architectural choice, not admission | No separate search cluster initially |
 | Vector retrieval | DEFER / EXTEND later | Optional pgvector or embedded ANN after labeled recall/latency evaluation | Qdrant adds second consistency/Forget/restore surface |
 | Graph retrieval | DEFER | Typed SQL edges and bounded recursive queries first | Neo4j not required for initial graph semantics |
 | Context / Applied | BUILD | G ContextVersion/Delivery/Applied ledger; C final request; H evidence transport | No product ACK can replace exact Applied evidence |
@@ -220,7 +238,7 @@ Required rules:
 | SQLite + WAL | CANDIDATE local | Embedded local-first profile | Write contention, multi-host, HA or recovery limitations measured |
 | PostgreSQL | CANDIDATE server | Multi-writer/server profile; PostgreSQL 18.7 JF-10 probes exist | Workload/HA requirement and physical conformance |
 | SQL Outbox + Work Table | WRAP | Narrow durable execution with one transaction authority | Throughput/backpressure/worker scaling measurements |
-| PostgreSQL FTS / SQLite FTS5 | ADOPT by profile | Native lexical retrieval | Multilingual corpus proves inadequate |
+| PostgreSQL FTS / SQLite FTS5 | ADOPT by profile (profile choice only) | Native lexical retrieval; the choice does not promote implementation status, physical-erasure evidence, or production admission. SQLite FTS5 remains `TO_VALIDATE` | Multilingual corpus proves inadequate |
 | pgvector | EXTEND later | Candidate vector search in SQL | Labeled recall/latency and scope-filter benchmark |
 | Qdrant | DEFER | Separate consistency, Forget, backup and restore plane | Measured scale/sharding/ANN need after dual-store proof |
 | Tantivy | DEFER | Embedded Rust full-text alternative | FTS ranking/tokenization/throughput failure measured |
