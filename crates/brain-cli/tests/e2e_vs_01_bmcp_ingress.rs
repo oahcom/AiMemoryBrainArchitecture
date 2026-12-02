@@ -1,7 +1,6 @@
 use bmcp_server::RequestOutcome;
 use serde_json::Value;
-
-const VALID_EVIDENCE: &str = r#"{"schema_artifact_revision":"1.0.0","message_type":"APPLIED_DELIVERY_EVIDENCE_RECORDED","issuer_ref":"issuer","sender_authority_ref":"authority","sender_subject_ref":"subject","audience":"audience","message_id":"message","message_nonce":"nonce","signing_sequence_namespace_ref":"namespace","signing_record_sequence":"1","signature_profile_id":"profile","key_id_ref":"key","key_version":"1","adapter_instance_ref":"adapter-instance","runtime_session_ref":"runtime-session","delivery_id":"delivery","delivery_attempt_id":"attempt","inference_request_id":"inference","final_request_boundary_id":"boundary","adapter_capability_epoch":"1","evidence_kind":"APPLIED_CONTEXT_OBSERVED","evidence_tier":"TIER_2","adapter_ref":"adapter","runtime_instance_ref":"runtime","context_id":"context","context_version":"v1","materialized_context_version":"v1","final_request_boundary_type":"final","managed_region_id":"region","managed_region_revision":"1","managed_region_inventory_digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","managed_region_coverage":"PARTIAL","managed_region_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","digest_profile":"p0","evidence_issuer_ref":"evidence-issuer","evidence_schema_version":"1.0.0","submission_observed_at":"2026-01-01T12:30:45Z","correlation_ref":"correlation","causation_ref":"causation","audit_ref":"audit","c_submit_outcome_ref":"submit","c_outcome_record_ref":"record","c_outcome_record_sequence":"2","c_outcome_payload_digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","payload_digest":"1554fe033d057e297281fee1f748b70cd20d2e2bdee7e92d52621bfe7d79a478","signature":"signature","integrity_proof_ref":"proof"}"#;
+use std::collections::BTreeSet;
 
 fn responded(body: &str) -> String {
     match bmcp_server::handle_request_body(body.as_bytes()) {
@@ -15,12 +14,12 @@ fn response_json(body: &str) -> Value {
         .unwrap_or_else(|error| panic!("response is not valid JSON ({error}): {body}"))
 }
 
-fn tool_call(id: u64, tool: &str, evidence: &str) -> String {
+fn tool_call(id: u64, tool: &str) -> String {
     let tool_name = serde_json::to_string(tool)
         .unwrap_or_else(|error| panic!("failed to serialize tool name ({error}): {tool}"));
 
     format!(
-        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":{tool_name},"arguments":{{"evidence":{evidence}}}}}}}"#
+        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":{tool_name},"arguments":{{}}}}}}"#
     )
 }
 
@@ -39,31 +38,28 @@ fn tool_text_json(response: &Value) -> Value {
     })
 }
 
-fn is_hex64(value: &str) -> bool {
-    value.len() == 64
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+fn assert_json_rpc_response(response: &Value, id: u64, body: &str) {
+    assert_eq!(
+        response.get("jsonrpc").and_then(Value::as_str),
+        Some("2.0"),
+        "response must use JSON-RPC 2.0; response: {body}"
+    );
+
+    assert_eq!(
+        response.get("id"),
+        Some(&serde_json::json!(id)),
+        "response must echo request id {id}; response: {body}"
+    );
 }
 
-/// Verifies initialization and discovery of the delivery evidence tools.
-/// Checks protocol metadata, JSON-RPC identifiers, and required input schemas.
+/// Verifies initialization metadata and the exact production Phase 1 tool surface.
 #[test]
-fn initialize_then_tools_list_exposes_the_delivery_evidence_validator() {
+fn initialize_then_tools_list_exposes_exactly_the_phase1_surface() {
     let initialize_request = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#;
     let initialize_body = responded(initialize_request);
     let initialize = response_json(&initialize_body);
 
-    assert_eq!(
-        initialize.get("jsonrpc").and_then(Value::as_str),
-        Some("2.0"),
-        "initialize must return JSON-RPC 2.0; response: {initialize_body}"
-    );
-    assert_eq!(
-        initialize.get("id"),
-        Some(&serde_json::json!(1)),
-        "initialize must echo id 1; response: {initialize_body}"
-    );
+    assert_json_rpc_response(&initialize, 1, &initialize_body);
 
     let protocol_version = initialize
         .pointer("/result/protocolVersion")
@@ -91,16 +87,7 @@ fn initialize_then_tools_list_exposes_the_delivery_evidence_validator() {
     let list_body = responded(list_request);
     let list = response_json(&list_body);
 
-    assert_eq!(
-        list.get("jsonrpc").and_then(Value::as_str),
-        Some("2.0"),
-        "tools/list must return JSON-RPC 2.0; response: {list_body}"
-    );
-    assert_eq!(
-        list.get("id"),
-        Some(&serde_json::json!(2)),
-        "tools/list must echo id 2; response: {list_body}"
-    );
+    assert_json_rpc_response(&list, 2, &list_body);
 
     let tools = list
         .pointer("/result/tools")
@@ -117,143 +104,171 @@ fn initialize_then_tools_list_exposes_the_delivery_evidence_validator() {
         "every listed tool must have a string name and object inputSchema; response: {list_body}"
     );
 
-    let validator = tools
+    let actual_names: BTreeSet<&str> = tools
         .iter()
-        .find(|tool| {
-            tool.get("name").and_then(Value::as_str) == Some("validate_applied_delivery_evidence")
+        .map(|tool| {
+            tool.get("name")
+                .and_then(Value::as_str)
+                .expect("tool name was checked above")
         })
-        .unwrap_or_else(|| {
-            panic!(
-                "tools/list must expose validate_applied_delivery_evidence; response: {list_body}"
-            )
-        });
+        .collect();
+
+    let expected_names: BTreeSet<&str> = [
+        "protocol.diagnostics",
+        "memory.search_candidates",
+        "memory.read_verified",
+    ]
+    .into_iter()
+    .collect();
 
     assert_eq!(
-        validator.pointer("/inputSchema/required"),
-        Some(&serde_json::json!(["evidence"])),
-        "validator must require evidence; response: {list_body}"
+        actual_names, expected_names,
+        "tools/list must expose exactly the Phase 1 tool names; response: {list_body}"
     );
 
-    assert!(
-        tools.iter().any(|tool| {
-            tool.get("name").and_then(Value::as_str) == Some("digest_applied_delivery_evidence")
-        }),
-        "tools/list must expose digest_applied_delivery_evidence; response: {list_body}"
+    assert_eq!(
+        tools.len(),
+        3,
+        "tools/list must contain exactly three Phase 1 tools; response: {list_body}"
     );
 }
 
-/// Sends the complete valid evidence fixture through the real JSON-RPC tools/call entry.
-/// Verifies the nested JSON result, successful validation, and lowercase SHA-256 digest.
+/// Executes protocol.diagnostics through the real JSON-RPC ingress.
+/// The tool must return a successful result whose text is valid JSON.
 #[test]
-fn valid_delivery_evidence_round_trips_through_tools_call() {
-    let request = tool_call(3, "validate_applied_delivery_evidence", VALID_EVIDENCE);
-
+fn protocol_diagnostics_executes_through_real_ingress() {
+    let request = tool_call(3, "protocol.diagnostics");
     let body = responded(&request);
     let response = response_json(&body);
 
-    assert_eq!(
-        response.get("jsonrpc").and_then(Value::as_str),
-        Some("2.0"),
-        "tools/call must return JSON-RPC 2.0; response: {body}"
-    );
-
-    assert_eq!(
-        response.get("id"),
-        Some(&serde_json::json!(3)),
-        "tools/call must echo id 3; response: {body}"
-    );
-
-    assert_eq!(
-        response.pointer("/result/isError").and_then(Value::as_bool),
-        Some(false),
-        "valid evidence must not produce a tool error; response: {body}"
-    );
-
-    let inner = tool_text_json(&response);
-
-    assert_eq!(
-        inner.get("valid").and_then(Value::as_bool),
-        Some(true),
-        "valid evidence must return valid=true; inner result: {inner}; response: {body}"
-    );
-
-    let digest = inner
-        .get("digest")
-        .and_then(Value::as_str)
-        .unwrap_or_else(|| panic!("valid evidence result must contain a string digest; inner result: {inner}; response: {body}"));
-
-    assert!(
-        is_hex64(digest),
-        "digest must contain exactly 64 lowercase hexadecimal characters; digest: {digest}; response: {body}"
-    );
-}
-
-/// Removes issuer_ref from the otherwise unchanged valid fixture.
-/// Verifies validation failure is returned as tool content, not a JSON-RPC error.
-#[test]
-fn tampered_delivery_evidence_fails_and_names_the_missing_field() {
-    let tampered_evidence = VALID_EVIDENCE.replace(r#""issuer_ref":"issuer","#, "");
-
-    assert_ne!(
-        tampered_evidence, VALID_EVIDENCE,
-        "tampering must actually remove issuer_ref from the fixture"
-    );
-
-    let request = tool_call(4, "validate_applied_delivery_evidence", &tampered_evidence);
-
-    let body = responded(&request);
-    let response = response_json(&body);
-
-    assert_eq!(
-        response.get("jsonrpc").and_then(Value::as_str),
-        Some("2.0"),
-        "validation failure must still be a JSON-RPC response; response: {body}"
-    );
-
-    assert_eq!(
-        response.get("id"),
-        Some(&serde_json::json!(4)),
-        "validation failure must echo id 4; response: {body}"
-    );
+    assert_json_rpc_response(&response, 3, &body);
 
     assert!(
         response.get("error").is_none(),
-        "invalid evidence must not become a JSON-RPC error; response: {body}"
+        "protocol.diagnostics must not return a JSON-RPC error; response: {body}"
     );
 
     assert_eq!(
         response.pointer("/result/isError").and_then(Value::as_bool),
         Some(false),
-        "validate tool must report validation failures with isError=false; response: {body}"
+        "protocol.diagnostics must return a successful tool result; response: {body}"
     );
 
-    let inner = tool_text_json(&response);
-
-    assert_eq!(
-        inner.get("valid").and_then(Value::as_bool),
-        Some(false),
-        "tampered evidence must return valid=false; inner result: {inner}; response: {body}"
-    );
-
-    let error = inner
-        .get("error")
-        .and_then(Value::as_str)
-        .unwrap_or_else(|| panic!("invalid evidence result must contain a string error; inner result: {inner}; response: {body}"));
+    let diagnostics = tool_text_json(&response);
 
     assert!(
-        error.contains("issuer_ref"),
-        "validation error must identify missing issuer_ref; error: {error}; response: {body}"
+        diagnostics.is_object() || diagnostics.is_array(),
+        "protocol.diagnostics must return JSON diagnostics; inner result: {diagnostics}; response: {body}"
     );
 }
 
-/// Runs initialize, tools/list, and a valid tools/call through the real BMCP ingress.
-/// Verifies that no request panics and every response is one line of valid JSON only.
+/// Both memory tools are present in the Phase 1 catalog but cannot execute
+/// successfully without a production-authenticated caller.
 #[test]
-fn full_flow_emits_json_only_and_never_panics() {
+fn memory_tools_fail_closed_without_an_authenticated_caller() {
+    for (id, tool_name) in [(4, "memory.search_candidates"), (5, "memory.read_verified")] {
+        let request = tool_call(id, tool_name);
+        let body = responded(&request);
+        let response = response_json(&body);
+
+        assert_json_rpc_response(&response, id, &body);
+
+        assert!(
+            response.get("error").is_none(),
+            "{tool_name} must return a tool result, not a JSON-RPC error; response: {body}"
+        );
+
+        assert_eq!(
+            response.pointer("/result/isError").and_then(Value::as_bool),
+            Some(true),
+            "{tool_name} must fail closed with isError=true; response: {body}"
+        );
+
+        let inner = tool_text_json(&response);
+
+        assert_eq!(
+            inner.get("error").and_then(Value::as_str),
+            Some("Unauthenticated"),
+            "{tool_name} must stop at the production authentication gate; inner result: {inner}; response: {body}"
+        );
+    }
+}
+
+/// Phase 2 legacy tools must be unavailable through the production Phase 1
+/// entry point. Unknown tool names remain JSON-RPC invalid-params errors.
+#[test]
+fn legacy_tools_are_unavailable_in_phase1_and_unknown_tools_are_invalid_params() {
+    for (id, tool_name) in [
+        (6, "validate_applied_delivery_evidence"),
+        (7, "digest_applied_delivery_evidence"),
+        (8, "validate_unified_1_2_17_envelope"),
+    ] {
+        let request = tool_call(id, tool_name);
+        let body = responded(&request);
+        let response = response_json(&body);
+
+        assert_json_rpc_response(&response, id, &body);
+
+        assert!(
+            response.get("error").is_none(),
+            "{tool_name} is a known Phase 2 tool and must return a tool result; response: {body}"
+        );
+
+        assert_eq!(
+            response.pointer("/result/isError").and_then(Value::as_bool),
+            Some(true),
+            "{tool_name} must be rejected by the Phase 1 phase gate; response: {body}"
+        );
+
+        let inner = tool_text_json(&response);
+
+        assert_eq!(
+            inner.get("error").and_then(Value::as_str),
+            Some("UnavailableInPhase"),
+            "{tool_name} must return UnavailableInPhase; inner result: {inner}; response: {body}"
+        );
+    }
+
+    let unknown_request = tool_call(9, "not.a.registered.tool");
+    let unknown_body = responded(&unknown_request);
+    let unknown = response_json(&unknown_body);
+
+    assert_json_rpc_response(&unknown, 9, &unknown_body);
+
+    assert_eq!(
+        unknown.pointer("/error/code").and_then(Value::as_i64),
+        Some(-32602),
+        "unknown tools must return JSON-RPC invalid params (-32602); response: {unknown_body}"
+    );
+
+    assert!(
+        unknown
+            .pointer("/error/message")
+            .and_then(Value::as_str)
+            .is_some_and(|message| message.contains("unknown tool")),
+        "unknown-tool error message must identify the unknown tool; response: {unknown_body}"
+    );
+
+    assert!(
+        unknown.get("result").is_none(),
+        "unknown tools must not return a tool result; response: {unknown_body}"
+    );
+}
+
+/// Runs representative Phase 1 and rejected Phase 2 requests through the real
+/// ingress. Every request must avoid panics and produce one line of JSON.
+#[test]
+fn full_flow_emits_single_line_json_without_panicking() {
     let requests = [
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#.to_owned(),
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#.to_owned(),
-        tool_call(3, "validate_applied_delivery_evidence", VALID_EVIDENCE),
+        tool_call(3, "protocol.diagnostics"),
+        tool_call(4, "memory.search_candidates"),
+        tool_call(5, "memory.read_verified"),
+        tool_call(6, "validate_applied_delivery_evidence"),
+        tool_call(7, "digest_applied_delivery_evidence"),
+        tool_call(8, "validate_unified_1_2_17_envelope"),
+        tool_call(9, "not.a.registered.tool"),
     ];
 
     for request in &requests {
