@@ -7,6 +7,8 @@
 
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
 use memory_event_store::{EventClassification, EventEnvelope};
+#[cfg(unix)]
+use memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError;
 use memory_event_store_sqlite::authoritative_fence::{
     AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
 };
