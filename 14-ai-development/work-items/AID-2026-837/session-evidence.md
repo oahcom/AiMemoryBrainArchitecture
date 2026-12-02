@@ -240,7 +240,24 @@ These are the call sites phase 1b must move to D (`DAuthorityPort` does not
 exist yet — this PR adds the refusing boundary, not the port). They are "old
 behaviour assumptions", not regressions of the intended contract.
 
-## 6. Not claimed
+## 6. Required-check attribution (first CI run on head `d18583311e`)
+
+| Check | Result | Attribution |
+|---|---|---|
+| `rust-workspace-test` | FAILURE | **By design.** The 9 callers in section 5 still call the removed writer and are outside this PR's edit boundary. |
+| `public-api-snapshot` | FAILURE | **Pre-existing on main.** ```scripts/ci/api-snapshot/``` contains only `README.txt`, so `--mode check` reports "API golden snapshots are missing" on any branch. |
+| `crate-layering` | FAILURE | **Not this PR.** It reported `UNEXPECTED_NORMAL_EDGES memory-runtime -> memory-store`; `origin/main` fixed that in `9df3268874`, which is merged here — the same command now prints `RESULT: PASS` locally. |
+| `Session identity preflight` | FAILURE | **Was mine, fixed.** `session_reference_status: NOT_AVAILABLE` is not in the checker's `VALID_STATUSES`; changed to `NOT_RECORDED`. Local re-run: `PASS`. |
+| `Session identity ratchet` | FAILURE | **One of two was mine, fixed.** The remaining new violation is `AID-2026-930` (`RECORDED` with the `NOT_RECORDED` sentinel), another item. |
+| `GOV-DOC-002 metadata checks` | FAILURE | **My two DM-01 errors fixed** (document_metadata blocks added). The four remaining errors are `08-bmcp-protocol/protocol-index.md` and its three mirrors with `modification_status: 'Pending-Approval'`, another change. |
+| `Repository hygiene (hard gate)` | FAILURE | **Not this PR:** unreachable `scripts/ci/test_red_required_merges_debt.py` and `scripts/ci/test_roadmap_crate_topology.py`; `check_traceability` errors on `AID-2026-919/manifest.yaml`. The PR-body path-claim step is fixed: local run `19/19 claims verified, 0 violations`. |
+| `Session Evidence` | FAILURE | **Was mine, fixed.** The three trailer lines were inside a fenced block; they are plain lines now. |
+| `Work item ID claim` / `Work-item claim uniqueness` | FAILURE | Ran before the claim existed. `claim_work_item.py --id AID-2026-837 --pull-request 2301` then returned `CLAIMED AID-2026-837; A authority; B projection updated` and `refs/heads/aid-claims/AID-2026-837` exists. |
+| `rt-gates`, `GOV-DOC-001`, `Branch freshness`, `Module documentation map`, `BMCP conformance`, `Schema non-empty audit`, `Bilingual docs`, `Work Item manifest schema`, `Work Item registry validator`, `Prompt-to-commit trace` | SUCCESS | — |
+
+The newest head (`37067a1d86`) was still `QUEUED` for its check suite when this record was written, so the table above is from `d18583311e` plus local re-runs of the fixed gates.
+
+## 7. Not claimed
 
 - No single UoW.
 - No RT gate is claimed to pass.
