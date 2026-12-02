@@ -79,6 +79,7 @@ pub enum AdmissionError {
         to: WorkState,
     },
     IdempotencyConflict,
+    CrossPrincipalReplay,
     ProducerAlreadyRegistered,
     ProducerNotRegistered {
         producer_id: String,
@@ -115,6 +116,10 @@ impl std::fmt::Display for AdmissionError {
             Self::IdempotencyConflict => {
                 write!(f, "idempotency key reused with a different digest")
             }
+            Self::CrossPrincipalReplay => write!(
+                f,
+                "producer work item replayed by a different principal: cross-principal replay rejected"
+            ),
             Self::ProducerAlreadyRegistered => write!(f, "producer is already registered"),
             Self::ProducerNotRegistered { producer_id } => {
                 write!(f, "producer is not registered: {producer_id}")
@@ -503,6 +508,11 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
                 if let Some(existing) = tx.producer_work(request.producer_work_item_id.as_str())? {
                     if existing.request_digest != request.request_digest {
                         return Err(AdmissionError::IdempotencyConflict);
+                    }
+                    let existing_request: ProducerRegistrationRequest =
+                        decode(&existing.request_json)?;
+                    if existing_request.producer_identity != request.producer_identity {
+                        return Err(AdmissionError::CrossPrincipalReplay);
                     }
                     return decode(&existing.receipt_json);
                 }
@@ -1929,6 +1939,79 @@ mod tests {
             register_work(&mut db, conflict),
             Err(AdmissionError::IdempotencyConflict)
         ));
+        assert_eq!(db.producer_ledger_count().unwrap(), 1);
+    }
+
+    #[test]
+    fn cross_principal_replay_of_producer_work_is_rejected() {
+        let mut db = ledger();
+
+        let producer_a = id("producer-a");
+        let producer_b = id("producer-b");
+
+        db.register_producer(&producer_a, "registry-a").unwrap();
+        db.register_producer(&producer_b, "registry-b").unwrap();
+
+        let mut request_a = producer();
+        request_a.producer_identity = producer_a.clone();
+        request_a.producer_work_item_id = id("work-1");
+        request_a.request_digest = "digest-D".into();
+
+        let receipt_a = db.register_producer_work(request_a).unwrap();
+
+        let mut request_b = producer();
+        request_b.producer_identity = producer_b;
+        request_b.producer_work_item_id = id("work-1");
+        request_b.request_digest = "digest-D".into();
+
+        let result = db.register_producer_work(request_b);
+
+        assert!(
+            matches!(
+                &result,
+                Err(AdmissionError::CrossPrincipalReplay)
+            ),
+            "cross-principal replay must be rejected"
+        );
+
+        let err = result.unwrap_err();
+
+        assert!(
+            format!("{err}").contains("cross-principal"),
+            "error must explicitly identify cross-principal replay"
+        );
+
+        assert_eq!(
+            db.producer_receipt(&id("work-1")).unwrap(),
+            receipt_a
+        );
+
+        assert_eq!(db.producer_ledger_count().unwrap(), 1);
+    }
+
+    #[test]
+    fn same_principal_idempotent_replay_still_returns_receipt() {
+        let mut db = ledger();
+
+        let producer_a = id("producer-a");
+        db.register_producer(&producer_a, "registry-a").unwrap();
+
+        let mut request = producer();
+        request.producer_identity = producer_a;
+        request.producer_work_item_id = id("work-1");
+        request.request_digest = "digest-D".into();
+
+        let first = db.register_producer_work(request.clone()).unwrap();
+
+        let retry = db.register_producer_work(request).unwrap();
+
+        assert_eq!(first, retry);
+
+        assert_eq!(
+            db.producer_receipt(&id("work-1")).unwrap(),
+            first
+        );
+
         assert_eq!(db.producer_ledger_count().unwrap(), 1);
     }
 
