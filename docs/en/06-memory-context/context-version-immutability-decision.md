@@ -5,23 +5,24 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
         value: "fde105fefada1197af6da4e3ffd798b3933063488fa63333ca639aea81a2445f"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
+        - "Owner G exact-version ACCEPT 2026-12-02 (CVI-01..08 PASS)"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Direction decision recorded; exact-version Owner acceptance and normative approval pending."
+      last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS); normative approval and implementation verification remain pending."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +53,7 @@ Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
 Owner: G; dependent boundaries B, D, I, C/H and Storage/Consistency
 Issues: #1144, #1151
-Status: Direction decided; exact-version Owner acceptance and normative approval pending.
+Status: Direction decided; Owner G exact-version ACCEPT (CVI-01..08 PASS); normative approval pending.
 
 ## Decision and immutable boundary
 A committed ContextVersion is an immutable, content-addressed snapshot of one complete desired managed Context state. No field that identifies, describes or changes the meaning of that committed snapshot may be edited in place.

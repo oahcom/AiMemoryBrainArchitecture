@@ -5,14 +5,14 @@ document_metadata:
   steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: "Pending Owner review"
-      decision_date: null
+      decision_status: Approved
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: ["Owner Architecture Ruling 2026-12-01 (PR #2078 BMCP 1.2.17 baseline)", "Owner C & Owner H joint design-stage approval 2026-12-02 (unverified)"]
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -214,10 +214,10 @@ Acceptance:
   - **CANDIDATE:** `message_id` is a correlation ID, not an idempotency key. The idempotency identity is the H-defined five-dimensional namespace `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`; a message ID MUST NOT substitute for any namespace dimension or for the namespace identity.
   - **CANDIDATE:** Replay disposition MUST use the H receipt state `DUPLICATE`. The negotiation layer MUST NOT classify a repeated `message_id` by itself as a protocol error. A repeated ID associated with the same declaration is handled through the receipt state; only binding the same ID to a different declaration is a conflict.
   - **CANDIDATE:** "Agent and Session are request/authorization attributes, not implicit namespace dimensions". Agent identity and Session identity MUST NOT be added as implicit dimensions of the H idempotency namespace.
-  - **CANDIDATE:** BMCP 1.2.17 remains a proposed candidate baseline; the canonical current version is **NOT DECLARED**. This document states the Session H identity and replay shape obligations only; it does not declare conformance or consistency with BMCP 1.2.17.
+  - **DECIDED:** BMCP 1.2.17 is the sole Phase 1 DECIDED protocol baseline; this document defines Adapter integration boundaries only and does not declare implementation conformance or approve BMCP 1.3.0.
 - **Session G:** Context operations, version reconciliation, partial-apply semantics, Applied record.
 - **Session I:** Local cache retention, revocation, offline buffering, audit.
-- **OPEN:** Whether Tier 2 coverage is a percentage or per-request record. **CANDIDATE:** Per-request records are authoritative.
+- **DECIDED:** Per-request records are authoritative for Tier 2 coverage; percentages are derived summaries only.
 - **TO_VALIDATE:** Minimum conformance suite and coverage evidence.
 
 ## 13. Decision summary
@@ -228,11 +228,11 @@ Acceptance:
 - **DECIDED:** Tier 3 provides events and Active Recall, not proactive Applied semantics.
 - **DECIDED:** No tier guarantees model comprehension.
 - **DECIDED:** Capability claims require conformance evidence; failures trigger explicit degradation.
-- **OPEN:** Wire-level negotiation belongs to Session H.
-- **CANDIDATE:** Memory-entry lifecycle stages (`Stage 0..3`), adapter capability tiers (`CapabilityTier Tier1..3`), and context placement tiers (`ContextTier P0..P3`) are distinct concepts and MUST NOT be substituted for one another: Stage describes an entry's progressive lifecycle/degradation state; CapabilityTier describes what an adapter can prove; ContextTier describes an entry's placement priority in a context projection.
-- **CANDIDATE:** A Stage transition that changes the active projection (content, position, representation, or membership) MUST increment `context_version`. Internal timer-only changes that leave the active projection unchanged MUST NOT increment it.
-- **CANDIDATE:** Cache policy tiers (`High-Cache`, `Balanced`, `Low-Cache`) are host/assembly policies and MUST NOT alter `CapabilityTier` determination. Under `High-Cache`, position degradation inside the cached prefix is prohibited.
-- **CANDIDATE:** See [Context Staging and Cache Policy](context-staging-and-cache-policy.md) for lifecycle stages, cache policy boundaries, invalidation costs, and retrieval hints.
+- **DECIDED:** Wire-level negotiation schemas, acknowledgements, and handshakes belong to Session H; Session C owns Tier semantics and capability guarantees.
+- **DECIDED:** Memory-entry lifecycle stages (`Stage 0..3`), adapter capability tiers (`CapabilityTier Tier1..3`), and context placement tiers (`ContextTier P0..P3`) are distinct concepts and MUST NOT be substituted for one another: Stage describes an entry's progressive lifecycle/degradation state; CapabilityTier describes what an adapter can prove; ContextTier describes an entry's placement priority in a context projection.
+- **DECIDED:** A Stage transition that changes the active projection (content, position, representation, or membership) MUST increment `context_version`. Internal timer-only changes that leave the active projection unchanged MUST NOT increment it.
+- **DECIDED:** Cache policy tiers (`High-Cache`, `Balanced`, `Low-Cache`) are host/assembly policies and MUST NOT alter `CapabilityTier` determination. Under `High-Cache`, position degradation inside the cached prefix is prohibited.
+- **CANDIDATE:** See [Context Staging and Cache Policy](context-staging-and-cache-policy.md) for lifecycle stages, cache policy boundaries, invalidation costs, and retrieval hints. (independent decision status: Approved design direction / Informative / Unverified)
 
 
 ## 14. Executable operation binding (reference-model contract)

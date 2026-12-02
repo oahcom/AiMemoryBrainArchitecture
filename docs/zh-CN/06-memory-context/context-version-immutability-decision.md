@@ -5,23 +5,24 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
         value: "c517c2c2be56df4656eb4ed42f6c7f243b99880febf055d826c24701ad7f366e"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
+        - "Owner G exact-version ACCEPT 2026-12-02 (CVI-01..08 PASS)"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Direction decision recorded; exact-version Owner acceptance and normative approval pending."
+      last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS); normative approval and implementation verification remain pending."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -52,7 +53,7 @@ document_metadata:
 日期：2026-11-26
 Owner：G；依赖边界为 B、D、I、C/H 与 Storage/Consistency
 关联 Issue：#1144、#1151
-状态：方向已裁定；精确版本 Owner 验收及规范批准仍待完成。
+状态：方向已裁定；Owner G 精确版本已验收（CVI-01..08 PASS）；规范批准仍待完成。
 
 ## 决议与不可变边界
 已提交的 ContextVersion 是一个不可变、内容寻址的快照，表示完整的期望托管 Context 状态。提交后，不得原地修改任何用于标识、描述或改变该快照语义的字段。

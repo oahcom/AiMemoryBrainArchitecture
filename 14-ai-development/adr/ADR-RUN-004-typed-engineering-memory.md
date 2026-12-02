@@ -6,18 +6,19 @@ document_metadata:
 
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
         scheme: content-hash
         value: null
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md"
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.en.md"
+        - "Owner B/D/H joint design-stage ADR approval 2026-12-02 (contract design frozen; implementation unauthorized & unverified)"
       revocation: null
 
     evidence_verification:
