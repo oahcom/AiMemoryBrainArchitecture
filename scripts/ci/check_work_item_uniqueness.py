@@ -72,6 +72,7 @@ import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
@@ -106,6 +107,7 @@ CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 ATTESTATION_TEMPLATE = (
     "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
 )
+ORPHAN_BASELINE = "scripts/ci/baselines/aid-claim-orphan-refs.txt"
 
 
 def valid_work_item_id(value: object) -> bool:
@@ -673,12 +675,45 @@ def validate_quarantine_attestation(
     return None
 
 
+def load_orphan_baseline() -> dict[str, str]:
+    """Claim refs pinned as never-carriers (exact tip sha), from the cwd.
+
+    A claim ref is immutable and one that never carried records/ or
+    attestations/ cannot be repaired without fabricating provenance, so the
+    exemption is pinned to the exact tip. Absence of the file is not an
+    exemption: every orphan ref then fails closed.
+    """
+    entries: dict[str, str] = {}
+    path = Path(ORPHAN_BASELINE)
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return entries
+    except OSError as exc:
+        raise Incomplete(f"cannot read orphan baseline {path}: {exc}") from exc
+
+    for number, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise Incomplete(
+                f"orphan baseline line {number} must contain exactly AID and sha"
+            )
+        work_item_id, sha = parts
+        entries[work_item_id] = sha
+
+    return entries
+
+
 def read_aid_claim_records(
     claims: dict[str, str], prefix: str = CLAIM_REF_PREFIX
 ) -> tuple[dict[str, dict], list[str]]:
     """Read every A record or quarantine attestation; reject ambiguity."""
     records: dict[str, dict] = {}
     problems: list[str] = []
+    orphans = load_orphan_baseline()
 
     for work_item_id in sorted(claims):
         commit = claims[work_item_id]
@@ -711,8 +746,12 @@ def read_aid_claim_records(
         has_attestation = attestation_check.returncode == 0
 
         # Exactly one representation is permitted. In particular, a normal
-        # record cannot shadow an attestation and vice versa.
+        # record cannot shadow an attestation and vice versa. A ref that never
+        # carried either is not a claim: it is exempt only when its exact tip
+        # is registered in the orphan baseline.
         if has_record == has_attestation:
+            if orphans.get(work_item_id) == commit:
+                continue
             invalid(
                 "exactly one of records/ or attestations/ must exist "
                 f"(record={has_record}, attestation={has_attestation})"
