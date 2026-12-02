@@ -5,16 +5,17 @@ document_metadata:
   steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
         scheme: git
         value: null
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+  - "Owner E design-stage review 2026-12-02 (normative contract approved; implementation unverified)"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -34,7 +35,7 @@ document_metadata:
 
 This document is a design-specification amendment for the E module (`memory-compiler`). Its subject is the producer-registration side of BMCP 1.2.17, specifically the typed `ProducerRegistrationHighWater` contract, its D-owned namespace and equality bindings, its sequence cutoff, and the obligations imposed on the compiler's producer `compile` path.
 
-**Status:** Draft / Unverified / Non-Canonical. This document states normative requirements but does not establish that the requirements have been implemented, verified, or approved by the Owner.
+**Status:** Approved (Normative Design) / Unverified / Non-Canonical — approval is design-stage only and does not represent implementation or verification.
 
 The terms MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, and MAY are to be interpreted as RFC-2119 normative keywords. Unless a clause explicitly identifies another authority, MUST and MUST NOT in this document apply to the memory-compiler producer path, including its registration request handling, registration-result handling, and decisions to admit work for subsequent processing.
 

@@ -5,16 +5,17 @@ document_metadata:
   steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
         scheme: git
         value: null
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+  - "Owner E 设计阶段审查 2026-12-02 （规范性契约已批准；实现尚未验证）"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -34,7 +35,7 @@ document_metadata:
 
 本文档是面向 E 模块（`memory-compiler`）的设计规范修订。其主题是 BMCP 1.2.17 的生产者注册侧，具体包括类型化的 `ProducerRegistrationHighWater` 契约、其 D 所有的命名空间与相等性绑定、其序列截止值，以及这些义务对编译器生产者 `compile` 路径的约束。
 
-**状态：** Draft / Unverified / Non-Canonical（草案 / 未验证 / 非规范版本）。本文档规定规范性要求，但不证明这些要求已经实现、验证或获得 Owner 批准。
+**状态：** Approved (Normative Design) / Unverified / Non-Canonical — 此批准仅适用于设计阶段，不代表已经实现或验证。
 
 MUST、MUST NOT、REQUIRED、SHALL、SHALL NOT、SHOULD、SHOULD NOT 和 MAY 均按照 RFC-2119 规范性关键词解释。除非某条款明确指出其他责任主体，否则本文档中的 MUST 和 MUST NOT 均适用于 memory-compiler 生产者路径，包括其注册请求处理、注册结果处理，以及决定是否准许工作进入后续处理阶段的逻辑。
 
