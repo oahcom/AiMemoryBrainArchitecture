@@ -1,0 +1,165 @@
+# public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=default
+pub mod bmcp_server
+pub enum bmcp_server::RequestOutcome
+pub bmcp_server::RequestOutcome::Rejected
+pub bmcp_server::RequestOutcome::Rejected::reason: alloc::string::String
+pub bmcp_server::RequestOutcome::Responded
+pub bmcp_server::RequestOutcome::Responded::body: alloc::string::String
+pub bmcp_server::RequestOutcome::Unknown
+pub bmcp_server::RequestOutcome::Unknown::reason: alloc::string::String
+impl core::cmp::Eq for bmcp_server::RequestOutcome
+impl core::cmp::PartialEq for bmcp_server::RequestOutcome
+pub fn bmcp_server::RequestOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for bmcp_server::RequestOutcome
+pub fn bmcp_server::RequestOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for bmcp_server::RequestOutcome
+impl core::marker::Forget for bmcp_server::RequestOutcome
+impl core::marker::Freeze for bmcp_server::RequestOutcome
+impl core::marker::Move for bmcp_server::RequestOutcome
+impl core::marker::Send for bmcp_server::RequestOutcome
+impl core::marker::Sync for bmcp_server::RequestOutcome
+impl core::marker::Unpin for bmcp_server::RequestOutcome
+impl core::marker::UnsafeUnpin for bmcp_server::RequestOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_server::RequestOutcome
+impl core::panic::unwind_safe::UnwindSafe for bmcp_server::RequestOutcome
+impl<T, U> core::convert::Into<U> for bmcp_server::RequestOutcome where U: core::convert::From<T>
+pub fn bmcp_server::RequestOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_server::RequestOutcome where U: core::convert::Into<T>
+pub type bmcp_server::RequestOutcome::Error = never
+pub fn bmcp_server::RequestOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_server::RequestOutcome where U: core::convert::TryFrom<T>
+pub type bmcp_server::RequestOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_server::RequestOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for bmcp_server::RequestOutcome where T: 'static + ?core::marker::Sized
+pub fn bmcp_server::RequestOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_server::RequestOutcome where T: ?core::marker::Sized
+pub fn bmcp_server::RequestOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_server::RequestOutcome where T: ?core::marker::Sized
+pub fn bmcp_server::RequestOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for bmcp_server::RequestOutcome
+pub fn bmcp_server::RequestOutcome::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_server::RequestOutcome
+pub type bmcp_server::RequestOutcome::Output = T
+pub enum bmcp_server::StartError
+pub bmcp_server::StartError::Bind
+pub bmcp_server::StartError::Bind::addr: alloc::string::String
+pub bmcp_server::StartError::Bind::source: core::io::error::Error
+pub bmcp_server::StartError::Io(core::io::error::Error)
+impl core::error::Error for bmcp_server::StartError
+pub fn bmcp_server::StartError::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for bmcp_server::StartError
+pub fn bmcp_server::StartError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for bmcp_server::StartError
+pub fn bmcp_server::StartError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for bmcp_server::StartError
+impl core::marker::Freeze for bmcp_server::StartError
+impl core::marker::Move for bmcp_server::StartError
+impl core::marker::Send for bmcp_server::StartError
+impl core::marker::Sync for bmcp_server::StartError
+impl core::marker::Unpin for bmcp_server::StartError
+impl core::marker::UnsafeUnpin for bmcp_server::StartError
+impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::StartError
+impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::StartError
+impl<T, U> core::convert::Into<U> for bmcp_server::StartError where U: core::convert::From<T>
+pub fn bmcp_server::StartError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_server::StartError where U: core::convert::Into<T>
+pub type bmcp_server::StartError::Error = never
+pub fn bmcp_server::StartError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_server::StartError where U: core::convert::TryFrom<T>
+pub type bmcp_server::StartError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_server::StartError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::string::ToString for bmcp_server::StartError where T: core::fmt::Display + ?core::marker::Sized
+pub fn bmcp_server::StartError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for bmcp_server::StartError where T: 'static + ?core::marker::Sized
+pub fn bmcp_server::StartError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_server::StartError where T: ?core::marker::Sized
+pub fn bmcp_server::StartError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_server::StartError where T: ?core::marker::Sized
+pub fn bmcp_server::StartError::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for bmcp_server::StartError
+pub fn bmcp_server::StartError::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_server::StartError
+pub type bmcp_server::StartError::Output = T
+pub struct bmcp_server::RunningServer
+impl bmcp_server::RunningServer
+pub fn bmcp_server::RunningServer::local_addr(&self) -> core::net::socket_addr::SocketAddr
+pub fn bmcp_server::RunningServer::shutdown(self) -> core::result::Result<(), bmcp_server::StartError>
+pub fn bmcp_server::RunningServer::start(bmcp_server::ServerConfig) -> core::result::Result<Self, bmcp_server::StartError>
+pub fn bmcp_server::RunningServer::start_with_tools_list_hash_enforcement(bmcp_server::ServerConfig, bool) -> core::result::Result<Self, bmcp_server::StartError>
+impl core::ops::drop::Drop for bmcp_server::RunningServer
+pub fn bmcp_server::RunningServer::drop(&mut self)
+impl core::marker::Forget for bmcp_server::RunningServer
+impl core::marker::Freeze for bmcp_server::RunningServer
+impl core::marker::Move for bmcp_server::RunningServer
+impl core::marker::Send for bmcp_server::RunningServer
+impl core::marker::Sync for bmcp_server::RunningServer
+impl core::marker::Unpin for bmcp_server::RunningServer
+impl core::marker::UnsafeUnpin for bmcp_server::RunningServer
+impl !core::panic::unwind_safe::RefUnwindSafe for bmcp_server::RunningServer
+impl !core::panic::unwind_safe::UnwindSafe for bmcp_server::RunningServer
+impl<T, U> core::convert::Into<U> for bmcp_server::RunningServer where U: core::convert::From<T>
+pub fn bmcp_server::RunningServer::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_server::RunningServer where U: core::convert::Into<T>
+pub type bmcp_server::RunningServer::Error = never
+pub fn bmcp_server::RunningServer::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_server::RunningServer where U: core::convert::TryFrom<T>
+pub type bmcp_server::RunningServer::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_server::RunningServer::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for bmcp_server::RunningServer where T: 'static + ?core::marker::Sized
+pub fn bmcp_server::RunningServer::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_server::RunningServer where T: ?core::marker::Sized
+pub fn bmcp_server::RunningServer::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_server::RunningServer where T: ?core::marker::Sized
+pub fn bmcp_server::RunningServer::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for bmcp_server::RunningServer
+pub fn bmcp_server::RunningServer::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_server::RunningServer
+pub type bmcp_server::RunningServer::Output = T
+pub struct bmcp_server::ServerConfig
+pub bmcp_server::ServerConfig::bind_addr: alloc::string::String
+pub bmcp_server::ServerConfig::max_concurrency: usize
+pub bmcp_server::ServerConfig::request_deadline_ms: u64
+impl bmcp_server::ServerConfig
+pub fn bmcp_server::ServerConfig::new(impl core::convert::Into<alloc::string::String>) -> Self
+pub fn bmcp_server::ServerConfig::with_max_concurrency(self, usize) -> Self
+pub fn bmcp_server::ServerConfig::with_request_deadline_ms(self, u64) -> Self
+impl core::clone::Clone for bmcp_server::ServerConfig
+pub fn bmcp_server::ServerConfig::clone(&self) -> Self
+impl core::fmt::Debug for bmcp_server::ServerConfig
+pub fn bmcp_server::ServerConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for bmcp_server::ServerConfig
+impl core::marker::Freeze for bmcp_server::ServerConfig
+impl core::marker::Move for bmcp_server::ServerConfig
+impl core::marker::Send for bmcp_server::ServerConfig
+impl core::marker::Sync for bmcp_server::ServerConfig
+impl core::marker::Unpin for bmcp_server::ServerConfig
+impl core::marker::UnsafeUnpin for bmcp_server::ServerConfig
+impl core::panic::unwind_safe::RefUnwindSafe for bmcp_server::ServerConfig
+impl core::panic::unwind_safe::UnwindSafe for bmcp_server::ServerConfig
+impl<T, U> core::convert::Into<U> for bmcp_server::ServerConfig where U: core::convert::From<T>
+pub fn bmcp_server::ServerConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for bmcp_server::ServerConfig where U: core::convert::Into<T>
+pub type bmcp_server::ServerConfig::Error = never
+pub fn bmcp_server::ServerConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for bmcp_server::ServerConfig where U: core::convert::TryFrom<T>
+pub type bmcp_server::ServerConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn bmcp_server::ServerConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for bmcp_server::ServerConfig where T: core::clone::Clone
+pub type bmcp_server::ServerConfig::Owned = T
+pub fn bmcp_server::ServerConfig::clone_into(&self, &mut T)
+pub fn bmcp_server::ServerConfig::to_owned(&self) -> T
+impl<T> core::any::Any for bmcp_server::ServerConfig where T: 'static + ?core::marker::Sized
+pub fn bmcp_server::ServerConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for bmcp_server::ServerConfig where T: ?core::marker::Sized
+pub fn bmcp_server::ServerConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for bmcp_server::ServerConfig where T: ?core::marker::Sized
+pub fn bmcp_server::ServerConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for bmcp_server::ServerConfig where T: core::clone::Clone
+pub unsafe fn bmcp_server::ServerConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for bmcp_server::ServerConfig
+pub fn bmcp_server::ServerConfig::from(T) -> T
+impl<T> typenum::type_operators::Same for bmcp_server::ServerConfig
+pub type bmcp_server::ServerConfig::Output = T
+pub const bmcp_server::DEFAULT_MAX_CONCURRENCY: usize
+pub const bmcp_server::DEFAULT_REQUEST_DEADLINE_MS: u64
+pub fn bmcp_server::handle_request_body(&[u8]) -> bmcp_server::RequestOutcome
