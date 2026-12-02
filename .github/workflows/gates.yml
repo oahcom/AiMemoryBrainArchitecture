@@ -120,6 +120,7 @@ jobs:
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
       - name: Check version release policy and self-tests
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
@@ -130,6 +131,7 @@ jobs:
       # (585 tests, 27 skipped, 0 failures). Verified before wiring it as a hard
       # gate; if it were not green it would have been a ratchet instead.
       - name: Run the full conformance suite
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
