@@ -1,0 +1,142 @@
+work_item_id: AID-2026-935
+title: "Repair the fifteen AC4 documentation violations in work-item manifests"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  This work repairs AC4 documentation metadata only. It adds valid
+  documentation references, corrects invalid relationship enum values,
+  and removes one documentation entry whose path does not exist in the
+  Git tree. It does not change status, acceptance authority, review,
+  evidence, session evidence, implementation semantics, or historical
+  non-AC4 manifest fields.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "1a271c6e1ba8e23e55c02186e3825ae315fde7aa"
+
+scope:
+  objective: >-
+    Repair all fifteen AC4 documentation violations identified by
+    check_work_item_manifest_schema.py while preserving all unrelated
+    manifest fields and governance semantics.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-710/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-711/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-801/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-811/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-812/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-813/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-814/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-815/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-816/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-817/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-818/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-819/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-821/manifest.yaml"
+  out_of_scope:
+    - "Changing status, id_status, sponsor, accountable_owner, or acceptance_authority."
+    - "Changing review, evidence, session_evidence, or implementation semantics."
+    - "Changing class, risk, or other historical non-AC4 manifest fields."
+    - "Changing the work-item manifest AC4 baseline."
+    - "Changing scripts/ci/config/main-required-contexts.json."
+    - "Repairing historical post-baseline non-AC4 manifest violations."
+    - "Changing CI checker or legacy ratchet behavior."
+  contract:
+    - >-
+      All fifteen identified manifests MUST have zero AC4 documentation
+      violations after the repair.
+    - >-
+      Every documentation entry MUST use an allowed relationship and a
+      non-empty repository-relative path that exists in the Git tree.
+    - >-
+      Missing documentation MUST reference only the existing prompt-v1.md
+      and session-evidence.md files, using reference and evidence respectively.
+    - >-
+      A documentation path that cannot be found in the Git tree MUST be
+      removed rather than replaced with an invented path.
+    - >-
+      No non-AC4 governance, evidence, ownership, or implementation semantics
+      MUST be changed.
+
+evidence: "14-ai-development/work-items/AID-2026-935/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-935/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-935/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_work_item_manifest_schema.py"
+    relationship: code
+  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
+    relationship: schema
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0f91e6-5fa8-83ec-b16c-439d48754507"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-935/prompt-v1.md"
+    executed_prompt_sha256: "a2ec0a3da0c9153c31906579efefc6947134d7b6d155f52f8b00a44b0beac61d"
+    executed_prompt_bytes: "5161"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-935/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-935/prompt-v1.md"
+prompt_sha256: "a2ec0a3da0c9153c31906579efefc6947134d7b6d155f52f8b00a44b0beac61d"
+prompt_file_blob_sha: "3c37b8c31c49612845ca65cb562a7971a1f7ee8b"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side documentation repair"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Repaired the fifteen identified AC4 documentation violations:
+    AC4 violations decreased from 15 to 0. The complete manifest checker
+    still exits with code 1 because the legacy ratchet reports 143
+    post-baseline non-AC4 historical defects against its fixed historical
+    baseline tree 5be0d93f... . Those defects concern semantic fields
+    including class, risk, sponsor, acceptance_authority, and evidence,
+    and were intentionally left unchanged as out of scope. The repair
+    does not claim that the complete gate passed.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-710/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-711/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-801/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-811/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-812/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-813/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-814/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-815/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-816/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-817/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-818/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-819/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-821/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-935/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-935/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-935/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -X utf8 -m pytest -q scripts/test_check_work_item_manifest_schema.py scripts/test_autofill_work_item_manifests.py scripts/test_apply_manifest_proposals.py — 111 passed in 22.41s."
+    - "PASS: git diff --check — clean."
+    - "PASS: mojibake scan — 0 hits."

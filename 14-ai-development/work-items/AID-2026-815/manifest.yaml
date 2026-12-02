@@ -10,3 +10,9 @@ related_issues:
   - "#2066"
   - "#2071"
   - "#1872"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-815/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-815/session-evidence.md"
+    relationship: evidence

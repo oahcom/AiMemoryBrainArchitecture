@@ -7,3 +7,9 @@ related_issues:
   - "#1989"
   - "#2009"
   - "#1872"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-816/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-816/session-evidence.md"
+    relationship: evidence

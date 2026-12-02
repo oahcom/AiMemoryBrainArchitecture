@@ -40,3 +40,9 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-811/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-811/session-evidence.md"
+    relationship: evidence

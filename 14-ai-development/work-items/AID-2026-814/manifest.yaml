@@ -6,3 +6,9 @@ created_at: "2026-12-01"
 related_issues:
   - "#2031"
   - "#1868"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-814/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-814/session-evidence.md"
+    relationship: evidence

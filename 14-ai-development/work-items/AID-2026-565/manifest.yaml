@@ -76,8 +76,6 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/check_claim_authority_drift.py"
     relationship: implementation
-  - path: "scripts/ci/scope_claim_authority_drift.py"
-    relationship: implementation
   - path: "scripts/test_check_repository_hygiene.py"
     relationship: evidence
   - path: "scripts/ci/test_check_claim_authority_drift.py"

@@ -5,3 +5,9 @@ owner: ai-agent
 created_at: "2026-12-01"
 related_issues:
   - "#1783"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-821/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-821/session-evidence.md"
+    relationship: evidence
