@@ -163,7 +163,9 @@ pub trait MemoryStorage {
         scope: &[ScopeRef],
     ) -> Result<Option<PublicationState>, StorageError>;
     /// Permanently hide a memory and all of its versions.
-    /// Repeated calls return the original fence sequence.
+    /// Returns the D-issued `d_fence_generation`. Fails closed with
+    /// `StorageError::InvalidSchema` when the D authority singleton is
+    /// absent; the whole transaction rolls back.
     fn forget_memory(
         &mut self,
         memory_id: &OpaqueId,

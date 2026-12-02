@@ -11,7 +11,9 @@ use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::StorageError;
-use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+};
 use memory_store::{MemoryStore, MemoryStoreError, RevisionWrite};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -221,9 +223,23 @@ fn forgotten_memory_is_excluded_from_context() {
     assert_eq!(before.memory_version_id, id("version-forgotten-1"));
 
     let scope_slice = std::slice::from_ref(&s);
+    let fence = AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Memory,
+        target_id: id("memory-forgotten"),
+        memory_id: id("memory-forgotten"),
+        d_fence_generation: 1,
+        d_commit_cursor: 1,
+        i_permission_epoch: 1,
+        reason_digest: "sha256:test-d".into(),
+    };
+    store
+        .storage_mut()
+        .apply_authoritative_forget_fence(&fence, scope_slice)
+        .unwrap();
     let fence_sequence = store
         .forget_memory(&id("memory-forgotten"), "sha256:e2e-forget", scope_slice)
         .expect("forget through the public facade");
+    assert_eq!(fence_sequence, 1);
 
     assert_eq!(
         store.read_current(&id("memory-forgotten"), scope_slice),

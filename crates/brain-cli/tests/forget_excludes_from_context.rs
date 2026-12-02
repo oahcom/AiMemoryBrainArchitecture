@@ -13,7 +13,9 @@ use memory_context::{
 use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
-use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+};
 use memory_store::{MemoryStore, RevisionWrite};
 
 fn id(value: &str) -> OpaqueId {
@@ -221,9 +223,25 @@ fn a_forgotten_memory_does_not_reach_the_compiled_context() {
         .iter()
         .any(|entry| entry.memory_id == id("memory-sibling")));
 
+    let fence = AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Memory,
+        target_id: id("memory-forgotten"),
+        memory_id: id("memory-forgotten"),
+        d_fence_generation: 1,
+        d_commit_cursor: 1,
+        i_permission_epoch: 1,
+        reason_digest: "sha256:test-d".into(),
+    };
     store
-        .forget_memory(&id("memory-forgotten"), "sha256:gap06-forget", scope_slice)
-        .expect("forget one memory through the facade");
+        .storage_mut()
+        .apply_authoritative_forget_fence(&fence, scope_slice)
+        .unwrap();
+    assert_eq!(
+        store
+            .forget_memory(&id("memory-forgotten"), "sha256:gap06-forget", scope_slice)
+            .expect("forget one memory through the facade"),
+        1
+    );
 
     // The forgotten memory no longer compiles into the context ...
     let after = compile(&store, &["memory-forgotten", "memory-sibling"], &s);
@@ -284,9 +302,25 @@ fn a_forgotten_memory_is_unreachable_through_read_current_and_read_revision() {
         .expect("read_revision succeeds")
         .is_some());
 
+    let fence = AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Memory,
+        target_id: id("memory-forgotten"),
+        memory_id: id("memory-forgotten"),
+        d_fence_generation: 1,
+        d_commit_cursor: 1,
+        i_permission_epoch: 1,
+        reason_digest: "sha256:test-d".into(),
+    };
     store
-        .forget_memory(&id("memory-forgotten"), "sha256:gap06-forget", scope_slice)
-        .expect("forget one memory through the facade");
+        .storage_mut()
+        .apply_authoritative_forget_fence(&fence, scope_slice)
+        .unwrap();
+    assert_eq!(
+        store
+            .forget_memory(&id("memory-forgotten"), "sha256:gap06-forget", scope_slice)
+            .expect("forget one memory through the facade"),
+        1
+    );
 
     assert_eq!(
         store

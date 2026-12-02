@@ -19,7 +19,9 @@ use memory_context::{
 use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
-use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+};
 use memory_store::{MemoryStore, RevisionWrite};
 use std::fs;
 use std::path::PathBuf;
@@ -313,9 +315,25 @@ fn forgetting_a_memory_drops_it_from_the_rebuilt_snapshot() {
     assert_eq!(before.entries.len(), 3);
 
     let forgotten = memory_ids[1].as_str().to_owned();
+    let fence = AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Memory,
+        target_id: memory_ids[1].clone(),
+        memory_id: memory_ids[1].clone(),
+        d_fence_generation: 1,
+        d_commit_cursor: 1,
+        i_permission_epoch: 1,
+        reason_digest: "sha256:test-d".into(),
+    };
     store
-        .forget_memory(&memory_ids[1], "sha256:forget-reason", &scope_refs)
-        .expect("forget one memory");
+        .storage_mut()
+        .apply_authoritative_forget_fence(&fence, &scope_refs)
+        .unwrap();
+    assert_eq!(
+        store
+            .forget_memory(&memory_ids[1], "sha256:forget-reason", &scope_refs)
+            .expect("forget one memory"),
+        1
+    );
 
     assert!(
         store

@@ -1185,88 +1185,9 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     Ok(())
 }
 
-/// The `forget` verb: record the canonical forget fence for one Memory, or for
-/// one of its versions, in an existing memory database.
-///
-/// This is the production caller the forget facade was missing: every caller of
-/// `MemoryStore::forget_*` used to live inside `#[cfg(test)]`, so no executable
-/// path could forget anything. It writes the same `canonical_forget_fences` row
-/// the read gate already consults, so a forgotten Memory reads as `Ok(None)`
-/// afterwards. It adds no second fence and does not touch the event store's
-/// namespace fence, whose reconciliation with the target fence is still an open
-/// architecture question (GAP-06 / GAP-11).
-fn run_forget(mut args: impl Iterator<Item = String>) -> Result<(), String> {
-    let mut store_path: Option<PathBuf> = None;
-    let mut scope_path: Option<PathBuf> = None;
-    let mut memory_id: Option<String> = None;
-    let mut version_id: Option<String> = None;
-    let mut reason_digest: Option<String> = None;
-
-    while let Some(argument) = args.next() {
-        match argument.as_str() {
-            "--store" => {
-                store_path = Some(
-                    args.next()
-                        .ok_or_else(|| "--store requires a path".to_owned())?
-                        .into(),
-                );
-            }
-            "--scope" => {
-                scope_path = Some(
-                    args.next()
-                        .ok_or_else(|| "--scope requires a path".to_owned())?
-                        .into(),
-                );
-            }
-            "--forget" => memory_id = args.next(),
-            "--forget-version" => version_id = args.next(),
-            "--forget-reason" => reason_digest = args.next(),
-            _ => return Err(format!("unknown argument: {argument}\n{}", usage())),
-        }
-    }
-
-    let store_path = store_path.ok_or_else(usage)?;
-    let scope_path = scope_path.ok_or_else(usage)?;
-    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
-    let reason_digest = reason_digest.ok_or_else(usage)?;
-    if reason_digest.trim().is_empty() {
-        return Err("--forget-reason must not be empty".to_owned());
-    }
-    let scope_bytes = fs::read(&scope_path)
-        .map_err(|error| format!("cannot read scope {}: {error}", scope_path.display()))?;
-    let scope: Vec<ScopeRef> = serde_json::from_slice(&scope_bytes)
-        .map_err(|error| format!("invalid scope JSON: {error}"))?;
-
-    let sqlite = SqliteMemoryStorage::open(&store_path)
-        .map_err(|error| format!("cannot open SQLite storage: {error:?}"))?;
-    let mut store = MemoryStore::new(sqlite);
-
-    let (target, detail, fence_sequence) = match version_id {
-        Some(version_id) => {
-            let version_id = identifier(version_id)?;
-            let sequence = store
-                .forget_version(&memory_id, &version_id, &reason_digest, &scope)
-                .map_err(|error| format!("forget_version failed: {error:?}"))?;
-            (
-                "Version",
-                format!(
-                    "memory={} version={}",
-                    memory_id.as_str(),
-                    version_id.as_str()
-                ),
-                sequence,
-            )
-        }
-        None => {
-            let sequence = store
-                .forget_memory(&memory_id, &reason_digest, &scope)
-                .map_err(|error| format!("forget_memory failed: {error:?}"))?;
-            ("Memory", format!("memory={}", memory_id.as_str()), sequence)
-        }
-    };
-
-    println!("forget applied: target={target} {detail} fence_sequence={fence_sequence}");
-    Ok(())
+fn run_forget(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let _ = args;
+    Err("local fence issuance is disabled: use `brain forget-authoritative --store <path> --scope <scope.json> --forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>`".to_owned())
 }
 
 fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
@@ -2410,9 +2331,9 @@ fn usage() -> String {
         "       [--recall-limit <n>]\n",
         "         --store             write the memory database to this path and keep it.\n",
         "                             Without it the database is temporary and removed on exit.\n",
-        "         --recall-limit      maximum lexical recall matches (default: 32).\n",
-        "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
-        "--forget <memory_id> --forget-reason <digest> [--forget-version <version_id>]\n",
+        "         --recall-limit      maximum FTS5 hits (default: 32).\n",
+        "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
+        "usage: brain forget is disabled; use forget-authoritative instead.\n",
         "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
         "       --d-fence-generation <n> --d-commit-cursor <n> --i-permission-epoch <n>\n",
@@ -3107,14 +3028,34 @@ mod tests {
         )
         .unwrap();
 
+        let fenced_memory_id = test_id(&memory_id);
+        let fenced_version_id = test_id(&version_id);
+        let fence = AuthoritativeCanonicalFence {
+            target_kind: StorageCanonicalFenceTargetKind::Version,
+            target_id: fenced_version_id.clone(),
+            memory_id: fenced_memory_id.clone(),
+            d_fence_generation: 1,
+            d_commit_cursor: 1,
+            i_permission_epoch: 1,
+            reason_digest: "legacy-version-forget-reason".into(),
+        };
+
         store
-            .forget_version(
-                &test_id(&memory_id),
-                &test_id(&version_id),
-                "legacy-version-forget-reason",
-                std::slice::from_ref(&scope),
-            )
+            .storage_mut()
+            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&scope))
             .unwrap();
+
+        assert_eq!(
+            store
+                .forget_version(
+                    &fenced_memory_id,
+                    &fenced_version_id,
+                    "legacy-version-forget-reason",
+                    std::slice::from_ref(&scope),
+                )
+                .unwrap(),
+            1
+        );
 
         let current = read_cli_authority_snapshot(
             storage_db.path(),
