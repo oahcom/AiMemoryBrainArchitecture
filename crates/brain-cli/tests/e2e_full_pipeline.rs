@@ -253,7 +253,7 @@ fn store_write_to_context_to_file_adapter_survives_reopen() {
         adapter
             .apply(SESSION_ID, payload)
             .expect("apply delivery to file adapter"),
-        ApplyOutcome::Applied
+        ApplyOutcome::MaterializedLocally
     );
     assert_eq!(
         adapter

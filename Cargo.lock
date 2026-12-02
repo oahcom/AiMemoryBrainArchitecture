@@ -9,6 +9,7 @@ dependencies = [
  "memory-context",
  "memory-domain",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

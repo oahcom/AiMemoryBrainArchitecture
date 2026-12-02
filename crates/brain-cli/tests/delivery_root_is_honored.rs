@@ -3,7 +3,7 @@
 //! A `--delivery-root <dir>` selects `FileContextDeliveryAdapter`, so each
 //! session's applied snapshot lands in `<dir>/<session_id>.json` and survives
 //! the process. The adapter reads the existing record on open, which makes a
-//! repeat delivery of the same snapshot an `AlreadyApplied` no-op rather than
+//! repeat delivery of the same snapshot an `AlreadyMaterializedLocally` no-op rather than
 //! a version error.
 
 use std::fs;
@@ -109,7 +109,7 @@ fn delivery_root_persists_one_record_per_session_across_processes() {
         "first run must succeed:\n{first_stderr}"
     );
     assert!(
-        first_stderr.contains("delivery applied: session=session-alpha version="),
+        first_stderr.contains("delivery materialized locally: session=session-alpha version="),
         "first run must apply the delivery:\n{first_stderr}"
     );
 
@@ -159,7 +159,7 @@ fn same_session_redelivery_is_accepted() {
     );
 
     // The file adapter reopens the applied record, so the identical snapshot
-    // resolves to `ApplyOutcome::AlreadyApplied` and still reports success.
+    // resolves to `ApplyOutcome::AlreadyMaterializedLocally` and reports local persistence.
     let second = compile(
         &input,
         &delivery_root,
@@ -173,8 +173,8 @@ fn same_session_redelivery_is_accepted() {
         "redelivery must not fail the run:\n{second_stderr}"
     );
     assert!(
-        second_stderr.contains("delivery applied: session=session-gamma version=1"),
-        "redelivery must be reported as applied:\n{second_stderr}"
+        second_stderr.contains("delivery materialized locally: session=session-gamma version=1"),
+        "redelivery must be reported as locally materialized:\n{second_stderr}"
     );
     assert!(
         !second_stderr.contains("delivery failed"),

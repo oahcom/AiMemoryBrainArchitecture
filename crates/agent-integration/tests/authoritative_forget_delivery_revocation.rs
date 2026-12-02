@@ -188,12 +188,12 @@ fn file_adapter_persists_post_forget_version_and_rejects_pre_forget_replay_after
 
         assert_eq!(
             adapter.apply("sess", DeliveryPayload::from_snapshot(&s1).unwrap()),
-            Ok(ApplyOutcome::Applied)
+            Ok(ApplyOutcome::MaterializedLocally)
         );
 
         assert_eq!(
             adapter.apply("sess", DeliveryPayload::from_snapshot(&s2).unwrap()),
-            Ok(ApplyOutcome::Applied)
+            Ok(ApplyOutcome::MaterializedLocally)
         );
 
         assert_eq!(adapter.applied_snapshot("sess").unwrap().version(), 2);
