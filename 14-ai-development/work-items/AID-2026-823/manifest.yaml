@@ -1,0 +1,43 @@
+work_item_id: AID-2026-823
+title: "Implement delivery-side ForgetFence currentness evaluation and fail-closed witness validation for agent-integration"
+class: CODE/TEST
+risk: R1
+risk_rationale: "The change adds deterministic delivery-side currentness evaluation and witness validation without changing DeliveryPayload semantics, transport behavior, authentication, or persistence. Fail-closed handling limits the risk of stale or unverifiable evidence being treated as current."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: "#1871"
+prompt_file: "14-ai-development/work-items/AID-2026-823/prompt-v1.md"
+prompt_sha256: "bfa25a5673911b0c608059225ca6885b225533b89583112068a30d43db37e869"
+prompt_file_blob_sha: "86ca29254653d01a11b0992c46caf0f16ead7889"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1871"
+    implementing_ai_session: "6b0f98f5-29d8-83ee-8b33-c681113cc61d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-823/prompt-v1.md"
+    executed_prompt_sha256: "bfa25a5673911b0c608059225ca6885b225533b89583112068a30d43db37e869"
+    executed_prompt_bytes: 3443
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
