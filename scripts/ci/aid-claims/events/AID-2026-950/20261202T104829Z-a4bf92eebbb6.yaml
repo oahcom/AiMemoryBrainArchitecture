@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T104829Z-a4bf92eebbb6
+work_item_id: AID-2026-950
+actor: oahcom
+created_at: '2026-12-02T10:48:35Z'
+reason: 'PR 2259 implements Issue #2183 V3 frozen decision NT-02 (S0/S3 inversion
+  fix)'
+related_pr: 2259
+claim_ref_sha: 5b7ba51bb93737571193d56f659c95f4a9f00b37
+issue_number: 2183
+source_branch: fix/2183-stage-semantics
+repository: oahcom/AiMemoryBrainArchitecture
