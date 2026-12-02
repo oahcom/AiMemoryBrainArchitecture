@@ -157,7 +157,7 @@ categorized_scopes:
     reason_zh: "运行时被工具消费的提示词原文，属于输入快照：为了附加治理字段而改写它，等于改变当时实际发出的内容，而『保持原样』正是快照唯一的属性。仓库根部的 `prompts/` 是运行时目录、按非文档排除；此处是留在受治理树内的快照。"
 
   declared-backlog:
-    documents: 23
+    documents: 22
     include:
       - "docs/**"
     exclude:

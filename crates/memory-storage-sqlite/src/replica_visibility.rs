@@ -130,14 +130,7 @@ impl super::SqliteMemoryStorage {
     }
 
     pub fn authoritative_serving_position(&self) -> Result<AppliedPosition, StorageError> {
-        let commit_sequence: i64 = self
-            .connection
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let commit_sequence = Self::latest_committed_sequence(&self.connection)?;
         let watermarks = self.canonical_authority_watermarks()?;
 
         Ok(AppliedPosition {
