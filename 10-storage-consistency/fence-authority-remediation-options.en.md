@@ -35,10 +35,6 @@ document_metadata:
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
-  bilingual_counterpart:
-    source: "10-storage-consistency/fence-authority-remediation-options.md"
-    en: null
-    zh-CN: "docs/zh-CN/10-storage-consistency/fence-authority-remediation-options.md"
 ---
 
 # Remediation Options for the Failure of Sole D Fence/Cursor Issuance
@@ -48,7 +44,7 @@ document_metadata:
 - Date: 2026-12-02
 - Status: **CANDIDATE**
 - Attribution: user-authorized operator (delegated by account owner); proxy registration only, not a natural-person Owner signature
-- Canonical source: `10-storage-consistency/fence-authority-remediation-options.md`; this file is its English mirror
+- Canonical source: `10-storage-consistency/fence-authority-remediation-options.md`
 - Input evidence: audit branch `docs/m20-fence-authority-matrix`, tip `b8f23cb939`; static source scan at `5a7e9f969e`
 - Scope of this document: it lays out options for the Owner to choose from. It changes no code, amends no decision text, and authorizes no implementation.
 
@@ -680,164 +676,135 @@ This does not require every Storage record to immediately carry new signature fi
 
 ---
 
-## 8. Q2: New Mirror Documents Rejected by `new file outside NORMATIVE_ROOTS`
+## 8. Q2: New Mirror Documents Rejected by `check_bilingual_docs.py`
 
-### 8.1 Problem Identification
+### 8.1 Corrected diagnosis
 
-Current situation:
+The earlier proposal to add `docs` to `check_bilingual_docs.py`'s `NORMATIVE_ROOTS` is incorrect.
 
-- `NORMATIVE_ROOTS` in `scripts/check_bilingual_docs.py` contains only registered top-level normative directories.
-- `docs` is not included in `NORMATIVE_ROOTS`.
-- Newly added `docs/en/10-storage-consistency/*.md` and `docs/zh-CN/.../*.md` are classified as `outside_root_additions`.
-- The raw check therefore exits with code 1.
-- CI's `scripts/check_bilingual_docs_full.py` performs the GOV-DOC-001 full bilingual pairing scan.
-- Passing the CI ratchet does not prove that the raw check passes.
+`check_document_management.py` imports that tuple, appends `docs/en` and `docs/zh-CN`, and uses the result for recursive metadata scanning. DM-14 then removes those two mirror roots before comparing the enforced roots with the registry's `governed:` list.
 
-These are therefore two different checking scopes:
+Consequently, adding `docs` would have three effects:
 
-| Check | Checking Scope | Current Result |
-|---|---|---|
-| `scripts/check_bilingual_docs.py` | `NORMATIVE_ROOTS` and new-file boundaries | New docs mirror files are rejected |
-| `scripts/check_bilingual_docs_full.py` | GOV-DOC-001 full bilingual pairing | Known ratchet passes |
+1. `docs` would enter DM-14's `enforced` set, so `00-governance/document-scope-registry.yaml` would need a matching `governed:` entry for `docs`.
+2. The document-management scan would recursively scan the entire `docs/` tree and require metadata, including content currently classified under the `docs` backlog.
+3. Because `docs` would be in `check_bilingual_docs.py`'s `NORMATIVE_ROOTS`, changed Markdown files under `docs/` would become `normative_changes`, triggering the PR-body manifest requirement and normative counterpart pairing.
 
-Passing the second check must not be interpreted as passing the first.
+That is not a minimal mirror-registration change. It changes the governance scope of the entire `docs/` tree.
 
-### 8.2 Path A: Register `docs` in `NORMATIVE_ROOTS`
+### 8.2 Path A: Register only the two mirror roots
 
-File to modify:
-
-```text
-scripts/check_bilingual_docs.py
-```
-
-Add the following entry to `NORMATIVE_ROOTS`:
+The minimal `NORMATIVE_ROOTS` change is to add exactly these two entries to `scripts/check_bilingual_docs.py`:
 
 ```python
-"docs",
+"docs/en",
+"docs/zh-CN",
 ```
 
-Illustrative form:
+Do **not** add `docs`.
+
+The corresponding `scripts/check_document_management.py` composition should deduplicate the imported roots and the two runtime mirror roots:
 
 ```python
-NORMATIVE_ROOTS = (
-    # existing roots
-    "docs",
-)
+NORMATIVE_ROOTS = tuple(sorted(
+    set(_BILINGUAL_ROOTS) | {"docs/en", "docs/zh-CN"}
+))
 ```
 
-During the actual modification, all existing registered directories and their ordering conventions must be preserved. Existing entries must not be overwritten or removed.
+This avoids scanning either mirror tree twice after the two roots are added to `_BILINGUAL_ROOTS`.
 
-**Scope of Impact:**
+**Registry change: none.** Keep `00-governance/document-scope-registry.yaml` unchanged: `docs` remains under its existing `backlog` entry, and neither `docs/en` nor `docs/zh-CN` is added to `governed:`.
 
-1. Documents under `docs/en/` that satisfy the checking rules will enter the normative scanning scope.
-2. Corresponding mirrors under `docs/zh-CN/` will also enter the normative scanning scope.
-3. Future docs additions will be subject to the corresponding bilingual pairing checks.
-4. `outside_root_additions` will no longer reject these files solely because the top-level `docs` directory is unregistered.
-5. It must be confirmed whether the scanner recursively scans all of `docs` and whether any subdirectories are unsuitable for inclusion in normative scanning.
+This is consistent with the existing DM-14 implementation:
 
-The fifth point requires inspecting the actual script implementation. The scanning behavior of the entire directory must not be inferred solely from the name `NORMATIVE_ROOTS`.
-
-**Advantages:**
-
-- Preserves the `docs/en/10-storage-consistency/` and `docs/zh-CN/10-storage-consistency/` structures.
-- Does not require moving the new mirror documents.
-- Maintains stable English and Chinese mirror paths.
-- Explicitly declares docs as part of the normative documentation system.
-
-**Disadvantages:**
-
-- Other eligible documents under `docs` may also be included in scanning.
-- May increase future bilingual maintenance obligations.
-- Requires evaluating whether existing docs documents contain unmatched content.
-
-**Effort:**
-
-Estimated 1–2 files, 1–3 test or verification steps, and 0.5–1.5 person-days `[待实测校准]`.
-
-### 8.3 Path B: Move the New Mirrors into Registered Directories
-
-Retain the existing registered directory structure by moving the English and Chinese mirrors into directories already included in `NORMATIVE_ROOTS`.
-
-For example:
-
-```text
-10-storage-consistency/
-    fence-cursor-authority-matrix.md
-    ...
+```python
+enforced = set(NORMATIVE_ROOTS) - {"docs/en", "docs/zh-CN"}
 ```
 
-The Chinese mirrors should be moved to the corresponding Chinese normative documentation directory already present in the repository.
+After the change, `enforced` still equals the imported bilingual roots with the two mirror roots excluded. Therefore:
 
-The exact destination directories must comply with the repository's existing bilingual mapping rules. Their legitimacy must not be inferred from directory names alone.
+| Question | Result |
+|---|---|
+| Does DM-14 `declared == enforced` remain valid? | Yes, provided the existing `governed:` list is otherwise unchanged |
+| Does the whole `docs/` tree enter metadata scanning? | No |
+| Are `docs/en` and `docs/zh-CN` recursively metadata-scanned? | Yes; they already enter `check_document_management.py` through its runtime append |
+| Do mirror Markdown changes become `normative_changes`? | Yes |
+| Does that trigger the PR-body manifest requirement? | Yes, unless the PR supplies `BILINGUAL-MANIFEST: COMPLETE` or an approved exception |
+| Does that trigger counterpart pairing? | Yes; `check_normative_pairing(...)` applies to those changed mirror Markdown files |
 
-**Scope of Impact:**
+This route removes the raw checker's `outside NORMATIVE_ROOTS` rejection, but it deliberately makes the mirror roots part of the bilingual normative-change workflow. It does not avoid the manifest or pairing obligations.
 
-1. Change the English document paths.
-2. Change the Chinese document paths.
-3. Update relative links within the documents.
-4. Update path references in frontmatter or document registration information.
-5. Update file path references in related work items and audit records.
-6. Update any CI, scripts, or PR descriptions that reference the old paths.
+### 8.3 Path B: Keep the existing registry and normative scope unchanged
 
-**Advantages:**
+If the intent is only to make the new mirror files visible to a separate mirror-drift check, without declaring them normative sources, do not add either mirror root to `NORMATIVE_ROOTS`.
 
-- Does not require expanding `NORMATIVE_ROOTS`.
-- Keeps normative documents centralized in registered directories.
-- Avoids including the entire `docs` directory in normative scanning.
+Instead, introduce a separately named mirror scope in `scripts/check_bilingual_docs.py`, for example:
 
-**Disadvantages:**
+```python
+MIRROR_ROOTS = ("docs/en", "docs/zh-CN")
+```
 
-- Breaks the existing `docs/en/` and `docs/zh-CN/` mirror path layout.
-- May cause relative links and external references to become invalid.
-- If the existing documentation system uses `docs` as the English and Chinese mirror root, moving the documents creates structural inconsistency.
-- Future mirror documents must follow the new directory rules.
+Use `MIRROR_ROOTS` to recognize permitted mirror paths and validate the intended mirror relationship, while keeping the existing `NORMATIVE_ROOTS` classification unchanged.
 
-**Effort:**
+Under this design:
 
-Estimated 3–6 file or path change points, including reference updates; 1–3 person-days `[待实测校准]`.
+- `check_document_management.py` continues to append and recursively scan `docs/en` and `docs/zh-CN` for metadata.
+- DM-14 continues comparing the existing `governed:` list against the existing normative roots.
+- `docs` remains a backlog root; no whole-tree metadata-scope expansion occurs.
+- Mirror Markdown files are not automatically added to `normative_changes`, so they do not acquire the normative PR-body manifest requirement merely by being mirror files.
+- Any counterpart or parity requirement must be explicitly implemented as a mirror-specific rule, rather than inherited implicitly from `check_normative_pairing(...)`.
 
-### 8.4 Comparison of the Two Paths
+This is a separate governance model, not an equivalent way to register the mirrors as normative roots. Its exact parity policy and failure behavior require approval before implementation.
 
-| Comparison Dimension | A: Register `docs` | B: Move into Registered Directories |
+### 8.4 Path C: Separate normative-source governance from mirror synchronization
+
+If the desired policy is to keep mirror files outside normative-source scope while still requiring synchronization, adopt a dedicated mirror synchronization gate.
+
+Required changes:
+
+1. `scripts/check_bilingual_docs.py`
+   - Keep `NORMATIVE_ROOTS` unchanged.
+   - Recognize `docs/en` and `docs/zh-CN` as a separate mirror scope.
+   - Exclude mirror-only changes from `normative_changes`.
+   - Add explicit mirror synchronization validation with independently defined rules and diagnostics.
+2. `scripts/check_document_management.py`
+   - Keep the existing runtime addition of `docs/en` and `docs/zh-CN`.
+   - Keep the DM-14 exclusion of those roots.
+   - Do not add `docs` to the normative roots or to the registry's `governed:` list.
+3. `00-governance/document-scope-registry.yaml`
+   - Keep `docs` under its current `backlog` classification.
+   - Do not promote `docs` or either mirror directory into `governed:` as part of this change.
+   - If the registry needs to describe mirror synchronization as a distinct scope, add a separately defined mirror-scope entry only after the registry schema and DM-14 validation are deliberately extended to support it. `[待实测校准]`
+4. `.github/workflows/gates.yml` and the relevant CI gate or ratchet configuration
+   - Add or wire the dedicated mirror synchronization check.
+   - Establish its baseline and failure semantics independently of the existing bilingual full-scan ratchet. `[待实测校准]`
+
+**Approval required:** the repository's architecture Owner must approve the distinction between normative-source authority and mirror synchronization obligations. The documentation-governance owner must approve the mirror policy and registry representation; the CI/gate owner must approve the workflow and baseline changes. These approvals are required because this route changes governance semantics rather than merely correcting a root-list omission.
+
+### 8.5 Recommendation
+
+Choose based on the intended policy:
+
+- If `docs/en` and `docs/zh-CN` are intended to participate in the existing normative bilingual workflow, use **Path A**: add exactly those two roots to `scripts/check_bilingual_docs.py`, deduplicate the composition in `check_document_management.py`, and leave the registry unchanged. Accept the manifest and counterpart-pairing obligations.
+- If mirror synchronization is intended to be governed independently of normative-source changes, choose **Path C**. Do not add `docs`, `docs/en`, or `docs/zh-CN` to `NORMATIVE_ROOTS` merely to suppress the raw checker's current error. Define and approve the separate mirror gate first.
+
+Path A is the smallest code change. Path C is the appropriate governance design if the project explicitly does not want mirror-only changes to trigger normative PR-body declarations and pairing requirements. The choice between these policies requires Owner approval. `[待实测校准]`
+
+### 8.6 Measured evidence
+
+The following results were measured on the local branch `docs/m20-fence-remediation-options`, against `origin/main`:
+
+| Check | Measured result | Implication |
 |---|---|---|
-| Modification Location | `scripts/check_bilingual_docs.py` | English and Chinese documents and their references |
-| Are Document Paths Preserved? | Yes | No |
-| Does the Normative Scanning Scope Expand? | Yes | No |
-| Impact on Historical Documents | May involve other docs documents | Primarily affects migrated files and their references |
-| Relative Link Changes | Generally unnecessary | Required |
-| Mirror Structure Consistency | Preserved | Must be redefined |
-| Effort | 0.5–1.5 person-days `[待实测校准]` | 1–3 person-days `[待实测校准]` |
-| Recommendation | High | Use only if docs should not become a normative root |
+| `python scripts/check_bilingual_docs.py` | Exit 1 | Two `::error::` entries report `docs/en/...` and `docs/zh-CN/...` as `new Markdown file is outside NORMATIVE_ROOTS`. |
+| Same raw checker | Additional manifest error | `Normative source files changed but PR body lacks 'BILINGUAL-MANIFEST: COMPLETE'`; the root `10-storage-consistency/...` file is already under `NORMATIVE_ROOTS`. |
+| `python scripts/ci/gate_ratchet.py --baseline-id bilingual-docs --baseline scripts/ci/baselines/bilingual-docs.txt --baseline-ref origin/main --format paths --command "python scripts/check_bilingual_docs_full.py"` | Exit 0; `base=76 candidate=76 added=0 removed=0 current=76 regressions=0` | The passing ratchet runs `check_bilingual_docs_full.py`, not the raw `check_bilingual_docs.py`. |
+| `.github/workflows/gates.yml`, "Ratchet the GOV-DOC-001 full scan" | Uses `check_bilingual_docs_full.py` | The CI ratchet result does not demonstrate that the raw checker passes. |
+| Current registry classification | `docs` is `backlog`, with a `documents` count and `kind: not-yet-migrated` rationale | Promoting `docs` to a normative root would change the existing scope classification. |
+| Current mirror handling | `docs/en` and `docs/zh-CN` are described as governed mirrors and appended at runtime by `check_document_management.py` | The mirrors are metadata-scanned without being entries in `check_bilingual_docs.py`'s current `NORMATIVE_ROOTS`. |
+| `python scripts/check_document_management.py --require-changed <base>` | Fails two pre-existing checks on `origin/main` | Both concern `14-ai-development/work-items/AID-2026-822/prompt-v1.md`: `role: prompt-snapshot` and `approval_scope.type: Not-Applicable` are outside the accepted enumerations. This is unrelated to the mirror-root change. |
 
-### 8.5 Q2 Recommendation
-
-Recommend Path A: register `docs` in `NORMATIVE_ROOTS`.
-
-This is conditional on the Owner confirming that `docs/en/` and `docs/zh-CN/` belong to the formal normative documentation system rather than serving as temporary explanatory or non-normative material directories.
-
-Reasons:
-
-1. The newly added files already use a bilingual mirror layout.
-2. The direct reason for the current raw check failure is the missing root directory registration.
-3. Updating the checker registration is more consistent with the existing structure than migrating document paths.
-4. There is no need to modify document content or historical references.
-5. Future docs mirror files can continue to be subject to normative checks.
-
-After implementation, verify both checks independently:
-
-```bash
-python scripts/check_bilingual_docs.py
-```
-
-And:
-
-```bash
-python scripts/check_bilingual_docs_full.py
-```
-
-Both must be executed independently and their results recorded.
-
-Passing the CI ratchet cannot substitute for passing the raw check.
+Shape-3 note: the rows above were measured while this change still carried `docs/en` and `docs/zh-CN` mirrors. After switching to the Shape-3 side-by-side pair (`fence-authority-remediation-options.md` + `fence-authority-remediation-options.en.md`), the same raw checker exits 0 with `2 changed paths inspected`, because both files sit inside `10-storage-consistency/` and pair through `side_by_side_partner`. The `docs/` mirror layout is therefore not required to land a governed document; the `outside_root_additions` rule and DM-12's `docs/en`-only `en` field are a structural deadlock for any new mirrored document. Neither Path A nor Path C has been executed; only their static code consequences were read.
 
 ---
 
@@ -850,7 +817,7 @@ Passing the CI ratchet cannot substitute for passing the raw check.
 | D-AUTH-03 | Must `final_publication_gate` switch to D-issued protocol values? | Yes, prioritize tightening | Pending confirmation |
 | D-AUTH-04 | How should historical local sequences be identified? | Preserve append-only and mark as legacy/local | Pending confirmation |
 | D-AUTH-05 | Should `issuer == "D"` be upgraded to an unforgeable proof? | Yes, prioritize asymmetric signatures | Pending confirmation |
-| DOC-01 | Should docs mirrors belong to the normative documentation root? | Yes, recommend registering `docs` | Pending confirmation |
+| DOC-01 | How should the `docs/en` and `docs/zh-CN` mirrors be governed? | Path A: register only the two mirror roots; Path C if mirror sync must be governed separately | Pending confirmation |
 
 ---
 
@@ -868,7 +835,7 @@ The recommended governance direction is:
 4. Explicitly define `record_forget` and `install_fence`, which have zero production call sites, as local-only or deprecated.
 5. Upgrade `issuer == "D"` to cryptographic issuance verification based on `IssuerTrustRegistry`.
 6. Preserve historical data's append-only property; do not fabricate D signatures or falsify historical authority origins.
-7. For bilingual documentation checks, adopt Q2-A and include `docs` in `NORMATIVE_ROOTS`.
+7. For bilingual documentation checks, adopt Q2 Path A (register only `docs/en` and `docs/zh-CN`, never `docs`) or Q2 Path C (a separate mirror gate); the Owner must pick one.
 
 **The conclusions in this review are architectural proposals only. They do not authorize code changes, nor do they modify or waive Owner Decision 4.**
 
