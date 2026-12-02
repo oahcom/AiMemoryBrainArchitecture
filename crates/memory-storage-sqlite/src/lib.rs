@@ -4,7 +4,10 @@
 pub mod conflict_store;
 pub mod context_version_store;
 pub mod fts5;
+pub mod sqlite_unit_of_work;
 pub mod vector_index;
+
+pub use sqlite_unit_of_work::{SqliteUnitOfWork, UowConfig};
 
 use memory_domain::{
     scope_set_contains_all, scopes_intersect, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
