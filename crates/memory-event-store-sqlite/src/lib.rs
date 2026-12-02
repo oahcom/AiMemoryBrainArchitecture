@@ -6,6 +6,9 @@
 pub mod payload;
 pub use payload::{PayloadEventStoreExt, StoredEvent};
 
+mod admission_schema;
+pub use admission_schema::initialize_admission_schema;
+
 use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
 use memory_event_store::{
     AcceptedReceipt, EventEnvelope, EventStore, EventStoreError, ProcessingState,
