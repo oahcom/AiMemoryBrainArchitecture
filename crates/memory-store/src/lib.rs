@@ -3,6 +3,11 @@
 
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
 
+pub mod authorized;
+pub use authorized::{
+    AuthorizationContext, AuthorizedMemoryStore, AuthorizedOutcome, AuthorizedStoreError,
+};
+
 pub mod composition;
 pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,

@@ -534,6 +534,7 @@ dependencies = [
 name = "memory-store"
 version = "0.1.0"
 dependencies = [
+ "memory-authorization",
  "memory-domain",
  "memory-event-store",
  "memory-event-store-sqlite",

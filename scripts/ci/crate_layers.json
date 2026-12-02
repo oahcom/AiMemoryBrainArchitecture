@@ -238,6 +238,10 @@
       {
         "from": "memory-store",
         "to": "memory-storage"
+      },
+      {
+        "from": "memory-store",
+        "to": "memory-authorization"
       }
     ],
     "declared_optional_edges": [
