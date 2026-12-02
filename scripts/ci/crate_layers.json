@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "layer_map_version": 1,
-  "rules_version": 3,
+  "rules_version": 4,
   "layers": {
     "L0": [
       "memory-domain"
@@ -82,7 +82,14 @@
       "target_layers": [
         "L4"
       ],
-      "reason": "L3 integration, persistence adapter and store composition components must not depend on L4 entry points."
+      "reason": "L3 integration, persistence adapter and store composition components must not depend on L4 entry points.",
+      "exceptions": [
+        {
+          "from": "agent-integration",
+          "to": "memory-runtime",
+          "reason": "V3 `#2180` freeze decision three requires agent-integration to depend on memory-runtime. This single edge is permitted by ruling; every other L3 -> L4 edge stays forbidden."
+        }
+      ]
     },
     {
       "id": "DEP-PORT-01",
