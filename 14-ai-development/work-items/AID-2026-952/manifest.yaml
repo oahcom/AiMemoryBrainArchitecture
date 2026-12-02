@@ -101,8 +101,12 @@ implementation:
     - "unit_of_work::tests::active_write_tx_is_unusable_after_it_ends"
 
 review:
+  required: true
   status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
   reviewer_identity: NOT_ASSIGNED
-  acceptance_authority: USER-PRINCIPAL-DELEGATED
-  independent_review_completed: false
-  approval_status: PENDING
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
