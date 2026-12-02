@@ -9,13 +9,14 @@
 //! requires one `PermissionEpoch` change to invalidate a whole authority
 //! subtree, so a v2 chain is judged by a single comparison against the current
 //! policy-domain epoch: below it, the entire chain is superseded; above it,
-//! currency is unprovable. The v1 entry point keeps its granted-ref list
-//! verbatim (Owner ruling O-6); no v2 path accepts such a list.
+//! currency is unprovable. The legacy v1 entry point is test-only and fails
+//! closed without epoch evidence; production callers must use v2.
 
+#[cfg(test)]
+use crate::delegation::DelegationChain;
 use crate::delegation::{
-    validate_chain_depth, validate_delegation_chain, DelegationChain, DelegationChainV2,
-    DelegationDepthConfig, DelegationError, DelegationGrantRef, EffectiveDelegation,
-    EffectiveDelegationV2,
+    validate_chain_depth, DelegationChainV2, DelegationDepthConfig, DelegationError,
+    DelegationGrantRef, EffectiveDelegation, EffectiveDelegationV2,
 };
 use crate::epoch_registry::{PermissionEpochRegistry, PolicyDomain};
 use crate::{
@@ -102,27 +103,15 @@ impl DelegationEpochCheck {
     }
 }
 
-/// v1 entry point: structure, depth ceiling, granted-ref list, expiry and
-/// target binding. Signature and semantics are unchanged by Owner ruling O-6.
-pub fn validate_delegation_validity(
-    chain: &DelegationChain,
-    revoked: &[DelegationGrantRef],
-    now: Option<&Timestamp>,
-    target: &DelegationValidityTarget,
+/// Legacy v1 has no epoch evidence and therefore cannot authorize a chain.
+#[cfg(test)]
+fn validate_delegation_validity(
+    _chain: &DelegationChain,
+    _revoked: &[DelegationGrantRef],
+    _now: Option<&Timestamp>,
+    _target: &DelegationValidityTarget,
 ) -> Result<EffectiveDelegation, DelegationValidityError> {
-    let effective = validate_delegation_chain(chain)?;
-
-    for grant in &chain.grants {
-        if revoked.contains(&grant.grant_ref) {
-            return Err(DelegationValidityError::ChainRevoked(
-                grant.grant_ref.clone(),
-            ));
-        }
-    }
-
-    check_window_and_target(&effective, now, target)?;
-
-    Ok(effective)
+    Err(DelegationValidityError::EpochIndeterminate)
 }
 
 /// v2 entry point: the v1 rules plus the epoch cascade.
@@ -561,37 +550,33 @@ mod tests {
     #[test]
     fn delegation_validity_valid_chain_succeeds() {
         let (chain, target) = fixture("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
-        assert!(validate_delegation_validity(
-            &chain,
-            &[],
-            Some(&now("2026-06-01T00:00:00Z")),
-            &target
-        )
-        .is_ok());
+        assert!(validate_fixture_v2(&chain, Some(&now(NOW)), &target).is_ok());
     }
 
     #[test]
     fn delegation_validity_missing_now_is_indeterminate() {
         let (chain, target) = fixture("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
         assert_eq!(
-            validate_delegation_validity(&chain, &[], None, &target),
+            validate_fixture_v2(&chain, None, &target),
             Err(DelegationValidityError::Indeterminate)
         );
     }
 
     #[test]
-    fn delegation_validity_revoked_upstream_grant_is_rejected() {
+    fn legacy_v1_rejects_chains_without_cascade_epoch_evidence() {
         let (chain, target) = fixture("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
+        assert_eq!(
+            validate_delegation_validity(&chain, &[], Some(&now(NOW)), &target),
+            Err(DelegationValidityError::EpochIndeterminate)
+        );
         assert_eq!(
             validate_delegation_validity(
                 &chain,
                 &[chain.grants[0].grant_ref.clone()],
-                Some(&now("2026-06-01T00:00:00Z")),
-                &target
+                Some(&now(NOW)),
+                &target,
             ),
-            Err(DelegationValidityError::ChainRevoked(
-                chain.grants[0].grant_ref.clone()
-            ))
+            Err(DelegationValidityError::EpochIndeterminate)
         );
     }
 
@@ -599,7 +584,7 @@ mod tests {
     fn delegation_validity_expired_chain_is_rejected() {
         let (chain, target) = fixture("2025-01-01T00:00:00Z", "2026-01-01T00:00:00Z");
         assert_eq!(
-            validate_delegation_validity(&chain, &[], Some(&now("2026-06-01T00:00:00Z")), &target),
+            validate_fixture_v2(&chain, Some(&now(NOW)), &target),
             Err(DelegationValidityError::ChainExpired)
         );
     }
@@ -608,7 +593,7 @@ mod tests {
     fn delegation_validity_not_yet_valid_chain_is_rejected() {
         let (chain, target) = fixture("2027-01-01T00:00:00Z", "2028-01-01T00:00:00Z");
         assert_eq!(
-            validate_delegation_validity(&chain, &[], Some(&now("2026-06-01T00:00:00Z")), &target),
+            validate_fixture_v2(&chain, Some(&now(NOW)), &target),
             Err(DelegationValidityError::ChainNotYetValid)
         );
     }
@@ -618,20 +603,39 @@ mod tests {
         let (chain, mut target) = fixture("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
         target.expected_delegate = principal("C");
         assert_eq!(
-            validate_delegation_validity(&chain, &[], Some(&now("2026-06-01T00:00:00Z")), &target),
+            validate_fixture_v2(&chain, Some(&now(NOW)), &target),
             Err(DelegationValidityError::TargetPrincipalMismatch)
         );
 
         target.expected_delegate = principal("B");
         target.required_scope_set = ScopeSet::new(vec![scope("scope-2")]).unwrap();
         assert_eq!(
-            validate_delegation_validity(&chain, &[], Some(&now("2026-06-01T00:00:00Z")), &target),
+            validate_fixture_v2(&chain, Some(&now(NOW)), &target),
             Err(DelegationValidityError::TargetScopeNotGranted)
         );
     }
 
     fn now(value: &str) -> Timestamp {
         Timestamp::new(value).unwrap()
+    }
+
+    fn validate_fixture_v2(
+        chain: &DelegationChain,
+        now: Option<&Timestamp>,
+        target: &DelegationValidityTarget,
+    ) -> Result<EffectiveDelegationV2, DelegationValidityError> {
+        let domain = dom("issuer-a");
+        let chain = DelegationChainV2 {
+            grants: chain
+                .grants
+                .iter()
+                .cloned()
+                .map(|grant| DelegationGrantV2::new(grant, domain.clone(), PermissionEpoch::new(1)))
+                .collect(),
+        };
+        let registry = registry_at(&domain, 0);
+        let epochs = DelegationEpochCheck::fetch(&registry, &domain)?;
+        validate_delegation_validity_v2(&chain, Some(&depth(1)), &epochs, now, target)
     }
 
     fn fixture(issued: &str, expires: &str) -> (DelegationChain, DelegationValidityTarget) {
