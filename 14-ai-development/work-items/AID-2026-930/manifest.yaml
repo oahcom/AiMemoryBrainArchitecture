@@ -65,6 +65,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-930/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-930/prompt-v1.md"
+    relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
   - path: "05-memory-runtime/runtime-overview.md"
