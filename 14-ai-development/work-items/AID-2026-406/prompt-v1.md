@@ -66,8 +66,3 @@ Repair the repository-hygiene manifest blob-pin ratchets while preserving the ex
 
 Replaced the shell sed pipeline in the repository-hygiene blob-pin step with scripts/ci/filter_manifest_blob_pin_diagnostics.py, which separates manifest blob-pin findings from unresolved-ledger findings, treats a wrapped exit 2 and unclassifiable output as INCOMPLETE, and keeps the candidate exit-1 tolerance. Wired the manifest-blob-pins-unresolved ratchet in gate_ratchet.py and added regression coverage for diagnostic classification, workflow wiring and ratchet behaviour. Merged as #1634; the pull request carried no work-item record, so this file was added afterwards.
 
-## Standing instruction carried by this work item
-
-Record what was measured; never upgrade an unmeasured claim. Where a result was not
-captured before the merge, write that it was not captured instead of inventing it. The
-acceptance authority stays `NOT_ASSIGNED`.

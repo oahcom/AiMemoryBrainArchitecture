@@ -38,6 +38,7 @@ facts were never captured. Nothing here is a verification claim.
 | Head branch | `ci/2026-11-29-hygiene-ratchet-filter` |
 | Base commit | `b6196c47da929d137e751671787484e489d7d23b` |
 | Related issue | #1350 |
+| Related legacy evidence | [14-ai-development/work-items/AID-2026-358/session-evidence.md](../AID-2026-358/session-evidence.md) (opencode 2.4 implementation session context for Issue #1350; no stable platform session ID was recorded, distinct from no session context) |
 | Changed files | 5 files, +427/-5 |
 
 Files carried by the merged pull request:

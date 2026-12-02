@@ -72,9 +72,6 @@ implementation:
     Corrected the S0/S3 projection inversion in the orthogonal memory projection module so the stage mapping runs Stage0Full..Stage3Offloaded, as recorded by the merged pull request #2259 (+525/-39 in one file). The pull request named AID-2026-950 in its own body but carried no work-item record; this file was added afterwards and states no acceptance.
   files_changed:
     - "crates/memory-context/src/orthogonal/memory_projection.rs"
-    - "14-ai-development/work-items/AID-2026-950/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-950/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-950/manifest.yaml"
   tests:
     - >-
       NOT_RECORDED: no test output, exact-Head CI result or mutation check was captured for this work item before #2259 merged, and the pull request body marks the session evidence as PENDING.

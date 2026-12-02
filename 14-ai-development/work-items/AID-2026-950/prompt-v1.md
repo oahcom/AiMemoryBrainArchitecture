@@ -58,8 +58,3 @@ Correct the inverted S0/S3 projection semantics in the memory-context orthogonal
 
 Corrected the S0/S3 projection inversion in the orthogonal memory projection module so the stage mapping runs Stage0Full..Stage3Offloaded, as recorded by the merged pull request #2259 (+525/-39 in one file). The pull request named AID-2026-950 in its own body but carried no work-item record; this file was added afterwards and states no acceptance.
 
-## Standing instruction carried by this work item
-
-Record what was measured; never upgrade an unmeasured claim. Where a result was not
-captured before the merge, write that it was not captured instead of inventing it. The
-acceptance authority stays `NOT_ASSIGNED`.

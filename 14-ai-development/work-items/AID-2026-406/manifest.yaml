@@ -92,9 +92,6 @@ implementation:
     - "scripts/ci/gate_ratchet.py"
     - "scripts/ci/test_gate_ratchet.py"
     - "scripts/ci/test_repository_hygiene_ratchet.py"
-    - "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-406/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-406/manifest.yaml"
   tests:
     - >-
       NOT_RECORDED: no test output was captured for this work item before #1634 merged; the pull request added scripts/ci/test_repository_hygiene_ratchet.py (196 lines) and extended scripts/ci/test_gate_ratchet.py, but no result transcript survives.
