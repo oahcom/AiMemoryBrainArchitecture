@@ -9,9 +9,7 @@
 
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
 use memory_event_store::{EventClassification, EventEnvelope};
-use memory_event_store_sqlite::forget_fence::ForgetFence;
-#[cfg(unix)]
-use memory_event_store_sqlite::forget_fence::ForgetFenceError;
+use memory_event_store_sqlite::forget_fence::{ForgetFence, ForgetFenceError};
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
@@ -171,12 +169,24 @@ fn fence_restore_purges_one_scope_from_a_store_built_database() {
 
     // 3. Fence one namespace only, then restore the snapshot through the fence.
     let fence = ForgetFence::open(&fence_path).unwrap();
-    assert_eq!(
-        fence
-            .record_forget("user:alice", "sha256:forget-alice")
-            .unwrap(),
-        1
-    );
+    let error = fence
+        .record_forget("user:alice", "sha256:forget-alice")
+        .unwrap_err();
+    assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
+    assert!(error
+        .to_string()
+        .contains("local Fence sequence issuance is disabled"));
+    {
+        let db = Connection::open(&fence_path).unwrap();
+        db.execute(
+            "INSERT INTO forget_fence(namespace_key,fence_seq,reason_digest,recorded_at)
+             VALUES('user:alice',1,'sha256:test','test')",
+            [],
+        )
+        .unwrap();
+        db.execute("UPDATE fence_meta SET next_seq=2 WHERE singleton=1", [])
+            .unwrap();
+    }
     assert_eq!(
         fence.restore_backup(&backup, &live).unwrap(),
         2,
@@ -276,9 +286,24 @@ fn live_wal_copy_fails_closed_until_checkpointed() {
     fs::copy(&live, &backup).unwrap();
 
     let fence = ForgetFence::open(&fence_path).unwrap();
-    fence
+    let error = fence
         .record_forget("user:alice", "sha256:forget-alice")
+        .unwrap_err();
+    assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
+    assert!(error
+        .to_string()
+        .contains("local Fence sequence issuance is disabled"));
+    {
+        let db = Connection::open(&fence_path).unwrap();
+        db.execute(
+            "INSERT INTO forget_fence(namespace_key,fence_seq,reason_digest,recorded_at)
+             VALUES('user:alice',1,'sha256:test','test')",
+            [],
+        )
         .unwrap();
+        db.execute("UPDATE fence_meta SET next_seq=2 WHERE singleton=1", [])
+            .unwrap();
+    }
 
     // Fail closed on the un-checkpointed copy, with the typed schema error.
     #[cfg(unix)]

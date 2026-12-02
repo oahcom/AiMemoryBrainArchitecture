@@ -648,7 +648,7 @@ DETECT DRIFT
            ACTIVE
 ```
 
-**[NOT IMPLEMENTED]** 上述完整自愈状态机、跨索引统一 quarantine、shadow rebuild、验证后原子切换和持续重试机制尚未得到当前代码证明。
+**[PARTIAL]** `IndexHealingController` 已实现并通过 13 项 `e2e18_*` 测试覆盖统一 quarantine、完整分区清单校验、catch-up、shadow rebuild、验证及 generation 单调递增的控制器级原子切换；`conflict_set_persistence.rs` 现有 10 项集成测试，覆盖持久化、并发、图损坏及读取路径损坏。生产调用点接线、真实索引后端的 shadow rebuild 与物理原子切换，以及持续重试机制，尚未得到当前代码证明。
 
 ---
 
@@ -668,12 +668,12 @@ DETECT DRIFT
 | E2E-10 | Forget 与 Cognitive Lifecycle 分离 | 归档、降权、归纳不触发 Forget；Forget 优先于激活 | `PARTIAL` — MemoryLifecycle 与 Fence 有实现；Activation Policy 执行闭环待验 |
 | E2E-11 | Forget anti-resurrection | Forget 后提交、重放、恢复不得静默恢复旧 Revision/Claim | `PARTIAL` — Forget 相关 E2E 已有；Fact/Claim 全链路待验 |
 | E2E-12 | Fact/Claim Revision | Claim Revision、Fact Revision 与来源证据保持可追溯 | `PARTIAL` — 领域类型存在；跨对象权威裁定待验 |
-| E2E-13 | ConflictSet 生命周期 | D 管理冲突集合成员、状态、证据和裁定历史 | `PARTIAL` — `memory-domain` `ConflictSet` 领域模型及测试已实现；`memory-storage-sqlite::SqliteConflictStore` 已提供 `IMMEDIATE` 事务、乐观 `version` 锁、加载/保存时 fail-closed `validate()` 和 6 项持久化集成测试；生产调用点接入及 D 权威全路径闭环仍待验 |
+| E2E-13 | ConflictSet 生命周期 | D 管理冲突集合成员、状态、证据和裁定历史 | `PARTIAL` — `memory-domain` `ConflictSet` 领域模型及测试已实现；`memory-storage-sqlite::SqliteConflictStore` 已提供 `IMMEDIATE` 事务、乐观 `version` 锁、加载/保存时 fail-closed `validate()` 和 10 项持久化集成测试；生产调用点接入及 D 权威全路径闭环仍待验 |
 | E2E-14 | Correction / Supersedes | 修正与跨对象替代区分；不能按最新录入时间自动覆盖 | `PARTIAL` — `ConflictSet` / `TypedSupersedes` 领域实现及测试已通过；`SqliteConflictStore::record_supersedes` 已实现 BFS 环检测并有持久化集成测试；`verified_suppression_pipeline` 已组合六维验证、候选准入、抑制检查点与结果交付；生产调用点接入及全路径闭环仍待验 |
 | E2E-15 | Context Version Pinning | Context 固定精确 Fact/Claim Revision 与 Canonical Commit | `PARTIAL` — Memory Version Pinning 与 Context Snapshot 存在；持久化 ContextVersion 未证明 |
 | E2E-16 | FTS5 Scope-before-LIMIT | Scope 与 Forget 过滤在 LIMIT 前作用于候选集合 | `EXISTING` — PR #2087 已修复并附带 `idx_03` 回归测试 |
 | E2E-17 | 混合检索共享水位线 | FTS5/TEC-007 分别满足 D Cursor、D Fence、I Epoch 与已验证 Generation | `PARTIAL` — `DerivedIndexWatermark` 与 `VerifiedIndexGeneration` 运行时双分区校验已落地；TEC-007 向量后端与跨索引生产门禁仍未实现 |
-| E2E-18 | 索引自愈与恢复 | 漂移检测、隔离、追赶、重建、验证、原子切换且无 Forget 复活 | `PARTIAL` — `IndexHealingController` 已实现漂移检测、追赶、shadow rebuild、验证及原子代次切换状态转换，并强制 Forget Fence / PermissionEpoch anti-resurrection；8 项 `e2e18_*` 测试已覆盖；生产调用点接入、真实索引后端编排及生产恢复证据仍待验 |
+| E2E-18 | 索引自愈与恢复 | 漂移检测、隔离、追赶、重建、验证、原子切换且无 Forget 复活 | `PARTIAL` — `IndexHealingController` 已实现漂移检测、追赶、shadow rebuild、验证及原子代次切换状态转换，并强制 Forget Fence / PermissionEpoch anti-resurrection；13 项 `e2e18_*` 测试已覆盖；生产调用点接入、真实索引后端编排及生产恢复证据仍待验 |
 
 ---
 
@@ -698,8 +698,8 @@ DETECT DRIFT
 | FTS5 Admission / D Authority | `10-storage-consistency/storage-physical-consistency-contract.md` |
 | Existing E2E | `crates/brain-cli/tests/f_tc_contract_matrix.rs`; `e2e_vs_01_five_layer_vertical_slice.rs`; `e2e_full_pipeline.rs` |
 | ConflictSet Domain | `crates/memory-domain/src/conflict_set.rs::ConflictSet`, `ConflictMember`, `TypedSupersedes`; `crates/memory-domain/tests/conflict_set_and_supersedes.rs` |
-| ConflictSet SQLite Persistence | `crates/memory-storage-sqlite/src/conflict_store.rs::SqliteConflictStore`, `record_supersedes`; `crates/memory-storage-sqlite/tests/conflict_set_persistence.rs`（6 项集成测试） |
+| ConflictSet SQLite Persistence | `crates/memory-storage-sqlite/src/conflict_store.rs::SqliteConflictStore`, `record_supersedes`; `crates/memory-storage-sqlite/tests/conflict_set_persistence.rs`（10 项集成测试） |
 | Verified Suppression Pipeline | `crates/memory-runtime/src/lib.rs::verified_suppression_pipeline` 及其 4 项测试；组合 `VerifiedReadContext::verify_with_partitions`、`admit_candidates`、`apply_suppression_checkpoint`、`emit_results` |
-| Index Healing Runtime | `crates/memory-runtime/src/index_healing.rs::IndexHealingController`, `IndexHealthState`, `detect_drift`, `begin_catching_up`, `mark_caught_up`, `begin_shadow_rebuilding`, `record_shadow_index`, `begin_verifying`, `atomic_switch`；8 项 `e2e18_*` 测试 |
+| Index Healing Runtime | `crates/memory-runtime/src/index_healing.rs::IndexHealingController`, `IndexHealthState`, `detect_drift`, `begin_catching_up`, `mark_caught_up`, `begin_shadow_rebuilding`, `record_shadow_index`, `begin_verifying`, `atomic_switch`；13 项 `e2e18_*` 测试 |
 
 **最终状态：** Draft / Verified / Active / Modified / Non-Canonical / Informative。本文是统一跨层收敛工作记录，不将尚未实现的架构提案提升为规范或生产能力。

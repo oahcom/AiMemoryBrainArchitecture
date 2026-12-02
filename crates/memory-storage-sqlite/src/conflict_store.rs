@@ -365,6 +365,40 @@ impl SqliteConflictStore {
         false
     }
 
+    fn decode_relation_row(row: &rusqlite::Row<'_>) -> Result<TypedSupersedes, ConflictStoreError> {
+        let col_supersedes_id: String = row.get(0)?;
+        let col_predecessor_id: String = row.get(1)?;
+        let col_successor_id: String = row.get(2)?;
+        let scope_json: String = row.get(3)?;
+        let relation_json: String = row.get(4)?;
+
+        let relation = Self::decode_relation(&relation_json)?;
+
+        let col_scope: ScopeRef = serde_json::from_str(&scope_json).map_err(|error| {
+            ConflictStoreError::CorruptedAggregate(format!(
+                "ScopeRef JSON deserialization failed: {error}"
+            ))
+        })?;
+
+        col_scope.validate().map_err(|error| {
+            ConflictStoreError::CorruptedAggregate(format!(
+                "ScopeRef invariant validation failed: {error:?}"
+            ))
+        })?;
+
+        if col_supersedes_id != relation.supersedes_id().as_str()
+            || col_predecessor_id != relation.predecessor().as_str()
+            || col_successor_id != relation.successor().as_str()
+            || col_scope != *relation.scope()
+        {
+            return Err(ConflictStoreError::CorruptedAggregate(
+                "typed_supersedes denormalized columns do not match relation_json".to_owned(),
+            ));
+        }
+
+        Ok(relation)
+    }
+
     fn read_supersession_graph(
         transaction: &Transaction<'_>,
     ) -> Result<HashMap<String, Vec<String>>, ConflictStoreError> {
@@ -377,35 +411,7 @@ impl SqliteConflictStore {
         let mut adjacency: HashMap<String, Vec<String>> = HashMap::new();
 
         while let Some(row) = rows.next()? {
-            let col_supersedes_id: String = row.get(0)?;
-            let col_predecessor_id: String = row.get(1)?;
-            let col_successor_id: String = row.get(2)?;
-            let scope_json: String = row.get(3)?;
-            let relation_json: String = row.get(4)?;
-
-            let relation = Self::decode_relation(&relation_json)?;
-
-            let col_scope: ScopeRef = serde_json::from_str(&scope_json).map_err(|error| {
-                ConflictStoreError::CorruptedAggregate(format!(
-                    "ScopeRef JSON deserialization failed: {error}"
-                ))
-            })?;
-
-            col_scope.validate().map_err(|error| {
-                ConflictStoreError::CorruptedAggregate(format!(
-                    "ScopeRef invariant validation failed: {error:?}"
-                ))
-            })?;
-
-            if col_supersedes_id != relation.supersedes_id().as_str()
-                || col_predecessor_id != relation.predecessor().as_str()
-                || col_successor_id != relation.successor().as_str()
-                || col_scope != *relation.scope()
-            {
-                return Err(ConflictStoreError::CorruptedAggregate(
-                    "typed_supersedes denormalized columns do not match relation_json".to_owned(),
-                ));
-            }
+            let relation = Self::decode_relation_row(row)?;
 
             adjacency
                 .entry(relation.predecessor().as_str().to_owned())
@@ -486,17 +492,24 @@ impl SqliteConflictStore {
         &self,
         id: &memory_domain::SupersedesId,
     ) -> Result<TypedSupersedes, ConflictStoreError> {
-        let json: Option<String> = self
-            .connection
-            .query_row(
-                "SELECT relation_json FROM typed_supersedes WHERE supersedes_id = ?1",
-                params![id.as_str()],
-                |row| row.get(0),
-            )
-            .optional()?;
+        let mut statement = self.connection.prepare(
+            "SELECT supersedes_id, predecessor_id, successor_id, scope_json, relation_json
+             FROM typed_supersedes
+             ORDER BY supersedes_id",
+        )?;
 
-        let json = json.ok_or(ConflictStoreError::NotFound)?;
-        Self::decode_relation(&json)
+        let mut rows = statement.query([])?;
+        let mut matching_relation = None;
+
+        while let Some(row) = rows.next()? {
+            let relation = Self::decode_relation_row(row)?;
+
+            if relation.supersedes_id() == id {
+                matching_relation = Some(relation);
+            }
+        }
+
+        matching_relation.ok_or(ConflictStoreError::NotFound)
     }
 
     pub fn list_supersedes_from(
@@ -504,18 +517,20 @@ impl SqliteConflictStore {
         predecessor: &memory_domain::FactRevisionRef,
     ) -> Result<Vec<TypedSupersedes>, ConflictStoreError> {
         let mut statement = self.connection.prepare(
-            "SELECT relation_json
+            "SELECT supersedes_id, predecessor_id, successor_id, scope_json, relation_json
              FROM typed_supersedes
-             WHERE predecessor_id = ?1
              ORDER BY supersedes_id",
         )?;
 
-        let mut rows = statement.query(params![predecessor.as_str()])?;
+        let mut rows = statement.query([])?;
         let mut relations = Vec::new();
 
         while let Some(row) = rows.next()? {
-            let json: String = row.get(0)?;
-            relations.push(Self::decode_relation(&json)?);
+            let relation = Self::decode_relation_row(row)?;
+
+            if relation.predecessor() == predecessor {
+                relations.push(relation);
+            }
         }
 
         Ok(relations)

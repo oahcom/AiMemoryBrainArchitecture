@@ -1,0 +1,109 @@
+work_item_id: AID-2026-912
+title: "Close Legacy Local Fence Sequence Issuance Entry"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "This change modifies a security-relevant event-store path by disabling local Fence sequence issuance. The behavior is restrictive and fail-closed rather than permissive, while restore and projection authorization semantics remain unchanged."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "1dce654c495f95fd9fbdf99c2a6cb2e79b338d6c"
+prompt_file: "14-ai-development/work-items/AID-2026-912/prompt-v1.md"
+prompt_sha256: "5cb4ddd1f17600b2ce57f2b178c4e0e874faf1e4ee8d88e0dc9daaae2363b658"
+prompt_file_blob_sha: "39bd5638d1834b286367d8d3c9717dc2aa5c4244"
+tracking_issue: null
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Close the legacy local Fence sequence issuance entry in the SQLite event store. Make record_forget reject every local issuance attempt without reading or advancing fence_meta.next_seq, while preserving the existing restore-time Fence consumption and purge behavior."
+  in_scope:
+    - "Make record_forget unconditionally return ForgetFenceError::InvalidFence with the fixed message 'local Fence sequence issuance is disabled'."
+    - "Remove the local fence_meta.next_seq read and increment operations from record_forget."
+    - "Replace tests that previously relied on record_forget issuance with rejection assertions and direct SQL Fence fixture seeding."
+    - "Add a fail-closed regression test proving that rejected issuance creates no forget_fence row and leaves next_seq unchanged."
+  out_of_scope:
+    - "Authorization tightening in restore_backup."
+    - "Projection authorization changes or projection semantic changes."
+    - "Reconstruction of global watermark validation or unique issuance authority."
+    - "Changes under scripts/ci/**."
+    - "Database schema changes."
+  contract:
+    - "record_forget always rejects local Fence sequence issuance with ForgetFenceError::InvalidFence."
+    - "The rejection message contains the exact text 'local Fence sequence issuance is disabled'."
+    - "Rejected local issuance does not insert a forget_fence row."
+    - "Rejected local issuance does not read or increment fence_meta.next_seq."
+    - "Existing restore_backup Fence consumption and purge behavior remains unchanged."
+    - "Global watermark validation and unique issuance authority are not established by this work item."
+
+evidence:
+  - type: verification
+    description: "The coordinating operator executed the package-level tests for -p memory-event-store-sqlite, the complete --workspace test suite covering 81 targets, clippy with -D warnings, and cargo fmt."
+    verification_status: VERIFIED
+  - type: implementation
+    description: "Source-level before/after verification confirms that record_forget previously validated parameters, opened an IMMEDIATE transaction, checked existing Fence records, read next_seq, inserted a Fence, incremented next_seq, and committed; it now unconditionally returns InvalidFence without performing those operations."
+    verification_status: VERIFIED
+  - type: regression_test
+    description: "The added legacy_fence_fail_closed.rs regression test verifies the rejection error, zero inserted forget_fence rows, and unchanged fence_meta.next_seq."
+    verification_status: VERIFIED
+  - type: scope
+    description: "restore_backup remains unchanged; its restore, staging, Fence purge, integrity validation, and atomic activation flow is preserved."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-912/manifest.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-912/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-912/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-event-store-sqlite/src/forget_fence.rs"
+    relationship: code
+  - path: "crates/memory-event-store-sqlite/tests/forget_fence.rs"
+    relationship: code
+  - path: "crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs"
+    relationship: code
+  - path: "crates/memory-event-store-sqlite/tests/legacy_fence_fail_closed.rs"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0f1b91-1c0c-83ec-9c17-c6e2d44b7ab7"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-912/prompt-v1.md"
+    executed_prompt_sha256: "5cb4ddd1f17600b2ce57f2b178c4e0e874faf1e4ee8d88e0dc9daaae2363b658"
+    executed_prompt_bytes: 13315
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-912/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Disabled legacy local Fence sequence issuance through record_forget, removed its next_seq read and increment operations, migrated issuance-dependent fixtures to direct SQL seeding, and added a fail-closed regression test. Restore-time Fence consumption and purge behavior were left unchanged."
+  files_changed:
+    - "crates/memory-event-store-sqlite/src/forget_fence.rs"
+    - "crates/memory-event-store-sqlite/tests/forget_fence.rs"
+    - "crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs"
+    - "crates/memory-event-store-sqlite/tests/legacy_fence_fail_closed.rs"
+  tests:
+    - "cargo test -p memory-event-store-sqlite"
+    - "cargo test --workspace (81 targets)"
+    - "cargo clippy --workspace --all-targets -- -D warnings"
+    - "cargo fmt --all -- --check"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
