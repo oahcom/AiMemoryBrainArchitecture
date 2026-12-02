@@ -85,17 +85,17 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     implementing_ai_session: NOT_RECORDED
-    session_reference_status: NOT_AVAILABLE
+    session_reference_status: NOT_RECORDED
     issue_refs: []
     session_evidence_ref: "14-ai-development/work-items/AID-2026-837/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-837/prompt-v1.md"
-    executed_prompt_sha256: "b8704a961f1e0f5888106438e70cf5853f3346954a719f834b1d885eb0bbb5cd"
-    executed_prompt_bytes: 4681
+    executed_prompt_sha256: "2e291ecd142fae65dd9f42bfb01d478ea41ea785710296ce27797e9cffd43c79"
+    executed_prompt_bytes: 6265
     executed_prompt_provenance: >-
       RECORDED_SNAPSHOT; source: the task book actually dispatched to this
       subagent; the ChatGPT-side original ruling request is NOT_AVAILABLE in
-      this session. session_reference_status is NOT_AVAILABLE because the host
-      does not expose a stable session identifier to the subagent.
+      this session. No stable session identifier was exposed to the subagent, so
+      session_reference_status is NOT_RECORDED rather than an invented id.
 
 implementation:
   status: IMPLEMENTED
@@ -159,9 +159,9 @@ implementation:
       Owner acceptance.
 
 prompt_file: "14-ai-development/work-items/AID-2026-837/prompt-v1.md"
-prompt_sha256: "b8704a961f1e0f5888106438e70cf5853f3346954a719f834b1d885eb0bbb5cd"
-prompt_bytes: 4681
-prompt_file_blob_sha: "aef36323b71e6bc0edae7bc5b04af71b05c610f1"
+prompt_sha256: "2e291ecd142fae65dd9f42bfb01d478ea41ea785710296ce27797e9cffd43c79"
+prompt_bytes: 6265
+prompt_file_blob_sha: "27276a2760f2791924c39faaa81a1be1c4727bfd"
 prompt_commit_trace_initial_registration: true
 
 review:
