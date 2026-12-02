@@ -13,7 +13,7 @@ document_metadata:
         value: "4716c9e1a092cb30354367dda0c0088a3361dba2e5ee0ef09f5ef2be22f4d462"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md"
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.en.md"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "B/D/H 联合设计阶段 ADR 已于 2026-12-02 批准（契约设计冻结）；实现修改仍未授权且为 Unverified。"
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
