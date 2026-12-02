@@ -173,7 +173,7 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
                 DeliveryPayload::from_snapshot(&snapshot).expect("payload"),
             )
             .expect("deliver snapshot"),
-        ApplyOutcome::Applied
+        ApplyOutcome::MaterializedLocally
     );
     assert_eq!(
         adapter
