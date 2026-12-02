@@ -37,6 +37,9 @@ TIMEOUT_SECONDS = 20
 API_TRANSPORT_ATTEMPTS = 3
 API_TRANSPORT_RETRY_DELAY = 2.0
 DEFAULT_MIN_AGE_SECONDS = 600
+REQUIRED_CONTEXTS_CONFIG_PATH = Path(
+    "scripts/ci/config/main-required-contexts.json"
+)
 DOC_PATH = Path("14-ai-development/PR-GOVERNANCE-001.md")
 MARKER = "<!-- declared-check-contexts"
 FENCE_RE = re.compile(r"^```")
@@ -866,6 +869,49 @@ def open_pull_requests(
     return numbers
 
 
+def load_expected_app_id(
+    config_path: Path | None = None,
+) -> int:
+    config_path = (
+        REQUIRED_CONTEXTS_CONFIG_PATH if config_path is None else config_path
+    )
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise IncompleteError(
+            f"cannot read required-context config {config_path}: {exc}"
+        ) from exc
+
+    if not isinstance(config, dict):
+        raise IncompleteError("required-context config must be a JSON object")
+
+    inventories = config.get("inventories")
+    if not isinstance(inventories, list):
+        raise IncompleteError(
+            "required-context config inventories must be a list"
+        )
+
+    active = [
+        inventory
+        for inventory in inventories
+        if isinstance(inventory, dict)
+        and inventory.get("effective_until") is None
+    ]
+    if len(active) != 1:
+        raise IncompleteError(
+            "required-context config must contain exactly one active inventory"
+        )
+
+    app_id = active[0].get("expected_app_id")
+    if type(app_id) is not int or app_id <= 0:
+        raise IncompleteError(
+            "active required-context inventory must define a positive integer "
+            "expected_app_id"
+        )
+
+    return app_id
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
@@ -892,6 +938,11 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=None,
         help="Ignore check runs produced by any other App id",
+    )
+    parser.add_argument(
+        "--require-app-id",
+        action="store_true",
+        help="Require expected_app_id from repository-controlled config",
     )
     parser.add_argument("--repo", default=DEFAULT_REPO)
     parser.add_argument("--json", action="store_true")
@@ -925,6 +976,27 @@ def main(argv: list[str] | None = None) -> int:
             "must be non-negative"
         )
 
+    expected_app_id = args.expected_app_id
+    if args.require_app_id:
+        try:
+            configured_app_id = load_expected_app_id()
+        except IncompleteError as exc:
+            print(f"INCOMPLETE: {exc}", file=sys.stderr)
+            return 2
+
+        if (
+            expected_app_id is not None
+            and expected_app_id != configured_app_id
+        ):
+            print(
+                "INCOMPLETE: --expected-app-id contradicts the "
+                f"repository-controlled expected_app_id ({configured_app_id})",
+                file=sys.stderr,
+            )
+            return 2
+
+        expected_app_id = configured_app_id
+
     token = (
         os.environ.get("GITHUB_TOKEN")
         or os.environ.get("GH_TOKEN")
@@ -934,7 +1006,7 @@ def main(argv: list[str] | None = None) -> int:
         repo=args.repo,
         token=token,
         require_test_merge=args.require_test_merge,
-        expected_app_id=args.expected_app_id,
+        expected_app_id=expected_app_id,
         retries=args.retries,
         retry_delay=args.retry_delay,
         min_age_seconds=args.min_age_seconds,
@@ -986,7 +1058,7 @@ def main(argv: list[str] | None = None) -> int:
             "verdict=REPORTED",
             file=sys.stderr,
         )
-        return 0
+        return worst
 
     result = evaluate_pr(pr=args.pr, **options)
 
