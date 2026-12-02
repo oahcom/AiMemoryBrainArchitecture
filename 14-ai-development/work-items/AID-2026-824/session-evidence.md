@@ -30,8 +30,11 @@ the session identity is `NOT_RECORDED`.
 
 ## Actual AI input
 
-The executed assignment for the branch itself is `NOT_AVAILABLE` to this step.
-The registration assignment is: take
+The assignment actually delivered to this execution session is reproduced
+verbatim in `prompt-v1.md` (task book, environment and scope constraints,
+delivery steps, reporting requirement, plus the two appended constraints). The
+ChatGPT-side original ruling request for the implementing branch remains
+`NOT_AVAILABLE`. In short, the assignment was: take
 `feat/2026-12-01-authz-forget-fence-triple-rb`, merge `origin/main` into it
 (merge, never rebase, never force-push), confirm `AID-2026-824` is free, write
 the manifest and this evidence file, render the INDEX row, open the pull request
@@ -99,9 +102,17 @@ AID-2026-824 row.
 
 ## Executed prompt
 
-`NOT_AVAILABLE`. The prompt that produced the implementing branch is not held by
-this registration step and no snapshot file exists, so the manifest declares no
-prompt pin and records `prompt_status: NOT_AVAILABLE`.
+The prompt that produced the implementing branch is not held by this
+registration step: the ChatGPT-side original ruling request is
+`NOT_AVAILABLE`.
+
+What is held is the assignment actually delivered to this execution session,
+reproduced verbatim in `prompt-v1.md` - the task book, its environment and
+scope constraints, the delivery steps and the reporting requirement, plus the
+two appended constraints (the AID-collision self-check and the Owner ruling)
+copied without editing. Source of that file: the assignment actually delivered
+to this subagent session. `prompt_sha256`, `prompt_bytes` and
+`prompt_file_blob_sha` pin those exact bytes.
 
 ## Known uncovered items
 

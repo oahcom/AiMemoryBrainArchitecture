@@ -55,12 +55,14 @@ evidence:
     merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
   claim:
     ref: "refs/heads/aid-claims/AID-2026-824"
-    record_commit: PENDING_AT_APPLY
+    record_commit: "065728cee173f9b58b156991c14b1f32e18f9c0f"
     record_commit_subject: "claim(AID-2026-824): create-only claim record"
-    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-824 --pull-request <PR_NUMBER>"
-    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-824 --pull-request 2174, with AID_CLAIM_TOOL pointing at a byte-identical copy of scripts/ci/claim_work_item_id.py whose only delta is Accept-Encoding: gzip on its single REST read helper. No decision logic differs; the copy exists because the local transport truncates the ~1 MB /git/trees/{sha}?recursive=1 response and the stock script raises http.client.IncompleteRead."
+    binding_state: "CLAIMED_AND_VERIFIED; the claim ref carries the record and the ledger projection was written."
 documentation:
   - path: "14-ai-development/work-items/AID-2026-824/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-824/prompt-v1.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -72,8 +74,6 @@ session_evidence:
     implementing_ai_session: NOT_RECORDED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-824/session-evidence.md"
-    executed_prompt_snapshot_file: NOT_AVAILABLE
-    executed_prompt_provenance: NOT_AVAILABLE
 review:
   required: true
   status: PENDING
@@ -97,5 +97,9 @@ implementation:
     - "cargo test -p memory-authorization: 158 passed, 0 failed (151 unit, 5 integration, 2 doc)."
     - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0, no diagnostics."
     - "cargo fmt -p memory-authorization -- --check: exit 0, no diff."
-prompt_status: NOT_AVAILABLE
-prompt_provenance: "NOT_AVAILABLE. The executed prompt for the implementing branch is not held by the registration step and no snapshot file exists, so no prompt pin is declared."
+prompt_file: "14-ai-development/work-items/AID-2026-824/prompt-v1.md"
+prompt_sha256: "2542f297b33e5207e83a3f3bd61690f2ea5a447b23ab9e029c02046b6022ffac"
+prompt_bytes: 5879
+prompt_file_blob_sha: "246db05cee273167d9198e067ad9c8d38d09e8a4"
+prompt_commit_trace_initial_registration: true
+prompt_provenance: "Source: the assignment actually delivered to this execution session, reproduced verbatim in prompt-v1.md, including its two appended constraints. The ChatGPT-side original ruling request remains NOT_AVAILABLE."
