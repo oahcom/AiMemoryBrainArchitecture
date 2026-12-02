@@ -388,26 +388,22 @@ fn e2e_vs_01_event_store_backup_restore_enforces_authoritative_anti_resurrection
 fn e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regression() {
     let store_path = temp_path("cli-authoritative-forget-store");
     let secret_scope_path = temp_path("cli-authoritative-forget-secret-scope.json");
-    let public_scope_path = temp_path("cli-authoritative-forget-public-scope.json");
 
     let secret_scope = scope("user:alice");
-    let public_scope = scope("user:bob");
 
     let secret_scope_bytes =
         serde_json::to_vec(&vec![secret_scope.clone()]).expect("serialize secret scope");
-    let public_scope_bytes =
-        serde_json::to_vec(&vec![public_scope.clone()]).expect("serialize public scope");
 
     fs::write(&secret_scope_path, secret_scope_bytes).expect("write secret scope file");
-    fs::write(&public_scope_path, public_scope_bytes).expect("write public scope file");
 
     {
         let mut storage = SqliteMemoryStorage::open(&store_path).expect("open seed store");
 
         commit_memory(&mut storage, "m-secret", "user:alice", "secret material");
-        commit_memory(&mut storage, "m-public", "user:bob", "public material");
     }
 
+    // Stale/regression input must be rejected at the process boundary.
+    // No operator-supplied D values may reach storage.
     let output = Command::new(env!("CARGO_BIN_EXE_brain"))
         .args([
             "forget-authoritative",
@@ -418,68 +414,6 @@ fn e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regressio
             "--forget",
             "m-secret",
             "--d-fence-generation",
-            "5",
-            "--d-commit-cursor",
-            "100",
-            "--i-permission-epoch",
-            "3",
-            "--forget-reason",
-            "sha256:cli-auth-forget",
-        ])
-        .output()
-        .expect("invoke authoritative forget CLI");
-
-    assert!(
-        output.status.success(),
-        "authoritative forget failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-
-    assert!(
-        stdout.contains("authoritative forget applied:"),
-        "unexpected stdout: {stdout}"
-    );
-    assert!(
-        stdout.contains("max_d_fence_generation=5"),
-        "unexpected stdout: {stdout}"
-    );
-    assert!(
-        stdout.contains("max_i_permission_epoch=3"),
-        "unexpected stdout: {stdout}"
-    );
-
-    {
-        let storage = SqliteMemoryStorage::open(&store_path).expect("reopen store");
-
-        assert!(
-            storage
-                .read_current(&opaque("m-secret"), std::slice::from_ref(&secret_scope),)
-                .expect("read forgotten memory")
-                .is_none(),
-            "forgotten secret memory must not be readable"
-        );
-
-        assert!(
-            storage
-                .read_current(&opaque("m-public"), std::slice::from_ref(&public_scope),)
-                .expect("read public memory")
-                .is_some(),
-            "unrelated public memory must remain readable"
-        );
-    }
-
-    let regression_output = Command::new(env!("CARGO_BIN_EXE_brain"))
-        .args([
-            "forget-authoritative",
-            "--store",
-            store_path.to_str().expect("store path"),
-            "--scope",
-            public_scope_path.to_str().expect("public scope path"),
-            "--forget",
-            "m-public",
-            "--d-fence-generation",
             "4",
             "--d-commit-cursor",
             "101",
@@ -489,32 +423,39 @@ fn e2e_vs_01_cli_forget_authoritative_is_reachable_and_fails_closed_on_regressio
             "sha256:cli-auth-forget",
         ])
         .output()
-        .expect("invoke regressed authoritative forget");
+        .expect("invoke authoritative forget CLI");
 
     assert!(
-        !regression_output.status.success(),
-        "regressed fence must fail closed"
+        !output.status.success(),
+        "operator-supplied D authority values must be rejected"
     );
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+
     assert!(
-        String::from_utf8_lossy(&regression_output.stderr).contains("StaleVersion"),
-        "regression must report StaleVersion; nonzero exit alone also accepts argument and lookup errors without proving the fence rejected the regression"
+        stderr.contains("U-05 §3.1"),
+        "rejection must identify U-05 §3.1; stderr: {stderr}"
+    );
+
+    assert!(
+        stderr.contains("D signing channel"),
+        "rejection must explain that a D signing channel is required; stderr: {stderr}"
     );
 
     {
-        let storage =
-            SqliteMemoryStorage::open(&store_path).expect("reopen store after regression");
+        let storage = SqliteMemoryStorage::open(&store_path)
+            .expect("reopen store after rejected authoritative forget");
 
         assert!(
             storage
-                .read_current(&opaque("m-public"), std::slice::from_ref(&public_scope),)
-                .expect("read public memory after regression")
+                .read_current(&opaque("m-secret"), std::slice::from_ref(&secret_scope),)
+                .expect("read secret memory after rejected authoritative forget")
                 .is_some(),
-            "failed regression must not make public memory unreadable"
+            "rejected authoritative forget must leave the target Memory readable"
         );
     }
 
     fs::remove_file(&secret_scope_path).expect("remove secret scope file");
-    fs::remove_file(&public_scope_path).expect("remove public scope file");
     fs::remove_file(&store_path).expect("remove SQLite store");
 
     let wal_path = PathBuf::from(format!("{}-wal", store_path.display()));
