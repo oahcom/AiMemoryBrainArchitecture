@@ -11,6 +11,10 @@ pub enum CommitCursorAuthority {
     /// that the initial store has no canonical commits, forget fences,
     /// or permission epochs.
     KnownEmptyInitialStore,
+    /// A committed cursor must be positive and within the verified snapshot.
+    RequireCommittedWithinSnapshot {
+        snapshot_cursor: CanonicalCommitCursor,
+    },
 }
 
 /// The policy's recommendation for an authorized activation candidate.
@@ -394,21 +398,36 @@ impl ActivationPolicyEngine {
             return Some(ActivationReasonCode::ScopeDenied);
         }
 
-        if candidate.canonical_cursor == CanonicalCommitCursor(0) {
-            let known_empty_authority_verified = gate.commit_cursor_authority
-                == CommitCursorAuthority::KnownEmptyInitialStore
-                && gate.authority_verified
-                && gate.required_commit_cursor == CanonicalCommitCursor(0)
-                && gate.active_forget_fence_cursor == ForgetFenceCursor(0)
-                && gate.required_permission_epoch == PermissionEpoch::new(0);
-
-            if !known_empty_authority_verified {
-                return Some(ActivationReasonCode::CommitCursorLag);
+        match gate.commit_cursor_authority {
+            CommitCursorAuthority::RequirePositive => {
+                if candidate.canonical_cursor == CanonicalCommitCursor(0)
+                    || candidate.canonical_cursor != gate.required_commit_cursor
+                {
+                    return Some(ActivationReasonCode::CommitCursorLag);
+                }
             }
-        }
-
-        if candidate.canonical_cursor != gate.required_commit_cursor {
-            return Some(ActivationReasonCode::CommitCursorLag);
+            CommitCursorAuthority::KnownEmptyInitialStore => {
+                if candidate.canonical_cursor == CanonicalCommitCursor(0)
+                    && !(gate.authority_verified
+                        && gate.required_commit_cursor == CanonicalCommitCursor(0)
+                        && gate.active_forget_fence_cursor == ForgetFenceCursor(0)
+                        && gate.required_permission_epoch == PermissionEpoch::new(0))
+                {
+                    return Some(ActivationReasonCode::CommitCursorLag);
+                }
+                if candidate.canonical_cursor != gate.required_commit_cursor {
+                    return Some(ActivationReasonCode::CommitCursorLag);
+                }
+            }
+            CommitCursorAuthority::RequireCommittedWithinSnapshot { snapshot_cursor } => {
+                if candidate.canonical_cursor == CanonicalCommitCursor(0)
+                    || snapshot_cursor < gate.required_commit_cursor
+                    || candidate.canonical_cursor < gate.required_commit_cursor
+                    || candidate.canonical_cursor > snapshot_cursor
+                {
+                    return Some(ActivationReasonCode::CommitCursorLag);
+                }
+            }
         }
 
         if !candidate.features.lifecycle_eligible {

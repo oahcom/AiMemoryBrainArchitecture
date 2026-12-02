@@ -1609,7 +1609,7 @@ struct CliAuthoritySnapshot {
     required_commit_cursor: u64,
     required_permission_epoch: u64,
     fenced_memory_ids: BTreeSet<String>,
-    commit_log_empty: bool,
+    commit_log_max_sequence: u64,
     authority_verified: bool,
 }
 
@@ -1618,7 +1618,7 @@ struct AuthoritySnapshot {
     active_forget_fence_cursor: u64,
     required_commit_cursor: u64,
     required_permission_epoch: u64,
-    commit_log_empty: bool,
+    commit_log_max_sequence: u64,
     fenced_namespaces: BTreeSet<String>,
 }
 
@@ -1652,13 +1652,12 @@ fn read_authority_snapshot(
     let storage_commit_log_max = storage
         .max_commit_sequence()
         .map_err(|error| format!("cannot read canonical commit log maximum: {error:?}"))?;
-    let commit_log_empty = storage_commit_log_max == 0;
 
     let fence_store = AuthoritativeForgetFence::open(event_database_path)
         .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
 
     let mut active_forget_fence_cursor = storage_watermarks.max_d_fence_generation;
-    let mut required_commit_cursor = storage_commit_cursor.max(storage_commit_log_max);
+    let mut required_commit_cursor = storage_commit_cursor;
     let mut required_permission_epoch = storage_watermarks.max_i_permission_epoch;
     let mut fenced_namespaces = BTreeSet::new();
 
@@ -1710,7 +1709,7 @@ fn read_authority_snapshot(
         active_forget_fence_cursor,
         required_commit_cursor,
         required_permission_epoch,
-        commit_log_empty,
+        commit_log_max_sequence: storage_commit_log_max,
         fenced_namespaces,
     })
 }
@@ -1820,7 +1819,7 @@ fn merge_authority_snapshot(
         required_commit_cursor: snapshot.required_commit_cursor,
         required_permission_epoch: snapshot.required_permission_epoch,
         fenced_memory_ids,
-        commit_log_empty: snapshot.commit_log_empty,
+        commit_log_max_sequence: snapshot.commit_log_max_sequence,
         authority_verified: true,
     }
 }
@@ -1863,7 +1862,7 @@ fn revalidate_cli_authority_snapshot(
     if recheck.active_forget_fence_cursor != original.active_forget_fence_cursor
         || recheck.required_commit_cursor != original.required_commit_cursor
         || recheck.required_permission_epoch != original.required_permission_epoch
-        || recheck.commit_log_empty != original.commit_log_empty
+        || recheck.commit_log_max_sequence != original.commit_log_max_sequence
         || retained_memory_ids
             .iter()
             .any(|id| recheck.fenced_memory_ids.contains(id))
@@ -1943,12 +1942,16 @@ fn gate_candidates_with_activation_policy_and_cursors(
         required_permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
         required_commit_cursor: CanonicalCommitCursor(authority.required_commit_cursor),
         commit_cursor_authority: if authority.authority_verified
-            && authority.commit_log_empty
+            && authority.commit_log_max_sequence == 0
             && authority.required_commit_cursor == 0
             && authority.active_forget_fence_cursor == 0
             && authority.required_permission_epoch == 0
         {
             CommitCursorAuthority::KnownEmptyInitialStore
+        } else if candidate_commit_cursors.is_some() && authority.commit_log_max_sequence > 0 {
+            CommitCursorAuthority::RequireCommittedWithinSnapshot {
+                snapshot_cursor: CanonicalCommitCursor(authority.commit_log_max_sequence),
+            }
         } else {
             CommitCursorAuthority::RequirePositive
         },
@@ -2696,7 +2699,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: false,
+            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -2726,7 +2729,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: false,
+            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -2847,7 +2850,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: false,
+            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -2873,7 +2876,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: false,
+            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -3056,8 +3059,7 @@ mod tests {
         let authority =
             merge_authority_snapshot(snapshot, validation, std::slice::from_ref(&candidate));
 
-        assert!(!authority.commit_log_empty);
-        assert!(authority.required_commit_cursor >= 1);
+        assert!(authority.commit_log_max_sequence >= 1);
 
         let (admitted, audit) = gate_candidates_with_activation_policy(
             std::slice::from_ref(&candidate),
@@ -3076,6 +3078,70 @@ mod tests {
     }
 
     #[test]
+    fn multiple_memories_at_distinct_commit_sequences_remain_eligible() {
+        let scope = test_scope("distinct-commit-sequences");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_database = TemporaryDatabase::new("distinct-commit-storage");
+        let event_database = TemporaryDatabase::new("distinct-commit-event");
+
+        let mut store =
+            MemoryStore::new(SqliteMemoryStorage::open(storage_database.path()).unwrap());
+
+        write_test_memory(
+            &mut store,
+            "distinct-commit-memory-a",
+            "distinct-commit-claim-a",
+            std::slice::from_ref(&scope),
+            &["distinct-commit-source-a"],
+        );
+        write_test_memory(
+            &mut store,
+            "distinct-commit-memory-b",
+            "distinct-commit-claim-b",
+            std::slice::from_ref(&scope),
+            &["distinct-commit-source-b"],
+        );
+
+        let (store, collection) =
+            collect_lexical_candidates(store, &identity, &recall_tokens(), 32).unwrap();
+        drop(store);
+
+        assert_eq!(collection.candidates.len(), 2);
+        assert_eq!(collection.commit_cursors.len(), 2);
+        assert_ne!(collection.commit_cursors[0], collection.commit_cursors[1]);
+        assert!(collection.commit_cursors.iter().all(|cursor| *cursor > 0));
+
+        let snapshot =
+            read_authority_snapshot(storage_database.path(), event_database.path(), &identity)
+                .unwrap();
+        let validation = validate_candidate_fences(
+            storage_database.path(),
+            event_database.path(),
+            &collection.candidates,
+        )
+        .unwrap();
+        let authority = merge_authority_snapshot(snapshot, validation, &collection.candidates);
+
+        assert!(authority.authority_verified);
+        assert!(authority.commit_log_max_sequence >= 2);
+
+        let (admitted, audit) = gate_candidates_with_activation_policy_and_cursors(
+            &collection.candidates,
+            Some(&collection.commit_cursors),
+            &identity,
+            &authority,
+            false,
+        )
+        .unwrap();
+
+        assert_eq!(admitted.len(), 2);
+        assert_eq!(audit.len(), 2);
+        assert!(audit
+            .iter()
+            .all(|record| record.outcome == ActivationOutcome::RecommendNow));
+    }
+
+    #[test]
     fn activation_policy_excludes_fenced_memory_ids() {
         let scope = test_scope("activation-fence");
         let identity = test_identity(vec![scope.clone()]);
@@ -3090,7 +3156,7 @@ mod tests {
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: fenced,
-                commit_log_empty: false,
+                commit_log_max_sequence: 1,
                 authority_verified: true,
             },
             false,
@@ -3122,7 +3188,7 @@ mod tests {
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
-                commit_log_empty: false,
+                commit_log_max_sequence: 1,
                 authority_verified: true,
             },
             true,
@@ -3153,7 +3219,7 @@ mod tests {
                 required_commit_cursor: 100,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
-                commit_log_empty: false,
+                commit_log_max_sequence: 1,
                 authority_verified: false,
             },
             false,
@@ -3228,7 +3294,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: true,
+            commit_log_max_sequence: 0,
             authority_verified: true,
         };
 
@@ -3262,7 +3328,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: true,
+            commit_log_max_sequence: 0,
             authority_verified: true,
         };
 
@@ -3297,7 +3363,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: false,
+            commit_log_max_sequence: 1,
             authority_verified: false,
         };
 
@@ -3322,7 +3388,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_empty: false,
+            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
