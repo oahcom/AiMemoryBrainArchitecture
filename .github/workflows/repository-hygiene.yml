@@ -8,11 +8,6 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited, ready_for_review]
-    paths:
-      - "14-ai-development/**"
-      - "scripts/**"
-      - ".github/workflows/**"
-      - ".gitattributes"
   merge_group:
     types: [checks_requested]
   push:
@@ -129,8 +124,8 @@ jobs:
       # Every committed manifest, not the one AID-2026-001 names. The other
       # strict-parse job hard-codes a single path in both its `paths:` filter
       # and its body, so the rest were parsed by nothing. This step carries no
-      # `paths:` filter of its own: the job around it runs on every pull
-      # request, which is the point (AID-2026-078 AC4). The gate's self-check
+      # `paths:` filter of its own, and neither does the workflow, so it
+      # runs every pull request: the point (AID-2026-078 AC4). The gate's self-check
       # runs first, for the same reason the other gates in this file do.
       - name: Check every work-item manifest parses
         shell: bash
