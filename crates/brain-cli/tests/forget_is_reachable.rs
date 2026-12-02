@@ -190,20 +190,21 @@ fn forget_verb_hides_the_memory_from_the_read_gate() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(
         output.status.code(),
-        Some(0),
-        "forget must exit 0:\n{stderr}"
+        Some(1),
+        "operator-supplied D-authoritative CLI flags must be rejected:\n{stderr}"
     );
     assert!(
-        stdout.contains(
-            "authoritative forget applied: target=Memory max_d_fence_generation=1 max_i_permission_epoch=1"
-        ),
-        "authoritative forget must confirm the affected target on stdout:\n{stdout}"
+        stderr.contains("U-05 §3.1") && stderr.contains("D signing channel"),
+        "stderr must explain the U-05 §3.1 D signing channel requirement:\n{stderr}"
     );
-
+    assert!(
+        output.stdout.is_empty(),
+        "a rejected forget must not print a confirmation:\n{stdout}"
+    );
     assert_eq!(
         read_current(&directory.store_path(), "memory-cli-forget", &s),
-        None,
-        "a forgotten memory must read as None through the same gate"
+        before,
+        "a rejected forget must leave the memory readable and unchanged"
     );
 }
 
@@ -227,39 +228,40 @@ fn forget_version_verb_hides_only_that_version() {
             "sha256:cli-forget-version",
         ],
     );
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "forget --forget-version must exit 0:\n{}",
+    assert!(
+        output.status.code() == Some(1),
+        "operator-supplied D-authoritative CLI flags must be rejected:\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        String::from_utf8_lossy(&output.stdout).contains(
-            "authoritative forget applied: target=Version max_d_fence_generation=1 max_i_permission_epoch=1"
-        ),
-        "stdout must name the authoritative Version target:\n{}",
-        String::from_utf8_lossy(&output.stdout)
+        stderr.contains("U-05 §3.1") && stderr.contains("D signing channel"),
+        "stderr must explain the U-05 §3.1 D signing channel requirement:\n{stderr}"
+    );
+    assert!(
+        output.stdout.is_empty(),
+        "a rejected forget must not print a confirmation"
     );
 
     let store = MemoryStore::new(SqliteMemoryStorage::open(directory.store_path()).expect("open"));
     let scope_slice = std::slice::from_ref(&s);
-    assert_eq!(
+    assert!(
         store
             .read_revision(
                 &id("memory-cli-version"),
                 &id("version-cli-only"),
                 scope_slice
             )
-            .expect("read succeeds"),
-        None,
-        "the fenced version must not be readable"
+            .expect("read succeeds")
+            .is_some(),
+        "the version must remain readable after CLI rejection"
     );
 }
 
 #[test]
 fn forget_verb_fails_nonzero_for_an_unknown_memory() {
     let directory = TestDirectory::new();
-    seed(
+    let s = seed(
         &directory.store_path(),
         "memory-cli-present",
         "version-cli-present",
@@ -280,13 +282,17 @@ fn forget_verb_fails_nonzero_for_an_unknown_memory() {
         Some(1),
         "an unknown memory id must exit non-zero"
     );
+    let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        String::from_utf8_lossy(&output.stderr).contains("authoritative forget failed"),
-        "stderr must report the authoritative forget failure:\n{}",
-        String::from_utf8_lossy(&output.stderr)
+        stderr.contains("U-05 §3.1") && stderr.contains("D signing channel"),
+        "stderr must explain the U-05 §3.1 D signing channel requirement:\n{stderr}"
     );
     assert!(
         output.stdout.is_empty(),
-        "a failed forget must not print a confirmation"
+        "a rejected forget must not print a confirmation"
+    );
+    assert!(
+        read_current(&directory.store_path(), "memory-cli-present", &s).is_some(),
+        "a rejected forget must leave the seeded memory readable"
     );
 }
