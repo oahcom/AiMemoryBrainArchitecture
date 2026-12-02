@@ -1,0 +1,103 @@
+work_item_id: AID-2026-934
+title: "Record bounded consumption of four owner rulings and repair AID-2026-828 encoding"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  The change is a traceability register plus one steward field and a byte-level encoding repair. It does
+  not modify a checker, a baseline, a claim record, or any decision's approval status, and it records
+  only consumption that already exists in the repository with the uncovered part stated explicitly.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "842b2dccfcebeaf76357351160033535cf9c94f0"
+tracking_issue: "#2201"
+prompt_file: "14-ai-development/work-items/AID-2026-934/prompt-v1.md"
+prompt_sha256: "6cef29417c8232898563ad45483c96d99fd6aaa51b36ffe657e68f4558f56494"
+prompt_file_blob_sha: "e9b872de0bfccc432a3255b336a98ba004432f94"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make `Owner governance traceability (advisory)` pass by recording, in one consumer document, the
+    bounded and already-existing consumption of four owner rulings, by moving the Roadmap steward value
+    into the checker's allowed set, and by repairing the invalid UTF-8 sequence that made the checker
+    INCOMPLETE.
+  in_scope:
+    - "14-ai-development/governance/owner-ruling-consumption-register-2026-12-02.md"
+    - "ARCHITECTURE_ROADMAP.md"
+    - "14-ai-development/work-items/AID-2026-828/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-934/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the checker, its baseline, or any allowed-steward set."
+    - "Claiming that any ruling was implemented in full or that Owner acceptance exists."
+    - "Changing any decision's approval status, approver or lifecycle state."
+    - "Changing other lanes' work item manifests or claim records."
+    - "Touching memory-domain or any crate contract."
+  contract:
+    - "Each recorded consumption MUST name the decision stem, the applied scope, the applied result, the supporting evidence and the part not covered."
+    - "The register MUST NOT approve, ratify or amend any ruling."
+    - "The Roadmap steward change MUST NOT alter the document's authoritative meaning or approval fields."
+    - "The encoding repair MUST replace only the invalid three-byte sequence and MUST NOT rewrite the line."
+
+evidence:
+  - type: checker
+    description: "python scripts/ci/check_owner_governance_traceability.py --baseline scripts/ci/baselines/owner-governance-traceability.txt -> PASS, 0 findings added, 0 stale."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "The repaired file decodes as UTF-8 after replacing four occurrences of E2 80 3F with E2 80 94; byte length unchanged at 4949."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-934/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-934/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-934/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/governance/owner-ruling-consumption-register-2026-12-02.md"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2201"
+    implementing_ai_session: "6b0eded7-9ee8-83ec-8d91-89808dea1698"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-934/prompt-v1.md"
+    executed_prompt_sha256: "6cef29417c8232898563ad45483c96d99fd6aaa51b36ffe657e68f4558f56494"
+    executed_prompt_bytes: 1442
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-934/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Added the consumption register, replaced the unauthorized Roadmap steward value with the delegated
+    operator value the checker allows, and repaired the invalid UTF-8 sequence in the AID-2026-828
+    session evidence. The traceability checker now reports PASS with zero findings added and zero stale
+    baseline entries. Independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "14-ai-development/governance/owner-ruling-consumption-register-2026-12-02.md"
+    - "ARCHITECTURE_ROADMAP.md"
+    - "14-ai-development/work-items/AID-2026-828/session-evidence.md"
+  tests:
+    - "PASS: check_owner_governance_traceability --baseline -> 0 findings added, 0 stale."
+    - "PASS: repaired file decodes as UTF-8 with unchanged byte length."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
