@@ -89,6 +89,7 @@ session_evidence:
       RECORDED_SNAPSHOT; source: the task book actually dispatched to this
       subagent; the ChatGPT-side original ruling request is NOT_AVAILABLE in
       this session.
+    session_reference_status: NOT_RECORDED
 
 implementation:
   status: IMPLEMENTED

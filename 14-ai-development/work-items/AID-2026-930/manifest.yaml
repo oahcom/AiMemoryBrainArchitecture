@@ -92,7 +92,7 @@ session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-930/session-evidence.md"
 
 implementation:

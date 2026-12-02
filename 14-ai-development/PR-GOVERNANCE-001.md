@@ -90,6 +90,40 @@ Every session performing development, research, review, defect analysis, verific
 
 Assigned sessions with no material change must still record NO-CHANGE or BLOCKED. Chat history is never the sole project artifact.
 
+### 2.1 Related Issue reference format / Related Issue 引用格式
+
+**English**
+
+The `Related issue(s)` field accepts GitHub Issue references only, in either of these formats:
+
+- `#1234`
+- `https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1234`
+
+Work item identifiers such as `AID-2026-xxx` are not Issue references. They must be entered in the `Work Item ID` field and must not be entered in `Related issue(s)`. Using a work item identifier in `Related issue(s)` results in `PR description: no parseable Related Issues`.
+
+When there are no related Issues, the field must contain the exact value `NONE`, in accordance with the existing PR template rule.
+
+Values enclosed in backticks in format examples are examples only, not actual Issue declarations. They must be replaced with the applicable real Issue references before submission.
+
+This subsection documents the existing validator behavior only. It does not change validator behavior: the regular expression, field-boundary rules, and `NONE` validation rule remain unchanged.
+
+**中文**
+
+`Related issue(s)` 字段只接受 GitHub Issue 引用，格式必须为以下两种之一：
+
+- `#1234`
+- `https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1234`
+
+`AID-2026-xxx` 这类工作项编号不属于 Issue 引用，必须填写在 `Work Item ID` 字段中，不得填写在 `Related issue(s)` 中。将工作项编号填写在 `Related issue(s)` 中会导致 `PR description: no parseable Related Issues`。
+
+没有任何相关 Issue 时，该字段必须填写精确值 `NONE`，沿用现有 PR 模板规则。
+
+格式示例中使用反引号包裹的内容仅用于展示格式，不代表真实的 Issue 声明。提交前必须将其替换为适用的真实 Issue 引用。
+
+本小节仅记录校验器现有行为，不改变校验器行为：正则表达式、字段边界规则及 `NONE` 判定规则均保持不变。
+
+本次改动只补充文档说明，不放宽任何校验；`validate.py` 的正则与判定逻辑未改动。
+
 ## 3. PR admission and consolidation / PR 准入与合并整理
 
 Before creating a PR, search for an existing PR/Issue for the same Work Item and integration unit. Prefer updating that carrier. A new PR must state its unique deliverable, owner, scope, dependencies and why it cannot be folded into an existing PR.
