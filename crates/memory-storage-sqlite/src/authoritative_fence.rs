@@ -2,20 +2,9 @@ use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeRef};
 use memory_storage::StorageError;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CanonicalFenceTargetKind {
-    Memory,
-    Version,
-}
-
-impl CanonicalFenceTargetKind {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::Memory => "Memory",
-            Self::Version => "Version",
-        }
-    }
-}
+/// Canonical definition lives in `memory-domain`; this path is kept as a
+/// re-export so existing callers keep the same type identity.
+pub use memory_domain::CanonicalFenceTargetKind;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AuthoritativeCanonicalFence {

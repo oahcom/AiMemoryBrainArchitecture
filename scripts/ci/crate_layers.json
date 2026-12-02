@@ -219,6 +219,10 @@
         "to": "memory-domain"
       },
       {
+        "from": "memory-runtime",
+        "to": "memory-storage"
+      },
+      {
         "from": "memory-storage",
         "to": "memory-domain"
       },
@@ -297,6 +301,10 @@
       {
         "from": "memory-runtime",
         "to": "memory-authorization"
+      },
+      {
+        "from": "memory-runtime",
+        "to": "memory-runtime"
       },
       {
         "from": "memory-store",

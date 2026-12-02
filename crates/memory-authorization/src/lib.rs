@@ -182,18 +182,10 @@ impl ScopeSet {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct PermissionEpoch(u64);
-
-impl PermissionEpoch {
-    pub const fn new(value: u64) -> Self {
-        Self(value)
-    }
-
-    pub const fn value(self) -> u64 {
-        self.0
-    }
-}
+/// Canonical definition lives in `memory-domain`; this path is kept as a
+/// re-export so existing `memory_authorization::PermissionEpoch` callers keep
+/// compiling with the same type identity.
+pub use memory_domain::PermissionEpoch;
 
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct AuthorizationAudience(OpaqueId);

@@ -26,9 +26,9 @@ fn gate() -> ActivationGateContext {
     ActivationGateContext {
         required_scopes: BTreeSet::from(["memory:read".to_owned()]),
         required_permission_epoch: PermissionEpoch::new(7),
-        required_commit_cursor: CanonicalCommitCursor(100),
+        required_commit_cursor: CanonicalCommitCursor::new(100),
         commit_cursor_authority: CommitCursorAuthority::RequirePositive,
-        active_forget_fence_cursor: ForgetFenceCursor(20),
+        active_forget_fence_cursor: ForgetFenceCursor::new(20),
         fenced_memory_ids: BTreeSet::new(),
         verified_index_has_gap: false,
         authority_verified: true,
@@ -42,8 +42,8 @@ fn candidate(memory_id: &str) -> ActivationCandidate {
         memory_id: memory_id.to_owned(),
         version_id: format!("{memory_id}-v1"),
         scope_id: "memory:read".to_owned(),
-        canonical_cursor: CanonicalCommitCursor(100),
-        forget_fence_cursor: Some(ForgetFenceCursor(20)),
+        canonical_cursor: CanonicalCommitCursor::new(100),
+        forget_fence_cursor: Some(ForgetFenceCursor::new(20)),
         permission_epoch: PermissionEpoch::new(7),
         conflict_set_id: None,
         evaluated_at_unix_secs: 1_000,
@@ -120,7 +120,7 @@ fn scope_denial_fails_closed() {
 fn commit_cursor_ahead_of_required_cursor_fails_closed() {
     let engine = engine();
     let mut candidate = candidate("memory-future");
-    candidate.canonical_cursor = CanonicalCommitCursor(101);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(101);
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -222,7 +222,10 @@ fn batch_evaluation_consumes_budget_and_records_audit_trail() {
     assert_eq!(audit[0].outcome, ActivationOutcome::RecommendNow);
     assert_eq!(audit[0].estimated_tokens, 10);
     assert_eq!(audit[0].permission_epoch, PermissionEpoch::new(7));
-    assert_eq!(audit[0].forget_fence_cursor, Some(ForgetFenceCursor(20)));
+    assert_eq!(
+        audit[0].forget_fence_cursor,
+        Some(ForgetFenceCursor::new(20))
+    );
     assert_eq!(audit[0].evaluated_at_unix_secs, 1_000);
     assert_eq!(audit[1].outcome, ActivationOutcome::RecommendDeferred);
 }
@@ -308,7 +311,7 @@ fn required_candidate_fence_proof_cannot_be_missing() {
 fn candidate_fence_cursor_behind_active_cursor_fails_closed() {
     let engine = engine();
     let mut candidate = candidate("memory-fence-behind");
-    candidate.forget_fence_cursor = Some(ForgetFenceCursor(19));
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor::new(19));
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -321,7 +324,7 @@ fn candidate_fence_cursor_behind_active_cursor_fails_closed() {
 fn candidate_fence_cursor_equal_to_active_cursor_is_retained() {
     let engine = engine();
     let mut candidate = candidate("memory-fence-equal");
-    candidate.forget_fence_cursor = Some(ForgetFenceCursor(20));
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor::new(20));
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -333,7 +336,7 @@ fn candidate_fence_cursor_equal_to_active_cursor_is_retained() {
 fn candidate_fence_cursor_ahead_of_active_cursor_fails_closed() {
     let engine = engine();
     let mut candidate = candidate("memory-fence-ahead");
-    candidate.forget_fence_cursor = Some(ForgetFenceCursor(21));
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor::new(21));
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -399,9 +402,9 @@ fn exact_recommendation_and_risk_threshold_boundaries_are_inclusive() {
 fn unknown_zero_commit_cursor_fails_closed_even_when_required_cursor_is_zero() {
     let engine = engine();
     let mut candidate = candidate("memory-unknown-zero-cursor");
-    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(0);
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(0);
 
     let decision = engine.evaluate_candidate(&candidate, &gate);
 
@@ -413,14 +416,14 @@ fn unknown_zero_commit_cursor_fails_closed_even_when_required_cursor_is_zero() {
 fn known_empty_initial_store_allows_zero_cursor_through_normal_scoring() {
     let engine = engine();
     let mut candidate = candidate("memory-known-empty-store");
-    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(0);
     candidate.permission_epoch = PermissionEpoch::new(0);
-    candidate.forget_fence_cursor = Some(ForgetFenceCursor(0));
+    candidate.forget_fence_cursor = Some(ForgetFenceCursor::new(0));
 
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(0);
     gate.required_permission_epoch = PermissionEpoch::new(0);
-    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor::new(0);
     gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
     gate.require_candidate_fence_proof = false;
 
@@ -435,13 +438,13 @@ fn known_empty_initial_store_allows_zero_cursor_through_normal_scoring() {
 fn known_empty_initial_store_requires_verified_authority() {
     let engine = engine();
     let mut candidate = candidate("memory-unverified-empty-store");
-    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(0);
     candidate.permission_epoch = PermissionEpoch::new(0);
 
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(0);
     gate.required_permission_epoch = PermissionEpoch::new(0);
-    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor::new(0);
     gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
     gate.authority_verified = false;
     gate.require_candidate_fence_proof = false;
@@ -456,13 +459,13 @@ fn known_empty_initial_store_requires_verified_authority() {
 fn known_empty_initial_store_rejects_index_gap() {
     let engine = engine();
     let mut candidate = candidate("memory-empty-store-index-gap");
-    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(0);
     candidate.permission_epoch = PermissionEpoch::new(0);
 
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(0);
     gate.required_permission_epoch = PermissionEpoch::new(0);
-    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor::new(0);
     gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
     gate.verified_index_has_gap = true;
     gate.require_candidate_fence_proof = false;
@@ -477,14 +480,14 @@ fn known_empty_initial_store_rejects_index_gap() {
 fn known_empty_initial_store_rejects_nonzero_authority_watermarks() {
     let engine = engine();
     let mut candidate = candidate("memory-empty-store-nonzero-watermark");
-    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(0);
     candidate.permission_epoch = PermissionEpoch::new(0);
     candidate.forget_fence_cursor = None;
 
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(0);
     gate.required_permission_epoch = PermissionEpoch::new(0);
-    gate.active_forget_fence_cursor = ForgetFenceCursor(1);
+    gate.active_forget_fence_cursor = ForgetFenceCursor::new(1);
     gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
     gate.require_candidate_fence_proof = false;
 
@@ -500,14 +503,14 @@ fn known_empty_initial_store_preserves_over_budget_deferral() {
     policy.remaining_token_budget = 5;
     let engine = ActivationPolicyEngine::new(policy).unwrap();
     let mut candidate = candidate("memory-empty-store-over-budget");
-    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(0);
     candidate.permission_epoch = PermissionEpoch::new(0);
     candidate.forget_fence_cursor = None;
 
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(0);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(0);
     gate.required_permission_epoch = PermissionEpoch::new(0);
-    gate.active_forget_fence_cursor = ForgetFenceCursor(0);
+    gate.active_forget_fence_cursor = ForgetFenceCursor::new(0);
     gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
     gate.require_candidate_fence_proof = false;
 
@@ -542,7 +545,7 @@ fn zero_token_candidate_fits_zero_token_budget() {
 fn commit_cursor_behind_required_cursor_fails_closed() {
     let engine = engine();
     let mut candidate = candidate("memory-future");
-    candidate.canonical_cursor = CanonicalCommitCursor(99);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(99);
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -554,7 +557,7 @@ fn commit_cursor_behind_required_cursor_fails_closed() {
 fn unknown_zero_commit_cursor_fails_closed_when_required_cursor_is_positive() {
     let engine = engine();
     let mut candidate = candidate("memory-future");
-    candidate.canonical_cursor = CanonicalCommitCursor(0);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(0);
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -566,14 +569,14 @@ fn unknown_zero_commit_cursor_fails_closed_when_required_cursor_is_positive() {
 fn committed_within_snapshot_allows_multiple_distinct_positive_cursors() {
     let engine = engine();
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(5);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(5);
     gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
-        snapshot_cursor: CanonicalCommitCursor(11),
+        snapshot_cursor: CanonicalCommitCursor::new(11),
     };
 
     for cursor in [10, 11] {
         let mut candidate = candidate(&format!("memory-cursor-{cursor}"));
-        candidate.canonical_cursor = CanonicalCommitCursor(cursor);
+        candidate.canonical_cursor = CanonicalCommitCursor::new(cursor);
 
         let decision = engine.evaluate_candidate(&candidate, &gate);
 
@@ -590,14 +593,14 @@ fn committed_within_snapshot_rejects_zero_above_snapshot_and_lagging_snapshot() 
     let engine = engine();
 
     let mut gate = gate();
-    gate.required_commit_cursor = CanonicalCommitCursor(11);
+    gate.required_commit_cursor = CanonicalCommitCursor::new(11);
     gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
-        snapshot_cursor: CanonicalCommitCursor(11),
+        snapshot_cursor: CanonicalCommitCursor::new(11),
     };
 
     for (name, cursor) in [("zero", 0), ("above-snapshot", 12)] {
         let mut candidate = candidate(&format!("memory-{name}"));
-        candidate.canonical_cursor = CanonicalCommitCursor(cursor);
+        candidate.canonical_cursor = CanonicalCommitCursor::new(cursor);
 
         let decision = engine.evaluate_candidate(&candidate, &gate);
 
@@ -606,7 +609,7 @@ fn committed_within_snapshot_rejects_zero_above_snapshot_and_lagging_snapshot() 
     }
 
     let mut stale_candidate = candidate("memory-stale-cursor");
-    stale_candidate.canonical_cursor = CanonicalCommitCursor(10);
+    stale_candidate.canonical_cursor = CanonicalCommitCursor::new(10);
     let decision = engine.evaluate_candidate(&stale_candidate, &gate);
 
     assert_eq!(decision.outcome, ActivationOutcome::Exclude);
@@ -614,10 +617,10 @@ fn committed_within_snapshot_rejects_zero_above_snapshot_and_lagging_snapshot() 
 
     let mut lagging_gate = gate.clone();
     lagging_gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
-        snapshot_cursor: CanonicalCommitCursor(10),
+        snapshot_cursor: CanonicalCommitCursor::new(10),
     };
     let mut candidate = candidate("memory-lagging-snapshot");
-    candidate.canonical_cursor = CanonicalCommitCursor(10);
+    candidate.canonical_cursor = CanonicalCommitCursor::new(10);
 
     let decision = engine.evaluate_candidate(&candidate, &lagging_gate);
 
