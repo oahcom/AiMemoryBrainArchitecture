@@ -9,7 +9,6 @@ publish = false
 memory-domain = { path = "../memory-domain" }
 memory-storage = { path = "../memory-storage" }
 memory-event-store = { path = "../memory-event-store" }
-memory-authorization = { path = "../memory-authorization" }
 
 [dev-dependencies]
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
