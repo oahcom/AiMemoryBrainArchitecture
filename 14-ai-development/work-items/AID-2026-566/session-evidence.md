@@ -1,23 +1,45 @@
 ---
 document_metadata:
-  domain: AI_DEVELOPMENT
-  role: IMPLEMENTATION_SESSION_EVIDENCE
-  steward: USER-PRINCIPAL-DELEGATED
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: work-record
   lifecycle:
     approval:
-      decision_status: PENDING
-evidence_verification:
-  verification_status: RECORDED
-usage_status: RECORDED
-modification_status: NOT_AUTHORIZED
-authority:
-  canonical_status: NON_CANONICAL
-  normative_status: NON_NORMATIVE
-  canonical_conflict_status: NONE_KNOWN
-bilingual_counterpart:
-  source: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
-  en: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
-  zh-CN: "14-ai-development/work-items/AID-2026-566/session-evidence.md"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
 ---
 
 # Session role / use case
