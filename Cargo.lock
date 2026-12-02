@@ -94,6 +94,7 @@ dependencies = [
  "memory-domain",
  "memory-event-store",
  "memory-event-store-sqlite",
+ "memory-runtime",
  "memory-storage",
  "memory-storage-sqlite",
  "memory-store",
