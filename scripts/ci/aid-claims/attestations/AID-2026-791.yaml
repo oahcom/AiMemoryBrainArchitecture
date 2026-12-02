@@ -4,6 +4,7 @@ status: QUARANTINED
 authorization_established: false
 approved_issue: oahcom/AiMemoryBrainArchitecture#2204
 attestation:
-  original_tip_sha: fc91150ec6d1afa548b47ab25fe837dd2cfbfd80
+  original_tip_sha: c96d314bb1fea2ac11a8e1c7be50777756302fca
+  superseded_legacy_tip_sha: fc91150ec6d1afa548b47ab25fe837dd2cfbfd80
   reason: LEGACY_INVALID_STATUS
   quarantined_at: "2026-12-02T05:30:00Z"
