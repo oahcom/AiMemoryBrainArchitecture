@@ -3,6 +3,7 @@
 //! Fence projection.
 
 use std::path::Path;
+use std::time::Duration;
 
 use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{MemoryStorage, StorageError};
@@ -12,7 +13,7 @@ use memory_storage_sqlite::fts5::{
     upsert_fts5_entry_in_tx, Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest,
     IndexWatermark,
 };
-use memory_storage_sqlite::uow::ActiveWriteTx;
+use memory_storage_sqlite::uow::{ActiveWriteTx, SqliteUnitOfWork, UowRetryConfig};
 use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
 };
@@ -283,46 +284,196 @@ fn uow_fts_write_path_requires_active_write_tx() {
     remove_db_files(&path);
 }
 
+fn test_uow_retry_config(backoff: Duration) -> UowRetryConfig {
+    UowRetryConfig {
+        max_attempts: 3,
+        per_attempt_busy_timeout: Duration::from_millis(1),
+        retry_backoff: backoff,
+    }
+}
+
+fn read_busy_timeout_ms(connection: &Connection) -> i64 {
+    connection
+        .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+        .expect("read busy timeout")
+}
+
+/// Drops any produced guard so the connection borrow ends before the test
+/// inspects the connection again; only the error kind is observed.
+fn begin_attempt(connection: &mut Connection, config: UowRetryConfig) -> Result<(), StorageError> {
+    SqliteUnitOfWork::begin_with_config(connection, config).map(|_| ())
+}
+
+/// A writer initially encounters SQLITE_BUSY. The lock holder releases
+/// its transaction while the writer is waiting between attempts.
 #[test]
-fn uow_lock_contention_fails_closed_and_does_not_poison_the_handle() {
-    let path = temp_db_path("lock");
-    let scope = scope();
-    let mut store = SqliteMemoryStorage::open(&path).expect("open file storage");
+fn uow_begin_retries_and_succeeds_after_lock_release() {
+    use std::sync::mpsc;
+    use std::thread;
 
-    store
-        .create_memory(memory("m1", &scope), std::slice::from_ref(&scope))
-        .expect("seed m1");
+    let path = temp_db_path("retry-success");
 
-    let blocker = Connection::open(&path).expect("open blocking connection");
+    let blocker = Connection::open(&path).expect("open lock holder");
     blocker
         .execute_batch("BEGIN IMMEDIATE;")
-        .expect("take the write lock on the second connection");
+        .expect("acquire write lock");
 
-    // The deleted self-owning UoW retried BEGIN IMMEDIATE and surfaced
-    // `LockBusy { attempts, timeout }`. The single-entry UoW has no retry
-    // budget: contention must fail closed as a plain transaction error.
-    assert_eq!(
-        store.begin_write().err(),
-        Some(StorageError::TransactionUnavailable)
+    let (started_tx, started_rx) = mpsc::channel();
+
+    let release_thread = thread::spawn(move || {
+        started_rx.recv().expect("writer started");
+
+        // The writer's first attempt uses a 1ms busy timeout and then
+        // waits for its configured 100ms retry backoff.
+        thread::sleep(Duration::from_millis(10));
+
+        blocker
+            .execute_batch("ROLLBACK;")
+            .expect("release write lock");
+    });
+
+    let worker_path = path.clone();
+
+    let writer_thread = thread::spawn(move || {
+        let mut connection = Connection::open(&worker_path).expect("open writer connection");
+
+        // Verify that begin restores the caller's original timeout.
+        connection
+            .busy_timeout(Duration::from_secs(5))
+            .expect("configure original timeout");
+
+        started_tx.send(()).expect("notify writer started");
+
+        let tx = SqliteUnitOfWork::begin_with_config(
+            &mut connection,
+            test_uow_retry_config(Duration::from_millis(100)),
+        )
+        .expect("begin succeeds after lock release");
+
+        assert_eq!(
+            read_busy_timeout_ms(tx.connection()),
+            5_000,
+            "successful begin must restore the original busy timeout"
+        );
+
+        tx.commit().expect("commit retried transaction");
+
+        assert_eq!(
+            read_busy_timeout_ms(&connection),
+            5_000,
+            "commit must leave the original busy timeout intact"
+        );
+    });
+
+    writer_thread.join().expect("writer thread succeeds");
+    release_thread.join().expect("lock release thread succeeds");
+
+    remove_db_files(&path);
+}
+
+/// A continuously held write lock exhausts the configured retry budget.
+/// The same connection must remain usable after the lock is released.
+#[test]
+fn uow_begin_returns_lock_busy_after_retry_exhaustion() {
+    let path = temp_db_path("retry-exhausted");
+
+    let blocker = Connection::open(&path).expect("open lock holder");
+    blocker
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("acquire write lock");
+
+    let mut connection = Connection::open(&path).expect("open writer");
+    connection
+        .busy_timeout(Duration::from_secs(5))
+        .expect("configure original timeout");
+
+    let result = begin_attempt(
+        &mut connection,
+        test_uow_retry_config(Duration::from_millis(1)),
     );
 
-    blocker.execute_batch("ROLLBACK;").expect("release lock");
+    match result {
+        Err(StorageError::WriteLockBusy {
+            attempts,
+            timeout_ms,
+        }) => {
+            assert_eq!(
+                attempts, 3,
+                "attempt count must equal the configured upper limit"
+            );
+            assert_eq!(
+                timeout_ms, 5,
+                "timeout must include three attempts and two backoffs"
+            );
+        }
+        other => panic!("expected WriteLockBusy, got {other:?}"),
+    }
+
+    assert_eq!(
+        read_busy_timeout_ms(&connection),
+        5_000,
+        "failed begin must restore the original busy timeout"
+    );
+
+    blocker
+        .execute_batch("ROLLBACK;")
+        .expect("release write lock");
+
+    // A failed begin must not poison the connection.
+    let tx = SqliteUnitOfWork::begin(&mut connection)
+        .expect("same connection must begin successfully after lock release");
+
+    tx.commit().expect("commit after retry exhaustion");
+
+    assert_eq!(read_busy_timeout_ms(&connection), 5_000);
+
+    drop(connection);
     drop(blocker);
+    remove_db_files(&path);
+}
 
-    // A refused begin must not poison the storage handle.
-    let mut tx = store.begin_write().expect("begin after lock release");
-    upsert_fts5_entry_in_tx(
-        &mut tx,
-        &SqliteDAuthority,
-        "m1",
-        "v-m1",
-        "after lock release",
-        std::slice::from_ref(&scope),
-    )
-    .expect("write FTS document after lock release");
-    tx.commit().expect("commit after lock release");
+/// SQLITE_ERROR caused by an already-open transaction is not a lock
+/// contention error and must fail immediately without retrying.
+#[test]
+fn uow_begin_does_not_retry_non_busy_sqlite_errors() {
+    let path = temp_db_path("retry-non-busy");
 
-    drop(store);
+    let mut connection = Connection::open(&path).expect("open connection");
+
+    connection
+        .busy_timeout(Duration::from_secs(5))
+        .expect("configure original timeout");
+
+    connection
+        .execute_batch("BEGIN;")
+        .expect("open an existing transaction");
+
+    let result = begin_attempt(
+        &mut connection,
+        test_uow_retry_config(Duration::from_millis(100)),
+    );
+
+    assert!(matches!(
+        result,
+        Err(StorageError::WriteTransactionFailed { attempts: 1 })
+    ));
+
+    assert_eq!(
+        read_busy_timeout_ms(&connection),
+        5_000,
+        "non-busy failure must also restore the original busy timeout"
+    );
+
+    connection
+        .execute_batch("ROLLBACK;")
+        .expect("rollback original transaction");
+
+    // The failed nested BEGIN must not poison the connection.
+    let tx = SqliteUnitOfWork::begin(&mut connection).expect("connection must remain usable");
+
+    tx.commit().expect("commit subsequent transaction");
+
+    drop(connection);
     remove_db_files(&path);
 }
 
