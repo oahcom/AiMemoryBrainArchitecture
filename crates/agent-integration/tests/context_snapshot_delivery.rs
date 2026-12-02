@@ -77,7 +77,7 @@ fn context_snapshot_serialization_is_delivered_and_observable() {
 
     let outcome = adapter.apply("sess", DeliveryPayload::from_snapshot(&s1).unwrap());
 
-    assert_eq!(outcome, Ok(ApplyOutcome::Applied));
+    assert_eq!(outcome, Ok(ApplyOutcome::MaterializedLocally));
 
     // A1: An applied snapshot exists and is observable.
     assert!(adapter.applied_snapshot("sess").is_some());
@@ -120,13 +120,13 @@ fn rejected_delivery_leaves_applied_state_untouched() {
     // First delivery must apply successfully.
     assert_eq!(
         adapter.apply("sess", DeliveryPayload::from_snapshot(&s1).unwrap(),),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     // Second delivery must apply successfully as the exact successor.
     assert_eq!(
         adapter.apply("sess", DeliveryPayload::from_snapshot(&s2).unwrap(),),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     // Record the applied content before attempting the stale delivery.

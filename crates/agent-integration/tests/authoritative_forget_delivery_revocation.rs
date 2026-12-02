@@ -155,12 +155,12 @@ fn forget_recompiled_snapshot_supersedes_prior_delivery_and_blocks_stale_replay(
 
     assert_eq!(
         adapter.apply("sess", DeliveryPayload::from_snapshot(&s1).unwrap()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     assert_eq!(
         adapter.apply("sess", DeliveryPayload::from_snapshot(&s2).unwrap()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     assert_eq!(adapter.applied_snapshot("sess").unwrap().version(), 2);
@@ -240,7 +240,7 @@ fn skipped_version_after_forget_is_rejected_fail_closed() {
 
     assert_eq!(
         adapter.apply("sess", DeliveryPayload::from_snapshot(&s1).unwrap()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     assert_eq!(
