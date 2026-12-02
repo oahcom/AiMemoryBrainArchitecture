@@ -9,7 +9,7 @@ pub enum CanonicalFenceTargetKind {
 }
 
 impl CanonicalFenceTargetKind {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Memory => "Memory",
             Self::Version => "Version",
@@ -61,7 +61,9 @@ impl super::SqliteMemoryStorage {
         Ok(())
     }
 
-    fn read_watermarks(conn: &Connection) -> Result<CanonicalAuthorityWatermarks, StorageError> {
+    pub(crate) fn read_watermarks(
+        conn: &Connection,
+    ) -> Result<CanonicalAuthorityWatermarks, StorageError> {
         conn.query_row(
             "SELECT max_d_fence_generation, max_i_permission_epoch
              FROM canonical_authority_watermarks WHERE singleton=1",
