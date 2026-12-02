@@ -1,0 +1,128 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
+# 所有者裁决消费登记表 — 2026-12-02
+
+## 目的与权限边界
+
+本登记表记录仓库工作与证据对四项所有者（Owner）裁决的有限、既已存在的消费情况。它仅作为可追溯性参考。
+
+本登记表不批准、不追认、也不修订任何裁决。它不主张任何裁决已被完整实现。所谓"已记录消费"，仅指所标识的工作或证据在所述边界内使用了裁决的特定部分。
+
+下列证据路径指出支撑每条记录的资料库产物。凡该产物记录的是计划、候选依据或测试，而非已合并的实现，本登记表一并保留该限制。
+
+## 1. BMCP 1.2.17 状态裁决
+
+- decision_stem:
+  `OWNER-RULING-bmcp-1217-status-2026-12-01`
+
+- applied_scope:
+  - §2.3 —— 状态更正的目标，及其与已发布的 `DECIDED` 主张之间的区别。
+  - §3.4 —— BMCP 1.2.17 仅可作为第一阶段（Phase 1）的对照基线；这并不使其成为已批准或规范性的基线。
+
+- applied_result:
+  `AID-2026-908` 的会话证据将该裁决记录为候选依据，并明确区分"已发布的裁决"与"已合并或经独立接受的权威"。该工作使用了该裁决有限的状态区分：BMCP 1.2.17 仅被视为第一阶段的对照基线，而非有争议的 `DECIDED` 主张成立之证明。
+
+- evidence:
+  - `14-ai-development/work-items/AID-2026-908/session-evidence.md`
+  - `14-ai-development/work-items/AID-2026-908/authority-status-register.md`
+
+- not_covered:
+  - 本记录不确立该裁决已合并进 `main`。
+  - 本记录不确立所有者对 BMCP 1.2.17 的批准。
+  - 本记录不主张所有下游文档或消费方均已迁移至该裁决。
+  - 本记录不主张整个 ADR 已被实现。
+
+## 2. BMCP 符合性主张裁决
+
+- decision_stem:
+  `OWNER-RULING-bmcp-conformance-claims-2026-12-01`
+
+- applied_scope:
+  - §1.5 与 §3.4，仅限于生成式规范表的来源绑定边界：生成的 Rust 规范表必须与权威的 BMCP 1.2.17 JSON Schema 保持绑定，且生成的消息类型序列必须与其声明的常量保持一致。
+
+- applied_result:
+  `AID-2026-921` 恢复了 schema 漂移的回归覆盖。其测试将内嵌 schema 与权威来源 schema 进行比对，并校验生成的分支消息类型序列与公开的消息类型常量一致。这是对该裁决狭窄的"来源绑定与生成表一致性"边界的消费；并非一般性的符合性认证。
+
+- evidence:
+  - `14-ai-development/work-items/AID-2026-921/manifest.yaml`
+  - `crates/bmcp-protocol/tests/unified_1_2_17_schema_drift.rs`
+  - `crates/bmcp-protocol/src/unified_1_2_17_specs.rs`
+  - `crates/bmcp-protocol/tools/gen_branch_specs.py`
+
+- not_covered:
+  - 这不确立运行时的完整递归 JSON Schema 校验。
+  - 这不确立每一条 BMCP 符合性主张或夹具均已获独立验证。
+  - 这不主张 AID-2026-921 已获独立评审或所有者接受。
+  - 这不主张整个 ADR 已被实现。
+
+## 3. BMCP 存储契约缺口裁决
+
+- decision_stem:
+  `OWNER-RULING-bmcp-storage-contract-gaps-2026-12-01`
+
+- applied_scope:
+  - §1 第 2 项 —— PostgreSQL 原生证据必须被显式表示；不得以 SQLite 内部值替代 PostgreSQL 原生证据。
+  - §2.2 —— 相应的存储计划依赖与实现顺序。
+  - §1 第 10 项 —— SC-18 的故障转移、备份与恢复责任边界。
+
+- applied_result:
+  `AID-2026-908` 的会话证据在存储补丁计划中记录了这些裁决约束。特别是，此前被阻塞的计划行，在对 PostgreSQL 原生证据显式采用 `NOT_APPLICABLE` 处理并满足所述依赖后，已被记录为可执行。这是在计划层面消费这些约束的证据；其本身并不证明每一项由此产生的存储行为均已交付或通过验收。
+
+- evidence:
+  - `14-ai-development/work-items/AID-2026-908/session-evidence.md`
+  - `14-ai-development/work-items/AID-2026-908/implementation-patch-plan.md`
+
+- not_covered:
+  - 这不主张所有 PostgreSQL 原生证据路径均已实现。
+  - 这不主张 SC-18 已具备完整的端到端故障转移与恢复验收证据。
+  - 这不主张所有存储契约缺口均已关闭。
+  - 这不主张整个 ADR 已被实现。
+
+## 4. 门禁死锁裁决
+
+- decision_stem:
+  `OWNER-RULING-gate-deadlocks-2026-12-01`
+
+- applied_scope:
+  - §1(A) 与 §1.3 —— 历史失败债务台账的边界：历史失败记录在独立台账中，以指定的
+    事件标识为键；现有的"只减不增"基线保持不变，CI 只读取台账而不修改它。
+
+- applied_result:
+  `AID-2026-926` 实现了独立的 `RED_REQUIRED_MERGE` 历史债务台账，以及对应的只读扣减行为。现有的"只减不增"基线原样保留。这是对该裁决中台账特定部分的消费，并非"所有门禁死锁补救措施或裁决每一节均已实现"的证据。
+
+- evidence:
+  - `14-ai-development/work-items/AID-2026-926/manifest.yaml`
+  - `14-ai-development/work-items/AID-2026-926/session-evidence.md`
+  - `scripts/ci/baselines/red-required-merges-debt.json`
+  - `scripts/ci/check_red_required_merges.py`
+  - `scripts/ci/test_red_required_merges_debt.py`
+
+- not_covered:
+  - 这不主张 §1(A) 与 §1.3 之外的其他章节或工作流已被实现。
+  - 这不主张所有门禁死锁均已消除。
+  - 这不主张债务台账改变了原始基线。
+  - 这不主张整个 ADR 已被实现。
+
+## 登记表限制
+
+以上四条记录的是有限消费事实及其证据位置。它们不改变任何被引用 ADR 的批准状态、生命周期状态、steward 或权威级别。在并无记录之处，它们不创设所有者批准、独立评审或验收证据。

@@ -19,6 +19,103 @@ prompt_sha256: "bfa25a5673911b0c608059225ca6885b225533b89583112068a30d43db37e869
 prompt_file_blob_sha: "86ca29254653d01a11b0992c46caf0f16ead7889"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: >-
+    Implement delivery-side ForgetFence currentness evaluation and
+    fail-closed witness validation for agent-integration, providing
+    deterministic replay identity and explicit currentness decisions
+    without changing DeliveryPayload semantics or transport behavior.
+  in_scope:
+    - "crates/agent-integration/src/negotiation.rs"
+    - "crates/agent-integration/src/currentness.rs"
+    - "crates/agent-integration/src/lib.rs"
+    - "crates/agent-integration/tests/negotiation.rs"
+    - "crates/agent-integration/tests/currentness.rs"
+    - "Cargo.lock"
+  out_of_scope:
+    - Changes to DeliveryPayload semantics.
+    - Changes to transport behavior, authentication, or persistence.
+    - Changes outside the delivered agent-integration implementation.
+  contract:
+    idempotency_namespace: five-dimensional IdempotencyNamespace
+    submit_outcome: "SubmitOutcome { message_id, replayed }"
+    currentness_types: "FenceGeneration, FenceRef, CurrentnessWitness, CurrentnessVerdict"
+    currentness_evaluation: require_current
+    currentness_verdict: three-valued, fail-closed
+    field_validation: private fields with entry-point revalidation
+    generation_increment: "checked_next() -> Option<Self>"
+
+evidence:
+  - type: test
+    description: >-
+      cargo test -p agent-integration completed with 142 passed and
+      0 failed across the reported test groups:
+      60+3+12+2+11+19+6+29.
+    path: "crates/agent-integration/tests/negotiation.rs"
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      cargo test --workspace completed with all reported test results
+      equal to test result: ok and no failed tests.
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      cargo clippy -p agent-integration --all-targets -- -D warnings
+      completed with 0 warnings.
+    path: "crates/agent-integration/src/lib.rs"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      cargo fmt -p agent-integration -- --check completed with
+      0 differences.
+    path: "crates/agent-integration/src/lib.rs"
+    verification_status: VERIFIED
+  - type: implementation
+    description: >-
+      Delivered five-dimensional IdempotencyNamespace and
+      SubmitOutcome { message_id, replayed }, together with
+      FenceGeneration, FenceRef, CurrentnessWitness, CurrentnessVerdict,
+      and require_current. Currentness uses three-valued fail-closed
+      evaluation. Fields are private with entry-point revalidation,
+      and checked_next() -> Option<Self> replaces silent saturation.
+    path: "crates/agent-integration/src/negotiation.rs"
+    verification_status: VERIFIED
+  - type: test
+    description: >-
+      Seven additional tests were delivered as part of the
+      agent-integration implementation.
+    path: "crates/agent-integration/tests/currentness.rs"
+    verification_status: VERIFIED
+  - type: merge
+    description: >-
+      Implementation branch feat/agent-integration-h-replay-alignment
+      at a23d2ee938831ec6ca5feec4baadd9fc208b3888 was merged into main
+      with merge commit 7d06637fcf2b20b4c759761f9ff4a0ee6be42ccf.
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: >-
+      The manifest records prompt-v1.md SHA-256
+      bfa25a5673911b0c608059225ca6885b225533b89583112068a30d43db37e869
+      and Git blob SHA 86ca29254653d01a11b0992c46caf0f16ead7889.
+    path: "14-ai-development/work-items/AID-2026-823/prompt-v1.md"
+    verification_status: VERIFIED
+
+documentation:
+  - path: "crates/agent-integration/src/negotiation.rs"
+    relationship: implementation
+  - path: "crates/agent-integration/src/currentness.rs"
+    relationship: implementation
+  - path: "crates/agent-integration/src/lib.rs"
+    relationship: implementation
+  - path: "crates/agent-integration/tests/negotiation.rs"
+    relationship: implementation
+  - path: "crates/agent-integration/tests/currentness.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-823/prompt-v1.md"
+    relationship: reference
+
 session_evidence:
   - role: implementation_authoring
     issue_refs:
@@ -41,3 +138,32 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented and merged delivery-side ForgetFence currentness evaluation
+    and fail-closed witness validation for agent-integration. The delivery
+    includes five-dimensional IdempotencyNamespace, SubmitOutcome,
+    FenceGeneration, FenceRef, CurrentnessWitness, CurrentnessVerdict,
+    and require_current with three-valued fail-closed evaluation.
+    Fields are private with entry-point revalidation, and checked_next()
+    returns Option<Self> instead of silently saturating. The implementation
+    branch was merged into main at commit
+    7d06637fcf2b20b4c759761f9ff4a0ee6be42ccf.
+  files_changed:
+    - "crates/agent-integration/src/negotiation.rs"
+    - "crates/agent-integration/src/currentness.rs"
+    - "crates/agent-integration/src/lib.rs"
+    - "crates/agent-integration/tests/negotiation.rs"
+    - "crates/agent-integration/tests/currentness.rs"
+    - "Cargo.lock"
+    - "14-ai-development/work-items/AID-2026-823/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-823/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p agent-integration: 142 passed, 0 failed (60+3+12+2+11+19+6+29)."
+    - "PASS: cargo test --workspace: all reported test results ok, no failed tests."
+    - "PASS: cargo clippy -p agent-integration --all-targets -- -D warnings: 0 warnings."
+    - "PASS: cargo fmt -p agent-integration -- --check: 0 differences."
+    - "PASS: Seven additional tests delivered."

@@ -211,6 +211,52 @@ D is authoritative for the durable ForgetOperation identity, target references, 
 
 INT-P0-01 remains ADR-BLOCKED: the inspected main branch contains no approved `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md`. Claim, ClaimRevision and ConflictSet fields in D documents remain illustrative CANDIDATE descriptions only. No schema, DDL, API or wire shape is frozen by this remediation.
 
+## 19. G Context Visibility and Applied Persistence Boundaries
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md, docs/en/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md
+
+Status: CANDIDATE
+
+### Exact revision and visibility references
+
+G-owned ContextVersion records referencing Claim, Fact or derived artifacts MUST bind exact immutable revision references and the applicable ForgetFenceCursor; a moving current Claim head MUST NOT replace a pinned ClaimRevisionRef.
+
+### Protected commit and publication
+
+Before protected ContextVersion commit, G MUST revalidate current I authorization and the applicable D Forget Fence, verify referenced revisions and complete dependency-registration receipts, and verify the applicable Storage visibility outcome. G MUST NOT commit or expose a ContextVersion while participant admission is UNKNOWN or its participant record is not durably visible. Publication follows authoritative commit resolution, not an independent local pre-check and unprotected head update.
+
+### Replay, recovery and historical reads
+
+UNKNOWN commit or lost acknowledgement is non-final; recovery MUST reuse the original Operation and exact ContextVersion identity across Admission, Fence, Canonical Commit, E Publication, Storage Visibility and G Context Commit, without creating duplicate visible state. Historical Context reads and replay MUST re-evaluate current authorization and Forget suppression; a prior ContextVersion grants no perpetual access, and a forgotten ClaimRevision MUST NOT be disclosed through FactRevision or historical ContextVersion.
+
+### Authority and unresolved storage boundary
+
+A later Forget Fence MUST account for every durably admitted participant and record an auditable completion or suppression disposition; G MUST NOT bypass an admitted participant's Forget barrier. The existing Storage L1 decision remains unchanged; Storage L4 remains OPEN / NOT APPROVED. Production persistence, distributed restore fencing and physical realization remain unverified.
+
+## 20. Cross-Owner Applied Evidence and Runtime Authority Joins
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md, docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
+
+Status: CANDIDATE
+
+### Full Applied evidence requirements
+
+G alone owns the durable Full Applied decision. C HANDOFF_ACCEPTED is necessary but insufficient; G must join the exact C Provider Attempt/Outcome, authenticated H delivery evidence, COC participant and terminal proof, current I authorization, D ForgetFence, applicable Storage same-GID terminal result, and G Context/Delivery predicates.
+
+### Provider outcome and typed authority separation
+
+CSubmitOutcome 1.0.1 remains the source of C provider facts; Outcome and SideEffectStatus are distinct, and HANDOFF_REJECTED alone does not prove absence of side effects. PROVEN_NONE requires authoritative no-handoff proof; NOT_INVOKED requires both no-handoff and not-invoked proofs. POSSIBLE_OR_UNKNOWN is nonterminal and PROVEN_OCCURRED denotes an occurred side effect. C-P0 digest and signed sequence_namespace_ref remain C-owned; I, D and Storage remain independent authorities. Full request, Managed Region, C object and H envelope digests are distinct scopes.
+
+### Idempotency and evidence integrity
+
+The Applied identity must distinguish same-identity/same-digest replay from changed-digest conflict quarantine; a conflicting digest MUST NOT overwrite the existing result. Provider attempt identity, outcome identity, operation identity, delivery evidence and storage transaction identity MUST remain separately typed and correlated rather than inferred from display values or conflated digests.
+
+### Evidence ceiling and open items
+
+The bounded SQLite reference model and 38-method H/C local validation provide candidate test evidence only; they do not establish production G linearization, distributed restore fencing, live owner-authority resolution, cryptographic trust, provider evidence truth, COC quorum durability, Storage same-GID recovery or exactly-once execution. OPEN: production trust roots and live authority verification; provider-specific idempotency and egress safety; production G persistence and restore fencing; cross-owner acceptance and Full Applied implementation. NOT FROZEN.
+
+Related conflict register entries: CF-006, CF-007, CF-008, CF-011, CF-012.
+
 ## Implementation mapping
 Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
