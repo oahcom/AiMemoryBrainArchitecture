@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T104641Z-e61bc7aeb31a
+work_item_id: AID-2026-568
+actor: oahcom
+created_at: '2026-12-02T10:46:46Z'
+reason: 'salvage of closed unmerged #1953: content recovered from refs/pull/1953/head
+  and re-landed on the same source branch as #2263'
+related_pr: 2263
+claim_ref_sha: bbc3dc69ef570f19230e3937b9af19a278ff298b
+issue_number: null
+source_branch: fix/session-evidence-quota-incomplete
+repository: oahcom/AiMemoryBrainArchitecture
