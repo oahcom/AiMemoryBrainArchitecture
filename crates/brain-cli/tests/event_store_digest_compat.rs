@@ -1,4 +1,7 @@
-#![cfg(feature = "sqlite")]
+//! End-to-end digest contract between the L3 SQLite event store and the L4
+//! compiler ingestion stage. This lives in the composition root because the
+//! assertion spans both layers: no lower layer may depend on a higher one to
+//! host it.
 
 use memory_compiler::{AcceptedEvent, Identity, IngestionStage};
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
