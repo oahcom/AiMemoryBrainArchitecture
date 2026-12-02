@@ -18,6 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CHECKER = HERE / "check_traceability.py"
+RENDERER = HERE / "render_work_item_index.py"
 
 sys.path.insert(0, str(HERE))
 import render_work_item_index as renderer  # noqa: E402
@@ -92,6 +93,14 @@ class IndexFixture(unittest.TestCase):
             text=True,
         )
 
+    def run_renderer(self, *args: str):
+        return subprocess.run(
+            [sys.executable, str(RENDERER), *args],
+            cwd=str(self.root),
+            capture_output=True,
+            text=True,
+        )
+
     def run_main(self, *argv: str) -> int:
         """Drive the CLI from the fixture root; `main()` reads `Path.cwd()`."""
         previous = os.getcwd()
@@ -131,6 +140,65 @@ class RenderTest(IndexFixture):
         once = renderer.render(self.root)
         self.write_index(once)
         self.assertEqual(renderer.render(self.root), once)
+
+
+class ConflictMarkerCheckTest(IndexFixture):
+    """`--check` refuses a file that still has merge conflict markers.
+
+    #2177 shipped 11 marker lines and every gate stayed green until #2239, so
+    these tests pin the failure mode, its line number, and the absence of a
+    false positive on the same characters inside a cell.
+    """
+
+    MARKER_LINE = 7  # HEADER is six lines, so the seventh is ours
+
+    def write_index_with_marker(self, marker: str) -> None:
+        self.write_index(
+            HEADER
+            + marker
+            + "\n"
+            + ROW.format(aid="AID-2026-001", title="First item", digest="a" * 64)
+        )
+
+    def test_clean_index_passes(self) -> None:
+        result = self.run_renderer("--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_ours_marker_fails_and_reports_line(self) -> None:
+        self.write_index_with_marker("<<<<<<< HEAD")
+        result = self.run_renderer("--check")
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(":%d:" % self.MARKER_LINE, result.stdout)
+        self.assertIn("<<<<<<< HEAD", result.stdout)
+
+    def test_equals_marker_fails_with_trailing_space(self) -> None:
+        self.write_index_with_marker("=======   ")
+        result = self.run_renderer("--check")
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(":%d:" % self.MARKER_LINE, result.stdout)
+
+    def test_theirs_marker_fails_with_label(self) -> None:
+        self.write_index_with_marker(">>>>>>> abc123 (msg)")
+        result = self.run_renderer("--check")
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(":%d:" % self.MARKER_LINE, result.stdout)
+
+    def test_inline_marker_characters_are_not_reported(self) -> None:
+        row = ROW.format(aid="AID-2026-001", title="First item",
+                         digest="a" * 64).replace(
+            "hand-written editorial prose",
+            "prose containing <<<<<<< and ======= inline",
+        )
+        self.write_index(HEADER + row)
+        result = self.run_renderer("--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_write_is_byte_identical_on_a_clean_tree(self) -> None:
+        path = self.work_items / "INDEX.md"
+        before = path.read_bytes()
+        result = self.run_renderer("--write")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(path.read_bytes(), before)
 
 
 class GateTest(IndexFixture):

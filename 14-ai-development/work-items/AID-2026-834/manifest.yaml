@@ -1,0 +1,150 @@
+work_item_id: AID-2026-834
+title: "fix(ci): make the index --check reject committed conflict markers"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The change adds a failure path to an existing required-adjacent check: from
+  now on `--check` exits 4 instead of 0 when INDEX.md still contains an
+  unresolved merge conflict marker. That is the intended direction -- a broken
+  file used to pass every gate (#2177 shipped 11 marker lines and only #2239
+  cleared them) -- but a too-wide matcher would block honest edits, so the
+  marker pattern anchors on a line that the marker owns and never matches the
+  same characters inside a table cell or prose. `render()`, `--write` and
+  `--prune` are untouched: the scan runs only under `--check`, before the
+  existing comparison, and returns without writing.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9def2dd2e8a06abf80885460d47792d43b079dac"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-834/prompt-v1.md"
+prompt_sha256: "10e0a3e6798c1a2d61ad09c7456df1428910ba1a570f26710c615ce848ce4171"
+prompt_bytes: 4356
+prompt_file_blob_sha: "bd4d845d696bf348cda7aceb6c6366b662cff2e4"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Close the `--check` blind spot that let unresolved merge conflict markers
+    in 14-ai-development/work-items/INDEX.md pass as an up-to-date file, by
+    reporting the offending line numbers and exiting non-zero, with tests for
+    each marker kind and for the inline case that must stay quiet.
+  in_scope:
+    - "scripts/render_work_item_index.py"
+    - "scripts/test_render_work_item_index.py"
+    - "14-ai-development/work-items/AID-2026-834/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/** (no architecture or runtime behaviour is touched)."
+    - "Any other scripts/ci/** gate or checker."
+    - "`render()`, `--write` and `--prune` semantics; they stay byte-identical."
+    - "Resolving the markers themselves; that was PR #2239 and is merged."
+  contract:
+    - "`--check` exits 0 on an INDEX.md with no marker line."
+    - >-
+      `--check` exits 4 and prints `<path>:<line>: unresolved conflict marker:
+      <content>` for each line whose first non-blank characters are seven
+      `<`, seven `=` or seven `>`.
+    - >-
+      `=======` matches only when the rest of the line is whitespace;
+      `<<<<<<<` and `>>>>>>>` may carry the label git writes after them.
+    - >-
+      The same characters inside a table cell, a fenced block or running prose
+      are not reported; the matcher is whole-line anchored.
+    - "`--write` and `--prune` write exactly what they wrote before this change."
+
+evidence:
+  - type: test
+    description: >-
+      PASS: python -X utf8 -m pytest scripts/test_render_work_item_index.py -q
+      -- 21 passed (15 pre-existing + 6 new), exit 0.
+    path: scripts/test_render_work_item_index.py
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      PASS: python -X utf8 scripts/render_work_item_index.py --check on the
+      branch tree -- "INDEX.md is up to date with 348 work-item directories",
+      exit 0.
+    path: scripts/render_work_item_index.py
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      PRE-EXISTING RED, not from this change:
+      python -X utf8 scripts/ci/check_test_reachability.py exits 1 naming
+      scripts/ci/test_red_required_merges_debt.py and
+      scripts/ci/test_roadmap_crate_topology.py on a pristine detached worktree
+      at the same base commit 9def2dd2e8; the tests added here live in an
+      already-wired file.
+    path: scripts/ci/check_test_reachability.py
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: >-
+      prompt-v1.md is the dispatched task book verbatim; SHA-256, byte count
+      and Git blob SHA are recorded in this manifest.
+    path: 14-ai-development/work-items/AID-2026-834/prompt-v1.md
+    verification_status: VERIFIED
+
+documentation:
+  - path: "scripts/render_work_item_index.py"
+    relationship: implementation
+  - path: "scripts/test_render_work_item_index.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-834/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-834/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-834/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-834/prompt-v1.md"
+    executed_prompt_sha256: "10e0a3e6798c1a2d61ad09c7456df1428910ba1a570f26710c615ce848ce4171"
+    executed_prompt_bytes: 4356
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; source: the task book actually dispatched to this
+      subagent. The ChatGPT-side original ruling request
+      (chatgpt-session-ops reply-6b0ce1c9-182213.md Q5) is NOT_AVAILABLE in this
+      session; only its quoted constraint entered the task book.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    `--check` now scans INDEX.md for whole-line conflict markers before its
+    render comparison, prints every hit as path:line plus a content summary and
+    exits 4; a clean file still exits 0. Six tests were added to the existing
+    renderer test file: clean pass, one failure per marker kind with the exact
+    line number, an inline occurrence that must stay quiet, and a byte-identical
+    `--write` on a clean tree. `--write` and `--prune` code paths are unchanged.
+  files_changed:
+    - "scripts/render_work_item_index.py"
+    - "scripts/test_render_work_item_index.py"
+    - "14-ai-development/work-items/AID-2026-834/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-834/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-834/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -X utf8 -m pytest scripts/test_render_work_item_index.py -q (21 passed)"
+    - "PASS: python -X utf8 scripts/render_work_item_index.py --check (exit 0, 348 directories)"
+    - "PRE-EXISTING RED: python -X utf8 scripts/ci/check_test_reachability.py (2 unwired tests on base 9def2dd2e8)"

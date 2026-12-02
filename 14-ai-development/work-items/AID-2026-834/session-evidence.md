@@ -1,0 +1,84 @@
+---
+work_item_id: AID-2026-834
+title: "fix(ci): make the index --check reject committed conflict markers"
+role: work-record
+decision_status: Draft
+verification_status: Verified
+canonical_status: Non-Canonical
+normative_status: Informative
+---
+
+# AID-2026-834 — `--check` 拒绝已提交的冲突标记
+
+## 1. Work identification
+
+**AID-2026-834 未认领（UNCLAIMED）。** 本文件依任务书放置于
+`14-ai-development/work-items/AID-2026-834/`，仅记录执行证据与设计约束；
+目录存在不代表该 AID 已被认领、批准或进入实施状态。
+
+Repository: `oahcom/AiMemoryBrainArchitecture`
+Base: `origin/main` at `9def2dd2e8a06abf80885460d47792d43b079dac`
+Branch: `fix/2026-12-02-index-check-conflict-markers`
+
+## 2. Prompt provenance
+
+`prompt-v1.md` 是实际下发给本子代理的任务书原文逐字快照。
+
+- SHA-256: `10e0a3e6798c1a2d61ad09c7456df1428910ba1a570f26710c615ce848ce4171`
+- bytes: `4356`
+- git blob: `bd4d845d696bf348cda7aceb6c6366b662cff2e4`
+- provenance: `RECORDED_SNAPSHOT`
+
+来源：本子代理收到的任务书。上游 ChatGPT 会话侧原始裁决请求
+（`chatgpt-session-ops/scripts/accounts/acct3/replies/reply-6b0ce1c9-182213.md`
+Q5 = A）在本会话中 **NOT_AVAILABLE**；只有其被引用的执行约束进入任务书。
+
+## 3. The defect
+
+`render()` 把非表格行原样复制，`--check` 比较的两侧来自同一份文本，
+因此 `<<<<<<<` / `=======` / `>>>>>>>` 独立行既不会被改写也不会让比较失配：
+`--check` 对已含 11 行冲突标记的 INDEX 返回 exit 0。该缺陷真实发生过：
+PR #2177 把标记合入 main，直到 #2239 才清掉。
+
+## 4. Design
+
+- 匹配以**整行**为单位：行首允许空格/制表符，随后是 7 个 `<`、7 个 `=` 或
+  7 个 `>`。
+- `<<<<<<<` / `>>>>>>>` 允许携带 git 写入的标签（`HEAD`、提交号与标题）；
+  `=======` 只允许行尾空白。
+- 行中出现（表格单元、正文、围栏）不匹配：正则要求标记占据整行。
+- 命中时逐个打印 `14-ai-development/work-items/INDEX.md:<行号>: unresolved
+  conflict marker: <内容前 160 字符>`，然后 **exit 4**（脚本既有 0/1/2/3，
+  取下一个空闲码）。
+- 扫描只在 `--check` 下、比较之前执行；`--write` 与 `--prune` 的代码路径
+  未改动。
+
+## 5. Verification (real output)
+
+```text
+$ python -X utf8 -m pytest scripts/test_render_work_item_index.py -q
+.....................                                                    [100%]
+21 passed in 0.92s
+(exit 0; 15 pre-existing + 6 new)
+
+$ python -X utf8 scripts/render_work_item_index.py --check
+INDEX.md is up to date with 348 work-item directories
+(exit 0)
+
+$ python -X utf8 scripts/ci/check_test_reachability.py
+::error::Test reachability: 2 of 130 test files are executed by no workflow.
+scripts/ci/test_red_required_merges_debt.py
+scripts/ci/test_roadmap_crate_topology.py
+(exit 1)
+```
+
+`check_test_reachability.py` 的唯一红项在**同一 base commit 的纯净 detached
+worktree** 上复现，与本改动无关；新增测试放在既有的
+`scripts/test_render_work_item_index.py`（已由 `document-management.yml` 执行），
+未新建测试文件，因此不触发接线规则。
+
+## 6. Claim
+
+待 PR 建立后执行 `claim_work_item.py --id AID-2026-834 --pull-request <PR>`；
+认领结果为 `refs/heads/aid-claims/AID-2026-834` 或明确失败原因，记录在 PR
+验证段与最终回报中。
