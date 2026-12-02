@@ -1,0 +1,113 @@
+work_item_id: AID-2026-827
+title: "feat(authz): cascade a delegation chain through one epoch check with an injected depth ceiling"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "The change adds a second delegation contract beside v1: DelegationGrantV2, DelegationChainV2, EffectiveDelegationV2, DelegationDepthConfig, DelegationEpochCheck and validate_delegation_validity_v2, and the crate root export list is extended (+8 / -5 lines) to publish them. The v1 entry point keeps its signature and semantics (Owner ruling O-6), so no v1 caller stops compiling. The risk is in the new path and it is a denial-side risk: a chain is validated against exactly one domain epoch read from the registry watermark rather than per grant, a v1 chain is refused rather than upgraded, a missing depth configuration is its own failure (Owner ruling O-7), and a configured depth of zero or above MAX_DELEGATION_HARD_DEPTH is rejected. The branch was merged up to origin/main at 5a7e9f969e before verification; the three touched files auto-merged with no textual conflict and the crate root export list keeps every main delegation export."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
+scope:
+  objective: >
+    Register the delegation epoch-cascade branch
+    (feat/2026-12-01-authz-delegation-epoch-cascade-v2) as one integration unit
+    on top of the PolicyDomain baseline. The branch makes a delegation chain
+    carry the epoch it was issued under, checks that epoch once per chain
+    instead of once per grant, and takes its depth ceiling from configuration
+    that cannot exceed the system hard limit. It supersedes the abandoned
+    work/authz-delegation branch.
+  contract:
+    - "DelegationGrantV2 carries the v1 grant plus PolicyDomain and chain epoch, both private and set together, so a v2 grant cannot exist without them."
+    - "A v1 chain has no faithful v2 form; the conversion always fails instead of inventing a domain or an epoch."
+    - "validate_delegation_validity_v2 performs one chain-level epoch comparison against DelegationEpochCheck, which can only be obtained from PermissionEpochRegistry::watermark."
+    - "Grants in one chain that disagree on domain or epoch are rejected; a chain whose epoch belongs to another policy domain is rejected."
+    - "chain_epoch < current is superseded-whole-chain; chain_epoch > current or an unprovable watermark is rejected."
+    - "DelegationDepthConfig::new rejects zero and any limit above MAX_DELEGATION_HARD_DEPTH, and checked_limit re-verifies at use."
+    - "A missing depth configuration is its own failure (Owner ruling O-7) and the v2 entry point fails closed on it."
+    - "The v1 entry point validate_delegation_validity keeps its signature and semantics (Owner ruling O-6)."
+    - "No rebase and no force push: main is merged into the branch, and the work-item registration is appended on top."
+    - "work/authz-delegation at 4adcd723bc is superseded and is not pushed again."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "cargo test -p memory-authorization"
+  test_result: "PASS: 154 unit tests, 5 integration tests (tests/epoch_monotonic_authorization.rs) and 2 doc tests pass, 0 failed, 0 ignored. 159 #[test] functions are declared across src + tests, of which 24 are delegation tests (delegation.rs 8, delegation_validity.rs 16)."
+  clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
+  clippy_result: "exit 0, no diagnostics."
+  fmt_command: "cargo fmt -p memory-authorization -- --check"
+  fmt_result: "exit 0, no diff."
+  change_surface:
+    - "crates/memory-authorization/src/delegation.rs"
+    - "crates/memory-authorization/src/delegation_validity.rs"
+    - "crates/memory-authorization/src/lib.rs"
+  branch:
+    name: "feat/2026-12-01-authz-delegation-epoch-cascade-v2"
+    head_commit_sha: "a88d6e4e9a5433590a127fa424da819217c0ed51"
+    head_subject: "Merge remote-tracking branch 'origin/main' into feat/2026-12-01-authz-delegation-epoch-cascade-v2"
+    pre_merge_head_commit_sha: "c9d17a7b43bc3a55f8c5f5f1ec4af8ffc497d476"
+    registration_branch: "feat/2026-12-01-authz-delegation-epoch-cascade-v2"
+    merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
+    merged_main_sha: "5a7e9f969ed4a00acac61fa5103e7c83064fb4a3"
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-827"
+    record_commit: PENDING_AT_APPLY
+    record_commit_subject: "claim(AID-2026-827): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-827 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-delegation-epoch-cascade-v2 --repository oahcom/AiMemoryBrainArchitecture"
+    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-827/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-827/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/delegation.rs"
+    relationship: code
+  - path: "crates/memory-authorization/src/delegation_validity.rs"
+    relationship: code
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-827/session-evidence.md"
+    executed_prompt_snapshot_file: null
+    executed_prompt_provenance: NOT_AVAILABLE
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The branch adds the v2 delegation contract on top of the PolicyDomain baseline: DelegationGrantV2 and DelegationChainV2 carry the epoch dimension, DelegationEpochCheck can only be read from the registry watermark, validate_delegation_validity_v2 performs one chain-level epoch comparison plus the shared v1 core under an injected DelegationDepthConfig, and the v1 entry point is unchanged. The crate root export list publishes the v2 names beside every main delegation export. origin/main (5a7e9f969e) was merged into the branch at a88d6e4e9a without rebase; code lives on the branch above and this work item registers it."
+  files_changed:
+    - "crates/memory-authorization/src/delegation.rs"
+    - "crates/memory-authorization/src/delegation_validity.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-827/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-827/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-827/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 154 unit + 5 integration + 2 doc tests pass, 0 failed."
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0."
+    - "cargo fmt -p memory-authorization -- --check: exit 0."
+prompt_file: "14-ai-development/work-items/AID-2026-827/prompt-v1.md"
+prompt_sha256: 21c33054d549f5a78237389a01522bab0a64046d5e1070e0b878900a6b2400b4
+prompt_bytes: 4432
+prompt_file_blob_sha: 41241ba836321884f910fe18a7d317ae3dfb8391
+prompt_commit_trace_initial_registration: true
