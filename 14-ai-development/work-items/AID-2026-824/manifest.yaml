@@ -16,7 +16,7 @@ base_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
 scope:
   objective: >
     Register the forget-fence triple snapshot branch
-    (feat/2026-12-01-authz-forget-fence-triple-rb, merge head 07bdff0a06 after the
+    (feat/2026-12-01-authz-forget-fence-triple-rb, merge head 02c3b1a371 after the
     main merge) as one integration unit on top of the PolicyDomain baseline.
     The branch makes the fence snapshot attribution explicit: a policy-scope
     row carries its domain, a legacy two-part row never acquires one by
@@ -35,21 +35,21 @@ scope:
     - "Do not merge the resulting pull request."
 evidence:
   test_command: "cargo test -p memory-authorization"
-  test_result: "158 tests pass, 0 failed at the merge head 07bdff0a06: 151 unit (src/lib.rs), 5 integration (tests/epoch_monotonic_authorization.rs), 2 doc."
+  test_result: "158 tests pass, 0 failed at the merge head 02c3b1a371: 151 unit (src/lib.rs), 5 integration (tests/epoch_monotonic_authorization.rs), 2 doc."
   clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
   clippy_result: "exit 0, no diagnostics."
   fmt_command: "cargo fmt -p memory-authorization -- --check"
   fmt_result: "exit 0, no diff."
   merge:
-    merged_main_sha: "d2113aa785a5a121e8dee06001e54b598d9c343c"
-    merge_commit_sha: "07bdff0a062f47e2af0476dc08064cfa2a915e21"
+    merged_main_sha: "c896ad782230d5edc6ef199842e779e7d773e4a1"
+    merge_commit_sha: "02c3b1a371a7bb5c6f5a25afdff335777d1fda97"
     conflicts: "One conflict, in 14-ai-development/work-items/INDEX.md only, resolved by taking origin/main's file and re-rendering the index with scripts/render_work_item_index.py so the file carries exactly one added AID-2026-824 row. crates/memory-authorization/src/forget_fence.rs merged textually clean; the code diff against origin/main is that file only."
   change_surface:
     - "crates/memory-authorization/src/forget_fence.rs"
   branch:
     name: "feat/2026-12-01-authz-forget-fence-triple-rb"
-    head_commit_sha: "07bdff0a062f47e2af0476dc08064cfa2a915e21"
-    head_subject: "Merge remote-tracking branch 'origin/main' into HEAD (third main merge, before the registration commit)"
+    head_commit_sha: "02c3b1a371a7bb5c6f5a25afdff335777d1fda97"
+    head_subject: "Merge remote-tracking branch 'origin/main' into HEAD (fourth main merge, before the registration commit)"
     previous_head_commit_sha: "8809596fcf8b493257eb8e8fa062cec28ff5fd17"
     registration_branch: "feat/2026-12-01-authz-forget-fence-triple-rb"
     merge_base_with_main: "13b263e4bc1135c369466663cd5149ec2b51db68"
@@ -87,7 +87,7 @@ review:
 
 implementation:
   status: IMPLEMENTED
-  summary: "The branch rewrites crates/memory-authorization/src/forget_fence.rs so the fence snapshot holds resource, state and the three-dimensional PolicyDomain side by side, keeps the legacy two-part row as a written shadow, and makes every unattributable legacy row a denial: load_scope reports the scope indeterminable, restore_scope marks the fence indeterminate, and the retirement of the legacy read path is gated on an explicit decision rather than performed here. The branch carries a merge of origin/main d2113aa785; it is not rebased."
+  summary: "The branch rewrites crates/memory-authorization/src/forget_fence.rs so the fence snapshot holds resource, state and the three-dimensional PolicyDomain side by side, keeps the legacy two-part row as a written shadow, and makes every unattributable legacy row a denial: load_scope reports the scope indeterminable, restore_scope marks the fence indeterminate, and the retirement of the legacy read path is gated on an explicit decision rather than performed here. The branch carries a merge of origin/main c896ad7822; it is not rebased."
   files_changed:
     - "crates/memory-authorization/src/forget_fence.rs"
     - "14-ai-development/work-items/AID-2026-824/manifest.yaml"
