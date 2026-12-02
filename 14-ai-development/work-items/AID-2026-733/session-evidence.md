@@ -99,10 +99,11 @@ guard vacuous: it does not observe the lock, and it does not distinguish
 
 ### Change size
 
-`git diff --numstat` for the two code files:
+Measured with `git diff --numstat 1a271c6e1b..e9c3e46072` (same counts against
+`de079d0a2c`):
 
-- `crates/memory-event-store-sqlite/src/forget_fence.rs`: +55 / −4
-- `crates/memory-event-store-sqlite/tests/forget_fence.rs`: +69 / −4
+- `crates/memory-event-store-sqlite/src/forget_fence.rs`: 53 / 2
+- `crates/memory-event-store-sqlite/tests/forget_fence.rs`: 67 / 2
 
 ### Deliberately red, to show the test is not vacuous
 
@@ -121,11 +122,7 @@ line did not have.
 
 ## Local execution evidence
 
-Reported clean-worktree execution environment:
-
-- Worktree: `D:\code\_lcs\ff-nonvac`
-- `CARGO_TARGET_DIR=D:\code\_lcs\target-ff-nonvac`
-- `CC` / `CXX` pointing at the WinLibs UCRT gcc
+Reported test execution:
 
 | Verification | Reported result |
 |---|---|
@@ -133,10 +130,24 @@ Reported clean-worktree execution environment:
 | `cargo test --lib forget_fence` | exit 0; 5 passed / 0 failed |
 | `cargo fmt --all -- --check` | exit 0 |
 | `cargo clippy --all-targets -- -D warnings` | exit 0 |
-| `cargo metadata --locked --format-version 1` | exit 0; `Cargo.lock` consistent, unmodified |
 
-These are local measurements reported by the coordinating party, not
-independently reproduced verification.
+Re-measured in the exclusive carrier worktree `D:\code\_lcs\pr-A`
+(`CARGO_TARGET_DIR=D:\code\_lcs\target-pr-A`, `CC`/`CXX` at WinLibs UCRT gcc)
+after merging `origin/main` `818b700c93`:
+
+| Verification | Measured result |
+|---|---|
+| `cargo metadata --locked --format-version 1` | `LOCKED_EXIT=101` |
+
+`LOCKED_EXIT=101` is `main`'s pre-existing lock drift, not a delta defect:
+commit `818b700c93` (#2132) added a `bmcp-server` dependency to
+`crates/brain-cli/Cargo.toml` without regenerating `Cargo.lock`, so the
+resolution step refuses before any test runs. `Cargo.lock` is deliberately not
+edited, not regenerated, and not committed here; the repair is owned by a
+separate line (`fix/cargo-lock-brain-cli-bmcp-server`). Without `--locked` the
+workspace reports 1262 passed / 0 failed / 10 ignored on `main`.
+
+These are local measurements, not independently reproduced verification.
 
 ## Not verified
 
