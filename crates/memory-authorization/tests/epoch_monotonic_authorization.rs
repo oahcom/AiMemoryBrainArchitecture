@@ -2,12 +2,17 @@
 //! valid epoch — regression refused, current epoch idempotent, future refused.
 
 use memory_authorization::{
-    EpochError, InvalidationEvent, PermissionEpoch, PermissionEpochRegistry, PolicyDomain,
+    EpochError, InvalidationEvent, InvalidationSeq, PermissionEpoch, PermissionEpochRegistry,
+    PolicyDomain,
 };
-use memory_domain::OpaqueId;
+use memory_domain::{IssuerId, OpaqueId, I_DEV_BASELINE_ISSUER};
 
 fn domain(value: &str) -> PolicyDomain {
-    PolicyDomain(OpaqueId::new(value).unwrap())
+    PolicyDomain::new(
+        OpaqueId::new(value).unwrap(),
+        OpaqueId::new("grant-domain-test").unwrap(),
+        IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap(),
+    )
 }
 
 fn registry_with_domain(value: &str, epoch: u64) -> (PermissionEpochRegistry, PolicyDomain) {
@@ -55,7 +60,7 @@ fn forward_epoch_passes() {
             .advance_epoch(InvalidationEvent {
                 domain: domain.clone(),
                 epoch: PermissionEpoch::new(sequence + 1),
-                sequence,
+                sequence: InvalidationSeq::new(sequence),
             })
             .unwrap();
     }
