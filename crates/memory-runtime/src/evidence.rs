@@ -24,7 +24,7 @@ pub enum ForgetFenceEvidenceError {
 /// This type cannot be constructed through a struct literal or deserialized.
 ///
 /// ```compile_fail
-/// use memory_store::ForgetFenceEvidence;
+/// use memory_runtime::ForgetFenceEvidence;
 ///
 /// let _evidence = ForgetFenceEvidence {
 ///     resource: todo!(),
@@ -137,7 +137,7 @@ pub enum CommitEvidenceError {
 /// Fields are private, and no serde or unchecked constructor is provided.
 ///
 /// ```compile_fail
-/// use memory_store::CommitEvidence;
+/// use memory_runtime::CommitEvidence;
 ///
 /// let _evidence = CommitEvidence {
 ///     memory_id: todo!(),

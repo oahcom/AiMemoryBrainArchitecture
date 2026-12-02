@@ -1,11 +1,6 @@
 //! Minimal Phase 1 Memory Store facade.
 //! 仅负责领域校验、Scope 边界与 Storage Port 编排；不拥有持久化实现。
 
-pub mod authorized;
-pub use authorized::{
-    AuthorizationContext, AuthorizedMemoryStore, AuthorizedOutcome, AuthorizedStoreError,
-};
-
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
 
 pub mod composition;
@@ -13,15 +8,9 @@ pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
 
-pub mod evidence;
-#[cfg(any(test, feature = "test-fixtures"))]
-pub use evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
-pub use evidence::{
-    CommitEvidence, CommitEvidenceError, ForgetFenceEvidence, ForgetFenceEvidenceError,
-};
 use memory_storage::{
-    CommitReceipt, CommitRequest, MemoryStorage, PrepareRequest, PreparedCommitReceipt,
-    PublicationState, StorageError,
+    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
+    PreparedCommitReceipt, PublicationState, StorageError,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,6 +86,22 @@ impl<S: MemoryStorage> MemoryStore<S> {
     ) -> Result<Option<MemoryRevision>, MemoryStoreError> {
         validate_scope(scope)?;
         Ok(self.storage.read_version(memory_id, revision_id, scope)?)
+    }
+
+    /// Page through committed revisions visible to `scope`.
+    ///
+    /// Lexical recall needs the canonical commit order without owning a search
+    /// index. This is a pass-through of the storage port, not an index: callers
+    /// still re-read `read_current` and re-check scope before admitting a
+    /// candidate.
+    pub fn list_changes(
+        &self,
+        after: Option<CommitSequence>,
+        scope: &[ScopeRef],
+        limit: usize,
+    ) -> Result<ChangePage, MemoryStoreError> {
+        validate_scope(scope)?;
+        Ok(self.storage.list_changes(after, scope, limit)?)
     }
 
     pub fn write_revision(

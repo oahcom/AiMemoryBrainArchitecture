@@ -18,7 +18,8 @@ pub mod currentness;
 pub mod negotiation;
 pub use applied_attestation::{
     managed_region_digest, verify_managed_region_digest, AttestationAuthority, AttestationError,
-    BoundAppliedAttestation, BoundDeliveryRecord, BoundDeliveryState, DeliveryIdentity,
+    AttestationVerifier, BoundAppliedAttestation, BoundDeliveryRecord, BoundDeliveryState,
+    DeliveryIdentity,
 };
 
 /// Capability tier demonstrated by an adapter.

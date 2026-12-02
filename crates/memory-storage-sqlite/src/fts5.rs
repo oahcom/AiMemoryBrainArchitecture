@@ -162,6 +162,11 @@ impl SqliteMemoryStorage {
     }
 
     pub fn erase_and_reindex(&mut self, memory_ids: &[OpaqueId]) -> Result<usize, StorageError> {
+        // T2 requires overwritten content to be zeroed, not merely unlinked.
+        self.connection
+            .execute_batch("PRAGMA secure_delete = ON;")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
         let authority = SqliteDAuthority;
         let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
         let erased = erase_and_reindex_in_tx(&mut tx, &authority, memory_ids)?;
