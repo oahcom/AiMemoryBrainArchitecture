@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-978
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2375
+  source_branch: lane-ci/plumbing
+  created_at: "2026-12-02T15:34:17Z"
+  expires_at: "2026-12-16T15:34:17Z"
+  nonce: "c7467ddc4f7f2762f842de40257cb9f7"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-978/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-978
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
