@@ -268,16 +268,26 @@ Cross-domain receipts MUST join by stable references and digests, not by overloa
 | SC-08 | PASS iff same GID/participant/digest replays the same receipt and a changed digest conflicts; FAIL if retry creates duplicate or conflicting terminal state. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-08 |
 | SC-09 | PASS iff the backend isolation profile is explicit and conflicting operations serialize or deterministically conflict; FAIL if a declared invariant admits write skew/race. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-09 |
 | SC-10 | PASS iff read-your-writes and post-commit visibility hold on every authoritative read path, and replicas prove applied position/current Fence before serving; FAIL if stale/prepared data is reported current. | EVIDENCE_REQUIRED | FAIL — no replica/visibility proof |
-| SC-11 | PASS iff D remains the only logical Fence issuer and Storage projection carries D's exact cursor/generation without a local sequence; FAIL if Storage allocates or advances Fence authority. | DOCUMENTED_ONLY | PASS — authority rule documented; current implementation discrepancy remains. The authority rule is DECIDED per §6.4 Entry 1; implementation/evidence status is unchanged. Previously recorded evidence references: TAB-001; TEC-006; SC-11. |
+| SC-11 | PASS iff D remains the only logical Fence issuer and Storage projection carries D's exact cursor/generation without a local sequence; FAIL if Storage allocates or advances Fence authority. | DOCUMENTED_ONLY | PASS — the authority clause is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. TAB-001 and TEC-006 are historical references, not proof of current implementation conformance. Current implementation discrepancy and evidence attribution remain unresolved. |
 | SC-12 | PASS iff missing/stale/corrupt/underscoped projection blocks affected read/publication and rebuild uses D authority; FAIL if local namespace/sequence is treated as sufficient. | EVIDENCE_REQUIRED | FAIL — no end-to-end fail-closed proof |
 | SC-13 | PASS iff restore validates latest D Fence and I PermissionEpoch plus required independent anti-rollback anchors before exposure; FAIL if a pre-Fence backup can resurrect data. | EVIDENCE_REQUIRED | FAIL — no anti-rollback / restore proof |
-| SC-14 | PASS iff D owns canonical identity/cursor/outbox semantics and Storage only persists supplied values; FAIL if Storage creates D facts. | DOCUMENTED_ONLY | PASS — boundary documented; D/Storage exact-version acceptance pending. The authority rule is DECIDED per §6.4 Entry 1; implementation/evidence status is unchanged. Previously recorded evidence references: TAB-001; TEC-006; SC-14. |
-| SC-15 | PASS iff E Accepted/compiler state/compile intent remain E-owned and physically atomic only within E's declared boundary; FAIL if E acceptance is conflated with D commit. | DOCUMENTED_ONLY | PASS — boundary documented; E acceptance pending. Previously recorded evidence references: TAB-001; TEC-006; SC-15. |
-| SC-16 | PASS iff G ContextVersion/delivery/Applied remain G-owned and a Storage receipt is never treated as Delivered/Accepted/Applied; FAIL if physical commit promotes G state. | DOCUMENTED_ONLY | PASS — boundary documented; G acceptance pending. Previously recorded evidence references: TAB-001; TEC-006; SC-16. |
+| SC-14 | PASS iff D owns canonical identity, cursor and outbox semantics and Storage only persists the exact values supplied by D; FAIL if Storage independently creates, substitutes or advances canonical identity or cursor authority. | DOCUMENTED_ONLY | PASS — the authority boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. D/Storage exact-version acceptance remains unverified. Historical references TAB-001 and TEC-006 do not establish current conformance. |
+| SC-15 | PASS iff E owns Accepted state, compiler state and compile intent, and physical atomicity is guaranteed only within the boundary declared by E; FAIL if Storage independently declares or advances E-owned acceptance or compiler state. | DOCUMENTED_ONLY | PASS — the ownership and atomicity boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. E acceptance remains unverified. Historical references do not establish current conformance. |
+| SC-16 | PASS iff G owns ContextVersion, delivery and Applied semantics; FAIL if any Storage receipt is interpreted as Delivered, Accepted or Applied without G's authoritative decision. | DOCUMENTED_ONLY | PASS — the ownership boundary is documented and falsifiable only. This is not Owner acceptance, implementation conformance, or evidence closure. G acceptance remains unverified. Historical references do not establish current conformance. |
 | SC-17 | PASS iff cross-resource GID participants have stable identity, durable prepare/terminal records, deterministic replay and a single accepted terminal-decision authority; FAIL if independent stores are assumed atomic. | EVIDENCE_REQUIRED | FAIL — COC/GID protocol not frozen or proven |
 | SC-18 | PASS iff backup, replica rollback, failover and recovery meet a declared RPO/RTO profile with repeatable evidence; FAIL if production durability is inferred from unit tests or WAL configuration alone. | EVIDENCE_REQUIRED | FAIL — no workload/production recovery evidence |
 
-**Count:** 18 checkpoints; 7 `DOCUMENTED_ONLY`; 3 `EVIDENCE_CLOSED`; 8 `EVIDENCE_REQUIRED`. All SC-04..18 checkpoints have independently recorded closure evidence. The evidence-required rows are deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
+**Count:** 18 checkpoints; 7 `DOCUMENTED_ONLY`; 3 `EVIDENCE_CLOSED`; 8 `EVIDENCE_REQUIRED`. `DOCUMENTED_ONLY` means only that a falsifiable clause is documented. It does not constitute Owner acceptance, implementation conformance, evidence closure, or Gate A conformance. The 8 `EVIDENCE_REQUIRED` rows remain deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
+
+**Evidence attribution clarification — SC-11/14/15/16**
+
+The `DOCUMENTED_ONLY` status of SC-11, SC-14, SC-15 and SC-16 means only that their respective authority and ownership clauses are documented and falsifiable.
+
+The corresponding TAB-001 evidence blocks remain `EVIDENCE_REQUIRED` until their implementation evidence is independently attributed to the applicable checkpoint and verified. A file mapping, historical evidence reference, implementation declaration, or Owner authority ruling does not independently close a checkpoint.
+
+No evidence block under review may be treated as closed by virtue of its presence in the manifest.
+
+For FTS5 promotion, every checkpoint in `SC-04..SC-18`, every required `TAB-G1..G5` condition, and Forget-erasure consistency must independently satisfy its applicable evidence and acceptance criteria. `DOCUMENTED_ONLY` is not a passing substitute for evidence closure.
 
 ## 9. Explicit non-claims and closure evidence
 
@@ -375,24 +385,16 @@ Passing unit tests, source inspection, simulated results, or an implementation a
 
 **Acceptance Boundary:** This addendum becomes normative only after explicit acceptance of its remaining scope by D, E, I, and Storage. The D-issuer subset is already `DECIDED` per §6.4 Entry 1. All other addendum acceptance, implementation claims, remediation and eight evidence gates retain their existing candidate and verification status.
 
-## 10. Owner Ruling — Logical Fence/Cursor Authority and FTS5 Admission (2026-12-01)
+## 10. Owner Ruling References — Logical Fence/Cursor Authority and FTS5 Admission (2026-12-01)
 
-This section records the OWNER DECIDED ruling effective 2026-12-01 and is authoritative for logical Fence/Cursor issuance and FTS5 admission.
+The authoritative decision records for logical Fence/Cursor issuance and FTS5 admission are maintained exclusively in §6.4:
 
-| Decision area | Authoritative ruling | Status |
-| --- | --- | --- |
-| Logical Fence/Cursor authority | D is the sole logical Fence/Cursor issuer. Local SQLite auto-increment sequence divergence is prohibited. | `DECIDED` |
-| FTS5 | FTS5 remains an external-content index candidate and may be merged with concurrent tests. | `TO_VALIDATE` |
+- Logical Fence/Cursor single-issuer authority: §6.4 Entry 1.
+- FTS5 external-content index admission and promotion conditions: §6.4 Entry 2.
 
-FTS5 is admitted for merge only as an external-content index with concurrent tests. Its status is automatically upgraded from `TO_VALIDATE` to `DECIDED` once all of the following conditions pass:
+This section is a navigation reference only. It does not establish an independent ruling, modify any checkpoint evidence verdict, or authorize implementation claims beyond the decision records in §6.4.
 
-1. `SC-04..18` pass.
-2. `TAB-G1..G5` pass.
-3. Forget-erasure consistency passes.
-
-All three promotion conditions are mandatory. Until all three pass, FTS5 retains `TO_VALIDATE` status. Implementation claims or partial evidence do not independently authorize promotion.
-
-The logical Fence/Cursor authority ruling is `DECIDED` immediately and does not depend on FTS5 validation or promotion.
+Any implementation, migration, evidence-closure, or promotion claim MUST satisfy the applicable checkpoint and evidence requirements independently.
 
 ## Implementation mapping
 

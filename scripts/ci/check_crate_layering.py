@@ -330,11 +330,11 @@ def self_test(config: dict[str, Any]) -> int:
         raise CheckError("self-test failed: cyclic graph was not detected")
 
     dev_baseline = baseline_pairs(config["baseline"]["dev_edges"])
-    if len(dev_baseline) != 16 or not any(
+    if len(dev_baseline) != 13 or not any(
         source == "brain-bench" for source, _ in dev_baseline
     ):
         raise CheckError(
-            "self-test failed: DEV_AUDIT baseline must cover all 16 workspace dev edges"
+            "self-test failed: DEV_AUDIT baseline must cover all 13 workspace dev edges"
         )
 
     known = known_violation_map(config)
@@ -353,7 +353,7 @@ def self_test(config: dict[str, Any]) -> int:
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
         "RT-19 all-features ratchet; "
-        "cycle detection; 16-edge workspace DEV_AUDIT baseline)"
+        "cycle detection; 13-edge workspace DEV_AUDIT baseline)"
     )
     return 0
 

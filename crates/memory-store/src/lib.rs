@@ -1,11 +1,6 @@
 //! Minimal Phase 1 Memory Store facade.
 //! 仅负责领域校验、Scope 边界与 Storage Port 编排；不拥有持久化实现。
 
-pub mod authorized;
-pub use authorized::{
-    AuthorizationContext, AuthorizedMemoryStore, AuthorizedOutcome, AuthorizedStoreError,
-};
-
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
 
 pub mod composition;
@@ -13,12 +8,6 @@ pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
 
-pub mod evidence;
-#[cfg(any(test, feature = "test-fixtures"))]
-pub use evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state};
-pub use evidence::{
-    CommitEvidence, CommitEvidenceError, ForgetFenceEvidence, ForgetFenceEvidenceError,
-};
 use memory_storage::{
     ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
     PreparedCommitReceipt, PublicationState, StorageError,
