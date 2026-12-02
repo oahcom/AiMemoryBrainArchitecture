@@ -344,3 +344,56 @@ work item.
    authorized work.
 7. **No checkpoint is declared PASS.** Section 8 remains authoritative and its rows stay
    `EVIDENCE_REQUIRED` until an independent reviewer accepts these packages.
+
+## AID Claim Known-Red Adjudication — AID-2026-908
+
+Decision: KNOWN_RED_NO_EXEMPTION
+
+The immutable claim ref remains:
+
+- Ref: refs/heads/aid-claims/AID-2026-908
+- Claim commit: 695b523c095739aec8993d7b8294d1991470c622
+- Claim principal: oahcom
+- Claim actor: oahcom
+- Original source branch: work/m21-authz-timestamp-order
+- Original associated pull request: #1978
+
+Verified historical facts:
+
+- PR #1978 is CLOSED.
+- PR #1978 has no merged_at timestamp.
+- The AID-2026-908 manifest is already present in the base tree.
+- The claim record is structurally valid.
+- The checker reports CLAIM_TREE_MISMATCH because the bound
+  pull request is CLOSED rather than MERGED.
+
+Adjudication:
+
+1. The original claim ref and claim record remain immutable.
+2. The original pull-request binding is not transferred or rewritten.
+3. The manifest status and id_status are not changed to simulate
+   a successful merge.
+4. No checker exemption or historical-merge equivalence is granted.
+5. Work item ID claim remains an expected failing, non-required
+   CI check for this known condition.
+6. This record documents the known failure; it does not authorize
+   the checker to ignore or suppress it.
+
+Review responsibility:
+
+- Manifest owner: verify the base-tree manifest provenance.
+- Claim lifecycle owner: verify the original claim and PR binding.
+- Governance/checker maintainer: verify that the permanent
+  CLAIM_TREE_MISMATCH remains consistent with the claim protocol.
+
+Disposition: KNOWN_RED_ACCEPTED_WITHOUT_EXEMPTION
+
+## Session Identity Declaration
+
+The following identity declaration records the existing
+implementing_ai_session value already declared by the AID-2026-908
+manifest. This is a retrospective evidence-file attestation, not
+a claim that a new session was created or that the historical
+session was re-executed.
+
+implementing_ai_session: 6b0ec3a0-3ff0-83ea-a1c6-1eae6772f979

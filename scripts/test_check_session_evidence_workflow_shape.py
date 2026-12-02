@@ -18,7 +18,7 @@ from pathlib import Path
 import check_session_evidence_workflow_shape as checker
 
 REPO = Path(__file__).resolve().parent.parent
-WORKFLOW_PATH = ".github/workflows/architecture-consistency.yml"
+WORKFLOW_PATH = ".github/workflows/session-evidence.yml"
 
 WORKFLOW = """\
 name: Session Evidence Gate

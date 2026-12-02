@@ -1,0 +1,140 @@
+work_item_id: AID-2026-736
+title: "Repair the 15 work-item manifests that regressed the schema AC4 ratchet and return the tree gate to green"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Content-only repair of fifteen manifest files plus one carrier registration.
+  No schema field, no `relationship_enum`, no AC4 baseline entry, no workflow,
+  no required context and no gate script changes; the repair only removes three
+  ghost paths, replaces one illegal relationship value with an existing enum
+  member, and fills keys the schema already required.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
+prompt_sha256: "8389c54b70fb132a030d2f03fbd52b3dabd5dd799376df920400f16a525fe352"
+prompt_file_blob_sha: "e4c0f4e17d97732f93053fc78188e2d1af88a377"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remove the 170 legacy-ratchet regressions that fifteen manifests merged
+    after 2026-12-01 22:36 put on `--tree HEAD`, so the tree gate reports zero
+    new regressions and every open pull request stops inheriting them.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-710/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-711/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-801/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-811/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-812/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-813/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-814/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-815/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-816/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-817/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-818/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-819/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-821/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-736/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing 14-ai-development/work-items/work-item-manifest.schema.yaml, including relationship_enum"
+    - "Changing 14-ai-development/reports/work-item-manifest-ac4-baseline.json or the baseline tree"
+    - "Adding any entry to the legacy disposition ledger or any other exemption"
+    - "Changing scripts/ci/check_work_item_manifest_schema.py, its unit suite or any workflow"
+    - "Rewriting the intent, scope or evidence of the fifteen repaired work items beyond the schema keys"
+  contract:
+    - >-
+      The repair MUST NOT change the schema, the baseline, the ledger or any
+      exemption; the verdict MUST come from the manifest content alone.
+    - >-
+      Every declared `documentation[].path` MUST exist in the HEAD tree.
+    - >-
+      `base_commit_sha` MUST stay the parent of each manifest's own add commit,
+      never the current main.
+    - >-
+      `check_work_item_manifest_schema.py --tree HEAD` MUST exit 0 with zero new
+      regressions, and the compliant count MUST rise.
+
+evidence: "14-ai-development/work-items/AID-2026-736/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-736/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_work_item_manifest_schema.py"
+    relationship: implementation
+  - path: "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "9router_hermes (Little Code Sauce, opencode 2.4, Windows PowerShell)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
+    executed_prompt_sha256: "8389c54b70fb132a030d2f03fbd52b3dabd5dd799376df920400f16a525fe352"
+    executed_prompt_bytes: 1180
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-736/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Fifteen manifests repaired in four classes: three ghost
+    `scripts/ci/scope_claim_authority_drift.py` references removed from
+    AID-2026-565; thirteen `relationship: test` entries turned into `evidence`
+    in AID-2026-711; `scope`, `evidence`, `documentation` and `implementation`
+    added to AID-2026-710/801/802/811/812; and AID-2026-813/814/815/816/817/
+    818/819/821 rewritten on the AID-2026-710 header shape with each manifest's
+    own add-commit parent as `base_commit_sha`. Schema, baseline, ledger and
+    exemptions untouched.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-565/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-710/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-711/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-801/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-811/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-812/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-813/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-814/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-815/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-816/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-817/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-818/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-819/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-821/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-736/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-736/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: exit 0, AC4 violations 0, new regressions 0, total=316 compliant=197."
+    - "PASS: the same command with --batch-report: exit 0, new regressions 0."
+    - "PASS: python -X utf8 scripts/test_check_work_item_manifest_schema.py: 39 tests, OK."
+    - "PASS: python -X utf8 scripts/ci/check_work_item_documentation_links.py --tree HEAD --baseline origin/main: no violation on the enforced cohort."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Little Code Sauce (9router_hermes) executing the coordinator's approved repair scope"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
