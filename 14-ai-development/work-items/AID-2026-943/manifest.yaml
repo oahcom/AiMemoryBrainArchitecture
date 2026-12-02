@@ -1,0 +1,95 @@
+work_item_id: AID-2026-943
+title: "test(ci): harden Work Item manifest schema gate wiring and fail-closed doc-link check (#1949)"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Adds static regression tests for the Work Item manifest schema gate job
+  name, triggers, absence of path filters, and invalid doc-link baseline
+  fail-closed behavior without modifying gate semantics or branch protection.
+
+status: DISPATCHED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: "6b0fd177-f264-83ea-a87b-cb318fab1b20"
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9fe1feec0f5741fd3848e9df88ff613a09328cdd"
+working_branch: fix/audit-1949
+tracking_issue: 1949
+
+prompt_file: "14-ai-development/work-items/AID-2026-943/prompt-v1.md"
+prompt_sha256: "f034b5f25bef3dee8fcab0870b7688b5732b7e75cfcbd6cfd317c6534c87f1fc"
+prompt_file_blob_sha: "bf21f751870937d51d9779c609993bb6595d3660"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Harden the Work Item manifest schema (read-only baseline) gate with static
+    wiring regression tests and fail-closed doc-link baseline verification.
+  in_scope:
+    - Add scripts/ci/test_work_item_manifest_schema_gate.py.
+    - Wire the regression test step into .github/workflows/gates.yml.
+  out_of_scope:
+    - Branch protection mutations or required-context inventory changes.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      python3 scripts/ci/test_work_item_manifest_schema_gate.py (4/4 PASS)
+      and .github/workflows/gates.yml YAML validation passed.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      Independent ChatGPT session 6b0efa61-e570-83ec-a590-6cfad2780053 (acct2)
+      reviewed cgj_e8a9b919-21ff-4185-8528-8fd545070419.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-943/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-943/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-943/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: [1949]
+    implementing_ai_session: "6b0fd177-f264-83ea-a87b-cb318fab1b20"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-943/prompt-v1.md"
+    executed_prompt_sha256: "f034b5f25bef3dee8fcab0870b7688b5732b7e75cfcbd6cfd317c6534c87f1fc"
+    executed_prompt_bytes: 844
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-943/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added static regression tests for the Work Item manifest schema gate
+    wiring and invalid doc-link baseline fail-closed behavior.
+  files_changed:
+    - ".github/workflows/gates.yml"
+    - "scripts/ci/test_work_item_manifest_schema_gate.py"
+  tests:
+    - "python3 scripts/ci/test_work_item_manifest_schema_gate.py"
+
+review:
+  status: APPROVED
+  reviewer_identity: "6b0efa61-e570-83ec-a590-6cfad2780053"
+  acceptance_authority: USER-PRINCIPAL-DELEGATED
+  independent_review_completed: true
+  approval_status: APPROVED
