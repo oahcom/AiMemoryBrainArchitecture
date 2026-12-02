@@ -133,7 +133,7 @@ fn rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence() {
     let (db, mut store) = initialized_store();
 
     store
-        .apply_authoritative_forget_fence(
+        .import_legacy_fence_projection_from_d(
             &AuthoritativeCanonicalFence {
                 target_kind: CanonicalFenceTargetKind::Memory,
                 target_id: id("m1"),
@@ -147,13 +147,15 @@ fn rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence() {
         )
         .unwrap();
 
+    // Phase 1 (AID-2026-837): both floors are deny-only. Zero D evidence is
+    // refused, and a cursor below the frozen mirror is refused as well.
     assert_eq!(
         store.rebuild_projection_from_authority("p1", 0, 2, "digest-zero", &[scope("s1")]),
         Err(StorageError::StaleVersion)
     );
 
     assert_eq!(
-        store.rebuild_projection_from_authority("p1", 1, 2, "digest-stale", &[scope("s1")]),
+        store.rebuild_projection_from_authority("p1", 2, 1, "digest-stale", &[scope("s1")]),
         Err(StorageError::StaleVersion)
     );
 

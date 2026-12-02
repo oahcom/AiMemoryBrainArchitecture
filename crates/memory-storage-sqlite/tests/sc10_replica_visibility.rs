@@ -172,7 +172,7 @@ fn post_commit_visibility_survives_reopen_and_is_visible_to_a_fresh_handle() {
 fn prepared_hidden_version_is_never_reported_as_current() {
     let mut store = create_store();
     commit(&mut store, "v1", 1, None);
-    let before = store.authoritative_serving_position().unwrap();
+    let before = store.legacy_serving_position().unwrap();
 
     store
         .prepare_version(
@@ -205,7 +205,7 @@ fn prepared_hidden_version_is_never_reported_as_current() {
             .unwrap(),
         Some(PublicationState::PreparedHidden)
     );
-    assert_eq!(store.authoritative_serving_position().unwrap(), before);
+    assert_eq!(store.legacy_serving_position().unwrap(), before);
 }
 
 #[test]

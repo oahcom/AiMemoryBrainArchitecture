@@ -127,7 +127,7 @@ fn current_anchor() -> AntiRollbackAnchor {
 
 fn apply_fence(store: &mut SqliteMemoryStorage) {
     store
-        .apply_authoritative_forget_fence(
+        .import_legacy_fence_projection_from_d(
             &AuthoritativeCanonicalFence {
                 target_kind: CanonicalFenceTargetKind::Memory,
                 target_id: id("m1"),
@@ -161,14 +161,14 @@ fn pre_fence_backup_cannot_resurrect_forgotten_data() {
     store.bind_restore_anchor(&current_anchor()).unwrap();
     SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 
-    let watermarks_before = store.canonical_authority_watermarks().unwrap();
+    let watermarks_before = store.legacy_fence_mirror_watermarks().unwrap();
 
     assert_eq!(
         store.restore_backup_with_gate(&backup, &anchor_path),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(
-        store.canonical_authority_watermarks().unwrap(),
+        store.legacy_fence_mirror_watermarks().unwrap(),
         watermarks_before
     );
     assert!(store.read_current(&id("m1"), &[scope()]).unwrap().is_none());
@@ -256,7 +256,7 @@ fn restore_of_matching_backup_activates_and_preserves_watermarks() {
         Ok(RestoreOutcome::Activated)
     );
 
-    let watermarks = live.canonical_authority_watermarks().unwrap();
+    let watermarks = live.legacy_fence_mirror_watermarks().unwrap();
     assert_eq!(watermarks.max_d_fence_generation, 3);
     assert_eq!(watermarks.max_i_permission_epoch, 2);
     assert_eq!(
@@ -289,7 +289,7 @@ fn rejected_restore_leaves_live_database_unchanged() {
     live.bind_restore_anchor(&current_anchor()).unwrap();
     SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 
-    let watermarks_before = live.canonical_authority_watermarks().unwrap();
+    let watermarks_before = live.legacy_fence_mirror_watermarks().unwrap();
     let binding_before = live.restore_anchor_binding().unwrap();
     let visible_before = live.read_current(&id("m1"), &[scope()]).unwrap();
 
@@ -299,7 +299,7 @@ fn rejected_restore_leaves_live_database_unchanged() {
     );
 
     assert_eq!(
-        live.canonical_authority_watermarks().unwrap(),
+        live.legacy_fence_mirror_watermarks().unwrap(),
         watermarks_before
     );
     assert_eq!(live.restore_anchor_binding().unwrap(), binding_before);

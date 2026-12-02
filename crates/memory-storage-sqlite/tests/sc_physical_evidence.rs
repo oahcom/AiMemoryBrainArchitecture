@@ -3,8 +3,8 @@ use memory_storage::{
     CommitRequest, CommitSequence, MemoryStorage, PrepareRequest, PublicationState, StorageError,
 };
 use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
-    SqliteMemoryStorage,
+    fence_authority_unavailable, AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks,
+    CanonicalFenceTargetKind, SqliteMemoryStorage,
 };
 use rusqlite::Connection;
 use std::fs;
@@ -709,7 +709,10 @@ fn sc_10_read_your_writes_and_prepared_visibility() {
 }
 
 #[test]
-fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
+fn sc_11_storage_refuses_d_issued_fence_and_never_writes_the_mirror() {
+    // Phase 1 (AID-2026-837): D is the only logical fence authority. The
+    // storage layer refuses the write, the frozen mirror stays empty, and only
+    // the migration importer can record the legacy projection.
     let path = temp_db_path("sc11");
 
     remove_db_files(&path);
@@ -722,23 +725,23 @@ fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
 
     let fence = authoritative_fence("m1", 5, 9, 4, "sc11-reason");
 
-    let first = store
-        .apply_authoritative_forget_fence(&fence, &[scope()])
-        .expect("apply D-issued fence");
+    assert_eq!(
+        store.apply_authoritative_forget_fence(&fence, &[scope()]),
+        Err(fence_authority_unavailable()),
+        "the production write path must fail loudly, not silently succeed"
+    );
+
+    let imported = store
+        .import_legacy_fence_projection_from_d(&fence, &[scope()])
+        .expect("migration importer records the legacy projection");
 
     assert_eq!(
-        first,
+        imported,
         CanonicalAuthorityWatermarks {
             max_d_fence_generation: 5,
             max_i_permission_epoch: 4,
         }
     );
-
-    let replay = store
-        .apply_authoritative_forget_fence(&fence, &[scope()])
-        .expect("replay identical D-issued fence");
-
-    assert_eq!(replay, first);
 
     let connection = Connection::open(&path).expect("inspect authoritative fence table");
 
@@ -750,7 +753,21 @@ fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
         )
         .expect("count authoritative fence records");
 
-    assert_eq!(count, 1);
+    assert_eq!(count, 0, "the frozen mirror must never gain a row");
+
+    let ddl: String = connection
+        .query_row(
+            "SELECT sql FROM sqlite_master
+             WHERE type = 'table' AND name = 'authoritative_canonical_fences'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("read the mirror DDL");
+
+    assert!(
+        ddl.contains("NON-AUTHORITATIVE-MIRROR"),
+        "the schema must carry the non-authority marker: {ddl}"
+    );
 
     drop(connection);
 
@@ -775,17 +792,10 @@ fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
 
     assert_eq!(
         store
-            .canonical_authority_watermarks()
-            .expect("read authority watermarks"),
-        first,
+            .legacy_fence_mirror_watermarks()
+            .expect("the frozen mirror stays readable for migration"),
+        imported,
         "ordinary storage commits must not advance D or I authority"
-    );
-
-    let conflicting = authoritative_fence("m1", 5, 9, 4, "sc11-different-reason");
-
-    assert_eq!(
-        store.apply_authoritative_forget_fence(&conflicting, &[scope()]),
-        Err(StorageError::IdempotencyConflict)
     );
 
     drop(store);
@@ -835,7 +845,7 @@ fn sc_12_stale_fence_blocks_read_and_publication() {
         .expect("prepare m1 v2");
 
     store
-        .apply_authoritative_forget_fence(
+        .import_legacy_fence_projection_from_d(
             &authoritative_fence("m1", 5, 9, 4, "sc12-reason"),
             &[scope()],
         )
@@ -869,7 +879,7 @@ fn sc_12_stale_fence_blocks_read_and_publication() {
     );
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(
+        store.import_legacy_fence_projection_from_d(
             &authoritative_fence("m2", 4, 8, 3, "sc12-stale"),
             &[scope()],
         ),
@@ -886,7 +896,7 @@ fn sc_12_underscoped_fence_is_rejected() {
         .expect("create memory");
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(
+        store.import_legacy_fence_projection_from_d(
             &authoritative_fence("m1", 5, 9, 4, "sc12-underscoped"),
             &[scope_other()],
         ),
@@ -903,7 +913,7 @@ fn sc_12_underscoped_fence_is_rejected() {
 
     assert_eq!(
         store
-            .canonical_authority_watermarks()
+            .legacy_fence_mirror_watermarks()
             .expect("read watermarks"),
         CanonicalAuthorityWatermarks {
             max_d_fence_generation: 0,
@@ -935,7 +945,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     let m1_fence = authoritative_fence("m1", 5, 9, 4, "sc13-m1-reason");
 
     let first = store
-        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
+        .import_legacy_fence_projection_from_d(&m1_fence, &[scope()])
         .expect("fence m1");
 
     assert_eq!(
@@ -957,7 +967,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     let m2_fence = authoritative_fence("m2", 6, 10, 5, "sc13-m2-reason");
 
     let advanced = store
-        .apply_authoritative_forget_fence(&m2_fence, &[scope()])
+        .import_legacy_fence_projection_from_d(&m2_fence, &[scope()])
         .expect("advance authority using m2");
 
     assert_eq!(
@@ -980,12 +990,12 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     let m3_stale_fence = authoritative_fence("m3", 5, 9, 4, "sc13-m3-stale-reason");
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(&m3_stale_fence, &[scope()]),
+        store.import_legacy_fence_projection_from_d(&m3_stale_fence, &[scope()]),
         Err(StorageError::StaleVersion)
     );
 
     let after_rejection = store
-        .canonical_authority_watermarks()
+        .legacy_fence_mirror_watermarks()
         .expect("read watermarks after stale rejection");
 
     assert_eq!(
@@ -1008,7 +1018,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     // An exact replay of the original m1 projection remains idempotent.
     // It must not resurrect the already fenced memory.
     let replay = store
-        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
+        .import_legacy_fence_projection_from_d(&m1_fence, &[scope()])
         .expect("replay original m1 projection");
 
     assert_eq!(
@@ -1032,13 +1042,13 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     let m2_conflict = authoritative_fence("m2", 5, 9, 4, "sc13-other-digest");
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(&m2_conflict, &[scope()]),
+        store.import_legacy_fence_projection_from_d(&m2_conflict, &[scope()]),
         Err(StorageError::IdempotencyConflict)
     );
 
     assert_eq!(
         store
-            .canonical_authority_watermarks()
+            .legacy_fence_mirror_watermarks()
             .expect("read final authority watermarks"),
         CanonicalAuthorityWatermarks {
             max_d_fence_generation: 6,

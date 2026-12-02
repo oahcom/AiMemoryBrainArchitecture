@@ -210,7 +210,10 @@ impl super::SqliteMemoryStorage {
         scope: &[ScopeRef],
     ) -> Result<u64, StorageError> {
         Self::validate_scope_set(scope)?;
-        let watermarks = self.canonical_authority_watermarks()?;
+        // Phase 1 (AID-2026-837): the generation floor is the frozen legacy
+        // mirror; the commit-cursor floor is a DENY-ONLY maximum over the local
+        // log and the frozen mirror. Neither can permit a rebuild.
+        let watermarks = self.legacy_fence_mirror_watermarks()?;
         let authoritative_cursor: i64 = self
             .connection
             .query_row(
@@ -231,7 +234,11 @@ impl super::SqliteMemoryStorage {
                 .map_err(|_| StorageError::TransactionUnavailable)? as u64,
         );
 
+        // Phase 1 (AID-2026-837): without a non-zero D watermark there is no D
+        // evidence at all, so the rebuild fails closed instead of trusting the
+        // caller's numbers alone.
         if d_commit_cursor == 0
+            || watermarks.max_d_fence_generation == 0
             || d_fence_generation < watermarks.max_d_fence_generation
             || d_commit_cursor < required_cursor
             || d_commit_cursor > i64::MAX as u64

@@ -208,7 +208,7 @@ fn record_primary_position(
     replica: &mut SqliteMemoryStorage,
     primary: &SqliteMemoryStorage,
 ) -> AppliedPosition {
-    let position = primary.authoritative_serving_position().unwrap();
+    let position = primary.legacy_serving_position().unwrap();
     replica
         .record_replica_applied_position("primary", position)
         .unwrap();

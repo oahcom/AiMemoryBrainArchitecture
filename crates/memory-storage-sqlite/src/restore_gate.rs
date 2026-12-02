@@ -98,7 +98,9 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let watermarks = self.canonical_authority_watermarks()?;
+        // NON-AUTHORITATIVE (phase 1, AID-2026-837): the floor below is the
+        // frozen legacy mirror, not a D authority answer.
+        let watermarks = self.legacy_fence_mirror_watermarks()?;
         if anchor.d_fence_generation < watermarks.max_d_fence_generation
             || anchor.i_permission_epoch < watermarks.max_i_permission_epoch
         {

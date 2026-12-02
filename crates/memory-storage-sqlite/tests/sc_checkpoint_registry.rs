@@ -77,7 +77,7 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     Entry {
         id: "SC-11",
         disposition: Disposition::Executed,
-        evidence: &["sc_11_storage_persists_d_issued_fence_without_advancing_it"],
+        evidence: &["sc_11_storage_refuses_d_issued_fence_and_never_writes_the_mirror"],
         missing: &[],
     },
     Entry {

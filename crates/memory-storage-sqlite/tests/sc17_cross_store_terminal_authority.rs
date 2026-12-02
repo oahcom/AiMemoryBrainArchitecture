@@ -79,7 +79,7 @@ fn prepare_in_one_store_is_not_a_committed_fact() {
 
     assert_eq!(
         participant_store
-            .authoritative_serving_position()
+            .legacy_serving_position()
             .unwrap()
             .commit_sequence,
         0
@@ -119,7 +119,7 @@ fn crash_after_prepare_leaves_no_terminal_and_no_advance() {
 
         assert_eq!(
             participant_store
-                .authoritative_serving_position()
+                .legacy_serving_position()
                 .unwrap()
                 .commit_sequence,
             0
@@ -132,10 +132,7 @@ fn crash_after_prepare_leaves_no_terminal_and_no_advance() {
     assert_eq!(replay.participants, vec![identity]);
     assert_eq!(replay.terminal, None);
     assert_eq!(
-        reopened
-            .authoritative_serving_position()
-            .unwrap()
-            .commit_sequence,
+        reopened.legacy_serving_position().unwrap().commit_sequence,
         0
     );
 

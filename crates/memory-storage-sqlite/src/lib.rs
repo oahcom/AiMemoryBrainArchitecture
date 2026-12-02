@@ -138,7 +138,13 @@ impl SqliteMemoryStorage {
                    reason_digest TEXT NOT NULL,
                    recorded_at TEXT NOT NULL,
                    PRIMARY KEY (target_kind, target_id)
-                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);",
+                 );
+                 -- NON-AUTHORITATIVE (phase 1, AID-2026-837): frozen read-only migration source; D issues every fence.
+                 CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (
+                 -- NON-AUTHORITATIVE-MIRROR (phase 1, AID-2026-837): no writes, no decisions.
+                 target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id));
+                 -- NON-AUTHORITATIVE (phase 1, AID-2026-837): frozen legacy mirror; not an authority answer.
+                 CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);",
             )
             .map_err(|_| StorageError::TransactionUnavailable)
     }
@@ -178,6 +184,10 @@ impl SqliteMemoryStorage {
     ) -> Result<bool, StorageError> {
         connection
             .query_row(
+                // Phase 1 (AID-2026-837): the frozen `authoritative_canonical_fences`
+                // mirror is a DENY-ONLY migration floor. It is never written and it
+                // can never permit anything; dropping it now would resurrect data
+                // that a pre-phase-1 build already fenced. Removal: phase 2.
                 "SELECT EXISTS(
                     SELECT 1 FROM canonical_forget_fences
                     WHERE target_kind = ?1 AND target_id = ?2 UNION ALL SELECT 1 FROM authoritative_canonical_fences WHERE target_kind = ?1 AND target_id = ?2
@@ -255,7 +265,9 @@ impl SqliteMemoryStorage {
                    AND NOT EXISTS (
                        SELECT 1 FROM canonical_forget_fences f
                        WHERE (f.target_kind = 'Memory' AND f.target_id = v.memory_id)
-                          OR (f.target_kind = 'Version' AND f.target_id = v.version_id)) AND NOT EXISTS (SELECT 1 FROM authoritative_canonical_fences af WHERE (af.target_kind = 'Memory' AND af.target_id = v.memory_id) OR (af.target_kind = 'Version' AND af.target_id = v.version_id)
+                          OR (f.target_kind = 'Version' AND f.target_id = v.version_id))
+                   -- Deny-only legacy floor (phase 1, AID-2026-837); phase 2 removes it.
+                   AND NOT EXISTS (SELECT 1 FROM authoritative_canonical_fences af WHERE (af.target_kind = 'Memory' AND af.target_id = v.memory_id) OR (af.target_kind = 'Version' AND af.target_id = v.version_id)
                    )",
                 params![memory_id.as_str(), version_id.as_str()],
                 |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
@@ -1240,6 +1252,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                        WHERE (f.target_kind = 'Memory' AND f.target_id = c.memory_id)
                           OR (f.target_kind = 'Version' AND f.target_id = c.version_id)
                    )
+                   -- Deny-only legacy floor (phase 1, AID-2026-837); phase 2 removes it.
                    AND NOT EXISTS (
                        SELECT 1 FROM authoritative_canonical_fences af
                        WHERE (af.target_kind = 'Memory' AND af.target_id = c.memory_id)
@@ -1311,6 +1324,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                        SELECT 1 FROM canonical_forget_fences f
                        WHERE f.target_kind = 'Memory' AND f.target_id = i.memory_id
                    )
+                   -- Deny-only legacy floor (phase 1, AID-2026-837); phase 2 removes it.
                    AND NOT EXISTS (
                        SELECT 1 FROM authoritative_canonical_fences af
                        WHERE af.target_kind = 'Memory' AND af.target_id = i.memory_id
@@ -4356,7 +4370,8 @@ mod tests {
 
 mod authoritative_fence;
 pub use authoritative_fence::{
-    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
+    fence_authority_unavailable, AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks,
+    CanonicalFenceTargetKind,
 };
 
 mod replica_visibility;

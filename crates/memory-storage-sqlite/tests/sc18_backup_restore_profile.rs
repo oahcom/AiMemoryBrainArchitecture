@@ -126,7 +126,7 @@ fn fence_and_bind(store: &mut SqliteMemoryStorage, cursor: u64) -> AntiRollbackA
     };
 
     store
-        .apply_authoritative_forget_fence(
+        .import_legacy_fence_projection_from_d(
             &AuthoritativeCanonicalFence {
                 target_kind: CanonicalFenceTargetKind::Memory,
                 target_id: id("m1"),
@@ -240,12 +240,7 @@ fn replica_rollback_is_detected_and_refused() {
         .restore_backup_with_gate(&old_backup, &anchor_file)
         .is_err());
 
-    assert_eq!(
-        live.authoritative_serving_position()
-            .unwrap()
-            .commit_sequence,
-        3
-    );
+    assert_eq!(live.legacy_serving_position().unwrap().commit_sequence, 3);
     assert!(live.read_current(&id("m1"), &[scope()]).unwrap().is_none());
 
     drop(live);

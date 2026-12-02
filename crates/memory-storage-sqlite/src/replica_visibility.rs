@@ -129,7 +129,17 @@ impl super::SqliteMemoryStorage {
         Ok(ReplicaServingDecision::Serve)
     }
 
+    /// Refuses: a replica's authoritative position is a D fact. Phase 1 stops
+    /// the storage layer from answering it from its frozen local mirror.
     pub fn authoritative_serving_position(&self) -> Result<AppliedPosition, StorageError> {
+        Err(crate::fence_authority_unavailable())
+    }
+
+    /// NON-AUTHORITATIVE (phase 1, AID-2026-837): local commit position plus the
+    /// frozen legacy D mirror. Migration tooling and tests only; never an
+    /// authority answer.
+    #[doc(hidden)]
+    pub fn legacy_serving_position(&self) -> Result<AppliedPosition, StorageError> {
         let commit_sequence: i64 = self
             .connection
             .query_row(
@@ -138,7 +148,7 @@ impl super::SqliteMemoryStorage {
                 |row| row.get(0),
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
-        let watermarks = self.canonical_authority_watermarks()?;
+        let watermarks = self.legacy_fence_mirror_watermarks()?;
 
         Ok(AppliedPosition {
             commit_sequence: commit_sequence as u64,
