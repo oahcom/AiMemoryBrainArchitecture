@@ -8,9 +8,19 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
+pub mod memory_read;
+#[cfg(test)]
+mod memory_read_tests;
 mod response_writer;
 mod tool_catalog;
 mod transport_auth;
+
+pub use memory_read::{
+    ContentTrustDto, MemoryCandidateDto, MemoryReadPort, MemoryReadPortError,
+    ProvenanceBindingKindDto, ProvenanceRecordDto, ProvenanceSourceLevelDto,
+    ProvenanceVerificationStatusDto, ReadVerifiedRequest, ReadVerifiedResponse,
+    SearchCandidatesRequest, SearchCandidatesResponse, TaintSetDto,
+};
 
 pub use transport_auth::{
     AuthenticatedTransportIdentity, TransportAuthenticationError, TransportAuthenticator,
@@ -298,26 +308,59 @@ fn handle_connection(
 /// Handles a single JSON-RPC request using the default request deadline.
 ///
 /// This remains the compatibility entry point: it carries no transport
-/// identity, so every identity-gated tool fails closed with
-/// `Unauthenticated`.
+/// identity and no memory-read port, so every identity-gated tool fails
+/// closed with `Unauthenticated`, and authenticated memory tools cannot
+/// access a memory backend.
 pub fn handle_request_body(body: &[u8]) -> RequestOutcome {
-    handle_request_body_with_deadline_and_caller(body, DEFAULT_REQUEST_DEADLINE_MS, None)
+    handle_request_body_with_deadline_catalog_caller_and_memory_port(
+        body,
+        DEFAULT_REQUEST_DEADLINE_MS,
+        None,
+        None,
+        None,
+    )
 }
 
 /// Handles a request after authenticating an out-of-band transport credential.
 ///
 /// The credential must be supplied by the transport adapter. This function
 /// never reads identity from JSON-RPC parameters; a failed authentication is
-/// indistinguishable from no credential at all.
+/// indistinguishable from no credential at all. This compatibility entry
+/// point deliberately supplies no memory-read port.
 pub fn handle_request_body_with_transport_authenticator(
     body: &[u8],
     credential: &[u8],
     authenticator: &dyn TransportAuthenticator,
 ) -> RequestOutcome {
+    handle_request_body_with_transport_authenticator_and_memory_port(
+        body,
+        credential,
+        authenticator,
+        None,
+    )
+}
+
+/// Handles a request after authenticating an out-of-band transport credential
+/// and injecting the memory-read port for this request.
+///
+/// The port is supplied by the trusted composition boundary. It is never
+/// selected or constructed from JSON-RPC parameters.
+pub fn handle_request_body_with_transport_authenticator_and_memory_port(
+    body: &[u8],
+    credential: &[u8],
+    authenticator: &dyn TransportAuthenticator,
+    memory_port: Option<&dyn memory_read::MemoryReadPort>,
+) -> RequestOutcome {
     let caller = transport_auth::authenticate(authenticator, credential)
         .map(tool_catalog::AuthenticatedCaller::from_transport);
 
-    handle_request_body_with_deadline_and_caller(body, DEFAULT_REQUEST_DEADLINE_MS, caller.as_ref())
+    handle_request_body_with_deadline_catalog_caller_and_memory_port(
+        body,
+        DEFAULT_REQUEST_DEADLINE_MS,
+        None,
+        caller.as_ref(),
+        memory_port,
+    )
 }
 
 fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> RequestOutcome {
@@ -345,27 +388,12 @@ fn handle_request_body_with_catalog(
     handle_request_body_with_deadline_and_catalog(body, request_deadline_ms, Some(catalog))
 }
 
-fn handle_request_body_with_deadline_and_caller(
-    body: &[u8],
-    request_deadline_ms: u64,
-    caller: Option<&tool_catalog::AuthenticatedCaller>,
-) -> RequestOutcome {
-    handle_request_body_with_deadline_catalog_and_caller(body, request_deadline_ms, None, caller)
-}
-
-fn handle_request_body_with_deadline_and_catalog(
-    body: &[u8],
-    request_deadline_ms: u64,
-    catalog: Option<&str>,
-) -> RequestOutcome {
-    handle_request_body_with_deadline_catalog_and_caller(body, request_deadline_ms, catalog, None)
-}
-
-fn handle_request_body_with_deadline_catalog_and_caller(
+fn handle_request_body_with_deadline_catalog_caller_and_memory_port(
     body: &[u8],
     request_deadline_ms: u64,
     catalog: Option<&str>,
     caller: Option<&tool_catalog::AuthenticatedCaller>,
+    memory_port: Option<&dyn MemoryReadPort>,
 ) -> RequestOutcome {
     let request = match parse_request(body) {
         Ok(request) => request,
@@ -423,6 +451,7 @@ fn handle_request_body_with_deadline_catalog_and_caller(
             &id,
             request.params_range.map(|(s, e)| &body[s..e]),
             caller,
+            memory_port,
         ),
         _ => RequestOutcome::Responded {
             body: format!(
@@ -430,6 +459,20 @@ fn handle_request_body_with_deadline_catalog_and_caller(
             ),
         },
     }
+}
+
+fn handle_request_body_with_deadline_and_catalog(
+    body: &[u8],
+    request_deadline_ms: u64,
+    catalog: Option<&str>,
+) -> RequestOutcome {
+    handle_request_body_with_deadline_catalog_caller_and_memory_port(
+        body,
+        request_deadline_ms,
+        catalog,
+        None,
+        None,
+    )
 }
 
 const APPROVED_TOOLS_CATALOG_SHA256: &str =
@@ -443,6 +486,7 @@ fn handle_tool_call(
     id: &str,
     params: Option<&[u8]>,
     caller: Option<&tool_catalog::AuthenticatedCaller>,
+    memory_port: Option<&dyn MemoryReadPort>,
 ) -> RequestOutcome {
     let params = match params {
         Some(params) => params,
@@ -456,7 +500,7 @@ fn handle_tool_call(
 
     let arguments = object_value(params, "arguments");
 
-    match tool_catalog::dispatch(&name, arguments, caller) {
+    match tool_catalog::dispatch_with_memory_port(&name, arguments, caller, memory_port) {
         Ok(result) => tool_result(id, &result.text, result.is_error),
         Err(tool_catalog::ToolError::UnknownTool) => {
             invalid_params(id, &format!("unknown tool: {name}"))
