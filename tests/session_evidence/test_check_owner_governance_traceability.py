@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -47,6 +48,23 @@ def write(root: Path, relative: str, content: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
     return path
+
+
+def git(root: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", *args],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
+def git_commit(root: Path, message: str) -> str:
+    git(root, "add", "-A")
+    git(root, "commit", "-m", message)
+    return git(root, "rev-parse", "HEAD")
 
 
 def scan(root: Path):
@@ -520,6 +538,121 @@ Ordinary flat frontmatter.
         )
         with self.assertRaises(checker.IncompleteError):
             checker.run(args)
+
+    def test_incremental_mode_rejects_new_unauthorized_steward(self):
+        git(self.root, "init")
+        git(self.root, "config", "user.name", "Test")
+        git(self.root, "config", "user.email", "test@example.invalid")
+
+        write(
+            self.root,
+            "governed.md",
+            governed_frontmatter(steward=STEWARD),
+        )
+        baseline = self.root / "baseline.txt"
+        baseline.write_text("# measured\n", encoding="utf-8")
+
+        base = git_commit(self.root, "base with authorized steward")
+
+        write(
+            self.root,
+            "governed.md",
+            governed_frontmatter(
+                steward="NEW UNAUTHORIZED DELEGATED OWNER"
+            ),
+        )
+        git_commit(self.root, "introduce unauthorized steward")
+
+        args = SimpleNamespace(
+            root=self.root,
+            baseline=baseline,
+            write_baseline=None,
+            require_changed=base,
+            json=False,
+        )
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = checker.run(args)
+
+        self.assertEqual(result, 1)
+        self.assertIn(
+            "NEW\tSTEWARD_UNAUTHORIZED\tgoverned.md",
+            output.getvalue(),
+        )
+
+    def test_incremental_mode_ignores_untouched_existing_findings(self):
+        git(self.root, "init")
+        git(self.root, "config", "user.name", "Test")
+        git(self.root, "config", "user.email", "test@example.invalid")
+
+        write(
+            self.root,
+            "existing-bad.md",
+            governed_frontmatter(steward="legacy unauthorized steward"),
+        )
+        baseline = self.root / "baseline.txt"
+        baseline.write_text("# measured\n", encoding="utf-8")
+
+        base = git_commit(self.root, "base containing existing debt")
+
+        write(
+            self.root,
+            "unrelated.md",
+            "# unrelated change\n",
+        )
+        git_commit(self.root, "unrelated PR change")
+
+        args = SimpleNamespace(
+            root=self.root,
+            baseline=baseline,
+            write_baseline=None,
+            require_changed=base,
+            json=False,
+        )
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = checker.run(args)
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            output.getvalue(),
+            "PASS\t0 findings added, 0 stale\n",
+        )
+
+    def test_full_tree_mode_still_detects_untouched_existing_debt(self):
+        git(self.root, "init")
+        git(self.root, "config", "user.name", "Test")
+        git(self.root, "config", "user.email", "test@example.invalid")
+
+        write(
+            self.root,
+            "existing-bad.md",
+            governed_frontmatter(steward="legacy unauthorized steward"),
+        )
+        baseline = self.root / "baseline.txt"
+        baseline.write_text("# measured\n", encoding="utf-8")
+
+        git_commit(self.root, "base containing unauthorized steward")
+
+        args = SimpleNamespace(
+            root=self.root,
+            baseline=baseline,
+            write_baseline=None,
+            require_changed=None,
+            json=False,
+        )
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = checker.run(args)
+
+        self.assertEqual(result, 1)
+        self.assertIn(
+            "NEW\tSTEWARD_UNAUTHORIZED\texisting-bad.md",
+            output.getvalue(),
+        )
 
     def test_write_baseline_uses_measured_header_and_sorted_entries(self):
         findings = [
