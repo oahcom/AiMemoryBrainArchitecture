@@ -13,7 +13,7 @@ document_metadata:
         value: "fb6366f411bed45ad9eebda8a3d460c248d519e034323bcabee89e07feb748b5"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "AID-2026-11-26-SOURCE-RESTORE-02"
         - "Issue #1177"
@@ -26,7 +26,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Candidate restoration; D Owner acceptance and semantic mirror review pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -210,3 +210,60 @@ D is authoritative for the durable ForgetOperation identity, target references, 
 ### Fact/Claim
 
 INT-P0-01 remains ADR-BLOCKED: the inspected main branch contains no approved `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md`. Claim, ClaimRevision and ConflictSet fields in D documents remain illustrative CANDIDATE descriptions only. No schema, DDL, API or wire shape is frozen by this remediation.
+
+## Implementation mapping
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Canonical Memory identities and immutable versions | memory-domain, memory-store | memory-domain src/canonical_commit.rs: CanonicalCommitSubjectV1; memory-store src/lib.rs: MemoryStore | IMPLEMENTED |
+| Claim identity and epistemic semantics | memory-domain | memory-domain src/claim_identity.rs: classify | IMPLEMENTED |
+| Entity, Relation, Evidence, and provenance model | memory-domain | memory-domain src/provenance_graph.rs: ProvenanceGraph | IMPLEMENTED |
+| Canonical revision and lifecycle facade | memory-store | memory-store src/lib.rs: MemoryStore | IMPLEMENTED |
+| Forget Fence and non-destructive forget mechanics | memory-event-store-sqlite | memory-event-store-sqlite src/forget_fence.rs: ForgetFence | IMPLEMENTED |
+| Restore authorization gate | memory-event-store-sqlite | memory-event-store-sqlite src/authoritative_fence.rs: AuthorityRestoreGate | IMPLEMENTED |
+| Scope-bearing authorization | memory-authorization, memory-domain | memory-authorization src/lib.rs: AuthorizationDecision | PARTIAL |
+| Event acceptance and processing state | memory-event-store | memory-event-store src/lib.rs: EventStore | PARTIAL |
+| SQLite canonical storage and authority watermarks | memory-storage-sqlite | memory-storage-sqlite src/authoritative_fence.rs: AuthoritativeCanonicalFence | PARTIAL |
+| End-to-end Memory Brain vertical slice | brain-cli, memory-store, memory-context, memory-compiler | brain-cli src/main.rs | PARTIAL |
+
+## Deviations
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| Memory identities and immutable versions are canonical Brain assets | Canonical commit identity and revision facade are present; the supplied evidence does not establish every identity/version invariant | PARTIAL | crates/memory-domain/src/canonical_commit.rs |
+| Claim and proposed Fact semantics are subject to ADR | Claim identity classification is present; no FactRecord implementation or ADR decision is evidenced | PARTIAL | 03-memory-brain/memory-brain-overview.md |
+| Entity identities, typed Relations, Evidence references, and Provenance lineage are domain concerns | Domain types, relation registry, and provenance graph are present | PARTIAL | crates/memory-domain/src/provenance_graph.rs |
+| Historical interpretation and queries are supported by canonical revisions | MemoryRevision and revision-write facade are present; historical query behavior is not established by the supplied evidence | PARTIAL | crates/memory-store/src/lib.rs |
+| Forget is not a Memory lifecycle state | Forget Fence and authoritative fence components have dedicated tests | NONE | crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs |
+| Archived restore requires explicit authorization and an auditable transition | AuthorityRestoreGate and fence tests are present; complete transition semantics are not established | PARTIAL | crates/memory-event-store-sqlite/src/authoritative_fence.rs |
+| Protected assets carry ownership and applicability scopes | ScopeRef and authorization request/decision types are present; authorization crate has no listed tests | PARTIAL | crates/memory-authorization/src/lib.rs |
+| Timestamps preserve source precision and timezone; valid-time intervals default to half-open bounds | TimeValue is listed, but precision, timezone, and interval conformance are not evidenced | PARTIAL | crates/memory-domain/src/lib.rs |
+
+## Unimplemented items
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| FactRecord model and its ADR-governed semantics | The supplied evidence lists Claim types and identity classification, but no FactRecord implementation or ADR decision | Architecture Owner | MO-2 |
+| Scope and permission enforcement conformance | Authorization request and decision types exist, but no authorization tests are listed | CRATES/B | MO-2 |
+| Event Store acceptance conformance tests | EventStore and its processing types are listed, but no Event Store tests are listed | CRATES/E | MO-2 |
+| SQLite canonical storage conformance tests | SqliteMemoryStorage and authoritative fence types are listed, but no tests are listed | CRATES/Storage | MO-2 |
+| Historical query behavior and temporal-boundary conformance | The supplied evidence does not identify historical query tests or temporal-boundary conformance tests | CRATES/Storage | MO-2 |
+| Complete restore-transition audit semantics | The restore gate is present, but the supplied evidence does not establish the complete auditable lifecycle transition contract | D | MO-2 |
+
+## Responsible Owner
+Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Canonical Memory identity, immutable versions, and lifecycle authority | D | 03-memory-brain/canonical-memory-store.md |
+| Claim, Entity, Relation, Evidence, and Provenance domain semantics | CRATES/B | 03-memory-brain/memory-brain-guide.md |
+| Canonical revision facade and persistence contract | CRATES/Storage | crates/memory-store/src/lib.rs |
+| Forget mechanics, Forget Fence, and restore authority | D | 03-memory-brain/forget-fence-operation-and-publication-gate.md |
+| Scope-bearing references and permission semantics | CRATES/B | 03-memory-brain/memory-brain-overview.md |
+| Event acceptance and compilation publication boundary | CRATES/E | crates/memory-compiler/src/admission.rs |
+| Context planning and delivery boundary | CRATES/G | crates/memory-context/src/delivery_lifecycle.rs |
+| Brain CLI vertical-slice integration | CRATES/CLI | crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs |
+| BMCP wire protocol boundary, outside Brain ownership | H Owner | 03-memory-brain/memory-brain-overview.md |
