@@ -1,0 +1,151 @@
+work_item_id: AID-2026-931
+title: "Strengthen the five-layer vertical-slice authoritative restore rejection assertion"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  This is a narrowly scoped integration-test assertion correction. It does
+  not modify production code, public interfaces, dependencies, persistence
+  behavior, or the successful restore path. The principal risk is an
+  incorrectly specified expected error contract, mitigated by exact
+  error-variant and message matching and negative mutation verification.
+
+status: DISPATCHED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+
+attribution:
+  implementing_ai_session: "6b0f9254-79d4-83e8-be80-170b5c974df2"
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-02"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "818b700c93204d2b46ff1e95c2aea1269d21cfef"
+working_branch: fix/e2e-vs-01-five-layer-restore-error-class
+tracking_issue: null
+
+prompt_file: "14-ai-development/work-items/AID-2026-931/prompt-v1.md"
+prompt_sha256: "4e89b7974717d768a74690875f8fbefb13818b203d67f29da4c3949621b73f97"
+prompt_file_blob_sha: "cc4fc5d18c6e561faae8b4a9d05459742884d1f7"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Strengthen the insufficient-authority restore assertion in the
+    five-layer vertical-slice integration test so that it requires the
+    concrete StaleProjection error variant and its expected message,
+    rather than accepting any error.
+  in_scope:
+    - Replace the generic .is_err() assertion with expect_err and matches!.
+    - Require AuthoritativeFenceError::StaleProjection.
+    - Require the exact message "namespace projection does not cover required D snapshot".
+    - Include the actual error formatted with Debug in the failure diagnostic.
+    - Preserve the assertion that the restore destination does not exist.
+    - Verify that an unrelated InvalidProjection error fails the strengthened assertion.
+  out_of_scope:
+    - Production source modifications.
+    - Changes to crates/*/src/.
+    - Changes to restore implementation behavior.
+    - Changes to public APIs or error definitions.
+    - Dependency modifications.
+    - Changes to the successful restore path.
+    - Test function renaming.
+    - Changes to unrelated integration tests.
+    - Changes to unrelated documentation or governance contracts.
+  contract:
+    target_file: "crates/brain-cli/tests/e2e_vs_01_five_layer_vertical_slice.rs"
+    target_test: "e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_resurrection"
+    expected_error:
+      type: "memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError"
+      variant: StaleProjection
+      message: "namespace projection does not cover required D snapshot"
+    negative_control:
+      variant: InvalidProjection
+      message: "invalid D restore requirement"
+      expected_test_result: FAIL
+    retained_invariants:
+      - Restore rejection is required.
+      - Destination file must not be created.
+      - Sufficient-authority restore path remains unchanged.
+    diff_constraints:
+      changed_files: 1
+      insertions: 12
+      deletions: 2
+      production_source_changes: false
+      test_function_renamed: false
+      dependency_changes: false
+
+evidence:
+  - type: gate_execution
+    description: >-
+      Baseline and post-change targeted integration tests passed. The negative
+      mutation using d_commit_cursor 0 failed with the expected
+      InvalidProjection diagnostic after strengthening. The mutation was
+      reverted and the targeted test passed again. Workspace verification
+      completed with 102 suites, 1264 passed, and zero failures. Clippy
+      completed with zero warnings, and cargo fmt --all --check exited 0.
+    verification_status: VERIFIED
+  - type: source_proof
+    description: >-
+      The original .is_err() assertion accepted the unrelated
+      InvalidProjection("invalid D restore requirement") error. The corrected
+      assertion pins AuthoritativeFenceError::StaleProjection and the exact
+      message "namespace projection does not cover required D snapshot".
+      The supplied diff changes only the target integration-test file with
+      12 insertions and 2 deletions. No production source or dependency
+      changes were made.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-931/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-931/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-931/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/brain-cli/tests/e2e_vs_01_five_layer_vertical_slice.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0f9254-79d4-83e8-be80-170b5c974df2"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-931/prompt-v1.md"
+    executed_prompt_sha256: "4e89b7974717d768a74690875f8fbefb13818b203d67f29da4c3949621b73f97"
+    executed_prompt_bytes: 8198
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-931/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Replaced the generic insufficient-authority restore .is_err() assertion
+    with expect_err and an exact matches! check for
+    AuthoritativeFenceError::StaleProjection("namespace projection does not
+    cover required D snapshot"). Retained the destination non-existence
+    assertion and left the successful restore path unchanged. The negative
+    mutation demonstrated that an unrelated InvalidProjection error is
+    rejected by the strengthened assertion.
+  files_changed:
+    - "crates/brain-cli/tests/e2e_vs_01_five_layer_vertical_slice.rs"
+  tests:
+    - "cargo test -p brain-cli --test e2e_vs_01_five_layer_vertical_slice"
+    - "cargo test --workspace --no-fail-fast"
+    - "cargo clippy -p brain-cli --all-targets -- -D warnings"
+    - "cargo fmt --all --check"
+
+review:
+  status: PENDING
+  reviewer_identity: NOT_ASSIGNED
+  acceptance_authority: NOT_ASSIGNED
+  independent_review_completed: false
+  approval_status: PENDING

@@ -387,7 +387,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     // Stage 5: Reject insufficient restore authority, then restore and
     // re-project the authoritative fence to prevent resurrection.
-    assert!(fence
+    let error = fence
         .restore_backup_with_gate(
             &backup_path,
             &restored_path,
@@ -403,7 +403,17 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
                 }],
             },
         )
-        .is_err());
+        .expect_err("restore must reject insufficient authority");
+
+    assert!(
+        matches!(
+            error,
+            memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::StaleProjection(
+                "namespace projection does not cover required D snapshot"
+            )
+        ),
+        "expected insufficient-authority StaleProjection, got: {error:?}"
+    );
 
     assert!(!restored_path.exists());
 

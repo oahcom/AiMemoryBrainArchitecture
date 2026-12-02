@@ -103,7 +103,7 @@ modules:
   - path_line: 02-domain-model/phase-2-domain-extension.md:36
     quote: '| ClaimRevision and exact ClaimRevisionRef | `domain-model-overview.md` §2.4; `06-memory-context/context-versioning.md` §§13.2–13.3 requires exact immutable ClaimRevision references | `Claim` currently combines proposition and assertion state; no separate revision type | IN SCOPE |'
     supports: 'change_surface: Claim 与 ClaimRevision 的分离涉及 Domain Model 和 Memory Context 的跨模块引用契约，且当前 Claim 同时承载 proposition 与 assertion state。coupling: Context Versioning 要求精确 immutable ClaimRevision 引用，Domain Model 与 Context 的版本语义相互依赖。'
-  - path_line: 02-domain-model/core-entities.md:125
+  - path_line: 02-domain-model/core-entities.md:132
     quote: FactRevision is immutable and references exact ClaimRevisionRef, Evidence, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values.
     supports: 'coupling: FactRevision 显式引用 ClaimRevisionRef、Evidence、Provenance、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef，形成多个领域对象之间的强引用关系。irreversibility: FactRevision 被明确规定为 immutable，表明其断言版本不能作为普通可变状态原地改写。'
   - path_line: 02-domain-model/domain-model-overview.md:510
@@ -234,7 +234,7 @@ modules:
   - path_line: 01-system-architecture/component-interactions.md:241
     quote: '- Cross-component multi-record workflows use durable state machines/outbox or equivalent recoverable protocol; no assumption of a distributed ACID transaction across all components.'
     supports: 'change_surface: Storage 需要承载跨组件、多记录 workflow，而非单一存储操作。coupling: 多组件状态必须通过 durable state machines/outbox 或等效协议协调。concurrency_state: recoverable protocol 和 durable state machine 约束跨组件操作及故障恢复状态。'
-  - path_line: 02-domain-model/lifecycle-model.md:197
+  - path_line: 02-domain-model/lifecycle-model.md:202
     quote: '- `SuppressionCommitted` is the canonical linearization event: the tombstone, ForgetFence generation and operation/outbox record must be durably committed together. After that point, cancellation/rollback cannot remove the fence or restore ordinary access.'
     supports: 'irreversibility: SuppressionCommitted 后 cancellation/rollback 不能移除 fence 或恢复普通访问，明确规定不可逆的状态边界。concurrency_state: tombstone、ForgetFence generation 和 operation/outbox record 必须共同持久化提交，并以 canonical linearization event 确定状态顺序。coupling: 多类记录必须原子协调提交。'
   evidence_gap: null

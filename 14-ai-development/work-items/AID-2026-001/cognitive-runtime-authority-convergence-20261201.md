@@ -195,12 +195,12 @@ L3 的每次读取、写入、Context 发布和检索结果交付，都必须能
 
 | 维度 | 权威或来源 | 安全含义 | 当前状态 |
 |---|---|---|---|
-| 1. Resolved Principal | 已验证身份上下文 | 明确当前调用主体，不接受仅凭字符串自报身份 | `[OPEN]` |
-| 2. Resolved Scope | `ScopeRef` 与授权范围 | 操作对象必须处于主体获准访问的 Scope 内 | `[已实现]` 基础强类型及部分校验 |
-| 3. I PermissionEpoch | I | 权限或策略更新后旧授权不得继续生效 | `[已实现]` 投影字段；全路径复核 `[OPEN]` |
-| 4. D ForgetFenceGeneration | D | 撤销后旧工作集、索引、缓存和派生数据不得继续服务 | `[已实现]` 部分投影与 Gate；完整闭环 `[OPEN]` |
-| 5. D CommitCursor | D | 证明所读数据处于可接受的 Canonical Commit 位置 | `[已实现]` 部分投影；统一消费者门禁 `[OPEN]` |
-| 6. VerifiedIndexGeneration | F/索引验证流程 | 只有经验证且未失效的索引代次才可提供候选结果 | `[NOT IMPLEMENTED]` 统一强类型及完整验证契约 |
+| 1. Resolved Principal | 已验证身份上下文 | 明确当前调用主体，不接受仅凭字符串自报身份 | `[PARTIAL]` 运行时读取上下文类型；可信身份解析及生产全路径接入 `[OPEN]` |
+| 2. Resolved Scope | `ScopeRef` 与授权范围 | 操作对象必须处于主体获准访问的 Scope 内 | `[已实现]` 运行时上下文建模及测试；生产全路径授权门禁 `[OPEN]` |
+| 3. I PermissionEpoch | I | 权限或策略更新后旧授权不得继续生效 | `[PARTIAL]` 运行时上下文建模及测试；持久化权威存储与全路径复核 `[OPEN]` |
+| 4. D ForgetFenceGeneration | D | 撤销后旧工作集、索引、缓存和派生数据不得继续服务 | `[PARTIAL]` 运行时上下文建模及测试；持久化撤销权威与完整生产闭环 `[OPEN]` |
+| 5. D CommitCursor | D | 证明所读数据处于可接受的 Canonical Commit 位置 | `[PARTIAL]` 运行时上下文建模及测试；统一生产消费者门禁 `[OPEN]` |
+| 6. VerifiedIndexGeneration | F/索引验证流程 | 只有经验证且未失效的索引代次才可提供候选结果 | `[PARTIAL]` 运行时读取上下文建模及测试；完整索引代次证明、发布验证及 TEC-007 向量后端接入 `[OPEN]` |
 
 六维安全判断可以表示为：
 
@@ -230,9 +230,9 @@ L3 多实例隔离的建议边界：
 
 **[已实现]** `ScopeRef`、`ActorRef` 和单调 `Epoch` 是 Phase 1 强类型基线，已在 Owner Ruling 中确认。
 
-**[OPEN]** `IsolationKey(Principal/Tenant, Scope, FenceEpoch)`、完整的工作集代次绑定、双重原子读取检查及 Reader Drain 屏障，不能因 PR #2087 的研究文本而被认定为现有生产实现。
+**[PARTIAL]** `memory-runtime` 已有 `VerifiedReadContext` 运行时上下文实现，并通过 `verified_read_context.rs` 的 15 个集成测试及 3 个 doctest；这证明了运行时类型与相应测试范围，不等于生产全路径已接入。
 
-**[NOT IMPLEMENTED]** 统一的六维 `VerifiedReadContext` 或等价运行时强类型门禁尚未得到指定基线的完整实现证据。
+**[OPEN]** 多实例生产隔离、完整工作集代次绑定、生产读取路径的原子检查及 Reader Drain 屏障仍须分别取得实现证据；持久化权威存储也尚未闭环。不得将研究文本或局部测试结果表述为生产全路径完成。
 
 ### 2.4 Fail-Closed 与 anti-rollback
 
@@ -379,9 +379,9 @@ Activation Evaluation
 
 **[OPEN]** E 侧候选抽取与规范化流程不等于 D 已经完成 ConflictSet 的权威创建、更新、裁决和关闭。
 
-**[NOT IMPLEMENTED]** 当前基线没有可核实的正式 Rust `ConflictSet` struct/type。Owner 决策中 D 拥有 ConflictSet 生命周期，不等于代码已有该类型。
+**[已实现]** `memory-domain` 已有正式 Rust `ConflictSet` 与 `CandidateProposition` 类型；`conflict_set_and_supersedes.rs` 的 12 个集成测试及相关单元测试为其领域行为提供了测试证据。
 
-**[NOT IMPLEMENTED]** 当前基线没有可核实的正式 Rust `CandidateProposition` 或 `ConflictCandidate` canonical 类型。候选结构只能作为实现提案。
+**[OPEN]** `ConflictSet` 与 `CandidateProposition` 的领域实现不代表持久化权威存储或跨层生产全路径接入已完成，仍须在存储与编译链路分别核实。
 
 **[OPEN]** `EpistemicStatus::Disputed` 是认识状态，不是 ConflictSet 实体；不能用它替代多方冲突成员、证据、作用域和裁决历史。
 
@@ -476,7 +476,7 @@ D ConflictSet Lifecycle
 Canonical Commit
 ```
 
-**[NOT IMPLEMENTED]** 上图中的 `Conflict Candidate` 与 `ConflictSet` 是候选模型，不代表已有 Rust 类型或完整状态机。
+**[PARTIAL]** Conflict Candidate / ConflictSet 的 Rust 领域模型及运行时契约已落地。`CandidateProposition`、`ConflictSet` 和相关状态转换 API 已实现，并有测试覆盖成员添加、裁决、关闭、反序列化不变量及状态约束。上述实现证明的是领域模型与运行时契约，不代表 D 权威持久化存储或生产全路径接入已经完成；这两项仍为 `[OPEN]`。
 
 **[OPEN]** 冲突未解决时，应保留竞争证据，不得由 Runtime 排序分数静默选择唯一真值。
 
@@ -559,7 +559,7 @@ pub struct IndexWatermark {
 
 **[NOT IMPLEMENTED]** TEC-007 向量索引在当前仓库基线中没有可核实的完整实现。它是目标混合检索架构的候选组成，不得写成已经可运行的向量检索后端。
 
-**[NOT IMPLEMENTED]** 统一 `DerivedIndexWatermark`、统一 FTS5/Vector generation 协议和 `VerifiedIndexGeneration` 尚未在当前基线得到完整实现证据。
+**[PARTIAL]** `DerivedIndexWatermark`、`VerifiedIndexGeneration` 及 FTS5 / Vector 双分区验证的 Rust 运行时契约已落地。`VerifiedReadContext` 已覆盖隔离身份、Scope、Permission Epoch、Forget Fence、Canonical Commit 和 Index Generation 六个维度，并验证 FTS5 与 Vector 分区的水位及代际一致性。上述实现证明的是运行时类型与验证契约，不代表 D 权威持久化存储、TEC-007 向量后端或生产全路径接入已经完成；这些能力仍为 `[OPEN]`。
 
 ### 5.2 FTS5 水位线缺陷与收敛修复
 
@@ -612,9 +612,7 @@ Return candidates
 3. I PermissionEpoch。
 4. Index Generation 及其验证状态。
 
-**[NOT IMPLEMENTED]** `DerivedIndexWatermark` 作为统一跨索引强类型尚未实现。
-
-**[NOT IMPLEMENTED]** `VerifiedIndexGeneration` 作为可验证、可发布的索引代次证明尚未实现。
+**[PARTIAL]** `DerivedIndexWatermark` 与 `VerifiedIndexGeneration` 已在 `crates/memory-runtime/src/verified_read.rs` 落地运行时双分区（`Fts5` / `Vector`）校验契约与测试；这不等于生产跨索引自愈闭环与发布验证已完整实现。TEC-007 向量后端及其生产接入仍为 `[OPEN]`。
 
 **[已实现]** FTS5 自身有 `IndexWatermark`，但它只有 generation、canonical cursor、lifecycle cursor、partition 和 schema version；不能被误认为完整的 D/I 四维水位线。
 
@@ -661,20 +659,20 @@ DETECT DRIFT
 | E2E-01 | L3 同进程 Fast Path | 同进程类型化调用不依赖 BMCP 序列化，并保留授权与 Scope 检查 | `PARTIAL` — `MemoryStore`、Context 与 Adapter 组件已存在；统一 Runtime 未闭合 |
 | E2E-02 | L4 BMCP 1.2.17 | Envelope 按唯一 Phase 1 基线校验，未知/非法分支拒绝 | `EXISTING` — `unified_1_2_17.rs` 校验器 |
 | E2E-03 | Fast Path / Protocol Path 语义分离 | 传输 Accepted 不等于 Canonical Commit 或 Applied | `PARTIAL` — Adapter 阶段区分存在；跨 Owner 完整回执链待验 |
-| E2E-04 | 多实例 Principal/Tenant 隔离 | 不同主体不能读取或共享对方工作集 | `MISSING` — 六维统一运行时门禁未证明 |
+| E2E-04 | 多实例 Principal/Tenant 隔离 | 不同主体不能读取或共享对方工作集 | `PARTIAL` — `IsolationKey` 与运行时读取上下文已有测试；多实例生产隔离及全路径门禁未证明 |
 | E2E-05 | Scope 隔离 | Scope 不匹配时读、写、发布和检索均拒绝 | `PARTIAL` — Store 与 FTS5 有局部 Scope 校验；全路径闭环待验 |
 | E2E-06 | I PermissionEpoch | Epoch 更新后旧授权/旧工作集不得继续服务 | `PARTIAL` — 权威投影字段存在；运行时全路径复核待验 |
 | E2E-07 | D ForgetFenceGeneration | Forget 后旧代次不可读取、发布或重新生成 | `PARTIAL` — Memory/Version Fence 与 Target 投影已存在；派生闭包待验 |
 | E2E-08 | D Commit Cursor | 读取和索引水位线不得回退，且与 D 权威提交位置一致 | `PARTIAL` — 局部水位线单调性存在；统一 D Cursor 契约待验 |
-| E2E-09 | 六维安全组合 | Principal、Scope、PermissionEpoch、FenceGeneration、CommitCursor、VerifiedIndexGeneration 全部满足才允许服务 | `MISSING` — 统一六维门禁未实现/未证明 |
+| E2E-09 | 六维安全组合 | Principal、Scope、PermissionEpoch、FenceGeneration、CommitCursor、VerifiedIndexGeneration 全部满足才允许服务 | `PARTIAL` — `VerifiedReadContext` 运行时实现及测试已通过；生产全路径接入与权威存储闭环未证明 |
 | E2E-10 | Forget 与 Cognitive Lifecycle 分离 | 归档、降权、归纳不触发 Forget；Forget 优先于激活 | `PARTIAL` — MemoryLifecycle 与 Fence 有实现；Activation Policy 执行闭环待验 |
 | E2E-11 | Forget anti-resurrection | Forget 后提交、重放、恢复不得静默恢复旧 Revision/Claim | `PARTIAL` — Forget 相关 E2E 已有；Fact/Claim 全链路待验 |
 | E2E-12 | Fact/Claim Revision | Claim Revision、Fact Revision 与来源证据保持可追溯 | `PARTIAL` — 领域类型存在；跨对象权威裁定待验 |
-| E2E-13 | ConflictSet 生命周期 | D 管理冲突集合成员、状态、证据和裁定历史 | `MISSING` — 当前基线未核实 ConflictSet Rust 类型 |
-| E2E-14 | Correction / Supersedes | 修正与跨对象替代区分；不能按最新录入时间自动覆盖 | `PARTIAL` — FactOutcome/Revision 部分存在；typed Supersedes 闭环待验 |
+| E2E-13 | ConflictSet 生命周期 | D 管理冲突集合成员、状态、证据和裁定历史 | `PARTIAL` — `memory-domain` `ConflictSet` 类型及领域测试已实现；持久化权威存储与生产接入未证明 |
+| E2E-14 | Correction / Supersedes | 修正与跨对象替代区分；不能按最新录入时间自动覆盖 | `PARTIAL` — `ConflictSet` / `TypedSupersedes` 领域实现及测试已通过；生产全路径闭环仍待验 |
 | E2E-15 | Context Version Pinning | Context 固定精确 Fact/Claim Revision 与 Canonical Commit | `PARTIAL` — Memory Version Pinning 与 Context Snapshot 存在；持久化 ContextVersion 未证明 |
 | E2E-16 | FTS5 Scope-before-LIMIT | Scope 与 Forget 过滤在 LIMIT 前作用于候选集合 | `EXISTING` — PR #2087 已修复并附带 `idx_03` 回归测试 |
-| E2E-17 | 混合检索共享水位线 | FTS5/TEC-007 分别满足 D Cursor、D Fence、I Epoch 与已验证 Generation | `MISSING` — TEC-007 与统一 DerivedIndexWatermark 未实现 |
+| E2E-17 | 混合检索共享水位线 | FTS5/TEC-007 分别满足 D Cursor、D Fence、I Epoch 与已验证 Generation | `PARTIAL` — `DerivedIndexWatermark` 与 `VerifiedIndexGeneration` 运行时双分区校验已落地；TEC-007 向量后端与跨索引生产门禁仍未实现 |
 | E2E-18 | 索引自愈与恢复 | 漂移检测、隔离、追赶、重建、验证、原子切换且无 Forget 复活 | `MISSING` — 完整自愈闭环与生产恢复证据未建立 |
 
 ---

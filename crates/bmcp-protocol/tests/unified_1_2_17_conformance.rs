@@ -7,7 +7,8 @@ use std::{
 
 use bmcp_protocol::unified_1_2_17::{
     specs::{self, AdditionalProperties, PatternSpec, SchemaNode, Trigger},
-    validate_unified_1_2_17_envelope, validate_unified_1_2_17_envelope_report, Unified1217Error,
+    validate_unified_1_2_17_envelope, validate_unified_1_2_17_envelope_report,
+    OwnerSpecificHighWatersD, Unified1217Error,
 };
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1390,6 +1391,140 @@ fn every_schema_ref_is_local_and_resolves() {
         );
         assert!(index < 11, "unexpected branch index {index}");
     }
+}
+
+const HASH_64: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+fn d_high_waters() -> Value {
+    json!({
+        "producer_registration_high_water": "producer-registration-3",
+        "work_item_high_water": "work-item-9",
+        "attempt_high_water": "attempt-4",
+        "barrier_generation": "barrier-generation-2",
+        "barrier_root": HASH_64,
+        "forget_fence_generation_high_water": "forget-fence-generation-7",
+        "dependency_closure_cursor": "closure-cursor-11",
+        "dependency_closure_root": HASH_64,
+    })
+}
+
+fn sorted_keys(value: &Value) -> Vec<String> {
+    let mut keys: Vec<String> = value
+        .as_object()
+        .expect("value must be an object")
+        .keys()
+        .cloned()
+        .collect();
+    keys.sort();
+    keys
+}
+
+fn sorted_strings(value: &Value) -> Vec<String> {
+    let mut items: Vec<String> = value
+        .as_array()
+        .expect("value must be an array")
+        .iter()
+        .map(|item| item.as_str().expect("entries must be strings").to_owned())
+        .collect();
+    items.sort();
+    items
+}
+
+fn sorted_spec_names(names: &[&'static str]) -> Vec<String> {
+    let mut items: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
+    items.sort();
+    items
+}
+
+#[test]
+fn forget_fence_field_matches_schema_in_model_and_spec_table() {
+    let schema = schema();
+    let definition = &definitions(&schema)["ownerSpecificHighWatersD"];
+
+    let schema_properties = sorted_keys(&definition["properties"]);
+    let schema_required = sorted_strings(&definition["required"]);
+    let model_keys =
+        sorted_keys(&serde_json::to_value(d_high_waters()).expect("model fixture must serialize"));
+
+    let table = &specs::DEF_OWNERSPECIFICHIGHWATERSD;
+    let mut table_properties: Vec<String> = table
+        .properties
+        .iter()
+        .map(|property| property.name.to_owned())
+        .collect();
+    table_properties.sort();
+    let table_required = sorted_spec_names(table.required);
+
+    assert_eq!(
+        model_keys, schema_properties,
+        "OwnerSpecificHighWatersD fields must equal $defs.ownerSpecificHighWatersD properties"
+    );
+    assert_eq!(
+        model_keys, schema_required,
+        "OwnerSpecificHighWatersD fields must equal $defs.ownerSpecificHighWatersD required"
+    );
+    assert_eq!(
+        model_keys, table_properties,
+        "the generated spec table must expose the same property set as the Rust mirror"
+    );
+    assert_eq!(
+        model_keys, table_required,
+        "the generated spec table must require the same field set as the Rust mirror"
+    );
+    assert!(
+        model_keys
+            .iter()
+            .any(|key| key == "forget_fence_generation_high_water"),
+        "the D mirror must carry forget_fence_generation_high_water"
+    );
+    assert_eq!(
+        model_keys.len(),
+        8,
+        "the D mirror must have exactly 8 fields"
+    );
+    assert_eq!(
+        definition["additionalProperties"],
+        Value::Bool(false),
+        "ownerSpecificHighWatersD must not allow additional properties"
+    );
+    assert_eq!(
+        table.additional_properties,
+        AdditionalProperties::Bool(false),
+        "the generated spec table must forbid additional properties"
+    );
+}
+
+#[test]
+fn owner_specific_high_waters_d_round_trips_and_requires_forget_field() {
+    let original = d_high_waters();
+
+    let parsed: OwnerSpecificHighWatersD = serde_json::from_value(original.clone())
+        .expect("a complete D high-water object must parse");
+    assert_eq!(
+        serde_json::to_value(&parsed).expect("model must serialize"),
+        original,
+        "round-trip must reproduce the exact object"
+    );
+
+    let mut missing = original.clone();
+    missing
+        .as_object_mut()
+        .expect("fixture is an object")
+        .remove("forget_fence_generation_high_water");
+    assert!(
+        serde_json::from_value::<OwnerSpecificHighWatersD>(missing).is_err(),
+        "a D high-water object without forget_fence_generation_high_water must be rejected"
+    );
+
+    let mut unknown = original;
+    unknown
+        .as_object_mut()
+        .expect("fixture is an object")
+        .insert("barrier_generation_high_water".to_owned(), json!("extra"));
+    assert!(
+        serde_json::from_value::<OwnerSpecificHighWatersD>(unknown).is_err(),
+        "unknown keys must be rejected by the D mirror"
+    );
 }
 
 fn assert_schema_violation(value: &Value, keyword: &'static str, path: &str) {

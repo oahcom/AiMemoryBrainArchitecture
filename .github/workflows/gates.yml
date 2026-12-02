@@ -119,6 +119,13 @@ jobs:
           python3 --version
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
+      - name: Check version release policy and self-tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 08-bmcp-protocol/scripts/check_version_release_policy.py
+          python3 08-bmcp-protocol/tests/test_version_release_policy.py
+
       # With both dependency sets installed this suite is fully green on main
       # (585 tests, 27 skipped, 0 failures). Verified before wiring it as a hard
       # gate; if it were not green it would have been a ratchet instead.
