@@ -1,0 +1,111 @@
+work_item_id: AID-2026-932
+title: "Gate fence-aware activation on schema facts and forget-fence generation"
+class: RUNTIME
+risk: R2
+risk_rationale: >-
+  The activation decision determines whether memory content behind a forget fence may be activated.
+  A permissive default would disclose content whose fence generation cannot be reconciled with the
+  active schema. The change is a self-contained module plus one re-export: no clock, no I/O, no storage
+  access, and `memory-domain` remains the only crate dependency.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "bc9e17bc84eba60074063b428ec06c3ee1bc24a9"
+tracking_issue: "#2191"
+prompt_file: "14-ai-development/work-items/AID-2026-932/prompt-v1.md"
+prompt_sha256: "f9585cd4d5b8be884331dae3e92d42bf91d30687c3e842ccbd022887bed60384"
+prompt_file_blob_sha: "a5b88b3fa00582ee9b48572fb413e47e5c717d13"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Implement the F-side activation gate required by the Phase 3.8.1-R amendment: refuse activation
+    when the applicable schema artifact does not carry the forget-fence generation definitions, reject
+    a generation that does not match the requested fence, and treat an unestablished authority ordering
+    as unknown rather than inferring currentness from namespace arithmetic.
+  in_scope:
+    - "crates/memory-runtime/src/forget_fence_activation.rs"
+    - "crates/memory-runtime/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-932/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any existing memory-runtime public signature."
+    - "Adding a JSON Schema validator, transport binding, clock, I/O, or storage access."
+    - "Changing memory-domain types or the compiler-side producer admission."
+    - "Changing GitHub Actions workflows, branch protection, required contexts or checkers."
+    - "Claiming Owner acceptance or independent review without recorded evidence."
+  contract:
+    - "A schema artifact lacking `$defs/forgetFenceGeneration` or its currentness proof MUST fail closed."
+    - "A candidate whose generation is not the requested fence generation MUST be rejected."
+    - "An unestablished authority ordering MUST be reported as unknown, never as current."
+    - "Currentness MUST NOT be inferred from namespace or numeric ordering of generations."
+    - "The decision MUST be pure: no clock, no I/O, no storage, `memory-domain` only."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-runtime: lib 17 passed (7 new), retrieval_suppression 13, verified_read_context 5, doctests 8, 0 failed."
+    verification_status: VERIFIED
+  - type: local_lint
+    description: "cargo clippy -p memory-runtime --all-targets -- -D warnings: success, no warnings. scripts/check_fmt.py: PASS. git diff --check: clean."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-932/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-932/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-932/session-evidence.md"
+    relationship: evidence
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    relationship: reference
+  - path: "crates/memory-runtime/src/forget_fence_activation.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2191"
+    implementing_ai_session: "6b0edaaa-39c0-83e8-a91f-f59b6444fbe5"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-932/prompt-v1.md"
+    executed_prompt_sha256: "f9585cd4d5b8be884331dae3e92d42bf91d30687c3e842ccbd022887bed60384"
+    executed_prompt_bytes: 1455
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-932/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    New module `forget_fence_activation` with `ForgetFenceGeneration`, `SchemaArtifactFacts`,
+    `FenceAuthorityState`, `ForgetFenceBinding`, `ActivationCandidate`, `ActivationDecision` and
+    `decide_activation`. Missing schema definitions, generation mismatch and unestablished authority
+    all fail closed. Seven unit tests cover the three required fail-closed situations. Local
+    `cargo test -p memory-runtime` reports 17 lib tests passed plus three green integration suites and
+    eight doctests; clippy, the repository format checker and `git diff --check` are clean. Exact-Head
+    CI, independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/memory-runtime/src/forget_fence_activation.rs"
+    - "crates/memory-runtime/src/lib.rs"
+  tests:
+    - "PASS: missing schema definitions fail closed."
+    - "PASS: generation mismatch rejects activation."
+    - "PASS: unknown authority fails closed."
+    - "PASS: matching generation activates."
+    - "PASS: namespace/operation binding mismatch does not imply currentness."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
