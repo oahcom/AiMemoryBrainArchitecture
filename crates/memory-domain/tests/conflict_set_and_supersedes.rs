@@ -741,3 +741,45 @@ fn e2e_14_typed_supersedes_rejects_empty_revision_references() {
 
     assert!(serde_json::from_value::<TypedSupersedes>(value).is_err());
 }
+
+#[test]
+fn e2e_13_duplicate_revision_identity_is_rejected_despite_different_evidence_and_recorded_at() {
+    let first = member("fact-revision-1", "claim-revision-1", scope("s1"));
+
+    let mut same_revision_different_metadata = first.clone();
+    same_revision_different_metadata.evidence_refs = vec![evidence("different-evidence")];
+    same_revision_different_metadata.recorded_at =
+        TimeValue::Instant("2026-12-02T10:00:00Z".into());
+
+    let mut registry = ConflictSetRegistry::new();
+    let conflict_id = ConflictSetId::new("conflict-duplicate-revision-identity").unwrap();
+
+    registry
+        .create(conflict_id.clone(), scope("s1"), TimeValue::Unknown)
+        .unwrap();
+
+    registry.add_member(&conflict_id, first.clone()).unwrap();
+
+    assert_eq!(
+        registry.add_member(&conflict_id, same_revision_different_metadata.clone()),
+        Err(DomainError::InvalidParent)
+    );
+
+    let conflict = registry.get(&conflict_id).unwrap();
+    assert_eq!(conflict.members().len(), 1);
+    assert_eq!(conflict.members()[0], first);
+    assert!(conflict.validate().is_ok());
+
+    let mut value =
+        serde_json::to_value(open_conflict("duplicate-revision-identity-json")).unwrap();
+
+    value["members"] = json!([
+        serde_json::to_value(first).unwrap(),
+        serde_json::to_value(same_revision_different_metadata).unwrap()
+    ]);
+
+    assert!(
+        serde_json::from_value::<ConflictSet>(value).is_err(),
+        "members with identical revision references must be rejected even when evidence or recorded_at differs"
+    );
+}

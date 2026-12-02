@@ -315,6 +315,7 @@ pub enum VerifiedReadError {
     CandidateScopeNotAuthorized,
     CandidatePermissionEpochMismatch,
     CandidateBeyondFenceCursor,
+    CandidateFenceBehind,
     CandidateMissingFenceCursor,
 }
 
@@ -573,6 +574,9 @@ impl VerifiedReadContext {
             let candidate_fence = candidate
                 .forget_fence_cursor
                 .ok_or(VerifiedReadError::CandidateMissingFenceCursor)?;
+            if candidate_fence.0 < key.fence_cursor.0 {
+                return Err(VerifiedReadError::CandidateFenceBehind);
+            }
             if candidate_fence.0 > key.fence_cursor.0 {
                 return Err(VerifiedReadError::CandidateBeyondFenceCursor);
             }
@@ -1156,6 +1160,12 @@ mod tests {
             Ok(vec![valid])
         );
 
+        let stale_fence = candidate("m7", "v7", "memory:read", 20, Some(9), 1);
+        assert_eq!(
+            context.admit_candidates(&[stale_fence]),
+            Err(VerifiedReadError::CandidateFenceBehind)
+        );
+
         let future = candidate("m2", "v2", "memory:read", 21, Some(10), 1);
         assert_eq!(
             context.admit_candidates(&[future]),
@@ -1193,7 +1203,7 @@ mod tests {
         let admitted = authority(&current);
         let indexes = watermarks(&current);
         let registry = MockPartitionRegistry::standard();
-        let valid = candidate("m1", "v1", "memory:read", 19, Some(9), 1);
+        let valid = candidate("m1", "v1", "memory:read", 19, Some(10), 1);
 
         let out = verified_read_candidates(
             &current,

@@ -418,7 +418,17 @@ impl ConflictSet {
                 return Err(DomainError::CrossScopeReference);
             }
 
-            if self.members[..index].contains(member) {
+            let member_identity = (
+                member.fact_revision_ref.as_ref(),
+                member.claim_revision_ref.as_ref(),
+            );
+
+            if self.members[..index].iter().any(|previous| {
+                (
+                    previous.fact_revision_ref.as_ref(),
+                    previous.claim_revision_ref.as_ref(),
+                ) == member_identity
+            }) {
                 return Err(DomainError::InvalidMergeState);
             }
         }
@@ -488,7 +498,17 @@ impl ConflictSet {
             return Err(DomainError::CrossScopeReference);
         }
 
-        if self.members.contains(&member) {
+        let member_identity = (
+            member.fact_revision_ref.as_ref(),
+            member.claim_revision_ref.as_ref(),
+        );
+
+        if self.members.iter().any(|existing| {
+            (
+                existing.fact_revision_ref.as_ref(),
+                existing.claim_revision_ref.as_ref(),
+            ) == member_identity
+        }) {
             return Err(DomainError::InvalidParent);
         }
 
