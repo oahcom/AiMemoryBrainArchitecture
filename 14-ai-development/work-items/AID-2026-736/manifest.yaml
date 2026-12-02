@@ -83,12 +83,12 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "9router_hermes (Little Code Sauce, opencode 2.4, Windows PowerShell)"
+    implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
     executed_prompt_sha256: "8389c54b70fb132a030d2f03fbd52b3dabd5dd799376df920400f16a525fe352"
     executed_prompt_bytes: 1180
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-736/session-evidence.md"
 
 implementation:

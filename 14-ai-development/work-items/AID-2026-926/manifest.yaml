@@ -71,6 +71,7 @@ session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-926/session-evidence.md"
 
 implementation:

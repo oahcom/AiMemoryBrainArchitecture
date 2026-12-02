@@ -27,7 +27,7 @@ documentation:
 session_evidence:
   - role: IMPLEMENTER
     issue_refs: []
-    implementing_ai_session: 6b0f25c8-ed10-83ee-9065-ce0d29d98903
+    implementing_ai_session: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-730/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-730/prompt-v1.md"
     executed_prompt_sha256: "0e0f0f57324d7c30a14c2d7f0f86fae57b1261af5cf059cceb77a55cb744ab85"
