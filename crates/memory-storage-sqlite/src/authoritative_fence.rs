@@ -261,6 +261,15 @@ impl super::SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?;
         }
 
+        // The vector index is a projection of this authority: its documents are
+        // purged in the same transaction so a committed fence can never leave a
+        // servable projection behind.
+        tx.execute(
+            "DELETE FROM vector_documents WHERE memory_id = ?1",
+            params![fence.memory_id.as_str()],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(updated)
