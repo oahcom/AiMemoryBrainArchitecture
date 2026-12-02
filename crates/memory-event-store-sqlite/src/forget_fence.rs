@@ -446,8 +446,35 @@ mod tests {
     #[test]
     fn concurrent_forget_serializes_behind_restore_fence_lock() {
         let (_, _, fence_path, fence) = fixture();
+
+        // Reverse case: unguarded, the same write commits. A `record_forget`
+        // that never writes (or always fails) cannot satisfy this.
+        assert_eq!(
+            fence.record_forget("user:alice", "sha256:before").unwrap(),
+            1
+        );
+
+        // The IMMEDIATE transaction `restore_backup` holds across activation.
         let lock = Connection::open(&fence_path).unwrap();
         lock.execute_batch("BEGIN IMMEDIATE").unwrap();
+
+        // The refusal is asserted as a reason code, not as elapsed time: the
+        // statement `record_forget` issues first is refused with SQLITE_BUSY.
+        let probe = Connection::open(&fence_path).unwrap();
+        probe.busy_timeout(Duration::ZERO).unwrap();
+        match probe.execute_batch("BEGIN IMMEDIATE") {
+            Err(rusqlite::Error::SqliteFailure(error, _)) => assert_eq!(
+                error.code,
+                rusqlite::ErrorCode::DatabaseBusy,
+                "the snapshot lock must refuse the fence write with SQLITE_BUSY, got {error:?}"
+            ),
+            other => panic!("the held snapshot lock must refuse the fence write, got {other:?}"),
+        }
+        let committed: i64 = lock
+            .query_row("SELECT COUNT(*) FROM forget_fence", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(committed, 1, "only the pre-lock fence may be durable");
+
         let worker_fence = fence.clone();
         let (tx, rx) = mpsc::channel();
         let barrier = Arc::new(Barrier::new(2));
@@ -458,9 +485,33 @@ mod tests {
             tx.send(result).unwrap();
         });
         barrier.wait();
-        assert!(rx.recv_timeout(Duration::from_millis(150)).is_err());
         lock.execute_batch("ROLLBACK").unwrap();
-        assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap().unwrap(), 1);
+        let seq = rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the queued forget must finish once the snapshot lock is released")
+            .unwrap();
+        assert_eq!(seq, 2, "the queued fence takes the next sequence");
         worker.join().unwrap();
+
+        let db = Connection::open(&fence_path).unwrap();
+        let (row_seq, digest): (i64, String) = db
+            .query_row(
+                "SELECT fence_seq,reason_digest FROM forget_fence WHERE namespace_key='user:bob'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .expect("the queued fence row must exist after the lock is released");
+        assert_eq!((row_seq, digest.as_str()), (2, "sha256:concurrent"));
+        let next: i64 = db
+            .query_row(
+                "SELECT next_seq FROM fence_meta WHERE singleton=1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            next, 3,
+            "the allocator must advance once per committed fence"
+        );
     }
 }
