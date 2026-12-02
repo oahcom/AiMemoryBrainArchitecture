@@ -621,6 +621,61 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
             "IN_FLIGHT AID-2026-021",
         )
 
+    def add_orphan(self, work_item_id: str) -> str:
+        """Point a claim ref at a commit that carries no record or attestation."""
+        (self.repo / "orphan-marker.txt").write_text(
+            work_item_id, encoding="utf-8"
+        )
+        commit = self.commit(f"orphan {work_item_id}")
+        git(
+            self.repo,
+            self.env,
+            "update-ref",
+            f"refs/heads/aid-claims/{work_item_id}",
+            commit,
+        )
+        return commit
+
+    def test_20_registered_orphan_ref_is_legacy_unbound(self) -> None:
+        item = "AID-2026-777"
+        tip = self.add_orphan(item)
+        (self.repo / "orphan.txt").write_text(
+            f"{item} {tip}\n", encoding="utf-8"
+        )
+        self.check_case(
+            "registered orphan ref is exempt",
+            0,
+            f"LEGACY_UNBOUND {item}",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
+    def test_21_unregistered_orphan_ref_fails_closed(self) -> None:
+        item = "AID-2026-778"
+        self.add_orphan(item)
+        (self.repo / "orphan.txt").write_text("", encoding="utf-8")
+        self.check_case(
+            "unregistered orphan ref is INCOMPLETE",
+            2,
+            "must have exactly one of",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
+    def test_22_orphan_baseline_tip_mismatch_fails_closed(self) -> None:
+        item = "AID-2026-779"
+        self.add_orphan(item)
+        (self.repo / "orphan.txt").write_text(
+            f"{item} {'0' * 40}\n", encoding="utf-8"
+        )
+        self.check_case(
+            "orphan exemption pinned to the wrong tip is INCOMPLETE",
+            2,
+            "must have exactly one of",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
 
 def main() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(

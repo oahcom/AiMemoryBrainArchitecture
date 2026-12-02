@@ -70,6 +70,7 @@ DEFAULT_LEDGER_PATH = "14-ai-development/work-items/registry/work-item-claims.ya
 DEFAULT_RECORDS_DIR = "scripts/ci/aid-claims/records"
 DEFAULT_ATTESTATIONS_DIR = "scripts/ci/aid-claims/attestations"
 DEFAULT_BASELINE = "scripts/ci/baselines/claim-authority-drift.txt"
+DEFAULT_ORPHAN_BASELINE = "scripts/ci/baselines/aid-claim-orphan-refs.txt"
 DEFAULT_GRACE_HOURS = 24.0
 
 QUARANTINED = "QUARANTINED"
@@ -412,6 +413,7 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         )
 
     refs = sorted(ref for ref in refs_result.stdout.splitlines() if ref)
+    orphans = parse_orphan_baseline(REPO_ROOT / args.orphan_baseline)
     for ref in refs:
         work_item_id = ref.rsplit("/", 1)[-1]
         if not work_item_id:
@@ -436,6 +438,10 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         )
 
         if has_record == has_attestation:
+            tip = git("rev-parse", ref).stdout.strip()
+            if orphans.get(work_item_id) == tip:
+                print(f"LEGACY_UNBOUND {work_item_id} tip={tip}")
+                continue
             raise IncompleteError(
                 f"AID {work_item_id} must have exactly one of "
                 f"{record_path} or {attestation_path} in {ref}"
@@ -516,6 +522,40 @@ def load_b_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         records[work_item_id] = row
 
     return records
+
+
+def parse_orphan_baseline(path: Path) -> dict[str, str]:
+    """Registered claim refs whose tip is not a claim carrier.
+
+    A claim ref is immutable and a ref that never carried records/ or
+    attestations/ cannot be repaired without fabricating provenance, so the
+    exact tip sha is pinned here. A different tip on the same AID is new drift.
+    """
+    entries: dict[str, str] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        # Absence of the ledger is not an exemption: every orphan ref then
+        # fails closed. Only a present-but-malformed file is INCOMPLETE.
+        return entries
+    except OSError as exc:
+        raise IncompleteError(
+            f"cannot read orphan baseline {path}: {exc}"
+        ) from exc
+
+    for number, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise IncompleteError(
+                f"orphan baseline line {number} must contain exactly AID and sha"
+            )
+        work_item_id, sha = parts
+        entries[work_item_id] = sha
+
+    return entries
 
 
 def parse_baseline(path: Path) -> set[tuple[str, str]]:
@@ -659,6 +699,9 @@ def main() -> int:
         default=DEFAULT_ATTESTATIONS_DIR,
     )
     parser.add_argument("--baseline", default=DEFAULT_BASELINE)
+    parser.add_argument(
+        "--orphan-baseline", default=DEFAULT_ORPHAN_BASELINE
+    )
     parser.add_argument("--grace-hours", type=float, default=DEFAULT_GRACE_HOURS)
     parser.add_argument("--now", default=None)
     parser.add_argument("--offline", action="store_true")

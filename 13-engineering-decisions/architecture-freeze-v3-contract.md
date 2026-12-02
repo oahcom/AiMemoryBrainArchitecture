@@ -6,7 +6,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Owner"
+      approver: "user-authorized operator (delegated by account owner)"
       decision_date: "2026-12-02"
       approved_version:
         scheme: content-hash
