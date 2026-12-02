@@ -9,8 +9,6 @@
         "00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md",
         "00-governance/reports/bilingual-baseline-remediation-report.md",
         "03-memory-brain/forget-fence-operation-and-publication-gate.md",
-        "06-memory-context/context-implementation-coverage.md",
-        "06-memory-context/context-implementation-coverage.zh-CN.md",
         "14-ai-development/AI-EXEC-002.md",
         "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.en.md",
         "14-ai-development/AI-EXEC-INDEPENDENCE-RULING-001.md",
@@ -360,6 +358,6 @@
         "Informative": 1115,
         "Normative": 278
     },
-    "pin": "d19433a21e35842c5a3412c5bdd3c9f39048a6b7",
-    "present": 1040
+    "pin": "df8a0fdbc981e1db6f931b300176b79e2a47ae68",
+    "present": 1042
 }

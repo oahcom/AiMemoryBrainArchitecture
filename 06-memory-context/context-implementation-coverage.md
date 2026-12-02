@@ -2,6 +2,7 @@
 document_metadata:
   domain: memory-context
   role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
 
   lifecycle:
     approval:
@@ -70,6 +71,8 @@ The Rust crate remains private/staged. Round 6 added a pure in-memory `ChangeSet
 | 19 | `phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md` | `47423d6f95e613b2f1556f5e359da85d7820617b` |
 
 ## 3. Row-by-row concern mapping
+
+Superseded by: ## Implementation mapping
 
 | Concern | Design source (file + section) | Current implementation status | Blocking attribution |
 |---|---|---|---|
@@ -164,3 +167,61 @@ Assessed base: `0cce40aae5c642f30fabef7b844ac8397322684b`; implementation commit
 ## 5. Assessment boundary
 
 `IMPLEMENTED` means only the reference behavior identified by the concrete function/type and test in that row; it does not mean production persistence, distributed concurrency, cross-owner authorization, Adapter delivery, or end-to-end completion. `PARTIAL` names the missing dimension. `NOT IMPLEMENTED` does not mean impossible; attribution identifies the next responsibility boundary.
+
+## Implementation mapping
+
+| Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|
+| Identity and context identity | memory-context | `ContextIdentity`, `ContextBudget`, `ContextTier`, `ContextSnapshot`, `validate_snapshot` | IMPLEMENTED (reference behavior only) |
+| Budget vector and independent dimensions | memory-context | `src/budget.rs`: `BudgetVector`, `BudgetUsage`, `BudgetVectorError` | IMPLEMENTED (six additional dimensions) |
+| Candidate selection and budget enforcement | memory-context | `ContextCandidate`, `select_within_budget`, `SelectionCoverage`, `SelectionBudgetUsage`, `SelectionOutcome`, `build_context` | IMPLEMENTED (reference behavior only) |
+| Sufficiency assessment and reporting | memory-context | `assess_sufficiency`, `SufficiencyAssessment`, `src/sufficiency_report.rs`: `SufficiencyReport`, `DimensionCoverage` | IMPLEMENTED (reference behavior only) |
+| Change-set editing and validation | memory-context | `ChangeSet`, `ChangeSetOperation`, `apply_change_set`, `ChangeSetId` | IMPLEMENTED (in-memory behavior) |
+| Tombstones and removal semantics | memory-context | `TombstoneKind`, `ContextTombstone`, `EntryExpiry`, `ExpiryPolicy` | IMPLEMENTED (reference behavior only) |
+| Delivery lifecycle | memory-context | `src/delivery_lifecycle.rs`: `DeliveryLifecycle`, ACK consumption, `DeliveryLifecycleReport` | IMPLEMENTED (lifecycle reference behavior) |
+| Delivery attempt ledger and retry chain | memory-context | `src/delivery_ledger.rs`: `DeliveryId`, `DeliveryAttemptId`, retry chain | PARTIAL (no durable T2 state) |
+| Observability and budget sufficiency | memory-context | `src/observability.rs`: `BudgetSufficiencyReport`, `build_budget_sufficiency_report`, `summarize_delivery_lifecycle` | IMPLEMENTED (reporting behavior only) |
+| Applied ledger and application evidence | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| Reconciliation and authoritative state recovery | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| Versioning, commit and rollback planning | memory-context | `ContextVersion`, `ContextHead`, `CanonicalWatermark`, `commit_change_set`, `snapshot_hash`, `plan_rollback`, `supersede_version` | PARTIAL (no persistent atomic commit or restore reconciliation) |
+| Producer admission and publication ordering | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+
+## Deviations
+
+| Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
+|---|---|---|---|
+| Identity-dependent operations must fail closed when environmental identity dependencies are unavailable. | Context identity types exist, but environmental identity fail-closed enforcement is not established. | PARTIAL | NOT VERIFIED |
+| Memory content must not become instructions or tool authorization. | Context construction and delivery preparation exist; the required instruction and authorization boundary is not established. | PARTIAL | NOT VERIFIED |
+| Budget dimensions must be independently enforced during candidate selection. | Independent budget dimensions and hard-constraint exclusion have reference tests. | NONE | `crates/memory-context/tests/budget_vector.rs`: `dimensions_are_independent_so_satisfying_one_does_not_mask_another_overflow`; `hard_constraint_violation_excludes_candidate_before_ranking` |
+| Sufficiency and coverage reports must preserve independent dimensions and omissions. | Structured sufficiency reports and budget observability are implemented and tested. | NONE | `crates/memory-context/tests/sufficiency_report.rs`: `the_report_carries_all_four_section_9_4_field_groups` |
+| Change-set editing must preserve validation and tombstone visibility. | Change-set application and tombstone reconciliation behavior have reference tests. | NONE | `crates/memory-context/tests/e2e_negative_paths.rs`: `remove_tombstone_is_visible_to_later_reconcile` |
+| Delivery lifecycle and retry attempts must be independently represented. | Five lifecycle states, ACK consumption, and a retry-chain ledger exist; durable T2 attempt state is not established. | PARTIAL | `crates/memory-context/tests/delivery_lifecycle.rs`; `crates/memory-context/tests/delivery_attempt_ledger.rs` |
+| Applied evidence must represent actual adapter application and remain recoverable. | Python `GAppliedLedger` provides eight Applied reference cases; Rust T3 adapter apply and T4 recoverable saga are not established. | PARTIAL | `06-memory-context/reference-model/g_applied_ledger.py`; `06-memory-context/reference-model/test_g_applied_ledger.py` |
+| Versioning and commits must preserve canonical state and support recovery. | Versioning, commit, rollback planning, and stale-base rejection exist; persistent T1 submission and restore reconciliation are not established. | PARTIAL | `crates/memory-context/tests/e2e_negative_paths.rs`: `stale_base_is_rejected_without_changing_snapshot` |
+| Producers and publication must follow authoritative admission and ordering gates. | Typed admission and producer/dependency registration are not established. | PARTIAL | NOT VERIFIED |
+
+## Unimplemented items
+
+| Item | Why not implemented | Owner of the gap | Blocking milestone |
+|---|---|---|---|
+| Environmental identity fail-closed enforcement | Environmental identity dependency enforcement is not established. | CRATES/Context | MO-1 |
+| Memory-content instruction and tool-authorization isolation | The required security boundary is not established by context construction and delivery preparation. | CRATES/AgentIntegration | MO-1 |
+| Compaction, fidelity validator, Requirement Graph and Overflow Planner | No verified implementation entry point or test evidence. | CRATES/Compiler | MO-2 |
+| Persistent T1 commit and durable storage | Existing commit and versioning behavior does not establish persistent atomic submission. | CRATES/Storage | MO-1 |
+| T2 delivery-attempt durability and T3 adapter application | The reference delivery ledger does not establish durable attempt state or actual Applied adapter execution. | CRATES/Runtime | MO-2 |
+| T4 recoverable saga and authoritative reconciliation triggers | Recoverable cross-participant execution and authoritative recovery triggers are not established. | CRATES/Runtime | MO-2 |
+| Typed cursor, producer admission and dependency registration | Typed admission and producer/dependency registration are not established. | CRATES/BMCP | MO-3 |
+| Protected publication ordering, current-use guard and COC JF-10 bridge | Cross-owner enforcement, current-use protection and the COC JF-10 bridge are not established. | Architecture Owner | MO-4 |
+| PreparedParticipant/GID join and restore reconciliation | Cross-participant joining and recovery reconciliation are not established. | CRATES/Context | MO-4 |
+| Durable audit and machine-readable Applied record | Durable audit evidence and a machine-readable Applied record are not established. | CRATES/Context | MO-4 |
+
+## Responsible Owner
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Context implementation and context-specific reference behavior | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
+| Runtime delivery, adapter application and Applied evidence | CRATES/Runtime | Owner Ruling 2026-12-01; `crates/agent-integration/` |
+| Storage and persistence implementation | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/` |
+| Architecture-level cross-owner decisions and gates | Architecture Owner | Owner Ruling 2026-12-01; `crates/agent-integration/`; `crates/memory-store/` |
+| Reference-model ownership and implementation-boundary accountability | CRATES/Context | Owner Ruling 2026-12-01; `06-memory-context/reference-model/` |
+| Entry-document governance and bilingual documentation gates | ARCH_DOC; META_GOV | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
