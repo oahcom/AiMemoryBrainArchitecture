@@ -85,6 +85,71 @@ pub struct ChangePage {
     pub next_cursor: Option<CommitSequence>,
 }
 
+/// A backend-neutral request for lexical retrieval.
+///
+/// `query` uses the lexical syntax supported by the underlying index.
+/// Implementations must reject empty or whitespace-only queries with
+/// `StorageError::InvalidSchema`, and must map malformed index expressions
+/// to the same error instead of exposing backend-specific parser errors.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
+pub struct LexicalSearchRequest {
+    /// The lexical expression to evaluate.
+    pub query: String,
+    /// Maximum number of matching current memory versions to return.
+    ///
+    /// Implementations may clamp this value to their supported range.
+    pub limit: usize,
+}
+
+/// One version-specific lexical search result.
+///
+/// The identifiers must refer to the memory and its current live version.
+/// Implementations must never return the content of a superseded version.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
+pub struct LexicalSearchHit {
+    pub memory_id: String,
+    pub version_id: String,
+    pub content_text: String,
+}
+
+/// Backend-neutral lexical retrieval capability.
+///
+/// This is a separate capability from `MemoryStorage`: storage adapters
+/// which do not provide lexical retrieval do not need to implement it.
+///
+/// Implementations must enforce all of the following requirements:
+///
+/// - An empty or whitespace-only query returns
+///   `Err(StorageError::InvalidSchema)`.
+/// - A malformed lexical expression returns
+///   `Err(StorageError::InvalidSchema)`.
+/// - An empty scope set or invalid `ScopeRef` returns
+///   `Err(StorageError::InvalidSchema)`.
+/// - Every returned hit must belong to a memory visible within the
+///   caller-provided scope. Results from non-intersecting scopes must
+///   never be disclosed.
+/// - Every returned hit must exclude memories and versions protected by
+///   canonical or authoritative Forget fences. A fence on either the
+///   memory or the matched version suppresses that hit.
+/// - Every returned hit must refer to the memory's current live version.
+///   Indexed historical versions must not be returned after replacement.
+/// - Implementations must apply scope, lifecycle, current-version and
+///   Forget-fence restrictions before applying the result limit.
+/// - `memory_id` and `version_id` must identify the exact matching
+///   canonical memory and current version. `content_text` must not expose
+///   content belonging to a superseded or forgotten version.
+/// - Backend-specific query errors must not leak through this interface.
+///
+/// `scope` is the complete authorization context supplied by the caller;
+/// implementations must not substitute stored scopes for this argument.
+pub trait LexicalSearch {
+    fn search_lexical(
+        &self,
+        request: &LexicalSearchRequest,
+        scope: &[ScopeRef],
+    ) -> Result<Vec<LexicalSearchHit>, StorageError>;
+}
+
 pub trait MemoryStorage {
     fn create_memory(&mut self, memory: Memory, scope: &[ScopeRef]) -> Result<(), StorageError>;
     /// Returns the current version when visible. An absent, forgotten, or non-intersecting

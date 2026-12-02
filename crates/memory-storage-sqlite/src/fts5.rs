@@ -600,7 +600,14 @@ impl SqliteMemoryStorage {
 
                  LIMIT ?3",
             )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+            .map_err(|error| match error {
+                rusqlite::Error::SqliteFailure(code, _)
+                    if code.extended_code & 0xff == rusqlite::ffi::SQLITE_ERROR =>
+                {
+                    StorageError::InvalidSchema
+                }
+                _ => StorageError::TransactionUnavailable,
+            })?;
 
         let rows = stmt
             .query_map(
@@ -621,7 +628,14 @@ impl SqliteMemoryStorage {
 
         for row in rows {
             let (memory_id, version_id, content_text, memory_json, scope_json) =
-                row.map_err(|_| StorageError::TransactionUnavailable)?;
+                row.map_err(|error| match error {
+                    rusqlite::Error::SqliteFailure(code, _)
+                        if code.extended_code & 0xff == rusqlite::ffi::SQLITE_ERROR =>
+                    {
+                        StorageError::InvalidSchema
+                    }
+                    _ => StorageError::TransactionUnavailable,
+                })?;
 
             let memory: Memory = Self::decode(&memory_json)?;
 

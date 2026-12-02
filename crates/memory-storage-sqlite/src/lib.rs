@@ -2,6 +2,7 @@
 //! 这是第一个具体持久化适配器；事务边界仍严格受 Storage Trait 约束。
 
 pub mod fts5;
+pub mod lexical_port;
 
 use memory_domain::{
     scope_set_contains_all, scopes_intersect, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
