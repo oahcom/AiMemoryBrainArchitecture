@@ -6361,10 +6361,10 @@ claims:
 - work_item_id: AID-2026-701
   status: ABANDONED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: null
+  pull_request: 1960
   owner_work_item: AID-2026-701
   claimed_at: '2026-12-01T12:16:08Z'
-  updated_at: '2026-12-01T12:16:08Z'
+  updated_at: '2026-12-02T10:25:40Z'
   expires_at: null
   head_sha: null
   merge_commit_sha: null
@@ -6376,7 +6376,12 @@ claims:
   - type: aid-claim-ref
     reference: refs/heads/aid-claims/AID-2026-701
     description: A create-only claim 1fa750636ea249d11939142b55f803dceca337fb was created by a racing push whose verification read raced the ref update; no work item ever used this id and the ref rules forbid deleting it, so it is recorded as a terminal tombstone
-  history: []
+  history:
+  - previous_status: ABANDONED
+    previous_pull_request: null
+    previous_owner_work_item: AID-2026-701
+    released_at: '2026-12-02T10:25:40Z'
+    reason: racing claim; PR 1960 belongs to AID-2026-702
 - work_item_id: AID-2026-702
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
@@ -6550,12 +6555,12 @@ claims:
     reference: refs/heads/aid-claims/AID-2026-730
     description: A create-only claim ccf12ced5c87e2e00b2ae641090d702f310f8af7 projected into the ledger; the ledger does not allocate
 - work_item_id: AID-2026-791
-  status: CLAIMED
+  status: ABANDONED
   repository: oahcom/AiMemoryBrainArchitecture
-  pull_request: 2039
+  pull_request: null
   owner_work_item: AID-2026-791
   claimed_at: '2026-12-01T12:43:46Z'
-  updated_at: '2026-12-01T12:43:46Z'
+  updated_at: '2026-12-02T10:25:40Z'
   head_sha: null
   merge_commit_sha: null
   reservation:
@@ -6566,6 +6571,12 @@ claims:
   - type: aid-claim-ref
     reference: refs/heads/aid-claims/AID-2026-791
     description: A create-only claim fc91150ec6d1afa548b47ab25fe837dd2cfbfd80 projected into the ledger; the ledger does not allocate
+  history:
+  - previous_status: CLAIMED
+    previous_pull_request: 2039
+    previous_owner_work_item: AID-2026-791
+    released_at: '2026-12-02T10:25:40Z'
+    reason: racing claim; PR 2039 belongs to AID-2026-801 (merged c75df57270)
 - work_item_id: AID-2026-792
   status: CLAIMED
   repository: oahcom/AiMemoryBrainArchitecture
