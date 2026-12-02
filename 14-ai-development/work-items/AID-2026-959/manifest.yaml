@@ -1,0 +1,139 @@
+work_item_id: AID-2026-959
+title: "恢复 main 可编译：把 RT-04 evidence 契约迁到 memory-runtime，且不恢复 A7/memory-store→memory-authorization 边"
+class: HOTFIX
+risk: R2
+risk_rationale: >-
+  本工作项涉及跨 crate 迁移 RT-04 evidence 契约，以及同步 crate-layering
+  baseline 白名单。修复目标是恢复 main 编译，同时维持 A7 已确立的
+  memory-store 不依赖 memory-authorization 的架构边界。变更涉及 runtime、
+  store facade、CI layering 配置与自检逻辑，需独立审阅。
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "aaf032fe32c813d3573de0463eec730141798399"
+tracking_issue: "#2290"
+prompt_file: "14-ai-development/work-items/AID-2026-959/prompt-v1.md"
+prompt_sha256: "57c65945cc56c70bd60d72559a04d8f44f877a291367378a45d1c5d1aeeb3628"
+prompt_file_blob_sha: "366edaf33a8ec282a42d7ac3c6763d4f7bf28d1f"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    修复由 #2274 与 #2290 两条提交 lane 顺序冲突造成的 main 编译失败：
+    将 RT-04 evidence 契约从 memory-store 迁移到 memory-runtime，
+    保留 memory-store 不依赖 memory-authorization 的架构边界，
+    并同步实际 Cargo 依赖对应的 crate-layering baseline。
+  in_scope:
+    - "将 crates/memory-store/src/evidence.rs 迁移至 crates/memory-runtime/src/evidence.rs。"
+    - "在 memory-store facade 暴露 OpaqueId、ScopeRef、CommitReceipt 和 storage_types::CommitSequence。"
+    - "在 memory-runtime 注册并导出 evidence 契约，增加 test-fixtures feature。"
+    - "调整 evidence_verify.rs 的 crate 内部导入路径及相关 compile_fail doctest 路径。"
+    - "同步 crate_layers.json 中 memory-runtime 的 1 条 normal edge 和 3 条 dev edges。"
+    - "更新 check_crate_layering.py self_test 对 15 条 workspace DEV_AUDIT baseline edges 的断言及错误文案。"
+  out_of_scope:
+    - "恢复 memory-store -> memory-authorization normal dependency。"
+    - "修改 A7 layering rules 或 known_violations。"
+    - "改变 RT-04 evidence 的验证语义或提供绕过验证的公开构造入口。"
+    - "执行 PR merge。"
+    - "将独立 review、Owner acceptance 或 Exact-Head CI 描述为已完成。"
+  contract:
+    - "memory-store 不重新依赖 memory-authorization。"
+    - "RT-04 evidence 契约由 memory-runtime 承载。"
+    - "evidence 签发继续执行 capability、principal、operation、epoch、scope、receipt 和 canonical cursor 校验。"
+    - "evidence 字段保持私有，外部不能通过结构体字面量绕过签发验证。"
+    - "layering baseline 白名单与实际 Cargo 依赖声明一致。"
+    - "self_test 精确校验 15 条 DEV_AUDIT baseline edges，并保留 brain-bench 存在性检查。"
+
+evidence:
+  - type: local_test
+    description: "cargo test --workspace --all-targets --no-fail-fast：exit 0；111 targets / 1751 passed / 0 failed / 5 ignored。"
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check：exit 0。"
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo clippy --workspace --all-targets -- -D warnings：exit 0。"
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python scripts/ci/check_crate_layering.py --mode ratchet：RESULT: PASS；BASELINE_DEV_EDGES 15 / CURRENT_DEV_EDGES 15 / UNEXPECTED_DEV_EDGES 0；无 violations、无 cycles。"
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python scripts/ci/check_crate_layering.py --self-test：SELF_TEST PASS（15-edge workspace DEV_AUDIT baseline）。"
+    verification_status: VERIFIED
+  - type: repository_state
+    description: "git ls-remote --heads origin refs/heads/aid-claims/AID-2026-959 为空；git ls-tree origin/main 无该目录。"
+    verification_status: VERIFIED
+
+documentation:
+  - path: "crates/memory-runtime/src/evidence.rs"
+    relationship: implementation
+  - path: "crates/memory-store/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-runtime/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-runtime/src/evidence_verify.rs"
+    relationship: implementation
+  - path: "crates/memory-runtime/Cargo.toml"
+    relationship: implementation
+  - path: "scripts/ci/crate_layers.json"
+    relationship: implementation
+  - path: "scripts/ci/check_crate_layering.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-959/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-959/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs:
+      - "#2290"
+    implementing_ai_session: "6b101036-eb9c-83ea-9acc-86d8abcbb633"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-959/prompt-v1.md"
+    executed_prompt_sha256: "57c65945cc56c70bd60d72559a04d8f44f877a291367378a45d1c5d1aeeb3628"
+    executed_prompt_bytes: 28553
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-959/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    已完成 evidence 契约从 memory-store 到 memory-runtime 的迁移，
+    完成 store facade、runtime feature 与导入路径调整，并同步 layering
+    baseline 及 self-test 的 15-edge 预期。PR 已准备就绪，分支为
+    fix/main-build-memory-authorization，head commit 为 28dca17466，
+    base origin/main 为 aaf032fe32。实现与本地验证已完成，仍待独立 review、
+    Owner acceptance 和 Exact-Head CI。
+  files_changed:
+    - "crates/memory-store/src/lib.rs"
+    - "crates/memory-store/src/evidence.rs（重命名至 crates/memory-runtime/src/evidence.rs，96% similarity）"
+    - "crates/memory-runtime/Cargo.toml"
+    - "crates/memory-runtime/src/lib.rs"
+    - "crates/memory-runtime/src/evidence_verify.rs"
+    - "scripts/ci/crate_layers.json"
+    - "scripts/ci/check_crate_layering.py"
+  tests:
+    - "PASS: cargo test --workspace --all-targets --no-fail-fast — exit 0；111 targets / 1751 passed / 0 failed / 5 ignored。"
+    - "PASS: cargo fmt --all -- --check — exit 0。"
+    - "PASS: cargo clippy --workspace --all-targets -- -D warnings — exit 0。"
+    - "PASS: python scripts/ci/check_crate_layering.py --mode ratchet — BASELINE_DEV_EDGES 15 / CURRENT_DEV_EDGES 15 / UNEXPECTED_DEV_EDGES 0；无 violations、无 cycles。"
+    - "PASS: python scripts/ci/check_crate_layering.py --self-test — SELF_TEST PASS（15-edge workspace DEV_AUDIT baseline）。"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6b101036-eb9c-83ea-9acc-86d8abcbb633"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-959/session-evidence.md"
+  blocker_reason: "尚未完成独立 review、Owner acceptance 和 Exact-Head CI。"
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
