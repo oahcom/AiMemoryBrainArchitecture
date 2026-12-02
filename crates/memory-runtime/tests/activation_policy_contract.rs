@@ -561,3 +561,66 @@ fn unknown_zero_commit_cursor_fails_closed_when_required_cursor_is_positive() {
     assert_eq!(decision.outcome, ActivationOutcome::Exclude);
     assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
 }
+
+#[test]
+fn committed_within_snapshot_allows_multiple_distinct_positive_cursors() {
+    let engine = engine();
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(5);
+    gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
+        snapshot_cursor: CanonicalCommitCursor(11),
+    };
+
+    for cursor in [10, 11] {
+        let mut candidate = candidate(&format!("memory-cursor-{cursor}"));
+        candidate.canonical_cursor = CanonicalCommitCursor(cursor);
+
+        let decision = engine.evaluate_candidate(&candidate, &gate);
+
+        assert_eq!(
+            decision.outcome,
+            ActivationOutcome::RecommendNow,
+            "cursor {cursor}"
+        );
+    }
+}
+
+#[test]
+fn committed_within_snapshot_rejects_zero_above_snapshot_and_lagging_snapshot() {
+    let engine = engine();
+
+    let mut gate = gate();
+    gate.required_commit_cursor = CanonicalCommitCursor(11);
+    gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
+        snapshot_cursor: CanonicalCommitCursor(11),
+    };
+
+    for (name, cursor) in [("zero", 0), ("above-snapshot", 12)] {
+        let mut candidate = candidate(&format!("memory-{name}"));
+        candidate.canonical_cursor = CanonicalCommitCursor(cursor);
+
+        let decision = engine.evaluate_candidate(&candidate, &gate);
+
+        assert_eq!(decision.outcome, ActivationOutcome::Exclude, "{name}");
+        assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+    }
+
+    let mut stale_candidate = candidate("memory-stale-cursor");
+    stale_candidate.canonical_cursor = CanonicalCommitCursor(10);
+    let decision = engine.evaluate_candidate(&stale_candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+
+    let mut lagging_gate = gate.clone();
+    lagging_gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
+        snapshot_cursor: CanonicalCommitCursor(10),
+    };
+    let mut candidate = candidate("memory-lagging-snapshot");
+    candidate.canonical_cursor = CanonicalCommitCursor(10);
+
+    let decision = engine.evaluate_candidate(&candidate, &lagging_gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
