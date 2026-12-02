@@ -188,7 +188,7 @@ jobs:
         run: python3 scripts/ci/check_req_assessment_signatures.py
       - name: Test REQ-01 assessment signature checker
         run: python3 -m unittest scripts.ci.test_check_req_assessment_signatures
-      - name: Mutation check 鈥?deleting a signature field must fail the gate
+      - name: Mutation check — deleting a signature field must fail the gate
         shell: bash
         run: |
           set -uo pipefail
@@ -461,10 +461,10 @@ jobs:
               for name, count in data["primary_status"].items():
                   print(f"- {name}: {count}")
 
-              print("### 3脳4 prompt 脳 commit matrix")
+              print("### 3×4 prompt × commit matrix")
               for prompt, commits in data["matrix"].items():
                   for commit, count in commits.items():
-                      print(f"- {prompt} 脳 {commit}: {count}")
+                      print(f"- {prompt} × {commit}: {count}")
 
               if label == "PR head":
                   row = next(
