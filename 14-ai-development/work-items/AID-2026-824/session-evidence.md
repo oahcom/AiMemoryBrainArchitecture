@@ -100,6 +100,25 @@ conflict was `14-ai-development/work-items/INDEX.md`, resolved by taking
 `origin/main`'s file and re-rendering it so it holds exactly one added
 AID-2026-824 row.
 
+## Claim provenance
+
+The claim record for this unit was produced by a temporary copy of the original
+`claim_work_item_id.py`, run in place of the checked-in script. The disclosure
+below is recorded here because the claim is load-bearing for this work item and
+the copy is not visible from the claim ref itself.
+
+- The claim was executed by a temporary copy of the original
+  `claim_work_item_id.py`.
+- The only change in that copy is an added `Accept-Encoding: gzip` request
+  header. It changes neither the logic, nor the record format, nor the
+  generation procedure.
+- `manifest.claim.created_via` already records that method truthfully, and the
+  corresponding claim entered `main` with `5df3a0daba`.
+- Shared statement: this is a transport-layer read adaptation, not a substitute
+  implementation of the claim rule or of the record format. The proper fix is
+  delivered by a separate CI-script pull request; the temporary shim must not be
+  described as that fix.
+
 ## Executed prompt
 
 The prompt that produced the implementing branch is not held by this
