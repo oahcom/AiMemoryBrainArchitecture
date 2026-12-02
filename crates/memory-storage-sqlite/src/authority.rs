@@ -22,6 +22,9 @@ pub trait DAuthorityPort {
         target_id: &str,
     ) -> Result<bool, StorageError>;
 
+    /// Read the authoritative canonical commit cursor.
+    fn read_canonical_commit_cursor(&self, connection: &Connection) -> Result<u64, StorageError>;
+
     /// Advance the D Fence inside the caller's transaction.
     fn advance_fence(
         &self,
@@ -31,6 +34,10 @@ pub trait DAuthorityPort {
 }
 
 /// Read-only/write-through adapter over the D Authority tables.
+///
+/// `authoritative_canonical_fences` has no issuer column; this type provides
+/// authoritative read/write interfaces over the existing table structure but
+/// does not constitute an issuer-validation closure.
 pub struct SqliteDAuthority;
 
 impl DAuthorityPort for SqliteDAuthority {
@@ -55,6 +62,19 @@ impl DAuthorityPort for SqliteDAuthority {
                 |row| row.get(0),
             )
             .map_err(|_| StorageError::TransactionUnavailable)
+    }
+
+    fn read_canonical_commit_cursor(&self, connection: &Connection) -> Result<u64, StorageError> {
+        let cursor: i64 = connection
+            .query_row(
+                "SELECT COALESCE(MAX(d_commit_cursor), 0)
+                 FROM authoritative_canonical_fences",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        u64::try_from(cursor).map_err(|_| StorageError::TransactionUnavailable)
     }
 
     fn advance_fence(
