@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -245,6 +246,106 @@ def load_a_record(raw: str, expected_id: str, description: str) -> dict[str, Any
     return record
 
 
+def load_a_quarantine_attestation(
+    raw: str,
+    expected_id: str,
+    description: str,
+    ref: str,
+) -> None:
+    """Validate a quarantine attestation without granting A-side authority."""
+    record = parse_yaml(raw, description)
+    if not isinstance(record, dict):
+        raise IncompleteError(f"{description} is not a YAML mapping")
+
+    if type(record.get("schema_version")) is not int or record["schema_version"] != 1:
+        raise IncompleteError(
+            f"{description} schema_version must be integer 1"
+        )
+
+    if record.get("work_item_id") != expected_id:
+        raise IncompleteError(
+            f"{description} work_item_id does not match ref id {expected_id!r}"
+        )
+
+    if record.get("status") != QUARANTINED:
+        raise IncompleteError(
+            f"{description} status must be {QUARANTINED}"
+        )
+
+    if record.get("authorization_established") is not False:
+        raise IncompleteError(
+            f"{description} authorization_established must be false"
+        )
+
+    approved_issue = record.get("approved_issue")
+    if (
+        not isinstance(approved_issue, str)
+        or re.fullmatch(
+            r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*",
+            approved_issue,
+        ) is None
+    ):
+        raise IncompleteError(
+            f"{description} approved_issue is invalid"
+        )
+
+    attestation = record.get("attestation")
+    if not isinstance(attestation, dict):
+        raise IncompleteError(
+            f"{description} attestation is not a mapping"
+        )
+
+    original_tip_sha = attestation.get("original_tip_sha")
+    if (
+        not isinstance(original_tip_sha, str)
+        or re.fullmatch(r"[0-9a-f]{40}", original_tip_sha) is None
+    ):
+        raise IncompleteError(
+            f"{description} original_tip_sha must be 40 lowercase hex characters"
+        )
+
+    parent_result = git("rev-list", "--parents", "-n", "1", ref)
+    if parent_result.returncode != 0:
+        raise IncompleteError(
+            f"{description} cannot read claim ref parent: "
+            f"{parent_result.stderr.strip()[:300]}"
+        )
+
+    commit_and_parents = parent_result.stdout.split()
+    if len(commit_and_parents) != 2:
+        raise IncompleteError(
+            f"{description} claim ref must have exactly one parent"
+        )
+
+    if original_tip_sha != commit_and_parents[1]:
+        raise IncompleteError(
+            f"{description} original_tip_sha does not match the sole parent"
+        )
+
+    reason = attestation.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        raise IncompleteError(
+            f"{description} attestation.reason must be a non-empty string"
+        )
+
+    quarantined_at = attestation.get("quarantined_at")
+    if (
+        not isinstance(quarantined_at, str)
+        or re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z",
+            quarantined_at,
+        ) is None
+    ):
+        raise IncompleteError(
+            f"{description} attestation.quarantined_at has invalid format"
+        )
+
+    parse_timestamp(
+        quarantined_at,
+        f"{description} attestation.quarantined_at",
+    )
+
+
 def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
     records: dict[str, dict[str, Any]] = {}
 
@@ -347,12 +448,14 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
             )
         else:
             raw = read_git_file(ref, attestation_path, "A quarantine attestation")
-            records[work_item_id] = load_a_quarantine_attestation(
+            load_a_quarantine_attestation(
                 raw,
                 work_item_id,
                 f"A quarantine attestation {ref}:{attestation_path}",
                 ref,
             )
+            # QUARANTINED reserves the AID but establishes no A-side authority.
+            continue
 
     return records
 
