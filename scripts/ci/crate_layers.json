@@ -208,6 +208,14 @@
         "to": "memory-authorization"
       },
       {
+        "from": "memory-runtime",
+        "to": "memory-domain"
+      },
+      {
+        "from": "memory-runtime",
+        "to": "memory-storage"
+      },
+      {
         "from": "memory-storage",
         "to": "memory-domain"
       },
@@ -282,6 +290,10 @@
       {
         "from": "memory-event-store-sqlite",
         "to": "memory-storage-sqlite"
+      },
+      {
+        "from": "memory-runtime",
+        "to": "memory-authorization"
       },
       {
         "from": "memory-store",

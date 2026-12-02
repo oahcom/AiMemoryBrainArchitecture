@@ -508,7 +508,7 @@ version = "0.1.0"
 dependencies = [
  "memory-authorization",
  "memory-domain",
- "memory-store",
+ "memory-storage",
 ]
 
 [[package]]
