@@ -62,31 +62,31 @@ documentation:
   - path: "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.en.md"
     relationship: design
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/test_unified_1_2_17_wire_fixtures.py"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/expected.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/coc_recovery_cutoff_batch.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/participant_set_reconciliation.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/owner_local_pending_gate.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/owner_local_gate_release_i.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/recovery_epoch_completed.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_prepare_intent_registered.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_prepared_participant_registered.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_i_terminal_decision_observed.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_storage_participant_resolved.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_bridge_reconciliation_recorded.json"
-    relationship: test
+    relationship: evidence
   - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/c_provider_outcome_recorded.json"
-    relationship: test
+    relationship: evidence
 
 session_evidence:
   - role: implementation_authoring

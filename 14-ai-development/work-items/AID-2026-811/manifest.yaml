@@ -30,6 +30,59 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-811/session-evidence.md"
 
+scope:
+  objective: >-
+    Prove at the agent-integration boundary that delivery is revoked after a
+    forget and that a stale pre-forget replay is rejected, including across a
+    process restart.
+  in_scope:
+    - "crates/agent-integration/tests/authoritative_forget_delivery_revocation.rs"
+    - "14-ai-development/work-items/AID-2026-811/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Modifying production code in agent-integration or any other crate"
+    - "Changing snapshot supersession or revocation semantics"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - >-
+      A post-forget snapshot MUST supersede the pre-forget snapshot for
+      delivery.
+    - >-
+      A pre-forget snapshot replayed after recompilation MUST be rejected.
+    - >-
+      The rejection MUST survive a file-backed restart.
+    - >-
+      A version gap MUST fail closed instead of delivering stale content.
+
+evidence: "14-ai-development/work-items/AID-2026-811/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-811/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-811/prompt-v1.md"
+    relationship: reference
+  - path: "crates/agent-integration/tests/authoritative_forget_delivery_revocation.rs"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds three executable integration tests in agent-integration covering
+    in-memory stale replay rejection after post-forget recompilation,
+    file-backed restart persistence rejecting pre-forget replay, and
+    fail-closed version-gap rejection.
+  files_changed:
+    - "crates/agent-integration/tests/authoritative_forget_delivery_revocation.rs"
+    - "14-ai-development/work-items/AID-2026-811/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-811/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-811/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p agent-integration --test authoritative_forget_delivery_revocation: 3/3 PASS."
+    - "PASS: cargo clippy -p agent-integration --all-targets -- -D warnings."
+    - "PASS: cargo fmt --all -- --check."
+    - "PASS: verify_claim_carrier.py (26 anchors satisfied)."
+
 review:
   required: true
   status: PENDING

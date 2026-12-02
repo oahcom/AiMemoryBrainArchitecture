@@ -5,53 +5,53 @@ use memory_compiler::pipeline::{
 use memory_context::{ContextBudget, ContextCandidate, ContextTier};
 use memory_domain::{MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
 
-fn id(value: &str) -> OpaqueId {
-    OpaqueId::new(value).expect("valid id")
-}
-
-fn scope() -> ScopeRef {
-    ScopeRef {
-        scope_id: id("scope"),
-        scope_kind: ScopeKind::User,
-        namespace_key: "user:test".into(),
-    }
-}
-
-fn candidate(entry: &str, tier: ContextTier, priority: i32, content: &str) -> ContextCandidate {
-    ContextCandidate {
-        entry_id: id(entry),
-        memory_id: id(&format!("memory-{entry}")),
-        memory_version_id: id(&format!("version-{entry}")),
-        memory_lifecycle: MemoryLifecycle::Active,
-        scope_refs: vec![scope()],
-        tier,
-        priority,
-        activation_reason: "test".into(),
-        rendered_content: content.into(),
-        source_refs: vec![id("source")],
-        evidence_refs: vec![],
-        epistemic_qualifiers: vec![],
-        content_hash: format!("sha256:test:{content}"),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn compilable(
-    entry: &str,
-    tier: ContextTier,
+#[derive(Clone, Copy)]
+struct CandidateOptions {
     priority: i32,
-    content: &str,
+    tier: ContextTier,
+}
+
+fn id(value: &str) -> OpaqueId {
+    OpaqueId::new(value).expect("opaque ID must be valid")
+}
+
+fn candidate(
+    entry_id: &str,
     identity: &str,
     revision: u64,
+    hash: &str,
+    content: &str,
+    options: CandidateOptions,
     required: bool,
 ) -> CompilableCandidate {
-    CompilableCandidate::new(
-        candidate(entry, tier, priority, content),
-        identity,
-        revision,
-        required,
-    )
-    .expect("valid candidate")
+    let scope = ScopeRef {
+        scope_id: id("user-1"),
+        scope_kind: ScopeKind::User,
+        namespace_key: "default".to_owned(),
+    };
+
+    let context_candidate = ContextCandidate {
+        entry_id: id(entry_id),
+        memory_id: id(&format!("memory-{entry_id}")),
+        memory_version_id: id(&format!("version-{entry_id}")),
+        memory_lifecycle: MemoryLifecycle::Active,
+        scope_refs: vec![scope],
+        tier: options.tier,
+        priority: options.priority,
+        activation_reason: "test".to_owned(),
+        rendered_content: content.to_owned(),
+        source_refs: vec![],
+        evidence_refs: vec![],
+        epistemic_qualifiers: vec![],
+        content_hash: hash.to_owned(),
+    };
+
+    CompilableCandidate::new(context_candidate, identity, revision, required)
+        .expect("test candidate must be valid")
+}
+
+fn options(priority: i32, tier: ContextTier) -> CandidateOptions {
+    CandidateOptions { priority, tier }
 }
 
 fn budget(max_entries: usize, max_rendered_bytes: usize) -> ContextBudget {
@@ -61,145 +61,407 @@ fn budget(max_entries: usize, max_rendered_bytes: usize) -> ContextBudget {
     }
 }
 
-fn entry_ids(candidates: &[ContextCandidate]) -> Vec<&str> {
+fn entry_ids(candidates: &[memory_context::ContextCandidate]) -> Vec<String> {
     candidates
         .iter()
-        .map(|candidate| candidate.entry_id.as_str())
+        .map(|candidate| candidate.entry_id.as_str().to_owned())
         .collect()
 }
 
-// --- dedupe ---------------------------------------------------------------
-
-#[test]
-fn dedupe_keeps_smallest_entry_id_for_same_content_hash() {
-    let later = compilable("e-b", ContextTier::P1, 10, "same body", "fact:b", 1, false);
-    let earlier = compilable("e-a", ContextTier::P1, 10, "same body", "fact:a", 1, false);
-
-    let (kept, dropped) = deduplicate(vec![later, earlier]).expect("dedupe");
-
-    assert_eq!(kept[0].candidate.entry_id, id("e-a"));
-    assert_eq!(kept.len(), 1);
-    assert_eq!(dropped.len(), 1);
-    assert_eq!(dropped[0].kept_entry_id, id("e-a"));
+fn mixed_candidates() -> Vec<CompilableCandidate> {
+    vec![
+        candidate(
+            "e-01",
+            "fact:a",
+            1,
+            "shared-hash",
+            "aaaaaaaa",
+            options(10, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-02",
+            "fact:b",
+            1,
+            "shared-hash",
+            "bbbbbbbb",
+            options(20, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-03",
+            "fact:revision",
+            1,
+            "revision-one",
+            "cccccccc",
+            options(30, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-04",
+            "fact:revision",
+            1,
+            "revision-one-other",
+            "dddddddd",
+            options(25, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-05",
+            "fact:revision",
+            0,
+            "revision-zero",
+            "eeeeeeee",
+            options(5, ContextTier::P2),
+            false,
+        ),
+        candidate(
+            "e-06",
+            "fact:revision",
+            2,
+            "revision-two",
+            "ffffffff",
+            options(40, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-07",
+            "fact:required",
+            1,
+            "required-hash",
+            "required",
+            options(100, ContextTier::P0),
+            true,
+        ),
+        candidate(
+            "e-08",
+            "fact:other-1",
+            1,
+            "hash-eight",
+            "11111111",
+            options(80, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-09",
+            "fact:other-2",
+            1,
+            "hash-nine",
+            "22222222",
+            options(70, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-10",
+            "fact:other-3",
+            1,
+            "hash-ten",
+            "33333333",
+            options(60, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-11",
+            "fact:other-4",
+            1,
+            "hash-eleven",
+            "44444444",
+            options(50, ContextTier::P2),
+            false,
+        ),
+        candidate(
+            "e-12",
+            "fact:other-5",
+            1,
+            "hash-twelve",
+            "55555555",
+            options(40, ContextTier::P3),
+            false,
+        ),
+    ]
 }
 
 #[test]
-fn dedupe_collapses_same_identity_and_revision_even_with_different_content() {
-    let winner = compilable(
-        "e-y",
-        ContextTier::P2,
-        3,
-        "first wording",
-        "fact:tz",
-        4,
+fn deduplicates_same_content_hash_and_keeps_smallest_entry_id() {
+    let first = candidate(
+        "e-2",
+        "fact:a",
+        1,
+        "same-hash",
+        "second",
+        options(1, ContextTier::P0),
         false,
     );
-    let loser = compilable(
-        "e-z",
-        ContextTier::P2,
-        3,
-        "second wording",
-        "fact:tz",
-        4,
+    let second = candidate(
+        "e-1",
+        "fact:b",
+        1,
+        "same-hash",
+        "first",
+        options(1, ContextTier::P0),
         false,
     );
 
-    let (kept, dropped) = deduplicate(vec![winner, loser]).expect("dedupe");
+    let (retained, dropped) = deduplicate(vec![first, second]).expect("deduplication must succeed");
 
-    assert_eq!(kept.len(), 1);
-    assert_eq!(kept[0].candidate.entry_id, id("e-y"));
+    assert_eq!(retained.len(), 1);
+    assert_eq!(retained[0].candidate.entry_id, id("e-1"));
     assert_eq!(dropped.len(), 1);
-    assert_eq!(dropped[0].kept_entry_id, id("e-y"));
+    assert_eq!(dropped[0].candidate.entry_id, id("e-2"));
+    assert_eq!(dropped[0].kept_entry_id, id("e-1"));
 }
 
 #[test]
-fn dedupe_keeps_every_distinct_candidate() {
-    let first = compilable("e-1", ContextTier::P0, 1, "one", "fact:a", 1, false);
-    let second = compilable("e-2", ContextTier::P1, 2, "two", "fact:b", 1, false);
+fn deduplicates_same_identity_and_revision_with_different_content() {
+    let first = candidate(
+        "e-2",
+        "fact:timezone",
+        3,
+        "hash-a",
+        "UTC",
+        options(1, ContextTier::P0),
+        false,
+    );
+    let second = candidate(
+        "e-1",
+        "fact:timezone",
+        3,
+        "hash-b",
+        "GMT",
+        options(2, ContextTier::P0),
+        false,
+    );
 
-    let (kept, dropped) = deduplicate(vec![first, second]).expect("dedupe");
+    let (retained, dropped) = deduplicate(vec![first, second]).expect("deduplication must succeed");
 
-    assert_eq!(kept.len(), 2);
+    assert_eq!(retained.len(), 1);
+    assert_eq!(retained[0].candidate.entry_id, id("e-1"));
+    assert_eq!(dropped.len(), 1);
+    assert_eq!(dropped[0].kept_entry_id, id("e-1"));
+}
+
+#[test]
+fn preserves_all_unique_candidates() {
+    let candidates = vec![
+        candidate(
+            "e-1",
+            "fact:a",
+            1,
+            "hash-a",
+            "a",
+            options(1, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-2",
+            "fact:b",
+            1,
+            "hash-b",
+            "b",
+            options(2, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-3",
+            "fact:c",
+            1,
+            "hash-c",
+            "c",
+            options(3, ContextTier::P2),
+            false,
+        ),
+    ];
+
+    let (retained, dropped) = deduplicate(candidates).expect("deduplication must succeed");
+
+    assert_eq!(retained.len(), 3);
     assert!(dropped.is_empty());
 }
 
 #[test]
-fn dedupe_rejects_blank_content_hash() {
-    let mut broken = candidate("e-1", ContextTier::P1, 10, "body");
-    broken.content_hash = "  ".into();
-    let broken = CompilableCandidate {
-        candidate: broken,
-        identity_key: "fact:x".into(),
-        revision: 1,
-        required: false,
-    };
+fn rejects_whitespace_content_hash_and_identity_key() {
+    let valid = candidate(
+        "e-1",
+        "fact:a",
+        1,
+        "valid-hash",
+        "content",
+        options(1, ContextTier::P0),
+        false,
+    );
+
+    let mut invalid_hash = valid.candidate.clone();
+    invalid_hash.content_hash = " \t\n ".to_owned();
 
     assert_eq!(
-        deduplicate(vec![broken]),
+        CompilableCandidate::new(invalid_hash, "fact:a", 1, false),
         Err(PipelineError::EmptyContentHash {
-            entry_id: id("e-1")
+            entry_id: id("e-1"),
+        })
+    );
+
+    assert_eq!(
+        CompilableCandidate::new(valid.candidate.clone(), " \t\n ", 1, false,),
+        Err(PipelineError::EmptyIdentityKey {
+            entry_id: id("e-1"),
         })
     );
 }
 
-// --- invalidation ---------------------------------------------------------
-
 #[test]
-fn invalidation_marks_older_revision_superseded() {
-    let older = compilable("e-1", ContextTier::P1, 5, "v1", "fact:tz", 1, false);
-    let newer = compilable("e-2", ContextTier::P1, 5, "v2", "fact:tz", 2, false);
+fn invalidates_old_revision_and_points_to_new_revision() {
+    let old = candidate(
+        "e-1",
+        "fact:timezone",
+        1,
+        "old-hash",
+        "UTC",
+        options(1, ContextTier::P1),
+        false,
+    );
+    let new = candidate(
+        "e-2",
+        "fact:timezone",
+        2,
+        "new-hash",
+        "Asia/Singapore",
+        options(2, ContextTier::P1),
+        false,
+    );
 
-    let (kept, invalidated) = invalidate_superseded(vec![older, newer]).expect("invalidate");
+    let (retained, invalidated) =
+        invalidate_superseded(vec![old, new]).expect("invalidation must succeed");
 
-    assert_eq!(kept.len(), 1);
-    assert_eq!(kept[0].candidate.entry_id, id("e-2"));
+    assert_eq!(retained.len(), 1);
+    assert_eq!(retained[0].candidate.entry_id, id("e-2"));
     assert_eq!(invalidated.len(), 1);
     assert_eq!(invalidated[0].candidate.entry_id, id("e-1"));
     assert_eq!(invalidated[0].superseded_by, id("e-2"));
 }
 
 #[test]
-fn invalidation_is_order_independent() {
-    let older = compilable("e-1", ContextTier::P1, 5, "v1", "fact:tz", 1, false);
-    let newer = compilable("e-2", ContextTier::P1, 5, "v2", "fact:tz", 2, false);
+fn invalidation_is_independent_of_input_order() {
+    let a = candidate(
+        "e-1",
+        "fact:timezone",
+        1,
+        "hash-a",
+        "UTC",
+        options(1, ContextTier::P1),
+        false,
+    );
+    let b = candidate(
+        "e-2",
+        "fact:timezone",
+        2,
+        "hash-b",
+        "Singapore",
+        options(2, ContextTier::P0),
+        false,
+    );
 
-    let forward = invalidate_superseded(vec![older.clone(), newer.clone()]).expect("forward");
-    let reverse = invalidate_superseded(vec![newer, older]).expect("reverse");
+    let forward = invalidate_superseded(vec![a.clone(), b.clone()])
+        .expect("forward invalidation must succeed");
+
+    let reverse = invalidate_superseded(vec![b, a]).expect("reverse invalidation must succeed");
 
     assert_eq!(forward, reverse);
 }
 
 #[test]
-fn invalidation_leaves_distinct_identity_keys_alone() {
-    let a = compilable("e-1", ContextTier::P1, 5, "a", "fact:a", 1, false);
-    let b = compilable("e-2", ContextTier::P1, 5, "b", "fact:b", 9, false);
+fn different_identity_keys_do_not_invalidate_each_other() {
+    let candidates = vec![
+        candidate(
+            "e-1",
+            "fact:timezone",
+            1,
+            "hash-a",
+            "UTC",
+            options(1, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-2",
+            "fact:language",
+            1,
+            "hash-b",
+            "English",
+            options(1, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-3",
+            "fact:location",
+            1,
+            "hash-c",
+            "Singapore",
+            options(1, ContextTier::P0),
+            false,
+        ),
+    ];
 
-    let (kept, invalidated) = invalidate_superseded(vec![a, b]).expect("invalidate");
+    let (retained, invalidated) =
+        invalidate_superseded(candidates).expect("invalidation must succeed");
 
-    assert_eq!(kept.len(), 2);
+    assert_eq!(retained.len(), 3);
     assert!(invalidated.is_empty());
 }
 
 #[test]
-fn invalidation_same_revision_tie_breaks_on_entry_id() {
-    let winner = compilable("e-a", ContextTier::P1, 5, "a", "fact:tz", 7, false);
-    let loser = compilable("e-b", ContextTier::P1, 5, "b", "fact:tz", 7, false);
+fn equal_revision_uses_smallest_entry_id_as_winner() {
+    let first = candidate(
+        "e-2",
+        "fact:timezone",
+        5,
+        "hash-a",
+        "UTC",
+        options(1, ContextTier::P0),
+        false,
+    );
+    let second = candidate(
+        "e-1",
+        "fact:timezone",
+        5,
+        "hash-b",
+        "Singapore",
+        options(1, ContextTier::P0),
+        false,
+    );
 
-    let (kept, invalidated) = invalidate_superseded(vec![loser, winner]).expect("invalidate");
+    let (retained, invalidated) =
+        invalidate_superseded(vec![first, second]).expect("invalidation must succeed");
 
-    assert_eq!(kept.len(), 1);
-    assert_eq!(kept[0].candidate.entry_id, id("e-a"));
-    assert_eq!(invalidated[0].superseded_by, id("e-a"));
+    assert_eq!(retained.len(), 1);
+    assert_eq!(retained[0].candidate.entry_id, id("e-1"));
+    assert_eq!(invalidated.len(), 1);
+    assert_eq!(invalidated[0].superseded_by, id("e-1"));
 }
 
-// --- budget trimming ------------------------------------------------------
-
 #[test]
-fn trim_keeps_everything_when_budget_fits() {
-    let first = compilable("e-1", ContextTier::P1, 5, "aaaa", "fact:a", 1, false);
-    let second = compilable("e-2", ContextTier::P0, 9, "bb", "fact:b", 1, false);
+fn sufficient_budget_preserves_candidates_in_required_order() {
+    let candidates = vec![
+        candidate(
+            "e-1",
+            "fact:a",
+            1,
+            "hash-a",
+            "first",
+            options(5, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-2",
+            "fact:b",
+            1,
+            "hash-b",
+            "second",
+            options(9, ContextTier::P0),
+            false,
+        ),
+    ];
 
-    let outcome = trim_to_budget(&budget(8, 1024), vec![first, second]).expect("trim");
+    let outcome =
+        trim_to_budget(&budget(8, 1024), candidates).expect("budget trimming must succeed");
 
     assert_eq!(entry_ids(&outcome.retained), vec!["e-2", "e-1"]);
     assert!(outcome.dropped.is_empty());
@@ -207,23 +469,68 @@ fn trim_keeps_everything_when_budget_fits() {
 }
 
 #[test]
-fn trim_drops_lowest_priority_first() {
-    let low = compilable("e-1", ContextTier::P1, 1, "123456", "fact:a", 1, false);
-    let high = compilable("e-2", ContextTier::P1, 9, "123456", "fact:b", 1, false);
-    let middle = compilable("e-3", ContextTier::P1, 5, "123456", "fact:c", 1, false);
+fn insufficient_byte_budget_drops_lower_priority_first() {
+    let candidates = vec![
+        candidate(
+            "e-1",
+            "fact:a",
+            1,
+            "hash-a",
+            "12345678",
+            options(1, ContextTier::P0),
+            false,
+        ),
+        candidate(
+            "e-2",
+            "fact:b",
+            1,
+            "hash-b",
+            "12345678",
+            options(10, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-3",
+            "fact:c",
+            1,
+            "hash-c",
+            "12345678",
+            options(5, ContextTier::P0),
+            false,
+        ),
+    ];
 
-    let outcome = trim_to_budget(&budget(8, 6), vec![low, high, middle]).expect("trim");
+    let outcome = trim_to_budget(&budget(8, 8), candidates).expect("budget trimming must succeed");
 
     assert_eq!(entry_ids(&outcome.retained), vec!["e-2"]);
+    assert_eq!(outcome.dropped.len(), 2);
     assert_eq!(entry_ids(&outcome.dropped), vec!["e-1", "e-3"]);
 }
 
 #[test]
-fn trim_never_drops_required_candidates() {
-    let required = compilable("e-1", ContextTier::P0, 1, "1234567890", "fact:a", 1, true);
-    let optional = compilable("e-2", ContextTier::P1, 99, "b", "fact:b", 1, false);
+fn required_candidates_are_never_removed_by_budget() {
+    let candidates = vec![
+        candidate(
+            "e-1",
+            "fact:required",
+            1,
+            "hash-required",
+            "required content exceeds budget",
+            options(1, ContextTier::P0),
+            true,
+        ),
+        candidate(
+            "e-2",
+            "fact:optional",
+            1,
+            "hash-optional",
+            "optional",
+            options(100, ContextTier::P0),
+            false,
+        ),
+    ];
 
-    let outcome = trim_to_budget(&budget(1, 4), vec![required, optional]).expect("trim");
+    let outcome = trim_to_budget(&budget(1, 4), candidates).expect("budget trimming must succeed");
 
     assert_eq!(entry_ids(&outcome.retained), vec!["e-1"]);
     assert_eq!(entry_ids(&outcome.dropped), vec!["e-2"]);
@@ -231,110 +538,145 @@ fn trim_never_drops_required_candidates() {
 }
 
 #[test]
-fn trim_respects_entry_cap_with_stable_tie_break() {
-    let third = compilable("e-c", ContextTier::P2, 5, "x", "fact:c", 1, false);
-    let first = compilable("e-a", ContextTier::P2, 5, "y", "fact:a", 1, false);
-    let second = compilable("e-b", ContextTier::P2, 5, "z", "fact:b", 1, false);
+fn max_entries_limit_uses_stable_entry_id_tiebreaker() {
+    let candidates = vec![
+        candidate(
+            "e-3",
+            "fact:c",
+            1,
+            "hash-c",
+            "c",
+            options(10, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-1",
+            "fact:a",
+            1,
+            "hash-a",
+            "a",
+            options(10, ContextTier::P1),
+            false,
+        ),
+        candidate(
+            "e-2",
+            "fact:b",
+            1,
+            "hash-b",
+            "b",
+            options(10, ContextTier::P1),
+            false,
+        ),
+    ];
 
-    let outcome = trim_to_budget(&budget(2, 1024), vec![third, first, second]).expect("trim");
+    let outcome =
+        trim_to_budget(&budget(2, 1024), candidates).expect("budget trimming must succeed");
 
-    assert_eq!(entry_ids(&outcome.retained), vec!["e-a", "e-b"]);
-    assert_eq!(entry_ids(&outcome.dropped), vec!["e-c"]);
+    assert_eq!(entry_ids(&outcome.retained), vec!["e-1", "e-2"]);
+    assert_eq!(entry_ids(&outcome.dropped), vec!["e-3"]);
 }
 
 #[test]
-fn trim_rejects_zero_budget() {
-    let only = compilable("e-1", ContextTier::P1, 5, "x", "fact:a", 1, false);
+fn zero_budget_fields_are_rejected() {
+    let candidate = candidate(
+        "e-1",
+        "fact:a",
+        1,
+        "hash-a",
+        "content",
+        options(1, ContextTier::P0),
+        false,
+    );
 
     assert_eq!(
-        trim_to_budget(&budget(0, 10), vec![only.clone()]),
+        trim_to_budget(&budget(0, 10), vec![candidate.clone()]),
         Err(PipelineError::InvalidBudget)
     );
+
     assert_eq!(
-        trim_to_budget(&budget(1, 0), vec![only]),
+        trim_to_budget(&budget(1, 0), vec![candidate]),
         Err(PipelineError::InvalidBudget)
     );
 }
 
 #[test]
-fn pipeline_rejects_duplicate_entry_ids() {
-    let first = compilable("e-1", ContextTier::P1, 5, "x", "fact:a", 1, false);
-    let duplicate = compilable("e-1", ContextTier::P2, 1, "y", "fact:b", 1, false);
+fn duplicate_entry_ids_are_rejected_by_complete_pipeline() {
+    let first = candidate(
+        "e-1",
+        "fact:a",
+        1,
+        "hash-a",
+        "first",
+        options(1, ContextTier::P0),
+        false,
+    );
+    let second = candidate(
+        "e-1",
+        "fact:b",
+        1,
+        "hash-b",
+        "second",
+        options(2, ContextTier::P1),
+        false,
+    );
 
     assert_eq!(
-        run_minimal_pipeline(&budget(8, 1024), vec![first, duplicate]),
+        run_minimal_pipeline(&budget(8, 1024), vec![first, second]),
         Err(PipelineError::DuplicateEntryId {
-            entry_id: id("e-1")
+            entry_id: id("e-1"),
         })
     );
 }
 
-// --- determinism ----------------------------------------------------------
-
-fn mixed_candidates() -> Vec<CompilableCandidate> {
-    let tiers = [
-        ContextTier::P1,
-        ContextTier::P0,
-        ContextTier::P2,
-        ContextTier::P1,
-    ];
-    let mut candidates = Vec::new();
-    for index in 0..12u64 {
-        let entry = format!("e{index:02}");
-        let tier = tiers[(index % tiers.len() as u64) as usize];
-        // e00/e01 share content, e02/e03 share identity+revision, e04/e05 share identity.
-        let (content, identity, revision) = match index {
-            0 => ("alpha".to_owned(), "fact:alpha", 1),
-            1 => ("alpha".to_owned(), "fact:beta", 1),
-            2 => ("gamma-1".to_owned(), "fact:gamma", 1),
-            3 => ("gamma-2".to_owned(), "fact:gamma", 1),
-            4 => ("delta-old".to_owned(), "fact:delta", 1),
-            5 => ("delta-new".to_owned(), "fact:delta", 2),
-            _ => (format!("body-{index}"), "fact:stable", 1),
-        };
-        candidates.push(compilable(
-            &entry,
-            tier,
-            (index as i32 % 5) * 2,
-            &content,
-            identity,
-            revision,
-            index == 6,
-        ));
-    }
-    candidates
-}
-
 #[test]
-fn pipeline_is_byte_identical_across_100_runs() {
-    let outcome = run_minimal_pipeline(&budget(3, 24), mixed_candidates()).expect("pipeline");
-    assert!(!outcome.dropped_duplicates.is_empty());
-    assert!(!outcome.invalidated.is_empty());
-    assert!(!outcome.dropped_by_budget.is_empty());
+fn mixed_pipeline_is_deterministic_across_one_hundred_runs() {
+    let candidates = mixed_candidates();
+    let context_budget = budget(3, 24);
 
-    let baseline = serde_json::to_string(&outcome).expect("serialize");
+    let baseline = run_minimal_pipeline(&context_budget, candidates.clone())
+        .expect("baseline pipeline execution must succeed");
+
+    assert!(!baseline.dropped_duplicates.is_empty());
+    assert!(!baseline.invalidated.is_empty());
+    assert!(!baseline.dropped_by_budget.is_empty());
+
+    assert!(baseline
+        .retained
+        .iter()
+        .any(|candidate| { candidate.entry_id == id("e-07") }));
+
+    let baseline_json =
+        serde_json::to_string(&baseline).expect("baseline serialization must succeed");
 
     for _ in 0..100 {
-        let serialized = serde_json::to_string(
-            &run_minimal_pipeline(&budget(3, 24), mixed_candidates()).expect("pipeline"),
-        )
-        .expect("serialize");
-        assert_eq!(serialized, baseline);
+        let outcome = run_minimal_pipeline(&context_budget, candidates.clone())
+            .expect("repeated pipeline execution must succeed");
+
+        let serialized =
+            serde_json::to_string(&outcome).expect("repeated serialization must succeed");
+
+        assert_eq!(serialized.as_bytes(), baseline_json.as_bytes());
     }
 }
 
 #[test]
-fn pipeline_is_invariant_under_input_permutation() {
-    let mut reversed = mixed_candidates();
-    reversed.reverse();
+fn mixed_pipeline_is_identical_for_reversed_input() {
+    let candidates = mixed_candidates();
+    let context_budget = budget(3, 24);
 
-    let forward = serde_json::to_string(
-        &run_minimal_pipeline(&budget(3, 24), mixed_candidates()).expect("pipeline"),
-    )
-    .expect("serialize");
-    let backward =
-        serde_json::to_string(&run_minimal_pipeline(&budget(3, 24), reversed).expect("pipeline"))
-            .expect("serialize");
+    let forward = run_minimal_pipeline(&context_budget, candidates.clone())
+        .expect("forward pipeline execution must succeed");
 
-    assert_eq!(forward, backward);
+    let forward_json = serde_json::to_string(&forward).expect("forward serialization must succeed");
+
+    let mut reversed_candidates = candidates;
+    reversed_candidates.reverse();
+
+    let reversed = run_minimal_pipeline(&context_budget, reversed_candidates)
+        .expect("reverse pipeline execution must succeed");
+
+    let reversed_json =
+        serde_json::to_string(&reversed).expect("reverse serialization must succeed");
+
+    assert_eq!(reversed_json.as_bytes(), forward_json.as_bytes());
 }

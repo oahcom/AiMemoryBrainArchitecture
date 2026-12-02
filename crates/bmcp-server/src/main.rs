@@ -54,9 +54,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         config = config.with_request_deadline_ms(value);
     }
 
+    // Only the exact value "1" enables the catalog integrity policy.
+    let enforce_tools_list_hash = env::var("BMCP_TOOLS_LIST_HASH_ENFORCE")
+        .map(|value| value == "1")
+        .unwrap_or(false);
+
     // Do not print readiness until start() has successfully bound the socket
     // and started the accept loop.
-    let server = RunningServer::start(config)?;
+    let server =
+        RunningServer::start_with_tools_list_hash_enforcement(config, enforce_tools_list_hash)?;
     println!("listening on {}", server.local_addr());
 
     // Keep the server alive until the process receives termination.

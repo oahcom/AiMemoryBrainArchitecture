@@ -58,7 +58,7 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-WORKFLOW_PATH = ".github/workflows/architecture-consistency.yml"
+WORKFLOW_PATH = ".github/workflows/session-evidence.yml"
 
 REQUIRED_JOB_IDS = ("self-test-trusted-base", "self-test-pr-head", "validate")
 HEAD_JOB = "self-test-pr-head"

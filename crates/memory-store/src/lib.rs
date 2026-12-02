@@ -2,6 +2,11 @@
 //! 仅负责领域校验、Scope 边界与 Storage Port 编排；不拥有持久化实现。
 
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
+
+pub mod composition;
+pub use composition::{
+    ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
+};
 use memory_storage::{
     CommitReceipt, CommitRequest, MemoryStorage, PrepareRequest, PreparedCommitReceipt,
     PublicationState, StorageError,
