@@ -284,6 +284,49 @@ fn uow_fts_write_path_requires_active_write_tx() {
 }
 
 #[test]
+fn uow_lock_contention_fails_closed_and_does_not_poison_the_handle() {
+    let path = temp_db_path("lock");
+    let scope = scope();
+    let mut store = SqliteMemoryStorage::open(&path).expect("open file storage");
+
+    store
+        .create_memory(memory("m1", &scope), std::slice::from_ref(&scope))
+        .expect("seed m1");
+
+    let blocker = Connection::open(&path).expect("open blocking connection");
+    blocker
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("take the write lock on the second connection");
+
+    // The deleted self-owning UoW retried BEGIN IMMEDIATE and surfaced
+    // `LockBusy { attempts, timeout }`. The single-entry UoW has no retry
+    // budget: contention must fail closed as a plain transaction error.
+    assert_eq!(
+        store.begin_write().err(),
+        Some(StorageError::TransactionUnavailable)
+    );
+
+    blocker.execute_batch("ROLLBACK;").expect("release lock");
+    drop(blocker);
+
+    // A refused begin must not poison the storage handle.
+    let mut tx = store.begin_write().expect("begin after lock release");
+    upsert_fts5_entry_in_tx(
+        &mut tx,
+        &SqliteDAuthority,
+        "m1",
+        "v-m1",
+        "after lock release",
+        std::slice::from_ref(&scope),
+    )
+    .expect("write FTS document after lock release");
+    tx.commit().expect("commit after lock release");
+
+    drop(store);
+    remove_db_files(&path);
+}
+
+#[test]
 fn rt02_stale_when_cursor_advances_without_generation_change() {
     let path = temp_db_path("rt02");
     let scope = scope();
