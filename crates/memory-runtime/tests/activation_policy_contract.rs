@@ -1,0 +1,275 @@
+use std::collections::BTreeSet;
+
+use memory_runtime::activation_policy::{
+    ActivationAuditRecord, ActivationCandidate, ActivationDecision, ActivationFeatures,
+    ActivationGateContext, ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine,
+    ActivationReasonCode,
+};
+use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
+
+fn config() -> ActivationPolicyConfig {
+    ActivationPolicyConfig {
+        policy_id: "activation-baseline".to_owned(),
+        policy_version: "1".to_owned(),
+        recommend_now_threshold_milli: 700,
+        defer_threshold_milli: 400,
+        max_risk_for_auto_inject_milli: 700,
+        remaining_token_budget: 100,
+    }
+}
+
+fn engine() -> ActivationPolicyEngine {
+    ActivationPolicyEngine::new(config()).expect("valid policy configuration")
+}
+
+fn gate() -> ActivationGateContext {
+    ActivationGateContext {
+        required_scopes: BTreeSet::from(["memory:read".to_owned()]),
+        required_permission_epoch: PermissionEpoch(7),
+        required_commit_cursor: CanonicalCommitCursor(100),
+        active_forget_fence_cursor: ForgetFenceCursor(20),
+        fenced_memory_ids: BTreeSet::new(),
+        verified_index_has_gap: false,
+        now_unix_secs: 1_000,
+    }
+}
+
+fn candidate(memory_id: &str) -> ActivationCandidate {
+    ActivationCandidate {
+        memory_id: memory_id.to_owned(),
+        version_id: format!("{memory_id}-v1"),
+        scope_id: "memory:read".to_owned(),
+        canonical_cursor: CanonicalCommitCursor(90),
+        forget_fence_cursor: Some(ForgetFenceCursor(20)),
+        permission_epoch: PermissionEpoch(7),
+        conflict_set_id: None,
+        evaluated_at_unix_secs: 1_000,
+        expires_at_unix_secs: None,
+        features: ActivationFeatures {
+            semantic_relevance_milli: 1_000,
+            entity_match_milli: 1_000,
+            temporal_relevance_milli: 1_000,
+            decision_impact_milli: 1_000,
+            risk_sensitivity_milli: 0,
+            confidence_milli: 1_000,
+            source_trust_milli: 1_000,
+            evidence_balance: 1_000,
+            estimated_tokens: 10,
+            already_in_context: false,
+            has_unresolved_conflict: false,
+            lifecycle_eligible: true,
+            requires_explicit_recall: false,
+        },
+    }
+}
+
+fn assert_reason(decision: &ActivationDecision, expected: ActivationReasonCode) {
+    assert!(
+        decision.reason_codes.contains(&expected),
+        "expected reason {expected:?}, got {:?}",
+        decision.reason_codes
+    );
+}
+
+#[test]
+fn forget_fence_overrides_maximum_relevance() {
+    let engine = engine();
+    let mut candidate = candidate("memory-fenced");
+    let mut gate = gate();
+    gate.fenced_memory_ids.insert("memory-fenced".to_owned());
+
+    candidate.features.semantic_relevance_milli = 1_000;
+    candidate.features.confidence_milli = 1_000;
+    candidate.features.decision_impact_milli = 1_000;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::ForgetFenced);
+    assert_eq!(decision.score_milli, 0);
+}
+
+#[test]
+fn permission_epoch_mismatch_fails_closed() {
+    let engine = engine();
+    let mut candidate = candidate("memory-old-epoch");
+    candidate.permission_epoch = PermissionEpoch(6);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::PermissionEpochMismatch);
+}
+
+#[test]
+fn scope_denial_fails_closed() {
+    let engine = engine();
+    let mut candidate = candidate("memory-other-scope");
+    candidate.scope_id = "memory:private".to_owned();
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::ScopeDenied);
+}
+
+#[test]
+fn commit_cursor_ahead_of_required_cursor_fails_closed() {
+    let engine = engine();
+    let mut candidate = candidate("memory-future");
+    candidate.canonical_cursor = CanonicalCommitCursor(101);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
+fn index_gap_fails_closed_before_candidate_scoring() {
+    let engine = engine();
+    let candidate = candidate("memory-index-gap");
+    let mut gate = gate();
+    gate.verified_index_has_gap = true;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::IndexGapOrUnverified);
+    assert_eq!(decision.score_milli, 0);
+}
+
+#[test]
+fn expired_candidate_is_excluded_at_expiry_boundary() {
+    let engine = engine();
+    let mut candidate = candidate("memory-expired");
+    candidate.expires_at_unix_secs = Some(1_000);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::ExpiredFreshness);
+}
+
+#[test]
+fn unresolved_conflict_is_preserved_and_high_risk_requires_recall() {
+    let engine = engine();
+    let mut candidate = candidate("memory-disputed");
+    candidate.conflict_set_id = Some("conflict-42".to_owned());
+    candidate.features.has_unresolved_conflict = true;
+    candidate.features.risk_sensitivity_milli = 701;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::RequireExplicitRecall);
+    assert_reason(&decision, ActivationReasonCode::UnresolvedConflictPreserved);
+    assert_reason(&decision, ActivationReasonCode::HighRiskRequiresRecall);
+    assert_eq!(
+        decision.conflict_warning.as_deref(),
+        Some(
+            "Unresolved conflict set conflict-42 is preserved; \
+             this policy does not select a winning claim."
+        )
+    );
+}
+
+#[test]
+fn explicit_recall_requirement_prevents_automatic_recommendation() {
+    let engine = engine();
+    let mut candidate = candidate("memory-explicit-recall");
+    candidate.features.requires_explicit_recall = true;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::RequireExplicitRecall);
+    assert_reason(&decision, ActivationReasonCode::ExplicitRecallRequired);
+}
+
+#[test]
+fn batch_evaluation_consumes_budget_and_records_audit_trail() {
+    let mut policy = config();
+    policy.remaining_token_budget = 15;
+    let engine = ActivationPolicyEngine::new(policy).expect("valid policy configuration");
+
+    let mut first = candidate("memory-first");
+    first.features.estimated_tokens = 10;
+
+    let mut second = candidate("memory-second");
+    second.features.estimated_tokens = 10;
+
+    let decisions = engine.evaluate_batch(&[first, second], &gate());
+
+    assert_eq!(decisions.len(), 2);
+    assert_eq!(decisions[0].outcome, ActivationOutcome::RecommendNow);
+    assert_reason(&decisions[0], ActivationReasonCode::AuthorizedAndRelevant);
+
+    assert_eq!(decisions[1].outcome, ActivationOutcome::RecommendDeferred);
+    assert_reason(&decisions[1], ActivationReasonCode::OverBudgetDeferred);
+
+    let audit: Vec<ActivationAuditRecord> = decisions
+        .iter()
+        .map(ActivationDecision::to_audit_record)
+        .collect();
+
+    assert_eq!(audit.len(), 2);
+    assert_eq!(audit[0].policy_id, "activation-baseline");
+    assert_eq!(audit[0].policy_version, "1");
+    assert_eq!(audit[0].memory_id, "memory-first");
+    assert_eq!(audit[0].version_id, "memory-first-v1");
+    assert_eq!(audit[0].outcome, ActivationOutcome::RecommendNow);
+    assert_eq!(audit[0].estimated_tokens, 10);
+    assert_eq!(audit[0].permission_epoch, PermissionEpoch(7));
+    assert_eq!(audit[0].forget_fence_cursor, Some(ForgetFenceCursor(20)));
+    assert_eq!(audit[0].evaluated_at_unix_secs, 1_000);
+    assert_eq!(audit[1].outcome, ActivationOutcome::RecommendDeferred);
+}
+
+#[test]
+fn duplicate_is_deferred_without_consuming_batch_budget() {
+    let mut policy = config();
+    policy.remaining_token_budget = 10;
+    let engine = ActivationPolicyEngine::new(policy).expect("valid policy configuration");
+
+    let mut duplicate = candidate("memory-duplicate");
+    duplicate.features.already_in_context = true;
+    duplicate.features.estimated_tokens = 10;
+
+    let mut next = candidate("memory-next");
+    next.features.estimated_tokens = 10;
+
+    let decisions = engine.evaluate_batch(&[duplicate, next], &gate());
+
+    assert_eq!(decisions[0].outcome, ActivationOutcome::RecommendDeferred);
+    assert_reason(
+        &decisions[0],
+        ActivationReasonCode::DuplicateAlreadyInContext,
+    );
+    assert_eq!(decisions[1].outcome, ActivationOutcome::RecommendNow);
+}
+
+#[test]
+fn low_relevance_candidate_is_excluded() {
+    let engine = engine();
+    let mut candidate = candidate("memory-irrelevant");
+    candidate.features.semantic_relevance_milli = 0;
+    candidate.features.entity_match_milli = 0;
+    candidate.features.temporal_relevance_milli = 0;
+    candidate.features.decision_impact_milli = 0;
+    candidate.features.confidence_milli = 0;
+    candidate.features.source_trust_milli = 0;
+    candidate.features.evidence_balance = -1_000;
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::LowRelevanceExcluded);
+}
+
+#[test]
+fn invalid_threshold_order_is_rejected() {
+    let mut policy = config();
+    policy.defer_threshold_milli = 800;
+    policy.recommend_now_threshold_milli = 700;
+
+    assert!(ActivationPolicyEngine::new(policy).is_err());
+}
