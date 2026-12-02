@@ -1,5 +1,8 @@
 # public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=all-features
 pub mod memory_runtime
+pub use memory_runtime::AggregateRevision
+pub use memory_runtime::ForgetFenceGeneration
+pub use memory_runtime::GenerationFormatError
 pub use memory_runtime::PermissionEpoch
 pub mod memory_runtime::activation_policy
 pub enum memory_runtime::activation_policy::ActivationOutcome
@@ -149,6 +152,51 @@ impl<T> core::clone::CloneToUninit for memory_runtime::activation_policy::Activa
 pub unsafe fn memory_runtime::activation_policy::ActivationReasonCode::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::activation_policy::ActivationReasonCode
 pub fn memory_runtime::activation_policy::ActivationReasonCode::from(T) -> T
+pub enum memory_runtime::activation_policy::CommitCursorAuthority
+pub memory_runtime::activation_policy::CommitCursorAuthority::KnownEmptyInitialStore
+pub memory_runtime::activation_policy::CommitCursorAuthority::RequireCommittedWithinSnapshot
+pub memory_runtime::activation_policy::CommitCursorAuthority::RequireCommittedWithinSnapshot::snapshot_cursor: memory_runtime::CanonicalCommitCursor
+pub memory_runtime::activation_policy::CommitCursorAuthority::RequirePositive
+impl core::clone::Clone for memory_runtime::activation_policy::CommitCursorAuthority
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::cmp::PartialEq for memory_runtime::activation_policy::CommitCursorAuthority
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::activation_policy::CommitCursorAuthority
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::StructuralPartialEq for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::Forget for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::Freeze for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::Move for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::Send for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::Sync for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::Unpin for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::marker::UnsafeUnpin for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::activation_policy::CommitCursorAuthority
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::activation_policy::CommitCursorAuthority
+impl<T, U> core::convert::Into<U> for memory_runtime::activation_policy::CommitCursorAuthority where U: core::convert::From<T>
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::activation_policy::CommitCursorAuthority where U: core::convert::Into<T>
+pub type memory_runtime::activation_policy::CommitCursorAuthority::Error = never
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::activation_policy::CommitCursorAuthority where U: core::convert::TryFrom<T>
+pub type memory_runtime::activation_policy::CommitCursorAuthority::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::activation_policy::CommitCursorAuthority where T: core::clone::Clone
+pub type memory_runtime::activation_policy::CommitCursorAuthority::Owned = T
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::clone_into(&self, &mut T)
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::activation_policy::CommitCursorAuthority where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::activation_policy::CommitCursorAuthority where T: ?core::marker::Sized
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::activation_policy::CommitCursorAuthority where T: ?core::marker::Sized
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::activation_policy::CommitCursorAuthority where T: core::clone::Clone
+pub unsafe fn memory_runtime::activation_policy::CommitCursorAuthority::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::activation_policy::CommitCursorAuthority
+pub fn memory_runtime::activation_policy::CommitCursorAuthority::from(T) -> T
 pub struct memory_runtime::activation_policy::ActivationAuditRecord
 pub memory_runtime::activation_policy::ActivationAuditRecord::conflict_warning: core::option::Option<alloc::string::String>
 pub memory_runtime::activation_policy::ActivationAuditRecord::estimated_tokens: usize
@@ -363,6 +411,7 @@ pub fn memory_runtime::activation_policy::ActivationFeatures::from(T) -> T
 pub struct memory_runtime::activation_policy::ActivationGateContext
 pub memory_runtime::activation_policy::ActivationGateContext::active_forget_fence_cursor: memory_runtime::ForgetFenceCursor
 pub memory_runtime::activation_policy::ActivationGateContext::authority_verified: bool
+pub memory_runtime::activation_policy::ActivationGateContext::commit_cursor_authority: memory_runtime::activation_policy::CommitCursorAuthority
 pub memory_runtime::activation_policy::ActivationGateContext::fenced_memory_ids: alloc::collections::btree::set::BTreeSet<alloc::string::String>
 pub memory_runtime::activation_policy::ActivationGateContext::now_unix_secs: u64
 pub memory_runtime::activation_policy::ActivationGateContext::require_candidate_fence_proof: bool
@@ -603,7 +652,7 @@ pub fn memory_runtime::evidence::CommitEvidence::canonical_commit(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::canonical_scopes(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn memory_runtime::evidence::CommitEvidence::commit_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::idempotency_key(&self) -> &str
-pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_storage::CommitReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
+pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_runtime::evidence::CommitEvidenceReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
 pub fn memory_runtime::evidence::CommitEvidence::memory_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::observed_fence(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::operation(&self) -> memory_authorization::AuthorizationOperation
@@ -650,6 +699,49 @@ impl<T> core::clone::CloneToUninit for memory_runtime::evidence::CommitEvidence 
 pub unsafe fn memory_runtime::evidence::CommitEvidence::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::evidence::CommitEvidence
 pub fn memory_runtime::evidence::CommitEvidence::from(T) -> T
+pub struct memory_runtime::evidence::CommitEvidenceReceipt
+pub memory_runtime::evidence::CommitEvidenceReceipt::idempotency_key: alloc::string::String
+pub memory_runtime::evidence::CommitEvidenceReceipt::memory_id: memory_domain::OpaqueId
+pub memory_runtime::evidence::CommitEvidenceReceipt::resulting_version_id: memory_domain::OpaqueId
+impl core::clone::Clone for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::cmp::PartialEq for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Forget for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Freeze for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Move for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Send for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Sync for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::Unpin for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::marker::UnsafeUnpin for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::evidence::CommitEvidenceReceipt
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::evidence::CommitEvidenceReceipt
+impl<T, U> core::convert::Into<U> for memory_runtime::evidence::CommitEvidenceReceipt where U: core::convert::From<T>
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::evidence::CommitEvidenceReceipt where U: core::convert::Into<T>
+pub type memory_runtime::evidence::CommitEvidenceReceipt::Error = never
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::evidence::CommitEvidenceReceipt where U: core::convert::TryFrom<T>
+pub type memory_runtime::evidence::CommitEvidenceReceipt::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::evidence::CommitEvidenceReceipt where T: core::clone::Clone
+pub type memory_runtime::evidence::CommitEvidenceReceipt::Owned = T
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::clone_into(&self, &mut T)
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::evidence::CommitEvidenceReceipt where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::evidence::CommitEvidenceReceipt where T: ?core::marker::Sized
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::evidence::CommitEvidenceReceipt where T: ?core::marker::Sized
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::evidence::CommitEvidenceReceipt where T: core::clone::Clone
+pub unsafe fn memory_runtime::evidence::CommitEvidenceReceipt::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::evidence::CommitEvidenceReceipt
+pub fn memory_runtime::evidence::CommitEvidenceReceipt::from(T) -> T
 pub struct memory_runtime::evidence::ForgetFenceEvidence
 impl memory_runtime::evidence::ForgetFenceEvidence
 pub fn memory_runtime::evidence::ForgetFenceEvidence::issue(&memory_authorization::forget_fence::ForgetFence, &memory_authorization::AuthorizationResourceRef, memory_authorization::forget_fence::FenceOperation, memory_authorization::PermissionEpoch, u64) -> core::result::Result<Self, memory_runtime::evidence::ForgetFenceEvidenceError>
@@ -885,7 +977,7 @@ pub unsafe fn memory_runtime::forget_fence_activation::ActivationCandidate::clon
 impl<T> core::convert::From<T> for memory_runtime::forget_fence_activation::ActivationCandidate
 pub fn memory_runtime::forget_fence_activation::ActivationCandidate::from(T) -> T
 pub struct memory_runtime::forget_fence_activation::ForgetFenceBinding
-pub memory_runtime::forget_fence_activation::ForgetFenceBinding::generation: memory_runtime::forget_fence_activation::ForgetFenceGeneration
+pub memory_runtime::forget_fence_activation::ForgetFenceBinding::generation: memory_domain::domain_value_objects::ForgetFenceGeneration
 pub memory_runtime::forget_fence_activation::ForgetFenceBinding::namespace_key: alloc::string::String
 pub memory_runtime::forget_fence_activation::ForgetFenceBinding::operation_id: alloc::string::String
 pub memory_runtime::forget_fence_activation::ForgetFenceBinding::owner_id: alloc::string::String
@@ -929,94 +1021,6 @@ impl<T> core::clone::CloneToUninit for memory_runtime::forget_fence_activation::
 pub unsafe fn memory_runtime::forget_fence_activation::ForgetFenceBinding::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::forget_fence_activation::ForgetFenceBinding
 pub fn memory_runtime::forget_fence_activation::ForgetFenceBinding::from(T) -> T
-pub struct memory_runtime::forget_fence_activation::ForgetFenceGeneration(_)
-impl memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::new(impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_runtime::forget_fence_activation::GenerationFormatError>
-impl core::clone::Clone for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::clone(&self) -> Self
-impl core::cmp::Eq for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::cmp::PartialEq for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Forget for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Freeze for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Move for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Send for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Sync for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Unpin for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::UnsafeUnpin for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::panic::unwind_safe::UnwindSafe for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl<T, U> core::convert::Into<U> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where U: core::convert::From<T>
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where U: core::convert::Into<T>
-pub type memory_runtime::forget_fence_activation::ForgetFenceGeneration::Error = never
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where U: core::convert::TryFrom<T>
-pub type memory_runtime::forget_fence_activation::ForgetFenceGeneration::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: core::clone::Clone
-pub type memory_runtime::forget_fence_activation::ForgetFenceGeneration::Owned = T
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::clone_into(&self, &mut T)
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::to_owned(&self) -> T
-impl<T> core::any::Any for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: 'static + ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: core::clone::Clone
-pub unsafe fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::from(T) -> T
-pub struct memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::clone::Clone for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::clone(&self) -> Self
-impl core::cmp::Eq for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::cmp::PartialEq for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::eq(&self, &Self) -> bool
-impl core::error::Error for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::fmt::Debug for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::fmt::Display for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::StructuralPartialEq for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Forget for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Freeze for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Move for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Send for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Sync for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Unpin for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::UnsafeUnpin for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::panic::unwind_safe::UnwindSafe for memory_runtime::forget_fence_activation::GenerationFormatError
-impl<T, U> core::convert::Into<U> for memory_runtime::forget_fence_activation::GenerationFormatError where U: core::convert::From<T>
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_runtime::forget_fence_activation::GenerationFormatError where U: core::convert::Into<T>
-pub type memory_runtime::forget_fence_activation::GenerationFormatError::Error = never
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_runtime::forget_fence_activation::GenerationFormatError where U: core::convert::TryFrom<T>
-pub type memory_runtime::forget_fence_activation::GenerationFormatError::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_runtime::forget_fence_activation::GenerationFormatError where T: core::clone::Clone
-pub type memory_runtime::forget_fence_activation::GenerationFormatError::Owned = T
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::clone_into(&self, &mut T)
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::to_owned(&self) -> T
-impl<T> alloc::string::ToString for memory_runtime::forget_fence_activation::GenerationFormatError where T: core::fmt::Display + ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::to_string(&self) -> alloc::string::String
-impl<T> core::any::Any for memory_runtime::forget_fence_activation::GenerationFormatError where T: 'static + ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_runtime::forget_fence_activation::GenerationFormatError where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_runtime::forget_fence_activation::GenerationFormatError where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_runtime::forget_fence_activation::GenerationFormatError where T: core::clone::Clone
-pub unsafe fn memory_runtime::forget_fence_activation::GenerationFormatError::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::from(T) -> T
 pub struct memory_runtime::forget_fence_activation::SchemaArtifactFacts
 pub memory_runtime::forget_fence_activation::SchemaArtifactFacts::has_forget_fence_currentness_proof: bool
 pub memory_runtime::forget_fence_activation::SchemaArtifactFacts::has_forget_fence_generation: bool
@@ -2674,53 +2678,6 @@ impl<T> core::clone::CloneToUninit for memory_runtime::forget_fence_activation::
 pub unsafe fn memory_runtime::forget_fence_activation::ActivationCandidate::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::forget_fence_activation::ActivationCandidate
 pub fn memory_runtime::forget_fence_activation::ActivationCandidate::from(T) -> T
-pub struct memory_runtime::AggregateRevision(pub u64)
-impl core::clone::Clone for memory_runtime::AggregateRevision
-pub fn memory_runtime::AggregateRevision::clone(&self) -> Self
-impl core::cmp::Eq for memory_runtime::AggregateRevision
-impl core::cmp::Ord for memory_runtime::AggregateRevision
-pub fn memory_runtime::AggregateRevision::cmp(&self, &Self) -> core::cmp::Ordering
-impl core::cmp::PartialEq for memory_runtime::AggregateRevision
-pub fn memory_runtime::AggregateRevision::eq(&self, &Self) -> bool
-impl core::cmp::PartialOrd for memory_runtime::AggregateRevision
-pub fn memory_runtime::AggregateRevision::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
-impl core::fmt::Debug for memory_runtime::AggregateRevision
-pub fn memory_runtime::AggregateRevision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::hash::Hash for memory_runtime::AggregateRevision
-pub fn memory_runtime::AggregateRevision::hash<__H: core::hash::Hasher>(&self, &mut __H)
-impl core::marker::Copy for memory_runtime::AggregateRevision
-impl core::marker::StructuralPartialEq for memory_runtime::AggregateRevision
-impl core::marker::Forget for memory_runtime::AggregateRevision
-impl core::marker::Freeze for memory_runtime::AggregateRevision
-impl core::marker::Move for memory_runtime::AggregateRevision
-impl core::marker::Send for memory_runtime::AggregateRevision
-impl core::marker::Sync for memory_runtime::AggregateRevision
-impl core::marker::Unpin for memory_runtime::AggregateRevision
-impl core::marker::UnsafeUnpin for memory_runtime::AggregateRevision
-impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::AggregateRevision
-impl core::panic::unwind_safe::UnwindSafe for memory_runtime::AggregateRevision
-impl<T, U> core::convert::Into<U> for memory_runtime::AggregateRevision where U: core::convert::From<T>
-pub fn memory_runtime::AggregateRevision::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_runtime::AggregateRevision where U: core::convert::Into<T>
-pub type memory_runtime::AggregateRevision::Error = never
-pub fn memory_runtime::AggregateRevision::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_runtime::AggregateRevision where U: core::convert::TryFrom<T>
-pub type memory_runtime::AggregateRevision::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_runtime::AggregateRevision::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_runtime::AggregateRevision where T: core::clone::Clone
-pub type memory_runtime::AggregateRevision::Owned = T
-pub fn memory_runtime::AggregateRevision::clone_into(&self, &mut T)
-pub fn memory_runtime::AggregateRevision::to_owned(&self) -> T
-impl<T> core::any::Any for memory_runtime::AggregateRevision where T: 'static + ?core::marker::Sized
-pub fn memory_runtime::AggregateRevision::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_runtime::AggregateRevision where T: ?core::marker::Sized
-pub fn memory_runtime::AggregateRevision::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_runtime::AggregateRevision where T: ?core::marker::Sized
-pub fn memory_runtime::AggregateRevision::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_runtime::AggregateRevision where T: core::clone::Clone
-pub unsafe fn memory_runtime::AggregateRevision::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_runtime::AggregateRevision
-pub fn memory_runtime::AggregateRevision::from(T) -> T
 pub struct memory_runtime::CandidateBatch
 pub memory_runtime::CandidateBatch::candidates: alloc::vec::Vec<memory_runtime::CandidateRecord>
 impl core::clone::Clone for memory_runtime::CandidateBatch
@@ -2902,7 +2859,7 @@ pub fn memory_runtime::evidence::CommitEvidence::canonical_commit(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::canonical_scopes(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn memory_runtime::evidence::CommitEvidence::commit_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::idempotency_key(&self) -> &str
-pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_storage::CommitReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
+pub fn memory_runtime::evidence::CommitEvidence::issue(&memory_runtime::evidence::CommitEvidenceReceipt, &memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef], memory_authorization::PermissionEpoch, u64, u64) -> core::result::Result<Self, memory_runtime::evidence::CommitEvidenceError>
 pub fn memory_runtime::evidence::CommitEvidence::memory_id(&self) -> &memory_domain::OpaqueId
 pub fn memory_runtime::evidence::CommitEvidence::observed_fence(&self) -> u64
 pub fn memory_runtime::evidence::CommitEvidence::operation(&self) -> memory_authorization::AuthorizationOperation
@@ -2997,7 +2954,7 @@ pub unsafe fn memory_runtime::DerivedIndexWatermark::clone_to_uninit(&self, *mut
 impl<T> core::convert::From<T> for memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::DerivedIndexWatermark::from(T) -> T
 pub struct memory_runtime::ForgetFenceBinding
-pub memory_runtime::ForgetFenceBinding::generation: memory_runtime::forget_fence_activation::ForgetFenceGeneration
+pub memory_runtime::ForgetFenceBinding::generation: memory_domain::domain_value_objects::ForgetFenceGeneration
 pub memory_runtime::ForgetFenceBinding::namespace_key: alloc::string::String
 pub memory_runtime::ForgetFenceBinding::operation_id: alloc::string::String
 pub memory_runtime::ForgetFenceBinding::owner_id: alloc::string::String
@@ -3135,94 +3092,6 @@ impl<T> core::clone::CloneToUninit for memory_runtime::evidence::ForgetFenceEvid
 pub unsafe fn memory_runtime::evidence::ForgetFenceEvidence::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::evidence::ForgetFenceEvidence
 pub fn memory_runtime::evidence::ForgetFenceEvidence::from(T) -> T
-pub struct memory_runtime::ForgetFenceGeneration(_)
-impl memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::new(impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, memory_runtime::forget_fence_activation::GenerationFormatError>
-impl core::clone::Clone for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::clone(&self) -> Self
-impl core::cmp::Eq for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::cmp::PartialEq for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::StructuralPartialEq for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Forget for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Freeze for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Move for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Send for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Sync for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::Unpin for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::marker::UnsafeUnpin for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl core::panic::unwind_safe::UnwindSafe for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-impl<T, U> core::convert::Into<U> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where U: core::convert::From<T>
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where U: core::convert::Into<T>
-pub type memory_runtime::forget_fence_activation::ForgetFenceGeneration::Error = never
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where U: core::convert::TryFrom<T>
-pub type memory_runtime::forget_fence_activation::ForgetFenceGeneration::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: core::clone::Clone
-pub type memory_runtime::forget_fence_activation::ForgetFenceGeneration::Owned = T
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::clone_into(&self, &mut T)
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::to_owned(&self) -> T
-impl<T> core::any::Any for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: 'static + ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_runtime::forget_fence_activation::ForgetFenceGeneration where T: core::clone::Clone
-pub unsafe fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_runtime::forget_fence_activation::ForgetFenceGeneration
-pub fn memory_runtime::forget_fence_activation::ForgetFenceGeneration::from(T) -> T
-pub struct memory_runtime::GenerationFormatError
-impl core::clone::Clone for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::clone(&self) -> Self
-impl core::cmp::Eq for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::cmp::PartialEq for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::eq(&self, &Self) -> bool
-impl core::error::Error for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::fmt::Debug for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::fmt::Display for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::StructuralPartialEq for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Forget for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Freeze for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Move for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Send for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Sync for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::Unpin for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::marker::UnsafeUnpin for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::forget_fence_activation::GenerationFormatError
-impl core::panic::unwind_safe::UnwindSafe for memory_runtime::forget_fence_activation::GenerationFormatError
-impl<T, U> core::convert::Into<U> for memory_runtime::forget_fence_activation::GenerationFormatError where U: core::convert::From<T>
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_runtime::forget_fence_activation::GenerationFormatError where U: core::convert::Into<T>
-pub type memory_runtime::forget_fence_activation::GenerationFormatError::Error = never
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_runtime::forget_fence_activation::GenerationFormatError where U: core::convert::TryFrom<T>
-pub type memory_runtime::forget_fence_activation::GenerationFormatError::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_runtime::forget_fence_activation::GenerationFormatError where T: core::clone::Clone
-pub type memory_runtime::forget_fence_activation::GenerationFormatError::Owned = T
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::clone_into(&self, &mut T)
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::to_owned(&self) -> T
-impl<T> alloc::string::ToString for memory_runtime::forget_fence_activation::GenerationFormatError where T: core::fmt::Display + ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::to_string(&self) -> alloc::string::String
-impl<T> core::any::Any for memory_runtime::forget_fence_activation::GenerationFormatError where T: 'static + ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_runtime::forget_fence_activation::GenerationFormatError where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_runtime::forget_fence_activation::GenerationFormatError where T: ?core::marker::Sized
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_runtime::forget_fence_activation::GenerationFormatError where T: core::clone::Clone
-pub unsafe fn memory_runtime::forget_fence_activation::GenerationFormatError::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_runtime::forget_fence_activation::GenerationFormatError
-pub fn memory_runtime::forget_fence_activation::GenerationFormatError::from(T) -> T
 pub struct memory_runtime::IndexAuthoritySnapshot
 pub memory_runtime::IndexAuthoritySnapshot::commit_cursor: memory_runtime::CanonicalCommitCursor
 pub memory_runtime::IndexAuthoritySnapshot::fenced_memory_ids: alloc::collections::btree::set::BTreeSet<alloc::string::String>

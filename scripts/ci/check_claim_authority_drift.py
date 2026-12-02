@@ -609,7 +609,11 @@ def compare_authorities(
 
         a_pr = a_record["claim"].get("pull_request_number")
         b_pr = b_record["pull_request"]
-        if a_pr is not None and a_pr != b_pr:
+        if (
+            b_status not in TOMBSTONE_STATUSES
+            and a_pr is not None
+            and a_pr != b_pr
+        ):
             lines.append(
                 f"BINDING_MISMATCH {work_item_id} pr "
                 f"claim={a_pr if a_pr is not None else 'null'} "

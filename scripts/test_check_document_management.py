@@ -79,8 +79,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 392 executed and skipped test cases.
-EXPECTED_AGGREGATE = 393
+# Aggregate contract: 400 executed and skipped test cases.
+EXPECTED_AGGREGATE = 401
 
 
 def doc(body: str) -> str:
@@ -270,6 +270,14 @@ def run_gate(root: Path, *extra: str) -> int:
         return gate_main()
     finally:
         sys.argv = argv
+
+
+def capture_gate(root: Path, *extra: str) -> tuple[int, str]:
+    """(exit code, stdout+stderr) for assertions about the printed counts."""
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = run_gate(root, *extra)
+    return code, out.getvalue() + err.getvalue()
 
 
 def expect_gate(
@@ -696,12 +704,16 @@ def run_resolver() -> None:
 # 4. Repository-wide rules
 # --------------------------------------------------------------------------
 
-def registry_text(governed, excluded=("tools",), files=None, backlog=None) -> str:
+def registry_text(
+    governed, excluded=("tools",), files=None, backlog=None, scopes=None,
+) -> str:
     """A scope registry matching the gate's own enforced roots.
 
     Built from NORMATIVE_ROOTS rather than hard-coded, so the fixture stays
     valid when the real roots change; the tests that matter pass an explicit
-    governed list instead.
+    governed list instead. `scopes` is the `categorized_scopes` mapping, emitted
+    verbatim from the caller's values so a test can declare a wrong count, a
+    mirror include, or a reason that restates a number.
     """
     if files is None:
         files = GOVERNED_FILES
@@ -718,6 +730,21 @@ def registry_text(governed, excluded=("tools",), files=None, backlog=None) -> st
         lines.append('    reason: "architecture documents not yet classified"')
         lines.append('    reason_zh: "尚未分类的架构文档"')
         lines.append("")
+    if scopes:
+        lines += ["categorized_scopes:", ""]
+        for name, node in scopes.items():
+            lines.append(f"  {name}:")
+            lines.append(f"    documents: {node['documents']}")
+            for key in ("include", "exclude"):
+                values = node.get(key) or []
+                if not values:
+                    lines.append(f"    {key}: []")
+                    continue
+                lines.append(f"    {key}:")
+                lines += [f'      - "{value}"' for value in values]
+            for key in ("reason", "reason_zh"):
+                lines.append(f'    {key}: "{node[key]}"')
+            lines.append("")
     lines.append("excluded:")
     lines.append("")
     for name in excluded:
@@ -2653,6 +2680,139 @@ def run_scope_registry() -> None:
                 "top level must be a mapping"
             ),
         )
+
+    # C1: `categorized_scopes` is a third accounting bucket, not an exemption.
+    # Each case below is one way the mechanism could become a place to file
+    # documents away: a wrong count, a mirror, a double claim, a field nothing
+    # reads, or a reason that restates the number. All of them must be red for
+    # their own reason -- asserting the exit code alone would stay green if the
+    # diagnostic moved to an unrelated rule.
+    def archived(root: Path, count: int = 2) -> None:
+        directory = root / "00-governance" / "archived"
+        directory.mkdir(exist_ok=True)
+        for index in range(count):
+            (directory / f"record-{index}.md").write_text(
+                "# archived record, deliberately without metadata\n",
+                encoding="utf-8",
+            )
+
+    def scope(documents: int, **overrides) -> dict:
+        node = {
+            "documents": documents,
+            "include": ["00-governance/archived/**"],
+            "exclude": [],
+            "reason": "immutable historical record",
+            "reason_zh": "不可变的历史记录",
+        }
+        node.update(overrides)
+        return {"archive": node}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        registry_path = root / "00-governance" / "document-scope-registry.yaml"
+        registry_path.write_text(
+            registry_text(governed, scopes=scope(2)), encoding="utf-8"
+        )
+        code, output = capture_gate(root)
+        # 2 fixture documents + 2 archived records: categorized takes them out
+        # of `unclassified`, and the identity still balances.
+        record(
+            "C1a a registered scope accounts for its documents in the identity",
+            code == 0
+            and "GOV-DOC-002: 4 governed documents, 2 classified, 2 categorized, "
+                "0 unclassified" in output,
+            f"  exit {code}, output {output!r}",
+        )
+        record(
+            "C1b the categorized count is printed per scope, not only as a total",
+            "categorized archive: 2 document(s)" in output,
+            f"  output {output!r}",
+        )
+        # The bucket is not a waiver: strict still requires real metadata.
+        expect_gate(
+            "C1c --strict still demands metadata for categorized documents",
+            root, 1, "--strict",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, scopes=scope(1)), encoding="utf-8"
+        )
+        expect_gate(
+            "C1d a declared count that differs from the disk fails",
+            root, 1,
+            msg="DM-14 categorized_scopes 'archive' declares 1 documents but 2 "
+                "unclassified governed documents match",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, scopes=scope(0, include=["docs/en/**"])),
+            encoding="utf-8",
+        )
+        expect_gate(
+            "C1e a scope may not claim a bilingual mirror",
+            root, 1,
+            msg="DM-14 categorized_scopes 'archive' include must not name a "
+                "bilingual mirror",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        scopes = scope(2)
+        scopes["everything"] = {
+            "documents": 2,
+            "include": ["00-governance/**"],
+            "exclude": [],
+            "reason": "second claim",
+            "reason_zh": "第二次声明",
+        }
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, scopes=scopes), encoding="utf-8"
+        )
+        expect_gate(
+            "C1f two scopes claiming one document is an error naming the path",
+            root, 1,
+            msg="DM-14 00-governance/archived/record-0.md is claimed by both "
+                "'archive' and 'everything'",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, scopes=scope(2)).replace(
+                "    documents: 2", "    documents: 2\n    owner: nobody", 1,
+            ),
+            encoding="utf-8",
+        )
+        expect_gate(
+            "C1g a scope field the gate does not read is refused",
+            root, 1,
+            msg="DM-14 categorized_scopes 'archive': unknown key 'owner'",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(
+                governed, scopes=scope(2, reason="2 documents archived"),
+            ),
+            encoding="utf-8",
+        )
+        expect_gate(
+            "C1h a scope reason may not restate the count",
+            root, 1,
+            msg="DM-14 categorized_scopes 'archive' reason restates a document count",
+        )
+
 
 def run_kind_contract() -> None:
     """P0-01: the schema's declared kind must be enforced, not merely published.

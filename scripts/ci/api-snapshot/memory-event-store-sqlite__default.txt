@@ -488,6 +488,57 @@ impl<T> core::convert::From<T> for memory_event_store_sqlite::AcceptedEventRow
 pub fn memory_event_store_sqlite::AcceptedEventRow::from(T) -> T
 impl<T> typenum::type_operators::Same for memory_event_store_sqlite::AcceptedEventRow
 pub type memory_event_store_sqlite::AcceptedEventRow::Output = T
+pub struct memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl memory_event_store_sqlite::AdmissionWriteTx<'_>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::commit(self) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::tx_mut(&mut self) -> &mut dyn memory_event_store::admission::AdmissionTx
+impl memory_event_store::admission::AdmissionTx for memory_event_store_sqlite::AdmissionWriteTx<'_>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::attestation(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::AttestationRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::authorization_decision(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::AuthorizationDecisionRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::canonical_commit(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::CanonicalCommitRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::dependency_by_id(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::DependencyEdgeRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::dependency_edges_for_artifact(&self, &str, &str) -> core::result::Result<alloc::vec::Vec<memory_event_store::admission::DependencyEdgeRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::insert_attestation(&mut self, &str, &str, &str, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::insert_authorization_decision(&mut self, &str, &str, &str, &str, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::insert_canonical_commit(&mut self, &str, &str, &str, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::insert_dependency(&mut self, memory_event_store::admission::DependencyInsert<'_>) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::insert_producer_work(&mut self, &str, &str, &str, &str) -> core::result::Result<u64, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::insert_publication(&mut self, &str, &str, &str, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::is_producer_registered(&self, &str) -> core::result::Result<bool, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::meta(&self) -> core::result::Result<memory_event_store::admission::MetaRow, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::producer_work(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::ProducerWorkRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::producer_work_exists(&self, &str) -> core::result::Result<bool, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::publication_by_id(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::PublicationRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::update_meta(&mut self, u64, u64) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::update_producer_work_receipt(&mut self, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'_>::update_producer_work_state(&mut self, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+impl<'a> core::marker::Forget for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> core::marker::Freeze for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> core::marker::Move for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> !core::marker::Send for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> !core::marker::Sync for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> core::marker::Unpin for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> core::marker::UnsafeUnpin for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> !core::panic::unwind_safe::RefUnwindSafe for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<'a> !core::panic::unwind_safe::UnwindSafe for memory_event_store_sqlite::AdmissionWriteTx<'a>
+impl<T, U> core::convert::Into<U> for memory_event_store_sqlite::AdmissionWriteTx<'a> where U: core::convert::From<T>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'a>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store_sqlite::AdmissionWriteTx<'a> where U: core::convert::Into<T>
+pub type memory_event_store_sqlite::AdmissionWriteTx<'a>::Error = never
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'a>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store_sqlite::AdmissionWriteTx<'a> where U: core::convert::TryFrom<T>
+pub type memory_event_store_sqlite::AdmissionWriteTx<'a>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'a>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_event_store_sqlite::AdmissionWriteTx<'a> where T: 'static + ?core::marker::Sized
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'a>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store_sqlite::AdmissionWriteTx<'a> where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'a>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store_sqlite::AdmissionWriteTx<'a> where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'a>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_event_store_sqlite::AdmissionWriteTx<'a>
+pub fn memory_event_store_sqlite::AdmissionWriteTx<'a>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_event_store_sqlite::AdmissionWriteTx<'a>
+pub type memory_event_store_sqlite::AdmissionWriteTx<'a>::Output = T
 pub struct memory_event_store_sqlite::CompileOutboxRow(_)
 impl core::clone::Clone for memory_event_store_sqlite::CompileOutboxRow
 pub fn memory_event_store_sqlite::CompileOutboxRow::clone(&self) -> Self
@@ -591,6 +642,55 @@ impl<T> core::convert::From<T> for memory_event_store_sqlite::PendingCompileInte
 pub fn memory_event_store_sqlite::PendingCompileIntent::from(T) -> T
 impl<T> typenum::type_operators::Same for memory_event_store_sqlite::PendingCompileIntent
 pub type memory_event_store_sqlite::PendingCompileIntent::Output = T
+pub struct memory_event_store_sqlite::SqliteAdmissionLedger
+impl memory_event_store_sqlite::SqliteAdmissionLedger
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::begin_immediate(&mut self) -> core::result::Result<memory_event_store_sqlite::AdmissionWriteTx<'_>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::in_memory() -> core::result::Result<Self, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_event_store::admission::AdmissionPortError>
+impl memory_event_store::admission::AdmissionLedgerPort for memory_event_store_sqlite::SqliteAdmissionLedger
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::attestation(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::AttestationRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::authorization_decision(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::AuthorizationDecisionRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::canonical_commit(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::CanonicalCommitRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::dependency_edges_for_artifact(&self, &str, &str) -> core::result::Result<alloc::vec::Vec<memory_event_store::admission::DependencyEdgeRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::dependency_ledger_count(&self) -> core::result::Result<u64, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::initialize(&mut self) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::insert_producer(&mut self, &str, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::is_artifact_visible(&self, &str, &str) -> core::result::Result<bool, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::is_producer_registered(&self, &str) -> core::result::Result<bool, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::meta(&self) -> core::result::Result<memory_event_store::admission::MetaRow, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::producer_ledger_count(&self) -> core::result::Result<u64, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::producer_work(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::ProducerWorkRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::producer_work_exists(&self, &str) -> core::result::Result<bool, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::publication_by_id(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::admission::PublicationRow>, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::publication_receipt_count(&self) -> core::result::Result<u64, memory_event_store::admission::AdmissionPortError>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::with_immediate_tx<T, E, F>(&mut self, F) -> core::result::Result<T, E> where F: core::ops::function::FnOnce(&mut dyn memory_event_store::admission::AdmissionTx) -> core::result::Result<T, E>, E: core::convert::From<memory_event_store::admission::AdmissionPortError>
+impl core::marker::Forget for memory_event_store_sqlite::SqliteAdmissionLedger
+impl !core::marker::Freeze for memory_event_store_sqlite::SqliteAdmissionLedger
+impl core::marker::Move for memory_event_store_sqlite::SqliteAdmissionLedger
+impl core::marker::Send for memory_event_store_sqlite::SqliteAdmissionLedger
+impl !core::marker::Sync for memory_event_store_sqlite::SqliteAdmissionLedger
+impl core::marker::Unpin for memory_event_store_sqlite::SqliteAdmissionLedger
+impl core::marker::UnsafeUnpin for memory_event_store_sqlite::SqliteAdmissionLedger
+impl !core::panic::unwind_safe::RefUnwindSafe for memory_event_store_sqlite::SqliteAdmissionLedger
+impl !core::panic::unwind_safe::UnwindSafe for memory_event_store_sqlite::SqliteAdmissionLedger
+impl<T, U> core::convert::Into<U> for memory_event_store_sqlite::SqliteAdmissionLedger where U: core::convert::From<T>
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store_sqlite::SqliteAdmissionLedger where U: core::convert::Into<T>
+pub type memory_event_store_sqlite::SqliteAdmissionLedger::Error = never
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store_sqlite::SqliteAdmissionLedger where U: core::convert::TryFrom<T>
+pub type memory_event_store_sqlite::SqliteAdmissionLedger::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_event_store_sqlite::SqliteAdmissionLedger where T: 'static + ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store_sqlite::SqliteAdmissionLedger where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store_sqlite::SqliteAdmissionLedger where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_event_store_sqlite::SqliteAdmissionLedger
+pub fn memory_event_store_sqlite::SqliteAdmissionLedger::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_event_store_sqlite::SqliteAdmissionLedger
+pub type memory_event_store_sqlite::SqliteAdmissionLedger::Output = T
 pub struct memory_event_store_sqlite::SqliteEventStore
 impl memory_event_store_sqlite::SqliteEventStore
 pub fn memory_event_store_sqlite::SqliteEventStore::in_memory() -> core::result::Result<Self, memory_event_store::EventStoreError>

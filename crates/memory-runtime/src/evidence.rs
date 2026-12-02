@@ -6,7 +6,6 @@ use memory_authorization::{
     PermissionEpoch, PrincipalRef, TenantRef,
 };
 use memory_domain::ScopeRef;
-use memory_storage::CommitReceipt;
 
 /// Errors encountered while issuing Forget fence evidence.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -132,6 +131,17 @@ pub enum CommitEvidenceError {
     ScopeNotGranted,
 }
 
+/// The commit receipt fields consumed when issuing commit evidence.
+///
+/// This is a consumer-side projection of the storage receipt. It deliberately
+/// does not expose storage-specific sequence types.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CommitEvidenceReceipt {
+    pub memory_id: memory_domain::OpaqueId,
+    pub resulting_version_id: memory_domain::OpaqueId,
+    pub idempotency_key: String,
+}
+
 /// Evidence tying a canonical storage receipt to an authorization decision.
 ///
 /// Fields are private, and no serde or unchecked constructor is provided.
@@ -171,7 +181,7 @@ pub struct CommitEvidence {
 impl CommitEvidence {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn mint(
-        receipt: &CommitReceipt,
+        receipt: &CommitEvidenceReceipt,
         principal: PrincipalRef,
         tenant: TenantRef,
         scopes: Vec<ScopeRef>,
@@ -219,9 +229,9 @@ impl CommitEvidence {
         })
     }
 
-    /// Issues evidence from a real storage receipt and authorization capability.
+    /// Issues evidence from commit receipt data and an authorization capability.
     pub fn issue(
-        receipt: &CommitReceipt,
+        receipt: &CommitEvidenceReceipt,
         capability: &AuthorizationCapability,
         tenant: TenantRef,
         scopes: &[ScopeRef],
@@ -330,7 +340,7 @@ impl CommitEvidence {
 
     /// Returns the caller-supplied canonical commit cursor.
     ///
-    /// This is not inferred from `CommitSequence`.
+    /// This is not inferred from the storage commit sequence.
     pub fn canonical_commit(&self) -> u64 {
         self.canonical_commit
     }
@@ -412,12 +422,11 @@ pub fn issue_commit_for_test(
     observed_fence: u64,
     canonical_commit: u64,
 ) -> Result<CommitEvidence, CommitEvidenceError> {
-    let receipt = CommitReceipt {
+    let receipt = CommitEvidenceReceipt {
         memory_id: memory_domain::OpaqueId::new(memory_id)
             .map_err(|_| CommitEvidenceError::InvalidReceipt)?,
         resulting_version_id: memory_domain::OpaqueId::new(commit_id)
             .map_err(|_| CommitEvidenceError::InvalidReceipt)?,
-        commit_sequence: memory_storage::CommitSequence(canonical_commit),
         idempotency_key: idempotency_key.to_owned(),
     };
 

@@ -17,8 +17,11 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "crates/**"
+      - "benchmarks/**"
       - "scripts/check_fmt.py"
       - "scripts/test_check_fmt.py"
+      - "scripts/ci/**"
+      - "tests/**"
       - ".github/workflows/rust-phase1.yml"
 
 permissions:

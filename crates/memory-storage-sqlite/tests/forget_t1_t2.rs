@@ -297,3 +297,175 @@ fn default_retrieval_is_the_bounded_fail_closed_lexical_fallback() {
         .expect("default retrieval never fails");
     assert!(empty.hits.is_empty(), "empty scopes must fail closed");
 }
+
+#[test]
+fn t1_without_d_authority_fails_closed_instead_of_projecting_legacy_fence() {
+    let mut fx = fixture("t1-no-d-authority");
+    let (memory_id, _) = seed(
+        &mut fx,
+        "t1-no-d-authority-memory",
+        "CANARY-T1-NO-D-AUTHORITY",
+    );
+
+    // Establish a nonzero legacy sequence belonging to another target.
+    {
+        let conn = rusqlite::Connection::open(&fx.path).expect("open raw connection");
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .expect("set busy timeout");
+
+        conn.execute(
+            "INSERT INTO canonical_forget_fences
+                (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
+             VALUES ('Memory', ?1, 7, ?2, ?3)",
+            rusqlite::params![
+                "legacy-other-target",
+                "legacy-reason",
+                "2026-12-02T00:00:00Z"
+            ],
+        )
+        .expect("insert unrelated legacy fence");
+
+        let legacy_max: i64 = conn
+            .query_row(
+                "SELECT MAX(fence_sequence) FROM canonical_forget_fences",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read legacy maximum");
+
+        assert!(
+            legacy_max > 0,
+            "test requires an existing nonzero legacy sequence"
+        );
+
+        // Remove D authority entirely.
+        conn.execute(
+            "DELETE FROM canonical_authority_watermarks WHERE singleton = 1",
+            [],
+        )
+        .expect("remove D authority watermarks");
+
+        drop(conn);
+    }
+
+    // No D authority must mean no forget operation, even though legacy
+    // fence sequence values are available.
+    let result = fx
+        .store
+        .forget_t1(&memory_id, "reason-no-d-authority", &[scope()]);
+
+    assert!(
+        result.is_err(),
+        "forget_t1 must fail when canonical D authority is unavailable; got {result:?}"
+    );
+
+    // The failed transaction must not create an authoritative fence.
+    {
+        let conn = rusqlite::Connection::open(&fx.path).expect("open verification connection");
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .expect("set busy timeout");
+
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM authoritative_canonical_fences
+                 WHERE target_kind = 'Memory' AND target_id = ?1",
+                rusqlite::params![memory_id.as_str()],
+                |row| row.get(0),
+            )
+            .expect("count authoritative fences");
+
+        assert_eq!(count, 0, "failed T1 must not create an authoritative fence");
+    }
+}
+
+#[test]
+fn t1_uses_d_authority_values_not_legacy_max_plus_one() {
+    let mut fx = fixture("t1-d-authority-values");
+    let (memory_id, _) = seed(
+        &mut fx,
+        "t1-d-authority-values-memory",
+        "CANARY-T1-D-AUTHORITY-VALUES",
+    );
+
+    // Establish a legacy maximum of 7 and independent D authority
+    // watermarks. The expected D generation is therefore 501, not 8.
+    {
+        let conn = rusqlite::Connection::open(&fx.path).expect("open raw connection");
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .expect("set busy timeout");
+
+        conn.execute(
+            "INSERT INTO canonical_forget_fences
+                (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
+             VALUES ('Memory', ?1, 7, ?2, ?3)",
+            rusqlite::params![
+                "legacy-other-target",
+                "legacy-reason",
+                "2026-12-02T00:00:00Z"
+            ],
+        )
+        .expect("insert unrelated legacy fence");
+
+        conn.execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = 500,
+                 max_i_permission_epoch = 3
+             WHERE singleton = 1",
+            [],
+        )
+        .expect("set D authority watermarks");
+
+        let legacy_max: i64 = conn
+            .query_row(
+                "SELECT MAX(fence_sequence) FROM canonical_forget_fences",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read legacy maximum");
+
+        assert_eq!(legacy_max, 7);
+
+        drop(conn);
+    }
+
+    let result = fx
+        .store
+        .forget_t1(&memory_id, "reason-d-authority-values", &[scope()]);
+
+    assert!(
+        result.is_ok(),
+        "forget_t1 must succeed with valid D authority; got {result:?}"
+    );
+
+    // Inspect the actual persisted authoritative values.
+    {
+        let conn = rusqlite::Connection::open(&fx.path)
+            .expect("open authoritative verification connection");
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .expect("set busy timeout");
+
+        let (generation, cursor, epoch): (i64, i64, i64) = conn
+            .query_row(
+                "SELECT d_fence_generation,
+                        d_commit_cursor,
+                        i_permission_epoch
+                 FROM authoritative_canonical_fences
+                 WHERE target_kind = 'Memory' AND target_id = ?1",
+                rusqlite::params![memory_id.as_str()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .expect("read authoritative fence");
+
+        assert_eq!(
+            (generation, cursor, epoch),
+            (501, 1, 3),
+            "D values must come from D authority, not legacy sequence"
+        );
+
+        assert_ne!(
+            generation, 8,
+            "D fence generation must not equal legacy MAX(fence_sequence) + 1"
+        );
+    }
+}

@@ -42,12 +42,23 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
 
 const DEFAULT_RECALL_LIMIT: usize = 32;
+
+// NT-05 bounded lexical fallback budgets. Every value is an engineering
+// starting point, not a measured capacity: [待实测校准]. The CLI flags
+// (`--recall-max-*`, `--recall-timeout-ms`) override each one; the constants
+// exist only so an unconfigured run still has a bound instead of scanning the
+// whole canonical log.
+const DEFAULT_RECALL_MAX_SCAN_BYTES: usize = 8 * 1024 * 1024; // [待实测校准]
+const DEFAULT_RECALL_MAX_VERSIONS: usize = 10_000; // [待实测校准]
+const DEFAULT_RECALL_MAX_TOKENS: usize = 32; // [待实测校准]
+const DEFAULT_RECALL_MAX_CANDIDATES: usize = 256; // [待实测校准]
+const DEFAULT_RECALL_TIMEOUT_MS: u64 = 100; // [待实测校准]
 const CLI_ACTIVATION_TOKEN_BUDGET: usize = 1_048_576;
 
 #[derive(Deserialize)]
@@ -552,6 +563,11 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut verbose = false;
     let mut issue_canonical_commit = false;
     let mut recall_limit = DEFAULT_RECALL_LIMIT;
+    let mut recall_max_scan_bytes = DEFAULT_RECALL_MAX_SCAN_BYTES;
+    let mut recall_max_versions = DEFAULT_RECALL_MAX_VERSIONS;
+    let mut recall_max_tokens = DEFAULT_RECALL_MAX_TOKENS;
+    let mut recall_max_candidates = DEFAULT_RECALL_MAX_CANDIDATES;
+    let mut recall_timeout_ms = DEFAULT_RECALL_TIMEOUT_MS;
 
     while let Some(argument) = args.next() {
         match argument.as_str() {
@@ -596,6 +612,63 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
                     return Err("--recall-limit must be greater than zero".to_owned());
                 }
             }
+            // NT-05 budgets. Each is an explicit override of a [待实测校准]
+            // default; zero is refused so a bound can never mean "unbounded".
+            "--recall-max-scan-bytes" => {
+                recall_max_scan_bytes = args
+                    .next()
+                    .ok_or_else(|| "--recall-max-scan-bytes requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --recall-max-scan-bytes: {error}"))?;
+
+                if recall_max_scan_bytes == 0 {
+                    return Err("--recall-max-scan-bytes must be greater than zero".to_owned());
+                }
+            }
+            "--recall-max-versions" => {
+                recall_max_versions = args
+                    .next()
+                    .ok_or_else(|| "--recall-max-versions requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --recall-max-versions: {error}"))?;
+
+                if recall_max_versions == 0 {
+                    return Err("--recall-max-versions must be greater than zero".to_owned());
+                }
+            }
+            "--recall-max-tokens" => {
+                recall_max_tokens = args
+                    .next()
+                    .ok_or_else(|| "--recall-max-tokens requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --recall-max-tokens: {error}"))?;
+
+                if recall_max_tokens == 0 {
+                    return Err("--recall-max-tokens must be greater than zero".to_owned());
+                }
+            }
+            "--recall-max-candidates" => {
+                recall_max_candidates = args
+                    .next()
+                    .ok_or_else(|| "--recall-max-candidates requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --recall-max-candidates: {error}"))?;
+
+                if recall_max_candidates == 0 {
+                    return Err("--recall-max-candidates must be greater than zero".to_owned());
+                }
+            }
+            "--recall-timeout-ms" => {
+                recall_timeout_ms = args
+                    .next()
+                    .ok_or_else(|| "--recall-timeout-ms requires a value".to_owned())?
+                    .parse::<u64>()
+                    .map_err(|error| format!("invalid --recall-timeout-ms: {error}"))?;
+
+                if recall_timeout_ms == 0 {
+                    return Err("--recall-timeout-ms must be greater than zero".to_owned());
+                }
+            }
             "--recall-partition" => {
                 // Production recall is lexical and has no FTS5 partition to
                 // watermark. The flag is refused rather than silently ignored.
@@ -610,6 +683,18 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     let input_path = input_path.ok_or_else(usage)?;
     let output_path = output_path.ok_or_else(usage)?;
+
+    // Built and validated before any file or database work: a zero budget is a
+    // configuration error, not something to discover mid-scan.
+    let lexical_limits = LexicalFallbackLimits {
+        max_scan_bytes: recall_max_scan_bytes,
+        max_versions: recall_max_versions,
+        max_tokens: recall_max_tokens,
+        max_candidates: recall_max_candidates,
+        timeout: Duration::from_millis(recall_timeout_ms),
+    };
+    lexical_limits.validate()?;
+
     let input_bytes = fs::read(&input_path)
         .map_err(|error| format!("cannot read input {}: {error}", input_path))?;
     let input: Input = serde_json::from_slice(&input_bytes)
@@ -849,7 +934,8 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     let tokens = recall_tokens_from_text(&input.payload)?;
 
-    let (store, collection) = collect_lexical_candidates(store, &identity, &tokens, recall_limit)?;
+    let (store, collection) =
+        collect_lexical_candidates(store, &identity, &tokens, recall_limit, &lexical_limits)?;
 
     // Keep the storage alive until candidate collection has completed.
     drop(store);
@@ -875,10 +961,10 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             Some(&collection.commit_cursors),
             &identity,
             &authority,
-            // Lexical recall walks the canonical commit log to the last page; a
-            // truncated or gap-y scan returns an error rather than a partial set,
-            // so there is no index gap to declare here.
-            false,
+            // A budgeted scan that stopped early is an index gap, not a
+            // failure: the gate must see it so a partial set never passes as a
+            // complete one.
+            !collection.complete,
         )?;
 
     let mut audit_name = std::ffi::OsString::from(&output_path);
@@ -957,18 +1043,25 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     fs::write(&output_path, &output)
         .map_err(|error| format!("cannot write output {}: {error}", output_path))?;
 
-    // Lexical recall reads the visible commit log to its last page. Reaching
-    // this point means the scan finished; a truncated scan fails closed instead.
-    let completeness_label = "complete";
+    // The scan reports its own completeness: a budget that fired leaves a
+    // deterministic prefix, never a silent "complete".
+    let completeness_label = if collection.complete {
+        "complete"
+    } else {
+        "truncated"
+    };
 
     if verbose {
         eprintln!(
-            "candidate_collection: raw_hits={} distinct_memories={} scope_rejected={} completeness={} candidates={}",
+            "candidate_collection: raw_hits={} distinct_memories={} scope_rejected={} completeness={} candidates={} scanned_versions={} scanned_bytes={} stop_reason={:?}",
             collection.raw_hits,
             collection.distinct_memories,
             collection.scope_rejected,
             completeness_label,
             collection.candidates.len(),
+            collection.scanned_versions,
+            collection.scanned_bytes,
+            collection.stop_reason,
         );
     }
 
@@ -1314,6 +1407,79 @@ struct CandidateCollection {
     raw_hits: usize,
     distinct_memories: usize,
     scope_rejected: usize,
+    /// Distinct Memories whose current revision was read; the unit the
+    /// `max_versions` budget counts.
+    scanned_versions: usize,
+    /// Serialized Claim bytes examined; the unit the `max_scan_bytes` budget
+    /// counts.
+    scanned_bytes: usize,
+    /// False when a budget stopped the scan before the commit log ended.
+    complete: bool,
+    stop_reason: LexicalStopReason,
+}
+
+/// Why a bounded lexical scan stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LexicalStopReason {
+    Exhausted,
+    MaxScanBytes,
+    MaxVersions,
+    MaxCandidates,
+    Timeout,
+}
+
+/// NT-05 budgets for the production lexical fallback.
+///
+/// FTS5 is not an admission input; this fallback is the only production search
+/// path and it must be bounded. Defaults live in the `DEFAULT_RECALL_MAX_*`
+/// constants ([待实测校准]); every field is overridable from the CLI.
+#[derive(Debug, Clone, Copy)]
+struct LexicalFallbackLimits {
+    max_scan_bytes: usize,
+    max_versions: usize,
+    max_tokens: usize,
+    max_candidates: usize,
+    timeout: Duration,
+}
+
+impl Default for LexicalFallbackLimits {
+    fn default() -> Self {
+        Self {
+            max_scan_bytes: DEFAULT_RECALL_MAX_SCAN_BYTES,
+            max_versions: DEFAULT_RECALL_MAX_VERSIONS,
+            max_tokens: DEFAULT_RECALL_MAX_TOKENS,
+            max_candidates: DEFAULT_RECALL_MAX_CANDIDATES,
+            timeout: Duration::from_millis(DEFAULT_RECALL_TIMEOUT_MS),
+        }
+    }
+}
+
+impl LexicalFallbackLimits {
+    /// Reject a budget of zero: a zero bound cannot be distinguished from an
+    /// accidental "unbounded" fallback, so it fails closed at parse time.
+    fn validate(&self) -> Result<(), String> {
+        if self.max_scan_bytes == 0 {
+            return Err("--recall-max-scan-bytes must be greater than zero".to_owned());
+        }
+
+        if self.max_versions == 0 {
+            return Err("--recall-max-versions must be greater than zero".to_owned());
+        }
+
+        if self.max_tokens == 0 {
+            return Err("--recall-max-tokens must be greater than zero".to_owned());
+        }
+
+        if self.max_candidates == 0 {
+            return Err("--recall-max-candidates must be greater than zero".to_owned());
+        }
+
+        if self.timeout.is_zero() {
+            return Err("--recall-timeout-ms must be greater than zero".to_owned());
+        }
+
+        Ok(())
+    }
 }
 
 /// Split event payload text into lowercase query tokens for lexical recall.
@@ -1369,45 +1535,116 @@ fn candidate_from_revision(
     })
 }
 
-/// Materialize current Memory revisions that match the query lexically.
+/// Materialize current Memory revisions that match the query lexically, inside
+/// the NT-05 budgets.
 ///
 /// Recall walks the canonical commit log through `MemoryStore::list_changes`
-/// instead of an FTS5 index: every record is re-read as the *current* revision,
-/// then filtered by scope containment, lifecycle, claim scope and query terms.
-/// There is no index to rebuild and no index watermark to trust.
+/// instead of an FTS5 index: every record is re-read as the *current* revision
+/// and filtered in a fixed order — Scope, Lifecycle, D Fence, Epoch. D Fence is
+/// enforced by the commit-log query plus the caller's candidate validation;
+/// Epoch belongs to the activation gate, the only holder of the authoritative
+/// permission epoch.
 ///
-/// ponytail: every compile walks the whole visible commit log. Ceiling: recall
-/// cost grows with commit count. Upgrade: a maintained lexical index that keeps
-/// the same current-version, scope and fence checks on the read path.
+/// Budget exhaustion is not an error: the scan returns a deterministic prefix
+/// with `complete == false`, and the caller forwards that as a verified index
+/// gap so a truncated scan never masquerades as complete. Authority drift is
+/// different and is not handled here: the caller revalidates the authority
+/// snapshot and fails closed.
+///
+/// ponytail: still a log walk. Ceiling: cost grows with distinct Memories until
+/// a budget fires. Upgrade: a maintained lexical index behind the same checks.
 fn collect_lexical_candidates(
     store: MemoryStore<SqliteMemoryStorage>,
     identity: &ContextIdentity,
     tokens: &[String],
     limit: usize,
+    limits: &LexicalFallbackLimits,
 ) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
+    limits.validate()?;
+
     if tokens.is_empty() {
         return Err("candidate query must not be empty".to_owned());
+    }
+
+    // Query complexity is an input property, not a resource budget: dropping
+    // terms would silently change the question being asked.
+    if tokens.len() > limits.max_tokens {
+        return Err(format!(
+            "lexical query exceeds max tokens: {} > {}",
+            tokens.len(),
+            limits.max_tokens
+        ));
     }
 
     if limit == 0 {
         return Err("candidate limit must be greater than zero".to_owned());
     }
 
-    let page_limit = limit.max(1);
+    let effective_limit = limit.min(limits.max_candidates);
+    let deadline = Instant::now() + limits.timeout;
     let mut after = None;
     let mut raw_hits = 0usize;
     let mut scope_rejected = 0usize;
-    let mut seen_memories = HashSet::new();
+    let mut scanned_versions = 0usize;
+    let mut scanned_bytes = 0usize;
+    // Every Memory the scan has already paid for. Historical revisions of the
+    // same Memory are free, so the budget counts Memories, not commit rows.
+    let mut scanned_memories = HashSet::new();
+    // One candidate per Memory, even if several commit rows carry its current
+    // version.
+    let mut matched_memories = HashSet::new();
     // (matched token count, commit sequence, memory id, candidate)
     let mut matched: Vec<(usize, u64, String, ContextCandidate)> = Vec::new();
+    let mut stop_reason = LexicalStopReason::Exhausted;
 
-    loop {
+    'scan: loop {
+        // Cooperative deadline: checked between pages and between records. It
+        // cannot interrupt a blocking SQLite call.
+        if Instant::now() >= deadline {
+            stop_reason = LexicalStopReason::Timeout;
+            break;
+        }
+
+        let remaining_versions = limits.max_versions.saturating_sub(scanned_versions);
+
+        if remaining_versions == 0 {
+            stop_reason = LexicalStopReason::MaxVersions;
+            break;
+        }
+
         let page = store
-            .list_changes(after, &identity.scope_refs, page_limit)
+            .list_changes(
+                after,
+                &identity.scope_refs,
+                remaining_versions.min(effective_limit.max(1)),
+            )
             .map_err(|error| format!("list_changes failed: {error:?}"))?;
 
+        if page.records.is_empty() {
+            break;
+        }
+
         for record in &page.records {
+            if Instant::now() >= deadline {
+                stop_reason = LexicalStopReason::Timeout;
+                break 'scan;
+            }
+
             let memory_id = record.memory_id.clone();
+
+            // The budget counts distinct Memories. Historical commit rows of an
+            // already-counted Memory are free, but they must still be walked:
+            // only the row whose version equals the *current* revision may
+            // become a candidate, and that row is usually the newest one.
+            if !scanned_memories.contains(memory_id.as_str()) {
+                if scanned_versions >= limits.max_versions {
+                    stop_reason = LexicalStopReason::MaxVersions;
+                    break 'scan;
+                }
+
+                scanned_versions += 1;
+                scanned_memories.insert(memory_id.as_str().to_owned());
+            }
 
             let memory = store
                 .read_memory(&memory_id, &identity.scope_refs)
@@ -1416,6 +1653,20 @@ fn collect_lexical_candidates(
             let Some(memory) = memory else {
                 continue;
             };
+
+            // Scope first: the commit log filters by intersection, but context
+            // construction requires full containment, so the stronger rule runs
+            // before any lifecycle or content work.
+            if !scope_set_contains_all(&memory.scope_refs, &identity.scope_refs) {
+                scope_rejected += 1;
+                continue;
+            }
+
+            if memory.lifecycle_state != MemoryLifecycle::Active
+                && memory.lifecycle_state != MemoryLifecycle::Consolidated
+            {
+                continue;
+            }
 
             let current = store
                 .read_current(&memory_id, &identity.scope_refs)
@@ -1431,9 +1682,22 @@ fn collect_lexical_candidates(
                 continue;
             }
 
-            let searchable = serde_json::to_string(&current.claims)
-                .map_err(|error| format!("cannot serialize Claims: {error}"))?
-                .to_lowercase();
+            // Byte budget is charged against the serialized Claims before the
+            // lowercased copy is allocated.
+            let serialized = serde_json::to_vec(&current.claims)
+                .map_err(|error| format!("cannot serialize Claims: {error}"))?;
+            let next_bytes = scanned_bytes
+                .checked_add(serialized.len())
+                .ok_or_else(|| "lexical scan byte counter overflow".to_owned())?;
+
+            if next_bytes > limits.max_scan_bytes {
+                stop_reason = LexicalStopReason::MaxScanBytes;
+                break 'scan;
+            }
+
+            scanned_bytes = next_bytes;
+
+            let searchable = String::from_utf8_lossy(&serialized).to_lowercase();
 
             let matched_tokens = tokens
                 .iter()
@@ -1446,20 +1710,6 @@ fn collect_lexical_candidates(
 
             raw_hits += 1;
 
-            // The commit log filters by scope intersection. Context
-            // construction requires full containment, so enforce the stronger
-            // rule again here.
-            if !scope_set_contains_all(&memory.scope_refs, &identity.scope_refs) {
-                scope_rejected += 1;
-                continue;
-            }
-
-            if memory.lifecycle_state != MemoryLifecycle::Active
-                && memory.lifecycle_state != MemoryLifecycle::Consolidated
-            {
-                continue;
-            }
-
             let Some(claim) = current.claims.first() else {
                 continue;
             };
@@ -1469,8 +1719,7 @@ fn collect_lexical_candidates(
                 continue;
             }
 
-            // One Memory yields one candidate even if the commit log repeats it.
-            if !seen_memories.insert(memory_id.as_str().to_owned()) {
+            if !matched_memories.insert(memory_id.as_str().to_owned()) {
                 continue;
             }
 
@@ -1486,6 +1735,11 @@ fn collect_lexical_candidates(
                 memory_id.as_str().to_owned(),
                 candidate,
             ));
+
+            if matched.len() >= effective_limit {
+                stop_reason = LexicalStopReason::MaxCandidates;
+                break 'scan;
+            }
         }
 
         match page.next_cursor {
@@ -1501,6 +1755,11 @@ fn collect_lexical_candidates(
         }
     }
 
+    let complete = stop_reason == LexicalStopReason::Exhausted;
+    let distinct_memories = matched.len();
+
+    // Deterministic order: match score desc, commit sequence desc, memory id
+    // asc as the final stable tie-breaker.
     matched.sort_by(|left, right| {
         right
             .0
@@ -1511,7 +1770,7 @@ fn collect_lexical_candidates(
 
     let selected: Vec<(u64, ContextCandidate)> = matched
         .into_iter()
-        .take(limit)
+        .take(effective_limit)
         .map(|(_, commit_sequence, _, candidate)| (commit_sequence, candidate))
         .collect();
     let commit_cursors = selected
@@ -1522,7 +1781,6 @@ fn collect_lexical_candidates(
         .into_iter()
         .map(|(_, candidate)| candidate)
         .collect();
-    let distinct_memories = seen_memories.len();
 
     Ok((
         store,
@@ -1532,6 +1790,10 @@ fn collect_lexical_candidates(
             raw_hits,
             distinct_memories,
             scope_rejected,
+            scanned_versions,
+            scanned_bytes,
+            complete,
+            stop_reason,
         },
     ))
 }
@@ -2408,8 +2670,14 @@ mod tests {
             &["independent-source-1", "independent-source-2"],
         );
 
-        let (store, collection) =
-            collect_lexical_candidates(store, &identity, &recall_tokens(), 32).unwrap();
+        let (store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            &recall_tokens(),
+            32,
+            &LexicalFallbackLimits::default(),
+        )
+        .unwrap();
 
         assert_eq!(collection.raw_hits, 5);
         assert_eq!(collection.distinct_memories, 5);
@@ -2484,8 +2752,14 @@ mod tests {
             );
         }
 
-        let (store, collection) =
-            collect_lexical_candidates(store, &identity, &recall_tokens(), 32).unwrap();
+        let (store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            &recall_tokens(),
+            32,
+            &LexicalFallbackLimits::default(),
+        )
+        .unwrap();
 
         assert!(collection.candidates.len() > 1);
         assert_eq!(collection.distinct_memories, 5);
@@ -2522,12 +2796,19 @@ mod tests {
             &["scope-boundary-source"],
         );
 
-        let (store, collection) =
-            collect_lexical_candidates(store, &identity, &recall_tokens(), 32).unwrap();
+        let (store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            &recall_tokens(),
+            32,
+            &LexicalFallbackLimits::default(),
+        )
+        .unwrap();
 
         // Commit-log scope filtering admits the row (intersection), but full
-        // containment rejects it before ContextCandidate construction.
-        assert_eq!(collection.raw_hits, 1);
+        // containment runs before token matching so an out-of-scope Memory never
+        // consumes a scan budget or counts as a raw hit.
+        assert_eq!(collection.raw_hits, 0);
         assert_eq!(collection.distinct_memories, 0);
         assert_eq!(collection.scope_rejected, 1);
         assert!(collection.candidates.is_empty());
@@ -2598,8 +2879,14 @@ mod tests {
             )
             .unwrap();
 
-        let (store, collection) =
-            collect_lexical_candidates(store, &identity, &recall_tokens(), 32).unwrap();
+        let (store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            &recall_tokens(),
+            32,
+            &LexicalFallbackLimits::default(),
+        )
+        .unwrap();
 
         // Only the current revision is a hit; the historical record is skipped.
         assert_eq!(collection.raw_hits, 1);
@@ -3032,8 +3319,14 @@ mod tests {
             &["distinct-commit-source-b"],
         );
 
-        let (store, collection) =
-            collect_lexical_candidates(store, &identity, &recall_tokens(), 32).unwrap();
+        let (store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            &recall_tokens(),
+            32,
+            &LexicalFallbackLimits::default(),
+        )
+        .unwrap();
         drop(store);
 
         assert_eq!(collection.candidates.len(), 2);
@@ -3324,5 +3617,141 @@ mod tests {
         assert!(audit[0]
             .reason_codes
             .contains(&memory_runtime::activation_policy::ActivationReasonCode::CommitCursorLag));
+    }
+
+    /// A fired budget returns a deterministic prefix and reports the stop reason.
+    #[test]
+    fn bounded_lexical_scan_truncates_on_max_versions() {
+        let scope = test_scope("bounded-truncate");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..2 {
+            write_test_memory(
+                &mut store,
+                &format!("bounded-truncate-memory-{index}"),
+                &format!("bounded-truncate-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("bounded-truncate-source-{index}")],
+            );
+        }
+
+        let limits = LexicalFallbackLimits {
+            max_versions: 1,
+            ..LexicalFallbackLimits::default()
+        };
+
+        let (store, collection) =
+            collect_lexical_candidates(store, &identity, &recall_tokens(), 32, &limits).unwrap();
+        drop(store);
+
+        assert!(
+            !collection.complete,
+            "a fired budget must not report completion"
+        );
+        assert_eq!(collection.stop_reason, LexicalStopReason::MaxVersions);
+        assert_eq!(collection.scanned_versions, 1);
+        assert_eq!(collection.candidates.len(), 1);
+        assert_eq!(collection.commit_cursors.len(), 1);
+    }
+
+    /// A truncated scan must reach the activation gate as an index gap, so a
+    /// deterministic prefix never passes admission as a complete answer.
+    #[test]
+    fn bounded_lexical_truncation_reaches_the_gate_as_an_index_gap() {
+        let scope = test_scope("bounded-truncate-gate");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..2 {
+            write_test_memory(
+                &mut store,
+                &format!("bounded-gap-memory-{index}"),
+                &format!("bounded-gap-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("bounded-gap-source-{index}")],
+            );
+        }
+
+        let limits = LexicalFallbackLimits {
+            max_versions: 1,
+            ..LexicalFallbackLimits::default()
+        };
+
+        let (store, collection) =
+            collect_lexical_candidates(store, &identity, &recall_tokens(), 32, &limits).unwrap();
+        drop(store);
+
+        assert!(!collection.complete);
+
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 0,
+            required_commit_cursor: 0,
+            required_permission_epoch: 0,
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let (admitted, audit) = gate_candidates_with_activation_policy_and_cursors(
+            &collection.candidates,
+            Some(&collection.commit_cursors),
+            &identity,
+            &authority,
+            !collection.complete,
+        )
+        .unwrap();
+
+        assert!(
+            admitted.is_empty(),
+            "a truncated scan must not be admitted as complete"
+        );
+        assert_eq!(audit.len(), collection.candidates.len());
+    }
+
+    /// Same inputs must produce the same order: score desc, commit sequence
+    /// desc, memory id asc.
+    #[test]
+    fn bounded_lexical_order_is_deterministic() {
+        let scope = test_scope("bounded-order");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..3 {
+            write_test_memory(
+                &mut store,
+                &format!("bounded-order-memory-{index}"),
+                &format!("bounded-order-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("bounded-order-source-{index}")],
+            );
+        }
+
+        let limits = LexicalFallbackLimits::default();
+
+        let memory_ids = |collection: &CandidateCollection| {
+            collection
+                .candidates
+                .iter()
+                .map(|candidate| candidate.memory_id.as_str().to_owned())
+                .collect::<Vec<_>>()
+        };
+
+        let (store, first_collection) =
+            collect_lexical_candidates(store, &identity, &recall_tokens(), 32, &limits).unwrap();
+        let first = memory_ids(&first_collection);
+
+        let (_store, second_collection) =
+            collect_lexical_candidates(store, &identity, &recall_tokens(), 32, &limits).unwrap();
+        let second = memory_ids(&second_collection);
+
+        assert_eq!(first, second, "repeated scans must agree on order");
+        // Equal scores, so the latest commit sequence wins.
+        assert_eq!(first[0], "bounded-order-memory-2");
     }
 }

@@ -1,5 +1,7 @@
 use std::fmt;
 
+use crate::transport_auth::AuthenticatedTransportIdentity;
+
 pub(crate) const PROTOCOL_VERSION: &str = "2024-11-05";
 pub(crate) const PHASE: &str = "Phase 1";
 
@@ -17,6 +19,8 @@ enum ToolHandler {
     ValidateAppliedDeliveryEvidence,
     DigestAppliedDeliveryEvidence,
     ValidateUnifiedEnvelope,
+    #[cfg(test)]
+    EchoArguments,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -168,6 +172,7 @@ pub(crate) enum ToolError {
     Unauthenticated,
     Unauthorized,
     NotWired,
+    InvalidArguments { detail: String },
 }
 
 impl ToolError {
@@ -178,24 +183,54 @@ impl ToolError {
             Self::Unauthenticated => "Unauthenticated",
             Self::Unauthorized => "Unauthorized",
             Self::NotWired => "NotWired",
+            Self::InvalidArguments { .. } => "InvalidArguments",
         }
     }
 }
 
 impl fmt::Display for ToolError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.code())
+        match self {
+            Self::InvalidArguments { detail } => write!(f, "{}: {detail}", self.code()),
+            _ => f.write_str(self.code()),
+        }
     }
 }
 
 impl std::error::Error for ToolError {}
 
-/// There is deliberately no production constructor and no public fields.
-/// The only constructor is compiled into test builds.
+/// There is deliberately no public constructor and no public fields.
+/// Production construction happens only at the transport boundary.
 pub(crate) struct AuthenticatedCaller {
+    // Ceiling: the 2C read adapter may consume this identity field.
+    // Until then, it must not be used for any authorization decision.
+    #[allow(dead_code)]
+    principal_id: String,
+
+    // Ceiling: the 2C read adapter may consume this tenant-binding field.
+    // Until then, it must not be used for any authorization decision.
+    #[allow(dead_code)]
+    tenant_id: String,
+
     principal_class: String,
     scopes: Vec<String>,
     capabilities: Vec<String>,
+}
+
+impl AuthenticatedCaller {
+    /// The only production construction path.
+    ///
+    /// The input can only come from the transport authentication boundary,
+    /// which is why JSON-RPC parameters can never become a caller identity.
+    pub(crate) fn from_transport(identity: AuthenticatedTransportIdentity) -> Self {
+        Self {
+            principal_id: identity.principal_id,
+            tenant_id: identity.tenant_id,
+            principal_class: identity.principal_class,
+            scopes: identity.scopes.into_iter().collect(),
+            capabilities: identity.capabilities.into_iter().collect(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -206,6 +241,8 @@ impl AuthenticatedCaller {
         capabilities: &[&str],
     ) -> Self {
         Self {
+            principal_id: "test-principal".to_owned(),
+            tenant_id: "test-tenant".to_owned(),
             principal_class: principal_class.to_owned(),
             scopes: scopes.iter().map(|value| (*value).to_owned()).collect(),
             capabilities: capabilities
@@ -263,6 +300,7 @@ pub(crate) struct ToolTextResult {
 
 pub(crate) fn dispatch(
     name: &str,
+    arguments: Option<&[u8]>,
     caller: Option<&AuthenticatedCaller>,
 ) -> Result<ToolTextResult, ToolError> {
     let descriptor = lookup(name).ok_or(ToolError::UnknownTool)?;
@@ -273,9 +311,152 @@ pub(crate) fn dispatch(
     }
 
     authorize(descriptor, caller)?;
-    dispatch_descriptor(descriptor, caller, None)
+
+    let arguments = arguments.unwrap_or(b"{}");
+
+    validate_arguments(descriptor, arguments)?;
+
+    dispatch_descriptor(descriptor, caller, Some(arguments))
 }
 
+/// Validates one `tools/call` arguments object against the descriptor's
+/// published `input_schema`, which stays the single source of truth.
+///
+/// Every violation is fail-closed: missing required members, members the
+/// schema forbids via `additionalProperties: false`, and type or
+/// `minLength`/`minimum`/`maximum` mismatches are rejected with a detail
+/// naming the offending member.
+fn validate_arguments(descriptor: &ToolDescriptor, arguments: &[u8]) -> Result<(), ToolError> {
+    let invalid = |detail: String| ToolError::InvalidArguments { detail };
+
+    let arguments_value = bmcp_protocol::strict_json::parse_strict(arguments)
+        .map_err(|error| invalid(format!("arguments are not valid strict JSON: {error:?}")))?;
+
+    if !arguments_value.is_object() {
+        return Err(invalid("arguments must be a JSON object".to_owned()));
+    }
+
+    let schema = bmcp_protocol::strict_json::parse_strict(descriptor.input_schema.as_bytes())
+        .map_err(|error| invalid(format!("descriptor input_schema is invalid: {error:?}")))?;
+
+    if !schema.is_object() {
+        return Err(invalid(
+            "descriptor input_schema must be a JSON object".to_owned(),
+        ));
+    }
+
+    let arguments_object = arguments_value
+        .as_object()
+        .ok_or_else(|| invalid("arguments must be a JSON object".to_owned()))?;
+
+    let properties = schema
+        .get("properties")
+        .and_then(|properties| properties.as_object());
+
+    if let Some(required) = schema.get("required").and_then(|value| value.as_array()) {
+        for required in required {
+            let required = required
+                .as_str()
+                .ok_or_else(|| invalid("descriptor required entry is not a string".to_owned()))?;
+
+            match arguments_value.get(required) {
+                Some(value) if !value.is_null() => {}
+                _ => return Err(invalid(format!("missing required argument: {required}"))),
+            }
+        }
+    }
+
+    let additional_properties_allowed = schema
+        .get("additionalProperties")
+        .and_then(|value| value.as_bool())
+        != Some(false);
+
+    for (name, value) in arguments_object {
+        let Some(property_schema) = properties.and_then(|properties| properties.get(name)) else {
+            if !additional_properties_allowed {
+                return Err(invalid(format!("unexpected argument: {name}")));
+            }
+            continue;
+        };
+
+        let Some(expected_type) = property_schema.get("type").and_then(|value| value.as_str())
+        else {
+            return Err(invalid(format!(
+                "descriptor property {name} has no supported type declaration"
+            )));
+        };
+
+        let type_matches = match expected_type {
+            "string" => value.is_string(),
+            "integer" => value.as_i64().is_some() || value.as_u64().is_some(),
+            "number" => value.is_number(),
+            "boolean" => value.is_boolean(),
+            "object" => value.is_object(),
+            "array" => value.is_array(),
+            "null" => value.is_null(),
+            _ => {
+                return Err(invalid(format!(
+                    "unsupported schema type {expected_type} for argument {name}"
+                )));
+            }
+        };
+
+        if !type_matches {
+            return Err(invalid(format!(
+                "argument {name} must have type {expected_type}"
+            )));
+        }
+
+        if let Some(min_length) = property_schema
+            .get("minLength")
+            .and_then(|value| value.as_u64())
+        {
+            if let Some(string) = value.as_str() {
+                if string.chars().count() < min_length as usize {
+                    return Err(invalid(format!(
+                        "argument {name} must have minimum length {min_length}"
+                    )));
+                }
+            }
+        }
+
+        if let Some(minimum) = property_schema
+            .get("minimum")
+            .and_then(|value| value.as_i64())
+        {
+            let below_minimum = value.as_i64().is_some_and(|number| number < minimum)
+                || value.as_u64().is_some_and(|number| number < minimum as u64);
+
+            if below_minimum {
+                return Err(invalid(format!(
+                    "argument {name} must be at least {minimum}"
+                )));
+            }
+        }
+
+        if let Some(maximum) = property_schema
+            .get("maximum")
+            .and_then(|value| value.as_i64())
+        {
+            let above_maximum = value.as_i64().is_some_and(|number| number > maximum)
+                || value.as_u64().is_some_and(|number| number > maximum as u64);
+
+            if above_maximum {
+                return Err(invalid(format!(
+                    "argument {name} must be at most {maximum}"
+                )));
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Dispatches a descriptor using the raw bytes for the current invocation.
+///
+/// For Phase 1 production calls, `payload` contains the original arguments
+/// bytes after successful schema validation. For the test-only Phase 2 path,
+/// `payload` retains its original meaning: raw evidence or envelope bytes.
 fn dispatch_descriptor(
     descriptor: &ToolDescriptor,
     caller: Option<&AuthenticatedCaller>,
@@ -374,6 +555,22 @@ fn dispatch_descriptor(
                 }),
             }
         }
+        #[cfg(test)]
+        ToolHandler::EchoArguments => {
+            let arguments = payload.ok_or_else(|| ToolError::InvalidArguments {
+                detail: "missing arguments payload".to_owned(),
+            })?;
+
+            let arguments =
+                std::str::from_utf8(arguments).map_err(|error| ToolError::InvalidArguments {
+                    detail: format!("arguments are not UTF-8: {error}"),
+                })?;
+
+            Ok(ToolTextResult {
+                text: format!("{{\"echo\":{arguments}}}"),
+                is_error: false,
+            })
+        }
     }
 }
 
@@ -388,7 +585,10 @@ fn invalid_evidence_result(error: &impl fmt::Debug, is_error: bool) -> ToolTextR
 }
 
 /// Test-only Phase 2 dispatch. It bypasses only the phase gate; it uses the
-/// exact descriptor and handler used by production dispatch.
+/// exact descriptor and handler used by production dispatch. Here `payload`
+/// retains its Phase 2 meaning: the raw evidence or envelope bytes. In
+/// production Phase 1 dispatch, the same parameter carries the raw,
+/// schema-validated arguments bytes for the current tool invocation.
 #[cfg(test)]
 pub(crate) fn dispatch_phase2_for_test(
     name: &str,
@@ -401,6 +601,27 @@ pub(crate) fn dispatch_phase2_for_test(
     }
 
     dispatch_descriptor(descriptor, None, Some(payload))
+}
+
+/// Test-only descriptor for observing that validated argument bytes reach the
+/// handler unchanged. It is deliberately absent from `CATALOG`, so the
+/// published `tools/list` bytes and their approved digest are unaffected.
+#[cfg(test)]
+const ECHO_ARGUMENTS: ToolDescriptor = ToolDescriptor {
+    name: "test.echo_arguments",
+    description: "Test-only handler that echoes its validated raw arguments.",
+    input_schema: r#"{"type":"object","properties":{"x":{"type":"integer"}},"required":["x"],"additionalProperties":false}"#,
+    phase: ToolPhase::Phase1,
+    required_principal_class: None,
+    required_scope: None,
+    required_capability: None,
+    handler: ToolHandler::EchoArguments,
+};
+
+#[cfg(test)]
+pub(crate) fn dispatch_echo_for_test(arguments: &[u8]) -> Result<ToolTextResult, ToolError> {
+    validate_arguments(&ECHO_ARGUMENTS, arguments)?;
+    dispatch_descriptor(&ECHO_ARGUMENTS, None, Some(arguments))
 }
 
 #[cfg(test)]
@@ -436,7 +657,7 @@ mod tests {
         assert_eq!(descriptor.required_scope, None);
         assert_eq!(descriptor.required_capability, None);
 
-        let result = dispatch("protocol.diagnostics", None).unwrap();
+        let result = dispatch("protocol.diagnostics", None, None).unwrap();
         assert!(!result.is_error);
         assert!(result.text.contains("\"protocol_version\":\"2024-11-05\""));
         assert!(result.text.contains("\"phase\":\"Phase 1\""));
@@ -459,7 +680,7 @@ mod tests {
     fn memory_tools_fail_unauthenticated_before_not_wired() {
         for name in ["memory.search_candidates", "memory.read_verified"] {
             assert_eq!(
-                dispatch(name, None),
+                dispatch(name, None, None),
                 Err(ToolError::Unauthenticated),
                 "{name}"
             );
@@ -474,9 +695,15 @@ mod tests {
             &["memory.search_candidates", "memory.read_verified"],
         );
 
-        for name in ["memory.search_candidates", "memory.read_verified"] {
+        for (name, arguments) in [
+            ("memory.search_candidates", br#"{"query":"q"}"#.as_slice()),
+            (
+                "memory.read_verified",
+                br#"{"candidate_id":"c"}"#.as_slice(),
+            ),
+        ] {
             assert_eq!(
-                dispatch(name, Some(&caller)),
+                dispatch(name, Some(arguments), Some(&caller)),
                 Err(ToolError::NotWired),
                 "{name}"
             );
@@ -492,7 +719,7 @@ mod tests {
         );
 
         assert_eq!(
-            dispatch("memory.search_candidates", Some(&caller)),
+            dispatch("memory.search_candidates", None, Some(&caller)),
             Err(ToolError::Unauthorized)
         );
     }
@@ -505,7 +732,7 @@ mod tests {
             "validate_unified_1_2_17_envelope",
         ] {
             assert_eq!(
-                dispatch(name, None),
+                dispatch(name, Some(b"{}".as_slice()), None),
                 Err(ToolError::UnavailableInPhase),
                 "{name}"
             );
@@ -514,7 +741,10 @@ mod tests {
 
     #[test]
     fn unknown_tool_is_rejected() {
-        assert_eq!(dispatch("not-a-tool", None), Err(ToolError::UnknownTool));
+        assert_eq!(
+            dispatch("not-a-tool", None, None),
+            Err(ToolError::UnknownTool)
+        );
     }
 
     #[test]
@@ -527,5 +757,199 @@ mod tests {
 
         assert!(!result.is_error);
         assert!(result.text.contains("\"valid\":false"));
+    }
+
+    fn memory_reader_caller() -> AuthenticatedCaller {
+        AuthenticatedCaller::test_authenticated(
+            "memory_reader",
+            &["memory.candidates.read", "memory.verified.read"],
+            &["memory.search_candidates", "memory.read_verified"],
+        )
+    }
+
+    fn required_fields(descriptor: &ToolDescriptor) -> Vec<String> {
+        let schema =
+            bmcp_protocol::strict_json::parse_strict(descriptor.input_schema.as_bytes()).unwrap();
+
+        schema
+            .get("required")
+            .and_then(|required| required.as_array())
+            .map(|required| {
+                required
+                    .iter()
+                    .map(|field| field.as_str().unwrap().to_owned())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn validated_argument_bytes_reach_the_handler_unchanged() {
+        let result = dispatch_echo_for_test(br#"{"x":1}"#).unwrap();
+
+        assert_eq!(result.text, r#"{"echo":{"x":1}}"#);
+        assert!(!result.is_error);
+    }
+
+    #[test]
+    fn required_arguments_are_enforced_from_descriptor_schema() {
+        let caller = memory_reader_caller();
+
+        for (name, expected) in [
+            ("memory.search_candidates", "query"),
+            ("memory.read_verified", "candidate_id"),
+        ] {
+            let error = dispatch(name, Some(b"{}".as_slice()), Some(&caller)).unwrap_err();
+
+            let ToolError::InvalidArguments { detail } = error else {
+                panic!("expected InvalidArguments for {name}, got {error:?}");
+            };
+
+            assert!(
+                detail.contains(expected),
+                "expected missing field {expected} in {detail}"
+            );
+        }
+    }
+
+    #[test]
+    fn extra_arguments_are_rejected() {
+        let diagnostics = validate_arguments(&DIAGNOSTICS, br#"{"x":1}"#).unwrap_err();
+        assert!(matches!(
+            diagnostics,
+            ToolError::InvalidArguments { ref detail } if detail.contains('x')
+        ));
+
+        let search = dispatch(
+            "memory.search_candidates",
+            Some(br#"{"query":"q","oops":1}"#),
+            Some(&memory_reader_caller()),
+        )
+        .unwrap_err();
+
+        assert!(matches!(
+            search,
+            ToolError::InvalidArguments { ref detail } if detail.contains("oops")
+        ));
+    }
+
+    #[test]
+    fn argument_types_and_numeric_constraints_are_enforced() {
+        let caller = memory_reader_caller();
+
+        for arguments in [
+            br#"{"query":1}"#.as_slice(),
+            br#"{"query":"q","limit":"ten"}"#.as_slice(),
+            br#"{"query":"q","limit":0}"#.as_slice(),
+            br#"{"query":"q","limit":101}"#.as_slice(),
+        ] {
+            assert!(
+                matches!(
+                    dispatch("memory.search_candidates", Some(arguments), Some(&caller)),
+                    Err(ToolError::InvalidArguments { .. })
+                ),
+                "arguments should have been rejected: {}",
+                String::from_utf8_lossy(arguments)
+            );
+        }
+    }
+
+    #[test]
+    fn malformed_and_non_object_arguments_fail_closed() {
+        for arguments in [
+            br#"{"query":"q","query":"other"}"#.as_slice(),
+            br#"{"query":"q"} trailing"#.as_slice(),
+            br#"[]"#.as_slice(),
+            br#"null"#.as_slice(),
+            br#"1"#.as_slice(),
+        ] {
+            assert!(
+                matches!(
+                    validate_arguments(&SEARCH_CANDIDATES, arguments),
+                    Err(ToolError::InvalidArguments { .. })
+                ),
+                "arguments should have been rejected: {}",
+                String::from_utf8_lossy(arguments)
+            );
+        }
+    }
+
+    #[test]
+    fn schema_required_fields_and_dispatch_validation_stay_consistent() {
+        let caller = memory_reader_caller();
+
+        for descriptor in phase1_descriptors() {
+            let required = required_fields(descriptor);
+
+            for missing in &required {
+                let arguments = required
+                    .iter()
+                    .filter(|field| *field != missing)
+                    .map(|field| format!("\"{field}\":\"test\""))
+                    .collect::<Vec<_>>()
+                    .join(",");
+
+                let arguments = format!("{{{arguments}}}");
+
+                let result = dispatch(descriptor.name, Some(arguments.as_bytes()), Some(&caller));
+
+                assert!(
+                    matches!(result, Err(ToolError::InvalidArguments { .. })),
+                    "{} must reject arguments missing {missing}: {result:?}",
+                    descriptor.name
+                );
+            }
+
+            let complete = match descriptor.name {
+                "memory.search_candidates" => br#"{"query":"q"}"#.as_slice(),
+                "memory.read_verified" => br#"{"candidate_id":"candidate"}"#.as_slice(),
+                "protocol.diagnostics" => br#"{}"#.as_slice(),
+                other => panic!("unexpected Phase 1 descriptor: {other}"),
+            };
+
+            let result = dispatch(descriptor.name, Some(complete), Some(&caller));
+
+            assert!(
+                !matches!(result, Err(ToolError::InvalidArguments { .. })),
+                "{} rejected its complete required arguments: {result:?}",
+                descriptor.name
+            );
+        }
+    }
+
+    #[test]
+    fn search_candidates_valid_arguments_reach_the_handler() {
+        let caller = memory_reader_caller();
+
+        for arguments in [
+            br#"{"query":"q"}"#.as_slice(),
+            br#"{"query":"q","limit":100}"#.as_slice(),
+        ] {
+            assert_eq!(
+                dispatch("memory.search_candidates", Some(arguments), Some(&caller)),
+                Err(ToolError::NotWired)
+            );
+        }
+    }
+
+    #[test]
+    fn diagnostics_accepts_omitted_and_empty_arguments() {
+        assert!(
+            !dispatch("protocol.diagnostics", None, None)
+                .unwrap()
+                .is_error
+        );
+
+        assert!(
+            !dispatch("protocol.diagnostics", Some(b"{}".as_slice()), None)
+                .unwrap()
+                .is_error
+        );
+    }
+
+    #[test]
+    fn test_echo_descriptor_is_not_advertised() {
+        assert!(lookup(ECHO_ARGUMENTS.name).is_none());
+        assert!(!phase1_tools_json().contains(ECHO_ARGUMENTS.name));
     }
 }

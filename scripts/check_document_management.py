@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 # Normative roots come from the bilingual gate, so the two gates can never
@@ -86,6 +87,15 @@ REGISTRY_VERSION = "2"
 # Declaring them would make the registry describe a machine, not the repo.
 STRUCTURAL_EXCEPTIONS = {".git", "target", ".pytest_cache", "__pycache__"}
 SCOPE_REGISTRY = "00-governance/document-scope-registry.yaml"
+# Classification scopes (path C, step 1). A scope is a named document-management
+# register -- immutable archive, captured prompt, declared backlog -- for
+# documents that will never carry a metadata block. It is NOT an exemption and
+# NOT a second kind of metadata: `classified` still means "has a parseable
+# document_metadata block", and scope membership never moves a file into it.
+# The count per scope is checked against the disk exactly like backlog.documents,
+# so a scope cannot become a place to put documents nobody looked at.
+CATEGORIZED_KEY = "categorized_scopes"
+SCOPE_FIELDS = {"documents", "include", "exclude", "reason", "reason_zh"}
 
 # Issue #481. Governed documents may record their status as a body list item
 # (`- Status:`) instead of front-matter, and DM-02's closed enumeration then
@@ -2398,6 +2408,113 @@ def check_scope_registry(root: Path) -> list[str]:
     return errors
 
 
+def categorized_scopes(root: Path) -> dict[str, dict]:
+    """The registered classification scopes, or {} when none are declared.
+
+    A malformed registry yields {} instead of stopping the run, for the reason
+    `backlog_roots()` gives: this is called before the registry's own check has
+    reported the parse failure, and raising here would replace that diagnostic
+    with an exit that names no rule.
+    """
+    try:
+        node = registry(root).get(CATEGORIZED_KEY)
+    except SystemExit:
+        return {}
+    return node if isinstance(node, dict) else {}
+
+
+def check_categorized_scopes(
+    root: Path, unclassified: list[str],
+) -> tuple[dict[str, list[str]], list[str]]:
+    """Attribute unclassified documents to registered scopes, and verify it.
+
+    Returns (scope -> matched paths, errors). Matching is restricted to files
+    that are already governed and lack metadata, so a scope can never shrink the
+    governed set, never claim a classified document, and never claim a bilingual
+    mirror: mirrors stay governed (DM-14) and stay uncategorized, which is what
+    keeps 89 mirror documents visible as debt rather than filed away.
+    """
+    errors: list[str] = []
+    scopes = categorized_scopes(root)
+    if not scopes:
+        return {}, errors
+    matched: dict[str, list[str]] = {}
+    owner: dict[str, str] = {}
+    for name, node in sorted(scopes.items()):
+        where = f"{CATEGORIZED_KEY} {name!r}"
+        if not isinstance(node, dict):
+            errors.append(f"DM-14 {where} must be a mapping with a count")
+            continue
+        for key in sorted(node):
+            if key not in SCOPE_FIELDS:
+                errors.append(
+                    f"DM-14 {where}: unknown key {key!r} (allowed: "
+                    f"{', '.join(sorted(SCOPE_FIELDS))})"
+                )
+        declared = _count(node.get("documents"))
+        if declared is None:
+            errors.append(
+                f"DM-14 {where} must declare `documents` as a non-negative "
+                f"integer, got {node.get('documents')!r}"
+            )
+        include = node.get("include")
+        exclude = node.get("exclude")
+        if exclude is None:
+            exclude = []
+        if not isinstance(include, list) or not include:
+            errors.append(f"DM-14 {where} must declare a non-empty `include` sequence")
+            continue
+        if not isinstance(exclude, list):
+            errors.append(f"DM-14 {where} `exclude` must be a sequence")
+            continue
+        patterns = [str(p) for p in list(include) + list(exclude)]
+        if any(p.startswith("/") or ".." in p.split("/") for p in patterns):
+            errors.append(
+                f"DM-14 {where} patterns must be repository-relative POSIX "
+                f"globs: {patterns}"
+            )
+            continue
+        if any(str(p).startswith(("docs/en/", "docs/zh-CN/")) for p in include):
+            errors.append(
+                f"DM-14 {where} include must not name a bilingual mirror; "
+                f"mirrors stay governed and uncategorized"
+            )
+            continue
+        for field in ("reason", "reason_zh"):
+            if not str(node.get(field) or "").strip():
+                errors.append(f"DM-14 {where} has no {field}")
+            said = COUNT_CLAIM_RE.findall(str(node.get(field) or ""))
+            if said:
+                errors.append(
+                    f"DM-14 {where} {field} restates a document count {said}; "
+                    f"`documents:` is the only place a count may be stated"
+                )
+        hits = [
+            rel for rel in unclassified
+            if any(fnmatchcase(rel, str(p)) for p in include)
+            and not any(fnmatchcase(rel, str(p)) for p in exclude)
+        ]
+        for rel in hits:
+            if rel.startswith(("docs/en/", "docs/zh-CN/")):
+                errors.append(
+                    f"DM-14 {where} matched the bilingual mirror {rel}; "
+                    f"mirrors are never categorized"
+                )
+            elif rel in owner:
+                errors.append(
+                    f"DM-14 {rel} is claimed by both {owner[rel]!r} and {name!r}"
+                )
+            else:
+                owner[rel] = name
+        matched[name] = hits
+        if declared is not None and declared != len(hits):
+            errors.append(
+                f"DM-14 {where} declares {declared} documents but {len(hits)} "
+                f"unclassified governed documents match; update the registry"
+            )
+    return matched, errors
+
+
 def changed_paths(root: Path, ref: str) -> tuple[set[str], set[str]]:
     """Two changed-path sets, answering two different questions.
 
@@ -2694,6 +2811,15 @@ def main() -> int:
 
     errors.extend(check_scope_and_relations(root, docs))
     errors.extend(check_scope_registry(root))
+    # Classification scopes (path C): a named, count-checked ownership for
+    # documents that will never carry metadata. They are subtracted from
+    # `unclassified` for the whole-tree verdict -- they are NOT subtracted from
+    # `governed`, and `--strict` still demands real metadata for every one of
+    # them, so the scope cannot be used to claim a document is done.
+    categorized, categorized_errors = check_categorized_scopes(root, unclassified)
+    errors.extend(categorized_errors)
+    categorized_paths = {rel for hits in categorized.values() for rel in hits}
+    unclassified = [rel for rel in unclassified if rel not in categorized_paths]
 
     # DM-04 uniqueness of revocation decision ids across the repository.
     revocations: dict[str, str] = {}
@@ -2741,8 +2867,12 @@ def main() -> int:
     )
     print(
         f"GOV-DOC-002: {total} governed documents, {len(docs)} classified, "
-        f"{len(unclassified)} unclassified"
+        f"{len(categorized_paths)} categorized, {len(unclassified)} unclassified"
     )
+    # Printed per scope and unconditionally, so "categorized" is an inventory
+    # someone can check rather than a number the registry asserts about itself.
+    for name in sorted(categorized):
+        print(f"  categorized {name}: {len(categorized[name])} document(s)")
     # Printed whether or not it is zero: an absent line cannot be told apart from
     # a build that never looked (issue #808).
     print(f"DM-10 out-of-scope stale bindings: {len(out_of_scope_dm10)}")
@@ -2777,10 +2907,13 @@ def main() -> int:
     # as backlog. Printed so "403 unclassified" is a number you can check
     # against the file system, not a claim. If this ever fails to balance, the
     # classification loop dropped a file silently.
-    if len(docs) + len(unclassified) != total:
+    if len(docs) + len(categorized_paths) + len(unclassified) != total:
+        middle = (
+            f"{len(categorized_paths)} categorized + " if categorized_paths else ""
+        )
         errors.append(
-            f"DM-01 accounting: {len(docs)} classified + {len(unclassified)} "
-            f"unclassified != {total} governed files"
+            f"DM-01 accounting: {len(docs)} classified + {middle}"
+            f"{len(unclassified)} unclassified != {total} governed files"
         )
     for name in sorted(per_root):
         done, seen = per_root[name]
