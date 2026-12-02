@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-952
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: null
+  source_branch: feat/domain-nominal-fence-types
+  created_at: "2026-12-02T10:56:16Z"
+  expires_at: "2026-12-16T10:56:16Z"
+  nonce: "238a717bb8144bcaa6cefe4a9e8d2706"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-952/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-952
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
