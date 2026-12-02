@@ -404,6 +404,40 @@ impl AuthoritativeForgetFence {
         )?)
     }
 
+    /// Read the D-issued projection recorded for one canonical target, if any.
+    ///
+    /// Monotonicity is per target: a read of one target says nothing about any
+    /// other target, and callers that need to vouch for a target on restore
+    /// must use exactly this row rather than a namespace projection.
+    pub fn target_projection_for(
+        &self,
+        target_kind: CanonicalFenceTargetKind,
+        target_id: &str,
+    ) -> Result<Option<AuthoritativeTargetFenceProjection>, AuthoritativeFenceError> {
+        let conn = self.connect()?;
+        Ok(conn
+            .query_row(
+                "SELECT namespace_key, issuer, d_fence_generation, d_commit_cursor,
+                        i_permission_epoch, reason_digest
+                 FROM authoritative_target_fences
+                 WHERE target_kind=?1 AND target_id=?2",
+                params![target_kind.as_str(), target_id],
+                |row| {
+                    Ok(AuthoritativeTargetFenceProjection {
+                        target_kind,
+                        target_id: target_id.to_owned(),
+                        namespace_key: row.get(0)?,
+                        issuer: row.get(1)?,
+                        d_fence_generation: row.get::<_, i64>(2)? as u64,
+                        d_commit_cursor: row.get::<_, i64>(3)? as u64,
+                        i_permission_epoch: row.get::<_, i64>(4)? as u64,
+                        reason_digest: row.get(5)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
     /// Record a D-issued projection for one canonical target.
     ///
     /// Monotonicity is per target, exactly like the namespace projections: a
@@ -1454,6 +1488,154 @@ mod tests {
 
         drop(store);
 
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
+    }
+
+    #[test]
+    fn restore_gate_rejects_gate_without_requirements() {
+        let fence_path = temp("no-requirements-fence");
+        let backup = temp("no-requirements-backup");
+        let live = temp("no-requirements-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        fs::write(&backup, b"backup").unwrap();
+        fs::write(&live, b"live").unwrap();
+
+        let result = store.restore_backup_with_gate(
+            &backup,
+            &live,
+            &AuthorityRestoreGate {
+                required_projections: Vec::new(),
+                required_targets: Vec::new(),
+            },
+        );
+
+        assert!(matches!(
+            result,
+            Err(AuthoritativeFenceError::StaleProjection(
+                "restore gate has no requirements"
+            ))
+        ));
+        assert_eq!(fs::read(&live).unwrap(), b"live");
+
+        drop(store);
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
+    }
+
+    #[test]
+    fn restore_gate_rejects_required_target_absent_from_store() {
+        let fence_path = temp("required-target-missing-fence");
+        let backup = temp("required-target-missing-backup");
+        let live = temp("required-target-missing-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        fs::write(&backup, b"backup").unwrap();
+        fs::write(&live, b"live").unwrap();
+
+        let result = store.restore_backup_with_gate(
+            &backup,
+            &live,
+            &AuthorityRestoreGate {
+                required_projections: Vec::new(),
+                required_targets: vec![target_projection(
+                    CanonicalFenceTargetKind::Memory,
+                    "memory-404",
+                    "ns-shared",
+                    1,
+                    1,
+                    "digest-memory-404",
+                )],
+            },
+        );
+
+        assert!(matches!(
+            result,
+            Err(AuthoritativeFenceError::StaleProjection(
+                "required canonical target projection is missing"
+            ))
+        ));
+        assert_eq!(fs::read(&live).unwrap(), b"live");
+
+        drop(store);
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
+    }
+
+    #[test]
+    fn restore_gate_accepts_required_target_covered_by_store() {
+        let fence_path = temp("required-target-covered-fence");
+        let backup = temp("required-target-covered-backup");
+        let live = temp("required-target-covered-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        let required = target_projection(
+            CanonicalFenceTargetKind::Memory,
+            "memory-001",
+            "ns-shared",
+            1,
+            1,
+            "digest-memory-001",
+        );
+        store.apply_target_projection(&required).unwrap();
+
+        let conn = Connection::open(&backup).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE accepted_events (
+                event_row INTEGER PRIMARY KEY,
+                scope_json TEXT NOT NULL,
+                envelope_json TEXT NOT NULL
+             );
+             CREATE TABLE event_payloads (event_row INTEGER PRIMARY KEY, payload BLOB);
+             CREATE TABLE compile_outbox (event_row INTEGER PRIMARY KEY, payload TEXT);",
+        )
+        .unwrap();
+        let scope = serde_json::json!([{
+            "scope_id": 1,
+            "scope_kind": "namespace",
+            "namespace_key": "ns-shared"
+        }]);
+        let envelope = serde_json::json!({
+            "source_id": "memory-001",
+            "payload_ref": "payload-memory-001"
+        });
+        conn.execute(
+            "INSERT INTO accepted_events (event_row, scope_json, envelope_json)
+             VALUES (1, ?1, ?2)",
+            params![scope.to_string(), envelope.to_string()],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO event_payloads (event_row) VALUES (1)", [])
+            .unwrap();
+        conn.execute("INSERT INTO compile_outbox (event_row) VALUES (1)", [])
+            .unwrap();
+        drop(conn);
+
+        let purged = store
+            .restore_backup_with_gate(
+                &backup,
+                &live,
+                &AuthorityRestoreGate {
+                    required_projections: Vec::new(),
+                    required_targets: vec![required],
+                },
+            )
+            .unwrap();
+
+        assert_eq!(purged, 1);
+
+        let restored = Connection::open(&live).unwrap();
+        let rows: i64 = restored
+            .query_row("SELECT COUNT(*) FROM accepted_events", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(rows, 0);
+        drop(restored);
+
+        drop(store);
         let _ = fs::remove_file(fence_path);
         let _ = fs::remove_file(backup);
         let _ = fs::remove_file(live);

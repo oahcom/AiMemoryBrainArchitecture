@@ -20,6 +20,7 @@ use memory_domain::{
     MemoryVersion, OpaqueId, ScopeRef, DEV_BASELINE_ISSUER,
 };
 use memory_event_store::{EventClassification, EventEnvelope};
+use memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind;
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use memory_storage::{MemoryStorage, PrepareRequest};
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
@@ -1123,8 +1124,8 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
 
 fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     use memory_event_store_sqlite::authoritative_fence::{
-        AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
-        D_AUTHORITY_ISSUER,
+        AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthoritativeTargetFenceProjection,
+        AuthorityRestoreGate, D_AUTHORITY_ISSUER,
     };
 
     let mut fence_path = None;
@@ -1132,12 +1133,16 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
     let mut live_path = None;
     let mut required_d_generation = None;
     let mut required_i_epoch = None;
+    let mut required_targets = Vec::new();
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--fence" => fence_path = args.next(),
             "--backup" => backup_path = args.next(),
             "--live" => live_path = args.next(),
+            "--required-target" => {
+                required_targets.push(parse_required_target(&args.next().ok_or_else(usage)?)?);
+            }
             "--required-d-generation" => {
                 required_d_generation = Some(
                     args.next()
@@ -1184,12 +1189,37 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
         })
         .collect();
 
+    let required_targets = required_targets
+        .into_iter()
+        .map(|(target_kind, target_id)| {
+            let stored = fence
+                .target_projection_for(target_kind, &target_id)
+                .map_err(|error| format!("{error:?}"))?
+                .ok_or_else(|| {
+                    format!(
+                        "--required-target {target_id} has no stored D target projection; restore cannot vouch for it"
+                    )
+                })?;
+
+            Ok(AuthoritativeTargetFenceProjection {
+                target_kind,
+                target_id,
+                namespace_key: stored.namespace_key,
+                issuer: D_AUTHORITY_ISSUER.to_owned(),
+                d_fence_generation: required_d_fence_generation,
+                d_commit_cursor: stored.d_commit_cursor,
+                i_permission_epoch: required_i_permission_epoch,
+                reason_digest: stored.reason_digest,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
     let purged = fence
         .restore_backup_with_gate(
             &backup_path,
             &live_path,
             &AuthorityRestoreGate {
-                required_targets: Vec::new(),
+                required_targets,
                 required_projections,
             },
         )
@@ -1200,6 +1230,31 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
     );
 
     Ok(())
+}
+
+/// Parse `--required-target <Memory|Version>:<target-id>`.
+fn parse_required_target(value: &str) -> Result<(CanonicalFenceTargetKind, String), String> {
+    let (kind, target_id) = value.split_once(':').ok_or_else(|| {
+        "--required-target must be Memory:<target-id> or Version:<target-id>".to_owned()
+    })?;
+
+    let target_kind = match kind {
+        "Memory" => CanonicalFenceTargetKind::Memory,
+        "Version" => CanonicalFenceTargetKind::Version,
+        other => {
+            return Err(format!(
+                "--required-target has unknown target kind: {other}"
+            ))
+        }
+    };
+
+    let target_id = target_id.trim();
+
+    if target_id.is_empty() {
+        return Err("--required-target requires a non-empty target id".to_owned());
+    }
+
+    Ok((target_kind, target_id.to_owned()))
 }
 
 struct CandidateCollection {
@@ -1780,5 +1835,21 @@ mod tests {
         assert_eq!(collection.candidates[0].memory_id.as_str(), memory_id);
 
         drop(store);
+    }
+
+    #[test]
+    fn required_target_flag_parses_kind_and_rejects_bad_input() {
+        assert_eq!(
+            parse_required_target("Memory:memory-001").expect("Memory target parses"),
+            (CanonicalFenceTargetKind::Memory, "memory-001".to_owned())
+        );
+        assert_eq!(
+            parse_required_target("Version:version-007").expect("Version target parses"),
+            (CanonicalFenceTargetKind::Version, "version-007".to_owned())
+        );
+
+        assert!(parse_required_target("memory-001").is_err());
+        assert!(parse_required_target("Other:memory-001").is_err());
+        assert!(parse_required_target("Memory:  ").is_err());
     }
 }
