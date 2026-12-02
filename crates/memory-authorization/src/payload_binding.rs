@@ -76,25 +76,139 @@ fn normalize(raw: &str) -> Option<&str> {
     (!trimmed.is_empty() && trimmed != "*").then_some(trimmed)
 }
 
-/// Verified identity supplied by the authentication boundary.
+/// Identity values supplied by an authentication boundary or untrusted input.
 ///
-/// It has no constructor here: only the transport that verified a signature
-/// and session may assert it, and no comparison result produces one.
+/// This data container is not an authentication credential. Constructing it
+/// never creates an [`AuthenticatedContext`].
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct AuthenticatedContext {
-    pub authenticated: bool,
+pub struct AuthenticatedContextData {
+    /// Actor identity.
     pub actor_ref: ActorRef,
+    /// Producer identity, if declared.
     pub producer_id: Option<OpaqueId>,
+    /// Adapter identity, if declared.
     pub adapter_id: Option<OpaqueId>,
+    /// Tenant identity.
     pub tenant_id: OpaqueId,
+    /// Project identity, if declared.
     pub project_id: Option<OpaqueId>,
+    /// Environment identity.
     pub environment: OpaqueId,
+    /// Issuer identity.
     pub issuer_id: OpaqueId,
-    /// O-5: the authenticated policy domain, when the transport attested one.
+    /// O-5: policy domain, if attested.
     pub policy_domain: Option<PolicyDomain>,
 }
 
+/// Verified identity supplied by the authentication boundary.
+///
+/// Its fields are private so downstream crates cannot forge authentication.
+/// Only this crate's verified authentication path can create an authenticated
+/// value; [`Self::unauthenticated`] is available for untrusted input.
+///
+/// ```compile_fail
+/// use memory_authorization::AuthenticatedContext;
+///
+/// let _forged = AuthenticatedContext {
+///     authenticated: true,
+///     ..unimplemented!()
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AuthenticatedContext {
+    authenticated: bool,
+    actor_ref: ActorRef,
+    producer_id: Option<OpaqueId>,
+    adapter_id: Option<OpaqueId>,
+    tenant_id: OpaqueId,
+    project_id: Option<OpaqueId>,
+    environment: OpaqueId,
+    issuer_id: OpaqueId,
+    /// O-5: the authenticated policy domain, when the transport attested one.
+    policy_domain: Option<PolicyDomain>,
+}
+
 impl AuthenticatedContext {
+    /// Construct an authenticated context only inside this crate's verifier.
+    #[must_use]
+    pub(crate) fn authenticated(data: AuthenticatedContextData) -> Self {
+        Self::new(true, data)
+    }
+
+    /// Whether the authentication boundary verified this context.
+    #[must_use]
+    pub const fn is_authenticated(&self) -> bool {
+        self.authenticated
+    }
+
+    /// Authenticated actor reference.
+    #[must_use]
+    pub const fn actor_ref(&self) -> &ActorRef {
+        &self.actor_ref
+    }
+
+    /// Authenticated producer identifier, if present.
+    #[must_use]
+    pub const fn producer_id(&self) -> Option<&OpaqueId> {
+        self.producer_id.as_ref()
+    }
+
+    /// Authenticated adapter identifier, if present.
+    #[must_use]
+    pub const fn adapter_id(&self) -> Option<&OpaqueId> {
+        self.adapter_id.as_ref()
+    }
+
+    /// Authenticated tenant identifier.
+    #[must_use]
+    pub const fn tenant_id(&self) -> &OpaqueId {
+        &self.tenant_id
+    }
+
+    /// Authenticated project identifier, if present.
+    #[must_use]
+    pub const fn project_id(&self) -> Option<&OpaqueId> {
+        self.project_id.as_ref()
+    }
+
+    /// Authenticated environment identifier.
+    #[must_use]
+    pub const fn environment(&self) -> &OpaqueId {
+        &self.environment
+    }
+
+    /// Authenticated issuer identifier.
+    #[must_use]
+    pub const fn issuer_id(&self) -> &OpaqueId {
+        &self.issuer_id
+    }
+
+    /// Authenticated policy domain, if attested.
+    #[must_use]
+    pub const fn policy_domain(&self) -> Option<&PolicyDomain> {
+        self.policy_domain.as_ref()
+    }
+
+    fn new(authenticated: bool, data: AuthenticatedContextData) -> Self {
+        Self {
+            authenticated,
+            actor_ref: data.actor_ref,
+            producer_id: data.producer_id,
+            adapter_id: data.adapter_id,
+            tenant_id: data.tenant_id,
+            project_id: data.project_id,
+            environment: data.environment,
+            issuer_id: data.issuer_id,
+            policy_domain: data.policy_domain,
+        }
+    }
+
+    /// Construct an explicitly unauthenticated context from untrusted values.
+    #[must_use]
+    pub fn unauthenticated(data: AuthenticatedContextData) -> Self {
+        Self::new(false, data)
+    }
+
     fn scalar(&self, field: ClaimField) -> Option<&str> {
         let raw = match field {
             ClaimField::ActorRef => Some(self.actor_ref.actor_id.as_str()),
@@ -258,7 +372,7 @@ pub fn verify_payload_binding(
     ctx: &AuthenticatedContext,
     claims: &PayloadClaims,
 ) -> Result<(), PayloadBindingMismatch> {
-    if !ctx.authenticated {
+    if !ctx.is_authenticated() {
         return Err(PayloadBindingMismatch::unauthenticated());
     }
 
@@ -360,7 +474,7 @@ impl VerifiedTransport {
     /// dimensions. A missing one of either, or a policy domain that contradicts
     /// the authenticated tenant or issuer, is refused 鈥?never defaulted.
     pub fn attest(context: AuthenticatedContext) -> Result<Self, BindingError> {
-        if !context.authenticated {
+        if !context.is_authenticated() {
             return Err(BindingError::Unauthenticated);
         }
 
@@ -390,9 +504,33 @@ impl VerifiedTransport {
             return Err(BindingError::Mismatch(ClaimField::Issuer));
         }
 
+        let AuthenticatedContext {
+            actor_ref,
+            producer_id,
+            adapter_id,
+            tenant_id,
+            project_id,
+            environment,
+            issuer_id,
+            policy_domain,
+            ..
+        } = context;
+        let context = AuthenticatedContext::authenticated(AuthenticatedContextData {
+            actor_ref,
+            producer_id,
+            adapter_id,
+            tenant_id,
+            project_id,
+            environment,
+            issuer_id,
+            policy_domain,
+        });
+
         Ok(Self { context })
     }
 
+    /// Return the immutable context attested by this transport.
+    #[must_use]
     pub fn context(&self) -> &AuthenticatedContext {
         &self.context
     }
@@ -516,8 +654,7 @@ mod tests {
     }
 
     fn context(authenticated: bool) -> AuthenticatedContext {
-        AuthenticatedContext {
-            authenticated,
+        let data = AuthenticatedContextData {
             actor_ref: actor("actor-verified"),
             producer_id: Some(id("producer-verified")),
             adapter_id: Some(id("adapter-verified")),
@@ -526,6 +663,11 @@ mod tests {
             environment: id("prod"),
             issuer_id: id(ISSUER),
             policy_domain: Some(domain(TENANT, GRANT_DOMAIN, ISSUER)),
+        };
+        if authenticated {
+            AuthenticatedContext::authenticated(data)
+        } else {
+            AuthenticatedContext::unauthenticated(data)
         }
     }
 
@@ -705,7 +847,7 @@ mod tests {
         );
         // The context stays reachable solely through the verified transport.
         assert_eq!(
-            transport().context().actor_ref.actor_id.as_str(),
+            transport().context().actor_ref().actor_id.as_str(),
             "actor-verified"
         );
     }
@@ -913,10 +1055,10 @@ mod tests {
             Err(BindingError::ClaimsAreNotCredentials)
         );
         let context = transport();
-        let domain = context.context().policy_domain.as_ref().unwrap();
+        let domain = context.context().policy_domain().unwrap();
         assert_eq!(domain.grant_domain.as_str(), GRANT_DOMAIN);
         assert_eq!(domain.issuer.as_str(), ISSUER);
-        assert_eq!(context.context().issuer_id.as_str(), ISSUER);
+        assert_eq!(context.context().issuer_id().as_str(), ISSUER);
     }
 
     // 15. The dimension table and the storage width cannot drift apart.
