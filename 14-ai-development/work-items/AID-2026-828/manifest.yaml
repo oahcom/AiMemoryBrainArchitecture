@@ -1,4 +1,4 @@
-work_item_id: AID-2026-823
+work_item_id: AID-2026-828
 title: "feat(authz): bind revocation handles to the full PolicyDomain identity (v2)"
 class: CODE/ARCH
 risk: R2
@@ -46,15 +46,15 @@ evidence:
     head_subject: "docs(authz): drop the retired epoch type name from the v2 export test header"
     registration_branch: "feat/2026-12-01-authz-baseline-rebuild"
     merge_base_with_main: "e02afb91defc192ee4f2382b6cf96aef575ee11b"
-    main_integration: "main was merged into the branch twice (no rebase, no force push), first at 5a7e9f969e and again at e02afb91de. Both merges left the crate diff at exactly the three files in change_surface; the only conflict was the shared work-item INDEX.md, resolved by taking main's file and re-rendering the single AID-2026-823 row with scripts/render_work_item_index.py, so the row is +1/-0 against main."
+    main_integration: "main was merged into the branch twice (no rebase, no force push), first at 5a7e9f969e and again at e02afb91de. Both merges left the crate diff at exactly the three files in change_surface; the only conflict was the shared work-item INDEX.md, resolved by taking main's file and re-rendering the single AID-2026-828 row with scripts/render_work_item_index.py, so the row is +1/-0 against main."
   claim:
-    ref: "refs/heads/aid-claims/AID-2026-823"
+    ref: "refs/heads/aid-claims/AID-2026-828"
     record_commit: PENDING_AT_APPLY
-    record_commit_subject: "claim(AID-2026-823): create-only claim record"
-    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-823 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-revocation-handle-v2-rb --repository oahcom/AiMemoryBrainArchitecture"
+    record_commit_subject: "claim(AID-2026-828): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-828 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-revocation-handle-v2-rb --repository oahcom/AiMemoryBrainArchitecture"
     binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-828/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -67,7 +67,7 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: NOT_RECORDED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-828/session-evidence.md"
     executed_prompt_snapshot_file: NOT_AVAILABLE
     executed_prompt_sha256: NOT_AVAILABLE
     executed_prompt_bytes: NOT_AVAILABLE
@@ -90,8 +90,8 @@ implementation:
     - "crates/memory-authorization/src/revocation.rs"
     - "crates/memory-authorization/src/lib.rs"
     - "crates/memory-authorization/tests/revocation_v2_export.rs"
-    - "14-ai-development/work-items/AID-2026-823/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-823/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-828/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-828/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "cargo test -p memory-authorization: 154 unit tests, 6 integration tests and 2 doc tests pass; 0 failed."
