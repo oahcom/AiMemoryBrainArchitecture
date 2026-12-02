@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T064643Z-395862db5ca8
+work_item_id: AID-2026-934
+actor: oahcom
+created_at: '2026-12-02T06:46:54Z'
+reason: 'PR #2203 carries the owner-ruling consumption register and encoding repair
+  for the claim opened from issue #2201'
+related_pr: 2203
+claim_ref_sha: b7d68b29441b3828e7a5ca7526f951e7343d5307
+issue_number: 2201
+source_branch: work/gov-owner-ruling-consumption
+repository: oahcom/AiMemoryBrainArchitecture
