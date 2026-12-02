@@ -41,9 +41,6 @@ document_metadata:
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
-  bilingual_counterpart:
-    source: "07-agent-integration/context-staging-and-cache-policy.md"
-    en: "docs/en/07-agent-integration/context-staging-and-cache-policy.md"
 ---
 
 # 上下文分级退化与缓存策略档位
