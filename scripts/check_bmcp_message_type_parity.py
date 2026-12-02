@@ -26,6 +26,10 @@ from typing import Any
 PHASE1_PROTOCOL_BASELINE = "1.2.17"
 RUST_WIRE_SCHEMA_VERSION = "1.3.0"
 
+# Frozen Phase 1 baseline: the unified 1.2.17 schema declares exactly
+# eleven message types. This is the only place the number may appear.
+EXPECTED_BASELINE_MESSAGE_TYPE_COUNT = 11
+
 SCHEMA_FILENAME = (
     "bmcp.coc-jf10-unified-1.2.17.schema.json"
 )
@@ -62,11 +66,6 @@ DRIFT_RELATIVE_PATH = (
     / "bmcp-protocol"
     / "tests"
     / "unified_1_2_17_schema_drift.rs"
-)
-
-FORWARD_RELATIVE_PATH = (
-    Path("08-bmcp-protocol")
-    / "schema-parity-forward-declarations.json"
 )
 
 DISPATCH_SIGNATURE = re.compile(
@@ -123,9 +122,8 @@ class IndeterminateError(Exception):
 
 
 class Checker:
-    def __init__(self, repo_root: Path, allow_forward: bool) -> None:
+    def __init__(self, repo_root: Path) -> None:
         self.repo_root = repo_root.resolve()
-        self.allow_forward = allow_forward
 
         self.diagnostics: list[dict[str, str]] = []
         self.exit_code = 0
@@ -149,7 +147,6 @@ class Checker:
 
         self.schema_document: Any = None
         self.phase2_schema_present = False
-        self.forward_result: dict[str, Any] | None = None
 
     def diagnose(
         self,
@@ -235,6 +232,17 @@ class Checker:
         if not one_of:
             raise IndeterminateError(
                 "Unified schema oneOf must not be empty."
+            )
+
+        if len(one_of) != EXPECTED_BASELINE_MESSAGE_TYPE_COUNT:
+            self.diagnose(
+                "FAIL",
+                "BASELINE_COUNT_MISMATCH",
+                (
+                    f"Schema oneOf contains {len(one_of)} branches; "
+                    f"the frozen Phase 1 baseline requires "
+                    f"{EXPECTED_BASELINE_MESSAGE_TYPE_COUNT}."
+                ),
             )
 
         result: list[str] = []
@@ -432,20 +440,51 @@ class Checker:
             )
 
     def extract_dispatch(self) -> None:
-        content = self.read_text(LIB_RELATIVE_PATH)
+        content = self.strip_rust_comments(
+            self.read_text(LIB_RELATIVE_PATH)
+        )
 
-        match = DISPATCH_SIGNATURE.search(content)
+        test_scope_pattern = re.compile(
+            r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]"
+            r"\s*(?:(?:pub(?:\s*\([^)]*\))?)\s+)?"
+            r"mod\s+[A-Za-z_][A-Za-z0-9_]*\s*\{",
+            re.S,
+        )
 
-        if match is None:
+        test_scopes: list[tuple[int, int]] = []
+
+        for scope_match in test_scope_pattern.finditer(content):
+            opening = content.find(
+                "{", scope_match.start(), scope_match.end()
+            )
+            _, end = self.block_body(content, opening)
+            test_scopes.append((scope_match.start(), end))
+
+        declarations = list(DISPATCH_SIGNATURE.finditer(content))
+
+        production_declarations = [
+            match
+            for match in declarations
+            if not any(
+                start <= match.start() < end
+                for start, end in test_scopes
+            )
+        ]
+
+        if not production_declarations:
             raise IndeterminateError(
-                "Cannot identify "
+                "Cannot identify a production "
                 "pub const UNIFIED_1_2_17_MESSAGE_TYPES: &[&str]."
             )
 
-        body = match.group(1)
+        if len(production_declarations) != 1:
+            raise IndeterminateError(
+                "Expected exactly one production "
+                "UNIFIED_1_2_17_MESSAGE_TYPES declaration; "
+                f"found {len(production_declarations)}."
+            )
 
-        # Remove Rust line comments before parsing the string literals.
-        body = re.sub(r"//[^\n]*", "", body)
+        body = production_declarations[0].group(1)
 
         # Only string literals are accepted inside this fixed array.
         residual = RUST_STRING.sub("", body)
@@ -457,7 +496,7 @@ class Checker:
                 f"{residual[:100]!r}"
             )
 
-        self.dispatch_types = RUST_STRING.findall(match.group(1))
+        self.dispatch_types = RUST_STRING.findall(body)
 
         for index, value in enumerate(self.dispatch_types):
             self.validate_type(value, f"D[{index}]")
@@ -465,7 +504,15 @@ class Checker:
         self.check_duplicates("D", self.dispatch_types)
 
     def extract_branches(self) -> None:
-        content = self.read_text(SPECS_RELATIVE_PATH)
+        raw_content = self.read_text(SPECS_RELATIVE_PATH)
+        content = self.strip_rust_comments(raw_content)
+
+        if not GENERATED_MARKER.search(raw_content):
+            self.diagnose(
+                "FAIL",
+                "GENERATED_MARKER_MISSING",
+                "Generated branch specification marker is missing.",
+            )
 
         signature = BRANCHES_SIGNATURE.search(content)
 
@@ -474,36 +521,21 @@ class Checker:
                 "Cannot identify pub static BRANCHES: &[BranchSpec]."
             )
 
-        if GENERATED_MARKER.search(content) is None:
-            self.diagnose(
-                "FAIL",
-                "GENERATED_MARKER_MISSING",
-                "Generated branch specification marker is missing.",
-            )
+        body, _ = self.block_body(content, signature.end() - 1)
 
-        body_start = signature.end()
-        body = self.extract_rust_array_body(
-            content,
-            body_start,
-        )
+        values = [
+            match.group(1)
+            for match in BRANCH_MESSAGE_TYPE.finditer(body)
+        ]
 
-        matches = list(BRANCH_MESSAGE_TYPE.finditer(body))
-
-        if not matches:
+        if not values:
             raise IndeterminateError(
                 "BRANCHES contains no identifiable message_type fields."
             )
 
-        values = [match.group(1) for match in matches]
-
         for index, value in enumerate(values):
             self.validate_type(value, f"B[{index}]")
 
-        self.branch_types = values
-        self.check_duplicates("B", values)
-
-        # Ensure the extracted literals belong to BranchSpec entries,
-        # rather than unrelated nested declarations.
         branch_spec_count = len(
             re.findall(r"\bBranchSpec\s*\{", body)
         )
@@ -514,79 +546,133 @@ class Checker:
                 "BranchSpec entries does not match message_type fields."
             )
 
+        self.branch_types = values
+        self.check_duplicates("B", values)
+
     @staticmethod
-    def extract_rust_array_body(
-        content: str,
-        start: int,
-    ) -> str:
-        depth = 1
-        in_string = False
-        escaped = False
-        in_line_comment = False
-        in_block_comment = False
+    def block_body(
+        source: str,
+        opening: int,
+    ) -> tuple[str, int]:
+        """Return the body of the Rust block opening at ``opening``.
 
-        index = start
-
-        while index < len(content):
-            char = content[index]
-            next_char = (
-                content[index + 1]
-                if index + 1 < len(content)
-                else ""
+        ``source`` must already have had comments blanked out. The scan
+        is delimiter-stack based, so it handles nested braces, brackets
+        and parentheses, and it skips string, character and raw string
+        literals.
+        """
+        if opening < 0 or opening >= len(source):
+            raise IndeterminateError(
+                "Invalid Rust block opening position."
             )
 
-            if in_line_comment:
-                if char == "\n":
-                    in_line_comment = False
-                index += 1
-                continue
+        pairs = {
+            "{": "}",
+            "[": "]",
+            "(": ")",
+        }
 
-            if in_block_comment:
-                if char == "*" and next_char == "/":
-                    in_block_comment = False
-                    index += 2
-                else:
-                    index += 1
-                continue
+        first = source[opening]
 
-            if in_string:
-                if escaped:
-                    escaped = False
-                elif char == "\\":
-                    escaped = True
-                elif char == '"':
-                    in_string = False
+        if first not in pairs:
+            raise IndeterminateError(
+                f"Expected Rust block opener at offset {opening}."
+            )
 
-                index += 1
-                continue
+        stack = [pairs[first]]
+        index = opening + 1
+        length = len(source)
 
-            if char == "/" and next_char == "/":
-                in_line_comment = True
-                index += 2
-                continue
+        while index < length:
+            raw_start = -1
 
-            if char == "/" and next_char == "*":
-                in_block_comment = True
-                index += 2
-                continue
+            if source.startswith("br", index):
+                raw_start = index + 2
+            elif source.startswith("r", index):
+                raw_start = index + 1
+
+            if raw_start >= 0:
+                cursor = raw_start
+
+                while cursor < length and source[cursor] == "#":
+                    cursor += 1
+
+                if cursor < length and source[cursor] == '"':
+                    hashes = source[raw_start:cursor]
+                    terminator = '"' + hashes
+                    end = source.find(terminator, cursor + 1)
+
+                    if end < 0:
+                        raise IndeterminateError(
+                            "Unterminated Rust raw string in block."
+                        )
+
+                    index = end + len(terminator)
+                    continue
+
+            char = source[index]
 
             if char == '"':
-                in_string = True
+                index += 1
+
+                while index < length:
+                    if source[index] == "\\":
+                        index += 2
+                    elif source[index] == '"':
+                        index += 1
+                        break
+                    else:
+                        index += 1
+                else:
+                    raise IndeterminateError(
+                        "Unterminated Rust string in block."
+                    )
+
+                continue
+
+            if char == "'":
+                cursor = index + 1
+
+                if cursor < length:
+                    if source[cursor] == "\\":
+                        cursor += 2
+
+                        if cursor < length and source[cursor] == "u":
+                            cursor += 1
+
+                            if cursor < length and source[cursor] == "{":
+                                close = source.find("}", cursor + 1)
+
+                                if close >= 0:
+                                    cursor = close + 1
+                    else:
+                        cursor += 1
+
+                    if cursor < length and source[cursor] == "'":
+                        index = cursor + 1
+                        continue
+
+            if char in pairs:
+                stack.append(pairs[char])
                 index += 1
                 continue
 
-            if char in ("{", "["):
-                depth += 1
-            elif char in ("}", "]"):
-                depth -= 1
+            if char in ("}", "]", ")"):
+                if not stack or char != stack[-1]:
+                    raise IndeterminateError(
+                        "Mismatched Rust block delimiter at offset "
+                        f"{index}."
+                    )
 
-            if depth == 0:
-                return content[start:index]
+                stack.pop()
+
+                if not stack:
+                    return source[opening + 1:index], index + 1
 
             index += 1
 
         raise IndeterminateError(
-            "Unterminated BRANCHES Rust array."
+            f"Unterminated Rust block beginning at offset {opening}."
         )
 
     @staticmethod
@@ -594,6 +680,8 @@ class Checker:
         source: str,
         name: str,
     ) -> tuple[str, int] | None:
+        code = Checker.strip_rust_comments(source)
+
         pattern = re.compile(
             r"#\s*\[\s*test\s*\]\s*"
             r"(?:#\s*\[[^\]]+\]\s*)*"
@@ -603,146 +691,170 @@ class Checker:
             re.S,
         )
 
-        match = pattern.search(source)
+        match = pattern.search(code)
 
         if match is None:
             return None
 
-        opening = source.find("{", match.start(), match.end())
+        opening = code.find("{", match.start(), match.end())
 
         if opening < 0:
-            return None
-
-        depth = 1
-        in_string = False
-        escaped = False
-        in_line_comment = False
-        in_block_comment = False
-
-        index = opening + 1
-
-        while index < len(source):
-            char = source[index]
-            next_char = (
-                source[index + 1]
-                if index + 1 < len(source)
-                else ""
+            raise IndeterminateError(
+                f"Cannot identify body of Rust test function: {name}."
             )
 
-            if in_line_comment:
-                if char == "\n":
-                    in_line_comment = False
-                index += 1
-                continue
-
-            if in_block_comment:
-                if char == "*" and next_char == "/":
-                    in_block_comment = False
-                    index += 2
-                else:
-                    index += 1
-                continue
-
-            if in_string:
-                if escaped:
-                    escaped = False
-                elif char == "\\":
-                    escaped = True
-                elif char == '"':
-                    in_string = False
-
-                index += 1
-                continue
-
-            if char == "/" and next_char == "/":
-                in_line_comment = True
-                index += 2
-                continue
-
-            if char == "/" and next_char == "*":
-                in_block_comment = True
-                index += 2
-                continue
-
-            if char == '"':
-                in_string = True
-                index += 1
-                continue
-
-            if char == "{":
-                depth += 1
-            elif char == "}":
-                depth -= 1
-
-                if depth == 0:
-                    return source[opening + 1:index], match.start()
-
-            index += 1
-
-        raise IndeterminateError(
-            f"Unterminated Rust test function: {name}."
-        )
+        body, _ = Checker.block_body(code, opening)
+        return body, match.start()
 
     @staticmethod
-    def remove_rust_comments(source: str) -> str:
-        result: list[str] = []
+    def strip_rust_comments(source: str) -> str:
+        """Blank out Rust comments without touching literal contents.
 
+        Comments are replaced by spaces (newlines preserved) so offsets
+        and line numbers stay stable. String literals, character
+        literals and raw strings are skipped verbatim, so a `//` or
+        `/*` inside them is never treated as a comment. Block comments
+        nest, as they do in Rust.
+        """
+        result = list(source)
+        length = len(source)
         index = 0
-        in_string = False
-        escaped = False
-        in_line_comment = False
-        in_block_comment = False
 
-        while index < len(source):
-            char = source[index]
-            next_char = (
-                source[index + 1]
-                if index + 1 < len(source)
-                else ""
-            )
+        def blank(start: int, end: int) -> None:
+            for position in range(start, end):
+                if source[position] != "\n":
+                    result[position] = " "
 
-            if in_line_comment:
-                if char == "\n":
-                    result.append("\n")
-                    in_line_comment = False
-                index += 1
-                continue
+        def raw_string_end(start: int) -> int | None:
+            cursor = start
 
-            if in_block_comment:
-                if char == "*" and next_char == "/":
-                    in_block_comment = False
-                    index += 2
+            if source.startswith("br", cursor):
+                cursor += 2
+            elif source.startswith("r", cursor):
+                cursor += 1
+            else:
+                return None
+
+            while cursor < length and source[cursor] == "#":
+                cursor += 1
+
+            if cursor >= length or source[cursor] != '"':
+                return None
+
+            hashes = source[start + (2 if source.startswith("br", start) else 1):cursor]
+            terminator = '"' + hashes
+            end = source.find(terminator, cursor + 1)
+
+            if end < 0:
+                raise IndeterminateError(
+                    "Unterminated Rust raw string literal."
+                )
+
+            return end + len(terminator)
+
+        def char_literal_end(start: int) -> int | None:
+            cursor = start + 1
+
+            if cursor >= length:
+                return None
+
+            if source[cursor] == "\\":
+                cursor += 1
+
+                if cursor >= length:
+                    return None
+
+                escape = source[cursor]
+
+                if (
+                    escape == "u"
+                    and cursor + 1 < length
+                    and source[cursor + 1] == "{"
+                ):
+                    close = source.find("}", cursor + 2)
+
+                    if close < 0:
+                        return None
+
+                    cursor = close + 1
+                elif escape == "x":
+                    cursor += 3
                 else:
-                    index += 1
+                    cursor += 1
+            else:
+                cursor += 1
+
+            if cursor < length and source[cursor] == "'":
+                return cursor + 1
+
+            return None
+
+        while index < length:
+            raw_end = raw_string_end(index)
+
+            if raw_end is not None:
+                index = raw_end
                 continue
 
-            if in_string:
-                result.append(char)
-
-                if escaped:
-                    escaped = False
-                elif char == "\\":
-                    escaped = True
-                elif char == '"':
-                    in_string = False
-
+            if source[index] == '"':
                 index += 1
+
+                while index < length:
+                    if source[index] == "\\":
+                        index += 2
+                        continue
+
+                    if source[index] == '"':
+                        index += 1
+                        break
+
+                    index += 1
+                else:
+                    raise IndeterminateError(
+                        "Unterminated Rust string literal."
+                    )
+
                 continue
 
-            if char == "/" and next_char == "/":
-                in_line_comment = True
+            if source[index] == "'":
+                char_end = char_literal_end(index)
+
+                if char_end is not None:
+                    index = char_end
+                    continue
+
+            if source.startswith("//", index):
+                end = source.find("\n", index)
+
+                if end < 0:
+                    end = length
+
+                blank(index, end)
+                index = end
+                continue
+
+            if source.startswith("/*", index):
+                start = index
+                depth = 1
                 index += 2
+
+                while index < length and depth:
+                    if source.startswith("/*", index):
+                        depth += 1
+                        index += 2
+                    elif source.startswith("*/", index):
+                        depth -= 1
+                        index += 2
+                    else:
+                        index += 1
+
+                if depth:
+                    raise IndeterminateError(
+                        "Unterminated Rust block comment."
+                    )
+
+                blank(start, index)
                 continue
-
-            if char == "/" and next_char == "*":
-                in_block_comment = True
-                index += 2
-                continue
-
-            result.append(char)
-
-            if char == '"':
-                in_string = True
 
             index += 1
 
@@ -753,7 +865,7 @@ class Checker:
         name: str,
         body: str,
     ) -> dict[str, Any]:
-        code = self.remove_rust_comments(body)
+        code = self.strip_rust_comments(body)
 
         # Identify actual schema oneOf traversal or the equivalent
         # generated BRANCHES traversal for the discriminator-only test.
@@ -869,13 +981,15 @@ class Checker:
         branch_assertion = False
 
         if iteration_match is not None:
-            loop_body = self.extract_rust_array_body(
-                code,
+            loop_opening = code.find(
+                "{",
+                iteration_match.start(),
                 iteration_match.end(),
             )
 
-            loop_code = self.remove_rust_comments(loop_body)
-            loop_code = loop_code.strip()
+            loop_body, _ = self.block_body(code, loop_opening)
+
+            loop_code = loop_body.strip()
 
             meaningful_statements = bool(
                 re.search(
@@ -1081,7 +1195,7 @@ class Checker:
                 continue
 
             body, _ = found
-            code = self.remove_rust_comments(body)
+            code = self.strip_rust_comments(body)
 
             if name == "embedded_schema_matches_source_schema":
                 recognizable = (
@@ -1309,184 +1423,6 @@ class Checker:
 
         self.phase2_schema_present = phase2_schema.is_file()
 
-    def check_forward_declarations(self) -> None:
-        path = self.repo_root / FORWARD_RELATIVE_PATH
-
-        if not path.is_file():
-            raise IndeterminateError(
-                "Forward declarations are enabled, but the file is missing: "
-                f"{FORWARD_RELATIVE_PATH}"
-            )
-
-        declarations = self.read_json(FORWARD_RELATIVE_PATH)
-
-        if not isinstance(declarations, dict):
-            raise IndeterminateError(
-                "Forward declaration root must be an object."
-            )
-
-        version = declarations.get("phase2_schema_version")
-        types = declarations.get("phase2_message_types")
-
-        if not isinstance(version, str) or not version.strip():
-            raise IndeterminateError(
-                "Forward declaration phase2_schema_version is invalid."
-            )
-
-        if not isinstance(types, list):
-            raise IndeterminateError(
-                "Forward declaration phase2_message_types must be an array."
-            )
-
-        results: list[dict[str, Any]] = []
-        seen: set[str] = set()
-
-        for index, declaration in enumerate(types):
-            location = f"phase2_message_types[{index}]"
-
-            if not isinstance(declaration, dict):
-                raise IndeterminateError(
-                    f"{location} must be an object."
-                )
-
-            message_type = self.validate_type(
-                declaration.get("message_type"),
-                f"{location}.message_type",
-            )
-
-            source_schema = declaration.get("source_schema")
-            decision = declaration.get("decision_reference")
-            status = declaration.get("status")
-
-            if not isinstance(source_schema, str) or not source_schema:
-                raise IndeterminateError(
-                    f"{location}.source_schema is required."
-                )
-
-            if not isinstance(decision, str) or not decision.strip():
-                raise IndeterminateError(
-                    f"{location}.decision_reference is required."
-                )
-
-            if not isinstance(status, str) or not status.strip():
-                raise IndeterminateError(
-                    f"{location}.status is required."
-                )
-
-            if message_type in seen:
-                self.diagnose(
-                    "FAIL",
-                    "FORWARD_DUPLICATE",
-                    f"Duplicate forward declaration: {message_type}.",
-                )
-
-            seen.add(message_type)
-
-            source_path = self.repo_root / "08-bmcp-protocol" / "schemas" / source_schema
-
-            if not source_path.is_file():
-                self.diagnose(
-                    "FAIL",
-                    "FORWARD_SCHEMA_MISSING",
-                    (
-                        f"Forward declaration {message_type} references "
-                        f"missing schema {source_schema}."
-                    ),
-                )
-                continue
-
-            source_document = self.read_json(
-                Path("08-bmcp-protocol") / "schemas" / source_schema
-            )
-
-            if not isinstance(source_document, dict):
-                raise IndeterminateError(
-                    f"Forward schema {source_schema} root is not an object."
-                )
-
-            found = self.find_schema_message_type(
-                source_document,
-                message_type,
-            )
-
-            if not found:
-                self.diagnose(
-                    "FAIL",
-                    "FORWARD_SCHEMA_MISMATCH",
-                    (
-                        f"Declared type {message_type} cannot be found "
-                        f"in source schema {source_schema}."
-                    ),
-                )
-
-            if message_type in self.schema_types:
-                self.diagnose(
-                    "FAIL",
-                    "FORWARD_OVERLAPS_PHASE1",
-                    (
-                        f"Forward declaration {message_type} overlaps "
-                        "the Phase 1 baseline."
-                    ),
-                )
-
-            results.append(
-                {
-                    "message_type": message_type,
-                    "source_schema": source_schema,
-                    "decision_reference": decision,
-                    "status": status,
-                    "schema_match": found,
-                }
-            )
-
-        self.forward_result = {
-            "phase2_schema_version": version,
-            "declarations": results,
-            "count": len(results),
-        }
-
-    @staticmethod
-    def find_schema_message_type(
-        document: Any,
-        message_type: str,
-    ) -> bool:
-        """
-        Search only discriminator declarations in schema structures.
-
-        Both top-level branch discriminators and nested definitions are
-        examined, but arbitrary strings elsewhere are not treated as
-        message_type declarations.
-        """
-
-        if isinstance(document, list):
-            return any(
-                Checker.find_schema_message_type(item, message_type)
-                for item in document
-            )
-
-        if not isinstance(document, dict):
-            return False
-
-        properties = document.get("properties")
-
-        if isinstance(properties, dict):
-            declaration = properties.get("message_type")
-
-            if isinstance(declaration, dict):
-                if declaration.get("const") == message_type:
-                    return True
-
-                enum = declaration.get("enum")
-
-                if isinstance(enum, list) and message_type in enum:
-                    return True
-
-        return any(
-            Checker.find_schema_message_type(value, message_type)
-            for value in document.values()
-            if isinstance(value, (dict, list))
-        )
-
     def run(self) -> dict[str, Any]:
         try:
             self.extract_schema()
@@ -1497,9 +1433,6 @@ class Checker:
             self.check_embedded_schema()
             self.compare_sequences()
             self.check_phase2_presence()
-
-            if self.allow_forward:
-                self.check_forward_declarations()
 
         except IndeterminateError as exc:
             self.diagnose(
@@ -1524,7 +1457,6 @@ class Checker:
             "rust_wire_schema_version": RUST_WIRE_SCHEMA_VERSION,
             "phase1_schema_file": SCHEMA_FILENAME,
             "phase2_schema_present": self.phase2_schema_present,
-            "allow_forward": self.allow_forward,
             "S": self.schema_types,
             "D": self.dispatch_types,
             "B": self.branch_types,
@@ -1538,7 +1470,6 @@ class Checker:
             "same_order": getattr(self, "same_order", False),
             "counts": self.counts,
             "classifications": self.classifications,
-            "forward_declarations": self.forward_result,
             "exit_code": self.exit_code,
             "exit_semantics": EXIT_SEMANTICS,
             "diagnostics": self.diagnostics,
@@ -1689,15 +1620,6 @@ def parse_arguments() -> argparse.Namespace:
         help="Output structured JSON.",
     )
 
-    parser.add_argument(
-        "--allow-forward",
-        action="store_true",
-        help=(
-            "Additionally validate the explicit Phase 2 forward "
-            "declaration file."
-        ),
-    )
-
     return parser.parse_args()
 
 
@@ -1706,11 +1628,7 @@ def main() -> int:
 
     args = parse_arguments()
 
-    checker = Checker(
-        repo_root=args.repo_root,
-        allow_forward=args.allow_forward,
-    )
-
+    checker = Checker(repo_root=args.repo_root)
     result = checker.run()
 
     if args.json_output:
