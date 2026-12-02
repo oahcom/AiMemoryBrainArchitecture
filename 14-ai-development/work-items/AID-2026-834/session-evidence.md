@@ -1,11 +1,26 @@
 ---
-work_item_id: AID-2026-834
-title: "fix(ci): make the index --check reject committed conflict markers"
-role: work-record
-decision_status: Draft
-verification_status: Verified
-canonical_status: Non-Canonical
-normative_status: Informative
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-834/prompt-v1.md"
+        - "14-ai-development/work-items/AID-2026-834/manifest.yaml"
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
 ---
 
 # AID-2026-834 — `--check` 拒绝已提交的冲突标记
@@ -41,9 +56,9 @@ ChatGPT 侧原始裁决请求在本会话不可见，因此不声称已核验其
 
 `prompt-v1.md` 是实际下发给本子代理的任务书原文逐字快照。
 
-- SHA-256: `10e0a3e6798c1a2d61ad09c7456df1428910ba1a570f26710c615ce848ce4171`
-- bytes: `4356`
-- git blob: `bd4d845d696bf348cda7aceb6c6366b662cff2e4`
+- SHA-256: `c0f771d49d9f42dfc71233d9f4a5fda944d8c49ebcf8a8292cf083d0683793cd`
+- bytes: `4866`
+- git blob: `dbf83d1f6f43be0dd66aeba301601b9bfca406fa`
 - provenance: `NOT_AVAILABLE`（manifest 字段值；快照本身逐字来自本任务书，
   但上游 ChatGPT 侧原始裁决请求在本会话不可见，故不声称 `VERIFIED`）
 
