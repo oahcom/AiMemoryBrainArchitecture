@@ -20,7 +20,11 @@ DEFAULT_REPO = "oahcom/AiMemoryBrainArchitecture"
 DEFAULT_BRANCH = "main"
 DEFAULT_FINGERPRINT = "scripts/ci/baselines/protection-fingerprint.json"
 DEFAULT_REQUIRED_CONTEXTS_CONFIG = "scripts/ci/config/main-required-contexts.json"
-REQUIRED_POLICY_BOOLEANS = {"strict": True, "enforce_admins": True}
+# strict is deliberately absent: 14-ai-development/PR-GOVERNANCE-001.md §4 records the
+# measured platform state `requiresStrictStatusChecks: false` (2026-12-01T14:50Z) and
+# Issue #134 requires successful exact-Head checks, not an up-to-date Head. strict is
+# still tracked — compare() fails on a true->false loosening against the baseline.
+REQUIRED_POLICY_BOOLEANS = {"enforce_admins": True}
 
 
 def _parse_utc_timestamp(value: Any, field: str) -> datetime:
