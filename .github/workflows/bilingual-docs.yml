@@ -90,6 +90,8 @@ jobs:
         run: python3 scripts/ci/bind_gov_doc_001_input.py capture
 
       - name: Check paired documentation and PR manifest
+        id: gov-doc-001-gate
+        if: always()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -116,7 +118,7 @@ jobs:
           fi
 
       - name: Bind GOV-DOC-001 input to this Check Run
-        if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.gov-doc-001-gate.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
