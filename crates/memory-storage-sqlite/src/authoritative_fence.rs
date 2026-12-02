@@ -115,21 +115,6 @@ impl super::SqliteMemoryStorage {
         u64::try_from(cursor).map_err(|_| StorageError::TransactionUnavailable)
     }
 
-    /// Returns the greatest sequence in the canonical commit log, or zero
-    /// when the commit log is empty.
-    pub fn max_commit_sequence(&self) -> Result<u64, StorageError> {
-        let sequence: i64 = self
-            .connection
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        u64::try_from(sequence).map_err(|_| StorageError::TransactionUnavailable)
-    }
-
     pub fn apply_authoritative_forget_fence(
         &mut self,
         fence: &AuthoritativeCanonicalFence,

@@ -539,15 +539,18 @@ fn zero_token_candidate_fits_zero_token_budget() {
 }
 
 #[test]
-fn commit_cursor_behind_required_cursor_fails_closed() {
+fn commit_cursor_behind_required_cursor_is_covered_by_frontier() {
     let engine = engine();
-    let mut candidate = candidate("memory-future");
+    let mut candidate = candidate("memory-covered-by-frontier");
     candidate.canonical_cursor = CanonicalCommitCursor(99);
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
-    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
-    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert!(!decision
+        .reason_codes
+        .contains(&ActivationReasonCode::CommitCursorLag));
+    assert_reason(&decision, ActivationReasonCode::AuthorizedAndRelevant);
 }
 
 #[test]
@@ -605,13 +608,19 @@ fn committed_within_snapshot_rejects_zero_above_snapshot_and_lagging_snapshot() 
         assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
     }
 
-    let mut stale_candidate = candidate("memory-stale-cursor");
-    stale_candidate.canonical_cursor = CanonicalCommitCursor(10);
-    let decision = engine.evaluate_candidate(&stale_candidate, &gate);
+    // A candidate below the required cursor is still covered by the
+    // authoritative snapshot frontier.
+    let mut covered_candidate = candidate("memory-covered-by-snapshot");
+    covered_candidate.canonical_cursor = CanonicalCommitCursor(10);
 
-    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
-    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+    let decision = engine.evaluate_candidate(&covered_candidate, &gate);
 
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert!(!decision
+        .reason_codes
+        .contains(&ActivationReasonCode::CommitCursorLag));
+
+    // A snapshot behind the required authoritative cursor is contradictory.
     let mut lagging_gate = gate.clone();
     lagging_gate.commit_cursor_authority = CommitCursorAuthority::RequireCommittedWithinSnapshot {
         snapshot_cursor: CanonicalCommitCursor(10),
@@ -623,4 +632,71 @@ fn committed_within_snapshot_rejects_zero_above_snapshot_and_lagging_snapshot() 
 
     assert_eq!(decision.outcome, ActivationOutcome::Exclude);
     assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
+fn require_positive_frontier_covers_candidate_below_frontier() {
+    let engine = engine();
+    let mut candidate = candidate("memory-below-frontier");
+    candidate.canonical_cursor = CanonicalCommitCursor(90);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert!(!decision
+        .reason_codes
+        .contains(&ActivationReasonCode::CommitCursorLag));
+    assert_reason(&decision, ActivationReasonCode::AuthorizedAndRelevant);
+}
+
+#[test]
+fn require_positive_frontier_accepts_equal_cursor_and_zero_frontier_allows_positive_cursor() {
+    let engine = engine();
+
+    let mut equal_candidate = candidate("memory-equal-frontier");
+    equal_candidate.canonical_cursor = CanonicalCommitCursor(100);
+
+    let decision = engine.evaluate_candidate(&equal_candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert!(!decision
+        .reason_codes
+        .contains(&ActivationReasonCode::CommitCursorLag));
+
+    // Zero means that no authoritative frontier is available.
+    // It is not a frontier synthesized from a local maximum.
+    let mut no_frontier_gate = gate();
+    no_frontier_gate.required_commit_cursor = CanonicalCommitCursor(0);
+
+    let mut positive_candidate = candidate("memory-positive-without-frontier");
+    positive_candidate.canonical_cursor = CanonicalCommitCursor(5);
+
+    let decision = engine.evaluate_candidate(&positive_candidate, &no_frontier_gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::RecommendNow);
+    assert!(!decision
+        .reason_codes
+        .contains(&ActivationReasonCode::CommitCursorLag));
+
+    // An unknown zero candidate cursor must still fail closed.
+    let mut unknown_candidate = candidate("memory-zero-without-frontier");
+    unknown_candidate.canonical_cursor = CanonicalCommitCursor(0);
+
+    let decision = engine.evaluate_candidate(&unknown_candidate, &no_frontier_gate);
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+}
+
+#[test]
+fn require_positive_frontier_rejects_candidate_above_frontier() {
+    let engine = engine();
+    let mut candidate = candidate("memory-above-frontier");
+    candidate.canonical_cursor = CanonicalCommitCursor(101);
+
+    let decision = engine.evaluate_candidate(&candidate, &gate());
+
+    assert_eq!(decision.outcome, ActivationOutcome::Exclude);
+    assert_reason(&decision, ActivationReasonCode::CommitCursorLag);
+    assert_eq!(decision.score_milli, 0);
 }

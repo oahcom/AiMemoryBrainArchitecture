@@ -359,6 +359,13 @@ impl ActivationPolicyEngine {
         )
     }
 
+    fn candidate_cursor_exceeds_frontier(
+        candidate: CanonicalCommitCursor,
+        frontier: CanonicalCommitCursor,
+    ) -> bool {
+        candidate > frontier
+    }
+
     fn fail_closed_reason(
         candidate: &ActivationCandidate,
         gate: &ActivationGateContext,
@@ -400,30 +407,64 @@ impl ActivationPolicyEngine {
 
         match gate.commit_cursor_authority {
             CommitCursorAuthority::RequirePositive => {
-                if candidate.canonical_cursor == CanonicalCommitCursor(0)
-                    || candidate.canonical_cursor != gate.required_commit_cursor
+                if candidate.canonical_cursor == CanonicalCommitCursor(0) {
+                    return Some(ActivationReasonCode::CommitCursorLag);
+                }
+
+                if gate.required_commit_cursor != CanonicalCommitCursor(0)
+                    && Self::candidate_cursor_exceeds_frontier(
+                        candidate.canonical_cursor,
+                        gate.required_commit_cursor,
+                    )
                 {
                     return Some(ActivationReasonCode::CommitCursorLag);
                 }
+
+                // A zero required cursor means that no canonical D fence
+                // frontier is available for comparison. It is not a synthesized
+                // maximum or a locally minted authority value. Positive candidate
+                // cursors remain eligible; zero candidate cursors remain unknown
+                // and fail closed.
             }
             CommitCursorAuthority::KnownEmptyInitialStore => {
-                if candidate.canonical_cursor == CanonicalCommitCursor(0)
-                    && !(gate.authority_verified
-                        && gate.required_commit_cursor == CanonicalCommitCursor(0)
-                        && gate.active_forget_fence_cursor == ForgetFenceCursor(0)
-                        && gate.required_permission_epoch == PermissionEpoch::new(0))
+                let verified_empty_store = gate.authority_verified
+                    && gate.required_commit_cursor == CanonicalCommitCursor(0)
+                    && gate.active_forget_fence_cursor == ForgetFenceCursor(0)
+                    && gate.required_permission_epoch == PermissionEpoch::new(0);
+
+                if candidate.canonical_cursor == CanonicalCommitCursor(0) {
+                    if !verified_empty_store {
+                        return Some(ActivationReasonCode::CommitCursorLag);
+                    }
+                } else if gate.required_commit_cursor != CanonicalCommitCursor(0)
+                    && Self::candidate_cursor_exceeds_frontier(
+                        candidate.canonical_cursor,
+                        gate.required_commit_cursor,
+                    )
                 {
                     return Some(ActivationReasonCode::CommitCursorLag);
                 }
-                if candidate.canonical_cursor != gate.required_commit_cursor {
-                    return Some(ActivationReasonCode::CommitCursorLag);
-                }
+
+                // A verified empty initial store is the only case in which
+                // a zero candidate cursor is accepted.
             }
             CommitCursorAuthority::RequireCommittedWithinSnapshot { snapshot_cursor } => {
-                if candidate.canonical_cursor == CanonicalCommitCursor(0)
-                    || snapshot_cursor < gate.required_commit_cursor
-                    || candidate.canonical_cursor < gate.required_commit_cursor
-                    || candidate.canonical_cursor > snapshot_cursor
+                if snapshot_cursor < gate.required_commit_cursor {
+                    return Some(ActivationReasonCode::CommitCursorLag);
+                }
+
+                if candidate.canonical_cursor == CanonicalCommitCursor(0) {
+                    return Some(ActivationReasonCode::CommitCursorLag);
+                }
+
+                // The snapshot cursor is the authoritative frontier.
+                // A zero snapshot means no frontier is available for comparison,
+                // not that only a zero candidate can be accepted.
+                if snapshot_cursor != CanonicalCommitCursor(0)
+                    && Self::candidate_cursor_exceeds_frontier(
+                        candidate.canonical_cursor,
+                        snapshot_cursor,
+                    )
                 {
                     return Some(ActivationReasonCode::CommitCursorLag);
                 }
