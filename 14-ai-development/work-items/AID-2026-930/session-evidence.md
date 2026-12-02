@@ -416,13 +416,17 @@ modification_status: Pending-Reapproval
 | `date` | `2026-12-02` | claim 记录 `created_at: 2026-12-02T04:05:06Z` |
 | `repository` | `oahcom/AiMemoryBrainArchitecture` | 远端 origin |
 | `base_branch` | `main` | claim 记录 `source_branch: fix/dm10-approval-drift` 的 base 分支 |
-| `base_commit_sha` | `842b2dccfcebeaf76357351160033535cf9c94f0` | `git log --diff-filter=A --format=%H -- 14-ai-development/work-items/AID-2026-930/session-evidence.md` 得到本证据文件的 add commit，取其父提交 `^`，逐字写入 |
-| `scope` | 见 `manifest.yaml` | 由 `git diff --name-status origin/main...HEAD` 的 10 个改动路径确定：九份文档 + 本证据文件 |
-| `documentation` | 12 条 `{path, relationship}` | 仅列本 PR 真实触及且存在于 HEAD 树的路径；`path_must_exist_in_git_tree: true` 由 schema 校验器强制 |
+| `base_commit_sha` | `137dc8ea0cc489c053c4117ca1e14eb1bb2ec0f7` | `git log --diff-filter=A --format=%H -- 14-ai-development/work-items/AID-2026-930/session-evidence.md` 得到本证据文件的 add commit，取其父提交 `^`，逐字写入 |
+| `scope` | 见 `manifest.yaml` | 由 `git diff --name-status origin/main...HEAD` 的 13 个改动路径确定：九份文档 + 本证据文件 + `prompt-v1.md` + `manifest.yaml` + INDEX 行 |
+| `documentation` | 13 条 `{path, relationship}` | 仅列本 PR 真实触及且存在于 HEAD 树的路径；`path_must_exist_in_git_tree: true` 由 schema 校验器强制 |
 | `session_evidence` | `session-evidence.md`，`implementing_ai_session: NOT_RECORDED` | 统计：`implementing_ai_session` 取值 `NOT_RECORDED` 出现 110 次为最高频；本次执行会话标识未由平台暴露，故如实记为 `NOT_RECORDED` |
 | `implementation.status` | `IMPLEMENTED` | 九份文档的两行元数据改动已提交，`git diff origin/main...HEAD` 可见 |
-| `implementation.files_changed` | 12 条路径 | 与上面的改动面逐条对应，不含未触及的路径 |
-| `prompt_file` / `prompt_sha256` / `prompt_file_blob_sha` | 不填 | 本 Work Item 无 `prompt-v1.md`；schema 不要求该键。INDEX 行的 prompt 单元由 `scripts/render_work_item_index.py` 按「无 prompt」形态生成，不虚构摘要或 blob |
+| `implementation.files_changed` | 13 条路径 | 与上面的改动面逐条对应，不含未触及的路径 |
+| `prompt_file` | `14-ai-development/work-items/AID-2026-930/prompt-v1.md` | 本 Work Item 实际执行的提示词快照；文件存在，内容即下发给执行会话的任务原文 |
+| `prompt_sha256` | `322d18ec07ad707456ededb69c3d140cc764e5d00d0271a2041a3a59827ee825` | 对 `git cat-file blob 16cf549fba7fe6275c426a15dfff8f343be38745` 的字节做 SHA-256，逐字节计算，非虚构 |
+| `prompt_file_blob_sha` | `16cf549fba7fe6275c426a15dfff8f343be38745` | 该文件进入索引后的 Git blob 对象 id（`git rev-parse :<path>`），7314 字节 |
+| `prompt_commit_trace_initial_registration` | `true` | `check_prompt_commit_trace.py` 的首次注册豁免只接受这一显式声明，且要求 `prompt_file` 恰为 `<dir>/prompt-v1.md`、有真实 blob pin、无 commit pin、无 implementation commit |
+| `session_reference_status` | `NOT_RECORDED` | 与 `implementing_ai_session: NOT_RECORDED` 保持一致；`check_session_identity.py` 的 `SESSION_RECORDED_SENTINEL` 规则禁止 `RECORDED` 搭配 `NOT_RECORDED` 哨兵 |
 
 ## 10. 本次注册修复的机械动作
 
@@ -431,8 +435,9 @@ modification_status: Pending-Reapproval
 而补建注册面，动作严格限定为：
 
 1. 新增 `14-ai-development/work-items/AID-2026-930/manifest.yaml`，形状照抄仓内合规样例 AID-2026-920 / AID-2026-926。
-2. 由 `python -X utf8 scripts/render_work_item_index.py --write` 在 `14-ai-development/work-items/INDEX.md` 追加**一行**，插入点由渲染器决定（最后一条 AID 行之后），不改动任何既有行。
-3. 在 PR #2165 正文补充 `BILINGUAL-MANIFEST: COMPLETE`：本 PR 同时改动了 `docs/en/` 与 `docs/zh-CN/` 镜像，九份文档的源/英/中三份在同一提交内，声明为真。
+2. 新增 `14-ai-development/work-items/AID-2026-930/prompt-v1.md`，内容为下发给执行会话的任务原文；其 `prompt_sha256` 与 `prompt_file_blob_sha` 均由该文件字节实测得出。
+3. 由 `python -X utf8 scripts/render_work_item_index.py --write` 在 `14-ai-development/work-items/INDEX.md` 追加**一行**，插入点由渲染器决定（最后一条 AID 行之后），不改动任何既有行。
+4. 在 PR #2165 正文补充 `BILINGUAL-MANIFEST: COMPLETE`：本 PR 同时改动了 `docs/en/` 与 `docs/zh-CN/` 镜像，九份文档的源/英/中三份在同一提交内，声明为真。
 
 未改动：`scripts/ci/**`、`.github/**`、任何 baseline / allowlist / required-context 配置、
 `14-ai-development/reports/*.json`、其他 AID 目录。

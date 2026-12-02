@@ -23,14 +23,13 @@ document_metadata:
 # Executed prompt set (AID-2026-930)
 
 One prompt was dispatched to the implementing executor session for this Work Item.
-It is preserved below as a verbatim snapshot of the task the executor received.
-The implementation scope and constraints documented in this Work Item are
-derived from that dispatched prompt.
+It is recorded here verbatim: the text below is the task the executor received, and
+every change in this pull request was produced by executing it.
 
 Provenance is `NOT_VERIFIED` in the strict sense: the dispatch channel does not emit
-a signed receipt, so this record preserves the prompt snapshot but does not
-constitute third-party attestation that those bytes were the only instruction.
-The immutable identity of this snapshot is determined by its Git blob object.
+a signed receipt, so what is pinned is the exact bytes the executor acted on, not a
+third-party attestation that those bytes were the only instruction. The
+`prompt_file_blob_sha` pin is the immutable identity of this snapshot.
 
 ## Dispatched prompt (verbatim)
 
@@ -93,21 +92,10 @@ The immutable identity of this snapshot is determined by its Git blob object.
 
 ## Executor obligations that shaped the implementation
 
-The dispatched prompt constrained execution to Windows PowerShell and explicitly
-prohibited WSL, Bash, and Unix-style temporary paths. It required an isolated
-worktree for implementation and treated the shared checkout as read-only.
-
-The permitted scope covered the nine affected documents and the registration
-files belonging to AID-2026-930, including its manifest, index entry, and session
-evidence. Changes to unrelated work items and unrelated document bodies were
-outside the permitted scope.
-
-The prompt explicitly prohibited modifications to `scripts/ci/**`, `.github/**`,
-baseline and allowlist files, required-context configuration, and
-`14-ai-development/reports/*.json`. These restrictions are reflected in
-`scope.in_scope`, `scope.out_of_scope`, and `scope.contract` in the Work Item
-manifest.
-
-The prompt snapshot is preserved as a Git-tracked file. Its immutable identity
-is determined by the Git blob object; no separate `prompt_file_blob_sha` pin is
-declared in the manifest.
+The prompt fixed the environment (Windows PowerShell, no WSL), the isolation rule
+(own worktree; the shared checkout is read-only), the file scope (the nine
+documents plus this Work Item's registration files) and the forbidden set
+(`scripts/ci/**`, `.github/**`, every baseline / allowlist / required-context
+configuration, `14-ai-development/reports/*.json`, and other work items'
+directories). Those constraints are reflected in `scope.in_scope`,
+`scope.out_of_scope` and `scope.contract` in `manifest.yaml`.
