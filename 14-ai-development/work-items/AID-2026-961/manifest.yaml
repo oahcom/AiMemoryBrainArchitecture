@@ -1,4 +1,4 @@
-work_item_id: AID-2026-959
+work_item_id: AID-2026-961
 title: "恢复 main 可编译：把 RT-04 evidence 契约迁到 memory-runtime，且不恢复 A7/memory-store→memory-authorization 边"
 class: HOTFIX
 risk: R2
@@ -18,7 +18,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "aaf032fe32c813d3573de0463eec730141798399"
 tracking_issue: "#2290"
-prompt_file: "14-ai-development/work-items/AID-2026-959/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-961/prompt-v1.md"
 prompt_sha256: "57c65945cc56c70bd60d72559a04d8f44f877a291367378a45d1c5d1aeeb3628"
 prompt_file_blob_sha: "366edaf33a8ec282a42d7ac3c6763d4f7bf28d1f"
 prompt_commit_trace_initial_registration: true
@@ -67,7 +67,7 @@ evidence:
     description: "python scripts/ci/check_crate_layering.py --self-test：SELF_TEST PASS（15-edge workspace DEV_AUDIT baseline）。"
     verification_status: VERIFIED
   - type: repository_state
-    description: "git ls-remote --heads origin refs/heads/aid-claims/AID-2026-959 为空；git ls-tree origin/main 无该目录。"
+    description: "git ls-remote --heads origin refs/heads/aid-claims/AID-2026-961 为空；git ls-tree origin/main 无该目录。"
     verification_status: VERIFIED
 
 documentation:
@@ -85,9 +85,9 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/check_crate_layering.py"
     relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-959/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-961/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-959/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-961/session-evidence.md"
     relationship: evidence
 
 session_evidence:
@@ -95,12 +95,12 @@ session_evidence:
     issue_refs:
       - "#2290"
     implementing_ai_session: "6b101036-eb9c-83ea-9acc-86d8abcbb633"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-959/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-961/prompt-v1.md"
     executed_prompt_sha256: "57c65945cc56c70bd60d72559a04d8f44f877a291367378a45d1c5d1aeeb3628"
     executed_prompt_bytes: 28553
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-959/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-961/session-evidence.md"
 
 implementation:
   status: IN_PROGRESS
@@ -132,7 +132,7 @@ review:
   implementation_identity: "ChatGPT session 6b101036-eb9c-83ea-9acc-86d8abcbb633"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2026-959/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-961/session-evidence.md"
   blocker_reason: "尚未完成独立 review、Owner acceptance 和 Exact-Head CI。"
   exception_ref: null
   reviewed_base_sha: null
