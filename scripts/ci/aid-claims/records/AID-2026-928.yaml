@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-928
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2160
+  source_branch: fix/main-red-gates
+  created_at: "2026-12-02T04:03:39Z"
+  expires_at: "2026-12-16T04:03:39Z"
+  nonce: "f4a8603e085e6deae867888e3dcf768f"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-928/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-928
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
