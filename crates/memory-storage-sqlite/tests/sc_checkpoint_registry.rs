@@ -4,6 +4,21 @@ enum Disposition {
     Unimplemented,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ProofOwner {
+    #[allow(dead_code)]
+    Crates,
+    Document,
+}
+
+const TAB_GATE_PROOF_OWNERS: [ProofOwner; 5] = [
+    ProofOwner::Document,
+    ProofOwner::Document,
+    ProofOwner::Document,
+    ProofOwner::Document,
+    ProofOwner::Document,
+];
+
 struct Entry {
     id: &'static str,
     disposition: Disposition,
@@ -146,31 +161,31 @@ const TAB_GATES: [Entry; 5] = [
         id: "TAB-G1",
         disposition: Disposition::Unimplemented,
         evidence: &[],
-        missing: &["documentation freeze and accountable-owner acceptance of domain boundaries, terminology, ownership, and invariants"],
+        missing: &["document-side proof ownership: crates do not evaluate domain boundaries, terminology, ownership, and invariants freeze"],
     },
     Entry {
         id: "TAB-G2",
         disposition: Disposition::Unimplemented,
         evidence: &[],
-        missing: &["documentation freeze and accountable-owner acceptance of canonical ownership, identity, lifecycle, consistency, retention, and deletion semantics"],
+        missing: &["document-side proof ownership: crates do not evaluate canonical ownership, identity, lifecycle, consistency, retention, and deletion semantics freeze"],
     },
     Entry {
         id: "TAB-G3",
         disposition: Disposition::Unimplemented,
         evidence: &[],
-        missing: &["documentation freeze and accountable-owner acceptance of interfaces, schemas, versioning, error semantics, idempotency, and compatibility obligations"],
+        missing: &["document-side proof ownership: crates do not evaluate interfaces, schemas, versioning, error semantics, idempotency, and compatibility obligations freeze"],
     },
     Entry {
         id: "TAB-G4",
         disposition: Disposition::Unimplemented,
         evidence: &[],
-        missing: &["documentation freeze and accountable-owner acceptance of authorization, capability boundaries, auditability, privacy, and global Forget obligations"],
+        missing: &["document-side proof ownership: crates do not evaluate authorization, capability boundaries, auditability, privacy, and global Forget obligations freeze"],
     },
     Entry {
         id: "TAB-G5",
         disposition: Disposition::Unimplemented,
         evidence: &[],
-        missing: &["automated evidence, operational checks, owner sign-offs, and release criteria satisfying the architecture freeze"],
+        missing: &["document-side proof ownership: crates do not evaluate architecture-wide automated evidence, operational checks, owner sign-offs, and release criteria"],
     },
 ];
 
@@ -241,10 +256,15 @@ fn registry_covers_every_sc_checkpoint_exactly_once() {
 
     let expected_tab = ["TAB-G1", "TAB-G2", "TAB-G3", "TAB-G4", "TAB-G5"];
 
-    for (entry, expected) in TAB_GATES.iter().zip(expected_tab.iter()) {
+    for (index, (entry, expected)) in TAB_GATES.iter().zip(expected_tab.iter()).enumerate() {
         assert_eq!(entry.id, *expected);
         assert_eq!(entry.disposition, Disposition::Unimplemented);
+        assert_eq!(TAB_GATE_PROOF_OWNERS[index], ProofOwner::Document);
     }
+
+    assert!(TAB_GATE_PROOF_OWNERS
+        .iter()
+        .all(|owner| *owner == ProofOwner::Document));
 
     let mut ids = Vec::new();
 

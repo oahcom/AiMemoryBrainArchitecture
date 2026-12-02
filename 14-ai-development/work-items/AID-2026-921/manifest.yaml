@@ -1,0 +1,103 @@
+work_item_id: AID-2026-921
+title: "Apply OWNER ruling (2026-12-01): assign TAB-G1..G5 proof ownership to documentation"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This change corrects documentation proof ownership and registry
+  representation for five existing architecture freeze gates. It does not
+  change the gates' closure declarations, implement storage capabilities,
+  alter SC checkpoint evidence, or authorize FTS5 promotion.
+status: IN_REVIEW
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "291db55df80ddaa1540cf76cc91bca6c683773d8"
+
+scope:
+  objective: >-
+    Apply the Owner ruling that TAB-G1..G5 proof ownership belongs to the
+    documentation side. Align the three storage physical consistency contract
+    copies with the actual SC checkpoint class distribution, document the
+    TAB-G1..G5 proof boundary, and update the SQLite checkpoint registry to
+    record document-side ownership without treating the gates as executed
+    crates evidence or removing FTS5 promotion blockers.
+  included:
+    - "Correct the §8 count in all three contract copies to 3 DOCUMENTED_ONLY, 7 EVIDENCE_CLOSED, and 8 EVIDENCE_REQUIRED."
+    - "Add §8.1 documenting TAB-G1..G5 proof ownership through technology-architecture-blueprint.md TAB-001."
+    - "Add ProofOwner and TAB_GATE_PROOF_OWNERS to the SQLite checkpoint registry."
+    - "Retain Unimplemented disposition for all five TAB gates and record document-side proof ownership in their missing descriptions."
+    - "Add registry assertions that all five TAB gates have Document proof ownership."
+    - "Create this work-item manifest, prompt snapshot, session evidence, and INDEX projection."
+  excluded:
+    - "Changing any SC-01..SC-18 checkpoint disposition or evidence."
+    - "Changing any TAB-G1..G5 Closure declaration in technology-architecture-blueprint.md."
+    - "Changing FTS5 TO_VALIDATE status or satisfying any FTS5 promotion condition."
+    - "Changing the 14 FTS5 promotion blockers, their order, or ids.len() == 23."
+    - "Changing Cargo.toml, CI baselines, required contexts, BMCP schemas, or other crate tests."
+    - "Merging or closing another person's pull request."
+
+evidence: 14-ai-development/work-items/AID-2026-921/session-evidence.md
+
+documentation:
+  - {path: "14-ai-development/work-items/AID-2026-921/prompt-v1.md", relationship: reference}
+  - {path: "14-ai-development/work-items/AID-2026-921/session-evidence.md", relationship: evidence}
+  - {path: "10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
+  - {path: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
+  - {path: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
+  - {path: "crates/memory-storage-sqlite/tests/sc_checkpoint_registry.rs", relationship: implementation}
+
+session_evidence:
+  - role: DOCUMENTATION_AUTHOR
+    issue_refs: ["NONE"]
+    implementing_ai_session: 6b0f9116-98c0-83ee-ab39-f638975fe631
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-921/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-921/prompt-v1.md
+    executed_prompt_sha256: "3ad616e389865184f58a25677c6247c30e3b42777da279feaa50415cc8126b18"
+    executed_prompt_bytes: 30267
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The three storage contract copies now report the actual §8 checkpoint
+    distribution and define document-side proof ownership for TAB-G1..G5.
+    The SQLite registry records Document ownership for all five gates while
+    retaining Unimplemented disposition, the existing FTS5 gate, all 14
+    blockers in their original order, and the 23-entry registry identity
+    assertion. No SC checkpoint or FTS5 status was promoted.
+  files_changed:
+    - "10-storage-consistency/storage-physical-consistency-contract.md"
+    - "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
+    - "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
+    - "crates/memory-storage-sqlite/tests/sc_checkpoint_registry.rs"
+    - "14-ai-development/work-items/AID-2026-921/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-921/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-921/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review recorded; the authoring session is not an independent reviewer of its own documents."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: "USER-PRINCIPAL-DELEGATED (no Owner acceptance decision is asserted)"
+
+prompt_file: "14-ai-development/work-items/AID-2026-921/prompt-v1.md"
+prompt_sha256: "3ad616e389865184f58a25677c6247c30e3b42777da279feaa50415cc8126b18"
+prompt_file_blob_sha: "a880db84ac7b6bae4dc074d4874b1e942a775dac"
+prompt_commit_trace_initial_registration: true

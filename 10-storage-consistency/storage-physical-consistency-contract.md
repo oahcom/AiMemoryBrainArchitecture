@@ -260,7 +260,13 @@ Cross-domain receipts MUST join by stable references and digests, not by overloa
 | SC-17 | PASS iff cross-resource GID participants have stable identity, durable prepare/terminal records, deterministic replay and a single accepted terminal-decision authority; FAIL if independent stores are assumed atomic. | EVIDENCE_REQUIRED | FAIL — COC/GID protocol not frozen or proven |
 | SC-18 | PASS iff backup, replica rollback, failover and recovery meet a declared RPO/RTO profile with repeatable evidence; FAIL if production durability is inferred from unit tests or WAL configuration alone. | EVIDENCE_REQUIRED | FAIL — no workload/production recovery evidence |
 
-**Count:** 18 checkpoints; 3 `DOCUMENTED_ONLY`; 15 `EVIDENCE_CLOSED`. All SC-04..18 checkpoints have independently recorded closure evidence. The eight evidence-required rows are deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
+**Count:** 18 checkpoints; 3 `DOCUMENTED_ONLY`; 7 `EVIDENCE_CLOSED`; 8 `EVIDENCE_REQUIRED`. The eight evidence-required rows are deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
+
+### 8.1 TAB-G1..G5 proof ownership
+
+`TAB-G1..G5` are document-side architecture freeze gates owned by `13-engineering-decisions/technology-architecture-blueprint.md`, TAB-001. Their definitions and closure declarations are maintained and reviewed at that document boundary. The accountable documentation and architecture owners are responsible for verifying the corresponding contracts, acceptance records, and freeze evidence. In particular, TAB-G5 requires review of automated tests, integration evidence, operational checks, owner sign-offs, and release criteria.
+
+`crates/memory-storage-sqlite/tests/sc_checkpoint_registry.rs` records the five gates for traceability and fail-closed FTS5 promotion accounting only. It does not implement, independently prove, or determine the closure status of these document-side gates. Their document-side `Closure: PASS / CLOSED` declarations do not close any `SC-04..18` checkpoint or establish FTS5 promotion readiness.
 
 ## 9. Explicit non-claims and closure evidence
 

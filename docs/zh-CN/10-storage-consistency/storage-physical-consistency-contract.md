@@ -255,7 +255,13 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
 | SC-18 | PASS：备份、副本回滚、故障切换与恢复满足声明的 RPO/RTO 配置档并有可重复证据；若从单元测试或 WAL 配置推断生产持久性则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少工作负载/生产恢复证据 |
 
-**计数：** 18 个检查点；10 个 `DOCUMENTED_ONLY`；8 个 `EVIDENCE_REQUIRED`。本候选基线有意将 8 个证据必需项标为 FAIL。没有任何一项构成 Gate A PASS。
+**计数：** 18 个检查点；3 个 `DOCUMENTED_ONLY`；7 个 `EVIDENCE_CLOSED`；8 个 `EVIDENCE_REQUIRED`。本候选基线有意将 8 个证据必需项标为 FAIL。没有任何一项构成 Gate A PASS。
+
+### 8.1 TAB-G1..G5 证明归属
+
+`TAB-G1..G5` 是文档侧架构冻结门，其定义载体为 `13-engineering-decisions/technology-architecture-blueprint.md` 中的 TAB-001。五个门的定义与 Closure 声明均由该文档侧维护和审查。文档及架构责任方负责核验相应契约、接受记录和冻结证据。特别是 TAB-G5，必须审查自动化测试、集成证据、运营检查、责任方签署及发布标准。
+
+`crates/memory-storage-sqlite/tests/sc_checkpoint_registry.rs` 对这五个门的登记仅用于追溯及 FTS5 升格的 fail-closed 阻断项核算。该登记表不实现、不独立证明，也不裁定这些文档侧门的关闭状态。文档侧的 `Closure: PASS / CLOSED` 声明不会关闭任何 `SC-04..18` 检查点，也不构成 FTS5 升格就绪的证明。
 
 ## 9. 明确不主张的事项与关闭证据
 
