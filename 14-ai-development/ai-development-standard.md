@@ -1,3 +1,21 @@
+---
+document_metadata:
+  domain: ai-development
+  role: normative-standard
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+---
+
 # AI Development Standard
 # AI 开发规范
 
@@ -226,6 +244,7 @@ Every new task prompt MUST use the following seven core sections. Seven means se
 - Security, failure, concurrency, recovery, privacy and compatibility analysis need not be exhaustively pre-written before the task is understood. They MUST be identified and addressed at the lifecycle gate appropriate to task class/risk; they are not removed from governance.
 - Recommended steps MAY be adjusted. Normative constraints, authority boundaries, required reviews and acceptance gates MUST NOT be weakened by a prompt.
 - Prompt SHA-256 is the digest of the exact immutable executed prompt snapshot. Store it in the Work Item manifest/evidence bundle; do not create a self-referential hash field inside the bytes being hashed.
+- For work-item session evidence, start from `14-ai-development/templates/work-item-session-evidence.template.md`; do not hand-write front matter or put manifest fields in `document_metadata`. / work-item 会话证据必须从 `14-ai-development/templates/work-item-session-evidence.template.md` 开始；不要手写 front matter，也不要将 manifest 字段写入 `document_metadata`。
 
 - **P0 为必需最低证据：** 准确执行的 Prompt ID/版本及其 SHA-256 MUST 记录在不可变 Work Item 证据包/Manifest 中；同时记录 Base SHA、实现 Commit SHA、最终分支 Head SHA、变更文件清单、读回结果、验收结论和载体 Closeout。不得伪造缺失的摘要或标识。
 - **P1 在适用时提供：** 记录准确命令、环境、测试 Commit SHA、预期/实际结果和证据链接。未运行的检查 MUST 标记 NOT RUN 并说明原因；不适用的检查 MUST 标记 NOT APPLICABLE 并说明原因。
