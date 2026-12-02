@@ -45,7 +45,7 @@ Three source files carry the change (+664 / -45 at `c9d17a7b43`):
 `crates/memory-authorization/src/delegation_validity.rs` (+535) and
 `crates/memory-authorization/src/lib.rs` (export list extended, +8 / -5 lines).
 `origin/main` at `5a7e9f969e` was merged in as `a88d6e4e9a`, and `origin/main` at
-`5f773e3f1b` as `9cd6c38fae`; the delegation files auto-merged at both points, and
+`5f773e3f1b` as `9cd6c38fae`, and `origin/main` at `bc9e17bc84` as `ef536a4ecf`; the delegation files auto-merged at both points, and
 the only conflict was `INDEX.md`, resolved by regenerating it from `origin/main`'s
 copy plus this work item's row.
 
@@ -88,11 +88,12 @@ per-grant lookup:
 
 ## Verification performed at the merged head
 
-All three commands were executed in a fresh worktree at `9cd6c38fae`:
+All three commands were executed in a fresh worktree at `ef536a4ecf`:
 
-- `cargo test -p memory-authorization`: 163 unit tests, 5 integration tests
-  (`tests/epoch_monotonic_authorization.rs`) and 2 doc tests pass, 0 failed,
-  0 ignored. The tree declares 168 `#[test]` functions, of which 24 are
+- `cargo test -p memory-authorization`: 194 unit tests, 8 integration tests
+  (`tests/epoch_monotonic_authorization.rs` 5, `tests/export_surface.rs` 2,
+  `tests/revocation_v2_export.rs` 1) and 4 doc tests pass: 206 checks, 0 failed,
+  0 ignored. The tree declares 202 `#[test]` functions, of which 24 are
   delegation tests (`delegation.rs` 8, `delegation_validity.rs` 16).
 - `cargo clippy -p memory-authorization --all-targets -- -D warnings`: exit 0,
   no diagnostics.
