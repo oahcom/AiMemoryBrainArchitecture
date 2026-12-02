@@ -6,12 +6,6 @@ pub(crate) const PROTOCOL_VERSION: &str = "2024-11-05";
 pub(crate) const PHASE: &str = "Phase 1";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum ToolPhase {
-    Phase1,
-    Phase2,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ToolHandler {
     ProtocolDiagnostics,
     MemorySearchCandidates,
@@ -26,7 +20,7 @@ pub(crate) struct ToolDescriptor {
     pub name: &'static str,
     pub description: &'static str,
     pub input_schema: &'static str,
-    pub phase: ToolPhase,
+    pub listed: bool,
     pub required_principal_class: Option<&'static str>,
     pub required_scope: Option<&'static str>,
     pub required_capability: Option<&'static str>,
@@ -37,7 +31,7 @@ const DIAGNOSTICS: ToolDescriptor = ToolDescriptor {
     name: "protocol.diagnostics",
     description: "Return static BMCP protocol, phase, tool catalog, and build diagnostics.",
     input_schema: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
-    phase: ToolPhase::Phase1,
+    listed: false,
     required_principal_class: None,
     required_scope: None,
     required_capability: None,
@@ -48,7 +42,7 @@ const SEARCH_CANDIDATES: ToolDescriptor = ToolDescriptor {
     name: "memory.search_candidates",
     description: "Search memory candidates. Requires an authenticated memory reader.",
     input_schema: r#"{"type":"object","properties":{"query":{"type":"string","minLength":1},"limit":{"type":"integer","minimum":1,"maximum":100}},"required":["query"],"additionalProperties":false}"#,
-    phase: ToolPhase::Phase1,
+    listed: false,
     required_principal_class: Some("memory_reader"),
     required_scope: Some("memory.candidates.read"),
     required_capability: Some("memory.search_candidates"),
@@ -60,7 +54,7 @@ const READ_VERIFIED: ToolDescriptor = ToolDescriptor {
     description:
         "Read memory through the verified-read pipeline. Requires an authenticated memory reader.",
     input_schema: r#"{"type":"object","properties":{"candidate_id":{"type":"string","minLength":1}},"required":["candidate_id"],"additionalProperties":false}"#,
-    phase: ToolPhase::Phase1,
+    listed: false,
     required_principal_class: Some("memory_reader"),
     required_scope: Some("memory.verified.read"),
     required_capability: Some("memory.read_verified"),
@@ -72,7 +66,7 @@ const VALIDATE_EVIDENCE: ToolDescriptor = ToolDescriptor {
     description:
         "Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.",
     input_schema: r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#,
-    phase: ToolPhase::Phase2,
+    listed: true,
     required_principal_class: None,
     required_scope: None,
     required_capability: None,
@@ -83,7 +77,7 @@ const DIGEST_EVIDENCE: ToolDescriptor = ToolDescriptor {
     name: "digest_applied_delivery_evidence",
     description: "Compute the p0 digest of a valid AppliedDeliveryEvidence record.",
     input_schema: r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#,
-    phase: ToolPhase::Phase2,
+    listed: true,
     required_principal_class: None,
     required_scope: None,
     required_capability: None,
@@ -94,7 +88,7 @@ const VALIDATE_ENVELOPE: ToolDescriptor = ToolDescriptor {
     name: "validate_unified_1_2_17_envelope",
     description: "Validate a unified 1.2.17 protocol envelope.",
     input_schema: r#"{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}"#,
-    phase: ToolPhase::Phase2,
+    listed: true,
     required_principal_class: None,
     required_scope: None,
     required_capability: None,
@@ -114,10 +108,12 @@ pub(crate) fn lookup(name: &str) -> Option<&'static ToolDescriptor> {
     CATALOG.iter().find(|descriptor| descriptor.name == name)
 }
 
-pub(crate) fn phase1_descriptors() -> impl Iterator<Item = &'static ToolDescriptor> {
-    CATALOG
-        .iter()
-        .filter(|descriptor| descriptor.phase == ToolPhase::Phase1)
+/// The descriptors that make up the approved `tools/list` surface, in listing
+/// order. Only the three evidence tools are approved for listing; the identity
+/// gated descriptors below are dispatchable but not advertised, which keeps the
+/// projected bytes identical to the reviewed catalog.
+pub(crate) fn listed_descriptors() -> impl Iterator<Item = &'static ToolDescriptor> {
+    CATALOG.iter().filter(|descriptor| descriptor.listed)
 }
 
 fn json_escape(value: &str) -> String {
@@ -141,12 +137,14 @@ fn json_escape(value: &str) -> String {
     output
 }
 
-/// Generates the only Phase 1 tools/list representation.
+/// Generates the approved `tools/list` payload: the listed descriptors joined by
+/// commas, without the outer array brackets. The caller adds the brackets, and
+/// `APPROVED_TOOLS_CATALOG_SHA256` pins exactly these bytes.
 /// Handler metadata is deliberately excluded to preserve the approved JSON bytes.
-pub(crate) fn phase1_tools_json() -> String {
-    let mut output = String::from("[");
+pub(crate) fn tools_catalog_json() -> String {
+    let mut output = String::new();
 
-    for (index, descriptor) in phase1_descriptors().enumerate() {
+    for (index, descriptor) in listed_descriptors().enumerate() {
         if index != 0 {
             output.push(',');
         }
@@ -159,14 +157,12 @@ pub(crate) fn phase1_tools_json() -> String {
         ));
     }
 
-    output.push(']');
     output
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum ToolError {
     UnknownTool,
-    UnavailableInPhase,
     Unauthenticated,
     Unauthorized,
     NotWired,
@@ -176,7 +172,6 @@ impl ToolError {
     pub(crate) fn code(&self) -> &'static str {
         match self {
             Self::UnknownTool => "UnknownTool",
-            Self::UnavailableInPhase => "UnavailableInPhase",
             Self::Unauthenticated => "Unauthenticated",
             Self::Unauthorized => "Unauthorized",
             Self::NotWired => "NotWired",
@@ -294,16 +289,12 @@ pub(crate) struct ToolTextResult {
 pub(crate) fn dispatch(
     name: &str,
     caller: Option<&AuthenticatedCaller>,
+    payload: Option<&[u8]>,
 ) -> Result<ToolTextResult, ToolError> {
     let descriptor = lookup(name).ok_or(ToolError::UnknownTool)?;
 
-    // Production dispatch never invokes Phase 2 handlers.
-    if descriptor.phase != ToolPhase::Phase1 {
-        return Err(ToolError::UnavailableInPhase);
-    }
-
     authorize(descriptor, caller)?;
-    dispatch_descriptor(descriptor, caller, None)
+    dispatch_descriptor(descriptor, caller, payload)
 }
 
 fn dispatch_descriptor(
@@ -313,7 +304,7 @@ fn dispatch_descriptor(
 ) -> Result<ToolTextResult, ToolError> {
     match descriptor.handler {
         ToolHandler::ProtocolDiagnostics => {
-            let names = phase1_descriptors()
+            let names = listed_descriptors()
                 .map(|descriptor| format!("\"{}\"", json_escape(descriptor.name)))
                 .collect::<Vec<_>>()
                 .join(",");
@@ -417,45 +408,31 @@ fn invalid_evidence_result(error: &impl fmt::Debug, is_error: bool) -> ToolTextR
     }
 }
 
-/// Test-only Phase 2 dispatch. It bypasses only the phase gate; it uses the
-/// exact descriptor and handler used by production dispatch.
-#[cfg(test)]
-pub(crate) fn dispatch_phase2_for_test(
-    name: &str,
-    payload: &[u8],
-) -> Result<ToolTextResult, ToolError> {
-    let descriptor = lookup(name).ok_or(ToolError::UnknownTool)?;
-
-    if descriptor.phase != ToolPhase::Phase2 {
-        return Err(ToolError::UnavailableInPhase);
-    }
-
-    dispatch_descriptor(descriptor, None, Some(payload))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn phase1_catalog_contains_only_the_three_frozen_tools() {
-        let names = phase1_descriptors()
+    fn listed_catalog_contains_only_the_three_evidence_tools() {
+        let names = listed_descriptors()
             .map(|descriptor| descriptor.name)
             .collect::<Vec<_>>();
 
         assert_eq!(
             names,
             vec![
-                "protocol.diagnostics",
-                "memory.search_candidates",
-                "memory.read_verified"
+                "validate_applied_delivery_evidence",
+                "digest_applied_delivery_evidence",
+                "validate_unified_1_2_17_envelope"
             ]
         );
 
-        let json = phase1_tools_json();
-        assert!(!json.contains("validate_applied_delivery_evidence"));
-        assert!(!json.contains("digest_applied_delivery_evidence"));
-        assert!(!json.contains("validate_unified_1_2_17_envelope"));
+        let json = tools_catalog_json();
+        assert!(!json.contains("protocol.diagnostics"));
+        assert!(!json.contains("memory.search_candidates"));
+        assert!(!json.contains("memory.read_verified"));
+        assert!(!json.starts_with('['));
+        assert!(!json.ends_with(']'));
     }
 
     #[test]
@@ -466,7 +443,7 @@ mod tests {
         assert_eq!(descriptor.required_scope, None);
         assert_eq!(descriptor.required_capability, None);
 
-        let result = dispatch("protocol.diagnostics", None).unwrap();
+        let result = dispatch("protocol.diagnostics", None, None).unwrap();
         assert!(!result.is_error);
         assert!(result.text.contains("\"protocol_version\":\"2024-11-05\""));
         assert!(result.text.contains("\"phase\":\"Phase 1\""));
@@ -489,7 +466,7 @@ mod tests {
     fn memory_tools_fail_unauthenticated_before_not_wired() {
         for name in ["memory.search_candidates", "memory.read_verified"] {
             assert_eq!(
-                dispatch(name, None),
+                dispatch(name, None, None),
                 Err(ToolError::Unauthenticated),
                 "{name}"
             );
@@ -506,7 +483,7 @@ mod tests {
 
         for name in ["memory.search_candidates", "memory.read_verified"] {
             assert_eq!(
-                dispatch(name, Some(&caller)),
+                dispatch(name, Some(&caller), None),
                 Err(ToolError::NotWired),
                 "{name}"
             );
@@ -522,40 +499,51 @@ mod tests {
         );
 
         assert_eq!(
-            dispatch("memory.search_candidates", Some(&caller)),
+            dispatch("memory.search_candidates", Some(&caller), None),
             Err(ToolError::Unauthorized)
         );
     }
 
     #[test]
-    fn phase2_tools_are_not_callable_in_phase1() {
+    fn evidence_tools_are_callable_without_identity() {
         for name in [
             "validate_applied_delivery_evidence",
             "digest_applied_delivery_evidence",
             "validate_unified_1_2_17_envelope",
         ] {
-            assert_eq!(
-                dispatch(name, None),
-                Err(ToolError::UnavailableInPhase),
-                "{name}"
+            assert!(
+                dispatch(name, None, Some(br#"{}"#)).is_ok(),
+                "{name} must be callable in Phase 1"
             );
         }
     }
 
     #[test]
     fn unknown_tool_is_rejected() {
-        assert_eq!(dispatch("not-a-tool", None), Err(ToolError::UnknownTool));
+        assert_eq!(
+            dispatch("not-a-tool", None, None),
+            Err(ToolError::UnknownTool)
+        );
     }
 
     #[test]
-    fn phase2_test_dispatch_uses_catalog_handler() {
-        let result = dispatch_phase2_for_test(
+    fn evidence_handler_reads_the_supplied_payload() {
+        let result = dispatch(
             "validate_applied_delivery_evidence",
-            br#"{"not":"an evidence record"}"#,
+            None,
+            Some(br#"{"not":"an evidence record"}"#),
         )
         .unwrap();
 
         assert!(!result.is_error);
         assert!(result.text.contains("\"valid\":false"));
+    }
+
+    #[test]
+    fn evidence_handler_without_payload_is_not_wired() {
+        assert_eq!(
+            dispatch("validate_applied_delivery_evidence", None, None),
+            Err(ToolError::NotWired)
+        );
     }
 }
