@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import fnmatch
 import hashlib
 import json
@@ -152,6 +153,18 @@ class LegacyConfigurationError(RuntimeError):
     pass
 
 
+AC4 = "AC4"
+OTHER_SCHEMA = "OTHER_SCHEMA"
+
+
+@dataclass(frozen=True)
+class Finding:
+    """A validation message together with its structured rule category."""
+
+    message: str
+    category: str = OTHER_SCHEMA
+
+
 def run_git_utf8(args: list[str], root: Path) -> str:
     """Run Git using strict UTF-8 for repository data."""
     result = subprocess.run(
@@ -296,24 +309,27 @@ def _stage0_identity_state(data: dict) -> tuple[bool, list[str]]:
     return identity_declared, errors
 
 
-def validate_text(
+def validate_text_findings(
     content: str,
     label: str = "<manifest>",
     tree_paths: set[str] | None = None,
-) -> list[str]:
+) -> list[Finding]:
+    def add(message: str, category: str = OTHER_SCHEMA) -> None:
+        findings.append(Finding(message, category))
+
     try:
         data = _parse_yaml(content, label)
     except ValueError as exc:
-        return [f"YAML: {' '.join(str(exc).split())}"]
+        return [Finding(f"YAML: {' '.join(str(exc).split())}")]
 
-    errors = []
+    findings: list[Finding] = []
     if not isinstance(data, dict):
-        return ["document root must be a mapping"]
+        return [Finding("document root must be a mapping")]
 
     stage0_identity_declared, stage0_identity_errors = (
         _stage0_identity_state(data)
     )
-    errors.extend(stage0_identity_errors)
+    findings.extend(Finding(error) for error in stage0_identity_errors)
 
     for key in REQUIRED:
         if (
@@ -322,32 +338,37 @@ def validate_text(
         ):
             continue
         if key not in data:
-            errors.append(f"missing required top-level key: {key}")
+            add(
+                f"missing required top-level key: {key}",
+                AC4 if key == "documentation" else OTHER_SCHEMA,
+            )
 
     if "documentation" in data:
         docs = data["documentation"]
         if not isinstance(docs, list):
-            errors.append(
-                "documentation must be a sequence of {path, relationship} mappings"
+            add(
+                "documentation must be a sequence of {path, relationship} mappings",
+                AC4,
             )
         elif not docs:
-            errors.append("documentation must contain at least one reference")
+            add("documentation must contain at least one reference", AC4)
         else:
             for i, item in enumerate(docs):
                 if not isinstance(item, dict):
-                    errors.append(f"documentation[{i}] must be a mapping")
+                    add(f"documentation[{i}] must be a mapping", AC4)
                     continue
                 for key in ("path", "relationship"):
                     if key not in item:
-                        errors.append(f"documentation[{i}] missing {key}")
+                        add(f"documentation[{i}] missing {key}", AC4)
                 if item.get("relationship") not in DOC_RELATIONSHIPS:
-                    errors.append(
+                    add(
                         f"documentation[{i}].relationship must be one of "
-                        f"{sorted(DOC_RELATIONSHIPS)}"
+                        f"{sorted(DOC_RELATIONSHIPS)}",
+                        AC4,
                     )
                 ref = item.get("path")
                 if not isinstance(ref, str) or not ref:
-                    errors.append(
+                    add(
                         f"documentation[{i}].path must be a non-empty "
                         "repository-relative path"
                     )
@@ -358,33 +379,33 @@ def validate_text(
                         or ".." in parsed.parts
                         or "\\" in ref
                     ):
-                        errors.append(
+                        add(
                             "documentation"
                             f"[{i}].path must be repository-relative "
                             f"without '..': {ref}"
                         )
                     elif tree_paths is not None and ref not in tree_paths:
-                        errors.append(
+                        add(
                             f"documentation[{i}].path not in git tree: {ref}"
                         )
 
     if "session_evidence" in data:
         records = data["session_evidence"]
         if not isinstance(records, list) or not records:
-            errors.append(
+            add(
                 "session_evidence must be a non-empty sequence of mappings"
             )
         else:
             for i, item in enumerate(records):
                 if not isinstance(item, dict):
-                    errors.append(f"session_evidence[{i}] must be a mapping")
+                    add(f"session_evidence[{i}] must be a mapping")
                     continue
                 for key in (
                     "role", "issue_refs", "implementing_ai_session",
                     "session_evidence_ref",
                 ):
                     if key not in item:
-                        errors.append(f"session_evidence[{i}] missing {key}")
+                        add(f"session_evidence[{i}] missing {key}")
                 ref = item.get("session_evidence_ref")
                 if isinstance(ref, str) and not (
                     (
@@ -393,7 +414,7 @@ def validate_text(
                     )
                     or PurePosixPath(ref).name == "ac4-repair-evidence.md"
                 ):
-                    errors.append(
+                    add(
                         f"session_evidence[{i}].session_evidence_ref "
                         "must match session-evidence*.md"
                     )
@@ -401,33 +422,50 @@ def validate_text(
     if "implementation" in data:
         impl = data["implementation"]
         if not isinstance(impl, dict):
-            errors.append("implementation must be a mapping")
+            add("implementation must be a mapping")
         else:
             for key in ("status", "summary", "files_changed", "tests"):
                 if key not in impl:
-                    errors.append(f"implementation missing {key}")
+                    add(f"implementation missing {key}")
             if impl.get("status") not in IMPL_STATUSES:
-                errors.append(
+                add(
                     f"implementation.status must be one of "
                     f"{sorted(IMPL_STATUSES)}"
                 )
             for key in ("files_changed", "tests"):
                 if key in impl and not isinstance(impl[key], list):
-                    errors.append(f"implementation.{key} must be a sequence")
-    return errors
+                    add(f"implementation.{key} must be a sequence")
+    return findings
 
 
-def validate(path: Path, tree_paths: set[str] | None = None) -> list[str]:
+def validate_text(
+    content: str,
+    label: str = "<manifest>",
+    tree_paths: set[str] | None = None,
+) -> list[str]:
+    return [
+        finding.message
+        for finding in validate_text_findings(content, label, tree_paths)
+    ]
+
+
+def validate_findings(
+    path: Path, tree_paths: set[str] | None = None,
+) -> list[Finding]:
     try:
-        return validate_text(
+        return validate_text_findings(
             path.read_text(encoding="utf-8"), path.as_posix(), tree_paths,
         )
     except (OSError, UnicodeError) as exc:
-        return [f"read error: {exc}"]
+        return [Finding(f"read error: {exc}")]
 
 
-def is_ac4(error: str) -> bool:
-    return "documentation" in error.lower()
+def validate(path: Path, tree_paths: set[str] | None = None) -> list[str]:
+    return [finding.message for finding in validate_findings(path, tree_paths)]
+
+
+def is_ac4(error: Finding | str) -> bool:
+    return isinstance(error, Finding) and error.category == AC4
 
 
 # ---------------------------------------------------------------------------
@@ -1388,11 +1426,67 @@ def run_legacy_governance(args: argparse.Namespace) -> int:
 # their original behavior unless an explicit new legacy option is selected.
 # ---------------------------------------------------------------------------
 
+def git_tree_contents(
+    root: Path, tree: str, paths: list[str],
+) -> dict[str, str]:
+    """Read many blobs from one tree through a single `git cat-file --batch`."""
+    request = "".join(f"{tree}:{path}\n" for path in paths).encode("utf-8")
+    result = subprocess.run(
+        ["git", "cat-file", "--batch"], cwd=root,
+        input=request, capture_output=True, check=False,
+    )
+    if result.returncode != 0:
+        raise GitCommandError(
+            ["git", "cat-file", "--batch"], result.returncode,
+            result.stderr.decode("utf-8", errors="replace"),
+        )
+    contents: dict[str, str] = {}
+    offset = 0
+    for path in paths:
+        header_end = result.stdout.index(b"\n", offset)
+        header = result.stdout[offset:header_end].decode("utf-8").split()
+        if len(header) < 3 or header[1] != "blob":
+            raise GitCommandError(
+                ["git", "cat-file", "--batch"], 1, f"{tree}:{path} {header}",
+            )
+        body_start = header_end + 1
+        body_end = body_start + int(header[2])
+        try:
+            contents[path] = result.stdout[body_start:body_end].decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise GitOutputDecodeError(
+                ["git", "cat-file", "--batch"], "stdout", exc,
+            ) from exc
+        offset = body_end + 1
+    return contents
+
+
+def read_manifest_findings(
+    root: Path,
+    tree: str,
+    rel: str,
+    tree_paths: set[str],
+    *,
+    workspace: bool,
+    contents: dict[str, str] | None = None,
+) -> list[Finding]:
+    """Validate one manifest from the selected source, never mixing sources."""
+    if workspace:
+        return validate_findings(root / rel, tree_paths)
+    try:
+        if contents is None:
+            contents = git_tree_contents(root, tree, [rel])
+        return validate_text_findings(contents[rel], rel, tree_paths)
+    except GitOutputDecodeError as exc:
+        return [Finding(
+            "git output decode failed: "
+            f"stream={exc.stream} encoding=utf-8 offset={exc.error.start}"
+        )]
+    except (OSError, GitCommandError) as exc:
+        return [Finding(f"read error: {exc}")]
+
+
 def run_legacy(args: argparse.Namespace) -> int:
-    paths = sorted(args.root.glob(GLOB))
-    if not paths:
-        print(f"ERROR: no manifests found: {args.root / GLOB}", file=sys.stderr)
-        return 2
     try:
         tree_paths = git_tree_paths(args.root, args.tree)
     except GitOutputDecodeError as exc:
@@ -1406,6 +1500,19 @@ def run_legacy(args: argparse.Namespace) -> int:
         print(f"ERROR: cannot enumerate git tree {args.tree}: {exc}", file=sys.stderr)
         return 2
 
+    if args.workspace:
+        selected_paths = [
+            path.relative_to(args.root).as_posix()
+            for path in sorted(args.root.glob(GLOB))
+        ]
+        scope = args.root / GLOB
+    else:
+        selected_paths = discover_manifest_paths(tree_paths)
+        scope = args.tree
+    if not selected_paths:
+        print(f"ERROR: no manifests found: {scope}", file=sys.stderr)
+        return 2
+
     baseline = None
     baseline_tree = None
     baseline_paths: set[str] = set()
@@ -1416,9 +1523,10 @@ def run_legacy(args: argparse.Namespace) -> int:
             baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
             baseline_tree = baseline["baseline_tree"]
             baseline_paths = git_tree_paths(args.root, baseline_tree)
-            manifest_paths = discover_manifest_paths(baseline_paths)
-            baseline_manifest_paths = set(manifest_paths)
-            for rel in manifest_paths:
+            baseline_manifest_paths = set(
+                discover_manifest_paths(baseline_paths)
+            )
+            for rel in sorted(baseline_manifest_paths):
                 try:
                     baseline_errors[rel] = set(
                         validate_text(
@@ -1446,18 +1554,28 @@ def run_legacy(args: argparse.Namespace) -> int:
                     f"expected 83 cohort manifests, found {len(cohort_paths)}"
                 )
             print("AC4 migration batch comparison (baseline tree -> current tree):")
+            before_contents = git_tree_contents(
+                args.root, baseline_tree, cohort_paths,
+            )
+            after_contents = (
+                {} if args.workspace
+                else git_tree_contents(args.root, args.tree, cohort_paths)
+            )
             for batch_no, start in enumerate((0, 21, 42, 63), start=1):
                 batch_size = 21 if batch_no < 4 else 20
                 batch = cohort_paths[start:start + batch_size]
                 before_bad, after_bad = [], []
                 for rel in batch:
-                    before_errors = validate_text(
-                        git_show(args.root, baseline_tree, rel), rel, baseline_paths,
+                    before_findings = validate_text_findings(
+                        before_contents[rel], rel, baseline_paths,
                     )
-                    after_errors = validate(args.root / rel, tree_paths)
-                    if any(is_ac4(error) for error in before_errors):
+                    after_findings = read_manifest_findings(
+                        args.root, args.tree, rel, tree_paths,
+                        workspace=args.workspace, contents=after_contents,
+                    )
+                    if any(is_ac4(finding) for finding in before_findings):
                         before_bad.append(rel)
-                    if any(is_ac4(error) for error in after_errors):
+                    if any(is_ac4(finding) for finding in after_findings):
                         after_bad.append(rel)
                 print(
                     f"  batch {batch_no}/4: total={len(batch)} "
@@ -1477,13 +1595,31 @@ def run_legacy(args: argparse.Namespace) -> int:
 
     compliant, ac4, other, regressions = [], [], [], []
     new_manifest_noncompliance: list[tuple[str, list[str]]] = []
-    for path in paths:
-        rel = path.relative_to(args.root).as_posix()
-        errors = validate(path, tree_paths)
+    try:
+        contents = (
+            {} if args.workspace
+            else git_tree_contents(args.root, args.tree, selected_paths)
+        )
+    except GitOutputDecodeError as exc:
+        print(
+            "ERROR: git output decode failed: "
+            f"stream={exc.stream} encoding=utf-8 offset={exc.error.start}",
+            file=sys.stderr,
+        )
+        return 2
+    except (OSError, GitCommandError) as exc:
+        print(f"ERROR: cannot read git tree {args.tree}: {exc}", file=sys.stderr)
+        return 2
+    for rel in selected_paths:
+        findings = read_manifest_findings(
+            args.root, args.tree, rel, tree_paths,
+            workspace=args.workspace, contents=contents,
+        )
+        errors = [finding.message for finding in findings]
         if not errors:
             compliant.append(rel)
-        ac4_errors = [error for error in errors if is_ac4(error)]
-        other_errors = [error for error in errors if not is_ac4(error)]
+        ac4_errors = [f.message for f in findings if is_ac4(f)]
+        other_errors = [f.message for f in findings if not is_ac4(f)]
         if ac4_errors:
             ac4.append((rel, ac4_errors))
         if other_errors:
@@ -1501,7 +1637,7 @@ def run_legacy(args: argparse.Namespace) -> int:
             if error not in old:
                 regressions.append((rel, error))
 
-    print(f"Manifest schema v2: total={len(paths)} compliant={len(compliant)}")
+    print(f"Manifest schema v2: total={len(selected_paths)} compliant={len(compliant)}")
     print(f"AC4 violations: {len(ac4)} manifest(s)")
     for rel, errors in ac4:
         print(f"  {rel}")
@@ -1546,6 +1682,13 @@ def main() -> int:
         "--tree", default="HEAD",
         help="Git tree-ish used for manifest content and path checks",
     )
+    parser.add_argument(
+        "--workspace", action="store_true",
+        help=(
+            "Legacy manifest gate only: discover manifests and read content "
+            "from the working tree instead of the selected Git tree"
+        ),
+    )
     parser.add_argument("--baseline", type=Path, help="legacy compatibility baseline JSON")
     parser.add_argument("--batch-report", action="store_true")
     parser.add_argument("--all-manifests", action="store_true")
@@ -1564,6 +1707,8 @@ def main() -> int:
         args.legacy_baseline, args.legacy_cohort, args.legacy_ledger,
         args.generate_ledger, args.report_output,
     ))
+    if args.workspace and (new_mode or args.all_manifests):
+        parser.error("--workspace is only accepted by the legacy manifest gate")
     if new_mode:
         if args.all_manifests or args.schema_driven or args.strict or args.report:
             parser.error("legacy cohort options cannot be combined with --all-manifests mode")
