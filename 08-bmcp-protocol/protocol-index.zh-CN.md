@@ -10,10 +10,14 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "8fae040d8e1dc896c407122051251465e11d5836cf321754af0d95aff6c271de"
+        value: "10b876f5c8714cf761409c37fa86bde5aee74cac53ab48b76ebfed198a774afa"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "BMCP 1.2.17"
+        - "D:\\code\\opencode-supervisor\\OWNER_RULING_20261201.md §1 + §2"
+        - "08-bmcp-protocol/protocol-index.md §Dual approval record — Unified 1.2.17"
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
@@ -327,3 +331,18 @@ Unified schema 包含两条不同的版本轴：
 - Owner 已接受候选基线；现有状态仍为 CANDIDATE，且等待 ratification（`08-bmcp-protocol/protocol-index.zh-CN.md:191`）。
 - Unified schema 构件修订号 1.2.17 已通过完整安全审计；现有证据证明的是非空约束审计覆盖，而不是一般意义上的安全审计结果（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
 - 已声明 `canonical current version`；现有声明仍为 `NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。
+
+## 双重批准记录 — Unified 1.2.17
+
+| Approving role | Decision | Basis | Recorded at | Reference |
+|---|---|---|---|---|
+| H Owner | APPROVED | §2：“Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17”；“1.3.0 特性，统一降标/归类为 Phase 2 演进项” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §2 |
+| Architecture Owner | APPROVED | §1：“保留现有 Cargo.toml 中的 13 个物理 Crate 不做破坏性合并”；§2：“Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §1 + §2 |
+
+当前性由这份双角色批准记录确立，而不是由 `schemas/` 中存在的最高版本号确立。Version 1.3.0 的特性属于 Phase 2，不取代本基线。
+
+这份双重批准正式确立 Unified Schema artifact revision `1.2.17` 为已批准的 Phase 1 规范基线。仅就 Phase 1 基线的选定而言，本记录取代此前等待批准的表述以及 `canonical current version: NOT DECLARED` 结论。原有盘点结果、实测证据、版本轴区分及历史候选记录均保持不变。
+
+本次批准不自动批准前序版本的废止、不自动批准归档 `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`，也不代表 Schema 等价性、生产环境一致性或任何未解决结构问题已经获得批准。已记录的三项分歧、尚未解决的审计基准锚点核对及其他明确标记为 OPEN 的事项均维持原有状态。收敛台账仍然是证据记录，不代表所有拟议生命周期转换均已完成。
+
+本批准记录是 Phase 1 基线决策的权威证据。不意味着存在其他批准、测试结果或实现变更。

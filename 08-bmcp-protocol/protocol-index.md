@@ -10,10 +10,14 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "2e6cd3c29fc31a7f2887eea09f0db8a351a0ec8a10300b292a028934213204e4"
+        value: "edd80a3d90651d4e3a9387c6782c9ba48587971b84dbbe521268c1678958bb21"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "BMCP 1.2.17"
+        - "D:\\code\\opencode-supervisor\\OWNER_RULING_20261201.md §1 + §2"
+        - "08-bmcp-protocol/protocol-index.md §Dual approval record — Unified 1.2.17"
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
@@ -329,3 +333,18 @@ This candidate ledger does not claim:
 - That an Owner has accepted the candidate baseline; the existing status remains CANDIDATE and pending ratification (`08-bmcp-protocol/protocol-index.md:195`).
 - That Unified schema artifact revision 1.2.17 has passed a complete safety audit; the available evidence establishes non-empty-constraint audit coverage, not a general safety-audit result (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
 - That `canonical current version` has been declared; the existing declaration remains `NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`).
+
+## Dual approval record — Unified 1.2.17
+
+| Approving role | Decision | Basis | Recorded at | Reference |
+|---|---|---|---|---|
+| H Owner | APPROVED | §2: “Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17”; “1.3.0 特性，统一降标/归类为 Phase 2 演进项” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §2 |
+| Architecture Owner | APPROVED | §1: “保留现有 Cargo.toml 中的 13 个物理 Crate 不做破坏性合并”; §2: “Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §1 + §2 |
+
+Current-ness is established by this two-role approval record, not by the highest version number present in `schemas/`. Version 1.3.0 characteristics are Phase 2 and do not supersede this baseline.
+
+This dual approval establishes Unified schema artifact revision `1.2.17` as the approved Phase 1 canonical baseline. It supersedes the earlier pending-ratification statements and the `canonical current version: NOT DECLARED` conclusion only with respect to the selection of this Phase 1 baseline. The original inventory, measured evidence, version-axis distinctions, and historical candidate records remain unchanged.
+
+This approval does not automatically approve predecessor supersession, archival of `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`, schema equivalence, production conformance, or any unresolved structural correction. The three recorded divergences, unresolved audit-anchor reconciliation, and other explicitly OPEN matters retain their existing status. The convergence ledger remains an evidence record, not a claim that every proposed lifecycle transition has been completed.
+
+The approval record is the authoritative evidence for the Phase 1 baseline decision. It does not imply additional approvals, test results, or implementation changes.
