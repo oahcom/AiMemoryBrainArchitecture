@@ -211,6 +211,16 @@ pub trait AdmissionTx {
 /// `BEGIN IMMEDIATE`, runs the caller's business rule, commits on `Ok` and
 /// rolls back on `Err`. The generic callback keeps the compiler's error type
 /// without erasing it into a string or a bool.
+///
+/// TEMPORARY SHAPE (RT-19 stage 2, V3 `#2180`): a port method must never start
+/// a transaction on its own; the transaction must be handed in by the caller.
+/// `BR-01`'s `ActiveWriteTx` lives in `memory-storage-sqlite`, which this
+/// contract crate cannot depend on, so the callback form above is the stand-in
+/// and the adapter exposes `begin_immediate`/`commit` for callers that already
+/// own the unit of work. Convergence: `memory-event-store` gains a `WriteTx`
+/// (UoW-associated) trait, `memory-event-store-sqlite` implements it over
+/// `ActiveWriteTx<'conn>`, `with_immediate_tx` is deleted, and no port method
+/// remains able to open a transaction.
 pub trait AdmissionLedgerPort {
     fn initialize(&mut self) -> Result<(), AdmissionPortError>;
 
