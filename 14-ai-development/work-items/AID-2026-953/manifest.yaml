@@ -1,0 +1,223 @@
+work_item_id: AID-2026-953
+title: "fix(ci): repair the work-item registry, manifest schema, governance baseline and session-evidence dependency"
+class: GATE/CI/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work item repairs repository governance and CI contracts, materializes an existing
+  Owner ruling as a traceable repository decision record, separates duplicated signature
+  evidence references, and strengthens release-policy validation. It also repairs existing
+  work-item review metadata, workflow wiring, and registry consistency. It does not modify
+  crate implementation contracts or claim new Owner approval.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "dae64771843548bada77024dbfbee50e9d515445"
+tracking_issue: NOT_ASSIGNED
+prompt_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+prompt_sha256: "904d2b68b8103ef78017b1bd263017f7fd67d2e47cf7a407c078c5422d74dccd"
+prompt_file_blob_sha: "f827da677397a3062e050f6d3d4ca8b61b9ee65b"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Repair the governance and CI integrity contracts for the current repository batch.
+    Materialize OWNER_RULING_20261201 as a repository decision record, eliminate duplicated
+    BMCP signer evidence references, reject repeated signature evidence references in the
+    release-policy checker, repair six work-item review contracts, repair the existing
+    workflow and work-item registry changes, and record the complete batch in AID-2026-953.
+  in_scope:
+    - "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md"
+    - "08-bmcp-protocol/version-release-policy.yaml"
+    - "08-bmcp-protocol/scripts/check_version_release_policy.py"
+    - "08-bmcp-protocol/tests/test_version_release_policy.py"
+    - "14-ai-development/work-items/AID-2026-919/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-941/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-942/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-943/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-944/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-945/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-953/"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/baselines/review-contract.txt"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/check_work_item_manifest_schema.py"
+    - "scripts/ci/check_owner_governance_traceability.py"
+    - "scripts/ci/check_work_item_claims.py"
+    - ".github/workflows/"
+  out_of_scope:
+    - "Modifying any file under crates/."
+    - "Changing unrelated pull requests, branches, or work-item claim records."
+    - "Changing the substantive meaning or approval status of OWNER_RULING_20261201."
+    - "Creating a second owner-ruling consumption register."
+    - "Inventing signer identities, review evidence, or independent-review completion."
+    - "Growing the review-contract baseline."
+    - "Treating an unverified historical APPROVED declaration as PASSED under the new review contract."
+    - "Changing the approved BMCP 1.2.17 protocol baseline."
+  contract:
+    - "The decision record MUST retain all five rulings, V3_APPROVED_EXECUTION_UNLOCKED, OD-01..OD-04, and the engineering tracking Issue substance."
+    - "The decision record MUST expose decision_reference_id: OWNER_RULING_20261201 as a stable grep-compatible token."
+    - "The decision record MUST remain Non-Canonical and MUST NOT create a second consumption register."
+    - "The existing owner-ruling-consumption-register-2026-12-02.md MUST remain the consumption register and MUST NOT be implicitly approved or ratified by this work."
+    - "Both BMCP 1.2.17 signer lists MUST use distinct signature_ref values resolving to distinct anchors in the decision record."
+    - "The decision_references[0].id and canonical decision_reference MUST retain OWNER_RULING_20261201#2."
+    - "The release-policy checker MUST reject duplicate signature_ref values within each individual signers list."
+    - "The checker MUST retain its existing validation for missing references, identities, dates, and required roles."
+    - "The duplicate-reference test MUST fail when two signers reuse one evidence reference."
+    - "The distinct-reference test MUST not emit the duplicate-evidence diagnostic."
+    - "AID-2026-919 and AID-2026-941..945 MUST use exactly the nine allowed review fields."
+    - "Historical review declarations without valid repository evidence MUST NOT be represented as PASSED."
+    - "The review-contract baseline MUST remain non-growing and the six affected manifests MUST reach zero findings."
+    - "OWNER_RULING_20261201 MUST be present in this manifest as a governance-consumption token."
+    - "The existing three workflow repairs and registry deduplication MUST remain within this batch."
+    - "No crates/ files or unrelated PRs may be modified."
+
+evidence:
+  - type: decision_record
+    description: >-
+      OWNER_RULING_20261201 is materialized at
+      14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md.
+      The document preserves the five rulings, V3 approval state, OD-01..OD-04,
+      and engineering tracking Issue substance.
+    verification_status: NOT_VERIFIED
+  - type: release_policy
+    description: >-
+      Both BMCP 1.2.17 signer lists use separate decision-record anchors.
+      The existing decision ID remains OWNER_RULING_20261201#2.
+    verification_status: NOT_VERIFIED
+  - type: checker
+    description: >-
+      The version-release-policy checker rejects duplicate signature evidence references
+      within an individual signers list.
+    verification_status: NOT_VERIFIED
+  - type: local_test
+    description: >-
+      The release-policy test suite reports 33 tests, OK, and the release-policy checker
+      reports PASS.
+    verification_status: VERIFIED
+  - type: manifest_schema
+    description: >-
+      check_work_item_manifest_schema against the AC4 baseline reports
+      new_manifest_noncompliance: 0 and regressions: 0.
+    verification_status: VERIFIED
+  - type: governance_traceability
+    description: >-
+      check_owner_governance_traceability reports 0 findings added and 0 stale.
+    verification_status: VERIFIED
+  - type: claim_checker
+    description: >-
+      check_work_item_claims reports violations=0 and historical=3.
+    verification_status: VERIFIED
+  - type: bilingual_docs
+    description: >-
+      check_bilingual_docs reports PASS, 9 changed paths inspected, and 0 new gaps.
+    verification_status: VERIFIED
+  - type: repository_hygiene
+    description: >-
+      The repository hygiene checker is expected to report exit 0 after all six review
+      blocks are repaired; review_contract_new_findings must equal 0.
+    verification_status: NOT_VERIFIED
+  - type: formatting
+    description: >-
+      cargo fmt --all -- --check reports exit 0. No crates/ files are changed by this PR.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-953/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md"
+    relationship: implementation
+  - path: "08-bmcp-protocol/version-release-policy.yaml"
+    relationship: implementation
+  - path: "08-bmcp-protocol/scripts/check_version_release_policy.py"
+    relationship: implementation
+  - path: "08-bmcp-protocol/tests/test_version_release_policy.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-919/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-941/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-942/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-943/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-944/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-945/manifest.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: implementation
+  - path: "scripts/ci/baselines/review-contract.txt"
+    relationship: reference
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: reference
+  - path: ".github/workflows/"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    executed_prompt_sha256: "904d2b68b8103ef78017b1bd263017f7fd67d2e47cf7a407c078c5422d74dccd"
+    executed_prompt_bytes: 11542
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The batch materializes OWNER_RULING_20261201 as a repository decision record;
+    separates the two BMCP 1.2.17 signer evidence references while preserving the
+    canonical decision ID; adds fail-closed duplicate signature_ref validation and
+    positive/negative tests; repairs six work-item review blocks to the nine-field
+    review contract; and includes the existing three workflow repairs and work-item
+    INDEX deduplication. Historical review assertions are not promoted to PASSED
+    without repository-verifiable evidence. The batch does not modify crates/ or
+    unrelated pull requests.
+  files_changed:
+    - "14-ai-development/adr/OWNER-RULING-architecture-baseline-2026-12-01.md"
+    - "08-bmcp-protocol/version-release-policy.yaml"
+    - "08-bmcp-protocol/scripts/check_version_release_policy.py"
+    - "08-bmcp-protocol/tests/test_version_release_policy.py"
+    - "14-ai-development/work-items/AID-2026-919/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-941/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-942/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-943/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-944/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-945/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-953/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - ".github/workflows/"
+  tests:
+    - "PASS: check_work_item_manifest_schema --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json; exit 0; new_manifest_noncompliance: 0; regressions: 0."
+    - "PASS: check_owner_governance_traceability --baseline scripts/ci/baselines/owner-governance-traceability.txt; exit 0; 0 findings added; 0 stale."
+    - "PASS: check_work_item_claims --base-ref origin/main --head-ref HEAD --repository oahcom/AiMemoryBrainArchitecture; exit 0; violations=0; historical=3."
+    - "PASS: check_bilingual_docs; exit 0; PASS (9 changed paths inspected); 0 new gaps."
+    - "PASS: check_version_release_policy.py; exit 0."
+    - "PASS: test_version_release_policy.py; 33 tests, OK."
+    - "EXPECTED PASS AFTER SIX REVIEW BLOCK REPAIRS: check_repository_hygiene --base --head; exit 0; review_contract_new_findings=0."
+    - "PASS: cargo fmt --all -- --check; exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
