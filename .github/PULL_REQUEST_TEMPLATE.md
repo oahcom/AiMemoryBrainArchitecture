@@ -3,6 +3,7 @@
 ## Work item and traceability / 工作项与可追溯性
 - Work Item ID:
 - Related issue(s):
+- Format examples only; delete or replace before submission: `#1234` or `https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1234` / 仅为格式示例，提交前请删除或替换：`#1234` 或 `https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1234`。
 - AI-assisted work: YES | NO
 - Session evidence reference(s): path list, or N/A when the answer above is NO
 - If there are no related Issues, enter the exact value `NONE` in `Related issue(s)`.

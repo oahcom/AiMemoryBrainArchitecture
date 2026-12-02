@@ -29,6 +29,26 @@ document_metadata:
 
 # AID-2026-930 — GOV-DOC-002 DM-10 审批漂移分类与裁决证据
 
+## Session role / use case
+
+`implementation_authoring` — an AI session classified the nine DM-10 approval drifts and
+applied the Rule L1 metadata transition. The session identifier was not exposed by the
+platform, which is why `session_evidence[1]` records
+`implementing_ai_session: NOT_RECORDED` and `session_reference_status: NOT_RECORDED`.
+
+## Actual AI input
+
+NOT_RECORDED
+本 Work Item 没有 `prompt-v1.md`：任务由 owner-ruling 任务书直接下发，未留存逐字快照，
+也没有平台侧会话标识可用于回取。本文件 §1–§7 记录的是该输入产生的分类判据与实测结果。
+
+## AI-visible output
+
+NOT_RECORDED
+本会话的模型回复正文没有留存（平台未提供会话回取通道）。可复核的产出是仓库内的
+事实：九份文档的两行 front matter 改动、`manifest.yaml`、以及追加的一行 INDEX 记录，
+全部可由 `git diff origin/main...HEAD` 逐字核对。
+
 ## 1. 任务信息
 
 | 项目 | 内容 |
