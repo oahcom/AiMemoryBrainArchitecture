@@ -507,3 +507,37 @@ fn blank_canonical_commit_id_is_rejected() {
         ))
     ));
 }
+
+#[test]
+fn concurrent_forget_fence_and_read_snapshot_stay_consistent() {
+    let path = database_path("concurrent-forget-snapshot");
+    let first = version("context-concurrent-forget", "concurrent-forget-v1", 1, None);
+
+    {
+        let mut initial_store = SqliteContextVersionStore::open(&path).unwrap();
+        initial_store.commit_version(&first).unwrap();
+    }
+
+    {
+        let mut fence_store = SqliteContextVersionStore::open(&path).unwrap();
+        fence_store
+            .record_forget_fence("FactRevision", "fact-revision-1", 20)
+            .unwrap();
+    }
+
+    {
+        let read_store = SqliteContextVersionStore::open(&path).unwrap();
+
+        assert_eq!(
+            read_store.load_version(&first.context_version_id),
+            Err(ContextVersionStoreError::ForgottenReference),
+        );
+
+        assert_eq!(
+            read_store.load_latest_head(&first.context_id),
+            Err(ContextVersionStoreError::ForgottenReference),
+        );
+    }
+
+    let _ = std::fs::remove_file(path);
+}

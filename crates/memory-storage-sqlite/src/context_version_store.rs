@@ -374,8 +374,9 @@ impl SqliteContextVersionStore {
         &self,
         id: &OpaqueId,
     ) -> Result<ImmutableContextVersion, ContextVersionStoreError> {
-        let version = self
-            .connection
+        let tx = self.connection.unchecked_transaction()?;
+
+        let version = tx
             .query_row(
                 "SELECT context_version_id, context_id, sequence, parent_version_id, version_json
                  FROM context_versions
@@ -402,7 +403,9 @@ impl SqliteContextVersionStore {
             ));
         }
 
-        ensure_pinned_truth_not_forgotten(&self.connection, &version.pinned_truths)?;
+        ensure_pinned_truth_not_forgotten(&tx, &version.pinned_truths)?;
+
+        tx.commit()?;
         Ok(version)
     }
 
@@ -410,8 +413,9 @@ impl SqliteContextVersionStore {
         &self,
         context_id: &OpaqueId,
     ) -> Result<Option<ImmutableContextVersion>, ContextVersionStoreError> {
-        let version = self
-            .connection
+        let tx = self.connection.unchecked_transaction()?;
+
+        let version = tx
             .query_row(
                 "SELECT context_version_id, context_id, sequence, parent_version_id, version_json
                  FROM context_versions
@@ -434,6 +438,7 @@ impl SqliteContextVersionStore {
             .transpose()?;
 
         let Some(version) = version else {
+            tx.commit()?;
             return Ok(None);
         };
 
@@ -443,7 +448,9 @@ impl SqliteContextVersionStore {
             ));
         }
 
-        ensure_pinned_truth_not_forgotten(&self.connection, &version.pinned_truths)?;
+        ensure_pinned_truth_not_forgotten(&tx, &version.pinned_truths)?;
+
+        tx.commit()?;
         Ok(Some(version))
     }
 }

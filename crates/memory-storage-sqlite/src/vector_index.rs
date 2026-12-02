@@ -267,10 +267,7 @@ impl SqliteVectorIndex {
             if verified_generation < existing_verified_generation {
                 return Err(VectorIndexError::GenerationMismatch);
             }
-            if existing_has_gap == 1
-                && !watermark.has_gap
-                && verified_generation <= existing_verified_generation
-            {
+            if existing_has_gap == 1 && !watermark.has_gap {
                 return Err(VectorIndexError::IndexGap);
             }
         }
@@ -300,12 +297,180 @@ impl SqliteVectorIndex {
         Ok(())
     }
 
+    pub fn verify_and_clear_gap(
+        &mut self,
+        recovered_watermark: VectorWatermark,
+    ) -> Result<(), VectorIndexError> {
+        if recovered_watermark.partition_id.trim().is_empty() {
+            return Err(VectorIndexError::InvalidQuery(
+                "partition_id must not be blank".to_owned(),
+            ));
+        }
+        if recovered_watermark.has_gap {
+            return Err(VectorIndexError::IndexGap);
+        }
+
+        let applied_through =
+            sqlite_integer(recovered_watermark.applied_through, "applied_through")?;
+        let applied_fence_cursor = sqlite_integer(
+            recovered_watermark.applied_fence_cursor,
+            "applied_fence_cursor",
+        )?;
+        let permission_epoch =
+            sqlite_integer(recovered_watermark.permission_epoch, "permission_epoch")?;
+        let verified_generation = sqlite_integer(
+            recovered_watermark.verified_generation,
+            "verified_generation",
+        )?;
+
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+
+        let existing = transaction
+            .query_row(
+                "SELECT applied_through, applied_fence_cursor, permission_epoch,
+                        verified_generation, has_gap
+                 FROM vector_watermarks
+                 WHERE partition_id = ?1",
+                params![recovered_watermark.partition_id],
+                |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                        row.get::<_, i64>(4)?,
+                    ))
+                },
+            )
+            .optional()?
+            .ok_or(VectorIndexError::IndexGap)?;
+
+        let (
+            existing_applied_through,
+            existing_applied_fence_cursor,
+            existing_permission_epoch,
+            existing_verified_generation,
+            existing_has_gap,
+        ) = existing;
+
+        if existing_has_gap != 1 {
+            return Err(VectorIndexError::IndexGap);
+        }
+        if applied_through < existing_applied_through {
+            return Err(VectorIndexError::CommitLag);
+        }
+        if applied_fence_cursor < existing_applied_fence_cursor {
+            return Err(VectorIndexError::FenceLag);
+        }
+        if permission_epoch < existing_permission_epoch {
+            return Err(VectorIndexError::PermissionEpochMismatch);
+        }
+        if verified_generation <= existing_verified_generation {
+            return Err(VectorIndexError::GenerationMismatch);
+        }
+
+        {
+            let mut statement = transaction.prepare(
+                "SELECT memory_id, scope_refs_json, embedding_json,
+                        canonical_cursor, permission_epoch
+                 FROM vector_documents
+                 WHERE partition_id = ?1",
+            )?;
+            let mut rows = statement.query(params![recovered_watermark.partition_id])?;
+
+            while let Some(row) = rows.next()? {
+                let memory_id: String = row.get(0)?;
+                let scope_refs_json: String = row.get(1)?;
+                let embedding_json: String = row.get(2)?;
+                let canonical_cursor: i64 = row.get(3)?;
+                let document_permission_epoch: i64 = row.get(4)?;
+
+                let scope_refs: Vec<ScopeRef> =
+                    serde_json::from_str(&scope_refs_json).map_err(|error| {
+                        VectorIndexError::CorruptedEntry(format!(
+                            "invalid stored scope refs: {error}"
+                        ))
+                    })?;
+                if scope_refs.is_empty() {
+                    return Err(VectorIndexError::CorruptedEntry(
+                        "stored document has no scope refs".to_owned(),
+                    ));
+                }
+                for scope_ref in &scope_refs {
+                    scope_ref.validate().map_err(|error| {
+                        VectorIndexError::CorruptedEntry(format!(
+                            "invalid stored scope ref: {error:?}"
+                        ))
+                    })?;
+                }
+
+                let embedding: Vec<f32> =
+                    serde_json::from_str(&embedding_json).map_err(|error| {
+                        VectorIndexError::CorruptedEntry(format!(
+                            "invalid stored embedding: {error}"
+                        ))
+                    })?;
+                validate_embedding(&embedding).map_err(VectorIndexError::CorruptedEntry)?;
+
+                let is_fenced: bool = transaction.query_row(
+                    "SELECT EXISTS(
+                        SELECT 1 FROM vector_forget_fences
+                        WHERE memory_id = ?1
+                     )",
+                    params![memory_id],
+                    |row| row.get(0),
+                )?;
+                if is_fenced {
+                    return Err(VectorIndexError::Forgotten);
+                }
+
+                if document_permission_epoch != permission_epoch {
+                    return Err(VectorIndexError::PermissionEpochMismatch);
+                }
+                if canonical_cursor > applied_through {
+                    return Err(VectorIndexError::CommitLag);
+                }
+            }
+        }
+
+        transaction.execute(
+            "INSERT INTO vector_watermarks (
+                partition_id, applied_through, applied_fence_cursor,
+                permission_epoch, verified_generation, has_gap
+             ) VALUES (?1, ?2, ?3, ?4, ?5, 0)
+             ON CONFLICT(partition_id) DO UPDATE SET
+                applied_through = excluded.applied_through,
+                applied_fence_cursor = excluded.applied_fence_cursor,
+                permission_epoch = excluded.permission_epoch,
+                verified_generation = excluded.verified_generation,
+                has_gap = 0",
+            params![
+                recovered_watermark.partition_id,
+                applied_through,
+                applied_fence_cursor,
+                permission_epoch,
+                verified_generation,
+            ],
+        )?;
+
+        transaction.commit()?;
+        Ok(())
+    }
+
     pub fn load_watermark(
         &self,
         partition_id: &str,
     ) -> Result<Option<VectorWatermark>, VectorIndexError> {
-        let row = self
-            .connection
+        Self::load_watermark_from(&self.connection, partition_id)
+    }
+
+    fn load_watermark_from(
+        connection: &Connection,
+        partition_id: &str,
+    ) -> Result<Option<VectorWatermark>, VectorIndexError> {
+        let row = connection
             .query_row(
                 "SELECT partition_id, applied_through, applied_fence_cursor,
                         permission_epoch, verified_generation, has_gap
@@ -493,8 +658,9 @@ impl SqliteVectorIndex {
         }
         validate_embedding(&query.query_embedding).map_err(VectorIndexError::InvalidQuery)?;
 
-        let watermark = self
-            .load_watermark(&query.partition_id)?
+        let transaction = self.connection.unchecked_transaction()?;
+
+        let watermark = Self::load_watermark_from(&transaction, &query.partition_id)?
             .ok_or(VectorIndexError::IndexGap)?;
 
         if watermark.has_gap {
@@ -513,7 +679,7 @@ impl SqliteVectorIndex {
             return Err(VectorIndexError::GenerationMismatch);
         }
 
-        let mut statement = self.connection.prepare(
+        let mut statement = transaction.prepare(
             "SELECT d.memory_id, d.version_id, d.scope_refs_json,
                     d.canonical_cursor, d.forget_fence_cursor,
                     d.permission_epoch, d.embedding_json
@@ -572,7 +738,7 @@ impl SqliteVectorIndex {
                 ));
             }
 
-            let is_fenced: bool = self.connection.query_row(
+            let is_fenced: bool = transaction.query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM vector_forget_fences WHERE memory_id = ?1
                  )",
@@ -610,6 +776,9 @@ impl SqliteVectorIndex {
                 .then_with(|| left.memory_id.as_str().cmp(right.memory_id.as_str()))
         });
         hits.truncate(query.limit);
+        drop(rows);
+        drop(statement);
+        transaction.commit()?;
         Ok(hits)
     }
 }

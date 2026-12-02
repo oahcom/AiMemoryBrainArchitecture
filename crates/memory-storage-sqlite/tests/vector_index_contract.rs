@@ -402,19 +402,105 @@ fn vector_index_watermark_rollback_and_unverified_gap_clear_are_rejected() {
 
     let mut unverified_clear = gap_watermark;
     unverified_clear.has_gap = false;
+    unverified_clear.verified_generation += 1;
     assert_eq!(
         index.set_watermark(unverified_clear.clone()),
         Err(VectorIndexError::IndexGap)
     );
 
-    let mut verified_clear = unverified_clear;
-    verified_clear.verified_generation += 1;
     index
-        .set_watermark(verified_clear)
-        .expect("clear gap with a newer verified generation");
+        .upsert_document(
+            "partition-a",
+            &document("memory-valid", vec![scope("tenant-a")], vec![1.0, 0.0], 10),
+        )
+        .expect("insert valid document");
+
+    index
+        .verify_and_clear_gap(unverified_clear)
+        .expect("clear gap after successful partition audit");
+
+    assert!(
+        !index
+            .load_watermark("partition-a")
+            .expect("load recovered watermark")
+            .expect("watermark exists")
+            .has_gap
+    );
 
     drop(index);
     remove_db_files(&path);
+
+    // A fenced document must prevent recovery even if its other fields are valid.
+    let fenced_path = unique_db_path("watermark-fenced-document");
+    let mut fenced_index = SqliteVectorIndex::open(&fenced_path).expect("open fenced index");
+    let mut fenced_gap = watermark();
+    fenced_gap.has_gap = true;
+    fenced_index
+        .set_watermark(fenced_gap.clone())
+        .expect("record fenced partition gap");
+
+    let fenced_doc = document("memory-fenced", vec![scope("tenant-a")], vec![1.0, 0.0], 10);
+    fenced_index
+        .upsert_document("partition-a", &fenced_doc)
+        .expect("insert document before fence");
+    drop(fenced_index);
+
+    {
+        let connection = Connection::open(&fenced_path).expect("open database for fence fixture");
+        connection
+            .execute(
+                "INSERT INTO vector_forget_fences (memory_id, fence_cursor)
+                 VALUES (?1, ?2)",
+                rusqlite::params![
+                    fenced_doc.memory_id.as_str(),
+                    i64::try_from(fenced_doc.canonical_cursor).expect("cursor fits")
+                ],
+            )
+            .expect("insert forget fence");
+    }
+
+    let mut fenced_index = SqliteVectorIndex::open(&fenced_path).expect("reopen fenced index");
+    let mut fenced_recovery = fenced_gap;
+    fenced_recovery.has_gap = false;
+    fenced_recovery.verified_generation += 1;
+    assert_eq!(
+        fenced_index.verify_and_clear_gap(fenced_recovery),
+        Err(VectorIndexError::Forgotten)
+    );
+    drop(fenced_index);
+    remove_db_files(&fenced_path);
+
+    // A document from another permission epoch must also prevent recovery.
+    let wrong_epoch_path = unique_db_path("watermark-wrong-epoch");
+    let mut wrong_epoch_index =
+        SqliteVectorIndex::open(&wrong_epoch_path).expect("open wrong-epoch index");
+    let mut wrong_epoch_gap = watermark();
+    wrong_epoch_gap.has_gap = true;
+    wrong_epoch_index
+        .set_watermark(wrong_epoch_gap.clone())
+        .expect("record wrong-epoch partition gap");
+
+    let mut wrong_epoch_doc = document(
+        "memory-wrong-epoch",
+        vec![scope("tenant-a")],
+        vec![1.0, 0.0],
+        10,
+    );
+    wrong_epoch_doc.permission_epoch = wrong_epoch_gap.permission_epoch + 1;
+    wrong_epoch_index
+        .upsert_document("partition-a", &wrong_epoch_doc)
+        .expect("insert wrong-epoch document");
+
+    let mut wrong_epoch_recovery = wrong_epoch_gap;
+    wrong_epoch_recovery.has_gap = false;
+    wrong_epoch_recovery.verified_generation += 1;
+    assert_eq!(
+        wrong_epoch_index.verify_and_clear_gap(wrong_epoch_recovery),
+        Err(VectorIndexError::PermissionEpochMismatch)
+    );
+
+    drop(wrong_epoch_index);
+    remove_db_files(&wrong_epoch_path);
 }
 
 #[test]
