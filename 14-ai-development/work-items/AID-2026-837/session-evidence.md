@@ -12,6 +12,13 @@ Task book: `14-ai-development/work-items/AID-2026-837/prompt-v1.md`
 ruling *request* is `NOT_AVAILABLE` in this session).
 
 Base: `944ee462afcff2e0ce99478c78d65c74e14194c2` (`origin/main` at dispatch).
+Base moved during the work: `origin/main` advanced 12 commits and added
+`DAuthorityPort` (`6e5cd212b6`, #2277). It was merged into this branch with a
+merge commit (`96d22baf73`) — no force push, no rebase after publish. After the
+merge, `authority::SqliteDAuthority::advance_fence` is the only sanctioned
+surface that can write `authoritative_canonical_fences`, and it is called only
+by ```crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs```; no
+production caller reaches it.
 Branch: `fix/2026-12-02-fence-authority-convergence`.
 AID: `AID-2026-837` (double-checked with `git ls-remote origin
 "refs/heads/aid-claims/AID-2026-83*"` → only 830/833/834 existed, and
@@ -154,7 +161,7 @@ python -X utf8 D:\code\opencode-supervisor\oc_tools.py cargo-check --worktree C:
 cargo test exit=0 (cwd=C:\Users\Administrator\AppData\Local\Temp\opencode\aimb-837)
 
 cargo test -p memory-storage-sqlite
-19 test targets, 188 passed, 0 failed, 0 ignored-by-filter
+20 test targets, 194 passed, 0 failed  (post-merge with #2277)
 
 cargo test -p memory-event-store-sqlite
 8 test targets, 64 passed, 0 failed

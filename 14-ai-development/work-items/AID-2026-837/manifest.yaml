@@ -112,6 +112,9 @@ implementation:
     (read gate, version read, change feed, idempotency, FTS5, projection,
     restore) are documented as deny-only floors. Both tables keep their DDL and
     gain a NON-AUTHORITATIVE-MIRROR marker that `sqlite_master` returns.
+    `origin/main` gained `DAuthorityPort` (#2277) after dispatch; it was merged
+    in (no force push) and is now the only sanctioned surface that can write the
+    mirror (`advance_fence`, currently called only by its own test).
   files_changed:
     - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
     - "crates/memory-storage-sqlite/src/lib.rs"
@@ -134,12 +137,14 @@ implementation:
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - >-
-      PASS (local): cargo test -p memory-storage-sqlite -- all targets green,
-      including 4 new tests in tests/fence_authority_phase1.rs (write path
-      refused and mirror empty; authority queries fail closed with a legacy row
-      present; frozen mirror readable for migration; ordinary path unaffected).
+      PASS (local, post-merge with #2277): cargo test -p memory-storage-sqlite
+      -- 20 test targets, 194 passed, 0 failed. Includes 4 new tests in
+      tests/fence_authority_phase1.rs (write path refused and mirror empty;
+      authority queries fail closed with a legacy row present; frozen mirror
+      readable for migration; ordinary path unaffected).
     - >-
-      PASS (local): cargo test -p memory-event-store-sqlite -- no failure.
+      PASS (local): cargo test -p memory-event-store-sqlite -- 8 test targets, 64
+      passed, 0 failed.
     - >-
       PASS (local): cargo clippy -p memory-storage-sqlite -p memory-event-store-sqlite --all-targets -- -D warnings.
     - >-
