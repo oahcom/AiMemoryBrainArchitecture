@@ -313,6 +313,64 @@ def _resolve_associated_pull(
     return matching[0]
 
 
+def _fetch_pull_request(number: str) -> dict[str, Any]:
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if not token:
+        raise PrContextError(
+            "GITHUB_TOKEN is required to fetch live pull request data"
+        )
+
+    owner, repository = _repository()
+    url = f"{_api_url()}/repos/{owner}/{repository}/pulls/{number}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    context = (
+        ssl._create_unverified_context()
+        if os.environ.get("GITHUB_API_INSECURE") == "1"
+        else None
+    )
+    fetcher = HTTP_FETCHER or _default_http_fetcher
+
+    for attempt in range(len(RATE_LIMIT_DELAYS) + 1):
+        try:
+            status, raw = fetcher(url, headers, context, 30)
+        except Exception as exc:
+            raise PrContextError(
+                f"Unable to fetch live pull request data: {exc}"
+            ) from exc
+
+        if status == 200:
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise PrContextError(
+                    f"GitHub pull request API returned invalid JSON: {exc}"
+                ) from exc
+            if not isinstance(data, dict):
+                raise PrContextError(
+                    "GitHub pull request API returned a non-object JSON response"
+                )
+            return data
+
+        rate_limited = (
+            status == 403
+            and "rate limit" in raw.decode("utf-8", errors="replace").lower()
+        )
+        retryable = rate_limited or status == 429 or status >= 500
+        if retryable and attempt < len(RATE_LIMIT_DELAYS):
+            SLEEP(RATE_LIMIT_DELAYS[attempt])
+            continue
+
+        raise PrContextError(
+            f"GitHub pull request API request failed with HTTP {status}"
+        )
+
+    raise PrContextError("Unable to fetch live pull request data")
+
+
 def _pull_request_values(
     pull_request: dict[str, Any],
 ) -> dict[str, str]:
@@ -343,7 +401,7 @@ def _pull_request_values(
     }
 
 
-def resolve_context() -> dict[str, str]:
+def resolve_context(live_pr: bool = False) -> dict[str, str]:
     event_name = os.environ.get("GITHUB_EVENT_NAME", "").strip()
 
     if event_name not in {"pull_request", "merge_group"}:
@@ -372,6 +430,10 @@ def resolve_context() -> dict[str, str]:
         for field in CONTEXT_FIELDS:
             if field not in result:
                 result[field] = payload_values[field]
+
+        if live_pr and "PR_BODY" not in os.environ:
+            live_pr_obj = _fetch_pull_request(payload_values["PR_NUMBER"])
+            result["PR_BODY"] = _pull_request_values(live_pr_obj)["PR_BODY"]
 
     elif event_name == "merge_group":
         merge_group = _payload_object(
@@ -515,11 +577,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Print resolved context as JSON.",
     )
+    parser.add_argument(
+        "--live-pr",
+        action="store_true",
+        help="Fetch live PR body from GitHub API on pull_request events.",
+    )
 
     args = parser.parse_args(argv)
 
     try:
-        values = resolve_context()
+        values = resolve_context(live_pr=args.live_pr)
 
         if args.github_env:
             write_github_env(values)

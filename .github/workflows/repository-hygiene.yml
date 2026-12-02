@@ -7,6 +7,7 @@ concurrency:
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
     paths:
       - "14-ai-development/**"
       - "scripts/**"
@@ -82,7 +83,7 @@ jobs:
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/ci/pr_context.py --github-env
+        run: python3 scripts/ci/pr_context.py --github-env --live-pr
 
       - name: Check PR body path claims
         env:
