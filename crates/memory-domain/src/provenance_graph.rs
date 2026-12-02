@@ -544,4 +544,384 @@ mod tests {
         assert!(graph.edges.is_empty());
         assert!(graph.dangling.is_empty());
     }
+
+    // Builds a graph through the private fields so `is_acyclic()` can be
+    // exercised directly, independently of `add()`'s error mapping.
+    fn graph_with_raw_edges(nodes: &[&str], edges: &[(&str, &str)]) -> ProvenanceGraph {
+        let mut graph = ProvenanceGraph::new();
+
+        for id in nodes {
+            graph
+                .nodes
+                .insert((*id).to_owned(), provenance_with(id, &[]));
+        }
+
+        for (from, to) in edges {
+            graph.edges.insert(((*from).to_owned(), (*to).to_owned()));
+        }
+
+        graph
+    }
+
+    // Returns the graph plus the registration sequence actually used, so a
+    // determinism test can prove its inputs differed.
+    fn build_in_order(order: &[&str]) -> (ProvenanceGraph, Vec<String>) {
+        let mut graph = ProvenanceGraph::new();
+        let mut insertion_order = Vec::new();
+
+        for id in order {
+            let parents: &[&str] = match *id {
+                "A" => &[],
+                "B" => &["A"],
+                "C" => &["A"],
+                "D" => &["B", "C", "missing"],
+                _ => panic!("unexpected test provenance identifier"),
+            };
+
+            add(&mut graph, id, parents)
+                .expect("the test graph must accept every acyclic registration order");
+
+            insertion_order.push((*id).to_owned());
+        }
+
+        (graph, insertion_order)
+    }
+
+    // Canonical bytes. The ordering is supplied by the production containers
+    // (`nodes` is a BTreeMap, `edges`/`dangling` are BTreeSets); this function
+    // performs no sorting of its own.
+    fn canonical_bytes(graph: &ProvenanceGraph) -> Vec<u8> {
+        let mut out = String::new();
+
+        for (id, provenance) in &graph.nodes {
+            out.push_str(id);
+            out.push('\u{1f}');
+            out.push_str(
+                &serde_json::to_string(provenance).expect("a registered provenance must serialize"),
+            );
+            out.push('\u{1e}');
+        }
+
+        for (from, to) in &graph.edges {
+            out.push_str(from);
+            out.push_str("->");
+            out.push_str(to);
+            out.push('\u{1e}');
+        }
+
+        for (from, to) in &graph.dangling {
+            out.push_str("dangling:");
+            out.push_str(from);
+            out.push_str("->");
+            out.push_str(to);
+            out.push('\u{1e}');
+        }
+
+        out.into_bytes()
+    }
+
+    // INVARIANT: A — the cycle detector distinguishes cyclic graphs from
+    // acyclic graphs, for both three-node and four-node cycles.
+    // RED WHEN: the DFS gray-node rejection in visit() is removed, or
+    // is_acyclic() is changed to always return true or always return false.
+    #[test]
+    fn cycle_detector_distinguishes_cycles_from_acyclic_graphs() {
+        let three_node_cycle =
+            graph_with_raw_edges(&["A", "B", "C"], &[("A", "B"), ("B", "C"), ("C", "A")]);
+        let three_node_acyclic = graph_with_raw_edges(&["A", "B", "C"], &[("A", "B"), ("B", "C")]);
+
+        assert!(!three_node_cycle.is_acyclic());
+        assert!(three_node_acyclic.is_acyclic());
+
+        let four_node_cycle = graph_with_raw_edges(
+            &["A", "B", "C", "D"],
+            &[("A", "B"), ("B", "C"), ("C", "D"), ("D", "A")],
+        );
+        let four_node_acyclic = graph_with_raw_edges(
+            &["A", "B", "C", "D"],
+            &[("A", "B"), ("A", "C"), ("B", "D"), ("C", "D")],
+        );
+
+        assert!(!four_node_cycle.is_acyclic());
+        assert!(four_node_acyclic.is_acyclic());
+    }
+
+    // INVARIANT: A — add() rejects a three-node cycle specifically because the
+    // final parent reference closes it, while an otherwise identical
+    // registration with a different parent succeeds.
+    // RED WHEN: the candidate-wide is_acyclic() check is removed from add(),
+    // or is moved before dangling references are resolved.
+    //
+    // InvalidParent is shared with duplicate-registration and unknown-node
+    // rejection, so this variant alone does not prove cycle detection;
+    // cycle_detector_distinguishes_cycles_from_acyclic_graphs does.
+    #[test]
+    fn three_node_cycle_is_rejected_because_of_the_closing_edge() {
+        let mut cyclic = ProvenanceGraph::new();
+
+        // Step 1: C -> A is retained as dangling because C is not registered.
+        add(&mut cyclic, "A", &["C"])
+            .expect("the first registration must retain its missing parent");
+
+        assert_eq!(
+            cyclic.nodes.keys().map(String::as_str).collect::<Vec<_>>(),
+            vec!["A"]
+        );
+        assert!(cyclic.edges.is_empty());
+        assert_eq!(
+            cyclic.dangling.iter().cloned().collect::<Vec<_>>(),
+            vec![("C".to_owned(), "A".to_owned())]
+        );
+
+        // Step 2: A -> B becomes a resolved edge.
+        add(&mut cyclic, "B", &["A"])
+            .expect("the second registration must create the resolved edge");
+
+        assert_eq!(
+            cyclic.nodes.keys().map(String::as_str).collect::<Vec<_>>(),
+            vec!["A", "B"]
+        );
+        assert_eq!(
+            cyclic.edges.iter().cloned().collect::<Vec<_>>(),
+            vec![("A".to_owned(), "B".to_owned())]
+        );
+        assert_eq!(
+            cyclic.dangling.iter().cloned().collect::<Vec<_>>(),
+            vec![("C".to_owned(), "A".to_owned())]
+        );
+
+        let nodes_before: Vec<String> = cyclic.nodes.keys().cloned().collect();
+        let edges_before: Vec<(String, String)> = cyclic.edges.iter().cloned().collect();
+        let dangling_before: Vec<(String, String)> = cyclic.dangling.iter().cloned().collect();
+
+        // Step 3: B -> C closes C -> A -> B -> C once C -> A is resolved.
+        assert!(matches!(
+            add(&mut cyclic, "C", &["B"]),
+            Err(DomainError::InvalidParent)
+        ));
+
+        assert_eq!(
+            cyclic.nodes.keys().cloned().collect::<Vec<_>>(),
+            nodes_before
+        );
+        assert_eq!(
+            cyclic.edges.iter().cloned().collect::<Vec<_>>(),
+            edges_before
+        );
+        assert_eq!(
+            cyclic.dangling.iter().cloned().collect::<Vec<_>>(),
+            dangling_before
+        );
+
+        // Differential control: changing C's parent from B to D removes the
+        // closing edge. C contributes only C -> A once its dangling reference
+        // resolves, so the cycle C -> A -> B -> C no longer exists.
+        let mut acyclic = ProvenanceGraph::new();
+
+        add(&mut acyclic, "A", &["C"])
+            .expect("the control graph must retain the initial dangling edge");
+        add(&mut acyclic, "B", &["A"])
+            .expect("the control graph must create the same resolved edge");
+
+        assert_eq!(
+            acyclic.nodes.keys().cloned().collect::<Vec<_>>(),
+            nodes_before
+        );
+        assert_eq!(
+            acyclic.edges.iter().cloned().collect::<Vec<_>>(),
+            edges_before
+        );
+        assert_eq!(
+            acyclic.dangling.iter().cloned().collect::<Vec<_>>(),
+            dangling_before
+        );
+
+        add(&mut acyclic, "C", &["D"])
+            .expect("changing the closing parent to D must avoid the cycle");
+
+        assert_eq!(
+            acyclic.nodes.keys().map(String::as_str).collect::<Vec<_>>(),
+            vec!["A", "B", "C"]
+        );
+        assert_eq!(
+            acyclic.edges.iter().cloned().collect::<Vec<_>>(),
+            vec![
+                ("A".to_owned(), "B".to_owned()),
+                ("C".to_owned(), "A".to_owned()),
+            ]
+        );
+        assert_eq!(
+            acyclic.dangling.iter().cloned().collect::<Vec<_>>(),
+            vec![("D".to_owned(), "C".to_owned())]
+        );
+
+        // The committed control graph is itself acyclic, checked directly
+        // rather than inferred from `add` returning `Ok`.
+        assert!(acyclic.is_acyclic());
+    }
+
+    // INVARIANT: A — a self-loop is detected by the graph cycle detector and
+    // rejected by the public registration path.
+    // RED WHEN: the DFS gray-node check in visit() or the candidate-wide cycle
+    // check in add() is removed.
+    #[test]
+    fn self_loop_is_rejected_by_add() {
+        let mut graph = ProvenanceGraph::new();
+
+        assert!(matches!(
+            add(&mut graph, "A", &["A"]),
+            Err(DomainError::InvalidParent)
+        ));
+
+        assert!(graph.nodes.is_empty());
+        assert!(graph.edges.is_empty());
+        assert!(graph.dangling.is_empty());
+    }
+
+    // INVARIANT: B — equivalent provenance records registered in genuinely
+    // different orders produce identical canonical bytes and ancestry.
+    //
+    // Order is produced by the production BTreeMap (`nodes`, line 20) and
+    // BTreeSets (`edges`/`dangling`, lines 21-22) Ord iteration; ancestors()
+    // sorts explicitly at line 133. canonical_bytes() never sorts.
+    // Ancestor element equality is byte equality here because the compared
+    // elements are &str.
+    // RED WHEN: BTreeMap/BTreeSet is replaced with HashMap/HashSet, or the
+    // sort in ancestors() is removed.
+    #[test]
+    fn graph_is_byte_deterministic_across_registration_orders() {
+        let (first, first_order) = build_in_order(&["A", "B", "C", "D"]);
+        let (second, second_order) = build_in_order(&["D", "C", "B", "A"]);
+        let (third, third_order) = build_in_order(&["B", "D", "A", "C"]);
+
+        // The inputs genuinely differ.
+        assert_ne!(first_order, second_order);
+        assert_ne!(first_order, third_order);
+        assert_ne!(second_order, third_order);
+
+        // The canonical output does not.
+        assert_eq!(canonical_bytes(&first), canonical_bytes(&second));
+        assert_eq!(canonical_bytes(&first), canonical_bytes(&third));
+
+        assert_eq!(
+            first.nodes.keys().map(String::as_str).collect::<Vec<_>>(),
+            vec!["A", "B", "C", "D"]
+        );
+
+        let first_edges: Vec<(String, String)> = first.edges.iter().cloned().collect();
+        let second_edges: Vec<(String, String)> = second.edges.iter().cloned().collect();
+        let third_edges: Vec<(String, String)> = third.edges.iter().cloned().collect();
+
+        assert_eq!(first_edges, second_edges);
+        assert_eq!(first_edges, third_edges);
+        assert_eq!(
+            first_edges,
+            vec![
+                ("A".to_owned(), "B".to_owned()),
+                ("A".to_owned(), "C".to_owned()),
+                ("B".to_owned(), "D".to_owned()),
+                ("C".to_owned(), "D".to_owned()),
+            ]
+        );
+
+        // A deliberately unsorted edge sequence: comparing it with the
+        // production iteration proves the latter is ordered, not merely
+        // repeated.
+        let registration_derived_edges = vec![
+            ("B".to_owned(), "D".to_owned()),
+            ("C".to_owned(), "D".to_owned()),
+            ("A".to_owned(), "C".to_owned()),
+            ("A".to_owned(), "B".to_owned()),
+        ];
+
+        let mut sorted_edges = registration_derived_edges.clone();
+        sorted_edges.sort();
+
+        assert_eq!(second_edges, sorted_edges);
+        assert_ne!(second_edges, registration_derived_edges);
+
+        assert_eq!(
+            first.dangling.iter().cloned().collect::<Vec<_>>(),
+            vec![("missing".to_owned(), "D".to_owned())]
+        );
+
+        let first_ancestors = ancestor_ids(&first, "D");
+        let second_ancestors = ancestor_ids(&second, "D");
+        let third_ancestors = ancestor_ids(&third, "D");
+
+        assert_eq!(first_ancestors, second_ancestors);
+        assert_eq!(first_ancestors, third_ancestors);
+        assert_eq!(first_ancestors, vec!["A", "B", "C"]);
+    }
+
+    // INVARIANT: C — unresolved parent references stay dangling, are excluded
+    // from resolved edges and from ancestry, and resolve once the parent is
+    // registered.
+    // RED WHEN: the dangling.insert() branch in add() is removed, or the
+    // resolved-edge insertion/removal in the resolution loop is removed.
+    #[test]
+    fn dangling_reference_is_retained_and_resolved_with_consistent_ancestry() {
+        let mut graph = ProvenanceGraph::new();
+
+        add(&mut graph, "child", &["missing-parent"])
+            .expect("a child with an unregistered parent must be accepted");
+
+        assert!(graph.edges.is_empty());
+        assert_eq!(
+            graph.dangling.iter().cloned().collect::<Vec<_>>(),
+            vec![("missing-parent".to_owned(), "child".to_owned())]
+        );
+        assert_eq!(ancestor_ids(&graph, "child"), Vec::<String>::new());
+
+        add(&mut graph, "missing-parent", &[])
+            .expect("registering the missing parent must resolve its dangling edge");
+
+        assert!(graph.dangling.is_empty());
+        assert_eq!(
+            graph.edges.iter().cloned().collect::<Vec<_>>(),
+            vec![("missing-parent".to_owned(), "child".to_owned())]
+        );
+        assert_eq!(
+            ancestor_ids(&graph, "child"),
+            vec!["missing-parent".to_owned()]
+        );
+    }
+
+    // INVARIANT: C — rejecting a cyclic candidate must not commit the dangling
+    // references that candidate introduced.
+    // RED WHEN: *self = candidate is moved before cycle validation, or the
+    // error path mutates self instead of discarding the candidate.
+    #[test]
+    fn rejected_cycle_does_not_leave_new_dangling_references() {
+        let mut graph = ProvenanceGraph::new();
+
+        add(&mut graph, "A", &["B"]).expect("the initial unresolved parent must be retained");
+
+        let nodes_before: Vec<String> = graph.nodes.keys().cloned().collect();
+        let edges_before: Vec<(String, String)> = graph.edges.iter().cloned().collect();
+        let dangling_before: Vec<(String, String)> = graph.dangling.iter().cloned().collect();
+
+        // The pre-condition: exactly one dangling reference, B -> A.
+        assert_eq!(dangling_before, vec![("B".to_owned(), "A".to_owned())]);
+
+        // B -> A closes the cycle while missing -> B is a newly introduced
+        // dangling reference that must not survive the rejected registration.
+        assert!(matches!(
+            add(&mut graph, "B", &["A", "missing"]),
+            Err(DomainError::InvalidParent)
+        ));
+
+        assert_eq!(
+            graph.nodes.keys().cloned().collect::<Vec<_>>(),
+            nodes_before
+        );
+        assert_eq!(
+            graph.edges.iter().cloned().collect::<Vec<_>>(),
+            edges_before
+        );
+        assert_eq!(
+            graph.dangling.iter().cloned().collect::<Vec<_>>(),
+            dangling_before
+        );
+    }
 }

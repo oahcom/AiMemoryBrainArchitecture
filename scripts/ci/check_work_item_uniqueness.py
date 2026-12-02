@@ -81,9 +81,17 @@ RECORD_RE = re.compile(
     rf"^{ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3}}|FIX-[0-9]{{4}}-[A-Z0-9-]+)/manifest\.ya?ml\Z"
 )
 # Every status is a permanent reservation. A released or abandoned id is a
-# tombstone, not a free number: the four states only explain the lifecycle of
-# the reservation, they never return the id to the pool (DUAL-AUTHORITY Q1/Q5).
-KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
+# tombstone, not a free number: the lifecycle states never return an id to the
+# pool (DUAL-AUTHORITY Q1/Q5). QUARANTINED is permanently reserved but never
+# establishes authorization.
+QUARANTINED = "QUARANTINED"
+KNOWN_STATUSES = frozenset({
+    "CLAIMED",
+    "MERGED",
+    "ABANDONED",
+    "EXPIRED",
+    QUARANTINED,
+})
 PERMANENT_STATUSES = KNOWN_STATUSES
 BLOCKING_STATUSES = PERMANENT_STATUSES
 RELEASED_STATUSES = frozenset()
@@ -95,6 +103,9 @@ EVENT_RECORD_TEMPLATE = (
 )
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
+ATTESTATION_TEMPLATE = (
+    "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
+)
 
 
 def valid_work_item_id(value: object) -> bool:
@@ -597,50 +608,185 @@ def fetch_aid_claim_refs(remote: str, claims: dict[str, str], prefix: str = CLAI
         )
 
 
+def validate_quarantine_attestation(
+    data: object,
+    work_item_id: str,
+    parent_shas: list[str],
+) -> str | None:
+    """Return a validation error for an invalid QUARANTINED attestation."""
+    if not isinstance(data, dict):
+        return "attestation is not a mapping"
+
+    if type(data.get("schema_version")) is not int:
+        return "schema_version must be integer 1"
+    if data.get("schema_version") != 1:
+        return "unsupported quarantine schema_version"
+
+    if data.get("work_item_id") != work_item_id:
+        return "work_item_id does not match claim ref"
+    if data.get("status") != QUARANTINED:
+        return "status is not QUARANTINED"
+
+    # Identity comparison is intentional: strings such as "false", 0 and None
+    # must not be accepted as an explicit boolean denial of authorization.
+    if data.get("authorization_established") is not False:
+        return "authorization_established must be boolean false"
+
+    approved_issue = data.get("approved_issue")
+    if not isinstance(approved_issue, str) or re.fullmatch(
+        r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*",
+        approved_issue,
+    ) is None:
+        return "approved_issue must match owner/repo#N"
+
+    attestation = data.get("attestation")
+    if not isinstance(attestation, dict):
+        return "attestation is not a mapping"
+
+    original_tip_sha = attestation.get("original_tip_sha")
+    if (
+        not isinstance(original_tip_sha, str)
+        or re.fullmatch(r"[0-9a-f]{40}", original_tip_sha) is None
+    ):
+        return "original_tip_sha must be a 40-character lowercase SHA"
+
+    if len(parent_shas) != 1:
+        return "quarantine commit must have exactly one parent"
+    if original_tip_sha != parent_shas[0]:
+        return "original_tip_sha does not equal quarantine commit parent"
+
+    reason = attestation.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        return "attestation.reason must be a non-empty string"
+
+    quarantined_at = attestation.get("quarantined_at")
+    if (
+        not isinstance(quarantined_at, str)
+        or re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T"
+            r"[0-9]{2}:[0-9]{2}:[0-9]{2}Z",
+            quarantined_at,
+        ) is None
+    ):
+        return "attestation.quarantined_at must be a UTC Z timestamp"
+
+    return None
+
+
 def read_aid_claim_records(
     claims: dict[str, str], prefix: str = CLAIM_REF_PREFIX
 ) -> tuple[dict[str, dict], list[str]]:
-    """Read every A record. Missing or malformed records are violations."""
+    """Read every A record or quarantine attestation; reject ambiguity."""
     records: dict[str, dict] = {}
     problems: list[str] = []
+
     for work_item_id in sorted(claims):
-        path = CLAIM_RECORD_TEMPLATE.format(work_item_id=work_item_id)
-        result = run_git("show", f"{claims[work_item_id]}:{path}")
-        if result.returncode:
+        commit = claims[work_item_id]
+        record_path = CLAIM_RECORD_TEMPLATE.format(
+            work_item_id=work_item_id
+        )
+        attestation_path = ATTESTATION_TEMPLATE.format(
+            work_item_id=work_item_id
+        )
+
+        def invalid(reason: str) -> None:
             problems.append(
                 f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
-                f"commit={claims[work_item_id]}: claim ref carries no readable {path}"
+                f"commit={commit}: {reason}"
             )
+
+        # First establish that the referenced object is a readable commit.
+        commit_check = run_git("cat-file", "-e", f"{commit}^{{commit}}")
+        if commit_check.returncode:
+            invalid("claim ref does not point to a readable commit")
+            continue
+
+        record_check = run_git(
+            "cat-file", "-e", f"{commit}:{record_path}"
+        )
+        attestation_check = run_git(
+            "cat-file", "-e", f"{commit}:{attestation_path}"
+        )
+        has_record = record_check.returncode == 0
+        has_attestation = attestation_check.returncode == 0
+
+        # Exactly one representation is permitted. In particular, a normal
+        # record cannot shadow an attestation and vice versa.
+        if has_record == has_attestation:
+            invalid(
+                "exactly one of records/ or attestations/ must exist "
+                f"(record={has_record}, attestation={has_attestation})"
+            )
+            continue
+
+        if has_record:
+            result = run_git("show", f"{commit}:{record_path}")
+            if result.returncode:
+                invalid(f"claim record is unreadable: {record_path}")
+                continue
+            try:
+                data = load_yaml(result.stdout)
+            except Exception as exc:  # noqa: BLE001 - malformed YAML is invalid
+                invalid(f"{record_path} is not valid YAML: {exc}")
+                continue
+
+            if not isinstance(data, dict):
+                invalid(f"{record_path} is not a mapping")
+                continue
+            if data.get("work_item_id") != work_item_id:
+                invalid(
+                    f"record declares {data.get('work_item_id')!r}"
+                )
+                continue
+            if data.get("status") == QUARANTINED:
+                invalid("QUARANTINED must use attestations/, not records/")
+                continue
+            if data.get("status") not in KNOWN_STATUSES:
+                invalid(f"unknown status {data.get('status')!r}")
+                continue
+
+            records[work_item_id] = data
+            continue
+
+        # The attestation path is only valid for QUARANTINED. A missing or
+        # malformed commit-parent chain is a claim violation, not a skip.
+        result = run_git("show", f"{commit}:{attestation_path}")
+        if result.returncode:
+            invalid(f"attestation is unreadable: {attestation_path}")
             continue
         try:
             data = load_yaml(result.stdout)
-        except Exception as exc:  # noqa: BLE001 - a bad record is a violation
-            problems.append(
-                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
-                f"commit={claims[work_item_id]}: {path} is not valid YAML: {exc}"
-            )
+        except Exception as exc:  # noqa: BLE001 - malformed YAML is invalid
+            invalid(f"{attestation_path} is not valid YAML: {exc}")
             continue
-        if not isinstance(data, dict):
-            problems.append(
-                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
-                f"commit={claims[work_item_id]}: {path} is not a mapping"
-            )
+
+        parent_result = run_git(
+            "rev-list", "--parents", "-n", "1", commit
+        )
+        if parent_result.returncode:
+            invalid("cannot read quarantine commit parent")
             continue
-        if data.get("work_item_id") != work_item_id:
-            problems.append(
-                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
-                f"commit={claims[work_item_id]}: record declares "
-                f"{data.get('work_item_id')!r}"
-            )
+        try:
+            parent_fields = parent_result.stdout.decode("ascii").split()
+        except UnicodeDecodeError:
+            invalid("quarantine commit parent output is not ASCII")
             continue
-        if data.get("status") not in KNOWN_STATUSES:
-            problems.append(
-                f"CLAIM_INVALID {work_item_id} ref={prefix}{work_item_id} "
-                f"commit={claims[work_item_id]}: unknown status "
-                f"{data.get('status')!r}"
-            )
+
+        if not parent_fields or parent_fields[0] != commit:
+            invalid("cannot establish quarantine commit identity")
             continue
+
+        error = validate_quarantine_attestation(
+            data,
+            work_item_id,
+            parent_fields[1:],
+        )
+        if error is not None:
+            invalid(error)
+            continue
+
         records[work_item_id] = data
+
     return records, problems
 
 

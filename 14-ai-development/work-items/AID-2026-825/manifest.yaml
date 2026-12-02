@@ -1,0 +1,112 @@
+work_item_id: AID-2026-825
+title: "feat(authz): make the canon §14 twelve-dimension decision cache executable as PolicyDecisionCacheKey"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "The change rewrites most of crates/memory-authorization/src/decision_cache.rs (+1733 / -231) and adds crates/memory-authorization/tests/export_surface.rs (+159). The observable public surface is deliberately kept compatible: main's ten-dimension DecisionCacheKey, AuthorizationDecisionCache and CacheEntry::new keep their v1 shape and semantics (Owner ruling O-6), the root whitelist does not grow, and a second type PolicyDecisionCacheKey carries the §14 key so neither cache path can be fed the other's key — two compile_fail doctests pin that separation. The risk is in the new v2 path's strictness: a key with any of the twelve dimensions missing is refused at construction, an entry expires at the earliest of eight invalidation events, a DENY is cached only when explicitly declared authoritative, and every unprovable read is a miss that reauthorizes."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "13b263e4bc1135c369466663cd5149ec2b51db68"
+scope:
+  objective: >
+    Register the canon-§14 decision-cache branch
+    (feat/2026-12-01-authz-decision-cache-twelve-rb, caught up to main at
+    90335acc19) as one integration unit on top of the PolicyDomain baseline. The branch makes §14
+    executable: twelve binding dimensions plus the delegation chain reference and
+    the three-dimensional authorization partition, eight invalidation events with
+    expiry at the earliest of them, and a lookup that reauthorizes whenever
+    currency cannot be proven.
+  contract:
+    - "PolicyDecisionCacheKey is a distinct type from main's ten-dimension DecisionCacheKey; a v1 key is never a §14 hit and a v2 key is never a v1 hit, proven by two compile_fail doctests."
+    - "DecisionBindings covers §14's twelve dimensions, the delegation chain reference carried over from v1, and the whole PolicyDomain; construction is the write gate and refuses a missing dimension."
+    - "The canonical key form is length-prefixed per dimension, so two dimensions holding the same string cannot collide and the applicable ScopeRef set is order-insensitive."
+    - "A stored entry expires at the earliest of eight events: decision, credential, delegation, session, policy validity end, ownership/applicability scope-binding invalidation, PermissionEpoch advancement, or receipt of an applicable revocation event."
+    - "The six instants live in ValidityBounds; the two event-shaped invalidations live in CacheState; entry expiry is the earliest of the six instants it can order."
+    - "insert_v2 refuses to store anything it cannot prove; a DENY is cacheable only through CacheEntry::negative."
+    - "lookup_v2 returns Miss for an unproven epoch, a broken high-water mark, another domain, an unparsable clock or a corrupt entry."
+    - "invalidate drops matching entries on receipt of an applicable revocation event, without waiting for TTL."
+    - "The root whitelist does not grow: the decision_cache exports keep their pre-existing names, and main's ten-dimension cache is retained in the private legacy module."
+    - "Do not merge the resulting pull request."
+evidence:
+  test_command: "cargo test -p memory-authorization"
+  test_result: "Ran against the merged head e15cf23427 in a dedicated worktree: 177 tests passed, 0 failed, 0 ignored (lib 170, tests/epoch_monotonic_authorization.rs 5, tests/export_surface.rs 2) plus 4 doctests passed, two of them the compile_fail pins on PolicyDecisionCacheKey."
+  clippy_command: "cargo clippy -p memory-authorization --all-targets -- -D warnings"
+  clippy_result: "exit 0, no diagnostics."
+  fmt_command: "cargo fmt --check"
+  fmt_result: "exit 0, no diff."
+  change_surface:
+    - "crates/memory-authorization/src/decision_cache.rs"
+    - "crates/memory-authorization/tests/export_surface.rs"
+  branch:
+    name: "feat/2026-12-01-authz-decision-cache-twelve-rb"
+    head_commit_sha: "90335acc19a70369d38b01c7f580864600b50bb5"
+    head_subject: "Merge origin/main (5a7e9f969e) into feat/2026-12-01-authz-decision-cache-twelve-rb"
+    additional_commits:
+      - "6da712e918 fix(authz): give DecisionCacheKey back to the ten-dimension key and name the §14 key PolicyDecisionCacheKey"
+      - "11be9097ba fix(authz): keep the decision_cache root whitelist at its pre-existing five names"
+      - "a2356f8ff7 feat(authz): rebase the canon §14 twelve-dimension decision cache onto the PolicyDomain baseline"
+    registration_branch: "feat/2026-12-01-authz-baseline-rebuild"
+    merge_base_with_main: "1a271c6e1ba8e23e55c02186e3825ae315fde7aa"
+  claim:
+    ref: "refs/heads/aid-claims/AID-2026-825"
+    record_commit: PENDING_AT_APPLY
+    record_commit_subject: "claim(AID-2026-825): create-only claim record"
+    created_via: "python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-825 --pull-request <PR_NUMBER> --source-branch feat/2026-12-01-authz-decision-cache-twelve-rb --repository oahcom/AiMemoryBrainArchitecture"
+    binding_state: "PENDING_AT_APPLY; the claim binds the pull request number, so it can only be created after the registration pull request exists."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-825/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/decision_cache.rs"
+    relationship: code
+  - path: "crates/memory-authorization/tests/export_surface.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-825/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
+    executed_prompt_sha256: 642a4f8559cb7e4e9eab5dc3d217c2ad6bea2d2bae6e8964cac0fc4dbf7b968a
+    executed_prompt_bytes: 5529
+    executed_prompt_provenance: "RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The merged head 90335acc19 keeps main's ten-dimension decision cache in a private legacy module under its original exported names, and adds the §14 path beside it: PolicyDecisionCacheKey over DecisionBindings, ValidityBounds for the six expiry instants, CacheState for the two event-shaped invalidations and the four provability flags, insert_v2/lookup_v2 that fail closed, CacheEntry::negative for an explicitly authoritative DENY, and invalidate for an applicable revocation event. Two compile_fail doctests pin the type separation between the v1 and §14 keys. Code lives on the branch above; this work item registers it and does not rebase it."
+  files_changed:
+    - "crates/memory-authorization/src/decision_cache.rs"
+    - "crates/memory-authorization/tests/export_surface.rs"
+    - "14-ai-development/work-items/AID-2026-825/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-825/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "cargo test -p memory-authorization: 177 passed, 0 failed, 0 ignored (lib 170, epoch_monotonic_authorization 5, export_surface 2) plus 4 doctests passed, two of them compile_fail pins."
+    - "cargo clippy -p memory-authorization --all-targets -- -D warnings: exit 0, no diagnostics."
+    - "cargo fmt -p memory-authorization -- --check: exit 0, no diff."
+prompt_file: "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
+prompt_sha256: 642a4f8559cb7e4e9eab5dc3d217c2ad6bea2d2bae6e8964cac0fc4dbf7b968a
+prompt_bytes: 5529
+prompt_file_blob_sha: 5ddd423e2a1c5ca3b50cd7c8a8604117e80333ba
+prompt_commit_trace_initial_registration: true
