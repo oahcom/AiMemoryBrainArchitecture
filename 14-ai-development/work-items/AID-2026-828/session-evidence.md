@@ -77,13 +77,13 @@ port, the merge of main, and one header-comment fix in the export test):
 Re-run in a clean worktree at this branch head, against `main` merged in at
 `5a7e9f969e`:
 
-- `cargo test -p memory-authorization` â€?**162 passed, 0 failed**: 154 unit tests
+- `cargo test -p memory-authorization` â€”**162 passed, 0 failed**: 154 unit tests
   (`src/lib.rs`), 6 integration tests (5 in `tests/epoch_monotonic_authorization.rs`,
   1 in `tests/revocation_v2_export.rs`), 2 doc tests.
-- `cargo clippy -p memory-authorization --all-targets -- -D warnings` â€?exit 0,
+- `cargo clippy -p memory-authorization --all-targets -- -D warnings` â€”exit 0,
   no diagnostics.
-- `cargo fmt -p memory-authorization -- --check` â€?exit 0, no diff.
-- `git grep -n "EpochDomain" -- crates/memory-authorization` â€?no hits: the
+- `cargo fmt -p memory-authorization -- --check` â€”exit 0, no diff.
+- `git grep -n "EpochDomain" -- crates/memory-authorization` â€”no hits: the
   pre-rebuild epoch type name is fully retired from the crate.
 
 The merge of `main` produced no conflicts and left the change surface at the

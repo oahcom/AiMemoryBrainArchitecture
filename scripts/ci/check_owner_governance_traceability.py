@@ -428,7 +428,8 @@ def collect_findings(
 
     # Decision records are evaluated once per decision identity.
     for identity, group in sorted(_decision_groups(records).items()):
-        if any(_approval_status(record) == "Draft" for record in group):
+        statuses = {_approval_status(record) for record in group}
+        if statuses and statuses <= {"Draft", "Under-Review"}:
             continue
         if not decision_consumed(group, text_cache, records):
             canonical = min(
