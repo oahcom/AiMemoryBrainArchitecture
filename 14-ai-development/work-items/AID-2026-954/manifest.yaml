@@ -1,0 +1,118 @@
+work_item_id: AID-2026-954
+title: "fix(work-items): register the AID-2026-830 session_reference_status repair as its own claimed work item"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Registration only. This work item adds one work-item directory and one INDEX row;
+  it changes no crate, no script, no gate and no existing manifest. The repair it
+  records (the missing session_reference_status on AID-2026-830) already shipped in
+  #2265 as 4511b52745 and is not re-applied here. The only governance surface touched
+  is the claim ledger, through the single create-only claim ref for AID-2026-954; the
+  AID-2026-830 claim ref and its ledger row are left exactly as they are.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "4511b527453ea776beb8a1bce2c3f14975709044"
+
+scope:
+  objective: >-
+    Give the follow-up repair of AID-2026-830 a work item of its own, as the Owner
+    ruling requires (verdict A: every subsequent repair pull request takes a new AID,
+    because claim records are create-only and manifest ownership binds to the creating
+    pull request). #2265 added the missing session_reference_status to AID-2026-830 and
+    was merged as 4511b52745; this item records that repair under a fresh claim without
+    touching the original claim.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-954/"
+    - "14-ai-development/work-items/INDEX.md"
+    - "refs/heads/aid-claims/AID-2026-954 (create-only claim)"
+  out_of_scope:
+    - "AID-2026-830/manifest.yaml: the fix is already on main and must not be re-applied."
+    - "refs/heads/aid-claims/AID-2026-830 and its work-item-claims row: preserved, never migrated, overwritten or deleted."
+    - "AID-2026-930: another line's violation, untouched."
+    - "crates/** and scripts/**."
+    - "Any rebase or force push; any merge of the pull request."
+  contract:
+    - "work_item_id equals AID-2026-954 and the claim ref is refs/heads/aid-claims/AID-2026-954, created exactly once."
+    - "The id was chosen because the claim tool exposes no automatic allocator; 953 was already taken in both the A ref namespace and the work-item-claims ledger, and 954 is absent from the A refs, the B ledger and the work-items tree on origin/main."
+    - "session_reference_status is present and is the NOT_RECORDED sentinel, matching implementing_ai_session: NOT_RECORDED."
+    - "session_evidence_ref points inside this work-item directory, as the identity ratchet requires."
+    - "No existing work item's claim, manifest or evidence is modified by this pull request."
+
+evidence: "14-ai-development/work-items/AID-2026-954/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-954/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-954/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    issue_refs: []
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-954/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-954/prompt-v1.md"
+    executed_prompt_sha256: "3e439cddc70fa5ce2e1cb1f08725994976196e3499b5e39028d1f28bbcd1126f"
+    executed_prompt_bytes: 7091
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; both task books (round 1 and round 2) are reproduced verbatim
+      in prompt-v1.md with their provenance; the ChatGPT-side original ruling request
+      itself is NOT_AVAILABLE in this session.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds the AID-2026-954 work-item directory (manifest, session evidence, verbatim
+    prompt snapshot) and appends its row to the work-item index. The repair it records
+    is already on main: 4511b52745 added session_reference_status: NOT_RECORDED to
+    AID-2026-830's session_evidence entry, closing the SESSION_FIELD_MISSING violation
+    that every open pull request was inheriting. This pull request deliberately does
+    not re-open AID-2026-830, does not migrate its claim, and does not touch
+    AID-2026-930.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-954/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-954/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-954/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      python -X utf8 scripts/ci/check_session_identity.py --preflight --base-ref
+      origin/main -- recorded on the pull request head; AID-2026-954 is well formed
+      (session_reference_status NOT_RECORDED with the matching sentinel) and
+      AID-2026-830 no longer appears as a violation.
+    - >-
+      python -X utf8 scripts/render_work_item_index.py --check -- exit 0 after --write;
+      the index gains exactly one row for AID-2026-954.
+    - >-
+      python -X utf8 scripts/ci/check_line_endings.py -- exit 0.
+    - >-
+      python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-954 --pull-request
+      <PR> -- create-only claim; the exact exit code is recorded in the pull request
+      body.
+
+prompt_file: "14-ai-development/work-items/AID-2026-954/prompt-v1.md"
+prompt_sha256: "3e439cddc70fa5ce2e1cb1f08725994976196e3499b5e39028d1f28bbcd1126f"
+prompt_bytes: 7091
+prompt_file_blob_sha: "60c361bfe558a5e779e12c85553e5ba3f84bb6e7"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
