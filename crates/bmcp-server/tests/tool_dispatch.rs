@@ -96,8 +96,8 @@ fn tools_list_exposes_validate_and_digest() {
     assert!(body.contains("\"inputSchema\":{\"type\":\"object\",\"properties\":{\"evidence\":{\"type\":\"object\"}},\"required\":[\"evidence\"]}"));
     assert_eq!(
         body.matches("\"name\":\"").count(),
-        3,
-        "tools/list should describe exactly three tools: {body}"
+        4,
+        "tools/list should describe exactly four tools: {body}"
     );
 }
 

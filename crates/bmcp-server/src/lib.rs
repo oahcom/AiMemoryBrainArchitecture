@@ -329,6 +329,7 @@ fn handle_request_body_with_deadline(body: &[u8], request_deadline_ms: u64) -> R
 const VALIDATE_TOOL: &str = "validate_applied_delivery_evidence";
 const DIGEST_TOOL: &str = "digest_applied_delivery_evidence";
 const UNIFIED_ENVELOPE_TOOL: &str = "validate_unified_1_2_17_envelope";
+const BMCP_MESSAGE_TOOL: &str = "validate_bmcp_message";
 
 const EVIDENCE_INPUT_SCHEMA: &str =
     r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#;
@@ -336,19 +337,25 @@ const EVIDENCE_INPUT_SCHEMA: &str =
 const ENVELOPE_INPUT_SCHEMA: &str =
     r#"{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}"#;
 
+const MESSAGE_INPUT_SCHEMA: &str =
+    r#"{"type":"object","properties":{"message":{"type":"object"}},"required":["message"]}"#;
+
 fn tools_catalog() -> String {
     format!(
         concat!(
             r#"{{"name":"{}","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{}}}"#,
             ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}",
-            ",{{\"name\":\"{}\",\"description\":\"Validate a unified 1.2.17 protocol envelope.\",\"inputSchema\":{}}}"
+            ",{{\"name\":\"{}\",\"description\":\"Validate a unified 1.2.17 protocol envelope.\",\"inputSchema\":{}}}",
+            ",{{\"name\":\"{}\",\"description\":\"Parse and validate a BMCP protocol message using its message_type discriminator.\",\"inputSchema\":{}}}"
         ),
         VALIDATE_TOOL,
         EVIDENCE_INPUT_SCHEMA,
         DIGEST_TOOL,
         EVIDENCE_INPUT_SCHEMA,
         UNIFIED_ENVELOPE_TOOL,
-        ENVELOPE_INPUT_SCHEMA
+        ENVELOPE_INPUT_SCHEMA,
+        BMCP_MESSAGE_TOOL,
+        MESSAGE_INPUT_SCHEMA
     )
 }
 
@@ -363,79 +370,257 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
         None => return invalid_params(id, "tools/call requires a string name"),
     };
 
-    if name == UNIFIED_ENVELOPE_TOOL {
-        let envelope = match object_value(params, "arguments")
-            .and_then(|arguments| object_value(arguments, "envelope"))
-        {
-            Some(envelope) => envelope,
-            None => return invalid_params(id, "tools/call requires arguments.envelope"),
-        };
-
-        let value = match bmcp_protocol::strict_json::parse_strict(envelope) {
-            Ok(value) => value,
-            Err(error) => {
-                return invalid_params(
-                    id,
-                    &format!("tools/call arguments.envelope is invalid JSON: {error:?}"),
-                );
-            }
-        };
-
-        return match bmcp_protocol::unified_1_2_17::validate_unified_1_2_17_envelope_report(
-            &value,
-        ) {
-            Ok(report) => tool_result(
-                id,
-                &format!(
-                    "{{\"valid\":true,\"message_type\":\"{}\",\"conditionals_total\":{},\"conditionals_evaluated\":{}}}",
-                    json_escape(report.spec.message_type),
-                    report.conditionals_total,
-                    report.conditionals_evaluated
-                ),
-                false,
-            ),
-            Err(error) => tool_result(
-                id,
-                &format!(
-                    "{{\"valid\":false,\"error\":\"{}\"}}",
-                    json_escape(&error.to_string())
-                ),
-                true,
-            ),
-        };
-    }
-
-    // Preserve the raw evidence bytes so parse_and_validate can reject
-    // duplicate keys rather than silently accepting a reconstructed object.
-    let evidence =
-        object_value(params, "arguments").and_then(|arguments| object_value(arguments, "evidence"));
-
-    let evidence = match evidence {
-        Some(evidence) => evidence,
-        None => return invalid_params(id, "tools/call requires arguments.evidence"),
-    };
-
     match name.as_str() {
-        VALIDATE_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(
+        BMCP_MESSAGE_TOOL => {
+            let message = match object_value(params, "arguments")
+                .and_then(|arguments| object_value(arguments, "message"))
+            {
+                Some(message) => message,
+                None => {
+                    return invalid_params(id, "tools/call requires arguments.message");
+                }
+            };
+
+            let first_non_whitespace = message
+                .iter()
+                .copied()
+                .find(|byte| !matches!(byte, b' ' | b'\n' | b'\r' | b'\t'));
+
+            if first_non_whitespace != Some(b'{') {
+                return invalid_params(id, "tools/call arguments.message must be a JSON object");
+            }
+
+            validate_bmcp_message_result(id, message)
+        }
+
+        UNIFIED_ENVELOPE_TOOL => {
+            let envelope = match object_value(params, "arguments")
+                .and_then(|arguments| object_value(arguments, "envelope"))
+            {
+                Some(envelope) => envelope,
+                None => {
+                    return invalid_params(id, "tools/call requires arguments.envelope");
+                }
+            };
+
+            let value = match bmcp_protocol::strict_json::parse_strict(envelope) {
+                Ok(value) => value,
+                Err(error) => {
+                    return invalid_params(
+                        id,
+                        &format!("tools/call arguments.envelope is invalid JSON: {error:?}"),
+                    );
+                }
+            };
+
+            match bmcp_protocol::unified_1_2_17::validate_unified_1_2_17_envelope_report(
+                &value,
+            ) {
+                Ok(report) => tool_result(
                     id,
-                    &format!("{{\"valid\":true,\"digest\":\"{digest}\"}}"),
+                    &format!(
+                        "{{\"valid\":true,\"message_type\":\"{}\",\"conditionals_total\":{},\"conditionals_evaluated\":{}}}",
+                        json_escape(report.spec.message_type),
+                        report.conditionals_total,
+                        report.conditionals_evaluated
+                    ),
                     false,
                 ),
-                Err(error) => invalid_evidence_result(id, &error, false),
-            },
-            Err(error) => invalid_evidence_result(id, &error, false),
-        },
-        DIGEST_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(id, &format!("{{\"digest\":\"{digest}\"}}"), false),
-                Err(error) => invalid_evidence_result(id, &error, true),
-            },
-            Err(error) => invalid_evidence_result(id, &error, true),
-        },
+                Err(error) => tool_result(
+                    id,
+                    &format!(
+                        "{{\"valid\":false,\"error\":\"{}\"}}",
+                        json_escape(&error.to_string())
+                    ),
+                    true,
+                ),
+            }
+        }
+
+        VALIDATE_TOOL | DIGEST_TOOL => {
+            // Preserve the raw evidence bytes so parse_and_validate can reject
+            // duplicate keys rather than silently accepting a reconstructed object.
+            let evidence = object_value(params, "arguments")
+                .and_then(|arguments| object_value(arguments, "evidence"));
+
+            let evidence = match evidence {
+                Some(evidence) => evidence,
+                None => {
+                    return invalid_params(id, "tools/call requires arguments.evidence");
+                }
+            };
+
+            match name.as_str() {
+                VALIDATE_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
+                    Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
+                        Ok(digest) => tool_result(
+                            id,
+                            &format!("{{\"valid\":true,\"digest\":\"{digest}\"}}"),
+                            false,
+                        ),
+                        Err(error) => invalid_evidence_result(id, &error, false),
+                    },
+                    Err(error) => invalid_evidence_result(id, &error, false),
+                },
+                DIGEST_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
+                    Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
+                        Ok(digest) => {
+                            tool_result(id, &format!("{{\"digest\":\"{digest}\"}}"), false)
+                        }
+                        Err(error) => invalid_evidence_result(id, &error, true),
+                    },
+                    Err(error) => invalid_evidence_result(id, &error, true),
+                },
+                _ => unreachable!("the enclosing match only selects evidence tools"),
+            }
+        }
+
         other => invalid_params(id, &format!("unknown tool: {other}")),
     }
+}
+
+/// Dispatches the original message bytes without reconstructing the JSON value.
+///
+/// `parse_dispatch` is the sole protocol validation entry point. In particular,
+/// it preserves strict JSON duplicate-key rejection and uses the same validator
+/// as the protocol ingress path.
+fn validate_bmcp_message_result(id: &str, message: &[u8]) -> RequestOutcome {
+    match bmcp_protocol::parse_dispatch(message) {
+        Ok(dispatched) => {
+            let message_type = dispatched.message_type();
+
+            match dispatched.validation_state() {
+                bmcp_protocol::DispatchValidationState::SemanticallyValidated => tool_result(
+                    id,
+                    &format!(
+                        "{{\"valid\":true,\"message_type\":\"{}\"}}",
+                        json_escape(message_type)
+                    ),
+                    false,
+                ),
+
+                bmcp_protocol::DispatchValidationState::StructurallyParsed
+                | bmcp_protocol::DispatchValidationState::RootDiscriminatorOnly => {
+                    bmcp_message_error_result(
+                        id,
+                        Some(message_type),
+                        "MESSAGE_NOT_VALIDATED",
+                        &format!(
+                            "message_type {message_type} was parsed but not semantically validated"
+                        ),
+                    )
+                }
+            }
+        }
+
+        Err(error) => {
+            use bmcp_protocol::DispatchError;
+
+            match error {
+                DispatchError::InvalidJson(error) => {
+                    let message_type = extract_message_type(message);
+                    bmcp_message_error_result(
+                        id,
+                        message_type.as_deref(),
+                        "INVALID_JSON",
+                        &format!("invalid JSON: {error:?}"),
+                    )
+                }
+
+                DispatchError::RootNotObject => {
+                    let message_type = extract_message_type(message);
+                    bmcp_message_error_result(
+                        id,
+                        message_type.as_deref(),
+                        "ROOT_NOT_OBJECT",
+                        "root value must be an object",
+                    )
+                }
+
+                DispatchError::MissingMessageType => bmcp_message_error_result(
+                    id,
+                    None,
+                    "MISSING_MESSAGE_TYPE",
+                    "The message_type field is missing.",
+                ),
+
+                DispatchError::MessageTypeNotString => bmcp_message_error_result(
+                    id,
+                    None,
+                    "MESSAGE_TYPE_NOT_STRING",
+                    "The message_type field must be a string.",
+                ),
+
+                DispatchError::UnknownMessageType(message_type) => bmcp_message_error_result(
+                    id,
+                    Some(&message_type),
+                    "UNKNOWN_MESSAGE_TYPE",
+                    &format!("unknown message_type: {message_type}"),
+                ),
+
+                DispatchError::InvalidEvidence(error) => {
+                    let message_type = extract_message_type(message);
+                    bmcp_message_error_result(
+                        id,
+                        message_type.as_deref(),
+                        "INVALID_EVIDENCE",
+                        &format!("invalid evidence: {error:?}"),
+                    )
+                }
+
+                DispatchError::InvalidStorageReceipt(error) => {
+                    let message_type = extract_message_type(message);
+                    bmcp_message_error_result(
+                        id,
+                        message_type.as_deref(),
+                        "INVALID_STORAGE_RECEIPT",
+                        &format!("invalid storage receipt: {error:?}"),
+                    )
+                }
+
+                DispatchError::InvalidUnified1217(error) => {
+                    let message_type = extract_message_type(message);
+                    bmcp_message_error_result(
+                        id,
+                        message_type.as_deref(),
+                        "INVALID_UNIFIED_1_2_17",
+                        &format!("invalid unified 1.2.17 message: {error}"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/// Extracts the received discriminator without deserializing or rebuilding
+/// the original message.
+fn extract_message_type(message: &[u8]) -> Option<String> {
+    object_value(message, "message_type").and_then(json_string)
+}
+
+/// Constructs the ADR §3.2 error envelope.
+///
+/// `message_type` is null for an absent or non-string discriminator, and
+/// contains the received discriminator for unknown or invalid known messages.
+fn bmcp_message_error_result(
+    id: &str,
+    message_type: Option<&str>,
+    code: &str,
+    detail: &str,
+) -> RequestOutcome {
+    let message_type_json = match message_type {
+        Some(value) => format!("\"{}\"", json_escape(value)),
+        None => "null".to_owned(),
+    };
+
+    let payload = format!(
+        "{{\"valid\":false,\"message_type\":{},\"error\":{{\"code\":\"{}\",\"detail\":\"{}\"}}}}",
+        message_type_json,
+        json_escape(code),
+        json_escape(detail)
+    );
+
+    tool_result(id, &payload, true)
 }
 
 fn invalid_evidence_result(
