@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import hashlib
+import http.client
 import io
 import os
 import subprocess
@@ -1611,6 +1612,112 @@ class BindingTransferTests(unittest.TestCase):
 
         self.assertEqual(code, 1, output)
         self.assertIn("violates the event contract", output)
+
+
+class TreeFallbackTests(unittest.TestCase):
+    """The REST tree read truncates at ~1MB in practice; local git finishes it.
+
+    Live failure (2026-12-02): ``GET /git/trees/{sha}?recursive=1`` raised
+    ``http.client.IncompleteRead: IncompleteRead(981463 bytes read, 28940 more
+    expected)`` 6/6 times with quota to spare. A truncated listing must never
+    become a partial tree, so the read falls back to the local object database.
+    """
+
+    manifest_path = "14-ai-development/work-items/AID-2026-833/manifest.yaml"
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.fixture.write(self.manifest_path, "work_item_id: AID-2026-833\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def entries(self, api):
+        return claim_tool.base_tree_entries(
+            api, self.base, repo_root=self.fixture.path
+        )
+
+    def test_unreadable_rest_tree_falls_back_to_a_complete_local_tree(self):
+        class UnreadableCommitApi(FakeApi):
+            def call(self, method, path, body=None):
+                if "/git/commits/" in path:
+                    return 502, {"message": "Bad Gateway"}
+                return super().call(method, path, body)
+
+        for api in (
+            FakeApi({"refs/heads/main": "base"}, truncated=True),
+            UnreadableCommitApi({"refs/heads/main": "base"}),
+        ):
+            with self.subTest(api=type(api).__name__):
+                entries = self.entries(api)
+                self.assertEqual(
+                    sorted(entries), sorted(["README.md", self.manifest_path])
+                )
+                self.assertEqual(
+                    entries[self.manifest_path],
+                    self.fixture.git(
+                        "rev-parse", f"{self.base}:{self.manifest_path}"
+                    ),
+                )
+
+    def test_a_body_that_stops_mid_read_is_an_error_not_a_tree(self):
+        class TruncatedResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                raise http.client.IncompleteRead(b"x" * 100, 28940)
+
+        original = claim_tool.urllib.request.urlopen
+        claim_tool.urllib.request.urlopen = lambda *a, **k: TruncatedResponse()
+        try:
+            with self.assertRaises(claim_tool.ApiError) as caught:
+                claim_tool.GitHub("https://api.invalid", "o/r", "t").call(
+                    "GET", "/repos/o/r/git/trees/tree-base?recursive=1"
+                )
+        finally:
+            claim_tool.urllib.request.urlopen = original
+
+        self.assertIn("IncompleteRead", str(caught.exception))
+
+    def test_missing_local_object_fails_instead_of_returning_an_empty_tree(self):
+        absent = "0" * 40
+        api = FakeApi({"refs/heads/main": "base"}, truncated=True)
+
+        with self.assertRaises(claim_tool.ApiError) as caught:
+            claim_tool.base_tree_entries(api, absent, repo_root=self.fixture.path)
+
+        self.assertIn("not present in the local repository", str(caught.exception))
+
+    def test_blob_content_is_never_accepted_as_a_partial_body(self):
+        class UnencodedBlobApi:
+            def repo_path(self, suffix):
+                return "/repos/o/r" + suffix
+
+            def call(self, method, path, body=None):
+                if path.endswith("/deadbeef"):
+                    return 200, {
+                        "sha": "deadbeef",
+                        "encoding": "none",
+                        "content": "",
+                    }
+                return 200, {
+                    "sha": "cafe",
+                    "encoding": "base64",
+                    "content": "@@@@",
+                }
+
+        with self.assertRaises(claim_tool.ApiError):
+            claim_tool._blob_text(UnencodedBlobApi(), "deadbeef")
+        with self.assertRaises(claim_tool.ApiError):
+            claim_tool._blob_text(UnencodedBlobApi(), "cafe")
 
 
 class WorkflowTests(unittest.TestCase):
