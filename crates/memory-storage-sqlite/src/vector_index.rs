@@ -255,6 +255,11 @@ impl SqliteVectorIndex {
             existing_has_gap,
         )) = existing
         {
+            if existing_has_gap != 0 && existing_has_gap != 1 {
+                return Err(VectorIndexError::CorruptedEntry(
+                    "watermark has an invalid has_gap value".to_owned(),
+                ));
+            }
             if applied_through < existing_applied_through {
                 return Err(VectorIndexError::CommitLag);
             }

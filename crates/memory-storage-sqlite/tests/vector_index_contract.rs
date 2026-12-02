@@ -194,6 +194,38 @@ fn vector_index_enforces_watermark_requirements() {
 }
 
 #[test]
+fn vector_index_set_watermark_rejects_corrupted_has_gap_value() {
+    let path = unique_db_path("corrupt-watermark-has-gap");
+
+    {
+        let mut index = SqliteVectorIndex::open(&path).expect("open index");
+        index
+            .set_watermark(watermark())
+            .expect("set initial watermark");
+    }
+
+    {
+        let connection = Connection::open(&path).expect("open database for corruption fixture");
+        connection
+            .execute(
+                "UPDATE vector_watermarks SET has_gap = 2 WHERE partition_id = ?1",
+                ["partition-a"],
+            )
+            .expect("corrupt has_gap value");
+    }
+
+    {
+        let mut index = SqliteVectorIndex::open(&path).expect("reopen index");
+        assert!(matches!(
+            index.set_watermark(watermark()),
+            Err(VectorIndexError::CorruptedEntry(_))
+        ));
+    }
+
+    remove_db_files(&path);
+}
+
+#[test]
 fn vector_index_excludes_documents_above_snapshot_cursor() {
     let mut index = SqliteVectorIndex::in_memory().unwrap();
     index.set_watermark(watermark()).unwrap();
