@@ -467,18 +467,15 @@ fn deliver_snapshot(
     adapter: &mut dyn ContextDeliveryAdapter,
     session_id: &str,
     snapshot: &memory_context::ContextSnapshot,
-) -> Result<u64, String> {
+) -> Result<(u64, ApplyOutcome), String> {
     let payload = DeliveryPayload::from_snapshot(snapshot)
         .map_err(|error| format!("cannot construct delivery payload: {error:?}"))?;
 
     let expected_version = snapshot.context_version;
 
-    match adapter
+    let outcome = adapter
         .apply(session_id, payload)
-        .map_err(|error| format!("adapter apply failed: {error:?}"))?
-    {
-        ApplyOutcome::Applied | ApplyOutcome::AlreadyApplied => {}
-    }
+        .map_err(|error| format!("adapter apply failed: {error:?}"))?;
 
     let applied = adapter
         .applied_snapshot(session_id)
@@ -491,7 +488,7 @@ fn deliver_snapshot(
         ));
     }
 
-    Ok(applied.version())
+    Ok((applied.version(), outcome))
 }
 
 /// Select the delivery adapter for this process.
@@ -1008,8 +1005,14 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let delivery = delivery_adapter(delivery_root.as_deref())
         .and_then(|mut adapter| deliver_snapshot(adapter.as_mut(), session_id, &snapshot));
     match delivery {
-        Ok(version) => {
-            eprintln!("delivery applied: session={session_id} version={version}");
+        Ok((version, ApplyOutcome::Applied | ApplyOutcome::AlreadyApplied)) => {
+            eprintln!("delivery applied remotely: session={session_id} version={version}");
+        }
+        Ok((
+            version,
+            ApplyOutcome::MaterializedLocally | ApplyOutcome::AlreadyMaterializedLocally,
+        )) => {
+            eprintln!("delivery materialized locally: session={session_id} version={version}");
         }
         Err(reason) => {
             eprintln!("delivery failed: {reason}");

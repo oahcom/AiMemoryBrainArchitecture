@@ -291,7 +291,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     assert_eq!(
         adapter.apply("sess-e2e", DeliveryPayload::from_snapshot(&v1).unwrap()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     assert_eq!(adapter.applied_snapshot("sess-e2e").unwrap().version(), 1);
@@ -366,7 +366,7 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     assert_eq!(
         adapter.apply("sess-e2e", DeliveryPayload::from_snapshot(&v2).unwrap()),
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     );
 
     assert_eq!(adapter.applied_snapshot("sess-e2e").unwrap().version(), 2);

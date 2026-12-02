@@ -13,8 +13,13 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+pub mod applied_attestation;
 pub mod currentness;
 pub mod negotiation;
+pub use applied_attestation::{
+    managed_region_digest, verify_managed_region_digest, AttestationError, BoundAppliedAttestation,
+    BoundDeliveryRecord, BoundDeliveryState, DeliveryIdentity,
+};
 
 /// Capability tier demonstrated by an adapter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -498,6 +503,8 @@ impl DeliveryPayload {
 pub enum ApplyOutcome {
     Applied,
     AlreadyApplied,
+    MaterializedLocally,
+    AlreadyMaterializedLocally,
 }
 
 /// Delivery lifecycle states (inference-boundary-model.md §5).
@@ -812,7 +819,7 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
 
         if let Some(applied) = state.applied.as_ref() {
             if snapshot.version == applied.version && snapshot == *applied {
-                return Ok(ApplyOutcome::AlreadyApplied);
+                return Ok(ApplyOutcome::AlreadyMaterializedLocally);
             }
         }
         let current = state.applied.as_ref().map_or(0, |applied| applied.version);
@@ -833,7 +840,7 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
         }
         state.applied = Some(snapshot);
         self.persist(session_id)?;
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     }
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError> {
