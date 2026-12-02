@@ -25,7 +25,7 @@ fn engine() -> ActivationPolicyEngine {
 fn gate() -> ActivationGateContext {
     ActivationGateContext {
         required_scopes: BTreeSet::from(["memory:read".to_owned()]),
-        required_permission_epoch: PermissionEpoch(7),
+        required_permission_epoch: PermissionEpoch::new(7),
         required_commit_cursor: CanonicalCommitCursor(100),
         active_forget_fence_cursor: ForgetFenceCursor(20),
         fenced_memory_ids: BTreeSet::new(),
@@ -41,7 +41,7 @@ fn candidate(memory_id: &str) -> ActivationCandidate {
         scope_id: "memory:read".to_owned(),
         canonical_cursor: CanonicalCommitCursor(90),
         forget_fence_cursor: Some(ForgetFenceCursor(20)),
-        permission_epoch: PermissionEpoch(7),
+        permission_epoch: PermissionEpoch::new(7),
         conflict_set_id: None,
         evaluated_at_unix_secs: 1_000,
         expires_at_unix_secs: None,
@@ -93,7 +93,7 @@ fn forget_fence_overrides_maximum_relevance() {
 fn permission_epoch_mismatch_fails_closed() {
     let engine = engine();
     let mut candidate = candidate("memory-old-epoch");
-    candidate.permission_epoch = PermissionEpoch(6);
+    candidate.permission_epoch = PermissionEpoch::new(6);
 
     let decision = engine.evaluate_candidate(&candidate, &gate());
 
@@ -218,7 +218,7 @@ fn batch_evaluation_consumes_budget_and_records_audit_trail() {
     assert_eq!(audit[0].version_id, "memory-first-v1");
     assert_eq!(audit[0].outcome, ActivationOutcome::RecommendNow);
     assert_eq!(audit[0].estimated_tokens, 10);
-    assert_eq!(audit[0].permission_epoch, PermissionEpoch(7));
+    assert_eq!(audit[0].permission_epoch, PermissionEpoch::new(7));
     assert_eq!(audit[0].forget_fence_cursor, Some(ForgetFenceCursor(20)));
     assert_eq!(audit[0].evaluated_at_unix_secs, 1_000);
     assert_eq!(audit[1].outcome, ActivationOutcome::RecommendDeferred);

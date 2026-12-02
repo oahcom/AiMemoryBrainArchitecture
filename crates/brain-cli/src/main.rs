@@ -1549,7 +1549,7 @@ fn gate_candidates_with_activation_policy(
     let gate = ActivationGateContext {
         required_scopes: BTreeSet::from([required_scope_id.clone()]),
         // Placeholder until the CLI receives the current I authorization epoch.
-        required_permission_epoch: PermissionEpoch(0),
+        required_permission_epoch: PermissionEpoch::new(0),
         // Placeholder until the CLI receives the authoritative D commit cursor.
         required_commit_cursor: CanonicalCommitCursor(0),
         // Placeholder until the CLI receives the authoritative active D fence.
@@ -1607,7 +1607,7 @@ fn gate_candidates_with_activation_policy(
                 canonical_cursor: CanonicalCommitCursor(0),
                 forget_fence_cursor: None,
                 // ContextCandidate does not currently expose this epoch.
-                permission_epoch: PermissionEpoch(0),
+                permission_epoch: PermissionEpoch::new(0),
                 conflict_set_id: None,
                 evaluated_at_unix_secs: now_unix_secs,
                 expires_at_unix_secs: None,
