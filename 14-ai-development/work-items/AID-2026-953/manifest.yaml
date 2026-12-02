@@ -1,0 +1,117 @@
+work_item_id: AID-2026-953
+title: "修正 Protection fingerprint 的 strict 状态策略误判"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  本项仅修正 CI protection fingerprint 检查器的策略布尔值要求，
+  不改变 branch protection 配置、baseline 或 GitHub 平台保护设置。
+  主要风险是策略检查遗漏或误判，通过双侧策略检查及回归测试控制。
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "2f793f475813827785bf2efae529f2f222d3ec98"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+prompt_sha256: "742474e0c44afa5fe48fd9ec5e215a5a258c7006ac53a2dc9bb2a92249e522df"
+prompt_bytes: 8531
+prompt_file_blob_sha: "11630a2cfa0c8b46cab5bc78414a7624a53f04c1"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "删除 strict=true 的强制策略要求，保留 enforce_admins=true 的双侧策略检查；更新 strict 和 enforce_admins 的回归测试。baseline、配置文件及 .github/** 均未修改。"
+  in_scope:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "修正 REQUIRED_POLICY_BOOLEANS 中 strict 的强制策略"
+    - "保留 enforce_admins 的 live/recorded 双侧策略检查"
+    - "增加 strict 方向变化与 enforce_admins 双侧检查的回归测试"
+  out_of_scope:
+    - "不修改 protection fingerprint baseline"
+    - "不修改 scripts/ci/config/main-required-contexts.json"
+    - "不修改 .github/**"
+    - "不调用 GitHub protection 写 API"
+    - "不重新录制 baseline"
+    - "不改变 GitHub branch protection 配置"
+  contract:
+    - "删除 strict=True 的强制策略要求。"
+    - "保留 enforce_admins=True 的强制策略要求。"
+    - "保留 check_policy_invariants() 结构。"
+    - "保留 live 和 recorded 两侧的策略检查。"
+    - "增加必要注释，说明 strict 不属于本项要求的强制策略不变量。"
+    - "更新对应回归测试，区分方向变化与策略违规。"
+
+evidence:
+  - type: gate_execution
+    description: "本地验证命令记录。包括单元测试、检查器执行及相关变异验证。本项已提供的实际验证结果为单元测试 85 项通过及检查器 exit 0；其余校验命令结果须以实际执行记录为准。"
+    verification_status: PENDING
+    commands:
+      - "cd scripts/ci && python -X utf8 -m unittest -v test_check_protection_fingerprint"
+      - "python -X utf8 scripts/ci/check_protection_fingerprint.py --repo oahcom/AiMemoryBrainArchitecture --branch main --required-contexts scripts/ci/config/main-required-contexts.json"
+      - "变异验证：recorded=false/live=false，预期 exit 0，且不包含 POLICY_VIOLATION"
+      - "变异验证：recorded=true/live=false，预期 exit 1，包含 DIRECTION=LOOSENED，不包含 POLICY_VIOLATION"
+      - "变异验证：recorded enforce_admins=false/live=true，预期包含 recorded enforce_admins 策略违规"
+  - type: source_proof
+    description: "权威治理文档、Issue #134 remediation、历史 commit 及 main-required-contexts.json 自述共同证明 strict=false 不应被检查器认定为策略违规。"
+    verification_status: VERIFIED
+    references:
+      - "14-ai-development/PR-GOVERNANCE-001.md:264"
+      - "14-ai-development/PR-GOVERNANCE-001.md:280"
+      - "Issue #134 Required remediation"
+      - "d16a0bc56b"
+      - "scripts/ci/config/main-required-contexts.json"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-953/manifest.yaml"
+    relationship: schema
+  - path: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_protection_fingerprint.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: code
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "ses_dc9d3dcb3ffeekMrjvauZ7i8Lr"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
+    executed_prompt_sha256: "742474e0c44afa5fe48fd9ec5e215a5a258c7006ac53a2dc9bb2a92249e522df"
+    executed_prompt_bytes: 8531
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-953/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "删除 strict=true 的强制策略要求，保留 enforce_admins=true 的双侧策略检查；更新 strict 和 enforce_admins 的回归测试。baseline、配置文件及 .github/** 均未修改。"
+  files_changed:
+    - "scripts/ci/check_protection_fingerprint.py"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+  tests:
+    - "test_check_protection_fingerprint: cd scripts/ci && python -X utf8 -m unittest -v test_check_protection_fingerprint -> Ran 85 tests, OK (exit_code 0)"
+    - "protection_fingerprint_live_check: python -X utf8 scripts/ci/check_protection_fingerprint.py --repo oahcom/AiMemoryBrainArchitecture --branch main --required-contexts scripts/ci/config/main-required-contexts.json -> PROTECTION FINGERPRINT: 0 field(s) changed (exit_code 0)"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
