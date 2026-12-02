@@ -20,6 +20,8 @@ use memory_storage::{
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::time::Duration;
 
+use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
+
 /// Switch to WAL while tolerating transient contention during concurrent opens.
 fn enable_wal(connection: &Connection) -> rusqlite::Result<()> {
     use rusqlite::{Error, ErrorCode};
@@ -151,7 +153,7 @@ impl SqliteMemoryStorage {
                    reason_digest TEXT NOT NULL,
                    recorded_at TEXT NOT NULL,
                    PRIMARY KEY (target_kind, target_id)
-                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);",
+                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor >= 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0); CREATE TABLE IF NOT EXISTS canonical_commit_authority (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_commit_cursor INTEGER NOT NULL CHECK(max_d_commit_cursor >= 0)); INSERT OR IGNORE INTO canonical_commit_authority(singleton, max_d_commit_cursor) VALUES (1, 0);",
             )
             .map_err(|_| StorageError::TransactionUnavailable)
     }
@@ -226,21 +228,19 @@ impl SqliteMemoryStorage {
         Ok(())
     }
 
-    fn next_fence_sequence(connection: &Connection) -> Result<i64, StorageError> {
-        let sequence: i64 = connection
+    /// Reads the greatest sequence already present in the local commit log.
+    ///
+    /// Read-only projection: gates compare against it, but no path allocates a
+    /// sequence from it any more. Allocation belongs to `DAuthorityPort`.
+    pub(crate) fn latest_committed_sequence(connection: &Connection) -> Result<i64, StorageError> {
+        connection
             .query_row(
-                "SELECT COALESCE(MAX(fence_sequence), 0) + 1
-                 FROM canonical_forget_fences",
+                "SELECT IFNULL((SELECT commit_sequence FROM commit_log
+                                ORDER BY commit_sequence DESC LIMIT 1), 0)",
                 [],
                 |row| row.get(0),
             )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        if sequence <= 0 {
-            return Err(StorageError::TransactionUnavailable);
-        }
-
-        Ok(sequence)
+            .map_err(|_| StorageError::TransactionUnavailable)
     }
 
     fn recorded_at() -> String {
@@ -571,13 +571,13 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         let scope_json = memory_row.0.clone();
         let version_json = Self::encode(&request.new_version)?;
-        let next_sequence: i64 = tx
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) + 1 FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        // The canonical commit sequence is minted by D Authority, never read
+        // from the local commit log maximum (#2181 / NT-01).
+        let next_sequence = i64::try_from(SqliteDAuthority.advance_commit_cursor(&tx)?)
+            .map_err(|_| StorageError::InvalidSchema)?;
+        if next_sequence <= 0 {
+            return Err(StorageError::InvalidSchema);
+        }
 
         tx.execute(
             "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
@@ -1003,15 +1003,10 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Err(StorageError::IdempotencyConflict);
         }
 
-        let next_sequence: i64 = tx
-            .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) + 1 FROM commit_log",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let next_sequence = i64::try_from(SqliteDAuthority.advance_commit_cursor(&tx)?)
+            .map_err(|_| StorageError::InvalidSchema)?;
         if next_sequence <= 0 {
-            return Err(StorageError::TransactionUnavailable);
+            return Err(StorageError::InvalidSchema);
         }
 
         let changed = tx
@@ -1112,7 +1107,17 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Ok(sequence);
         }
 
-        let sequence = Self::next_fence_sequence(&tx)?;
+        let evidence = SqliteDAuthority.advance_fence_for_target(
+            &tx,
+            &AdvanceFenceRequest {
+                target_kind: CanonicalFenceTargetKind::Memory,
+                target_id: memory_id.clone(),
+                memory_id: memory_id.clone(),
+                reason_digest: reason_digest.to_owned(),
+            },
+        )?;
+        let sequence =
+            i64::try_from(evidence.d_fence_generation).map_err(|_| StorageError::InvalidSchema)?;
         let mut memory: Memory = Self::decode(&memory_json)?;
         memory.lifecycle_state = MemoryLifecycle::Forgotten;
         let updated_memory_json = Self::encode(&memory)?;
@@ -1208,7 +1213,17 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Err(StorageError::Forgotten);
         }
 
-        let sequence = Self::next_fence_sequence(&tx)?;
+        let evidence = SqliteDAuthority.advance_fence_for_target(
+            &tx,
+            &AdvanceFenceRequest {
+                target_kind: CanonicalFenceTargetKind::Version,
+                target_id: version_id.clone(),
+                memory_id: memory_id.clone(),
+                reason_digest: reason_digest.to_owned(),
+            },
+        )?;
+        let sequence =
+            i64::try_from(evidence.d_fence_generation).map_err(|_| StorageError::InvalidSchema)?;
 
         tx.execute(
             "INSERT INTO canonical_forget_fences
@@ -3527,7 +3542,7 @@ mod tests {
         let max_before: i64 = store
             .connection
             .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+                "SELECT IFNULL((SELECT commit_sequence FROM commit_log ORDER BY commit_sequence DESC LIMIT 1), 0)",
                 [],
                 |row| row.get(0),
             )
@@ -3568,7 +3583,7 @@ mod tests {
         let max_after_prepare: i64 = store
             .connection
             .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+                "SELECT IFNULL((SELECT commit_sequence FROM commit_log ORDER BY commit_sequence DESC LIMIT 1), 0)",
                 [],
                 |row| row.get(0),
             )
@@ -3587,7 +3602,7 @@ mod tests {
         let max_after_publish: i64 = store
             .connection
             .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+                "SELECT IFNULL((SELECT commit_sequence FROM commit_log ORDER BY commit_sequence DESC LIMIT 1), 0)",
                 [],
                 |row| row.get(0),
             )
@@ -3905,7 +3920,7 @@ mod tests {
         let log_max: i64 = store
             .connection
             .query_row(
-                "SELECT COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+                "SELECT IFNULL((SELECT commit_sequence FROM commit_log ORDER BY commit_sequence DESC LIMIT 1), 0)",
                 [],
                 |row| row.get(0),
             )
