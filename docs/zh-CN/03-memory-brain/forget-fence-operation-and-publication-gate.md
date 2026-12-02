@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Navigation stub now identifies the restored canonical source; body update is limited to source-status/path accuracy, not a semantic translation certification."
+      last_verification_note: "源正文与源 blob 一致；设计阶段契约与 Storage & Persistence Owner 指派已于 2026-12-02 批准；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
     modification_status: "Modified"
     supersession:

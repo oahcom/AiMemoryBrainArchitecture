@@ -22,7 +22,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Recorded by a delegated operator from the round-eight and round-nine session decisions. No independent Owner approval, independent review, exact-Head CI result, or repository acceptance is asserted."
+      last_verification_note: "B/D/H joint design-stage ADR approval completed 2026-12-02 (contract design frozen); implementation remains unauthorized and Unverified."
     usage_status: "Active"
     modification_status: "Unchanged"
     supersession:

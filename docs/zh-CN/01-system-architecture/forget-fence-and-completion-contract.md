@@ -21,7 +21,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Candidate source restored in Draft PR; exact-version D/Storage/A acceptance and normative approval pending."
+      last_verification_note: "设计阶段架构契约与 Storage & Persistence Owner 指派已于 2026-12-02 批准；CR-P1-01 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
     modification_status: "Modified"
     supersession:

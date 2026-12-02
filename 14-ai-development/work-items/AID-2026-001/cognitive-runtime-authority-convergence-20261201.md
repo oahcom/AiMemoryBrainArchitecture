@@ -5,9 +5,18 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: "Draft"
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      approved_version:
+        scheme: "content-hash"
+        value: "c564bf4523fc054aa2204cd784d6a0726a40bf7b1d70acab8bb5e9757f794935"
     evidence_verification:
-      verification_status: "Verified"
+      verification_status: "Unverified"
+      last_verification_note: "Cross-layer architecture arbitration (4 OPEN items) DECIDED 2026-12-02; full runtime implementation closure remains Unverified."
     usage_status: "Active"
     modification_status: "Modified"
   authority:

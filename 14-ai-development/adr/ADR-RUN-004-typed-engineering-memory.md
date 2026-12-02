@@ -22,7 +22,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Recorded by a delegated operator from the round-eight and round-nine session decisions. No independent Owner approval, independent review, exact-Head CI result, or repository acceptance is asserted."
+      last_verification_note: "B/D/H 联合设计阶段 ADR 已于 2026-12-02 批准（契约设计冻结）；实现修改仍未授权且为 Unverified。"
     usage_status: "Active"
     modification_status: "Unchanged"
     supersession:
