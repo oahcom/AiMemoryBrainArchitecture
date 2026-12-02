@@ -1,0 +1,96 @@
+work_item_id: AID-2026-812
+title: "Add five-layer E2E-VS-01 vertical slice proof across EventStore, Storage, Compiler, Context, and AgentIntegration"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Adds a standalone five-layer end-to-end vertical-slice integration test in brain-cli without modifying production code or claim-carrier line anchors."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "29d2438429f06d5da1874ac1d1041f611e950172"
+tracking_issue: "#1874"
+prompt_file: "14-ai-development/work-items/AID-2026-812/prompt-v1.md"
+prompt_sha256: "463295f80f76c12c5530ad8a9b04085705787f714c3cc9b522ec794cf07cc0af"
+prompt_file_blob_sha: "ebd1e74d9f0f049d9144b1a4c7b0de943544374b"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0ee96c-ac20-83e8-abbb-93e40dd75adf"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-812/prompt-v1.md"
+    executed_prompt_sha256: "463295f80f76c12c5530ad8a9b04085705787f714c3cc9b522ec794cf07cc0af"
+    executed_prompt_bytes: 666
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-812/session-evidence.md"
+
+scope:
+  objective: >-
+    Prove the five-layer E2E-VS-01 vertical slice: EventStore/D, Storage,
+    Compiler, Context and AgentIntegration wired together in one executable
+    test, including forget, backup restore and stale-replay behaviour.
+  in_scope:
+    - "crates/brain-cli/tests/e2e_vs_01_five_layer_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-812/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Modifying production code in any crate"
+    - "Replacing the per-layer integration suites already delivered by AID-2026-801/802/811"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - >-
+      The slice MUST write canonical memory, take a pre-forget backup, and
+      compile context before the forget.
+    - >-
+      After the forget, the compiler MUST suppress the fenced memory and the
+      context MUST compile to a superseding version.
+    - >-
+      File-backed delivery MUST reject a restart-time stale replay.
+    - >-
+      The backup restore gate MUST NOT resurrect the forgotten memory.
+
+evidence: "14-ai-development/work-items/AID-2026-812/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-812/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-812/prompt-v1.md"
+    relationship: reference
+  - path: "crates/brain-cli/tests/e2e_vs_01_five_layer_vertical_slice.rs"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds one executable five-layer end-to-end test covering canonical write,
+    pre-forget backup, compiler fence allow/suppress, context compilation
+    v1/v2, file-backed delivery revocation with restart stale-replay
+    rejection, and backup restore gate anti-resurrection.
+  files_changed:
+    - "crates/brain-cli/tests/e2e_vs_01_five_layer_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-812/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-812/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-812/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p brain-cli --test e2e_vs_01_five_layer_vertical_slice: 1/1 PASS."
+    - "PASS: cargo clippy -p brain-cli --all-targets -- -D warnings."
+    - "PASS: cargo fmt --all -- --check."
+    - "PASS: verify_claim_carrier.py (26 anchors satisfied)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

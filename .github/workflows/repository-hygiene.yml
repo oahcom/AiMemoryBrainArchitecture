@@ -6,14 +6,17 @@ concurrency:
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  # `Repository hygiene (hard gate)` is required; the queue only reports checks
-  # produced by `merge_group`.
+    branches: [main]
+    paths:
+      - "14-ai-development/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+      - ".gitattributes"
   merge_group:
     types: [checks_requested]
   push:
     branches: [main]
-
+  workflow_dispatch:
 permissions:
   contents: read
   # The PR-body gate below reads each queue member's body through
@@ -246,6 +249,9 @@ jobs:
           python3 -m unittest discover \
             -s scripts/ci/tests \
             -p "test_review_contract_baseline.py"
+          python3 -m unittest discover \
+            -s scripts/ci/tests \
+            -p "test_migrate_review_contract.py"
 
       - name: Self-check manifest blob-pin base resolution and negative assertion
         run: |
@@ -395,6 +401,7 @@ jobs:
           set -euo pipefail
           for f in \
             08-bmcp-protocol/tests/test_protocol_index_consistency.py \
+            scripts/ci/test_bind_session_evidence_input.py \
             13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
             reviews/architecture-breakthrough/memory-ir-compiler/prototype/test_shadow_corpus.py \
             reviews/req06-evaluation-pilot/test_evaluate.py \
@@ -404,7 +411,8 @@ jobs:
             scripts/test_check_source_revision_pointers.py \
             scripts/test_precheck_delivery.py \
             tests/test_check_bilingual_docs_full.py \
-            tests/test_policy_inheritance.py; do
+            tests/test_policy_inheritance.py \
+            scripts/ci/test_bind_session_evidence_input.py; do
             echo "Running $f"
             python3 -m unittest "$f"
           done

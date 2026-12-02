@@ -1,0 +1,96 @@
+work_item_id: AID-2026-818
+title: "feat(runtime): add memory-runtime typed cursor and retrieval suppression contract (#2093)"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Adds the memory-runtime crate with a two-stage typed cursor and retrieval suppression contract; no existing crate, wire version, workflow or required context changes."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "3f505185ae97a70cdba114d450536d3f210c6093"
+tracking_issue: "#2093"
+prompt_file: "14-ai-development/work-items/AID-2026-818/prompt-v1.md"
+prompt_sha256: "b6be33faaec3e456fa73fd730d10f6af4ec3365a8abdd8a404811b0ea7114a65"
+prompt_file_blob_sha: "a5ab126d095093a7ec2fa04a55b608e48d403e6f"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Introduce the memory-runtime crate with a two-stage typed cursor and a retrieval suppression contract that hides fenced memory.
+  in_scope:
+    - "crates/memory-runtime/Cargo.toml"
+    - "crates/memory-runtime/src/lib.rs"
+    - "crates/memory-runtime/tests/retrieval_suppression.rs"
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "14-ai-development/work-items/AID-2026-818/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any existing crate's behaviour"
+    - "Changing the wire protocol version or any schema artifact"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - "A cursor MUST advance through its two stages in order and MUST NOT skip a stage."
+    - "Retrieval MUST suppress a memory covered by an authoritative fence."
+    - "Suppression MUST be observable from the typed cursor result."
+    - "The new crate MUST build inside the workspace without changing existing crate behaviour."
+
+evidence: "14-ai-development/work-items/AID-2026-818/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-818/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-818/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-runtime/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-runtime/tests/retrieval_suppression.rs"
+    relationship: evidence
+  - path: "crates/memory-runtime/Cargo.toml"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#2093", "#1869"]
+    implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-818/prompt-v1.md"
+    executed_prompt_sha256: "b6be33faaec3e456fa73fd730d10f6af4ec3365a8abdd8a404811b0ea7114a65"
+    executed_prompt_bytes: 184
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-818/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds the memory-runtime crate with a two-stage typed cursor and a retrieval suppression contract, wired into the workspace manifest.
+  files_changed:
+    - "crates/memory-runtime/Cargo.toml"
+    - "crates/memory-runtime/src/lib.rs"
+    - "crates/memory-runtime/tests/retrieval_suppression.rs"
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "14-ai-development/work-items/AID-2026-818/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-818/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-818/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-runtime: 13/13 integration tests + 1/1 compile_fail doctest PASS."
+    - "PASS: cargo clippy -p memory-runtime --all-targets -- -D warnings."
+    - "PASS: cargo fmt -p memory-runtime -- --check."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

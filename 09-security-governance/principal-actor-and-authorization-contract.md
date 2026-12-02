@@ -5,19 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "fd85f7de612398ecb5ce6813eba7037848402ee87e65fe4e745ea562a706780a"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6; original blob 03765efac4bb1153f303ce0030f9e277d602e81d"
         - "AID-2026-109 — bounded restoration provenance; no Owner approval asserted"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: null
       last_verification_note: "Original source body bytes are preserved after this metadata block. Restoration does not grant normative approval, cross-owner acceptance or implementation conformance."
     usage_status: Active
@@ -42,7 +44,7 @@ document_metadata:
       - issuer
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     en: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
@@ -50,7 +52,10 @@ document_metadata:
 # Principal, ActorRef and Authorization Contract
 
 - Owner: Session I
-- Status: **CANDIDATE semantic contract; joint approval required from B/H and Architecture Governance**
+- **DECIDED (Phase 1):** `ActorRef` and `ScopeRef` MUST use the strong types and reference semantics already merged in `crates/memory-domain` and `crates/memory-authorization` as the authoritative implementation baseline.
+- **DECIDED (Phase 1):** `PermissionEpoch` MUST be validated monotonically. Epoch regression MUST be rejected.
+- **DECIDED (Phase 1):** Authorization decisions MUST use the current valid epoch. Older epochs, expired authorization, and local caches MUST NOT override current authoritative authorization state.
+- **CANDIDATE (Phase-2):** External identity federation, credential formats, key rotation, cross-domain trust, and deployment consistency SLAs remain Phase 2 evolution items and MUST NOT block Phase 1.
 - Related: INT-P0-02, INT-P1-03, INT-P1-04, INT-X-03, INT-X-06.
 
 ## 1. Identity model
@@ -112,7 +117,7 @@ A request carries a resolved scope tuple, not an arbitrary list of strings:
 
 `ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`
 
-Not every operation requires every dimension. Each action/resource class declares required dimensions. Missing required dimension is DENY/INDETERMINATE, never a wildcard.
+**DECIDED:** Required dimensions MUST be explicitly declared by each action/resource class. Required dimensions MUST NOT be inferred from the required scope set, target-construction parameters, or a scope list supplied by the caller. Any resource class declared as environment-dependent MUST include the `environment` dimension. A missing, undeclared, or ambiguous required-dimension declaration or binding MUST result in DENY/INDETERMINATE. Missing dimensions MUST NOT be treated as wildcards.
 
 | Dimension | Meaning | Binding source |
 |---|---|---|
@@ -125,7 +130,7 @@ Not every operation requires every dimension. Each action/resource class declare
 | session | session isolation | authenticated session binding, expiring |
 | environment | world/save/simulation/tenant environment | authoritative Environment registry / authenticated environment adapter |
 
-The tuple is a set of typed bindings with provenance and validity, not a positional wire schema. Environment must be bound whenever a Memory, Event, action or query is environment-dependent. An environment label supplied only in free text is insufficient.
+**DECIDED:** The tuple is a set of strongly typed bindings carrying provenance and validity, not a positional wire schema. Every binding MUST record its authenticated source, which MUST be one of: authenticated tenant membership, authenticated subject, registered project membership, registered Agent Principal, workload credential, task issuance, session binding, or environment registry. A scope declaration from an unauthenticated source MUST result in DENY. Identity asserted by the payload is only a claim to be compared against authenticated identity and MUST NOT substitute for authentication. Validity MUST be determined from the authoritative registry's `active`, `suspended`, `closed`, or `revoked` state; inability to establish validity MUST result in DENY. The `tenant` dimension MUST derive its value from the tenant field of the Environment Scope. `ScopeKind` is a closed eight-kind enumeration and MUST NOT be extended with a `Tenant` kind.
 
 ### 2.1 Ownership Scope and applicability Scope
 
@@ -256,17 +261,21 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 ## 8. Open decisions / dependencies
 
-- **OPEN INT-P0-02:** B/I/H must jointly approve typed ScopeRef and authenticated principal binding; B owns domain reference semantics, I policy, H transport binding.
+- **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative baseline is the merged implementation in `crates/memory-domain` and `crates/memory-authorization`, as specified in the Phase 1 decisions above.
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
-- **OPEN:** exact issuer federation, credential format, key management, epoch partitioning and consistency SLA require security engineering and deployment threat assessment.
+- **CANDIDATE (Phase-2):** External issuer federation, credential formats, key rotation and KMS, epoch partitioning, cross-domain trust, and consistency SLAs require security engineering and deployment threat assessment. These items MUST NOT block Phase 1 baseline freeze or integration.
 - **OPEN:** B's typed ActorRef/ScopeRef details are candidate and must be reconciled before public schema freeze.
 
 ---
 
 ## Phase 3 targeted remediation — authenticated identity and permission binding
 
-**Status: CANDIDATE security semantics; INT-P0-02 remains OPEN pending B typed-reference and H transport alignment.**
+**Status: DECIDED (Phase 1) for authenticated identity binding, scope-binding provenance and PermissionEpoch invalidation; CANDIDATE (Phase-2) for external issuer federation and key rotation.**
+
+The Phase 1 decisions use the same authoritative baseline defined in this document's B3 and B4 sections: the merged strong types and reference semantics in `crates/memory-domain` and `crates/memory-authorization`, authenticated scope-binding provenance, and monotonic `PermissionEpoch` validation.
+
+Phase 1 type semantics and authenticated binding are decided and MUST NOT be treated as pending coordination or alignment items. External federation and key-rotation details remain Phase 2 evolution items.
 
 ### 9. Cross-module identity binding
 

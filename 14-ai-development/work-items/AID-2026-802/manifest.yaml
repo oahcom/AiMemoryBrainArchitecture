@@ -1,0 +1,96 @@
+work_item_id: AID-2026-802
+title: "Add end-to-end D authoritative forget-fence and anti-resurrection tests for memory-context"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Adds standalone integration tests in memory-context verifying D authoritative forget-fence suppression and backup anti-resurrection without modifying production code or claim-carrier line anchors."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8492044f7a861fc67a4173422878a657e7d6adfb"
+tracking_issue: "#1870"
+prompt_file: "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+prompt_sha256: "e03fea2e16c0030059a6d9183dc3251e76c96a476d64cf500212d9f87a77d9e0"
+prompt_file_blob_sha: "cd6b607933ccd42d5f250e56d3860eecaab0f74f"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0ec989-0900-83e8-a140-d6437cd875e6"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+    executed_prompt_sha256: "e03fea2e16c0030059a6d9183dc3251e76c96a476d64cf500212d9f87a77d9e0"
+    executed_prompt_bytes: 906
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+
+scope:
+  objective: >-
+    Prove end to end, from the memory-context boundary, that a D authoritative
+    forget fence suppresses forgotten memory during context compilation and
+    that restoring a pre-forget backup cannot resurrect it.
+  in_scope:
+    - "crates/memory-context/tests/authoritative_fence_context_suppression.rs"
+    - "14-ai-development/work-items/AID-2026-802/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Modifying production code in memory-context or any other crate"
+    - "Changing the compiler publication gate, the storage restore gate or fence semantics"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - >-
+      A D-fenced memory MUST NOT appear in `build_context` output.
+    - >-
+      A pre-forget backup restored through the authoritative gate MUST NOT
+      re-expose the forgotten memory.
+    - >-
+      A stale restore watermark MUST be rejected fail-closed.
+    - >-
+      The suite MUST remain additive: no production file changes.
+
+evidence: "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-context/tests/authoritative_fence_context_suppression.rs"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds three executable end-to-end tests in memory-context covering D
+    authoritative forget-fence suppression into `build_context`, pre-forget
+    backup restore anti-resurrection through `restore_backup_with_gate` plus
+    `apply_authoritative_forget_fence`, and fail-closed rejection of stale
+    restore watermarks.
+  files_changed:
+    - "crates/memory-context/tests/authoritative_fence_context_suppression.rs"
+    - "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-802/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-context --test authoritative_fence_context_suppression: 3/3 PASS."
+    - "PASS: cargo clippy -p memory-context --all-targets -- -D warnings."
+    - "PASS: cargo fmt --all -- --check."
+    - "PASS: verify_claim_carrier.py (26 anchors satisfied)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

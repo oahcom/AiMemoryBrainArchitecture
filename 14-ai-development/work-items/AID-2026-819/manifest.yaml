@@ -1,0 +1,86 @@
+work_item_id: AID-2026-819
+title: "fix(ci): use statically valid GraphQL queries for PR_BOUND issue lookup (#1950)"
+class: GATE/CI
+risk: R1
+risk_rationale: "Restricts the PR_BOUND issue lookup to statically valid GraphQL documents with a nullable `$issue` variable; the claim-to-PR binding verdict, the claim ledger and every required context are unchanged."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "88e2bf6566e80f2ea7a6e62d2a27416c288d2e93"
+tracking_issue: "#1950"
+prompt_file: "14-ai-development/work-items/AID-2026-819/prompt-v1.md"
+prompt_sha256: "e3119c845cf59791ff70e55943aca783642fb0dca36d37db305998a18c41c694"
+prompt_file_blob_sha: "7981bf92caf90700ee58f1a7be6486a0c6f34f87"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the PR_BOUND issue lookup send a statically valid GraphQL document so a null issue reference no longer fails the claim binding step.
+  in_scope:
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/test_bind_claim_to_pull_request.py"
+    - "14-ai-development/work-items/AID-2026-819/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the claim-to-PR binding rules or the claim ledger"
+    - "Changing any workflow trigger, required context or baseline"
+    - "Shifting claim-carrier line anchors"
+    - "Adding or removing a required check"
+  contract:
+    - "The issue lookup MUST use a statically valid GraphQL document."
+    - "A null `$issue` variable MUST be accepted instead of failing the document."
+    - "The binding verdict for a resolved issue MUST be unchanged."
+    - "The existing binding tests MUST keep passing."
+
+evidence: "14-ai-development/work-items/AID-2026-819/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-819/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-819/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/bind_claim_to_pull_request.py"
+    relationship: implementation
+  - path: "scripts/ci/test_bind_claim_to_pull_request.py"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1950"]
+    implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-819/prompt-v1.md"
+    executed_prompt_sha256: "e3119c845cf59791ff70e55943aca783642fb0dca36d37db305998a18c41c694"
+    executed_prompt_bytes: 174
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-819/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Rewrites the PR_BOUND issue lookup as a statically valid GraphQL document with a nullable `$issue` variable, keeping the binding verdict unchanged.
+  files_changed:
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/test_bind_claim_to_pull_request.py"
+    - "14-ai-development/work-items/AID-2026-819/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-819/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-819/session-evidence.md"
+  tests:
+    - "PASS: python scripts/ci/test_bind_claim_to_pull_request.py: 19/19 PASS."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

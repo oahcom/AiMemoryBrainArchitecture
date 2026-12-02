@@ -6,18 +6,8 @@ concurrency:
 
 on:
   push:
-    branches:
-      - fix/publication-fence-admission-order
-    paths:
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_publication_protocol.py"
-      - ".github/workflows/publication-protocol-reference-model.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_publication_protocol.py"
-      - ".github/workflows/publication-protocol-reference-model.yml"
-
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 

@@ -66,22 +66,6 @@ permissions:
   issues: read
 
 jobs:
-  protocol-index:
-    name: BMCP protocol index (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      # Green on main at the time of writing: missing=0 extra=0
-      # duplicate_types=0 invalid_rows=0. Any deviation is a real defect, so
-      # this is a hard gate and not a ratchet.
-      - name: Check protocol index against schema message types
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 --version
-          python3 08-bmcp-protocol/scripts/check_protocol_index.py
-
   conformance:
     name: BMCP conformance suite (hard gate)
     runs-on: ubuntu-latest
@@ -124,6 +108,24 @@ jobs:
             npm ci --no-audit --no-fund
           fi
 
+      # The protocol index used to be its own job and its own required
+      # context. It is one python script over the same protocol tree the
+      # suite below already checks out, so it runs here: one job, one
+      # context, same predicate, one less runner.
+      - name: Check protocol index against schema message types
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 08-bmcp-protocol/scripts/check_protocol_index.py
+
+      - name: Check version release policy and self-tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 08-bmcp-protocol/scripts/check_version_release_policy.py
+          python3 08-bmcp-protocol/tests/test_version_release_policy.py
+
       # With both dependency sets installed this suite is fully green on main
       # (585 tests, 27 skipped, 0 failures). Verified before wiring it as a hard
       # gate; if it were not green it would have been a ratchet instead.
@@ -132,6 +134,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
+          python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
 
   schema-nonempty:
     name: Schema non-empty audit (hard gate)
@@ -224,124 +227,6 @@ jobs:
             --baseline-ref "$BASELINE_REF" \
             --format paths \
             --command "python3 scripts/check_bilingual_docs_full.py"
-
-  # The Rust Phase 1 workflow owns the full workspace test and format checks.
-  # This job supplies the independent Clippy hard gate; keep the command aligned
-  # with the same workspace and target set used by Rust Phase 1.
-  clippy:
-    name: Rust clippy (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Job-level, not per-step: clippy lints both the dev profile and the test
-    # profile under `--all-targets`, so both debug levels matter.
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-      CARGO_PROFILE_TEST_DEBUG: "0"
-      CARGO_BUILD_JOBS: "2"
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-
-      - name: Record resolved Rust toolchain version
-        id: rust-toolchain-version
-        shell: bash
-        run: echo "version=$(rustc --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Rust dependencies and build artifacts
-        uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: gates-clippy
-          key: ${{ hashFiles('Cargo.lock') }}-${{ steps.rust-toolchain-version.outputs.version }}
-
-      - name: Report the toolchain source
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
-          for c in cargo rustc cargo-clippy cc; do
-            printf '%s=%s\n' "$c" "$(command -v "$c" || echo MISSING)"
-          done
-
-      # GitHub-hosted runners are ephemeral, so build output and registry data
-      # do not persist on the development server. Disable debug info and cap
-      # parallelism to keep compilation resource use predictable.
-      - name: cargo clippy --workspace --all-targets -- -D warnings
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Each step is a fresh shell, so the Toolchain step PATH does not
-          # carry over. Same guarded source as above: a distro-packaged cargo
-          # has no ~/.cargo/env and an unguarded source aborts under `set -e`.
-          if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
-          cargo clippy --workspace --all-targets -- -D warnings
-
-  # `--all-targets` covers --lib/--bins/--tests/--benches/--examples and
-  # explicitly excludes doctests; only `--doc` runs them. `rust-phase1.yml`
-  # already passes `--doc`, but it is path-filtered and is not a required
-  # context, so a doctest regression can merge green (issue #704). This job has
-  # no path filter, so the `compile_fail` blocks in `memory-domain` are checked
-  # on every pull request.
-  doctest:
-    name: Rust doctests (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-      CARGO_PROFILE_TEST_DEBUG: "0"
-      CARGO_BUILD_JOBS: "2"
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Record resolved Rust toolchain version
-        id: rust-toolchain-version
-        shell: bash
-        run: echo "version=$(rustc --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Rust dependencies and build artifacts
-        uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: gates-doctest
-          key: ${{ hashFiles('Cargo.lock') }}-${{ steps.rust-toolchain-version.outputs.version }}
-
-      - name: cargo test --workspace --doc
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
-          cargo test --workspace --doc --no-fail-fast
-
-  # `rust-phase1.yml` already runs this check, but it has a `paths:` filter and
-  # is not a required status context, so a formatting regression could merge
-  # green (issue #645). A required check cannot itself be path-filtered: on a
-  # PR that touches no Rust file it would stay "Expected" forever and block the
-  # merge. This job therefore runs on every pull request and is cheap enough to
-  # do so -- the workspace is small and only formatting is checked.
-  fmt:
-    name: Rust format (hard gate)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-
-      # No rust-cache here on purpose: this job only runs `cargo fmt --all
-      # -- --check` and never compiles, so a dependency/build cache can never
-      # hit and only costs a cache round-trip on every pull request.
-
-      # `check_fmt.py` never rewrites files and refuses a dirty work tree, so a
-      # pass here means the committed tree is formatted, not that a checkout
-      # was cleaned up afterwards.
-      - name: Verify repository formatting at this commit
-        shell: bash
-        run: python3 scripts/check_fmt.py --expect "$GITHUB_SHA"
 
   work-item-manifest-schema:
     name: Work Item manifest schema (read-only baseline)

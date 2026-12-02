@@ -5,12 +5,18 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "d90933d6e9c9e95a52ba63f56e2732cace646f7ab99f2c49df4638283af6835d"
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: dc58a5bde776b44aae4e9e5ad0464bbdf6f60f8a. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
     modification_status: Modified
@@ -31,23 +37,17 @@ document_metadata:
     zh-CN: "docs/zh-CN/01-system-architecture/system-boundaries.md"
 ---
 # System Boundaries
-
 **Status:** DECIDED where explicitly identified; CANDIDATE/OPEN items remain non-normative.  
 **Scope:** System-level ownership, trust, data authority, and external boundaries. This document extends, and does not replace, `system-overview.md`, `component-map.md`, or `responsibility-matrix.md`.
-
 ## 1. Purpose and design goals
-
 Define which system owns each kind of work and data, where authority changes hands, and which operations are prohibited across boundaries.
-
 Goals:
 - Keep Brain independent of Agent frameworks, LLMs, inference APIs, and Environment implementations.
 - Give each mutable authoritative state exactly one logical owner.
 - Make data sharing explicit through scope, permission, provenance, and contracts.
 - Keep memory formation, runtime recall, context synchronization, and environment actuation independently fault-contained.
 - Permit modular-monolith deployment without weakening logical contracts.
-
 ## 2. System context
-
 ```mermaid
 flowchart LR
   U[User / Operator] --> A[Agent]

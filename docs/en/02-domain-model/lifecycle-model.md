@@ -1,21 +1,24 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "f44f5d8c14119589c4ee0e912667b28acdebdc8d1e813f512b775e6a5445f1fd"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: State vocabulary and separation DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 532e74e99f2a6640f5fd6461f3935a08553586ec."
     usage_status: Active
@@ -110,7 +113,12 @@ Requires policy or authorized operation, reason, actor, and retention class. Arc
 Requires valid Forget trigger, authorization, dependency discovery, propagation plan, and durable governance record. Ordinary content access is denied at the defined governance barrier; physical erasure may complete asynchronously and is tracked separately.
 
 ### Archived → Active
-Requires explicit restore authorization, revalidation of scope/evidence/currentness, and new version or lifecycle event. No silent reactivation.
+
+Requires explicit restore authorization, revalidation of scope/evidence/currentness, and new version or lifecycle event.
+
+**DECIDED (Phase 1):** Silent reinstatement is prohibited. An existing object MUST NOT be restored by rewriting its status, reusing its identifier, or clearing any revocation or forgetting trace. Restoration MUST be performed by appending a new Revision carrying new provenance. Historical records MUST remain strictly append-only and MUST NOT be overwritten or erased through lifecycle-state changes.
+
+`Forgotten` is terminal and MUST NOT transition to any other state. A request to restore a forgotten Memory MUST instead create a new Memory identity with new provenance; the forgotten Memory and its historical evidence MUST remain unchanged.
 
 ## 5. Claim epistemic lifecycle
 
@@ -182,7 +190,7 @@ Acceptance:
 
 - **OPEN:** Terminal state for rejected candidates.
 - **OPEN:** Consolidated as persisted stage or transient evaluation.
-- **OPEN:** Archived restore requirements.
+- **DECIDED (Phase 1):** Archived restore is an append of a new Revision with new provenance; silent reinstatement of a revoked, closed or forgotten object is prohibited.
 - **OPEN:** Physical deletion and backup expiry guarantees.
 - **TO_VALIDATE:** Dependency traversal and Forget propagation capacity.
 - Compiler confirms candidate handoff.

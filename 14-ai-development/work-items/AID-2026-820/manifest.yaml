@@ -1,0 +1,83 @@
+work_item_id: AID-2026-820
+title: "Register missing work-item INDEX membership rows and this work item"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: "The change adds the five missing INDEX membership rows for AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-817, and AID-2026-820, and registers AID-2026-820. It does not modify executable CI logic. The candidate reaches 318/318 directory-to-INDEX membership with zero membership errors. Five pre-existing review-contract findings remain in the AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-816, and AID-2026-817 stub manifests, none of which this PR modifies."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c91bb39b872e7a28b5ef7e7931d5ac551e20860c"
+scope:
+  objective: >
+    Restore INDEX membership for the four work-item directories already present
+    on main without INDEX rows: AID-2026-813, AID-2026-814, AID-2026-815,
+    and AID-2026-817; also register this corrective work as AID-2026-820.
+    The current main baseline is c91bb39b872e7a28b5ef7e7931d5ac551e20860c.
+  contract:
+    - "Add exactly the missing INDEX rows for AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-817, and AID-2026-820."
+    - "Register AID-2026-820 with its manifest, prompt snapshot, session evidence, and INDEX row."
+    - "Do not modify the five pre-existing stub manifests for AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-816, and AID-2026-817."
+    - "Do not modify scripts, workflows, validators, schemas, baselines, or other branches."
+    - "Do not merge the resulting pull request."
+evidence:
+  hygiene_command: "python scripts/ci/check_repository_hygiene.py --base c91bb39b872e7a28b5ef7e7931d5ac551e20860c --head <head>"
+  hygiene_result: "Index membership check: directories=318 linked=318; zero index membership errors. Overall check_repository_hygiene.py exits 1 because of five pre-existing review-contract findings (REVIEW_NODE_MISSING), one each in the AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-816, and AID-2026-817 six-line stub manifests. The manifest-schema ratchet also reports those same five stubs for missing required keys. This PR does not modify any of those five manifests."
+  main_failure:
+    - "index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2026-813"
+    - "index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2026-814"
+    - "index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2026-815"
+    - "index membership violation: directory present, no index entry: 14-ai-development/work-items/AID-2026-817"
+  residual_review_contract_findings:
+    - "AID-2026-813 stub manifest reports REVIEW_NODE_MISSING; this PR does not modify that manifest."
+    - "AID-2026-814 stub manifest reports REVIEW_NODE_MISSING; this PR does not modify that manifest."
+    - "AID-2026-815 stub manifest reports REVIEW_NODE_MISSING; this PR does not modify that manifest."
+    - "AID-2026-816 stub manifest reports REVIEW_NODE_MISSING; this PR does not modify that manifest."
+    - "AID-2026-817 stub manifest reports REVIEW_NODE_MISSING; this PR does not modify that manifest."
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-820/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-820/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-820/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-820/prompt-v1.md"
+    executed_prompt_sha256: f44bbd0fba45dc4ce165394ac07c58e24d58632a75cd1ae3aa494d3e056f38c4
+    executed_prompt_bytes: 3539
+    executed_prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: "The branch change adds the five missing INDEX rows for AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-817, and AID-2026-820. The candidate has directories=318 linked=318 and zero index membership errors. The repository hygiene check still exits 1 for five pre-existing review-contract findings (REVIEW_NODE_MISSING), one each in the AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-816, and AID-2026-817 six-line stub manifests. The manifest-schema ratchet also reports those same five stubs for missing required keys. This PR does not modify any of those five manifests. No scripts, workflows, validators, schemas, baselines, or other branches are touched."
+  files_changed:
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "Index membership validation against main c91bb39b872e7a28b5ef7e7931d5ac551e20860c: directories=318 linked=318; zero membership errors."
+    - "python scripts/ci/check_repository_hygiene.py --base c91bb39b872e7a28b5ef7e7931d5ac551e20860c --head <head>: exits 1 because of five pre-existing REVIEW_NODE_MISSING findings in the AID-2026-813, AID-2026-814, AID-2026-815, AID-2026-816, and AID-2026-817 stub manifests; the manifest-schema ratchet also reports those same five stubs for missing required keys. This PR does not modify those manifests."
+prompt_file: "14-ai-development/work-items/AID-2026-820/prompt-v1.md"
+prompt_sha256: f44bbd0fba45dc4ce165394ac07c58e24d58632a75cd1ae3aa494d3e056f38c4
+prompt_file_blob_sha: 9704859def0d16b2a1a7c4e0bddf26e181de96d7
+prompt_commit_trace_initial_registration: true

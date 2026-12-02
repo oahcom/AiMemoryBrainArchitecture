@@ -26,6 +26,19 @@ Verdicts (p76 section 4), never merged into one vague "duplicate":
 
 A 404, a network error or an API permission error is never interpreted as
 "unclaimed": only a complete listing may produce UNCLAIMED_ID.
+
+Which pull request may *use* a claim is decided from two sources, in order. The
+claim record's ``claim.pull_request_number`` is the binding written at claim
+time and can never be rewritten, because the record is create-only. The
+append-only ``PR_BOUND`` event family (``refs/heads/aid-claim-events/<AID>/
+<event_id>``) lets that binding move without touching the record: exactly one
+event whose ``claim_ref_sha`` is this claim ref's own object SHA replaces it.
+Zero events leave the record binding in force; two or more are an integrity
+error and fail closed rather than falling back. A transfer is authorised only
+when the previously bound pull request is verified closed and unmerged, since a
+merged predecessor already delivered through that path and an open one would
+leave two pull requests holding the same delivery. Occupancy is untouched: this
+checker decides use, and ``Occupied(x)`` stays durable across any transfer.
 """
 from __future__ import annotations
 
@@ -41,6 +54,11 @@ import urllib.request
 
 import yaml
 
+try:  # run directly: python scripts/ci/check_work_item_claims.py
+    from check_work_item_uniqueness import event_matches_claim_identity
+except ImportError:  # imported as scripts.ci.check_work_item_claims
+    from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
+
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
 STAGE0_IDENTIFIER_STATUS = (
     "coordinator_verified_unique_see_identifier_evidence"
@@ -50,7 +68,21 @@ MANIFEST_RE = re.compile(
     rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3}})/manifest\.ya?ml$"
 )
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
+EVENT_REF_PREFIX = "refs/heads/aid-claim-events/"
 RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
+EVENT_PATH_TEMPLATE = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
+EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
+PR_BOUND = "PR_BOUND"
+EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, "ABANDONED", "EXPIRED"})
+EVENT_REQUIRED_FIELDS = (
+    "work_item_id",
+    "event_type",
+    "actor",
+    "created_at",
+    "reason",
+    "related_pr",
+    "claim_ref_sha",
+)
 INDEX_PATH = "14-ai-development/work-items/INDEX.md"
 INDEX_LINK_RE = re.compile(
     r"\[(AID-[0-9]{4}-[0-9]{3})\]\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
@@ -167,6 +199,203 @@ def claim_pull_request(
     return None, "the claim names neither pull_request_number nor source_branch"
 
 
+def list_event_refs(remote: str) -> dict[str, dict[str, str]]:
+    """Map AID -> {event_id: ref object SHA}. A failed census is INCOMPLETE."""
+    result = try_git("ls-remote", "--heads", remote, f"{EVENT_REF_PREFIX}*")
+    if result is None or result.returncode:
+        detail = "" if result is None else result.stderr.strip()
+        raise Incomplete(
+            f"cannot list {EVENT_REF_PREFIX}* on {remote}: "
+            f"{detail or 'git ls-remote failed'}"
+        )
+    events: dict[str, dict[str, str]] = {}
+    for line in result.stdout.splitlines():
+        sha, _, ref = line.partition("\t")
+        if not ref.startswith(EVENT_REF_PREFIX):
+            continue
+        suffix = ref[len(EVENT_REF_PREFIX):].split("/")
+        if (
+            len(suffix) != 2
+            or not AID_RE.fullmatch(suffix[0])
+            or not EVENT_ID_RE.fullmatch(suffix[1])
+        ):
+            raise Incomplete(f"claim event ref {ref} has no <AID>/<event_id> suffix")
+        events.setdefault(suffix[0], {})[suffix[1]] = sha.strip()
+    return events
+
+
+def fetch_event_refs(remote: str, events: dict[str, dict[str, str]]) -> None:
+    if not events:
+        return
+    result = try_git(
+        "fetch",
+        "--no-tags",
+        "--quiet",
+        remote,
+        f"+{EVENT_REF_PREFIX}*:refs/aid-claim-events-check/*",
+    )
+    if result is None or result.returncode:
+        detail = "" if result is None else result.stderr.strip()
+        raise Incomplete(f"cannot fetch claim event refs from {remote}: {detail}")
+
+
+def _event_values_valid(event: dict, event_id: str) -> bool:
+    """The event schema's required values.
+
+    Version 2 is the contract that records the two identity fields; a v2 event
+    that omits them is malformed, never "legacy". Version 1 is the only shape
+    that may omit them, and it keeps authorising under the contract in force
+    when it was published.
+    """
+    related_pr = event.get("related_pr")
+    version = event.get("schema_version", 1)
+    if version not in (1, 2):
+        return False
+    if version == 2:
+        issue = event.get("issue_number")
+        branch = event.get("source_branch")
+        if "issue_number" not in event:
+            return False
+        if issue is not None and (
+            not isinstance(issue, int) or isinstance(issue, bool) or issue <= 0
+        ):
+            return False
+        if not isinstance(branch, str) or not branch.strip():
+            return False
+    return (
+        event.get("work_item_id") is not None
+        and event.get("event_type") in EVENT_TYPES
+        and isinstance(event.get("actor"), str)
+        and bool(event["actor"].strip())
+        and isinstance(event.get("created_at"), str)
+        and re.fullmatch(
+            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", event["created_at"]
+        )
+        is not None
+        and isinstance(event.get("reason"), str)
+        and bool(event["reason"].strip())
+        and isinstance(related_pr, int)
+        and not isinstance(related_pr, bool)
+        and related_pr > 0
+        and isinstance(event.get("claim_ref_sha"), str)
+        and re.fullmatch(r"[0-9a-f]{40}", event["claim_ref_sha"]) is not None
+        and event.get("event_id", event_id) == event_id
+        and (
+            "repository" not in event
+            or (
+                isinstance(event["repository"], str)
+                and bool(event["repository"].strip())
+            )
+        )
+    )
+
+
+def read_claim_events(
+    events: dict[str, dict[str, str]],
+    work_item_id: str,
+    claim_ref_sha: str,
+    record: dict,
+) -> tuple[list[dict], list[str]]:
+    """Valid ``PR_BOUND`` events for this claim lifecycle, plus integrity problems.
+
+    An event whose ``claim_ref_sha`` names a different claim object is not
+    evidence about this claim and is ignored. A malformed event is never
+    ignored: the absence of trustworthy binding evidence cannot be inferred from
+    evidence that failed to parse.
+    """
+    bound: list[dict] = []
+    problems: list[str] = []
+    for event_id, sha in sorted(events.get(work_item_id, {}).items()):
+        path = EVENT_PATH_TEMPLATE.format(
+            work_item_id=work_item_id, event_id=event_id
+        )
+        result = try_git("show", f"{sha}:{path}")
+        if result is None or result.returncode:
+            problems.append(
+                f"{EVENT_REF_PREFIX}{work_item_id}/{event_id} carries no readable {path}"
+            )
+            continue
+        try:
+            data = yaml.safe_load(result.stdout)
+        except yaml.YAMLError as exc:
+            problems.append(f"{path} at {sha} is not valid YAML: {exc}")
+            continue
+        if not isinstance(data, dict):
+            problems.append(f"{path} at {sha} is not a mapping")
+            continue
+        missing = [key for key in EVENT_REQUIRED_FIELDS if key not in data]
+        if missing:
+            problems.append(f"{path} at {sha} is missing {', '.join(missing)}")
+            continue
+        if not _event_values_valid(data, event_id):
+            problems.append(f"{path} at {sha} violates the event contract")
+            continue
+        if data.get("claim_ref_sha") != claim_ref_sha:
+            continue
+        # A v2 event may only confirm what the claim already records: an
+        # identity field it contradicts vetoes the binding, never grants it.
+        claim = record.get("claim")
+        if not event_matches_claim_identity(
+            data, claim if isinstance(claim, dict) else None
+        ):
+            continue
+        bound.append(data)
+    return bound, problems
+
+
+def resolve_binding(
+    record: dict,
+    *,
+    work_item_id: str,
+    claim_ref_sha: str,
+    events: list[dict],
+    repository: str | None,
+) -> tuple[int | None, list[str]]:
+    """The pull request this claim authorises, and why it authorises none.
+
+    Zero valid events leave the record's own binding in force. One event
+    replaces it, and only a claim-verified closed-unmerged predecessor may hand
+    it on: a merged predecessor finished through that path, and a still-open one
+    would leave two pull requests holding the same delivery. Two or more events
+    are ambiguous and fail closed instead of falling back to the record, because
+    a duplicated binding is an integrity error, not an absent binding.
+    """
+    problems: list[str] = []
+    claim = record.get("claim")
+    recorded = claim.get("pull_request_number") if isinstance(claim, dict) else None
+
+    matching = [
+        event
+        for event in events
+        if event.get("event_type") == PR_BOUND
+        and event.get("work_item_id") == work_item_id
+        and event.get("claim_ref_sha") == claim_ref_sha
+    ]
+    if not matching:
+        return recorded, problems
+    if len(matching) > 1:
+        identifiers = ", ".join(
+            sorted(str(event.get("event_id", "?")) for event in matching)
+        )
+        problems.append(
+            f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
+            "a duplicated binding is ambiguous and none of them may authorise use"
+        )
+        return None, problems
+
+    effective = matching[0].get("related_pr")
+    if recorded is not None and recorded != effective:
+        state = pr_state(recorded, repository)
+        if state != "CLOSED":
+            problems.append(
+                f"binding transfer {recorded} -> {effective} is not authorised: "
+                f"pull request {recorded} is {state}, and only a closed, unmerged "
+                "pull request may hand the binding on"
+            )
+            return None, problems
+    return effective, problems
+
+
 def git(*args: str) -> str:
     try:
         result = subprocess.run(
@@ -250,7 +479,36 @@ def read_record(sha: str, work_item_id: str) -> tuple[dict | None, str]:
     path = RECORD_PATH_TEMPLATE.format(work_item_id=work_item_id)
     result = try_git("show", f"{sha}:{path}")
     if result is None or result.returncode:
-        return None, f"claim ref {sha} carries no readable {path}"
+        # Read-only compatibility for pre-schema claim refs. These records
+        # predate records/<AID>.yaml and contain a root-level `branch`.
+        # Never update the ref or synthesize a new claim record.
+        legacy_path = "claim.yaml"
+        legacy = try_git("show", f"{sha}:{legacy_path}")
+        if legacy is None or legacy.returncode:
+            return None, f"claim ref {sha} carries no readable {path}"
+        try:
+            old = yaml.safe_load(legacy.stdout)
+        except yaml.YAMLError as exc:
+            return None, f"{legacy_path} at {sha} is not valid YAML: {exc}"
+        if not isinstance(old, dict):
+            return None, f"{legacy_path} at {sha} is not a mapping"
+        if old.get("work_item_id") != work_item_id:
+            return None, (
+                f"{legacy_path} at {sha} declares work_item_id "
+                f"{old.get('work_item_id')!r}, expected {work_item_id!r}"
+            )
+        branch = old.get("branch")
+        if not isinstance(branch, str) or not branch.strip():
+            return None, (
+                f"{legacy_path} at {sha} has no readable root-level branch"
+            )
+        return {
+            "work_item_id": work_item_id,
+            "status": old.get("status"),
+            "claim": {
+                "source_branch": branch.strip(),
+            },
+        }, ""
     try:
         data = yaml.safe_load(result.stdout)
     except yaml.YAMLError as exc:
@@ -266,6 +524,7 @@ def validate_record(
     work_item_id: str,
     ref_sha: str,
     pull_request: int | None,
+    effective_pull_request: int | None = None,
 ) -> list[str]:
     """Every reason this record cannot authorise the current change."""
     problems: list[str] = []
@@ -315,7 +574,13 @@ def validate_record(
                 f"object SHA {ref_sha}"
             )
 
-    bound = claim.get("pull_request_number")
+    # The effective binding is the transferred one when a valid PR_BOUND event
+    # exists; only the caller decides that, so this stays structural otherwise.
+    bound = (
+        claim.get("pull_request_number")
+        if effective_pull_request is None
+        else effective_pull_request
+    )
     if bound is not None and pull_request is not None and bound != pull_request:
         problems.append(
             f"claim is bound to pull request {bound}, this change is {pull_request}"
@@ -563,6 +828,8 @@ def _check(
 
     claims = list_claim_refs(remote)
     fetch_claim_refs(remote, claims)
+    event_refs = list_event_refs(remote)
+    fetch_event_refs(remote, event_refs)
 
     base_ids, _ = manifest_map_at(base)
     head_ids, head_mismatches = manifest_map_at(head)
@@ -593,7 +860,9 @@ def _check(
                 f"{declared} under directory {directory}"
             )
 
-    candidates = introduced | duplicated | (index_added & set(head_ids))
+    candidates = (
+        introduced | duplicated | (touched & set(head_ids)) | (index_added & set(head_ids))
+    )
     for work_item_id in sorted(candidates):
         paths = head_ids.get(work_item_id, [])
         ref_sha = claims.get(work_item_id)
@@ -674,8 +943,36 @@ def _check(
                 f"is {declared!r}, the candidate manifest is {canonical_path!r}"
             )
             continue
+        effective = None
+        if pull_request is not None:
+            bound_events, event_problems = read_claim_events(
+                event_refs, work_item_id, ref_sha, record
+            )
+            if event_problems:
+                violations.append(
+                    f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
+                    f"commit={ref_sha}: {'; '.join(event_problems)}"
+                )
+                continue
+            effective, binding_problems = resolve_binding(
+                record,
+                work_item_id=work_item_id,
+                claim_ref_sha=ref_sha,
+                events=bound_events,
+                repository=repository,
+            )
+            if binding_problems:
+                violations.append(
+                    f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
+                    f"commit={ref_sha}: {'; '.join(binding_problems)}"
+                )
+                continue
         problems = validate_record(
-            record, work_item_id=work_item_id, ref_sha=ref_sha, pull_request=pull_request
+            record,
+            work_item_id=work_item_id,
+            ref_sha=ref_sha,
+            pull_request=pull_request,
+            effective_pull_request=effective,
         )
         if problems:
             violations.append(

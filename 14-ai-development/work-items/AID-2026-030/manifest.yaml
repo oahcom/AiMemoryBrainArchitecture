@@ -40,8 +40,19 @@ verification:
   result: 3/3 checks passed on Python stdlib SQLite SQL path
   rust_adapter_execution: NOT_RUN
 review:
-  status: AUTHOR_SELF_CHECK_ONLY
-  independent_review: NOT_CLAIMED
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  # Legacy review-node content preserved verbatim:
+  # review:
+  #   status: AUTHOR_SELF_CHECK_ONLY
+  #   independent_review: NOT_CLAIMED
 acceptance:
   status: PENDING
   acceptance_authority: USER-PRINCIPAL-DELEGATED (Issue #305 comment 7042461592)

@@ -12,9 +12,68 @@ use memory_domain::{
     is_rfc3339_utc, scope_set_contains_all, AuthorizationDecisionRef, OpaqueId, ScopeRef,
 };
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
+use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
+
+pub mod audit;
+pub mod break_glass;
+pub mod decision_cache;
+pub mod delegation;
+pub mod delegation_validity;
+pub mod epoch_registry;
+pub mod forget_fence;
+pub mod issuer_trust;
+mod obligation;
+pub mod payload_binding;
+pub mod revocation;
+pub mod scope_binding;
+
+pub use audit::{AuditRecordError, AuthorizationAuditRecord, ReasonCode};
+pub use break_glass::{
+    validate_break_glass, BreakGlassAuditRecord, BreakGlassError, BreakGlassGrant,
+    BreakGlassGrantRef, BreakGlassObligation, MAX_BREAK_GLASS_LIFETIME_SECS,
+    MAX_ORDINARY_LEASE_SECS, REQUIRED_APPROVER_COUNT,
+};
+pub use decision_cache::{
+    AuthorizationDecisionCache, CacheEntryValidity, CachedDecisionEffect, DecisionCacheError,
+    DecisionCacheKey,
+};
+pub use delegation::{
+    validate_delegation_chain, DelegationChain, DelegationError, DelegationGrant,
+    DelegationGrantRef, EffectiveDelegation, MAX_DELEGATION_DEPTH,
+};
+pub use delegation_validity::{
+    validate_delegation_validity, DelegationValidityError, DelegationValidityTarget,
+};
+pub use epoch_registry::{
+    CurrencyAssessment, EpochError, InvalidationEvent, InvalidationSeq, PermissionEpochRegistry,
+    PolicyDomain,
+};
+pub use forget_fence::{
+    FenceAdmissionReceipt, FenceOperation, FenceTimeBounds, ForgetFence, ForgetFenceError,
+    ForgetFenceState,
+};
+pub use issuer_trust::{
+    CredentialType, IssuerTrustError, IssuerTrustRegistry, TrustedIssuer, TrustedKey,
+};
+pub use obligation::{
+    enforce_obligations, BoundaryAttestation, CapabilityClaimedObligations, Obligation,
+    ObligationError, ObligationReceipt, ObligationSet,
+};
+pub use payload_binding::{
+    verify_payload_binding, AuthenticatedContext, PayloadBindingMismatch, PayloadClaims,
+};
+pub use revocation::{
+    evaluate_revocation, evaluate_revocation_v2, RevocationBinding, RevocationError,
+    RevocationEventSeq, RevocationHandle, RevocationHandleV2, RevocationKind, RevocationSnapshot,
+    RevocationSnapshotV2, RevocationState, RevocationVerdict,
+};
+pub use scope_binding::{
+    validate_scope_binding, RequiredDimensions, ScopeBinding, ScopeBindingError, ScopeDimension,
+};
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -187,7 +246,7 @@ impl AuthorizationResourceRef {
 // Timestamp
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug)]
 pub struct Timestamp(String);
 
 impl Timestamp {
@@ -207,6 +266,54 @@ impl Timestamp {
 
     pub fn is_expired_at(&self, now: &Timestamp) -> bool {
         self <= now
+    }
+
+    fn instant_parts(&self) -> (&str, &str) {
+        match self.0.split_once('.') {
+            Some((prefix, fraction)) => {
+                let fraction = fraction.strip_suffix('Z').unwrap_or(fraction);
+
+                (prefix, fraction.trim_end_matches('0'))
+            }
+            None => {
+                let prefix = self.0.strip_suffix('Z').unwrap_or(&self.0);
+                (prefix, "")
+            }
+        }
+    }
+}
+
+impl PartialEq for Timestamp {
+    fn eq(&self, other: &Self) -> bool {
+        self.instant_parts() == other.instant_parts()
+    }
+}
+
+impl Eq for Timestamp {}
+
+impl PartialOrd for Timestamp {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Timestamp {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let (self_prefix, self_fraction) = self.instant_parts();
+        let (other_prefix, other_fraction) = other.instant_parts();
+
+        match self_prefix.cmp(other_prefix) {
+            Ordering::Equal => self_fraction.cmp(other_fraction),
+            ordering => ordering,
+        }
+    }
+}
+
+impl Hash for Timestamp {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        let (prefix, fraction) = self.instant_parts();
+        prefix.hash(state);
+        fraction.hash(state);
     }
 }
 
@@ -363,15 +470,9 @@ pub struct VerifiedAuthorization {
 }
 
 impl VerifiedAuthorization {
-    /// Authority issuance entry point.
-    ///
-    /// External AuthorizationAuthority implementations must be able to issue
-    /// a VerifiedAuthorization through this method.
-    ///
-    /// Calling this method does not mean that the decision has passed the
-    /// resource-boundary checks. The boundary remains responsible for
-    /// validating the resulting capability through validate_capability.
-    pub fn from_authority_decision(decision: AuthorizationDecision) -> Self {
+    /// Internal constructor. Only the authority trait's default issuance
+    /// path may turn a decision into a VerifiedAuthorization.
+    fn from_authority_decision(decision: AuthorizationDecision) -> Self {
         Self { decision }
     }
 
@@ -401,6 +502,29 @@ impl VerifiedAuthorization {
 // Authorization capability
 // ---------------------------------------------------------------------------
 
+/// An opaque authorization capability issued from an authority decision.
+///
+/// Its fields are private and it cannot be constructed with a struct literal.
+///
+/// ```compile_fail
+/// // Expected compiler error: E0451 (private fields).
+/// fn main() {
+///     let _ = memory_authorization::AuthorizationCapability {
+///         principal: todo!(),
+///         operation: todo!(),
+///         resource: todo!(),
+///         granted_scope_set: todo!(),
+///         permission_epoch: todo!(),
+///         decision_ref: todo!(),
+///         policy_ref: todo!(),
+///         audience: todo!(),
+///         issued_at: todo!(),
+///         expires_at: todo!(),
+///         effect: todo!(),
+///         authenticated: todo!(),
+///     };
+/// }
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AuthorizationCapability {
     principal: PrincipalRef,
@@ -512,11 +636,47 @@ impl CapabilityReplayGuard {
 // Authorization authority port
 // ---------------------------------------------------------------------------
 
+/// Authority boundary for authorization decisions.
+///
+/// Implementors provide raw decisions through [`decide`](Self::decide).
+/// The default [`authorize`](Self::authorize) method is the only public
+/// issuance path for [`VerifiedAuthorization`].
+///
+/// External crates cannot call its private constructor directly:
+///
+/// ```compile_fail
+/// // Expected compiler error: E0624 (private associated function).
+/// fn main() {
+///     let _ = memory_authorization::VerifiedAuthorization::from_authority_decision(
+///         todo!(),
+///     );
+/// }
+/// ```
 pub trait AuthorizationAuthority: Send + Sync {
+    /// Produces the raw decision for a request.
+    ///
+    /// Implementations must bind the authenticated transport principal to
+    /// the operation. A caller-constructed ActorRef is not proof of
+    /// authentication.
+    fn decide(
+        &self,
+        request: &AuthorizationRequest,
+    ) -> Result<AuthorizationDecision, AuthorizationError>;
+
+    /// Obtains a decision and wraps it in the opaque verified type.
+    ///
+    /// Implementors may override this default method, but they cannot construct
+    /// `VerifiedAuthorization` because its issuance constructor is private.
+    /// Consequently, an override can only reject authorization; it cannot
+    /// mint a verified authorization or widen the issuance path. This is
+    /// enforced by Rust's privacy rules at compile time, not by convention.
     fn authorize(
         &self,
         request: &AuthorizationRequest,
-    ) -> Result<VerifiedAuthorization, AuthorizationError>;
+    ) -> Result<VerifiedAuthorization, AuthorizationError> {
+        let decision = self.decide(request)?;
+        Ok(VerifiedAuthorization::from_authority_decision(decision))
+    }
 
     fn revalidate(
         &self,
@@ -524,10 +684,13 @@ pub trait AuthorizationAuthority: Send + Sync {
         target: &AuthorizationTarget,
     ) -> Result<(), AuthorizationError>;
 
+    /// Returns the authoritative `(epoch, sequence)` watermark for the
+    /// explicitly supplied policy domain. Implementations must fail closed for
+    /// unknown domains rather than guessing a partition.
     fn permission_epoch_high_watermark(
         &self,
-        _principal: &PrincipalRef,
-    ) -> Result<PermissionEpoch, AuthorizationError> {
+        _domain: &PolicyDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -551,10 +714,10 @@ pub trait AuthorizationAuthority: Send + Sync {
 pub struct UnavailableAuthorizationAuthority;
 
 impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
-    fn authorize(
+    fn decide(
         &self,
         _request: &AuthorizationRequest,
-    ) -> Result<VerifiedAuthorization, AuthorizationError> {
+    ) -> Result<AuthorizationDecision, AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -568,8 +731,8 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
 
     fn permission_epoch_high_watermark(
         &self,
-        _principal: &PrincipalRef,
-    ) -> Result<PermissionEpoch, AuthorizationError> {
+        _domain: &PolicyDomain,
+    ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
         Err(AuthorizationError::AuthorityUnavailable)
     }
 
@@ -592,6 +755,7 @@ impl AuthorizationAuthority for UnavailableAuthorizationAuthority {
 pub fn validate_capability(
     capability: &AuthorizationCapability,
     target: &AuthorizationTarget,
+    domain: &PolicyDomain,
     authority: &dyn AuthorizationAuthority,
     replay_guard: &CapabilityReplayGuard,
 ) -> Result<(), AuthorizationError> {
@@ -642,8 +806,10 @@ pub fn validate_capability(
         return Err(AuthorizationError::ScopeNotGranted);
     }
 
-    // 8. Check the authoritative epoch high-watermark.
-    let high_watermark = authority.permission_epoch_high_watermark(&capability.principal)?;
+    // 8. Check the authoritative epoch high-watermark for the explicitly
+    // supplied policy domain. The domain is never inferred from the
+    // capability, the principal, or global state.
+    let (high_watermark, _sequence) = authority.permission_epoch_high_watermark(domain)?;
 
     if capability.permission_epoch < high_watermark {
         return Err(AuthorizationError::EpochStale);
@@ -686,12 +852,13 @@ pub fn validate_capability(
 pub fn validate_optional_capability(
     capability: Option<&AuthorizationCapability>,
     target: &AuthorizationTarget,
+    domain: &PolicyDomain,
     authority: &dyn AuthorizationAuthority,
     replay_guard: &CapabilityReplayGuard,
 ) -> Result<(), AuthorizationError> {
     let capability = capability.ok_or(AuthorizationError::MissingDecision)?;
 
-    validate_capability(capability, target, authority, replay_guard)
+    validate_capability(capability, target, domain, authority, replay_guard)
 }
 
 // ---------------------------------------------------------------------------
@@ -722,6 +889,7 @@ mod tests {
 
     struct TestAuthority {
         high_watermark: PermissionEpoch,
+        other_domain_high_watermark: Option<PermissionEpoch>,
         revoked: BTreeSet<String>,
         mode: AuthorityMode,
         now: Timestamp,
@@ -733,6 +901,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 high_watermark: PermissionEpoch::new(1),
+                other_domain_high_watermark: None,
                 revoked: BTreeSet::new(),
                 mode: AuthorityMode::Normal,
                 now: Timestamp::new(NOW).unwrap(),
@@ -761,6 +930,10 @@ mod tests {
             self.high_watermark = PermissionEpoch::new(epoch);
         }
 
+        fn set_other_domain_high_watermark(&mut self, epoch: u64) {
+            self.other_domain_high_watermark = Some(PermissionEpoch::new(epoch));
+        }
+
         fn decision_is_revoked(&self, decision_ref: &AuthorizationDecisionRef) -> bool {
             decision_ref
                 .data()
@@ -769,10 +942,10 @@ mod tests {
     }
 
     impl AuthorizationAuthority for TestAuthority {
-        fn authorize(
+        fn decide(
             &self,
             request: &AuthorizationRequest,
-        ) -> Result<VerifiedAuthorization, AuthorizationError> {
+        ) -> Result<AuthorizationDecision, AuthorizationError> {
             let effect = match self.mode {
                 AuthorityMode::Normal | AuthorityMode::Unavailable => AuthorizationEffect::Allow,
                 AuthorityMode::Indeterminate => AuthorizationEffect::Indeterminate,
@@ -781,7 +954,7 @@ mod tests {
             let decision_ref =
                 make_decision_ref(&format!("decision-{}", request.request_context.as_str()));
 
-            let decision = AuthorizationDecision::new(
+            AuthorizationDecision::new(
                 effect,
                 request.principal.clone(),
                 request.operation,
@@ -794,9 +967,7 @@ mod tests {
                 Timestamp::new(NOW).unwrap(),
                 Timestamp::new(LATER).unwrap(),
                 true,
-            )?;
-
-            Ok(VerifiedAuthorization::from_authority_decision(decision))
+            )
         }
 
         fn revalidate(
@@ -824,9 +995,19 @@ mod tests {
 
         fn permission_epoch_high_watermark(
             &self,
-            _principal: &PrincipalRef,
-        ) -> Result<PermissionEpoch, AuthorizationError> {
-            Ok(self.high_watermark)
+            domain: &PolicyDomain,
+        ) -> Result<(PermissionEpoch, InvalidationSeq), AuthorizationError> {
+            if domain == &policy_domain() {
+                return Ok((self.high_watermark, InvalidationSeq::new(0)));
+            }
+
+            if domain == &other_policy_domain() {
+                if let Some(epoch) = self.other_domain_high_watermark {
+                    return Ok((epoch, InvalidationSeq::new(0)));
+                }
+            }
+
+            Err(AuthorizationError::AuthorityUnavailable)
         }
 
         fn is_decision_revoked(
@@ -862,6 +1043,28 @@ mod tests {
 
     fn principal() -> PrincipalRef {
         PrincipalRef::new("principal-test").unwrap()
+    }
+
+    // Explicit test partitions. Every dimension is a named constant; no
+    // domain is derived from a capability or a principal.
+    const POLICY_TENANT: &str = "tenant-authz-test";
+    const POLICY_GRANT_DOMAIN: &str = "grant-domain-authz-test";
+    const POLICY_ISSUER: &str = I_DEV_BASELINE_ISSUER;
+
+    fn policy_domain() -> PolicyDomain {
+        PolicyDomain::new(
+            OpaqueId::new(POLICY_TENANT).unwrap(),
+            OpaqueId::new(POLICY_GRANT_DOMAIN).unwrap(),
+            IssuerId::new(POLICY_ISSUER).unwrap(),
+        )
+    }
+
+    fn other_policy_domain() -> PolicyDomain {
+        PolicyDomain::new(
+            OpaqueId::new("tenant-authz-other").unwrap(),
+            OpaqueId::new("grant-domain-authz-other").unwrap(),
+            IssuerId::new(POLICY_ISSUER).unwrap(),
+        )
     }
 
     fn audience() -> AuthorizationAudience {
@@ -929,7 +1132,7 @@ mod tests {
         authority: &dyn AuthorizationAuthority,
         guard: &CapabilityReplayGuard,
     ) -> Result<(), AuthorizationError> {
-        validate_capability(capability, target, authority, guard)
+        validate_capability(capability, target, &policy_domain(), authority, guard)
     }
 
     // 1. Requested scope B is not present in the granted set A.
@@ -1096,6 +1299,7 @@ mod tests {
             validate_optional_capability(
                 None,
                 &target("memory-1", &["scope-A"]),
+                &policy_domain(),
                 &authority,
                 &guard,
             ),
@@ -1434,5 +1638,276 @@ mod tests {
             ),
             Err(AuthorizationError::ScopeNotGranted)
         );
+    }
+
+    #[test]
+    fn caller_decision_alone_is_not_a_capability() {
+        let caller_decision = AuthorizationDecision::new(
+            AuthorizationEffect::Allow,
+            principal(),
+            AuthorizationOperation::MemoryReadVersion,
+            resource("memory-1"),
+            scopes(&["scope-A"]),
+            PermissionEpoch::new(1),
+            make_decision_ref("caller-constructed-allow"),
+            PolicyRef::new("caller-policy").unwrap(),
+            audience(),
+            Timestamp::new(NOW).unwrap(),
+            Timestamp::new(LATER).unwrap(),
+            true,
+        )
+        .unwrap();
+
+        assert_eq!(caller_decision.effect, AuthorizationEffect::Allow);
+        assert!(caller_decision.authenticated);
+        assert!(caller_decision.decision_ref.data().is_some());
+
+        let unavailable = UnavailableAuthorizationAuthority;
+
+        assert_eq!(
+            unavailable.authorize(&request()).map(|_| ()),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+
+        // A raw caller-created decision has no public conversion path to
+        // VerifiedAuthorization or AuthorizationCapability.
+
+        let trusted_authority = TestAuthority::new();
+        let verified = trusted_authority.authorize(&request()).unwrap();
+        let cap = verified.into_capability();
+
+        assert_eq!(
+            validate_capability(
+                &cap,
+                &target("memory-1", &["scope-A"]),
+                &policy_domain(),
+                &unavailable,
+                &CapabilityReplayGuard::new(),
+            ),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    // Criterion 5: the authority watermark query, capability validation, and
+    // optional capability validation all use one explicit PolicyDomain, and a
+    // cross-domain input fails closed.
+    #[test]
+    fn authority_watermark_is_partitioned_by_explicit_domain() {
+        let mut authority = TestAuthority::new();
+        authority.set_other_domain_high_watermark(5);
+
+        assert_eq!(
+            authority.permission_epoch_high_watermark(&policy_domain()),
+            Ok((PermissionEpoch::new(1), InvalidationSeq::new(0)))
+        );
+        assert_eq!(
+            authority.permission_epoch_high_watermark(&other_policy_domain()),
+            Ok((PermissionEpoch::new(5), InvalidationSeq::new(0)))
+        );
+
+        let unknown = PolicyDomain::new(
+            OpaqueId::new(POLICY_TENANT).unwrap(),
+            OpaqueId::new(POLICY_GRANT_DOMAIN).unwrap(),
+            IssuerId::new("issuer-unknown").unwrap(),
+        );
+        assert_eq!(
+            authority.permission_epoch_high_watermark(&unknown),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    #[test]
+    fn validate_capability_forwards_the_explicit_domain() {
+        let mut authority = TestAuthority::new();
+        authority.set_other_domain_high_watermark(5);
+
+        let guard = CapabilityReplayGuard::new();
+
+        let in_domain = capability(
+            "domain-forward-allow",
+            "memory-domain-forward",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_capability(
+                &in_domain,
+                &target("memory-domain-forward", &["scope-A"]),
+                &policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Ok(())
+        );
+
+        // Same capability, different partition: the higher watermark there
+        // makes the epoch stale. A caller that inferred the domain could not
+        // observe this.
+        let cross_domain = capability(
+            "domain-forward-cross",
+            "memory-domain-forward",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_capability(
+                &cross_domain,
+                &target("memory-domain-forward", &["scope-A"]),
+                &other_policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::EpochStale)
+        );
+
+        // Unknown domain: fail closed at the watermark query.
+        let unregistered = capability(
+            "domain-forward-unknown",
+            "memory-domain-forward",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        let unknown = PolicyDomain::new(
+            OpaqueId::new(POLICY_TENANT).unwrap(),
+            OpaqueId::new(POLICY_GRANT_DOMAIN).unwrap(),
+            IssuerId::new("issuer-unknown").unwrap(),
+        );
+        assert_eq!(
+            validate_capability(
+                &unregistered,
+                &target("memory-domain-forward", &["scope-A"]),
+                &unknown,
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::AuthorityUnavailable)
+        );
+    }
+
+    #[test]
+    fn validate_optional_capability_forwards_the_explicit_domain() {
+        let mut authority = TestAuthority::new();
+        authority.set_other_domain_high_watermark(5);
+
+        let guard = CapabilityReplayGuard::new();
+
+        let cap = capability(
+            "domain-optional-allow",
+            "memory-domain-optional",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_optional_capability(
+                Some(&cap),
+                &target("memory-domain-optional", &["scope-A"]),
+                &policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Ok(())
+        );
+
+        let cross = capability(
+            "domain-optional-cross",
+            "memory-domain-optional",
+            &["scope-A"],
+            1,
+            AuthorizationEffect::Allow,
+        );
+        assert_eq!(
+            validate_optional_capability(
+                Some(&cross),
+                &target("memory-domain-optional", &["scope-A"]),
+                &other_policy_domain(),
+                &authority,
+                &guard,
+            ),
+            Err(AuthorizationError::EpochStale)
+        );
+    }
+}
+
+#[cfg(test)]
+mod timestamp_instant_tests {
+    use super::*;
+
+    fn ts(value: &str) -> Timestamp {
+        Timestamp::new(value).expect("valid RFC3339 UTC timestamp")
+    }
+
+    #[test]
+    fn timestamp_fractional_ordering_uses_numeric_instant() {
+        let later = ts("2026-11-27T12:00:00.9Z");
+        let earlier = ts("2026-11-27T12:00:00.10Z");
+
+        assert!(later > earlier);
+        assert!(earlier < later);
+    }
+
+    #[test]
+    fn timestamp_fractional_equivalence_ignores_trailing_zeroes() {
+        assert_eq!(ts("2026-11-27T12:00:00.1Z"), ts("2026-11-27T12:00:00.10Z"));
+
+        assert_eq!(ts("2026-11-27T12:00:00Z"), ts("2026-11-27T12:00:00.000Z"));
+    }
+
+    #[test]
+    fn timestamp_arbitrary_precision_fraction_is_not_truncated() {
+        assert!(ts("2026-11-27T12:00:00.100000000002Z") > ts("2026-11-27T12:00:00.100000000001Z"));
+
+        assert!(ts("2026-11-27T12:00:00.100000000001Z") > ts("2026-11-27T12:00:00.1Z"));
+    }
+
+    #[test]
+    fn timestamp_preserves_original_representation() {
+        let timestamp = ts("2026-11-27T12:00:00.100Z");
+
+        assert_eq!(timestamp.as_str(), "2026-11-27T12:00:00.100Z");
+    }
+
+    #[test]
+    fn timestamp_hash_is_consistent_with_instant_equality() {
+        use std::collections::hash_map::DefaultHasher;
+
+        fn hash(value: &Timestamp) -> u64 {
+            let mut hasher = DefaultHasher::new();
+            value.hash(&mut hasher);
+            hasher.finish()
+        }
+
+        let first = ts("2026-11-27T12:00:00.1Z");
+        let second = ts("2026-11-27T12:00:00.10Z");
+
+        assert_eq!(first, second);
+        assert_eq!(hash(&first), hash(&second));
+    }
+
+    #[test]
+    fn timestamp_expiration_is_false_immediately_before_expiry() {
+        let now = ts("2026-11-27T12:00:00.899Z");
+        let expires_at = ts("2026-11-27T12:00:00.9Z");
+
+        assert!(!expires_at.is_expired_at(&now));
+    }
+
+    #[test]
+    fn timestamp_expiration_is_true_at_exact_instant() {
+        let now = ts("2026-11-27T12:00:00.90Z");
+        let expires_at = ts("2026-11-27T12:00:00.9Z");
+
+        assert!(expires_at.is_expired_at(&now));
+    }
+
+    #[test]
+    fn timestamp_authorization_decision_issued_before_expiry() {
+        let issued_at = ts("2026-11-27T12:00:00.10Z");
+        let expires_at = ts("2026-11-27T12:00:00.9Z");
+
+        assert!(issued_at < expires_at);
     }
 }

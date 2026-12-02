@@ -1,10 +1,52 @@
+---
+document_metadata:
+  domain: protocol
+  role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "Issue #25 comments 7008208052 (NS-PR-01..05), 7008249894 (FC-01..04), 7009205234 (four decisions)"
+        - "Owner Architecture Ruling 2026-12-01 decision 2: Phase 1 DECIDED protocol baseline is BMCP 1.2.17 (#2062, #1999)"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Body bytes below are preserved; only the section 1 version and status lines are updated for the Owner ruling. No implementation, conformance-vector or CI evidence is asserted."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
 # Owner Snapshot Namespace and Fence Currentness Contract / 所有者快照命名空间与 Fence 当前性契约
 
-- Contract version / 契约版本: **1.3.0 (CANDIDATE)**
+- Contract version / 契约版本: **1.3.0 (CANDIDATE (Phase-2)); Phase 1 DECIDED baseline = BMCP 1.2.17**
 - Revision / 修订: 1.3.0 incorporates review round 3 findings (normalization moved from NFC to NFKC so compatibility-equivalent inputs cannot diverge — a fullwidth `Ａ` previously yielded a different canonical than ASCII `A`; per-segment trimming moved after decoding and normalization so whitespace arriving via `%20` or U+3000 obeys the same rule as literal whitespace; step 5 percent-encoding equivalence scoped to segments passing step 2; segments whose NFKC form contains a compatibility-derived `/` are rejected) / 1.3.0 吸收第 3 轮审查发现（规范化由 NFC 改为 NFKC，使兼容等价输入不再分叉——全角 `Ａ` 此前与 ASCII `A` 得出不同 canonical；段落级 trim 移至解码与规范化之后，使经 `%20` 或 U+3000 到达的空白与字面空白同规则；第 5 步的百分号等价承诺限定于通过第 2 步的段；规范化后含兼容派生 `/` 的段一律拒绝）
 - Revision / 修订: 1.2.0 incorporates review round 2 findings (canonicalization pipeline reordered so percent-decoding precedes case folding and NFC, removing a non-uniqueness defect between `%41UTH-A` and `AUTH-A`; step 1 parse declared single authoritative; decoded-UTF-8 validity and encoded-delimiter rejection made explicit; section 5 English list renumbered 1-11; case folding specified as Unicode canonical caseless matching to close the same defect class across normalization forms; idempotence required with NFC as sole normal form) / 1.2.0 吸收第 2 轮审查发现（规范化流水线重排：百分号解码先于大小写折叠与 NFC，消除 `%41UTH-A` 与 `AUTH-A` 产生不同 canonical 的非唯一性缺陷；第 1 步解析声明为单次权威；显式规定解码后 UTF-8 合法性校验与编码分隔符注入拒绝；第 5 节英文列表重编号为 1–11；大小写折叠改为 Unicode canonical caseless matching 以闭合同一缺陷类在规范化形式上的分叉；要求幂等且 NFC 为唯一规范形式）
 - Revision / 修订: 1.1.0 incorporates review round 1 findings (ledger lifecycle classification unified with the section 8 decision table; Authority-level authorization revocation restored; prohibition on automatic rollback of executed fade/forget restored; percent-encoding character set, leading-zero policy, Fence replacement classification and state-version concurrency boundary made normative) / 1.1.0 吸收第 1 轮审查发现（Ledger 生命周期判定与第 8 节判定表统一；恢复 Authority 级授权撤销规则；恢复已执行 fade/forget 不得自动回滚的约束；百分号编码字符集、前导零策略、Fence 替换判定及状态版本并发边界转为规范要求）
-- Status / 状态: **DECIDED / IMPLEMENTATION NOT VERIFIED / CONFORMANCE NOT RUN**
+- Status / 状态: **CANDIDATE (Phase-2) / IMPLEMENTATION NOT VERIFIED / CONFORMANCE NOT RUN**
 - Source decisions / 决定来源: Issue #25 comments `7008208052` (NS-PR-01..05), `7008249894` (FC-01..04), `7009205234` (four decisions)
 - Authoring session / 起草会话: `6afee171-c0d8-83ee-8a90-1bae3d42d22c` (prompts `62/63/64/70/71/72`)
 - Coordinator registration / 协调器登记: issue comment `7009205234`
@@ -18,8 +60,8 @@
 **1. Document identity and status**
 
 - Document name: Owner Snapshot Namespace and Fence Currentness Contract
-- Version: 1.3.0 (CANDIDATE)
-- Status: Decisions made, **implementation unverified**, **no consistency run executed**.
+- Version: BMCP 1.2.17 (**DECIDED; sole Phase 1 protocol baseline**, `#2062`, `#1999`). The 1.3.0 revision carried by this document, including the NFKC normalization pipeline, paragraph-level trim ordering, percent-equivalence scope, and rejection of compatibility-derived slashes, is classified as **CANDIDATE (Phase-2)** evolution and MUST NOT block Phase 1 baseline freeze or integration.
+- Status: Phase 1 protocol baseline is **DECIDED**. The 1.3.0 enhancements remain **CANDIDATE (Phase-2)**. Implementation and consistency remain **unverified**; **no consistency run has been executed**.
 - Revision 1.3.0 incorporates review round 3 findings: normalization moved from NFC to NFKC so that compatibility-equivalent inputs cannot diverge (a fullwidth `Ａ` previously produced a different canonical form than ASCII `A`); per-segment trimming moved to after decoding and normalization so that whitespace arriving through percent-encoding (`%20`) or compatibility decomposition (U+3000) obeys the same rule as literal whitespace, closing a second divergence path; the percent-encoding equivalence promise in step 5 is scoped to segments that pass step 2; and, because NFKC itself maps U+FF0F FULLWIDTH SOLIDUS to ASCII `/`, a segment whose normalized form contains a literal `/` is now an explicit rejection case.
 - Revision 1.2.0 incorporates review round 2 findings: the canonicalization pipeline is reordered so that percent-decoding precedes case folding and NFC, eliminating a non-uniqueness defect where an encoded segment (`%41UTH-A`) and its literal equivalent (`AUTH-A`) produced different canonical forms; the parsed segments from step 1 are declared the single authoritative parse; UTF-8 validity of decoded bytes and rule-out of encoded-delimiter injection are made explicit; and the section 5 English list is renumbered so that items run 1-11 without a duplicate.
 - Revision 1.2.0 also hardens the same defect class found in round 2: case folding is now specified as the Unicode canonical caseless matching sequence (NFC, then Default Case Folding, then NFC) so that inputs differing only in normalization form cannot diverge, and canonicalization is required to be idempotent with NFC as the sole accepted normal form.
@@ -306,11 +348,11 @@ Before claiming conformance to this contract, an implementation party MUST compl
 **1. 文档标识与状态**
 
 - 文档名：Owner Snapshot Namespace and Fence Currentness Contract
-- 版本：1.3.0（CANDIDATE）
+- 版本：BMCP 1.2.17（**DECIDED；Phase 1 唯一协议基线**，`#2062`、`#1999`）。本文档承载的 1.3.0 修订，包括 NFKC 规范化流水线、段落级 trim 顺序、百分号等价范围及兼容派生斜线拒绝，统一归类为 **CANDIDATE (Phase-2)** 演进项，不得阻塞 Phase 1 基线冻结与合入。
 - 修订：1.3.0 吸收第 3 轮审查发现——规范化由 NFC 改为 **NFKC**，使兼容等价输入不再分叉（此前全角 `Ａ` 与 ASCII `A` 得出不同 canonical）；段落级 trim 由「先 trim 再解码」改为「解码与规范化之后统一 trim」，使经 `%20` 编码到达或经 U+3000 兼容分解产生的空白与字面空白适用同一规则，闭合第二条分叉路径；第 5 步的百分号等价承诺限定于通过第 2 步的段；并因 NFKC 会把 U+FF0F 全角斜线映射为 ASCII `/`，将「规范化后含字面 `/` 的段」列为显式拒绝项。
 - 修订：1.2.0 吸收第 2 轮审查发现——规范化流水线重排为「解码先于大小写折叠与 NFC」，消除 `%41UTH-A` 与 `AUTH-A` 产生不同 canonical 的非唯一性缺陷；第 1 步解析声明为第 2–6 步的单次权威解析；显式规定解码后字节必须为合法 UTF-8、编码分隔符注入必须拒绝；第 5 节英文列表重编号为 1–11（消除重复编号 6）；并将大小写折叠规定为 Unicode canonical caseless matching（NFC → 折叠 → NFC），补上同一缺陷类在规范化形式上的分叉口，同时要求幂等、NFC 为唯一规范形式。
 - 修订：1.1.0 吸收第 1 轮审查发现——Ledger 生命周期判定与第 8 节判定表统一；恢复 Authority 级授权撤销规则；恢复已执行 fade/forget 不得自动回滚的约束；百分号编码字符集、前导零策略、Fence 替换判定及状态版本并发边界转为规范要求。
-- 状态：决定已作出、**实现未验证**、**未执行任何一致性运行**。
+- 状态：Phase 1 协议基线为 **DECIDED**；1.3.0 增强项为 **CANDIDATE (Phase-2)**。实现与一致性仍**未验证**，**未执行任何一致性运行**。
 - 本文记录 D 侧规范决定及其约束，不构成实现完成证明。
 - 本文非 Owner 真人签署，非契约冻结，不得作为生产就绪证据。
 - 本文中的规范决定不得被解释为现有 schema、validator 或 runtime 已经实现相应行为。

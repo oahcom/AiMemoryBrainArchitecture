@@ -494,30 +494,47 @@ impl AdmissionStore {
             WorkState::Received | WorkState::Validating | WorkState::Accepted => {
                 BarrierMeaning::NoAdmissionImplied
             }
-            WorkState::DRegistrationPending | WorkState::UnknownReconciliation => {
-                BarrierMeaning::OutcomeUnknownFailClosed
-            }
+
+            // A D registration operation is outstanding.
+            // Its result must be resolved using the stable operation identity.
+            WorkState::DRegistrationPending => BarrierMeaning::RegistrationOutcomeMustBeResolved,
+
+            // An ambiguous operation result has already entered reconciliation.
+            // Fail closed until the original operation's outcome is established.
+            WorkState::UnknownReconciliation => BarrierMeaning::OutcomeUnknownFailClosed,
+
             WorkState::Registered | WorkState::Queued => BarrierMeaning::DurableRegistrationOpen,
+
             WorkState::Leased => BarrierMeaning::DurableRegistrationOpenLeaseTelemetry,
+
             WorkState::Running | WorkState::CandidatePrivate => {
                 BarrierMeaning::DurableRegistrationOpenExecutionTelemetry
             }
+
             WorkState::StagedPrivate => BarrierMeaning::DurableRegistrationOpenPrivateStaging,
+
             WorkState::DependencyRegistrationPending => {
                 BarrierMeaning::DependencyInventoryMustBeComplete
             }
-            WorkState::DependencyRegistered => BarrierMeaning::DependenciesDurableArtifactHidden,
-            WorkState::PreparedHidden => BarrierMeaning::DependenciesDurableArtifactHidden,
+
+            WorkState::DependencyRegistered | WorkState::PreparedHidden => {
+                BarrierMeaning::DependenciesDurableArtifactHidden
+            }
+
             WorkState::PublicationGatePending => {
                 BarrierMeaning::PublicationDecisionPendingArtifactHidden
             }
+
             WorkState::Published => BarrierMeaning::PublicationReceiptDurable,
+
             WorkState::RetryQueued | WorkState::DlqParked => {
                 BarrierMeaning::NonTerminalReplayRemainsPossible
             }
+
             WorkState::SuppressedQuarantined => {
                 BarrierMeaning::SuppressedNoPublicationEvidenceRequired
             }
+
             WorkState::Rejected | WorkState::Cancelled | WorkState::Terminal => {
                 BarrierMeaning::TerminalEvidenceRequiresDValidation
             }
@@ -527,6 +544,7 @@ impl AdmissionStore {
     /// Return the complete legal transition relation defined by §2.
     pub fn legal_transition(from: WorkState, to: WorkState) -> bool {
         use WorkState::*;
+
         matches!(
             (from, to),
             (Received, Validating)
@@ -539,6 +557,10 @@ impl AdmissionStore {
                 | (DRegistrationPending, UnknownReconciliation)
                 | (UnknownReconciliation, Registered)
                 | (UnknownReconciliation, DRegistrationPending)
+                // Publication operation reconciliation.
+                // An ambiguous acknowledgement must not become success or abort.
+                | (PublicationGatePending, UnknownReconciliation)
+                | (UnknownReconciliation, PublicationGatePending)
                 | (Registered, Queued)
                 | (Queued, Leased)
                 | (Leased, Running)
@@ -557,7 +579,6 @@ impl AdmissionStore {
                 | (DependencyRegistered, PreparedHidden)
                 | (PreparedHidden, PublicationGatePending)
                 | (PublicationGatePending, Published)
-                | (PublicationGatePending, SuppressedQuarantined)
                 | (RetryQueued, Queued)
                 | (RetryQueued, DlqParked)
                 | (DlqParked, RetryQueued)
@@ -3294,6 +3315,59 @@ mod tests {
                 Err(AdmissionError::IdempotencyConflict)
             ),
             "a replay against a forged decision must conflict"
+        );
+    }
+
+    /// §3 distinguishes "request may have committed; resolve by the stable
+    /// ProducerWorkItemId/digest" from an operation that already entered
+    /// UNKNOWN reconciliation. Collapsing both into `OutcomeUnknownFailClosed`
+    /// loses the information needed to resolve the outstanding operation.
+    #[test]
+    fn d_registration_pending_requires_outcome_resolution() {
+        assert_eq!(
+            AdmissionStore::barrier_meaning(WorkState::DRegistrationPending),
+            BarrierMeaning::RegistrationOutcomeMustBeResolved
+        );
+        assert_eq!(
+            AdmissionStore::barrier_meaning(WorkState::UnknownReconciliation),
+            BarrierMeaning::OutcomeUnknownFailClosed
+        );
+    }
+
+    /// §4: "Any ambiguous D operation result: `*_PENDING -> UNKNOWN_RECONCILIATION`;
+    /// do not advance, dispatch or expose until same operation identity resolves."
+    /// `PublicationGatePending` is a `*_PENDING` state, so a lost publication ACK
+    /// must be representable without faking success or a safe abort.
+    #[test]
+    fn publication_gate_pending_can_enter_unknown_reconciliation() {
+        assert!(
+            AdmissionStore::legal_transition(
+                WorkState::PublicationGatePending,
+                WorkState::UnknownReconciliation
+            ),
+            "an ambiguous publication acknowledgement must enter UNKNOWN"
+        );
+        assert!(
+            AdmissionStore::legal_transition(
+                WorkState::UnknownReconciliation,
+                WorkState::PublicationGatePending
+            ),
+            "reconciliation must permit retry of the original publication operation"
+        );
+    }
+
+    /// §2 lists suppression exits only for Accepted/Queued/Leased/Running/Staged
+    /// and §4 restricts them to `*_PRIVATE` states. A publication decision whose
+    /// outcome is unknown is neither success nor a safe abort, so
+    /// `PublicationGatePending -> SuppressedQuarantined` is not a legal edge.
+    #[test]
+    fn publication_gate_pending_cannot_be_suppressed() {
+        assert!(
+            !AdmissionStore::legal_transition(
+                WorkState::PublicationGatePending,
+                WorkState::SuppressedQuarantined
+            ),
+            "an unresolved publication decision must not become suppressed"
         );
     }
 }

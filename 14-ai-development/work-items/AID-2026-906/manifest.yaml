@@ -1,0 +1,85 @@
+work_item_id: AID-2026-906
+title: "Apply OWNER rulings 1 and 4 (2026-12-01): crate topology map and storage single authority / FTS5 admission"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  Documentation-only application of two existing OWNER decisions. Four Markdown files
+  gain a routing table and a decision section; no code, test, gate, workflow, schema or
+  runtime behaviour changes. The only structural risk is a bilingual-pairing or
+  metadata-schema break, which the repository's own gates check.
+status: IN_REVIEW
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Owner acceptance not recorded"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c75df57270457d43e52361069dc7738efcf572b9"
+
+scope:
+  objective: >-
+    Make the two OWNER DECIDED rulings of 2026-12-01 authoritative where their
+    contracts live: ruling 1 (four logical pillars mapped to thirteen physical crates,
+    `crates/brain-cli` as the E2E-VS-01 assembly entry) in ARCHITECTURE_ROADMAP.md, and
+    ruling 4 (D as sole logical Fence/Cursor issuer; FTS5 admitted as TO_VALIDATE with
+    automatic promotion conditions) in the three storage contract copies.
+  included:
+    - "document_metadata front matter for ARCHITECTURE_ROADMAP.md."
+    - "Authoritative 4-to-13 crate map, crates/brain-cli assembly row, ruling annotation."
+    - "Storage section 10 in canonical, docs/en and docs/zh-CN copies, semantically identical."
+  excluded:
+    - "09-security-governance, 08-bmcp-protocol, 02-domain-model (separate lanes)."
+    - "crates/** and Cargo.toml."
+    - "Any status change for SC-04..18 or TAB-G1..G5 evidence rows; any Issue or acceptance claim."
+
+evidence: 14-ai-development/work-items/AID-2026-906/session-evidence.md
+
+documentation:
+  - {path: "14-ai-development/work-items/AID-2026-906/prompt-v1.md", relationship: reference}
+  - {path: "14-ai-development/work-items/AID-2026-906/session-evidence.md", relationship: evidence}
+  - {path: "ARCHITECTURE_ROADMAP.md", relationship: normative}
+  - {path: "10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
+  - {path: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
+  - {path: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md", relationship: normative}
+
+session_evidence:
+  - role: DOCUMENTATION_AUTHOR
+    issue_refs: ["NONE"]
+    implementing_ai_session: 6b0edaf3-9f00-83ec-953b-bdf4934ded5d
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-906/session-evidence.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-906/prompt-v1.md
+    executed_prompt_sha256: "88ab6de3476e3298a182b661ed24cfce3cc9a36b1d1bbf25b645fc5579b4d5d3"
+    executed_prompt_bytes: 10860
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Four documents carry the two rulings, with no surviving contradiction of the old
+    "four crates" or "FTS5 CANDIDATE" wording in the changed files.
+  files_changed: ["ARCHITECTURE_ROADMAP.md", "10-storage-consistency/storage-physical-consistency-contract.md", "docs/en/10-storage-consistency/storage-physical-consistency-contract.md", "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md", "14-ai-development/work-items/AID-2026-906/manifest.yaml", "14-ai-development/work-items/AID-2026-906/prompt-v1.md", "14-ai-development/work-items/AID-2026-906/session-evidence.md"]
+  tests: ["python scripts/check_bilingual_docs.py", "python scripts/ci/check_document_management.py --require-changed origin/main", "python scripts/ci/check_markdown_link_integrity.py"]
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "No independent review recorded; the authoring session is not an independent reviewer of its own documents."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+acceptance:
+  status: NOT_ASSIGNED
+  record_ref: ""
+  acceptance_authority: "USER-PRINCIPAL-DELEGATED (no Owner acceptance decision is asserted)"
+
+prompt_file: "14-ai-development/work-items/AID-2026-906/prompt-v1.md"
+prompt_sha256: "88ab6de3476e3298a182b661ed24cfce3cc9a36b1d1bbf25b645fc5579b4d5d3"
+prompt_file_blob_sha: "026a836f077f00efef99dc67f5a162053e2bc07f"
+prompt_commit_trace_initial_registration: true

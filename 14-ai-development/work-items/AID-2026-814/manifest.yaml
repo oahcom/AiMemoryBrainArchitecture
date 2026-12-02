@@ -1,0 +1,88 @@
+work_item_id: AID-2026-814
+title: "fix(compiler): require matching scopes before evidence attachment (#2031)"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Makes evidence attachment scope-aware and fail closed in memory-compiler; the registry surface, the storage layer, the wire protocol and every required context are unchanged."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d0283f78fa4e1cd59777c343650e8dbd3b66dcfb"
+tracking_issue: "#2031"
+prompt_file: "14-ai-development/work-items/AID-2026-814/prompt-v1.md"
+prompt_sha256: "c7a65a77f2ec4edd1e7f9fa6b82b890813baa78169d1fb1051039f1fb4aecbae"
+prompt_file_blob_sha: "d7466e1edafbca6caebf781f609abd7221aae6c3"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Require matching scopes before evidence is attached, so an evidence record cannot attach across an unrelated scope boundary.
+  in_scope:
+    - "crates/memory-compiler/src/evidence.rs"
+    - "crates/memory-compiler/tests/evidence.rs"
+    - "14-ai-development/work-items/AID-2026-814/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the evidence record shape or its storage representation"
+    - "Changing the forget-fence publication gate delivered by AID-2026-801"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - "Evidence MUST attach only when the attaching scope matches the record scope."
+    - "An unmatched scope MUST fail closed instead of attaching."
+    - "`attachment_decision_for_scopes` MUST return the same decision for the same input set."
+    - "The existing evidence registry surface MUST keep its current call sites working."
+
+evidence: "14-ai-development/work-items/AID-2026-814/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-814/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-814/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-compiler/src/evidence.rs"
+    relationship: implementation
+  - path: "crates/memory-compiler/tests/evidence.rs"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#2031", "#1868"]
+    implementing_ai_session: "6b0ee96c-ac20-83e8-abbb-93e40dd75adf"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-814/prompt-v1.md"
+    executed_prompt_sha256: "c7a65a77f2ec4edd1e7f9fa6b82b890813baa78169d1fb1051039f1fb4aecbae"
+    executed_prompt_bytes: 219
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-814/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds `EvidenceRegistry::attachment_decision_for_scopes` and makes `attachment_decision` fail closed when the attaching scope does not match the evidence record scope, with unit coverage in `crates/memory-compiler/tests/evidence.rs`.
+  files_changed:
+    - "crates/memory-compiler/src/evidence.rs"
+    - "crates/memory-compiler/tests/evidence.rs"
+    - "14-ai-development/work-items/AID-2026-814/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-814/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-814/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-compiler: 173/173 PASS."
+    - "PASS: cargo clippy -p memory-compiler --all-targets -- -D warnings."
+    - "PASS: cargo fmt -p memory-compiler -- --check."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

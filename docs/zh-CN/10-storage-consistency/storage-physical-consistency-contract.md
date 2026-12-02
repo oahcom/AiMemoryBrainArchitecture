@@ -5,10 +5,12 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "ef022d49c310e0dbead1cf298649fe59257fdb4f29a8cdc10704a4dd734f2f7a"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -17,11 +19,11 @@ document_metadata:
         - "14-ai-development/work-items/AID-2026-098/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-26"
       last_verification_note: "Candidate contract text only; no backend conformance, crash-recovery, power-loss, restore or production durability evidence is claimed."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -42,7 +44,7 @@ document_metadata:
       - forget-fence-projection
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "10-storage-consistency/storage-physical-consistency-contract.md"
     en: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
@@ -240,16 +242,16 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-04 | PASS：在声明后端配置档下证明 WAL/log framing、先日志后数据、commit marker 和持久刷盘；若回执早于必要持久化屏障则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少故障注入/设备刷盘证明 |
 | SC-05 | PASS：证明 checkpoint position、检查点原子性及连续有效已提交日志前缀的重放；若截断会丢失恢复所需数据或跳过缺口则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少 checkpoint/replay 证明 |
 | SC-06 | PASS：撕裂/部分记录及未完成事务被丢弃或隔离，损坏时 fail closed，恢复激活具备崩溃安全性；若暴露不确定状态则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少 crash-cut/torn-write/restore 证明 |
-| SC-07 | PASS：回执包含所有适用最小字段，并区分 COMMITTED、ABORTED、UNKNOWN；若回执越权声明 Owner 事实或缺少必要绑定则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义回执形状；无实际回执证据 |
-| SC-08 | PASS：相同 GID/participant/digest 重放返回相同回执，摘要变化时冲突；若重试产生重复或冲突终态则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义幂等规则；无多进程证据 |
-| SC-09 | PASS：后端隔离配置明确，冲突操作串行化或确定性冲突；若声明不变量仍允许 write skew/竞态则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义要求；配置档尚未选择 |
+| SC-07 | PASS：回执包含所有适用最小字段，并区分 COMMITTED、ABORTED、UNKNOWN；若回执越权声明 Owner 事实或缺少必要绑定则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-07 |
+| SC-08 | PASS：相同 GID/participant/digest 重放返回相同回执，摘要变化时冲突；若重试产生重复或冲突终态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-08 |
+| SC-09 | PASS：后端隔离配置明确，冲突操作串行化或确定性冲突；若声明不变量仍允许 write skew/竞态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-09 |
 | SC-10 | PASS：读己之写及提交后权威路径可见性成立，副本在服务前证明 applied position/Fence 最新；若旧数据被报告为当前则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少副本/可见性证明 |
-| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义权威规则；当前实现差异仍存在 |
+| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-11 |
 | SC-12 | PASS：缺失/过期/损坏/Scope 不足的投影阻断相关读取/发布，重建使用 D 权威；若本地 namespace/sequence 被视为充分则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少端到端 fail-closed 证明 |
 | SC-13 | PASS：恢复在暴露前验证最新 D Fence、I PermissionEpoch 及必要独立防回滚锚点；若 Fence 前备份可导致数据复活则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少防回滚/恢复证明 |
-| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化所提供的值；若 Storage 创造 D 事实则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义边界；D/Storage 精确版本接受待定 |
-| SC-15 | PASS：E Accepted/compiler state/compile intent 仍由 E 拥有，并仅在 E 声明的事务边界内物理原子化；若 E acceptance 与 D commit 混淆则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义边界；E 接受待定 |
-| SC-16 | PASS：G ContextVersion/delivery/Applied 仍由 G 拥有，Storage receipt 不被当作 Delivered/Accepted/Applied；若物理提交推进 G 状态则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义边界；G 接受待定 |
+| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化所提供的值；若 Storage 创造 D 事实则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-14 |
+| SC-15 | PASS：E Accepted/compiler state/compile intent 仍由 E 拥有，并仅在 E 声明的事务边界内物理原子化；若 E acceptance 与 D commit 混淆则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-15 |
+| SC-16 | PASS：G ContextVersion/delivery/Applied 仍由 G 拥有，Storage receipt 不被当作 Delivered/Accepted/Applied；若物理提交推进 G 状态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-16 |
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
 | SC-18 | PASS：备份、副本回滚、故障切换与恢复满足声明的 RPO/RTO 配置档并有可重复证据；若从单元测试或 WAL 配置推断生产持久性则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少工作负载/生产恢复证据 |
 
@@ -350,3 +352,22 @@ Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为
 仅有单元测试通过、源码检查、模拟结果或实现方声明，不足以关闭上述检查项。
 
 **验收边界：** 本补充条款仅在 D、E、I 和 Storage 明确接受后成为规范性契约。在此之前，它始终属于候选契约；实现声明和全部八项证据门禁均保持现有验证状态。
+
+## 10. 业主裁决——逻辑 Fence/Cursor 权威性与 FTS5 准入（2026-12-01）
+
+本节记录自 2026-12-01 起立即生效的 OWNER DECIDED 裁决，并对逻辑 Fence/Cursor 签发权威性及 FTS5 准入具有规范效力。
+
+| 决策领域 | 权威裁决 | 状态 |
+| --- | --- | --- |
+| 逻辑 Fence/Cursor 权威性 | D 是唯一的逻辑 Fence/Cursor 签发者。禁止本地 SQLite 自增序列产生分歧。 | `DECIDED` |
+| FTS5 | FTS5 保持为外部内容索引候选项，并允许在具备并发测试的条件下合并。 | `TO_VALIDATE` |
+
+FTS5 仅允许以外部内容索引形式合并，并且必须具备并发测试。满足以下全部条件后，其状态将自动从 `TO_VALIDATE` 升级为 `DECIDED`：
+
+1. `SC-04..18` 全部通过。
+2. `TAB-G1..G5` 全部通过。
+3. Forget-erasure consistency（遗忘擦除一致性）通过。
+
+以上三个升级条件均为强制条件。在全部三个条件通过之前，FTS5 始终保持 `TO_VALIDATE` 状态。实现声明或部分证据均不能单独授权状态升级。
+
+逻辑 Fence/Cursor 权威性裁决立即为 `DECIDED`，不依赖 FTS5 验证或状态升级。

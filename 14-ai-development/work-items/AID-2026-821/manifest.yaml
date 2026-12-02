@@ -1,0 +1,82 @@
+work_item_id: AID-2026-821
+title: "fix(ci): restore touched-vs-head work-item claim cross-check (#1783)"
+class: GATE/CI
+risk: R1
+risk_rationale: "Restores the `(touched & set(head_ids))` cross-check in the work-item claim checker; the claim ledger, the required contexts and every other hygiene rule are unchanged."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "6a33dd26ae6a6135eee9e2565cd9132633d82441"
+tracking_issue: "#1783"
+prompt_file: "14-ai-development/work-items/AID-2026-821/prompt-v1.md"
+prompt_sha256: "76d5e58cd5f1b40be0d12ef19fee60ac4bc678d9291d93fcf68feaf270115cd2"
+prompt_file_blob_sha: "ca42cccfc709ecb19cc652c1abbd8f099ba029ae"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Restore the cross-check between the Work Item IDs a change touches and the Work Item IDs its claim record heads.
+  in_scope:
+    - "scripts/ci/check_work_item_claims.py"
+    - "14-ai-development/work-items/AID-2026-821/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the claim ledger or its schema"
+    - "Changing any workflow trigger, required context or baseline"
+    - "Shifting claim-carrier line anchors"
+    - "Adding or removing a required check"
+  contract:
+    - "A touched Work Item ID MUST be cross-checked against the IDs the claim heads."
+    - "A touched ID with no head MUST fail the check."
+    - "An untouched ID MUST NOT fail the check."
+    - "The existing claim-checker tests MUST keep passing."
+
+evidence: "14-ai-development/work-items/AID-2026-821/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-821/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-821/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/check_work_item_claims.py"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1783"]
+    implementing_ai_session: "6b0efae5-6250-83e8-8629-4c1efde366b0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-821/prompt-v1.md"
+    executed_prompt_sha256: "76d5e58cd5f1b40be0d12ef19fee60ac4bc678d9291d93fcf68feaf270115cd2"
+    executed_prompt_bytes: 170
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-821/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Restores `(touched & set(head_ids))` in the work-item claim checker so a touched Work Item ID is cross-checked against the claim heads again.
+  files_changed:
+    - "scripts/ci/check_work_item_claims.py"
+    - "14-ai-development/work-items/AID-2026-821/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-821/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-821/session-evidence.md"
+  tests:
+    - "PASS: python scripts/ci/test_work_item_claims.py: 31/31 PASS."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

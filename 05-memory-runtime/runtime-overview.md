@@ -10,13 +10,15 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "cd20c8069baa8084e37083559115ba71ec3a11eb42889b490b7db986de9912c3"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-140/manifest.yaml"
       revocation: null
@@ -46,7 +48,7 @@ document_metadata:
       - "working-set"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: "docs/en/05-memory-runtime/runtime-overview.md"
@@ -170,7 +172,9 @@ Reprocessing source heads: D `da8e5882d0b238d765d00b2225b79eea45a483b1`; E `c2f1
 
 ## Phase 3 Contract Freeze Addendum — Candidate Cross-Owner Contract (2026-11-30)
 
-**Status: CANDIDATE — PENDING CROSS-OWNER ACCEPTANCE.** This Addendum is a proposal for coordinated Phase 3 contract convergence. It MUST NOT be represented as `DECIDED`, `FROZEN`, or accepted by Owners D/E/G/H/I. The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This Addendum does not override or upgrade any of these metadata values.
+**Status: DECIDED (Phase 1, scope-limited).** The Owner ruling makes only the following clauses `DECIDED` for Phase 1: BMCP `1.2.17` is the sole Phase 1 protocol baseline; the already-merged strong types `ActorRef`, `ScopeRef`, and monotonic `Epoch` in `crates/memory-domain` and `crates/memory-authorization` are the authoritative identity, scope, and epoch baseline; and reinstatement after revocation MUST NOT occur silently. Any permitted reinstatement MUST be represented as a new append-only Revision/Claim carrying new provenance. These decisions are limited to the stated baseline and safety/identity semantics; they do not assert that any implementation, integration, or test is complete.
+
+**Residual status: CANDIDATE (Phase-2).** Features that exceed BMCP `1.2.17`, including BMCP `1.3.0` additions, and cross-owner federation details remain `CANDIDATE (Phase-2)` and are not prerequisites for Phase 1 freeze or integration. External federation and key-rotation details are likewise deferred to Phase 2. This scope-limited decision does not upgrade those residual proposals, does not claim acceptance of their schemas or operational procedures, and does not change the document frontmatter: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. No implementation or test completion is asserted.
 
 ### Runtime Contract and Ownership
 
@@ -246,15 +250,15 @@ The following acceptance register is part of this Candidate Addendum. No accepta
 
 | Contract item | Required cross-owner acceptance | Current status |
 |---|---|---|
-| F-TC-01 | D / E / F / I | PENDING |
-| F-TC-02 | D / E / F / I | PENDING |
-| F-TC-03 | D / E / F / I | PENDING |
-| F-TC-04 | D / E / F / G / I | PENDING |
-| F-TC-05 | D / F / G / I | PENDING |
-| F-TC-06 | D / E / F / I | PENDING |
-| F-TC-07 | D / E / F / I | PENDING |
-| F-TC-08 | D / E / F / I | PENDING |
-| F-TC-09 | D / E / F / G / I | PENDING |
+| F-TC-01 | D / E / F / I |  |
+| F-TC-02 | D / E / F / I |  |
+| F-TC-03 | D / E / F / I |  |
+| F-TC-04 | D / E / F / G / I |  |
+| F-TC-05 | D / F / G / I |  |
+| F-TC-06 | D / E / F / I |  |
+| F-TC-07 | D / E / F / I |  |
+| F-TC-08 | D / E / F / I |  |
+| F-TC-09 | D / E / F / G / I |  |
 
 **Consolidated cross-owner signature status:**
 

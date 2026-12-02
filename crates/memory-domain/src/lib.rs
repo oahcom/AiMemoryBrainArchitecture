@@ -66,6 +66,12 @@ pub enum DomainError {
     DuplicateClaimRevisionRef,
     UnknownClaimRevision,
     InvalidCanonicalCommitField(&'static str),
+    /// OWNER_RULING_20261201 ruling 3: a retracted revision cannot be revived by
+    /// rewriting its status. Reinstatement is an appended successor revision.
+    ReinstatementRequiresAppend,
+    /// OWNER_RULING_20261201 ruling 3: the appended reinstatement must carry at
+    /// least one provenance reference its retracted predecessor does not have.
+    ReinstatementRequiresNewProvenance,
 }
 
 /// Issuer identity shared by D and I. Validated by the `OpaqueId` convention,
@@ -212,6 +218,23 @@ pub struct ActorRef {
     pub actor_id: OpaqueId,
 }
 
+impl ActorRef {
+    pub fn new(actor_id: impl Into<String>) -> Result<Self, DomainError> {
+        Ok(Self {
+            actor_id: OpaqueId::new(actor_id)?,
+        })
+    }
+
+    /// The field stays public for existing struct-literal callers, so serde can
+    /// still carry an empty id here: re-check before trusting an actor.
+    pub fn validate(&self) -> Result<(), DomainError> {
+        if self.actor_id.as_str().trim().is_empty() {
+            return Err(DomainError::EmptyId);
+        }
+        Ok(())
+    }
+}
+
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
 pub enum TimeValue {
     Instant(String),
@@ -264,6 +287,18 @@ pub enum EpistemicStatus {
     Verified,
     Disputed,
     Retracted,
+}
+
+impl EpistemicStatus {
+    /// `Retracted` is the only status that records a withdrawal.
+    pub fn is_retracted(&self) -> bool {
+        matches!(self, Self::Retracted)
+    }
+
+    /// Every status other than `Retracted` asserts the claim is still present.
+    pub fn is_active(&self) -> bool {
+        !self.is_retracted()
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
@@ -2376,3 +2411,6 @@ mod tests {
         assert_eq!(MemoryRef::new(""), Err(DomainError::EmptyId));
     }
 }
+
+pub mod conflict_set;
+pub use conflict_set::*;

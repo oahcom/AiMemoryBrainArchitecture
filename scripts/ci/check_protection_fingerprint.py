@@ -11,6 +11,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -18,6 +19,115 @@ SCHEMA_VERSION = 4
 DEFAULT_REPO = "oahcom/AiMemoryBrainArchitecture"
 DEFAULT_BRANCH = "main"
 DEFAULT_FINGERPRINT = "scripts/ci/baselines/protection-fingerprint.json"
+DEFAULT_REQUIRED_CONTEXTS_CONFIG = "scripts/ci/config/main-required-contexts.json"
+REQUIRED_POLICY_BOOLEANS = {"strict": True, "enforce_admins": True}
+
+
+def _parse_utc_timestamp(value: Any, field: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise IncompleteError(f"{field} must be a valid RFC3339 UTC timestamp")
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError as exc:
+        raise IncompleteError(f"{field} is not a valid ISO timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise IncompleteError(f"{field} must include a UTC timezone")
+    if parsed.utcoffset().total_seconds() != 0:
+        raise IncompleteError(f"{field} must use UTC")
+    return parsed.astimezone(timezone.utc)
+
+
+def load_active_required_contexts(
+    path: str | Path,
+    at: datetime | None = None,
+) -> list[str]:
+    try:
+        with Path(path).open(encoding="utf-8") as handle:
+            document = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise IncompleteError(f"cannot load required-context inventory: {exc}") from exc
+
+    if not isinstance(document, dict) or document.get("schema_version") != "1":
+        raise IncompleteError("required-context schema_version must be '1'")
+    inventories = document.get("inventories")
+    if not isinstance(inventories, list) or not inventories:
+        raise IncompleteError("inventories must be a non-empty list")
+
+    moment = at or datetime.now(timezone.utc)
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise IncompleteError("evaluation time must be timezone-aware")
+    moment = moment.astimezone(timezone.utc)
+    active: list[list[str]] = []
+
+    for index, entry in enumerate(inventories):
+        prefix = f"inventories[{index}]"
+        if not isinstance(entry, dict):
+            raise IncompleteError(f"{prefix} must be an object")
+        start = _parse_utc_timestamp(
+            entry.get("effective_from"), f"{prefix}.effective_from"
+        )
+        until_value = entry.get("effective_until")
+        until = (
+            None if until_value is None else
+            _parse_utc_timestamp(until_value, f"{prefix}.effective_until")
+        )
+        if until is not None and until <= start:
+            raise IncompleteError(f"{prefix}.effective_until must follow effective_from")
+        source = entry.get("source")
+        if not isinstance(source, str) or not source.strip():
+            raise IncompleteError(f"{prefix}.source must be non-empty")
+        contexts = entry.get("contexts")
+        if not isinstance(contexts, list):
+            raise IncompleteError(f"{prefix}.contexts must be a list")
+        try:
+            normalized = normalize_contexts(contexts, f"{prefix}.contexts")
+        except (IncompleteError, TypeError, ValueError) as exc:
+            raise IncompleteError(f"{prefix}.contexts is invalid: {exc}") from exc
+        if not normalized or len(normalized) != len(contexts):
+            raise IncompleteError(f"{prefix}.contexts must be non-empty and unique")
+        if start <= moment and (until is None or moment < until):
+            active.append(normalized)
+
+    if len(active) != 1:
+        raise IncompleteError(
+            f"expected exactly one active inventory; found {len(active)}"
+        )
+    return active[0]
+
+
+def check_policy_invariants(
+    recorded: dict[str, Any],
+    live: dict[str, Any],
+    inventory_contexts: list[str] | None = None,
+) -> list[str]:
+    violations: list[str] = []
+    for field, expected in REQUIRED_POLICY_BOOLEANS.items():
+        if live.get(field) is not expected:
+            violations.append(f"POLICY_VIOLATION: live {field} must be True")
+        if recorded.get(field) is not expected:
+            violations.append(f"POLICY_VIOLATION: recorded {field} must be True")
+
+    if inventory_contexts is not None:
+        expected = set(inventory_contexts)
+        for label, fingerprint in (("live", live), ("recorded", recorded)):
+            contexts = fingerprint.get("contexts")
+            if not isinstance(contexts, list):
+                violations.append(
+                    f"POLICY_VIOLATION: {label} contexts must match inventory"
+                )
+                continue
+            actual = set(contexts)
+            missing = sorted(expected - actual)
+            extra = sorted(actual - expected)
+            if missing or extra:
+                violations.append(
+                    f"POLICY_VIOLATION: {label} contexts mismatch; "
+                    f"missing={missing!r}, extra={extra!r}"
+                )
+    return violations
 
 BOOLEAN_DIRECTIONS = {
     "strict": True,
@@ -46,7 +156,7 @@ UNVERIFIABLE_FIELDS = (
 )
 SUMMARY_FIELDS = ("enabled", "contexts", "enforcement_level")
 ENFORCEMENT_RANK = {"off": 0, "non_admins": 1, "everyone": 2}
-FALLBACK_HTTP_STATUSES = {401, 403, 404}
+FALLBACK_HTTP_STATUSES = {401, 403, 404, 429}
 GRAPHQL_VERIFIABLE_FIELDS = (
     "strict", "contexts", "enforce_admins",
     "required_conversation_resolution", "required_pull_request_reviews",
@@ -655,6 +765,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--repo", default=DEFAULT_REPO)
     parser.add_argument("--branch", default=DEFAULT_BRANCH)
     parser.add_argument("--fingerprint", default=DEFAULT_FINGERPRINT)
+    parser.add_argument("--required-contexts", default=None)
     parser.add_argument(
         "--endpoint", choices=("auto", "full", "summary"), default="auto"
     )
@@ -758,16 +869,18 @@ def main(
             selected_endpoint = "summary"
 
         else:
-            # auto: try the complete endpoint first; only auth/visibility statuses degrade.
+            # auto: try the complete endpoint first; auth/visibility errors degrade.
+            # HTTP 429 also degrades: REST quota is exhausted, while GraphQL uses
+            # an independent rate-limit bucket.
             try:
                 full_payload = payload_fetcher(args.repo, args.branch, token)
             except ApiError as exc:
                 if exc.status not in FALLBACK_HTTP_STATUSES:
                     raise
                 degraded = True
-                if exc.status == 403:
+                if exc.status in (403, 429):
                     print(
-                        "REST_QUOTA_EXHAUSTED: /protection returned HTTP 403"
+                        f"REST_QUOTA_EXHAUSTED: /protection returned HTTP {exc.status}"
                     )
                 else:
                     print(
@@ -842,6 +955,11 @@ def main(
 
         if selected_endpoint == "full":
             assert live_full is not None
+            inventory_contexts = None
+            if args.required_contexts is not None:
+                inventory_contexts = load_active_required_contexts(
+                    args.required_contexts
+                )
             if graphql_source:
                 unverifiable = frozenset(
                     set(FINGERPRINT_FIELDS) - set(GRAPHQL_VERIFIABLE_FIELDS)
@@ -851,7 +969,12 @@ def main(
                 )
             else:
                 _, loosened, _ = compare(baseline["fingerprint"], live_full)
-            return 1 if loosened else 0
+            violations = check_policy_invariants(
+                baseline["fingerprint"], live_full, inventory_contexts
+            )
+            for violation in violations:
+                print(violation)
+            return 1 if loosened or violations else 0
 
         assert live_summary is not None
         compare_summary(

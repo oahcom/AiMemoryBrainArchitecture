@@ -1,0 +1,126 @@
+work_item_id: AID-2026-711
+title: "Converge BMCP Unified 1.2.17 spec and add wire conformance fixtures"
+class: CODE/PROTOCOL
+risk: R1
+risk_rationale: "Corrects one artifact constraint that made a declared branch uninhabited and adds a fixture suite that is additive; the wire version, artifact revision, property set and closure rules are unchanged."
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d448fd6f657c70e6748870745848e81989e65983"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-711/prompt-v1.md"
+prompt_sha256: "245770849bb8cac58de318a2c2c6361a0f941e6afa26feca928c6207189df56f"
+prompt_file_blob_sha: "6b0cffabf4003de9140e0108d14814502f233ed5"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Make 'every declared Unified 1.2.17 message_type is inhabited by a conforming wire document' an enforced property, and correct the single artifact constraint that made it false for COC_RECOVERY_CUTOFF_BATCH."
+  in_scope:
+    - "Restore the ownerSnapshot I-owner inventory epoch binding to the 1.2.16 name producer_domain_inventory_epoch_ref."
+    - "Add wire-level conformance fixtures for all eleven Unified 1.2.17 message types."
+    - "Add single-mutation negative fixtures with the exact error each must produce."
+    - "Record the correction as a dated erratum with a bilingual side-by-side copy."
+    - "Register the work item, prompt snapshot, session evidence and index row."
+  out_of_scope:
+    - "Declaring 1.2.17 canonical or superseding 1.2.0 through 1.2.16."
+    - "Changing the wire version 1.3.0 or the artifact revision 1.2.17 identity."
+    - "Asserting signature, digest, quorum-order, owner-authority or provider-side-effect semantics."
+    - "Changing any crate, workflow, checker or required context."
+  contract:
+    - "Every oneOf branch constant is covered by at least one valid wire fixture."
+    - "Every valid fixture satisfies the whole artifact and matches exactly one branch."
+    - "Every invalid fixture is rejected for the documented keyword at the documented instance pointer."
+    - "A revert of the artifact correction fails the suite instead of silently removing a branch's only satisfying instances."
+
+evidence:
+  - type: schema_validation
+    description: "Before the correction, Draft 2020-12 rejected the I owner snapshot inside COC_RECOVERY_CUTOFF_BATCH with 'inventory_epoch_ref' is a required property at /owner_snapshots/I/owner_specific_high_waters, and no oneOf branch matched, so the branch had zero satisfying instances."
+    verification_status: VERIFIED
+  - type: test_execution
+    description: "On the candidate head, python -X utf8 -m pytest 08-bmcp-protocol/tests -q reported 585 passed and 27 skipped, and python -X utf8 -m unittest discover -s 08-bmcp-protocol/tests/conformance reported Ran 600 tests with OK (skipped=27)."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-711/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-711/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-711/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json"
+    relationship: implementation
+  - path: "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.md"
+    relationship: design
+  - path: "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.en.md"
+    relationship: design
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/test_unified_1_2_17_wire_fixtures.py"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/expected.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/coc_recovery_cutoff_batch.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/participant_set_reconciliation.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/owner_local_pending_gate.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/owner_local_gate_release_i.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/recovery_epoch_completed.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_prepare_intent_registered.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_prepared_participant_registered.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_i_terminal_decision_observed.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_storage_participant_resolved.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/jf10_bridge_reconciliation_recorded.json"
+    relationship: evidence
+  - path: "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/valid/c_provider_outcome_recorded.json"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "ses_de4fb1bdbffeK5RK6uAt7PN4n6"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-711/prompt-v1.md"
+    executed_prompt_sha256: "245770849bb8cac58de318a2c2c6361a0f941e6afa26feca928c6207189df56f"
+    executed_prompt_bytes: 1615
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-711/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "PR #1999 restores the ownerSnapshot I-owner inventory epoch binding that 1.2.17 regressed from 1.2.16, records errata 1.2.17-01 in a bilingual pair, and adds a wire-level conformance fixture suite that covers every Unified 1.2.17 message type with 11 positive and 19 negative fixtures."
+  files_changed:
+    - "08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json"
+    - "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.md"
+    - "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.en.md"
+    - "08-bmcp-protocol/tests/conformance/unified_1_2_17/test_unified_1_2_17_wire_fixtures.py"
+    - "08-bmcp-protocol/tests/conformance/unified_1_2_17/__init__.py"
+    - "08-bmcp-protocol/tests/conformance/unified_1_2_17/fixtures/expected.json"
+  tests:
+    - "python -X utf8 -m pytest 08-bmcp-protocol/tests/conformance/unified_1_2_17 -q: 8 passed."
+    - "python -X utf8 -m pytest 08-bmcp-protocol/tests -q: 585 passed, 27 skipped."
+    - "python -X utf8 -m unittest discover -s 08-bmcp-protocol/tests/conformance: Ran 600 tests, OK (skipped=27)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

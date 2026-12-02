@@ -1,0 +1,103 @@
+work_item_id: AID-2026-710
+title: "Add production brain restore-authoritative CLI verb and anti-resurrection CLI regression test"
+class: CODE/ARCH
+risk: R2
+risk_rationale: "Exposes the D/I single-authority Forget Fence backup restore gate via the production brain CLI without altering legacy verbs or claim-carrier line anchors."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "8492044f7a861fc67a4173422878a657e7d6adfb"
+tracking_issue: "#1874"
+prompt_file: "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+prompt_sha256: "2bc96825749aa0bb17ec91e7ad207d3a25178f0b6f80283421b53ee03463555e"
+prompt_file_blob_sha: "21717588231c3f15912f2a7362d98b4972b21dd0"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b0ebd49-7e58-83ec-8dd0-e4f13bbb70a4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+    executed_prompt_sha256: "2bc96825749aa0bb17ec91e7ad207d3a25178f0b6f80283421b53ee03463555e"
+    executed_prompt_bytes: 1061
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+
+scope:
+  objective: >-
+    Expose the D/I single-authority Forget Fence backup restore gate through
+    the production brain CLI as `restore-authoritative`, and prove with an
+    executable CLI regression test that a pre-forget backup cannot resurrect
+    forgotten memory.
+  in_scope:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-710/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the legacy brain CLI verbs or their argument shapes"
+    - "Changing memory-domain forget-fence, restore-gate or watermark semantics"
+    - "Shifting claim-carrier line anchors in crates/brain-cli/src/main.rs"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - >-
+      `brain restore-authoritative` MUST route the restore through the
+      authoritative restore gate and MUST NOT bypass it.
+    - >-
+      A pre-forget backup restored through the verb MUST NOT re-expose
+      forgotten memory.
+    - >-
+      The anti-resurrection regression test MUST fail if the gate is bypassed.
+    - >-
+      Every existing brain CLI verb MUST keep its current behaviour and
+      claim-carrier line anchors.
+
+evidence: "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+    relationship: reference
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds the production `brain restore-authoritative` CLI verb routed through
+    the D/I authoritative restore gate, plus the
+    `e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection`
+    CLI regression test that proves a pre-forget backup cannot resurrect
+    forgotten memory.
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/e2e_vs_01_vertical_slice.rs"
+    - "14-ai-development/work-items/AID-2026-710/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-710/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-710/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p brain-cli --test e2e_vs_01_vertical_slice: 4/4 PASS."
+    - "PASS: cargo clippy -p brain-cli --all-targets -- -D warnings."
+    - "PASS: cargo fmt --all -- --check."
+    - "PASS: verify_claim_carrier.py (26 anchors satisfied)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

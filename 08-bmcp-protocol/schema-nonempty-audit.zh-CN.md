@@ -1,3 +1,20 @@
+---
+document_metadata:
+  domain: protocol
+  role: review-report
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
 # Schema 非空约束审计
 
 **审计基线：** `main`，提交 `f3ddeb76`（2026-11-22）。范围：`08-bmcp-protocol/schemas/` 目录下全部直接子级 `*.json`；共 **32** 个文件。
@@ -12,6 +29,18 @@
 - 结构约束：`minItems` 56 处（28 处为 3、18 处为 1、10 处为 0），`minProperties: 1` 18 处。
 - 30 个新文件的结论：**5492** 行判定为「否——不可合法为空」，**14** 行判定为「是——可合法为空」（10 处 `minItems: 0`——`owner_admission_bindings` 9 处、`recovery_observations` 1 处——以及 4 处被 1.0.2 改为条件分支的 `request_highwaters`/`admission_highwaters` 下限）。
 - 30 个新文件的处理：其余为 `保留`；`保留（条件分支）` 17 处、`保留；1.0.2 起收窄` 4 处、`保留；1.0.1 起收紧` 1 处。
+
+### 计数协调（实测）
+
+实测各节数据行数决定本审计中物理存在的数据行数量。逐节实测计数为 A=107、B=14、C=5309、D=28、E=83、F=58、G=14，合计 **5613 行数据**。各节标题声明值之和为 **5599**，该值继续作为已记录的声明计数保留，但不决定实测物理行数。两者相差 14 行（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §B；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §D；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §E；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §F；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §G）。
+
+A 节标题声明 93 处约束，而其实测数据行共 107 行：`bmcp.applied-delivery-evidence-1.0.0.schema.json` 为 42 行，`bmcp.recovery-join-1.0.2.schema.json` 为 65 行。因此，A 节物理行数以 107 为准；93 继续作为原始声明计数保留，不替代该实测值（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A）。
+
+F 节标题声明 58 处约束，其实测数据行也为 58 行：RecoveryJoin 1.0.0 为 8 行，RecoveryJoin 1.0.1 为 50 行。F 节明确说明 1.0.2 已在 `88bf4875` 基线章节中审计，因此不在 F 节重复列出。这句话描述的是 F 节不重复列出的意图，不会否定 A 节中物理存在的 65 行 1.0.2 数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §A）。
+
+Summary 中的 5506 个去重三元组、5599 处声明和另外登记的 93 处，继续作为原始聚合声明保留。它们不能与实测的 5613 个物理章节数据行混为一谈。物理审计行数以实测值为准；原始 Summary 数值仍可引用，但只能按照其声明的聚合口径解释（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
+
+将以下章节追加到文件末尾，位于现有 `## Open questions for Owner H` 之后：
 
 ## 如何阅读本表
 
@@ -5699,3 +5728,52 @@ Owner snapshot 关联证据。此处审计 `1.0.0` 与 `1.0.1`；`1.0.2` 已在�
 
 1. **`secondary_high_waters` 键名，`recovery-cutoff` 1.0.3–1.0.5。** `propertyNames` 要求 `^[A-Z][A-Za-z0-9]*$`，而同级的 `allOf` 分支要求键为 `receipt_issue`、`receipt_consume`、`producer_domain_inventory_epoch`（I）、`producer_registration`、`work_item`、`attempt`、`barrier`（D）、`reservation`、`provider_attempt`（C）。九个键全为 snake_case，无一匹配该 pattern。故 `owner_kind` 为 I/D/C 时，1.0.3–1.0.5 不存在可满足的实例。1.0.0–1.0.2 没有这些 `allOf` 分支，不受影响。需要裁定：pattern 本意是否为 `^[A-Za-z][A-Za-z0-9_]*$`，或这些 required 键本应为 UpperCamelCase。
 2. **`owner_snapshots` 形态变更，`coc-jf10-unified` 1.2.5。** 1.2.0–1.2.4 为 3 元素数组；1.2.5 将同一属性改为 `required: [I, D, C]` 的对象。两者在构造上都非空，但用同一代码路径校验 1.2.4 与 1.2.5 的消费方会遇到类型变化。
+
+## 1.2.17 候选基线的收敛状态（CANDIDATE）
+
+### 审计覆盖与章节计数
+
+A 节盘点中物理存在 107 行数据：`bmcp.applied-delivery-evidence-1.0.0.schema.json` 对应 42 行，`bmcp.recovery-join-1.0.2.schema.json` 对应 65 行。F 节包含 58 行数据，其中 RecoveryJoin 1.0.0 为 8 行，RecoveryJoin 1.0.1 为 50 行。F 节明确声明 RecoveryJoin 1.0.2 已在 `88bf4875` 基线章节中审计，因此不在 F 节重复列出（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:53`；`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:5629-5631`）。
+
+C 节实测盘点覆盖 18 个 Unified schema 构件。各构件实测数据行数如下：
+
+| 构件修订号 | C 节实测数据行数 | 溯源 |
+|---|---:|---|
+| 1.2.0 | 202 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.1 | 259 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.2 | 272 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.3 | 281 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.4 | 281 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.5 | 304 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.6 | 304 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.7 | 305 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.8 | 306 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.9 | 306 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.10 | 306 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.11 | 306 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.12 | 306 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.13 | 305 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.14 | 306 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.15 | 314 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.16 | 321 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+| 1.2.17 | 325 | `08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C |
+
+1.2.17 的 C 节包含 Unified 构件修订号 1.2.17 的全部 **325 条非空约束**。因此，构件修订号 1.2.17 的非空约束面已经完成审计（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C）。
+
+### 1.2.17 字段名分叉与审计解释
+
+1.2.17 的 I 分支条件要求使用 `inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`）。I 分支对象设置了 `additionalProperties: false`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290`），定义了 `producer_domain_inventory_epoch_ref`（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3316`），并且在自身的 required 列表中要求该字段（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3323-3330`）。
+
+这一结构分叉不会取消或使非空约束审计结果失效。审计结论仍然是：按照已记录的非空约束，被审计的字段和声明不能合法为空。另一方面，条件要求与 I 分支定义之间的字段名一致性仍然存在分叉，状态为 OPEN。非空约束覆盖和结构字段名一致性属于不同的审计发现；两者互不抵消（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
+
+该字段名差异登记为尚未解决的 schema 缺陷。修正需要单独的 schema 变更及 Owner 裁定；本审计章节不提供或暗示任何 schema 修正（`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
+
+### 候选基线边界
+
+**状态：CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
+
+本节记录 Unified 构件修订号 1.2.17 的非空约束审计实测覆盖情况。本节不提升审计文档现有的 `Draft`、`Unverified`、`Informative` 或 `Non-Canonical` 元数据（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §document_metadata）。
+
+325 条实测 C 节数据行证明非空约束面的审计覆盖，但不证明生产运行时符合性、生产一致性、schema 完整正确性，也不证明 I 分支字段名分叉已经解决（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md` §C；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2557`；`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:3290-3330`）。
+
+候选状态不声明 canonical current version，不批准替代规则，也不记录 Owner 已接受该候选基线（`08-bmcp-protocol/protocol-index.md:114`；`08-bmcp-protocol/protocol-index.md:195-205`；`08-bmcp-protocol/protocol-index.md:215`）。

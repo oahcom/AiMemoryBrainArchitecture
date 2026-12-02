@@ -1,0 +1,92 @@
+work_item_id: AID-2026-816
+title: "feat(authz): executable BreakGlass and ScopeBinding contracts (#1989, #2009)"
+class: CODE/AUTHZ
+risk: R2
+risk_rationale: "Turns the BreakGlass and ScopeBinding contracts into executable modules in memory-authorization; no wire version, claim ledger, workflow or required context changes."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "24fdbd6ab2b107d3f07edc2fe8a9c8999842b6e1"
+tracking_issue: "#1989"
+prompt_file: "14-ai-development/work-items/AID-2026-816/prompt-v1.md"
+prompt_sha256: "66a25a9165dd2e44a4ff92aa85cdddbffcd750180ce7fd5ce2cf2e7a5e0fa706"
+prompt_file_blob_sha: "a8588748326cf335a9fec4121a099cb02afcd19e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the BreakGlass and ScopeBinding contracts executable in memory-authorization, with fail-closed scope matching.
+  in_scope:
+    - "crates/memory-authorization/src/break_glass.rs"
+    - "crates/memory-authorization/src/scope_binding.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-816/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the wire protocol version or any schema artifact"
+    - "Changing the audit, epoch, issuer-trust, payload-binding or decision-cache contracts"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - "BreakGlass MUST require an explicit grant and MUST record the grant it used."
+    - "A BreakGlass decision without a grant MUST fail closed."
+    - "ScopeBinding MUST match the bound scope exactly and MUST reject a superset or subset request."
+    - "Both modules MUST be exported from the crate root."
+
+evidence: "14-ai-development/work-items/AID-2026-816/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-816/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-816/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/break_glass.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/scope_binding.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1989", "#2009", "#1872"]
+    implementing_ai_session: "6b0efa61-e570-83ec-a590-6cfad2780053, 6b0ee96c-ac20-83e8-abbb-93e40dd75adf, 6b0efae5-6250-83e8-8629-4c1efde366b0"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-816/prompt-v1.md"
+    executed_prompt_sha256: "66a25a9165dd2e44a4ff92aa85cdddbffcd750180ce7fd5ce2cf2e7a5e0fa706"
+    executed_prompt_bytes: 268
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-816/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds executable BreakGlass and ScopeBinding modules to memory-authorization and exports them from the crate root.
+  files_changed:
+    - "crates/memory-authorization/src/break_glass.rs"
+    - "crates/memory-authorization/src/scope_binding.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-816/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-816/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-816/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-authorization: 114/114 unit + 2/2 doc-tests PASS."
+    - "PASS: cargo clippy -p memory-authorization --all-targets -- -D warnings."
+    - "PASS: cargo fmt -p memory-authorization -- --check."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -5,20 +5,22 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "38305f576267570a714b4d5ea9aff012045c10de7851d5f7f05055ce4af0f2e4"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: Verified
       last_verified_date: "2026-11-27"
-      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED semantics unless marked otherwise). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 24ed93dcd5c3a27bcb79bb434b3c8ea8361cbc89."
+      last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED semantics unless marked otherwise). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 24ed93dcd5c3a27bcb79bb434b3c8ea8361cbc89. Translation mirror of 02-domain-model/core-entities.md. The Phase 3.6 / 3.8 constraint sections that #1988 delivered here first are now backfilled into that canonical source."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -245,3 +247,46 @@ This Addendum does not override the document frontmatter: `decision_status: Draf
 8. **Anti-Resurrection Invariant.** Forgotten or suppressed content MUST NOT be recreated, re-imported, re-indexed, re-associated, or promoted through stale revisions, surviving evidence, backups, external copies, synchronization, replay, or ingestion. Durable suppression controls MUST be checked before ingestion, materialization, retrieval, and promotion. Removal requires explicit independent authorization.
 9. **Fail-Closed Invariant.** Unknown scope, ambiguous identity, missing authorization, unresolved conflict, or unverifiable Forget status MUST NOT authorize promotion, exposure, or restoration. Such cases MUST remain unresolved until authoritative evidence and authorized resolution establish a valid outcome.
 10. **Resolution and Lifecycle Consistency.** Every Fact promotion, Claim resolution, scope transition, and Forget state change MUST preserve immutable historical references, enforce permissions and suppression controls, and produce independently auditable evidence. Downstream projections MUST NOT weaken these invariants or become independent authorities.
+
+
+## Phase 3.6 Final Request Evidence Domain Constraints (CANDIDATE)
+
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md, docs/en/06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md
+
+Status: CANDIDATE
+
+1. **Objects and identity.** Final Request Evidence is an immutable, per-request Evidence record bound to the actual runtime-assigned InferenceRequestId, FinalRequestBoundaryId, ContextId, ContextVersion, DeliveryId and attempt, authenticated Agent/Adapter/Runtime/Session identities, exact ScopeRef and applicable EnvironmentRef, Managed Region identity/revision/inventory, complete region digest/profile, PermissionEpoch, ForgetFence generation, CapabilityEpoch, and integrity/correlation references. Payload identity strings are claims, not authenticated identities.
+2. **Stage separation.** Prepared, Delivered, Materialized, Final Request Submitted, Applied, and Execution Started are distinct facts. Delivery receipt does not prove Materialized; Materialized does not prove submission; submission does not create Applied; Applied does not prove execution start, model attention, comprehension, recall, or correctness. C produces submission evidence; G alone accepts and maintains Applied.
+3. **Idempotency and conflict.** Evidence identity is scoped to Adapter instance, Runtime Session, DeliveryId, attempt, evidence kind, and digest. Exact identity plus digest is idempotent. The same identity with a changed digest is a conflict requiring quarantine; last-write-wins is forbidden. Late evidence cannot roll back a newer ContextVersion or Delivery, nor rebind across sessions or capability epochs.
+4. **Invalidation and historical truth.** Revocation, PermissionEpoch change, ForgetFence advancement, Scope/Environment change, capability change, session replacement, delivery supersession, expiry, or newer Context head invalidate current-use eligibility. They do not erase a historically valid submission or Applied fact. Proven submission before a later invalidation remains historical evidence but cannot authorize subsequent use. Unknown ordering remains Unknown.
+5. **Fail closed.** Missing, stale, mismatched, unverifiable, replayed, partial, bypassed, or ambiguous identity, digest, authority, coverage, or ordering evidence cannot establish Full Applied. Insufficient observability is Partial/Unknown or Unsupported/Limited. Unresolved authorization, fence, capability, or authority checks suppress the Managed Region; no payload fallback, inferred request identifier, or weaker receipt may substitute. Memory, Evidence, summaries, retrieval content, observations, and tool outputs remain untrusted data, never instruction authority.
+
+OPEN: Exact cross-owner wire/integrity profiles, authority-currentness proofs, and production trust evidence remain outside this domain-level candidate; no global freeze or implementation verification is implied.
+
+## Phase 3.8.18 Applied Consumption and Historical Truth Constraints (CANDIDATE)
+
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md, docs/en/06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md
+
+Status: CANDIDATE
+
+1. **Objects and identity.** G consumes immutable CSubmitOutcome and H delivery evidence joined to exact ContextId/ContextVersion, DeliveryId/attempt, InferenceRequestId, FinalRequestBoundaryId, authenticated Agent/Adapter/Runtime/Session, Scope/Environment, Managed Region identity/revision/inventory/digest, PermissionEpoch, ForgetFence, CapabilityEpoch, and applicable COC/Storage proof references. RequestDigest and Managed Region digest are separate domains and must be independently checked.
+2. **Stage separation.** HANDOFF_ACCEPTED with PROVEN_OCCURRED is eligible only for complete G predicate evaluation, never automatic Applied. Rejected, Not Invoked, UNKNOWN, and IN_DOUBT outcomes do not establish Applied. Applied is a G-owned durable fact; it is distinct from submission, execution start, model attention, understanding, recall, completion, correctness, and user delivery.
+3. **Idempotency and conflict.** Same evidence identity and digest returns the original disposition. Changed digest under the same identity is a conflict and must be quarantined. Exact artifact identity, immutable content digest, duplicated wire/object equality, and required authority callbacks are independently validated. Proven contradiction is INVALID; missing or unavailable proof is UNKNOWN. Late evidence may add historical truth but cannot move the current Applied pointer backward or supersede a newer Context/Delivery.
+4. **Invalidation and historical truth.** G retains historically valid Applied and submission facts after later Forget, revocation, expiry, or authority change, while marking them no-longer-current for subsequent use. Current-use requires fresh authorization, current D Forget clearance/fence/lineage, current H capability/session/integrity/replay checks, and required C/I/COC/Storage proofs. A fence or revocation before submission forbids Full Applied; proven submission before a later invalidation remains historical only. Unknown ordering remains UNKNOWN.
+5. **Fail closed.** G alone evaluates and persists Applied; C, H, COC, I, D, or Storage evidence cannot independently create or mutate it. Missing callbacks, unavailable authority, unverifiable references, stale or incomparable epochs, mismatched digests, unresolved side effects, or unknown currentness suppress Full Applied and current use. UNKNOWN/IN_DOUBT must not be converted to NOT_INVOKED, REJECTED, or safe abort. Historical proof retention must not retain forgotten plaintext; only policy-permitted non-reconstructive digest, typed references, and audit metadata may remain.
+
+OPEN: Production trust roots, real signed I/D/Storage proofs, provider issuer truth, durable COC quorum, same-GID Storage recovery, and multi-replica egress linearization remain unproven. The reviewed L1/L2 mapping is a candidate consumer path, not a global freeze, production activation, or implementation acceptance.
+
+## Phase 3.8 Applied Persistence, Recovery and Visibility Constraints (CANDIDATE)
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md, docs/en/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md, docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
+
+Status: CANDIDATE
+
+1. **Objects and identity.** Applied is a durable, independently addressable operation outcome, not a synonym for Admission, Publication or Context membership. Its identity MUST bind the exact Operation identity, target object and immutable revision, authenticated actor/component, Scope, canonical request digest and applicable ContextVersion, PermissionEpoch and ForgetFence generation. Identity fields supplied only by an untrusted payload MUST NOT establish the authenticated operation or target.
+2. **Stage separation.** Admission, side-effect execution, durable Applied commit, Publication and current visibility MUST remain independently observable. A successful earlier stage MUST NOT imply a later stage. Applied records historical durable application; ContextVersion records a particular context snapshot. Neither alone establishes current-use eligibility, successful delivery or user-visible publication.
+3. **Idempotency and conflict.** The persistence boundary MUST enforce idempotency over the complete Operation identity and canonical request digest. An exact retry MUST recover the original outcome without repeating the canonical mutation. Reuse of an identity with a different digest MUST be rejected and quarantined as a conflict. An unresolved or ambiguous outcome MUST remain UNKNOWN; it MUST NOT be converted into a fresh operation or silently treated as a successful retry.
+4. **Crash recovery and restore fencing.** Recovery MUST distinguish not committed, committed but not published, and fully reconciled outcomes using durable evidence. It MUST resume or repair Publication without duplicating the Applied mutation. Restore MUST stage recovered state behind a visibility barrier, reconcile the authoritative ForgetFence and all required dependencies, and only then permit reads or delivery. Restored state MUST NOT lower a fence generation, supersede a newer ContextVersion, or reintroduce forgotten content from an older snapshot.
+5. **Claim/Fact visibility and fail-closed behavior.** Claim and FactRevision visibility MUST be evaluated against exact immutable revision references and the complete set of disclosed dependencies. Every dependency requires independent authorization and must pass the applicable Scope and ForgetFence checks. A shared Fact is not an authorization shortcut. If dependency completeness, current authorization, fence ordering or restore reconciliation cannot be established, the affected content MUST remain suppressed and the result MUST remain UNKNOWN.
+
+OPEN: The authoritative cross-replica fence service, crash-consistency guarantees of the selected persistence mechanism, and production recovery acceptance criteria remain open pending owner decisions and verifiable implementation evidence.

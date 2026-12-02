@@ -28,7 +28,7 @@ import check_work_item_claims as checker  # noqa: E402
 import claim_work_item_id as claim_tool  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
-WORKFLOW = os.path.join(REPO_ROOT, ".github", "workflows", "work-item-id-claim.yml")
+WORKFLOW = os.path.join(REPO_ROOT, ".github", "workflows", "architecture-consistency.yml")
 
 
 class FakeApi:
@@ -50,6 +50,14 @@ class FakeApi:
         self.deleted: list[str] = []
         self.blobs: dict[str, str] = {}
         self._objects: dict[str, dict] = {}
+        self._trees: dict[str, list[dict]] = {}
+        self._commits: dict[str, dict] = {}
+
+        base_entries = [
+            {"path": name, "type": "blob", "sha": self._blob_sha(text)}
+            for name, text in self.tree.items()
+        ]
+        self._trees["tree-base"] = base_entries
 
     def _store(self, kind: str, payload: dict) -> str:
         digest = hashlib.sha1(
@@ -67,14 +75,22 @@ class FakeApi:
         return "/repos/o/r" + suffix
 
     def call(self, method: str, path: str, body: dict | None = None):
+        body = body or {}
+
         if method == "GET" and path == "/user":
             return 200, {"login": self.login}
+
         if path.startswith("/repos/o/r/git/trees/") and method == "GET":
-            entries = [
-                {"path": name, "type": "blob", "sha": self._blob_sha(text)}
-                for name, text in self.tree.items()
-            ]
-            return 200, {"sha": "tree-base", "tree": entries, "truncated": self.truncated}
+            sha = path.split("/git/trees/", 1)[1].split("?", 1)[0]
+            entries = self._trees.get(sha)
+            if entries is None:
+                return 404, {"message": "Not Found"}
+            return 200, {
+                "sha": sha,
+                "tree": [dict(entry) for entry in entries],
+                "truncated": self.truncated,
+            }
+
         if path.startswith("/repos/o/r/git/blobs/") and method == "GET":
             sha = path.rsplit("/", 1)[1]
             text = self.blobs.get(sha)
@@ -85,33 +101,81 @@ class FakeApi:
                 "content": base64.b64encode(text.encode("utf-8")).decode("ascii"),
                 "encoding": "base64",
             }
+
         if path.startswith("/repos/o/r/git/ref/heads/"):
             suffix = path[len("/repos/o/r/git/ref/heads/") :]
             sha = self.refs.get("refs/heads/" + suffix)
             if sha is None:
                 return 404, {"message": "Not Found"}
-            return 200, {"ref": "refs/heads/" + suffix, "object": {"sha": sha}}
-        if path.startswith("/repos/o/r/git/commits/") and method == "GET":
-            return 200, {"sha": path.rsplit("/", 1)[1], "tree": {"sha": "tree-base"}}
+            return 200, {
+                "ref": "refs/heads/" + suffix,
+                "object": {"sha": sha},
+            }
+
+        if (
+            path.startswith("/repos/o/r/git/commits/")
+            and method == "GET"
+        ):
+            sha = path.rsplit("/", 1)[1]
+            commit = self._commits.get(sha)
+            if commit is None:
+                # 夹具仅模拟 base commit；生产代码必须 fail-closed。
+                return 200, {"sha": sha, "tree": {"sha": "tree-base"}}
+            return 200, dict(commit)
+
         if path == "/repos/o/r/git/blobs" and method == "POST":
-            return 201, {"sha": self._store("blob", body)}
+            sha = self._blob_sha(body["content"])
+            self._store("blob", body)
+            return 201, {"sha": sha}
+
         if path == "/repos/o/r/git/trees" and method == "POST":
-            return 201, {"sha": self._store("tree", body)}
+            base_sha = body.get("base_tree", "tree-base")
+            base_entries = self._trees.get(base_sha)
+            if base_entries is None:
+                return 422, {"message": "Unknown base tree"}
+
+            entries = {entry["path"]: dict(entry) for entry in base_entries}
+            for item in body.get("tree", []):
+                item = dict(item)
+                if item.get("sha") is None:
+                    entries.pop(item["path"], None)
+                else:
+                    entries[item["path"]] = item
+
+            sha = self._store("tree", body)
+            self._trees[sha] = sorted(
+                entries.values(), key=lambda entry: entry["path"]
+            )
+            return 201, {"sha": sha}
+
         if path == "/repos/o/r/git/commits" and method == "POST":
-            return 201, {"sha": self._store("commit", body)}
+            sha = self._store("commit", body)
+            commit = {
+                "sha": sha,
+                "tree": {"sha": body["tree"]},
+                "parents": [{"sha": parent} for parent in body.get("parents", [])],
+            }
+            self._commits[sha] = commit
+            return 201, {"sha": sha}
+
         if path == "/repos/o/r/git/refs" and method == "POST":
             with self.lock:
                 self.create_calls.append((body["ref"], body["sha"]))
                 if body["ref"] in self.refs:
                     return 422, {"message": "Reference already exists"}
                 self.refs[body["ref"]] = body["sha"]
-                return 201, {"ref": body["ref"], "object": {"sha": body["sha"]}}
+                return 201, {
+                    "ref": body["ref"],
+                    "object": {"sha": body["sha"]},
+                }
+
         if method == "DELETE" and path.startswith("/repos/o/r/git/refs/"):
             ref = "refs/" + path[len("/repos/o/r/git/refs/") :]
             with self.lock:
                 self.deleted.append(ref)
                 self.refs.pop(ref, None)
             return 204, None
+
         raise AssertionError(f"unexpected call {method} {path}")
 
 
@@ -150,6 +214,18 @@ class GitFixture:
         sha = self.commit(f"claim {work_item_id}")
         self.git("update-ref", f"refs/heads/aid-claims/{work_item_id}", sha)
         # Leave the claim commit behind so the next commit is the candidate head.
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        return sha
+
+    def write_event(self, work_item_id: str, event_id: str, event: dict) -> str:
+        path = f"scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
+        self.write(path, yaml.safe_dump(event, sort_keys=False))
+        sha = self.commit(f"event {event_id}")
+        self.git(
+            "update-ref",
+            f"refs/heads/aid-claim-events/{work_item_id}/{event_id}",
+            sha,
+        )
         self.git("reset", "-q", "--hard", "HEAD~1")
         return sha
 
@@ -1384,25 +1460,179 @@ class HistoricalClaimTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_UNVERIFIED", output)
 
+class BindingTransferTests(unittest.TestCase):
+    """A binding moves only from a verified closed-unmerged predecessor.
+
+    The claim record is create-only, so a salvaged work item can never rewrite
+    its ``pull_request_number``. The append-only ``PR_BOUND`` event family is the
+    only way the binding moves, and these fixtures pin what it may and may not
+    authorise: a merged predecessor, a still-open predecessor, a duplicate event
+    and unverifiable evidence all stay red, and only a closed-unmerged
+    predecessor hands the binding on.
+    """
+
+    AID = "AID-2026-466"
+    OLD = 1818
+    NEW = 1881
+    ITEM = "14-ai-development/work-items"
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def make_event(self, event_id: str, related_pr: int) -> dict:
+        return {
+            "schema_version": 1,
+            "event_type": "PR_BOUND",
+            "event_id": event_id,
+            "work_item_id": self.AID,
+            "actor": "oahcom",
+            "created_at": "2026-11-30T20:38:02Z",
+            "reason": "SALVAGE carrier replaces the closed predecessor",
+            "related_pr": related_pr,
+            "claim_ref_sha": self.claim_sha,
+            "repository": "oahcom/AiMemoryBrainArchitecture",
+        }
+
+    def bind(self, event_id: str, related_pr: int) -> str:
+        return self.fixture.write_event(
+            self.AID, event_id, self.make_event(event_id, related_pr)
+        )
+
+    def head(self, bound: int) -> str:
+        self.claim_sha = self.fixture.claim(
+            self.AID, record_for(self.AID, claim={"pull_request_number": bound})
+        )
+        self.fixture.write(f"{self.ITEM}/{self.AID}/manifest.yaml", manifest(self.AID))
+        return self.fixture.commit("add manifest")
+
+    def check(self, head: str, pull_request: int, **kwargs):
+        kwargs.setdefault("repository", "oahcom/AiMemoryBrainArchitecture")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(
+                base_ref=self.base,
+                head_ref=head,
+                remote=self.fixture.path,
+                pull_request=pull_request,
+                verify_all=False,
+                repo=self.fixture.path,
+                **kwargs,
+            )
+        return code, buffer.getvalue()
+
+    def test_closed_unmerged_predecessor_hands_the_binding_on(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-aaaaaaaaaaaa", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 0, output)
+        self.assertIn("PASS", output)
+
+    def test_merged_predecessor_may_not_hand_the_binding_on(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-bbbbbbbbbbbb", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "MERGED"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("CLAIM_INVALID", output)
+        self.assertIn("binding transfer", output)
+        self.assertIn("MERGED", output)
+
+    def test_open_predecessor_may_not_hand_the_binding_on(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-cccccccccccc", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "OPEN"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("OPEN", output)
+
+    def test_two_events_binding_one_claim_ref_are_ambiguous(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-dddddddddddd", self.NEW)
+        self.bind("20261201T061232Z-eeeeeeeeeeee", self.NEW)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("2 PR_BOUND events", output)
+        self.assertIn("ambiguous", output)
+
+    def test_unverifiable_predecessor_state_fails_incomplete(self):
+        head = self.head(self.OLD)
+        self.bind("20261130T203802Z-ffffffffffff", self.NEW)
+
+        # No injected state and no token: the state cannot be read at all.
+        code, output = self.check(head, self.NEW, pr_states={})
+
+        self.assertEqual(code, 2, output)
+        self.assertIn("INCOMPLETE", output)
+
+    def test_v2_event_matching_claim_identity_binds(self):
+        head = self.head(self.OLD)
+        event = self.make_event("20261201T080000Z-111111111111", self.NEW)
+        event.update(
+            {"schema_version": 2, "issue_number": 1, "source_branch": "work/x"}
+        )
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 0, output)
+
+    def test_v2_event_contradicting_claim_identity_does_not_bind(self):
+        head = self.head(self.OLD)
+        event = self.make_event("20261201T080000Z-222222222222", self.NEW)
+        event.update(
+            {"schema_version": 2, "issue_number": 999, "source_branch": "other/x"}
+        )
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        # The event is not evidence, so the record's own binding still decides.
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"bound to pull request {self.OLD}", output)
+
+    def test_v2_event_without_identity_fields_is_malformed(self):
+        head = self.head(self.OLD)
+        event = self.make_event("20261201T080000Z-333333333333", self.NEW)
+        event["schema_version"] = 2
+        self.fixture.write_event(self.AID, event["event_id"], event)
+
+        code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("violates the event contract", output)
+
+
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
-        with open(WORKFLOW, encoding="utf-8") as handle:
-            data = yaml.safe_load(handle)
-        # PyYAML parses the bare `on:` key as boolean True.
-        triggers = data.get("on", data.get(True))
-        self.assertEqual(
-            triggers["pull_request"]["types"],
-            ["opened", "synchronize", "reopened", "ready_for_review"],
+        workflow = (
+            Path(__file__).resolve().parents[2]
+            / ".github/workflows/architecture-consistency.yml"
         )
-        self.assertEqual(data["permissions"], {"contents": "read", "pull-requests": "read"})
-        job = data["jobs"]["work-item-id-claim"]
-        self.assertEqual(job["name"], "Work item ID claim")
+        text = workflow.read_text(encoding="utf-8")
+        data = yaml.safe_load(text)
+        job = data["jobs"]["architecture-consistency"]
+
+        self.assertEqual(job["name"], "Architecture consistency")
         self.assertEqual(job["steps"][0]["with"]["fetch-depth"], 0)
-        text = open(WORKFLOW, encoding="utf-8").read()
         self.assertIn("refs/heads/aid-claims/*", text)
         self.assertIn("check_work_item_claims.py", text)
+        # A binding transfer needs read-only pull-request state, which only the
+        # API can supply; without the token every transfer fails closed.
+        self.assertIn("GITHUB_TOKEN", text)
         self.assertNotIn("continue-on-error", text)
 
+        triggers = data.get("on", data.get(True, {}))
+        self.assertIn("pull_request", triggers)
+        self.assertIn("merge_group", triggers)
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)

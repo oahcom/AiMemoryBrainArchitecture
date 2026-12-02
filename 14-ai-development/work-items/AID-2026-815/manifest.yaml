@@ -1,0 +1,105 @@
+work_item_id: AID-2026-815
+title: "feat(authz): executable Audit, EpochRegistry, IssuerTrust, PayloadBinding, and DecisionCache contracts"
+class: CODE/AUTHZ
+risk: R2
+risk_rationale: "Turns five declared authorization contracts into executable modules in memory-authorization; no wire version, claim ledger, workflow or required context changes."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-01"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "6c6272455b84e19a6c9553cc453a1aacee0b5f2e"
+tracking_issue: "#1992"
+prompt_file: "14-ai-development/work-items/AID-2026-815/prompt-v1.md"
+prompt_sha256: "568372ea8534f4abdd285e58122a9e933af0703eff5c1ef3639dbabc85889c8b"
+prompt_file_blob_sha: "3790fa7ce9f9617bbb01b8a5b1b51b5d1fe8e127"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the Audit, EpochRegistry, IssuerTrust, PayloadBinding and DecisionCache contracts executable in memory-authorization.
+  in_scope:
+    - "crates/memory-authorization/src/audit.rs"
+    - "crates/memory-authorization/src/epoch_registry.rs"
+    - "crates/memory-authorization/src/issuer_trust.rs"
+    - "crates/memory-authorization/src/payload_binding.rs"
+    - "crates/memory-authorization/src/decision_cache.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-815/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the wire protocol version or any schema artifact"
+    - "Changing the revocation, forget-fence or delegation contracts"
+    - "Shifting claim-carrier line anchors"
+    - "Changing any workflow, checker, baseline or required context"
+  contract:
+    - "An audit entry MUST be emitted for every decision the five modules take."
+    - "An epoch lookup MUST fail closed when the registry holds no entry."
+    - "Issuer trust MUST be decided from the declared trust set only."
+    - "Payload binding MUST reject a payload whose digest does not match."
+    - "The decision cache MUST NOT return a stale decision past its epoch."
+
+evidence: "14-ai-development/work-items/AID-2026-815/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-815/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-815/prompt-v1.md"
+    relationship: reference
+  - path: "crates/memory-authorization/src/audit.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/epoch_registry.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/issuer_trust.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/payload_binding.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/decision_cache.rs"
+    relationship: implementation
+  - path: "crates/memory-authorization/src/lib.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#1992", "#2003", "#2063", "#2066", "#2071", "#1872"]
+    implementing_ai_session: "6b0efa61-e570-83ec-a590-6cfad2780053, 6b0ee96c-ac20-83e8-abbb-93e40dd75adf, 6b0efa38-c05c-83e8-a3f7-4b7c2998bebe"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-815/prompt-v1.md"
+    executed_prompt_sha256: "568372ea8534f4abdd285e58122a9e933af0703eff5c1ef3639dbabc85889c8b"
+    executed_prompt_bytes: 350
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-815/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds executable audit, epoch-registry, issuer-trust, payload-binding and decision-cache modules to memory-authorization and exports them from the crate root.
+  files_changed:
+    - "crates/memory-authorization/src/audit.rs"
+    - "crates/memory-authorization/src/decision_cache.rs"
+    - "crates/memory-authorization/src/epoch_registry.rs"
+    - "crates/memory-authorization/src/issuer_trust.rs"
+    - "crates/memory-authorization/src/payload_binding.rs"
+    - "crates/memory-authorization/src/lib.rs"
+    - "14-ai-development/work-items/AID-2026-815/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-815/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-815/session-evidence.md"
+  tests:
+    - "PASS: cargo test -p memory-authorization: 101/101 unit + 2/2 doc-tests PASS."
+    - "PASS: cargo clippy -p memory-authorization --all-targets -- -D warnings."
+    - "PASS: cargo fmt -p memory-authorization -- --check."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
