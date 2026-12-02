@@ -9,6 +9,9 @@ publish = false
 name = "brain"
 path = "src/main.rs"
 
+[dev-dependencies]
+bmcp-server = { path = "../bmcp-server" }
+
 [dependencies]
 agent-integration = { path = "../agent-integration" }
 memory-domain = { path = "../memory-domain" }
