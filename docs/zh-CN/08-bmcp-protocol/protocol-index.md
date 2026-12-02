@@ -5,26 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "10b876f5c8714cf761409c37fa86bde5aee74cac53ab48b76ebfed198a774afa"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "BMCP 1.2.17"
-        - "D:\\code\\opencode-supervisor\\OWNER_RULING_20261201.md §1 + §2"
-        - "08-bmcp-protocol/protocol-index.md §Dual approval record — Unified 1.2.17"
+      decision_status: Draft
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Pending-Approval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Normative
+    normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: "08-bmcp-protocol/protocol-index.md"
@@ -202,19 +190,19 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 ## BMCP Schema 整合与规范基线
 
-**状态：DECIDED。** BMCP 1.2.17 是 Phase 1 唯一权威协议基线。本裁决确立 Phase 1 协议基线，不代表生产就绪或实现符合性已经验证。
+**状态：CANDIDATE — 等待 H OWNER 与 ARCHITECTURE OWNER 正式批准。** 本节仅为提案，不构成已批准的协议决策、规范基线声明、版本取代或归档决定。
 
-本文件 frontmatter 仍具有权威性：`decision_status: Approved`、`verification_status: Unverified`、`normative_status: Normative`。本节 MUST NOT 覆盖或提升这些元数据状态。本节的 DECIDED 主张与已记录的批准状态一致，不构成对元数据的覆盖或升级，不声明 canonical current version，也不改变 `canonical_status: Non-Canonical` 或 `approval_applicability: Not-Applicable-To-Current-Version`。
+本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
 
-### 已裁定基线
+### 提案候选基线
 
-Phase 1 唯一权威 BMCP 协议基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。该 DECIDED 主张确立 Phase 1 的协议基线，不声明 canonical current version，也不代表生产就绪或实现符合性已经验证。
+Phase 1 提案候选 BMCP 协议基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。该候选主张仅确立构件排序，不声明 canonical current version，也不代表生产就绪或实现符合性已经验证。
 
 ### 生命周期处置提案
 
 - `bmcp.coc-jf10-unified-1.2.0` 至 `bmcp.coc-jf10-unified-1.2.16`：**PROPOSED SUPERSESSION（拟议取代）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `SUPERSEDED`。
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`：**PROPOSED ARCHIVAL（拟议归档）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `ARCHIVED`。
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`：Phase 1 唯一权威 BMCP 协议基线（DECIDED）；超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase 2 演进项，不属于 Phase 1 阻塞要求。该裁决不声明规范当前版本。
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`：仅提案候选基线；超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase 2 演进项，不属于 Phase 1 阻塞要求。canonical-current 状态在获得同样批准前保持未声明。
 
 ### 等价性要求
 
@@ -234,7 +222,7 @@ H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处
 
 **状态：CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
 
-本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不覆盖或提升现有文档元数据：`decision_status: Approved`、`verification_status: Unverified`、`normative_status: Normative` 和 `canonical_status: Non-Canonical` 均保持其已记录状态（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。本节的 DECIDED 主张与已记录的批准状态一致，不构成对元数据的覆盖或升级，不声明 canonical current version，也不改变 `canonical_status: Non-Canonical` 或 `approval_applicability: Not-Applicable-To-Current-Version`。
+本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不覆盖或提升现有文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持其已记录状态（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。本节不构成对元数据的覆盖或升级，不声明 canonical current version。
 
 现有声明原样保持：**canonical current version: NOT DECLARED**（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。实测最高构件修订号 1.2.17 以及提议中的候选基线，均不构成 canonical current version 声明（`08-bmcp-protocol/protocol-index.zh-CN.md:108-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:189-199`）。
 
@@ -331,21 +319,6 @@ Unified schema 包含两条不同的版本轴：
 - Owner 已接受候选基线；现有状态仍为 CANDIDATE，且等待 ratification（`08-bmcp-protocol/protocol-index.zh-CN.md:191`）。
 - Unified schema 构件修订号 1.2.17 已通过完整安全审计；现有证据证明的是非空约束审计覆盖，而不是一般意义上的安全审计结果（`08-bmcp-protocol/schema-nonempty-audit.zh-CN.md:22-26`）。
 - 已声明 `canonical current version`；现有声明仍为 `NOT DECLARED`（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。
-
-## 双重批准记录 — Unified 1.2.17
-
-| Approving role | Decision | Basis | Recorded at | Reference |
-|---|---|---|---|---|
-| H Owner | APPROVED | §2：“Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17”；“1.3.0 特性，统一降标/归类为 Phase 2 演进项” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §2 |
-| Architecture Owner | APPROVED | §1：“保留现有 Cargo.toml 中的 13 个物理 Crate 不做破坏性合并”；§2：“Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §1 + §2 |
-
-当前性由这份双角色批准记录确立，而不是由 `schemas/` 中存在的最高版本号确立。Version 1.3.0 的特性属于 Phase 2，不取代本基线。
-
-这份双重批准正式确立 Unified Schema artifact revision `1.2.17` 为已批准的 Phase 1 规范基线。仅就 Phase 1 基线的选定而言，本记录取代此前等待批准的表述以及 `canonical current version: NOT DECLARED` 结论。原有盘点结果、实测证据、版本轴区分及历史候选记录均保持不变。
-
-本次批准不自动批准前序版本的废止、不自动批准归档 `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`，也不代表 Schema 等价性、生产环境一致性或任何未解决结构问题已经获得批准。已记录的三项分歧、尚未解决的审计基准锚点核对及其他明确标记为 OPEN 的事项均维持原有状态。收敛台账仍然是证据记录，不代表所有拟议生命周期转换均已完成。
-
-本批准记录是 Phase 1 基线决策的权威证据。不意味着存在其他批准、测试结果或实现变更。
 
 ## 实现映射
 

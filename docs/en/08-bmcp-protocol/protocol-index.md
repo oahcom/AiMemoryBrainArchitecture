@@ -5,26 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "edd80a3d90651d4e3a9387c6782c9ba48587971b84dbbe521268c1678958bb21"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "BMCP 1.2.17"
-        - "D:\\code\\opencode-supervisor\\OWNER_RULING_20261201.md §1 + §2"
-        - "08-bmcp-protocol/protocol-index.md §Dual approval record — Unified 1.2.17"
+      decision_status: Draft
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Pending-Approval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Normative
+    normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: "08-bmcp-protocol/protocol-index.md"
@@ -202,19 +190,19 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 
 ## BMCP Schema Consolidation & Canonical Baseline
 
-**Status: DECIDED.** BMCP 1.2.17 is the sole authoritative Phase 1 protocol baseline. This decision establishes the Phase 1 protocol baseline and does not claim production readiness.
+**Status: CANDIDATE — PENDING H OWNER & ARCHITECTURE OWNER RATIFICATION.** This section is a proposal only and does not establish an approved protocol decision, canonical baseline, supersession, or archival decision.
 
-The document frontmatter remains authoritative: `decision_status: Approved`, `verification_status: Unverified`, and `normative_status: Normative`. This section's DECIDED Phase 1 baseline statement is consistent with the recorded approval status and does not override or upgrade these metadata values, declare a canonical current version, or change `canonical_status: Non-Canonical` or `approval_applicability: Not-Applicable-To-Current-Version`.
+The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
 
-### Phase 1 DECIDED Baseline
+### Proposed Candidate Baseline
 
-`bmcp.coc-jf10-unified-1.2.17.schema.json`: DECIDED; sole authoritative Phase 1 BMCP protocol baseline. Versions and features beyond BMCP 1.2.17 are `CANDIDATE (Phase-2)` evolution items and are not Phase 1 blocking requirements.
+Proposed candidate baseline: `bmcp.coc-jf10-unified-1.2.17.schema.json`. Its highest observed version number establishes artifact ordering only, not canonical authority or production readiness.
 
 ### Proposed Lifecycle Dispositions
 
 - `bmcp.coc-jf10-unified-1.2.0` through `bmcp.coc-jf10-unified-1.2.16`: **PROPOSED SUPERSESSION**. These versions MUST NOT be marked `SUPERSEDED` until formal approval by both the H Owner and Architecture Owner is recorded.
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`: **PROPOSED ARCHIVAL**. It MUST NOT be marked `ARCHIVED` until formal approval by both the H Owner and Architecture Owner is recorded.
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`: DECIDED; sole authoritative Phase 1 BMCP protocol baseline.
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`: proposed candidate baseline only; canonical-current status remains undeclared pending the same approvals.
 
 ### Equivalence Requirements
 
@@ -234,7 +222,7 @@ Until both approvals are recorded, all dispositions remain proposals. No impleme
 
 **Status: CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
 
-This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Approved`, `verification_status: Unverified`, `normative_status: Normative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
+This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
 
 The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the proposed candidate baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
 
@@ -331,21 +319,6 @@ This candidate ledger does not claim:
 - That an Owner has accepted the candidate baseline; the existing status remains CANDIDATE and pending ratification (`08-bmcp-protocol/protocol-index.md:195`).
 - That Unified schema artifact revision 1.2.17 has passed a complete safety audit; the available evidence establishes non-empty-constraint audit coverage, not a general safety-audit result (`08-bmcp-protocol/schema-nonempty-audit.md:22-26`).
 - That `canonical current version` has been declared; the existing declaration remains `NOT DECLARED` (`08-bmcp-protocol/protocol-index.md:114`).
-
-## Dual approval record — Unified 1.2.17
-
-| Approving role | Decision | Basis | Recorded at | Reference |
-|---|---|---|---|---|
-| H Owner | APPROVED | §2: “Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17”; “1.3.0 特性，统一降标/归类为 Phase 2 演进项” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §2 |
-| Architecture Owner | APPROVED | §1: “保留现有 Cargo.toml 中的 13 个物理 Crate 不做破坏性合并”; §2: “Phase 1 唯一 DECIDED 协议基线锁定为 BMCP 1.2.17” | 2026-12-01 | `D:\code\opencode-supervisor\OWNER_RULING_20261201.md` §1 + §2 |
-
-Current-ness is established by this two-role approval record, not by the highest version number present in `schemas/`. Version 1.3.0 characteristics are Phase 2 and do not supersede this baseline.
-
-This dual approval establishes Unified schema artifact revision `1.2.17` as the approved Phase 1 canonical baseline. It supersedes the earlier pending-ratification statements and the `canonical current version: NOT DECLARED` conclusion only with respect to the selection of this Phase 1 baseline. The original inventory, measured evidence, version-axis distinctions, and historical candidate records remain unchanged.
-
-This approval does not automatically approve predecessor supersession, archival of `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`, schema equivalence, production conformance, or any unresolved structural correction. The three recorded divergences, unresolved audit-anchor reconciliation, and other explicitly OPEN matters retain their existing status. The convergence ledger remains an evidence record, not a claim that every proposed lifecycle transition has been completed.
-
-The approval record is the authoritative evidence for the Phase 1 baseline decision. It does not imply additional approvals, test results, or implementation changes.
 
 ## Implementation mapping
 
