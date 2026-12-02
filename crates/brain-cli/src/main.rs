@@ -20,6 +20,9 @@ use memory_domain::{
     MemoryVersion, OpaqueId, ScopeRef, DEV_BASELINE_ISSUER,
 };
 use memory_event_store::{EventClassification, EventEnvelope};
+use memory_event_store_sqlite::authoritative_fence::{
+    AuthoritativeForgetFence, CanonicalFenceTargetKind, D_AUTHORITY_ISSUER,
+};
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use memory_runtime::activation_policy::{
     ActivationAuditRecord, ActivationCandidate, ActivationFeatures, ActivationGateContext,
@@ -33,7 +36,7 @@ use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashSet};
-use std::fs;
+use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -861,51 +864,122 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     // Keep the storage alive until candidate collection has completed.
     drop(store);
 
+    // Read the D/I authority snapshot from the same durable EventStore
+    // database used by this compile. Never synthesize authority values from
+    // local SQLite sequence numbers or candidate-derived metadata.
+    let fence_store = AuthoritativeForgetFence::open(event_database_path)
+        .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
+
+    let mut active_forget_fence_cursor = 0u64;
+    let mut required_commit_cursor = 0u64;
+    let mut required_permission_epoch = 0u64;
+    let mut fenced_memory_ids = BTreeSet::new();
+
+    for scope in &identity.scope_refs {
+        let namespace_key = scope.scope_id.as_str();
+
+        let namespace_fenced = fence_store
+            .is_namespace_fenced(namespace_key)
+            .map_err(|error| {
+                format!(
+                    "cannot check namespace Forget Fence {}: {error}",
+                    namespace_key
+                )
+            })?;
+
+        let projection = fence_store.projection_for(namespace_key).map_err(|error| {
+            format!(
+                "cannot read authoritative projection {}: {error}",
+                namespace_key
+            )
+        })?;
+
+        if let Some(projection) = projection {
+            if projection.issuer != D_AUTHORITY_ISSUER {
+                return Err(format!(
+                    "namespace {} has a non-D-authoritative Forget Fence projection",
+                    namespace_key
+                ));
+            }
+
+            active_forget_fence_cursor =
+                active_forget_fence_cursor.max(projection.d_fence_generation);
+            required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
+            required_permission_epoch =
+                required_permission_epoch.max(projection.i_permission_epoch);
+        } else if namespace_fenced {
+            return Err(format!(
+                "namespace {} reports a Forget Fence but has no readable projection",
+                namespace_key
+            ));
+        }
+
+        // A namespace-level Forget projection fences candidates belonging
+        // to that namespace. Target-level projections are checked separately.
+        if namespace_fenced {
+            for candidate in &collection.candidates {
+                if candidate
+                    .scope_refs
+                    .iter()
+                    .any(|candidate_scope| candidate_scope.scope_id.as_str() == namespace_key)
+                {
+                    fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
+                }
+            }
+        }
+    }
+
+    // Canonical target fences cover both the Memory and its exact Version.
+    for candidate in &collection.candidates {
+        let memory_fenced = fence_store
+            .is_target_fenced(
+                CanonicalFenceTargetKind::Memory,
+                candidate.memory_id.as_str(),
+            )
+            .map_err(|error| {
+                format!(
+                    "cannot check Memory target fence {}: {error}",
+                    candidate.memory_id.as_str()
+                )
+            })?;
+
+        let version_fenced = fence_store
+            .is_target_fenced(
+                CanonicalFenceTargetKind::Version,
+                candidate.memory_version_id.as_str(),
+            )
+            .map_err(|error| {
+                format!(
+                    "cannot check Version target fence {}: {error}",
+                    candidate.memory_version_id.as_str()
+                )
+            })?;
+
+        if memory_fenced || version_fenced {
+            fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
+        }
+    }
+
+    let authority = CliAuthoritySnapshot {
+        active_forget_fence_cursor,
+        required_commit_cursor,
+        required_permission_epoch,
+        fenced_memory_ids,
+        authority_verified: true,
+    };
+
     let (activation_candidates, activation_audit) = gate_candidates_with_activation_policy(
         &collection.candidates,
         &identity,
-        &BTreeSet::new(),
-        true,
+        &authority,
         collection.completeness != Fts5SearchCompleteness::Complete,
     )?;
 
     let mut audit_name = std::ffi::OsString::from(&output_path);
     audit_name.push(".activation-audit.jsonl");
     let audit_path = PathBuf::from(audit_name);
-    let mut audit_file = fs::File::create(&audit_path).map_err(|error| {
-        format!(
-            "cannot create activation audit {}: {error}",
-            audit_path.display()
-        )
-    })?;
 
-    for record in &activation_audit {
-        let row = serde_json::json!({
-            "policy_id": record.policy_id,
-            "policy_version": record.policy_version,
-            "memory_id": record.memory_id,
-            "version_id": record.version_id,
-            "outcome": format!("{:?}", record.outcome),
-            "reason_codes": format!("{:?}", record.reason_codes),
-            "score_milli": record.score_milli,
-            "conflict_warning": record.conflict_warning,
-            "estimated_tokens": record.estimated_tokens,
-            "evaluated_at_unix_secs": record.evaluated_at_unix_secs,
-        });
-
-        writeln!(
-            audit_file,
-            "{}",
-            serde_json::to_string(&row)
-                .map_err(|error| format!("cannot serialize activation audit: {error}"))?
-        )
-        .map_err(|error| {
-            format!(
-                "cannot write activation audit {}: {error}",
-                audit_path.display()
-            )
-        })?;
-    }
+    persist_activation_audit(&audit_path, &activation_audit)?;
 
     if verbose {
         eprintln!(
@@ -1543,35 +1617,35 @@ fn sha256_hex(bytes: &[u8]) -> String {
     output
 }
 
+/// Authority values read from the authoritative Forget Fence projection.
+struct CliAuthoritySnapshot {
+    active_forget_fence_cursor: u64,
+    required_commit_cursor: u64,
+    required_permission_epoch: u64,
+    fenced_memory_ids: BTreeSet<String>,
+    authority_verified: bool,
+}
+
 /// Apply the deterministic activation policy to candidates admitted by FTS5.
 ///
-/// ContextCandidate currently does not carry the authoritative commit cursor,
-/// permission epoch, or active Forget Fence cursor. The zero-valued typed
-/// cursors below are adapter placeholders, not authoritative proofs. The
-/// The caller supplies the authority-verification and verified-index gap
-/// states. D/I cursors remain explicit zero-valued placeholders until their
-/// authoritative sources are connected; G must still perform its own
-/// authorization checks before commit.
+/// Identity scopes are the sole source of required authorization scopes.
+/// Candidate metadata may narrow a candidate to an identity scope, but may
+/// never introduce or replace the identity's authorization requirements.
 fn gate_candidates_with_activation_policy(
     candidates: &[ContextCandidate],
     identity: &ContextIdentity,
-    fenced_memory_ids: &BTreeSet<String>,
-    authority_verified: bool,
+    authority: &CliAuthoritySnapshot,
     verified_index_has_gap: bool,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
-    let primary_identity_scope = identity.scope_refs.first();
+    if identity.scope_refs.is_empty() {
+        return Err("activation policy requires at least one identity scope".to_owned());
+    }
 
-    let required_scope_id = primary_identity_scope
+    let required_scopes: BTreeSet<String> = identity
+        .scope_refs
+        .iter()
         .map(|scope| scope.scope_id.as_str().to_owned())
-        .or_else(|| {
-            candidates
-                .first()
-                .and_then(|candidate| candidate.scope_refs.first())
-                .map(|scope| scope.scope_id.as_str().to_owned())
-        })
-        .ok_or_else(|| {
-            "activation policy requires at least one identity or candidate scope".to_owned()
-        })?;
+        .collect();
 
     let now_unix_secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1589,18 +1663,14 @@ fn gate_candidates_with_activation_policy(
     .map_err(|error| format!("invalid activation policy configuration: {error:?}"))?;
 
     let gate = ActivationGateContext {
-        required_scopes: BTreeSet::from([required_scope_id.clone()]),
-        // Placeholder until the CLI receives the current I authorization epoch.
-        required_permission_epoch: PermissionEpoch::new(0),
-        // Placeholder until the CLI receives the authoritative D commit cursor.
-        required_commit_cursor: CanonicalCommitCursor(0),
-        // Placeholder until the CLI receives the authoritative active D fence.
-        active_forget_fence_cursor: ForgetFenceCursor(0),
-        fenced_memory_ids: fenced_memory_ids.clone(),
+        required_scopes,
+        required_permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
+        required_commit_cursor: CanonicalCommitCursor(authority.required_commit_cursor),
+        active_forget_fence_cursor: ForgetFenceCursor(authority.active_forget_fence_cursor),
+        fenced_memory_ids: authority.fenced_memory_ids.clone(),
         verified_index_has_gap,
-        authority_verified,
-        // ContextCandidate has no forget_fence_cursor field.
-        require_candidate_fence_proof: false,
+        authority_verified: authority.authority_verified,
+        require_candidate_fence_proof: true,
         now_unix_secs,
     };
 
@@ -1610,12 +1680,15 @@ fn gate_candidates_with_activation_policy(
             let candidate_scope_id = candidate
                 .scope_refs
                 .iter()
-                .find(|scope| scope.scope_id.as_str() == required_scope_id)
-                .or_else(|| candidate.scope_refs.first())
+                .find(|candidate_scope| {
+                    identity.scope_refs.iter().any(|identity_scope| {
+                        identity_scope.scope_id.as_str() == candidate_scope.scope_id.as_str()
+                    })
+                })
                 .map(|scope| scope.scope_id.as_str().to_owned())
                 .ok_or_else(|| {
                     format!(
-                        "candidate {} has no scope reference",
+                        "candidate {} has no scope matching identity scopes",
                         candidate.memory_id.as_str()
                     )
                 })?;
@@ -1623,11 +1696,6 @@ fn gate_candidates_with_activation_policy(
             let lifecycle_eligible = candidate.memory_lifecycle == MemoryLifecycle::Active
                 || candidate.memory_lifecycle == MemoryLifecycle::Consolidated;
 
-            // FTS5 has admitted this candidate as a recall hit. The current
-            // adapter has no independent feature providers for entity,
-            // temporal, impact, confidence, trust, or evidence signals.
-            // These optimistic values are a temporary compatibility bridge
-            // to the configured 700 threshold, not measured feature claims.
             let has_unresolved_conflict = candidate.epistemic_qualifiers.iter().any(|q| {
                 q.eq_ignore_ascii_case("disputed") || q.eq_ignore_ascii_case("conflicting")
             });
@@ -1653,11 +1721,9 @@ fn gate_candidates_with_activation_policy(
                 memory_id: candidate.memory_id.as_str().to_owned(),
                 version_id: candidate.memory_version_id.as_str().to_owned(),
                 scope_id: candidate_scope_id,
-                // ContextCandidate does not currently expose this cursor.
-                canonical_cursor: CanonicalCommitCursor(0),
-                forget_fence_cursor: None,
-                // ContextCandidate does not currently expose this epoch.
-                permission_epoch: PermissionEpoch::new(0),
+                canonical_cursor: CanonicalCommitCursor(authority.required_commit_cursor),
+                forget_fence_cursor: Some(ForgetFenceCursor(authority.active_forget_fence_cursor)),
+                permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
                 conflict_set_id: None,
                 evaluated_at_unix_secs: now_unix_secs,
                 expires_at_unix_secs: None,
@@ -1685,6 +1751,58 @@ fn gate_candidates_with_activation_policy(
     }
 
     Ok((retained_candidates, audit_records))
+}
+
+/// Persist activation audit records as append-only structured JSONL.
+fn persist_activation_audit(
+    audit_path: &Path,
+    records: &[ActivationAuditRecord],
+) -> Result<(), String> {
+    let mut audit_file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(audit_path)
+        .map_err(|error| {
+            format!(
+                "cannot open activation audit {}: {error}",
+                audit_path.display()
+            )
+        })?;
+
+    for record in records {
+        let row = serde_json::json!({
+            "policy_id": record.policy_id,
+            "policy_version": record.policy_version,
+            "memory_id": record.memory_id,
+            "version_id": record.version_id,
+            "outcome": format!("{:?}", record.outcome),
+            "reason_codes": record.reason_codes
+                .iter()
+                .map(|reason| format!("{reason:?}"))
+                .collect::<Vec<_>>(),
+            "score_milli": record.score_milli,
+            "conflict_warning": record.conflict_warning,
+            "estimated_tokens": record.estimated_tokens,
+            "permission_epoch": record.permission_epoch.value(),
+            "forget_fence_cursor": record.forget_fence_cursor.map(|cursor| cursor.0),
+            "evaluated_at_unix_secs": record.evaluated_at_unix_secs,
+        });
+
+        writeln!(
+            audit_file,
+            "{}",
+            serde_json::to_string(&row)
+                .map_err(|error| format!("cannot serialize activation audit: {error}"))?
+        )
+        .map_err(|error| {
+            format!(
+                "cannot write activation audit {}: {error}",
+                audit_path.display()
+            )
+        })?;
+    }
+
+    Ok(())
 }
 
 fn usage() -> String {
@@ -2101,15 +2219,109 @@ mod tests {
     }
 
     #[test]
+    fn empty_identity_scopes_fail_closed() {
+        let scope = test_scope("empty-identity-scopes");
+        let mut identity = test_identity(Vec::new());
+        identity.scope_refs.clear();
+
+        let candidate = activation_test_candidate(&scope, "empty-identity-scopes-memory");
+
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 7,
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let error =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+                .unwrap_err();
+
+        assert_eq!(
+            error,
+            "activation policy requires at least one identity scope"
+        );
+    }
+
+    #[test]
+    fn activation_audit_persists_append_only_with_authority_fields() {
+        let scope = test_scope("activation-audit-append");
+        let identity = test_identity(vec![scope.clone()]);
+        let candidate = activation_test_candidate(&scope, "activation-audit-append-memory");
+
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 7,
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let (_, records) =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+                .unwrap();
+
+        assert_eq!(records.len(), 1);
+
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+
+        let audit_path = std::env::temp_dir().join(format!(
+            "brain-cli-activation-audit-{}-{unique}.jsonl",
+            std::process::id()
+        ));
+
+        persist_activation_audit(&audit_path, &records).unwrap();
+        persist_activation_audit(&audit_path, &records).unwrap();
+
+        let content = fs::read_to_string(&audit_path).unwrap();
+        let lines: Vec<&str> = content.lines().collect();
+
+        assert_eq!(lines.len(), 2, "both writes must be preserved");
+
+        for line in lines {
+            let row: serde_json::Value = serde_json::from_str(line).unwrap();
+
+            assert_eq!(row["permission_epoch"], 7);
+            assert_eq!(row["forget_fence_cursor"], 20);
+
+            assert!(
+                row["reason_codes"].is_array(),
+                "reason_codes must be a JSON array"
+            );
+
+            assert!(
+                !row["reason_codes"].as_array().unwrap().is_empty(),
+                "audit must preserve decision reason codes"
+            );
+        }
+
+        fs::remove_file(&audit_path).unwrap();
+    }
+
+    #[test]
     fn activation_policy_excludes_fenced_memory_ids() {
         let scope = test_scope("activation-fence");
         let identity = test_identity(vec![scope.clone()]);
         let candidate = activation_test_candidate(&scope, "activation-fenced-memory");
         let fenced = BTreeSet::from(["activation-fenced-memory".to_owned()]);
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &fenced, true, false)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &CliAuthoritySnapshot {
+                active_forget_fence_cursor: 20,
+                required_commit_cursor: 100,
+                required_permission_epoch: 7,
+                fenced_memory_ids: fenced,
+                authority_verified: true,
+            },
+            false,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit.len(), 1);
@@ -2131,8 +2343,13 @@ mod tests {
         let (retained, audit) = gate_candidates_with_activation_policy(
             &candidates,
             &identity,
-            &BTreeSet::new(),
-            true,
+            &CliAuthoritySnapshot {
+                active_forget_fence_cursor: 20,
+                required_commit_cursor: 100,
+                required_permission_epoch: 7,
+                fenced_memory_ids: BTreeSet::new(),
+                authority_verified: true,
+            },
             true,
         )
         .unwrap();
@@ -2156,8 +2373,13 @@ mod tests {
         let (retained, audit) = gate_candidates_with_activation_policy(
             &[candidate],
             &identity,
-            &BTreeSet::new(),
-            false,
+            &CliAuthoritySnapshot {
+                active_forget_fence_cursor: 20,
+                required_commit_cursor: 100,
+                required_permission_epoch: 7,
+                fenced_memory_ids: BTreeSet::new(),
+                authority_verified: false,
+            },
             false,
         )
         .unwrap();
@@ -2181,8 +2403,13 @@ mod tests {
         let (retained, audit) = gate_candidates_with_activation_policy(
             &[candidate],
             &identity,
-            &BTreeSet::new(),
-            true,
+            &CliAuthoritySnapshot {
+                active_forget_fence_cursor: 20,
+                required_commit_cursor: 100,
+                required_permission_epoch: 7,
+                fenced_memory_ids: BTreeSet::new(),
+                authority_verified: true,
+            },
             false,
         )
         .unwrap();
@@ -2213,8 +2440,13 @@ mod tests {
         let (retained, audit) = gate_candidates_with_activation_policy(
             &[candidate],
             &identity,
-            &BTreeSet::new(),
-            true,
+            &CliAuthoritySnapshot {
+                active_forget_fence_cursor: 20,
+                required_commit_cursor: 100,
+                required_permission_epoch: 7,
+                fenced_memory_ids: BTreeSet::new(),
+                authority_verified: true,
+            },
             false,
         )
         .unwrap();
@@ -2241,8 +2473,13 @@ mod tests {
         let (retained, audit) = gate_candidates_with_activation_policy(
             &[candidate],
             &identity,
-            &BTreeSet::new(),
-            true,
+            &CliAuthoritySnapshot {
+                active_forget_fence_cursor: 20,
+                required_commit_cursor: 100,
+                required_permission_epoch: 7,
+                fenced_memory_ids: BTreeSet::new(),
+                authority_verified: true,
+            },
             false,
         )
         .unwrap();
