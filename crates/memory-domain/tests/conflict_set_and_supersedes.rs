@@ -1,10 +1,11 @@
 use memory_domain::{
     ActorRef, CandidateProposition, CandidatePropositionId, ClaimRef, ClaimRevision,
-    ClaimRevisionRef, ConflictAdjudication, ConflictMember, ConflictSetId, ConflictSetRegistry,
-    ConflictSetStatus, DomainError, EpistemicStatus, EvidenceRef, FactOutcome, FactRef,
-    FactRevision, FactRevisionRef, OpaqueId, ProvenanceRef, ScopeKind, ScopeRef, SupersedesId,
-    TemporalRef, TimeValue, TypedSupersedes,
+    ClaimRevisionRef, ConflictAdjudication, ConflictMember, ConflictSet, ConflictSetId,
+    ConflictSetRegistry, ConflictSetStatus, DomainError, EpistemicStatus, EvidenceRef, FactOutcome,
+    FactRef, FactRevision, FactRevisionRef, OpaqueId, ProvenanceRef, ScopeKind, ScopeRef,
+    SupersedesId, TemporalRef, TimeValue, TypedSupersedes,
 };
+use serde_json::{json, Value};
 
 fn id(value: &str) -> OpaqueId {
     OpaqueId::new(value).unwrap()
@@ -93,6 +94,66 @@ fn adjudication(scope: ScopeRef, winner: Option<&str>) -> ConflictAdjudication {
     }
 }
 
+fn open_conflict(id_value: &str) -> ConflictSet {
+    let mut registry = ConflictSetRegistry::new();
+    let conflict_id = ConflictSetId::new(id_value).unwrap();
+
+    registry
+        .create(
+            conflict_id.clone(),
+            scope("s1"),
+            TimeValue::Instant("2026-12-01T09:00:00Z".into()),
+        )
+        .unwrap();
+
+    registry
+        .add_member(
+            &conflict_id,
+            member("fact-revision-1", "claim-revision-1", scope("s1")),
+        )
+        .unwrap();
+
+    registry.get(&conflict_id).unwrap().clone()
+}
+
+fn adjudicated_conflict(id_value: &str) -> ConflictSet {
+    let mut conflict = open_conflict(id_value);
+
+    conflict
+        .adjudicate(adjudication(scope("s1"), Some("fact-revision-1")))
+        .unwrap();
+
+    conflict
+}
+
+fn closed_conflict(id_value: &str) -> ConflictSet {
+    let mut conflict = adjudicated_conflict(id_value);
+
+    conflict
+        .close(TimeValue::Instant("2026-12-01T11:00:00Z".into()))
+        .unwrap();
+
+    conflict
+}
+
+fn supersedes() -> TypedSupersedes {
+    TypedSupersedes::new(
+        SupersedesId::new("supersedes-14").unwrap(),
+        FactRevisionRef::new("predecessor-revision").unwrap(),
+        FactRevisionRef::new("successor-revision").unwrap(),
+        scope("s1"),
+        Some(TemporalRef {
+            occurred_at: TimeValue::Instant("2026-12-01T12:00:00Z".into()),
+            valid_time: TimeValue::Instant("2026-12-01T00:00:00Z".into()),
+        }),
+        ActorRef::new("authorized-adjudicator").unwrap(),
+        "The successor explicitly replaces the predecessor".into(),
+        id("canonical-commit-14"),
+        vec![evidence("supersedes-evidence")],
+    )
+    .unwrap()
+}
+
 #[test]
 fn e2e_12_candidate_preserves_claim_revision_and_evidence_traceability() {
     let claim = claim_revision("claim-revision-12", scope("s1"));
@@ -162,6 +223,54 @@ fn e2e_12_candidate_rejects_missing_required_fields_and_evidence() {
 }
 
 #[test]
+fn e2e_12_candidate_deserialization_rejects_invalid_json() {
+    let candidate = CandidateProposition {
+        proposition_id: CandidatePropositionId::new("candidate-json").unwrap(),
+        scope: scope("s1"),
+        subject: "alice".into(),
+        predicate: "owns".into(),
+        object_digest: "digest".into(),
+        claim_revision_ref: ClaimRevisionRef::new("claim-revision").unwrap(),
+        valid_time: None,
+        evidence_refs: vec![evidence("e1")],
+    };
+
+    let mut value = serde_json::to_value(candidate).unwrap();
+    value["subject"] = json!(" ");
+
+    assert!(
+        serde_json::from_value::<CandidateProposition>(value).is_err(),
+        "invalid CandidateProposition must fail during deserialization"
+    );
+}
+
+#[test]
+fn e2e_12_conflict_member_deserialization_rejects_missing_revision() {
+    let mut value =
+        serde_json::to_value(member("fact-revision-1", "claim-revision-1", scope("s1"))).unwrap();
+
+    value["fact_revision_ref"] = Value::Null;
+    value["claim_revision_ref"] = Value::Null;
+
+    assert!(
+        serde_json::from_value::<ConflictMember>(value).is_err(),
+        "member without revision references must fail during deserialization"
+    );
+}
+
+#[test]
+fn e2e_12_conflict_adjudication_deserialization_rejects_missing_evidence() {
+    let mut value = serde_json::to_value(adjudication(scope("s1"), None)).unwrap();
+
+    value["evidence_refs"] = json!([]);
+
+    assert!(
+        serde_json::from_value::<ConflictAdjudication>(value).is_err(),
+        "adjudication without evidence must fail during deserialization"
+    );
+}
+
+#[test]
 fn e2e_13_conflict_set_retains_all_competing_members() {
     let mut registry = ConflictSetRegistry::new();
     let conflict_id = ConflictSetId::new("conflict-13").unwrap();
@@ -198,6 +307,30 @@ fn e2e_13_conflict_set_retains_all_competing_members() {
         Some(FactRevisionRef::new("fact-revision-2").unwrap())
     );
 
+    assert!(conflict.validate().is_ok());
+}
+
+#[test]
+fn e2e_13_duplicate_members_are_rejected_without_mutation() {
+    let mut registry = ConflictSetRegistry::new();
+    let conflict_id = ConflictSetId::new("conflict-duplicate").unwrap();
+
+    registry
+        .create(conflict_id.clone(), scope("s1"), TimeValue::Unknown)
+        .unwrap();
+
+    let first = member("fact-revision-1", "claim-revision-1", scope("s1"));
+
+    registry.add_member(&conflict_id, first.clone()).unwrap();
+
+    assert_eq!(
+        registry.add_member(&conflict_id, first),
+        Err(DomainError::InvalidParent)
+    );
+
+    let conflict = registry.get(&conflict_id).unwrap();
+
+    assert_eq!(conflict.members().len(), 1);
     assert!(conflict.validate().is_ok());
 }
 
@@ -326,6 +459,26 @@ fn e2e_13_adjudication_without_winner_is_explicit_and_valid() {
 }
 
 #[test]
+fn e2e_13_empty_conflict_set_cannot_be_adjudicated() {
+    let mut registry = ConflictSetRegistry::new();
+    let conflict_id = ConflictSetId::new("conflict-empty").unwrap();
+
+    registry
+        .create(conflict_id.clone(), scope("s1"), TimeValue::Unknown)
+        .unwrap();
+
+    assert_eq!(
+        registry.adjudicate(&conflict_id, adjudication(scope("s1"), None)),
+        Err(DomainError::MissingFactEvidence)
+    );
+
+    assert_eq!(
+        registry.get(&conflict_id).unwrap().status(),
+        &ConflictSetStatus::Open
+    );
+}
+
+#[test]
 fn e2e_13_closed_conflict_set_rejects_all_lifecycle_mutations() {
     let mut registry = ConflictSetRegistry::new();
     let conflict_id = ConflictSetId::new("conflict-closed").unwrap();
@@ -389,22 +542,90 @@ fn e2e_13_closed_conflict_set_rejects_all_lifecycle_mutations() {
     assert_eq!(conflict.adjudications().len(), 1);
 }
 
-fn supersedes() -> TypedSupersedes {
-    TypedSupersedes::new(
-        SupersedesId::new("supersedes-14").unwrap(),
-        FactRevisionRef::new("predecessor-revision").unwrap(),
-        FactRevisionRef::new("successor-revision").unwrap(),
-        scope("s1"),
-        Some(TemporalRef {
-            occurred_at: TimeValue::Instant("2026-12-01T12:00:00Z".into()),
-            valid_time: TimeValue::Instant("2026-12-01T00:00:00Z".into()),
-        }),
-        ActorRef::new("authorized-adjudicator").unwrap(),
-        "The successor explicitly replaces the predecessor".into(),
-        id("canonical-commit-14"),
-        vec![evidence("supersedes-evidence")],
+#[test]
+fn e2e_13_conflict_set_deserialization_rejects_invalid_open_state() {
+    let mut value = serde_json::to_value(adjudicated_conflict("invalid-open")).unwrap();
+
+    value["status"] = json!("Open");
+
+    assert!(
+        serde_json::from_value::<ConflictSet>(value).is_err(),
+        "Open conflict set must not contain an adjudication"
+    );
+}
+
+#[test]
+fn e2e_13_conflict_set_deserialization_rejects_invalid_adjudicated_state() {
+    let mut value = serde_json::to_value(open_conflict("invalid-adjudicated")).unwrap();
+
+    value["status"] = json!("Adjudicated");
+
+    assert!(
+        serde_json::from_value::<ConflictSet>(value).is_err(),
+        "Adjudicated conflict set must contain exactly one adjudication"
+    );
+}
+
+#[test]
+fn e2e_13_conflict_set_deserialization_rejects_invalid_closed_state() {
+    let mut value = serde_json::to_value(closed_conflict("invalid-closed")).unwrap();
+
+    value["closed_at"] = Value::Null;
+
+    assert!(
+        serde_json::from_value::<ConflictSet>(value).is_err(),
+        "Closed conflict set must have closed_at"
+    );
+}
+
+#[test]
+fn e2e_13_conflict_set_deserialization_rejects_cross_scope_aggregate() {
+    let mut value = serde_json::to_value(open_conflict("cross-scope-json")).unwrap();
+
+    value["members"][0]["scope"] = serde_json::to_value(scope("s2")).unwrap();
+
+    assert!(
+        serde_json::from_value::<ConflictSet>(value).is_err(),
+        "cross-scope aggregate must fail during deserialization"
+    );
+}
+
+#[test]
+fn e2e_13_conflict_set_deserialization_rejects_adjudicated_empty_members() {
+    let mut value = serde_json::to_value(
+        ConflictSet::new(
+            ConflictSetId::new("empty-adjudicated-json").unwrap(),
+            scope("s1"),
+            TimeValue::Unknown,
+        )
+        .unwrap(),
     )
-    .unwrap()
+    .unwrap();
+
+    value["status"] = json!("Adjudicated");
+    value["adjudications"] =
+        json!([serde_json::to_value(adjudication(scope("s1"), None)).unwrap()]);
+
+    assert!(
+        serde_json::from_value::<ConflictSet>(value).is_err(),
+        "an adjudicated conflict set must retain at least one member"
+    );
+}
+
+#[test]
+fn e2e_13_conflict_set_deserialization_rejects_duplicate_members() {
+    let first = member("fact-revision-1", "claim-revision-1", scope("s1"));
+    let mut value = serde_json::to_value(open_conflict("duplicate-json")).unwrap();
+
+    value["members"] = json!([
+        serde_json::to_value(first.clone()).unwrap(),
+        serde_json::to_value(first).unwrap()
+    ]);
+
+    assert!(
+        serde_json::from_value::<ConflictSet>(value).is_err(),
+        "persisted duplicate members must be rejected"
+    );
 }
 
 #[test]
@@ -412,16 +633,25 @@ fn e2e_14_typed_supersedes_binds_both_revision_identities() {
     let relation = supersedes();
 
     assert!(relation.validate().is_ok());
-    assert_eq!(relation.predecessor.as_str(), "predecessor-revision");
-    assert_eq!(relation.successor.as_str(), "successor-revision");
-    assert_ne!(relation.predecessor, relation.successor);
-    assert_eq!(relation.scope, scope("s1"));
-    assert_eq!(relation.canonical_commit_id.as_str(), "canonical-commit-14");
+    assert_eq!(relation.predecessor().as_str(), "predecessor-revision");
+    assert_eq!(relation.successor().as_str(), "successor-revision");
+    assert_ne!(relation.predecessor(), relation.successor());
+    assert_eq!(relation.scope(), &scope("s1"));
     assert_eq!(
-        relation.adjudicator.actor_id.as_str(),
+        relation.canonical_commit_id().as_str(),
+        "canonical-commit-14"
+    );
+    assert_eq!(
+        relation.adjudicator().actor_id.as_str(),
         "authorized-adjudicator"
     );
-    assert_eq!(relation.evidence_refs.len(), 1);
+    assert_eq!(relation.evidence_refs().len(), 1);
+    assert_eq!(
+        relation.rationale(),
+        "The successor explicitly replaces the predecessor"
+    );
+    assert!(relation.valid_time().is_some());
+    assert_eq!(relation.supersedes_id().as_str(), "supersedes-14");
 }
 
 #[test]
@@ -444,38 +674,70 @@ fn e2e_14_typed_supersedes_rejects_self_supersession() {
 }
 
 #[test]
-fn e2e_14_typed_supersedes_rejects_missing_rationale_and_evidence() {
-    let mut relation = supersedes();
-    relation.rationale.clear();
+fn e2e_14_typed_supersedes_rejects_self_supersession_during_deserialization() {
+    let relation = supersedes();
+    let mut value = serde_json::to_value(relation).unwrap();
 
-    assert_eq!(
-        relation.validate(),
-        Err(DomainError::EmptyRequiredField("rationale"))
+    value["successor"] = value["predecessor"].clone();
+
+    assert!(
+        serde_json::from_value::<TypedSupersedes>(value).is_err(),
+        "self-supersession must fail during deserialization"
     );
+}
 
-    let mut relation = supersedes();
-    relation.evidence_refs.clear();
+#[test]
+fn e2e_14_typed_supersedes_rejects_missing_rationale_during_deserialization() {
+    let relation = supersedes();
+    let mut value = serde_json::to_value(relation).unwrap();
 
-    assert_eq!(relation.validate(), Err(DomainError::MissingFactEvidence));
+    value["rationale"] = json!(" ");
+
+    assert!(
+        serde_json::from_value::<TypedSupersedes>(value).is_err(),
+        "missing rationale must fail during deserialization"
+    );
+}
+
+#[test]
+fn e2e_14_typed_supersedes_rejects_missing_evidence_during_deserialization() {
+    let relation = supersedes();
+    let mut value = serde_json::to_value(relation).unwrap();
+
+    value["evidence_refs"] = json!([]);
+
+    assert!(
+        serde_json::from_value::<TypedSupersedes>(value).is_err(),
+        "missing evidence must fail during deserialization"
+    );
 }
 
 #[test]
 fn e2e_14_typed_supersedes_rejects_empty_canonical_commit() {
-    let mut relation = supersedes();
-    relation.canonical_commit_id = serde_json::from_str("\"\"").unwrap();
+    let relation = supersedes();
+    let mut value = serde_json::to_value(relation).unwrap();
 
-    assert_eq!(relation.validate(), Err(DomainError::EmptyId));
+    value["canonical_commit_id"] = json!("");
+
+    assert!(
+        serde_json::from_value::<TypedSupersedes>(value).is_err(),
+        "empty canonical commit must fail during deserialization"
+    );
 }
 
 #[test]
 fn e2e_14_typed_supersedes_rejects_empty_revision_references() {
-    let mut relation = supersedes();
-    relation.predecessor = serde_json::from_str("\"\"").unwrap();
+    let relation = supersedes();
+    let mut value = serde_json::to_value(relation).unwrap();
 
-    assert_eq!(relation.validate(), Err(DomainError::EmptyId));
+    value["predecessor"] = json!("");
 
-    let mut relation = supersedes();
-    relation.successor = serde_json::from_str("\"\"").unwrap();
+    assert!(serde_json::from_value::<TypedSupersedes>(value).is_err());
 
-    assert_eq!(relation.validate(), Err(DomainError::EmptyId));
+    let relation = supersedes();
+    let mut value = serde_json::to_value(relation).unwrap();
+
+    value["successor"] = json!("");
+
+    assert!(serde_json::from_value::<TypedSupersedes>(value).is_err());
 }

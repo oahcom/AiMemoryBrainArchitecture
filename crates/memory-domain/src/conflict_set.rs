@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 
+use serde::Deserialize;
+
 use crate::{
     ActorRef, ClaimRevisionRef, DomainError, EvidenceRef, FactRevisionRef, OpaqueId, ScopeRef,
     TemporalRef, TimeValue,
@@ -108,7 +110,7 @@ fn validate_time_value(value: &TimeValue) -> Result<(), DomainError> {
 /// A candidate is not itself an adjudicated Fact. It records a proposed
 /// proposition together with the exact ClaimRevision and evidence that
 /// support its consideration.
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
+#[derive(serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct CandidateProposition {
     pub proposition_id: CandidatePropositionId,
     pub scope: ScopeRef,
@@ -118,6 +120,43 @@ pub struct CandidateProposition {
     pub claim_revision_ref: ClaimRevisionRef,
     pub valid_time: Option<TemporalRef>,
     pub evidence_refs: Vec<EvidenceRef>,
+}
+
+#[derive(Deserialize)]
+struct CandidatePropositionRaw {
+    proposition_id: CandidatePropositionId,
+    scope: ScopeRef,
+    subject: String,
+    predicate: String,
+    object_digest: String,
+    claim_revision_ref: ClaimRevisionRef,
+    valid_time: Option<TemporalRef>,
+    evidence_refs: Vec<EvidenceRef>,
+}
+
+impl<'de> serde::Deserialize<'de> for CandidateProposition {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = CandidatePropositionRaw::deserialize(deserializer)?;
+
+        let value = Self {
+            proposition_id: raw.proposition_id,
+            scope: raw.scope,
+            subject: raw.subject,
+            predicate: raw.predicate,
+            object_digest: raw.object_digest,
+            claim_revision_ref: raw.claim_revision_ref,
+            valid_time: raw.valid_time,
+            evidence_refs: raw.evidence_refs,
+        };
+
+        value
+            .validate()
+            .map_err(|err| serde::de::Error::custom(format!("{err:?}")))?;
+        Ok(value)
+    }
 }
 
 impl CandidateProposition {
@@ -158,13 +197,44 @@ pub enum ConflictSetStatus {
 /// from either a FactRevision, a ClaimRevision, or both.
 ///
 /// At least one revision reference is required.
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
+#[derive(serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct ConflictMember {
     pub fact_revision_ref: Option<FactRevisionRef>,
     pub claim_revision_ref: Option<ClaimRevisionRef>,
     pub scope: ScopeRef,
     pub evidence_refs: Vec<EvidenceRef>,
     pub recorded_at: TimeValue,
+}
+
+#[derive(Deserialize)]
+struct ConflictMemberRaw {
+    fact_revision_ref: Option<FactRevisionRef>,
+    claim_revision_ref: Option<ClaimRevisionRef>,
+    scope: ScopeRef,
+    evidence_refs: Vec<EvidenceRef>,
+    recorded_at: TimeValue,
+}
+
+impl<'de> serde::Deserialize<'de> for ConflictMember {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = ConflictMemberRaw::deserialize(deserializer)?;
+
+        let value = Self {
+            fact_revision_ref: raw.fact_revision_ref,
+            claim_revision_ref: raw.claim_revision_ref,
+            scope: raw.scope,
+            evidence_refs: raw.evidence_refs,
+            recorded_at: raw.recorded_at,
+        };
+
+        value
+            .validate()
+            .map_err(|err| serde::de::Error::custom(format!("{err:?}")))?;
+        Ok(value)
+    }
 }
 
 impl ConflictMember {
@@ -193,7 +263,7 @@ impl ConflictMember {
 ///
 /// `winning_revision == None` explicitly represents an adjudication
 /// without selecting a winning FactRevision.
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
+#[derive(serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct ConflictAdjudication {
     pub adjudicator: ActorRef,
     pub scope: ScopeRef,
@@ -203,6 +273,43 @@ pub struct ConflictAdjudication {
     pub evidence_refs: Vec<EvidenceRef>,
     pub valid_time: Option<TemporalRef>,
     pub adjudicated_at: TimeValue,
+}
+
+#[derive(Deserialize)]
+struct ConflictAdjudicationRaw {
+    adjudicator: ActorRef,
+    scope: ScopeRef,
+    winning_revision: Option<FactRevisionRef>,
+    rationale: String,
+    canonical_commit_id: OpaqueId,
+    evidence_refs: Vec<EvidenceRef>,
+    valid_time: Option<TemporalRef>,
+    adjudicated_at: TimeValue,
+}
+
+impl<'de> serde::Deserialize<'de> for ConflictAdjudication {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = ConflictAdjudicationRaw::deserialize(deserializer)?;
+
+        let value = Self {
+            adjudicator: raw.adjudicator,
+            scope: raw.scope,
+            winning_revision: raw.winning_revision,
+            rationale: raw.rationale,
+            canonical_commit_id: raw.canonical_commit_id,
+            evidence_refs: raw.evidence_refs,
+            valid_time: raw.valid_time,
+            adjudicated_at: raw.adjudicated_at,
+        };
+
+        value
+            .validate()
+            .map_err(|err| serde::de::Error::custom(format!("{err:?}")))?;
+        Ok(value)
+    }
 }
 
 impl ConflictAdjudication {
@@ -232,7 +339,7 @@ impl ConflictAdjudication {
 ///
 /// Members are append-only. No operation silently replaces a competing
 /// member based on insertion time or identifier.
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
+#[derive(serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct ConflictSet {
     conflict_set_id: ConflictSetId,
     scope: ScopeRef,
@@ -241,6 +348,41 @@ pub struct ConflictSet {
     adjudications: Vec<ConflictAdjudication>,
     created_at: TimeValue,
     closed_at: Option<TimeValue>,
+}
+
+#[derive(Deserialize)]
+struct ConflictSetRaw {
+    conflict_set_id: ConflictSetId,
+    scope: ScopeRef,
+    status: ConflictSetStatus,
+    members: Vec<ConflictMember>,
+    adjudications: Vec<ConflictAdjudication>,
+    created_at: TimeValue,
+    closed_at: Option<TimeValue>,
+}
+
+impl<'de> serde::Deserialize<'de> for ConflictSet {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = ConflictSetRaw::deserialize(deserializer)?;
+
+        let value = Self {
+            conflict_set_id: raw.conflict_set_id,
+            scope: raw.scope,
+            status: raw.status,
+            members: raw.members,
+            adjudications: raw.adjudications,
+            created_at: raw.created_at,
+            closed_at: raw.closed_at,
+        };
+
+        value
+            .validate()
+            .map_err(|err| serde::de::Error::custom(format!("{err:?}")))?;
+        Ok(value)
+    }
 }
 
 impl ConflictSet {
@@ -269,11 +411,15 @@ impl ConflictSet {
         self.scope.validate()?;
         validate_time_value(&self.created_at)?;
 
-        for member in &self.members {
+        for (index, member) in self.members.iter().enumerate() {
             member.validate()?;
 
             if member.scope != self.scope {
                 return Err(DomainError::CrossScopeReference);
+            }
+
+            if self.members[..index].contains(member) {
+                return Err(DomainError::InvalidMergeState);
             }
         }
 
@@ -302,11 +448,19 @@ impl ConflictSet {
                 }
             }
             ConflictSetStatus::Adjudicated => {
+                if self.members.is_empty() {
+                    return Err(DomainError::MissingFactEvidence);
+                }
+
                 if self.adjudications.len() != 1 || self.closed_at.is_some() {
                     return Err(DomainError::InvalidMergeState);
                 }
             }
             ConflictSetStatus::Closed => {
+                if self.members.is_empty() {
+                    return Err(DomainError::MissingFactEvidence);
+                }
+
                 if self.adjudications.len() != 1 || self.closed_at.is_none() {
                     return Err(DomainError::InvalidMergeState);
                 }
@@ -325,11 +479,17 @@ impl ConflictSet {
     ///
     /// Only Open conflict sets accept new members.
     pub fn add_member(&mut self, member: ConflictMember) -> Result<(), DomainError> {
+        self.validate()?;
         self.ensure_open()?;
+
         member.validate()?;
 
         if member.scope != self.scope {
             return Err(DomainError::CrossScopeReference);
+        }
+
+        if self.members.contains(&member) {
+            return Err(DomainError::InvalidParent);
         }
 
         self.members.push(member);
@@ -342,7 +502,13 @@ impl ConflictSet {
     /// A winner, when supplied, must identify a FactRevision already
     /// retained as a member of this conflict set.
     pub fn adjudicate(&mut self, adjudication: ConflictAdjudication) -> Result<(), DomainError> {
+        self.validate()?;
         self.ensure_open()?;
+
+        if self.members.is_empty() {
+            return Err(DomainError::MissingFactEvidence);
+        }
+
         adjudication.validate()?;
 
         if adjudication.scope != self.scope {
@@ -370,6 +536,8 @@ impl ConflictSet {
     /// Closing an Open set is prohibited: the domain requires an explicit
     /// adjudication before the lifecycle can terminate.
     pub fn close(&mut self, closed_at: TimeValue) -> Result<(), DomainError> {
+        self.validate()?;
+
         if self.status != ConflictSetStatus::Adjudicated {
             return Err(DomainError::InvalidMergeState);
         }
@@ -509,17 +677,56 @@ impl ConflictSetRegistry {
 /// it explicitly connects two FactRevision identities and records the
 /// scope, temporal qualification, adjudicator, rationale, evidence and
 /// Canonical Commit identity of the replacement decision.
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
+#[derive(serde::Serialize, Clone, Debug, Eq, PartialEq)]
 pub struct TypedSupersedes {
-    pub supersedes_id: SupersedesId,
-    pub predecessor: FactRevisionRef,
-    pub successor: FactRevisionRef,
-    pub scope: ScopeRef,
-    pub valid_time: Option<TemporalRef>,
-    pub adjudicator: ActorRef,
-    pub rationale: String,
-    pub canonical_commit_id: OpaqueId,
-    pub evidence_refs: Vec<EvidenceRef>,
+    supersedes_id: SupersedesId,
+    predecessor: FactRevisionRef,
+    successor: FactRevisionRef,
+    scope: ScopeRef,
+    valid_time: Option<TemporalRef>,
+    adjudicator: ActorRef,
+    rationale: String,
+    canonical_commit_id: OpaqueId,
+    evidence_refs: Vec<EvidenceRef>,
+}
+
+#[derive(Deserialize)]
+struct TypedSupersedesRaw {
+    supersedes_id: SupersedesId,
+    predecessor: FactRevisionRef,
+    successor: FactRevisionRef,
+    scope: ScopeRef,
+    valid_time: Option<TemporalRef>,
+    adjudicator: ActorRef,
+    rationale: String,
+    canonical_commit_id: OpaqueId,
+    evidence_refs: Vec<EvidenceRef>,
+}
+
+impl<'de> serde::Deserialize<'de> for TypedSupersedes {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = TypedSupersedesRaw::deserialize(deserializer)?;
+
+        let value = Self {
+            supersedes_id: raw.supersedes_id,
+            predecessor: raw.predecessor,
+            successor: raw.successor,
+            scope: raw.scope,
+            valid_time: raw.valid_time,
+            adjudicator: raw.adjudicator,
+            rationale: raw.rationale,
+            canonical_commit_id: raw.canonical_commit_id,
+            evidence_refs: raw.evidence_refs,
+        };
+
+        value
+            .validate()
+            .map_err(|err| serde::de::Error::custom(format!("{err:?}")))?;
+        Ok(value)
+    }
 }
 
 impl TypedSupersedes {
@@ -573,5 +780,41 @@ impl TypedSupersedes {
         }
 
         Ok(())
+    }
+
+    pub fn supersedes_id(&self) -> &SupersedesId {
+        &self.supersedes_id
+    }
+
+    pub fn predecessor(&self) -> &FactRevisionRef {
+        &self.predecessor
+    }
+
+    pub fn successor(&self) -> &FactRevisionRef {
+        &self.successor
+    }
+
+    pub fn scope(&self) -> &ScopeRef {
+        &self.scope
+    }
+
+    pub fn valid_time(&self) -> Option<&TemporalRef> {
+        self.valid_time.as_ref()
+    }
+
+    pub fn adjudicator(&self) -> &ActorRef {
+        &self.adjudicator
+    }
+
+    pub fn rationale(&self) -> &str {
+        &self.rationale
+    }
+
+    pub fn canonical_commit_id(&self) -> &OpaqueId {
+        &self.canonical_commit_id
+    }
+
+    pub fn evidence_refs(&self) -> &[EvidenceRef] {
+        &self.evidence_refs
     }
 }

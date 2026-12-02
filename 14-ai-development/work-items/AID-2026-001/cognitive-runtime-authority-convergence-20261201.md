@@ -476,7 +476,7 @@ D ConflictSet Lifecycle
 Canonical Commit
 ```
 
-**[NOT IMPLEMENTED]** 上图中的 `Conflict Candidate` 与 `ConflictSet` 是候选模型，不代表已有 Rust 类型或完整状态机。
+**[PARTIAL]** Conflict Candidate / ConflictSet 的 Rust 领域模型及运行时契约已落地。`CandidateProposition`、`ConflictSet` 和相关状态转换 API 已实现，并有测试覆盖成员添加、裁决、关闭、反序列化不变量及状态约束。上述实现证明的是领域模型与运行时契约，不代表 D 权威持久化存储或生产全路径接入已经完成；这两项仍为 `[OPEN]`。
 
 **[OPEN]** 冲突未解决时，应保留竞争证据，不得由 Runtime 排序分数静默选择唯一真值。
 
@@ -559,7 +559,7 @@ pub struct IndexWatermark {
 
 **[NOT IMPLEMENTED]** TEC-007 向量索引在当前仓库基线中没有可核实的完整实现。它是目标混合检索架构的候选组成，不得写成已经可运行的向量检索后端。
 
-**[NOT IMPLEMENTED]** 统一 `DerivedIndexWatermark`、统一 FTS5/Vector generation 协议和 `VerifiedIndexGeneration` 尚未在当前基线得到完整实现证据。
+**[PARTIAL]** `DerivedIndexWatermark`、`VerifiedIndexGeneration` 及 FTS5 / Vector 双分区验证的 Rust 运行时契约已落地。`VerifiedReadContext` 已覆盖隔离身份、Scope、Permission Epoch、Forget Fence、Canonical Commit 和 Index Generation 六个维度，并验证 FTS5 与 Vector 分区的水位及代际一致性。上述实现证明的是运行时类型与验证契约，不代表 D 权威持久化存储、TEC-007 向量后端或生产全路径接入已经完成；这些能力仍为 `[OPEN]`。
 
 ### 5.2 FTS5 水位线缺陷与收敛修复
 
