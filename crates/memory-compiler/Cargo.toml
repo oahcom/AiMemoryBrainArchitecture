@@ -17,7 +17,7 @@ serde_json = "1"
 sha2 = "0.10"
 
 [features]
-default = ["sqlite"]
+default = []
 sqlite = [
     "dep:rusqlite",
     "dep:memory-event-store",
@@ -26,3 +26,4 @@ sqlite = [
 
 [dev-dependencies]
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
+memory-compiler = { path = ".", features = ["sqlite"] }

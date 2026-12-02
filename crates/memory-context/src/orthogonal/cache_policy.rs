@@ -140,7 +140,8 @@ impl ToolLoopPolicy {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct OrthogonalConfig {
     /// Maximum number of thinking views retained in the K window.
-    /// Default: 3.
+    ///
+    /// Must be supplied by the caller; no uncalibrated default is provided.
     /// [待实测校准]
     pub thinking_window_k: usize,
 
@@ -161,21 +162,22 @@ pub struct OrthogonalConfig {
     pub tool_loop_policy: ToolLoopPolicy,
 }
 
-impl Default for OrthogonalConfig {
-    /// Creates the default orthogonal context configuration.
+impl OrthogonalConfig {
+    /// Creates an orthogonal context configuration from explicitly supplied
+    /// experimental parameters.
     ///
-    /// K defaults to 3, Balanced is the default cache policy, and tool-loop
-    /// triggering remains enabled.
-    fn default() -> Self {
-        let cooldown_steps = 3;
-
+    /// Every `[待实测校准]` runtime parameter is mandatory: no uncalibrated
+    /// numeric default is provided. Supplying values is a calibration decision
+    /// made by the caller, not by this crate.
+    pub fn new(
+        thinking_window_k: usize,
+        cooldown_steps: u32,
+        s0_s3_thresholds: ProjectionThresholds,
+    ) -> Self {
         Self {
-            thinking_window_k: 3,
+            thinking_window_k,
             cooldown_steps,
-            s0_s3_thresholds: ProjectionThresholds {
-                promote_after_steps: 3,
-                demote_at_disagreements: 2,
-            },
+            s0_s3_thresholds,
             cache_policy: CachePolicy::default(),
             tool_loop_policy: ToolLoopPolicy::Enabled { cooldown_steps },
         }
@@ -259,10 +261,16 @@ mod tests {
     }
 
     #[test]
-    fn orthogonal_config_has_required_defaults() {
-        let config = OrthogonalConfig::default();
+    fn orthogonal_config_requires_explicit_calibration_parameters() {
+        let thresholds = ProjectionThresholds {
+            promote_after_steps: 3,
+            demote_at_disagreements: 2,
+        };
+        let config = OrthogonalConfig::new(3, 3, thresholds);
 
         assert_eq!(config.thinking_window_k, 3);
+        assert_eq!(config.cooldown_steps, 3);
+        assert_eq!(config.s0_s3_thresholds, thresholds);
         assert_eq!(config.cache_policy, CachePolicy::Balanced);
 
         match config.tool_loop_policy {
@@ -273,8 +281,33 @@ mod tests {
     }
 
     #[test]
+    fn orthogonal_config_preserves_explicit_parameters() {
+        let thresholds = ProjectionThresholds {
+            promote_after_steps: 7,
+            demote_at_disagreements: 4,
+        };
+
+        let config = OrthogonalConfig::new(9, 6, thresholds);
+
+        assert_eq!(config.thinking_window_k, 9);
+        assert_eq!(config.cooldown_steps, 6);
+        assert_eq!(config.s0_s3_thresholds, thresholds);
+        assert_eq!(
+            config.tool_loop_policy,
+            ToolLoopPolicy::Enabled { cooldown_steps: 6 }
+        );
+    }
+
+    #[test]
     fn orthogonal_config_round_trips() {
-        let config = OrthogonalConfig::default();
+        let config = OrthogonalConfig::new(
+            3,
+            3,
+            ProjectionThresholds {
+                promote_after_steps: 3,
+                demote_at_disagreements: 2,
+            },
+        );
 
         let serialized = serde_json::to_string(&config).expect("serialization must succeed");
 

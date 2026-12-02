@@ -290,8 +290,8 @@ def compare_edges(
 
 def self_test(config: dict[str, Any]) -> int:
     rules = expand_rules(config)
-    if len(rules) != 85:
-        raise CheckError(f"self-test expected 85 forbidden pairs, got {len(rules)}")
+    if len(rules) != 80:
+        raise CheckError(f"self-test expected 80 forbidden pairs, got {len(rules)}")
 
     rule_map = {(source, target): rule_id for source, target, rule_id in rules}
 
@@ -305,7 +305,7 @@ def self_test(config: dict[str, Any]) -> int:
         )
     if rule_map.get(("memory-storage", "memory-compiler")) != "DEP-UP-02":
         raise CheckError(
-            "self-test failed: L1 -> L2 forbidden direction must be DEP-UP-02"
+            "self-test failed: L1 -> L4 forbidden direction must be DEP-UP-02"
         )
     if rule_map.get(("memory-storage", "memory-storage-sqlite")) != "DEP-PORT-01":
         raise CheckError(
@@ -313,9 +313,9 @@ def self_test(config: dict[str, Any]) -> int:
         )
     if rule_map.get(
         ("memory-compiler", "memory-event-store-sqlite")
-    ) != "DEP-ADAPTER-01":
+    ) != "DEP-ADAPTER-02":
         raise CheckError(
-            "self-test failed: adapter rule does not cover known violation"
+            "self-test failed: RT-19 compiler adapter prohibition must be DEP-ADAPTER-02"
         )
 
     fixture_nodes = {"a", "b", "c"}
@@ -330,14 +330,30 @@ def self_test(config: dict[str, Any]) -> int:
         raise CheckError("self-test failed: cyclic graph was not detected")
 
     dev_baseline = baseline_pairs(config["baseline"]["dev_edges"])
-    if len(dev_baseline) != 15 or not any(source == "brain-bench" for source, _ in dev_baseline):
-        raise CheckError("self-test failed: DEV_AUDIT baseline must cover all 15 workspace dev edges")
+    if len(dev_baseline) != 16 or not any(
+        source == "brain-bench" for source, _ in dev_baseline
+    ):
+        raise CheckError(
+            "self-test failed: DEV_AUDIT baseline must cover all 16 workspace dev edges"
+        )
+
+    known = known_violation_map(config)
+    expected_known = (
+        "memory-compiler",
+        "memory-event-store-sqlite",
+        "DEP-ADAPTER-02",
+    )
+    if known.get(expected_known) != {"all-features"}:
+        raise CheckError(
+            "self-test failed: RT-19 must remain ratcheted only for all-features"
+        )
 
     print(
-        "SELF_TEST PASS (85 forbidden pairs; "
+        "SELF_TEST PASS (80 forbidden pairs; "
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
-        "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-01; "
-        "cycle detection; 15-edge workspace DEV_AUDIT baseline)"
+        "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
+        "RT-19 all-features ratchet; "
+        "cycle detection; 16-edge workspace DEV_AUDIT baseline)"
     )
     return 0
 

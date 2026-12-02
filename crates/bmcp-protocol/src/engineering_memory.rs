@@ -3,6 +3,9 @@
 //! 本模块不承担存储、网络、时间解析或记忆检索。
 //! JSON 输入采用 fail-closed 策略：拒绝重复键、未知字段和非法值。
 //! 摘要使用固定结构序列化及 SHA-256。
+//!
+//! 时间戳统一使用 bmcp-protocol 的严格 RFC3339 UTC 判定：
+//! 大写 T/Z，可选 1–9 位小数秒，不接受时区偏移。
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value};
@@ -222,6 +225,9 @@ impl EngineeringMemory {
     }
 
     /// 验证 MA MemoryEntry 的字段约束。
+    ///
+    /// created_at 和 last_accessed 使用 bmcp-protocol 统一的严格
+    /// RFC3339 UTC 判定，不接受小写 T/Z 或时区偏移。
     pub fn validate(&self) -> Result<(), EngineeringMemoryError> {
         if !is_uuid(&self.id) {
             return Err(EngineeringMemoryError::InvalidField("id"));
@@ -247,7 +253,15 @@ impl EngineeringMemory {
             return Err(EngineeringMemoryError::InvalidField("created_at"));
         }
 
+        if !crate::validate::is_rfc3339_utc_timestamp(&self.created_at) {
+            return Err(EngineeringMemoryError::InvalidField("created_at"));
+        }
+
         if self.last_accessed.trim().is_empty() {
+            return Err(EngineeringMemoryError::InvalidField("last_accessed"));
+        }
+
+        if !crate::validate::is_rfc3339_utc_timestamp(&self.last_accessed) {
             return Err(EngineeringMemoryError::InvalidField("last_accessed"));
         }
 
@@ -299,6 +313,7 @@ pub fn engineering_memory_digest(
     memory.digest()
 }
 
+/// 判断字符串是否为规范的小写、非 nil UUID。
 fn is_uuid(value: &str) -> bool {
     let bytes = value.as_bytes();
 
@@ -311,10 +326,14 @@ fn is_uuid(value: &str) -> bool {
             if *byte != b'-' {
                 return false;
             }
-        } else if !byte.is_ascii_hexdigit() {
+        } else if !matches!(*byte, b'0'..=b'9' | b'a'..=b'f') {
             return false;
         }
     }
 
-    true
+    // 拒绝 nil UUID：去掉连字符后必须至少存在一个非零字符。
+    bytes
+        .iter()
+        .filter(|&&byte| byte != b'-')
+        .any(|&byte| byte != b'0')
 }

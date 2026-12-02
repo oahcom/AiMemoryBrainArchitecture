@@ -1,3 +1,5 @@
+#![cfg(feature = "sqlite")]
+
 use memory_compiler::admission::{AdmissionStore, AuthorizationDecisionValidationError};
 use memory_domain::{
     AuthorizationDecisionKind, AuthorizationDecisionRef, IssuerId, OpaqueId, I_DEV_BASELINE_ISSUER,

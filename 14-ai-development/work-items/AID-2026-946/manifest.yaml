@@ -19,6 +19,107 @@ prompt_sha256: "7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577
 prompt_file_blob_sha: "382bc46acbafeeabf6424b500f1b8e7ed968eaee"
 prompt_commit_trace_initial_registration: true
 
+scope:
+  objective: >-
+    Align Agent Integration Pillar A architecture documentation with the
+    staged context degradation and cache policy, delivery replay,
+    currentness, and adapter capability classification. Deliver English
+    and Chinese documentation while retaining existing approved contract
+    bodies unchanged and keeping new operational guidance at CANDIDATE status.
+  in_scope:
+    - "07-agent-integration/adapter-capability-tiers.md"
+    - "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    - "07-agent-integration/context-staging-and-cache-policy.md"
+    - "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    - "07-agent-integration/delivery-replay-and-currentness.md"
+    - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+  out_of_scope:
+    - Modification of existing approved contract bodies.
+    - Treating CANDIDATE operational guidance as an approved contract.
+    - Changes to agent-integration implementation code.
+  contract:
+    documentation_language: English and Chinese
+    context_staging_and_cache_policy: CANDIDATE
+    delivery_replay_and_currentness: CANDIDATE
+    adapter_capability_tiers: CANDIDATE
+    approved_contract_bodies: unchanged
+
+evidence:
+  - type: documentation
+    description: >-
+      Added the English and Chinese context-staging and cache-policy
+      documentation.
+    path: "07-agent-integration/context-staging-and-cache-policy.md"
+    verification_status: VERIFIED
+  - type: documentation
+    description: >-
+      Added the English and Chinese delivery-replay and currentness
+      documentation.
+    path: "07-agent-integration/delivery-replay-and-currentness.md"
+    verification_status: VERIFIED
+  - type: documentation
+    description: >-
+      Updated the English and Chinese adapter-capability-tier documents,
+      retaining their CANDIDATE status.
+    path: "07-agent-integration/adapter-capability-tiers.md"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_document_management.py --require-changed origin/main
+      completed with PASS, exit code 0, and 0 findings.
+    path: "07-agent-integration/context-staging-and-cache-policy.md"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_work_item_uniqueness.py completed with PASS and
+      duplicate_declarations=0 in the measurement made before the
+      work-item renumbering from AID-2026-827 to AID-2026-946.
+    path: "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      check_bilingual_docs.py reported 76 frozen and 0 new gaps.
+      The only reported issue was the missing PR-body
+      BILINGUAL-MANIFEST: COMPLETE declaration.
+    path: "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    verification_status: VERIFIED
+  - type: baseline
+    description: >-
+      Refreshed steward-adoption-baseline.json as part of the
+      documentation branch changes.
+    path: "14-ai-development/reports/steward-adoption-baseline.json"
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: >-
+      The manifest records prompt-v1.md SHA-256
+      7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577
+      and Git blob SHA 382bc46acbafeeabf6424b500f1b8e7ed968eaee.
+    path: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    verification_status: VERIFIED
+
+documentation:
+  - path: "07-agent-integration/context-staging-and-cache-policy.md"
+    relationship: implementation
+  - path: "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    relationship: implementation
+  - path: "07-agent-integration/delivery-replay-and-currentness.md"
+    relationship: implementation
+  - path: "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    relationship: implementation
+  - path: "07-agent-integration/adapter-capability-tiers.md"
+    relationship: implementation
+  - path: "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    relationship: implementation
+  - path: "14-ai-development/reports/steward-adoption-baseline.json"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-946/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
 session_evidence:
   - role: documentation_authoring
     issue_refs:
@@ -41,3 +142,36 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Delivered the Agent Integration Pillar A documentation alignment
+    on the documentation branch docs/agent-integration-pillar-a-alignment
+    at 79ab3ab2bd945c3b873a6058bd647f36857d55c0. Added bilingual
+    context staging and cache policy documentation and bilingual
+    delivery replay and currentness documentation. Updated the English
+    and Chinese adapter capability tier documents, retaining CANDIDATE
+    status, and refreshed the steward adoption baseline. The work-item
+    identity was renumbered from AID-2026-827 to AID-2026-946.
+    Document management passed with exit code 0 and zero findings.
+    The bilingual documentation check reported 76 frozen and 0 new
+    gaps. The branch has not been merged.
+  files_changed:
+    - "07-agent-integration/adapter-capability-tiers.md"
+    - "07-agent-integration/adapter-capability-tiers.zh-CN.md"
+    - "07-agent-integration/context-staging-and-cache-policy.md"
+    - "07-agent-integration/context-staging-and-cache-policy.zh-CN.md"
+    - "07-agent-integration/delivery-replay-and-currentness.md"
+    - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+    - "14-ai-development/work-items/AID-2026-946/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-946/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_document_management.py --require-changed origin/main: exit code 0, 0 findings."
+    - "PASS: check_work_item_uniqueness.py: duplicate_declarations=0 in the pre-renumbering measurement."
+    - "PASS: check_bilingual_docs.py: 76 frozen, 0 new gaps."
+    - "OBSERVED: check_bilingual_docs.py reported the missing PR-body BILINGUAL-MANIFEST: COMPLETE declaration; this PR body includes that declaration."
+    - "OBSERVED: check_work_item_manifest_schema.py --tree HEAD reported four missing keys for AID-2026-946 before the four manifest blocks were added."
