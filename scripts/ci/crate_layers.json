@@ -208,6 +208,14 @@
         "to": "memory-authorization"
       },
       {
+        "from": "memory-runtime",
+        "to": "memory-domain"
+      },
+      {
+        "from": "memory-runtime",
+        "to": "memory-storage"
+      },
+      {
         "from": "memory-storage",
         "to": "memory-domain"
       },
@@ -230,10 +238,6 @@
       {
         "from": "memory-store",
         "to": "memory-storage"
-      },
-      {
-        "from": "memory-store",
-        "to": "memory-authorization"
       }
     ],
     "declared_optional_edges": [
@@ -280,28 +284,16 @@
         "to": "memory-storage-sqlite"
       },
       {
-        "from": "memory-context",
-        "to": "memory-event-store-sqlite"
-      },
-      {
-        "from": "memory-context",
-        "to": "memory-storage"
-      },
-      {
-        "from": "memory-context",
-        "to": "memory-storage-sqlite"
-      },
-      {
-        "from": "memory-context",
-        "to": "memory-store"
-      },
-      {
         "from": "memory-event-store-sqlite",
         "to": "memory-storage"
       },
       {
         "from": "memory-event-store-sqlite",
         "to": "memory-storage-sqlite"
+      },
+      {
+        "from": "memory-runtime",
+        "to": "memory-authorization"
       },
       {
         "from": "memory-store",

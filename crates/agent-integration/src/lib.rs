@@ -17,8 +17,9 @@ pub mod applied_attestation;
 pub mod currentness;
 pub mod negotiation;
 pub use applied_attestation::{
-    managed_region_digest, verify_managed_region_digest, AttestationError, BoundAppliedAttestation,
-    BoundDeliveryRecord, BoundDeliveryState, DeliveryIdentity,
+    managed_region_digest, verify_managed_region_digest, AttestationAuthority, AttestationError,
+    AttestationVerifier, BoundAppliedAttestation, BoundDeliveryRecord, BoundDeliveryState,
+    DeliveryIdentity,
 };
 
 /// Capability tier demonstrated by an adapter.
@@ -700,7 +701,7 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
 
         if let Some(applied) = state.applied.as_ref() {
             if snapshot.version == applied.version && snapshot == *applied {
-                return Ok(ApplyOutcome::AlreadyApplied);
+                return Ok(ApplyOutcome::AlreadyMaterializedLocally);
             }
         }
         let current = state.applied.as_ref().map_or(0, |applied| applied.version);
@@ -720,7 +721,7 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
             });
         }
         state.applied = Some(snapshot);
-        Ok(ApplyOutcome::Applied)
+        Ok(ApplyOutcome::MaterializedLocally)
     }
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError> {
@@ -1144,12 +1145,12 @@ mod tests {
         let payload = DeliveryPayload::from_snapshot(&test_snapshot(1, "same")).unwrap();
         assert_eq!(
             adapter.apply("session-a", payload.clone()),
-            Ok(ApplyOutcome::Applied)
+            Ok(ApplyOutcome::MaterializedLocally)
         );
         let before = adapter.applied_snapshot("session-a").unwrap().clone();
         assert_eq!(
             adapter.apply("session-a", payload),
-            Ok(ApplyOutcome::AlreadyApplied)
+            Ok(ApplyOutcome::AlreadyMaterializedLocally)
         );
         assert_eq!(adapter.applied_snapshot("session-a"), Some(&before));
         assert_eq!(

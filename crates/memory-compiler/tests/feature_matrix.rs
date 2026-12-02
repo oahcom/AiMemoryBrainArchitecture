@@ -1,10 +1,11 @@
 //! The five pure pipeline stages must be usable with no admission ledger.
 //!
-//! `memory-compiler`'s `default` feature pulls `rusqlite` with `bundled`, which
-//! needs a C compiler. The stages themselves never touch the ledger, so this
-//! file drives all five of them end to end under `--no-default-features` and
-//! proves the C-free build exposes a working pipeline rather than an empty
-//! shell. The sqlite-only orchestrator is covered in the crate's own tests.
+//! `memory-compiler`'s `sqlite` feature pulls `rusqlite` with `bundled`, which
+//! needs a C compiler, and it is opt-in: `default = []`. The stages themselves
+//! never touch the ledger, so this file drives all five of them end to end under
+//! `--no-default-features` and proves the C-free build exposes a working
+//! pipeline rather than an empty shell. The sqlite-only orchestrator is covered
+//! in the crate's own tests.
 
 use memory_compiler::{
     AcceptedEvent, CompilerError, ExtractionStage, Identity, IngestionStage, NormalizationStage,

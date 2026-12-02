@@ -250,6 +250,20 @@ def _validate_signers(
         errors.append(f"{where}.signers reuses the same signer identity")
         valid = False
 
+    signature_refs = [
+        signer.get("signature_ref").strip()
+        for signer in signers
+        if isinstance(signer, dict)
+        and isinstance(signer.get("signature_ref"), str)
+        and signer.get("signature_ref").strip()
+    ]
+
+    if len(signature_refs) != len(set(signature_refs)):
+        errors.append(
+            f"{where}.signers reuses the same signature evidence reference"
+        )
+        valid = False
+
     missing_roles = sorted(set(required_signatories) - set(roles))
     if missing_roles:
         errors.append(

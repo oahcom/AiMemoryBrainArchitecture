@@ -305,6 +305,43 @@ class CurrentCheckRunTests(unittest.TestCase):
         with self.assertRaises(binder.BindingError):
             self.make_api(checks=[item, item]).find_current_check_run(self.HEAD)
 
+    # Fixtures for the pre-marker Check Run state: GitHub reports
+    # output.summary as null until the binding PATCH writes text.
+    def check_item(self, summary):
+        return {
+            "id": 55,
+            "name": binder.CHECK_RUN_NAME,
+            "head_sha": self.HEAD,
+            "output": {"title": "", "summary": summary, "text": None},
+        }
+
+    def test_null_output_summary_is_normalized_and_flows_onward(self):
+        api = self.make_api(checks=[self.check_item(None)])
+        check_id, summary = api.find_current_check_run(self.HEAD)
+        self.assertEqual((check_id, summary), (55, ""))
+        # The next consumer in finalize must see a string, not None.
+        self.assertIsNone(binder.marker_digest(summary))
+
+    def test_empty_output_summary_is_accepted(self):
+        api = self.make_api(checks=[self.check_item("")])
+        self.assertEqual(api.find_current_check_run(self.HEAD), (55, ""))
+        self.assertIsNone(binder.marker_digest(""))
+
+    def test_non_string_output_summary_still_fails_closed(self):
+        for value in (0, False, [], {"text": "x"}):
+            with self.subTest(summary=value):
+                api = self.make_api(checks=[self.check_item(value)])
+                with self.assertRaises(binder.BindingError):
+                    api.find_current_check_run(self.HEAD)
+
+    def test_null_summary_on_read_is_normalized_for_retry_budget(self):
+        api = object.__new__(binder.GitHubAPI)
+        api.root = "https://api.github.com"
+        api.repository = "owner/repository"
+        api.responses = [{"id": 55, "output": {"title": "", "summary": None}}]
+        api.request = lambda method, url, payload=None: api.responses.pop(0)
+        self.assertEqual(api.get_check_run_summary(55), "")
+
 
 class BindingTests(unittest.TestCase):
     HEAD = "a" * 40

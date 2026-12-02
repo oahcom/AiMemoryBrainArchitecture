@@ -5,3 +5,11 @@ edition = "2021"
 
 [dependencies]
 memory-authorization = { path = "../memory-authorization" }
+memory-domain = { path = "../memory-domain" }
+memory-storage = { path = "../memory-storage" }
+
+[features]
+test-fixtures = []
+
+[dev-dependencies]
+memory-authorization = { path = "../memory-authorization", features = ["test-fixtures"] }

@@ -396,6 +396,7 @@ class PrContextTests(unittest.TestCase):
                 self.associated_pull(number=123, body="live-body"),
             )
         ]
+        os.environ["PR_BODY"] = "stale-env-body"
 
         result = pr_context.resolve_context(live_pr=True)
 

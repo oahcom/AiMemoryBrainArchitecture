@@ -50,6 +50,14 @@ document_metadata:
     en: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
     zh-CN: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
 ---
+
+> **SUPERSEDED — NOT AUTHORITATIVE**
+>
+> This root-level copy is retained for historical compatibility only.
+> The authoritative maintained contract is
+> `docs/en/10-storage-consistency/storage-physical-consistency-contract.md`.
+> Do not use this copy to determine checkpoint status, Owner decisions,
+> evidence closure, or implementation admission.
 # Storage Physical Consistency Contract — Candidate
 
 - Work Item: AID-2026-098 (PROVISIONAL)

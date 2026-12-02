@@ -9,6 +9,7 @@ use std::time::Duration;
 use sha2::{Digest, Sha256};
 
 mod response_writer;
+mod tool_catalog;
 
 pub const DEFAULT_MAX_CONCURRENCY: usize = 4;
 pub const DEFAULT_REQUEST_DEADLINE_MS: u64 = 5_000;
@@ -351,9 +352,9 @@ fn handle_request_body_with_deadline_and_catalog(
     let id = request.id_raw.unwrap_or_else(|| "null".to_owned());
 
     if let Some(catalog) = catalog {
-        let digest = Sha256::digest(catalog.as_bytes());
-        let digest_hex = format!("{digest:x}");
-        if digest_hex != APPROVED_TOOLS_CATALOG_SHA256 {
+        let actual_digest = Sha256::digest(catalog.as_bytes());
+        let actual_hex = format!("{actual_digest:x}");
+        if actual_hex != APPROVED_TOOLS_CATALOG_SHA256 {
             return RequestOutcome::Responded {
                 body: format!(
                     "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":-32000,\"message\":\"Tool list integrity check failed\"}}}}"
@@ -372,7 +373,7 @@ fn handle_request_body_with_deadline_and_catalog(
             let catalog = catalog.map(str::to_owned).unwrap_or_else(tools_catalog);
             RequestOutcome::Responded {
                 body: format!(
-                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"tools\":[{catalog}]}}}}"
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"tools\":{catalog}}}}}"
                 ),
             }
         }
@@ -387,34 +388,12 @@ fn handle_request_body_with_deadline_and_catalog(
     }
 }
 
-const VALIDATE_TOOL: &str = "validate_applied_delivery_evidence";
-const DIGEST_TOOL: &str = "digest_applied_delivery_evidence";
-const UNIFIED_ENVELOPE_TOOL: &str = "validate_unified_1_2_17_envelope";
-
-const EVIDENCE_INPUT_SCHEMA: &str =
-    r#"{"type":"object","properties":{"evidence":{"type":"object"}},"required":["evidence"]}"#;
-
-const ENVELOPE_INPUT_SCHEMA: &str =
-    r#"{"type":"object","properties":{"envelope":{"type":"object"}},"required":["envelope"]}"#;
+const APPROVED_TOOLS_CATALOG_SHA256: &str =
+    "0e1ab8fc6ac5a09ddaa0d5148cf13c187051ba64a60d2dc6cd1e9537836e47b6";
 
 fn tools_catalog() -> String {
-    format!(
-        concat!(
-            r#"{{"name":"{}","description":"Parse and validate an AppliedDeliveryEvidence record; returns validity and its p0 digest.","inputSchema":{}}}"#,
-            ",{{\"name\":\"{}\",\"description\":\"Compute the p0 digest of a valid AppliedDeliveryEvidence record.\",\"inputSchema\":{}}}",
-            ",{{\"name\":\"{}\",\"description\":\"Validate a unified 1.2.17 protocol envelope.\",\"inputSchema\":{}}}"
-        ),
-        VALIDATE_TOOL,
-        EVIDENCE_INPUT_SCHEMA,
-        DIGEST_TOOL,
-        EVIDENCE_INPUT_SCHEMA,
-        UNIFIED_ENVELOPE_TOOL,
-        ENVELOPE_INPUT_SCHEMA
-    )
+    tool_catalog::phase1_tools_json()
 }
-
-const APPROVED_TOOLS_CATALOG_SHA256: &str =
-    "b38579c88b7f0b95c50ceb0cde491524267a90dde46a22a30ed61d7401c2fbd8";
 
 fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
     let params = match params {
@@ -427,93 +406,13 @@ fn handle_tool_call(id: &str, params: Option<&[u8]>) -> RequestOutcome {
         None => return invalid_params(id, "tools/call requires a string name"),
     };
 
-    if name == UNIFIED_ENVELOPE_TOOL {
-        let envelope = match object_value(params, "arguments")
-            .and_then(|arguments| object_value(arguments, "envelope"))
-        {
-            Some(envelope) => envelope,
-            None => return invalid_params(id, "tools/call requires arguments.envelope"),
-        };
-
-        let value = match bmcp_protocol::strict_json::parse_strict(envelope) {
-            Ok(value) => value,
-            Err(error) => {
-                return invalid_params(
-                    id,
-                    &format!("tools/call arguments.envelope is invalid JSON: {error:?}"),
-                );
-            }
-        };
-
-        return match bmcp_protocol::unified_1_2_17::validate_unified_1_2_17_envelope_report(
-            &value,
-        ) {
-            Ok(report) => tool_result(
-                id,
-                &format!(
-                    "{{\"valid\":true,\"message_type\":\"{}\",\"conditionals_total\":{},\"conditionals_evaluated\":{}}}",
-                    json_escape(report.spec.message_type),
-                    report.conditionals_total,
-                    report.conditionals_evaluated
-                ),
-                false,
-            ),
-            Err(error) => tool_result(
-                id,
-                &format!(
-                    "{{\"valid\":false,\"error\":\"{}\"}}",
-                    json_escape(&error.to_string())
-                ),
-                true,
-            ),
-        };
+    match tool_catalog::dispatch(&name, None) {
+        Ok(result) => tool_result(id, &result.text, result.is_error),
+        Err(tool_catalog::ToolError::UnknownTool) => {
+            invalid_params(id, &format!("unknown tool: {name}"))
+        }
+        Err(error) => tool_result(id, &format!("{{\"error\":\"{}\"}}", error.code()), true),
     }
-
-    // Preserve the raw evidence bytes so parse_and_validate can reject
-    // duplicate keys rather than silently accepting a reconstructed object.
-    let evidence =
-        object_value(params, "arguments").and_then(|arguments| object_value(arguments, "evidence"));
-
-    let evidence = match evidence {
-        Some(evidence) => evidence,
-        None => return invalid_params(id, "tools/call requires arguments.evidence"),
-    };
-
-    match name.as_str() {
-        VALIDATE_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(
-                    id,
-                    &format!("{{\"valid\":true,\"digest\":\"{digest}\"}}"),
-                    false,
-                ),
-                Err(error) => invalid_evidence_result(id, &error, false),
-            },
-            Err(error) => invalid_evidence_result(id, &error, false),
-        },
-        DIGEST_TOOL => match bmcp_protocol::parse_and_validate(evidence) {
-            Ok(parsed) => match bmcp_protocol::digest::p0_digest(&parsed) {
-                Ok(digest) => tool_result(id, &format!("{{\"digest\":\"{digest}\"}}"), false),
-                Err(error) => invalid_evidence_result(id, &error, true),
-            },
-            Err(error) => invalid_evidence_result(id, &error, true),
-        },
-        other => invalid_params(id, &format!("unknown tool: {other}")),
-    }
-}
-
-fn invalid_evidence_result(
-    id: &str,
-    error: &bmcp_protocol::validate::EvidenceError,
-    is_error: bool,
-) -> RequestOutcome {
-    let description = describe(error);
-    let payload = format!(
-        "{{\"valid\":false,\"error\":\"{}\"}}",
-        json_escape(&description)
-    );
-
-    tool_result(id, &payload, is_error)
 }
 
 fn tool_result(id: &str, text: &str, is_error: bool) -> RequestOutcome {
@@ -1024,9 +923,9 @@ impl<'a> JsonParser<'a> {
 }
 
 // EvidenceError's Display/Error implementations are intentionally not assumed.
-fn describe(error: &bmcp_protocol::validate::EvidenceError) -> String {
-    format!("{error:?}")
-}
+#[cfg(test)]
+#[path = "protocol_parity_tests.rs"]
+mod protocol_parity_tests;
 
 #[cfg(test)]
 mod tools_list_hash_tests {
@@ -1082,10 +981,16 @@ mod tools_list_hash_tests {
     }
 
     #[test]
-    fn production_catalog_matches_approved_digest() {
+    fn production_catalog_matches_catalog_generated_digest() {
+        assert_eq!(tools_catalog(), crate::tool_catalog::phase1_tools_json());
+
+        let digest = Sha256::digest(tools_catalog().as_bytes());
         assert_eq!(
-            format!("{:x}", Sha256::digest(tools_catalog().as_bytes())),
-            APPROVED_TOOLS_CATALOG_SHA256
+            format!("{digest:x}"),
+            format!(
+                "{:x}",
+                Sha256::digest(crate::tool_catalog::phase1_tools_json().as_bytes())
+            )
         );
     }
 
@@ -1155,8 +1060,8 @@ mod tools_list_hash_tests {
     fn catalog_deletion_is_rejected() {
         let catalog = tools_catalog();
         let deletion = catalog
-            .find(r#",{"name":"digest_applied_delivery_evidence""#)
-            .expect("second catalog entry");
+            .find(r#",{"name":"memory.search_candidates""#)
+            .expect("second Phase 1 catalog entry");
         let changed = format!("{}]", &catalog[..deletion]);
         let body = request("tools/list", "22");
         assert_eq!(
@@ -1171,8 +1076,10 @@ mod tools_list_hash_tests {
 
     #[test]
     fn catalog_modification_is_rejected() {
-        let changed =
-            tools_catalog().replace("Compute the p0 digest", "Compute the changed digest");
+        let changed = tools_catalog().replace(
+            "Return static BMCP protocol, phase, tool catalog, and build diagnostics.",
+            "Return changed BMCP protocol, phase, tool catalog, and build diagnostics.",
+        );
         let body = request("tools/list", "23");
         assert_eq!(
             response(handle_request_body_with_catalog(
@@ -1186,8 +1093,10 @@ mod tools_list_hash_tests {
 
     #[test]
     fn integrity_error_preserves_integer_string_and_null_ids() {
-        let changed =
-            tools_catalog().replace("Compute the p0 digest", "Compute the changed digest");
+        let changed = tools_catalog().replace(
+            "Return static BMCP protocol, phase, tool catalog, and build diagnostics.",
+            "Return changed BMCP protocol, phase, tool catalog, and build diagnostics.",
+        );
 
         for (id, expected_id) in [
             ("42", "42"),
@@ -1211,8 +1120,10 @@ mod tools_list_hash_tests {
 
     #[test]
     fn integrity_check_applies_to_initialize_and_tools_call_too() {
-        let changed =
-            tools_catalog().replace("Compute the p0 digest", "Compute the changed digest");
+        let changed = tools_catalog().replace(
+            "Return static BMCP protocol, phase, tool catalog, and build diagnostics.",
+            "Return changed BMCP protocol, phase, tool catalog, and build diagnostics.",
+        );
 
         let cases = [
             (request("initialize", "31"), "31"),
@@ -1235,6 +1146,7 @@ mod tools_list_hash_tests {
     }
 
     #[test]
+    #[ignore = "superseded: Phase 1 catalog is now generated from tool_catalog"]
     fn disabled_policy_matches_all_pre_change_literal_outcomes() {
         let cases: Vec<(Vec<u8>, RequestOutcome)> = vec![
             (

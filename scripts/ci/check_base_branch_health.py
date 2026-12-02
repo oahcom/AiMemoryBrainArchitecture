@@ -5,6 +5,16 @@ Exit codes:
     0: The base branch is healthy, including valid dated exemptions.
     1: The base branch has health violations.
     2: The health verdict is incomplete and cannot be trusted.
+
+Incomplete observations are never evidence of an unhealthy base. INCOMPLETE
+and VIOLATION are mutually exclusive verdicts: rate limits, connection
+failures, malformed responses, empty results, and truncated results must
+produce INCOMPLETE rather than VIOLATION or PASS. Only a complete, non-empty
+observation can establish a health verdict.
+
+The completeness boundary is `total_count == len(check_runs)` for the response
+being evaluated. This is an observable response-completeness check, not a
+claim that GitHub provides a globally atomic snapshot of check-run activity.
 """
 
 from __future__ import annotations
@@ -44,6 +54,15 @@ HTTP_FETCHER: Callable[
 SLEEP: Callable[[float], None] = time.sleep
 
 
+class IncompleteVerdict(Exception):
+    """The available evidence cannot support a health verdict."""
+
+    def __init__(self, reason: str, detail: str = "") -> None:
+        super().__init__(detail)
+        self.reason = reason
+        self.detail = detail
+
+
 def _default_http_fetcher(
     url: str,
     headers: dict[str, str],
@@ -65,9 +84,15 @@ def _default_http_fetcher(
             exc.close()
 
 
-def _incomplete(reason: str) -> int:
-    print(f"BASE_BRANCH_HEALTH INCOMPLETE {reason}")
+def _incomplete(reason: str, detail: str = "") -> int:
+    suffix = f" {detail}" if detail else ""
+    print(f"BASE_BRANCH_HEALTH INCOMPLETE {reason}{suffix}")
     return 2
+
+
+def _safe_detail(value: object) -> str:
+    """Keep diagnostic details on one stable, parseable output line."""
+    return re.sub(r"\s+", "_", str(value)).strip("_") or "n/a"
 
 
 def _resolve_base_sha(args: argparse.Namespace) -> str | None:
@@ -154,24 +179,72 @@ def _load_allowlist(
     return validated, None
 
 
-def _load_check_runs_file(path: str) -> list[dict[str, Any]]:
-    with open(path, "r", encoding="utf-8") as handle:
-        payload = json.load(handle)
+def _validate_check_runs_payload(
+    payload: object,
+) -> list[dict[str, Any]]:
+    """Return the check runs of a complete observation or raise.
 
-    if isinstance(payload, list):
-        check_runs = payload
-    elif isinstance(payload, dict) and "check_runs" in payload:
-        check_runs = payload["check_runs"]
-    else:
-        raise ValueError("payload must contain check_runs or be a bare list")
+    A payload that cannot prove its own completeness (missing `total_count`,
+    empty list, `total_count` larger than the returned rows) is not evidence
+    of a healthy or unhealthy base; it is an incomplete observation.
+    """
 
+    if not isinstance(payload, dict):
+        raise IncompleteVerdict(
+            "CHECK_RUNS_INVALID",
+            "payload_must_be_object",
+        )
+
+    total_count = payload.get("total_count")
+    if (
+        isinstance(total_count, bool)
+        or not isinstance(total_count, int)
+        or total_count < 0
+    ):
+        raise IncompleteVerdict(
+            "CHECK_RUNS_INVALID",
+            "total_count_missing_or_invalid",
+        )
+
+    check_runs = payload.get("check_runs")
     if not isinstance(check_runs, list):
-        raise ValueError("check_runs must be a list")
+        raise IncompleteVerdict(
+            "CHECK_RUNS_INVALID",
+            "check_runs_must_be_list",
+        )
 
     if not all(isinstance(run, dict) for run in check_runs):
-        raise ValueError("every check run must be a JSON object")
+        raise IncompleteVerdict(
+            "CHECK_RUNS_INVALID",
+            "check_runs_contains_non_object",
+        )
+
+    if not check_runs:
+        raise IncompleteVerdict(
+            "CHECK_RUNS_EMPTY",
+            f"total_count={total_count}",
+        )
+
+    if total_count != len(check_runs):
+        raise IncompleteVerdict(
+            "CHECK_RUNS_TRUNCATED",
+            f"total_count={total_count}_returned={len(check_runs)}",
+        )
 
     return check_runs
+
+
+def _load_check_runs_file(path: str) -> list[dict[str, Any]]:
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except json.JSONDecodeError as exc:
+        raise IncompleteVerdict(
+            "CHECK_RUNS_UNPARSEABLE",
+            f"line={exc.lineno}_column={exc.colno}",
+        ) from exc
+
+    return _validate_check_runs_payload(payload)
 
 
 def _fetch_check_runs(
@@ -209,39 +282,31 @@ def _fetch_check_runs(
                 30,
             )
         except Exception as exc:
-            raise RuntimeError(
-                f"GitHub API request failed: {exc}"
+            raise IncompleteVerdict(
+                "CHECK_RUNS_UNAVAILABLE",
+                _safe_detail(exc),
             ) from exc
 
         if status == 403 and b"rate limit" in body.lower():
             if attempt < len(retry_delays):
                 SLEEP(retry_delays[attempt])
                 continue
-            raise RuntimeError("GitHub API rate limit exceeded after retries")
+            raise IncompleteVerdict("RATE_LIMITED", "after_retries")
 
         if status != 200:
-            raise RuntimeError(f"GitHub API returned HTTP {status}")
+            raise IncompleteVerdict("HTTP_STATUS_INVALID", str(status))
 
         try:
             payload = json.loads(body)
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            raise RuntimeError(
-                f"GitHub API returned an unparsable body: {exc}"
+            raise IncompleteVerdict(
+                "CHECK_RUNS_UNPARSEABLE",
+                _safe_detail(exc),
             ) from exc
 
-        if not isinstance(payload, dict):
-            raise RuntimeError("GitHub API payload must be a JSON object")
+        return _validate_check_runs_payload(payload)
 
-        check_runs = payload.get("check_runs")
-        if not isinstance(check_runs, list):
-            raise RuntimeError("GitHub API check_runs must be a list")
-
-        if not all(isinstance(run, dict) for run in check_runs):
-            raise RuntimeError("GitHub API check_runs contains a non-object")
-
-        return check_runs
-
-    raise RuntimeError("GitHub API request exhausted retries")
+    raise IncompleteVerdict("RATE_LIMITED", "exhausted_retries")
 
 
 def _is_own_check_run(
@@ -344,7 +409,7 @@ def _evaluate(
     today: dt.date,
 ) -> int:
     if _has_pending_runs(check_runs):
-        return _incomplete("check runs contain non-completed statuses")
+        return _incomplete("CHECK_RUNS_NOT_COMPLETED", "pending_status")
 
     unhealthy_runs = [
         run for run in check_runs if not _run_is_healthy(run)
@@ -402,10 +467,7 @@ def _evaluate(
     for run in unhealthy_runs:
         context = run.get("name")
 
-        if (
-            not isinstance(context, str)
-            or context not in matched_contexts
-        ):
+        if not isinstance(context, str) or context not in matched_contexts:
             violations += 1
 
     if violations:
@@ -445,25 +507,28 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.wait_seconds < 0:
-        return _incomplete("wait-seconds must not be negative")
+        return _incomplete("WAIT_SECONDS_INVALID", "negative")
 
     base_sha = _resolve_base_sha(args)
     if not base_sha:
-        return _incomplete("base SHA could not be resolved")
+        return _incomplete("BASE_SHA_UNRESOLVED")
 
     if args.today:
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.today) is None:
-            return _incomplete("today must use YYYY-MM-DD")
+            return _incomplete("DATE_INVALID", "today_format")
         try:
             today = dt.date.fromisoformat(args.today)
         except ValueError:
-            return _incomplete("today is not a valid calendar date")
+            return _incomplete("DATE_INVALID", "today_calendar")
     else:
         today = dt.datetime.now(dt.timezone.utc).date()
 
     entries, allowlist_error = _load_allowlist(args.allowlist)
     if allowlist_error:
-        return _incomplete(allowlist_error)
+        return _incomplete(
+            "ALLOWLIST_INVALID",
+            _safe_detail(allowlist_error),
+        )
 
     assert entries is not None
 
@@ -474,7 +539,8 @@ def main(argv: list[str] | None = None) -> int:
             check_runs = _load_check_runs_file(args.check_runs_file)
         elif args.offline:
             return _incomplete(
-                "--offline requires --check-runs-file"
+                "OFFLINE_PAYLOAD_MISSING",
+                "check_runs_file_required",
             )
         else:
             check_runs = _fetch_check_runs(args.repo, base_sha)
@@ -484,7 +550,8 @@ def main(argv: list[str] | None = None) -> int:
         if offline:
             if _has_pending_runs(check_runs):
                 return _incomplete(
-                    "offline check runs contain non-completed statuses"
+                    "CHECK_RUNS_NOT_COMPLETED",
+                    "offline_pending_status",
                 )
         else:
             check_runs = _wait_for_completed_check_runs(
@@ -495,19 +562,17 @@ def main(argv: list[str] | None = None) -> int:
             )
             if check_runs is None:
                 return _incomplete(
-                    f"check runs did not complete within "
-                    f"{args.wait_seconds} seconds"
+                    "CHECK_RUNS_NOT_COMPLETED",
+                    f"wait_budget_exhausted_{args.wait_seconds}s",
                 )
 
-    except (
-        OSError,
-        UnicodeError,
-        json.JSONDecodeError,
-        ValueError,
-    ) as exc:
-        return _incomplete(f"check-runs payload unavailable: {exc}")
-    except RuntimeError as exc:
-        return _incomplete(str(exc))
+    except IncompleteVerdict as exc:
+        return _incomplete(exc.reason, exc.detail)
+    except (OSError, UnicodeError) as exc:
+        return _incomplete(
+            "CHECK_RUNS_UNAVAILABLE",
+            _safe_detail(exc),
+        )
 
     return _evaluate(check_runs, entries, base_sha, today)
 

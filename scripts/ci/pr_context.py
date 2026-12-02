@@ -431,7 +431,7 @@ def resolve_context(live_pr: bool = False) -> dict[str, str]:
             if field not in result:
                 result[field] = payload_values[field]
 
-        if live_pr and "PR_BODY" not in os.environ:
+        if live_pr:
             live_pr_obj = _fetch_pull_request(payload_values["PR_NUMBER"])
             result["PR_BODY"] = _pull_request_values(live_pr_obj)["PR_BODY"]
 

@@ -394,16 +394,169 @@ fn sc_06_corrupt_version_payload_fails_closed() {
     remove_db_files(&path);
 }
 
+// Narrowed to the part the adapter can decide today: a torn WAL tail must be
+// discarded as a whole, never turned into a partially applied commit.
+// red if: recovery exposes v2 or its idempotency record after the copied WAL tail is truncated.
 #[test]
-#[ignore = "SC-06: no public torn-write quarantine API or crash-during-restore-activation path exists in the adapter"]
-fn sc_06_torn_write_quarantine_and_restore_activation_are_unimplemented() {
-    panic!("SC-06 requires torn-write quarantine and crash-safe restore activation APIs");
+fn sc_06_torn_wal_tail_is_discarded_not_partially_applied() {
+    let path = temp_db_path("sc06");
+    let snapshot = temp_db_path("sc06-snapshot");
+
+    remove_db_files(&path);
+    remove_db_files(&snapshot);
+
+    let scopes = [scope()];
+    let mut store = SqliteMemoryStorage::open(&path).expect("open store");
+
+    store
+        .create_memory(memory_with_id("m1"), &scopes)
+        .expect("create memory");
+
+    let first = store
+        .commit_version(
+            commit_request("m1", "v1", 1, None, None, "sc06-v1", "sc06-digest-v1"),
+            &scopes,
+        )
+        .expect("commit prefix version");
+    assert_eq!(first.commit_sequence, CommitSequence(1));
+
+    let checkpoint = Connection::open(&path).expect("open checkpoint connection");
+    let result: (i64, i64, i64) = checkpoint
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .expect("checkpoint committed prefix into the main database");
+    assert_eq!(result.0, 0, "checkpoint must not be blocked");
+
+    drop(checkpoint);
+
+    let second = store
+        .commit_version(
+            commit_request(
+                "m1",
+                "v2",
+                2,
+                Some("v1"),
+                Some("v1"),
+                "sc06-v2",
+                "sc06-digest-v2",
+            ),
+            &scopes,
+        )
+        .expect("commit second version");
+    assert_eq!(second.commit_sequence, CommitSequence(2));
+
+    let wal_path = PathBuf::from(format!("{}-wal", path.display()));
+    let snapshot_wal = PathBuf::from(format!("{}-wal", snapshot.display()));
+
+    fs::copy(&path, &snapshot).expect("copy main database");
+    fs::copy(&wal_path, &snapshot_wal).expect("copy wal");
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&snapshot_wal)
+        .expect("open snapshot wal")
+        .set_len(0)
+        .expect("truncate snapshot wal");
+
+    drop(store);
+
+    let recovered = SqliteMemoryStorage::open(&snapshot).expect("recover torn snapshot");
+
+    let current = recovered
+        .read_current(&id("m1"), &scopes)
+        .expect("read current after recovery")
+        .expect("committed prefix survives recovery");
+    assert_eq!(current.memory_version_id, id("v1"));
+    assert_eq!(current.content_digest, "digest-v1");
+    assert_eq!(
+        recovered.read_version(&id("m1"), &id("v2"), &scopes),
+        Ok(None)
+    );
+    assert_eq!(
+        recovered.resolve_idempotency("sc06-v2", "sc06-digest-v2", &scopes),
+        Ok(None)
+    );
+
+    let page = recovered
+        .list_changes(None, &scopes, 100)
+        .expect("read commit log after recovery");
+    assert_eq!(page.records.len(), 1);
+    assert_eq!(page.records[0].commit_sequence, CommitSequence(1));
+
+    let connection = Connection::open(&snapshot).expect("open snapshot raw");
+    let density: (i64, i64) = connection
+        .query_row(
+            "SELECT COUNT(*), COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("read commit log density");
+    assert_eq!(density, (1, 1));
+
+    drop(connection);
+    drop(recovered);
+
+    remove_db_files(&path);
+    remove_db_files(&snapshot);
 }
 
+// Narrowed to the shape the receipt actually has: four fields, no terminal state.
+// red if: CommitReceipt gains or loses a serialized field or changes one of its four field values.
 #[test]
-#[ignore = "SC-07: CommitReceipt has no state field; ABORTED and UNKNOWN are not representable"]
-fn sc_07_receipt_terminal_state_is_unimplemented() {
-    panic!("SC-07 requires a receipt model that distinguishes COMMITTED, ABORTED, and UNKNOWN");
+fn sc_07_receipt_is_exactly_four_field_shape() {
+    let path = temp_db_path("sc07");
+
+    remove_db_files(&path);
+
+    let scopes = [scope()];
+    let mut store = SqliteMemoryStorage::open(&path).expect("open store");
+
+    store
+        .create_memory(memory_with_id("m1"), &scopes)
+        .expect("create memory");
+
+    let receipt = store
+        .commit_version(
+            commit_request("m1", "v1", 1, None, None, "sc07-v1", "sc07-digest-v1"),
+            &scopes,
+        )
+        .expect("commit version");
+
+    assert_eq!(receipt.memory_id, id("m1"));
+    assert_eq!(receipt.resulting_version_id, id("v1"));
+    assert_eq!(receipt.commit_sequence, CommitSequence(1));
+    assert_eq!(receipt.idempotency_key, "sc07-v1");
+
+    let serialized = serde_json::to_value(&receipt).expect("serialize receipt");
+    let object = serialized.as_object().expect("receipt is a JSON object");
+
+    assert_eq!(object.len(), 4);
+
+    let expected_keys: std::collections::BTreeSet<&str> = [
+        "memory_id",
+        "resulting_version_id",
+        "commit_sequence",
+        "idempotency_key",
+    ]
+    .into_iter()
+    .collect();
+    let actual_keys: std::collections::BTreeSet<&str> = object.keys().map(String::as_str).collect();
+
+    assert_eq!(actual_keys, expected_keys);
+    assert_eq!(object["memory_id"], serde_json::to_value(id("m1")).unwrap());
+    assert_eq!(
+        object["resulting_version_id"],
+        serde_json::to_value(id("v1")).unwrap()
+    );
+    assert_eq!(object["commit_sequence"], serde_json::json!(1));
+    assert_eq!(object["idempotency_key"], serde_json::json!("sc07-v1"));
+
+    let decoded: memory_storage::CommitReceipt =
+        serde_json::from_value(serialized).expect("receipt deserializes");
+    assert_eq!(decoded, receipt);
+
+    drop(store);
+    remove_db_files(&path);
 }
 
 #[test]
@@ -1133,8 +1286,175 @@ fn sc_14_storage_persists_caller_supplied_identity() {
     remove_db_files(&path);
 }
 
+// Narrowed to the roundtrip the adapter can decide today: a checkpointed backup
+// restores byte-for-byte state and writes continue from the restored sequence.
+// red if: restore loses m1/v1, its anchor binding, or the next commit fails to continue at sequence 3.
 #[test]
-#[ignore = "SC-18: no backup/replica/failover API or declared RPO/RTO profile exists in crates; unit-level WAL tests cannot establish production recovery"]
-fn sc_18_no_rpo_rto_profile_is_implemented() {
-    panic!("SC-18 evidence requires backup/replica/failover support that does not exist");
+fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
+    use memory_storage_sqlite::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
+
+    let path = temp_db_path("sc18-source");
+    let backup = temp_db_path("sc18-backup");
+    let restored_path = temp_db_path("sc18-restored");
+    let anchor_path = temp_db_path("sc18-anchor");
+    let staging = PathBuf::from(format!("{}-restore-staging-0", backup.display()));
+
+    remove_db_files(&path);
+    remove_db_files(&backup);
+    remove_db_files(&restored_path);
+    remove_db_files(&anchor_path);
+
+    let scopes = [scope()];
+    {
+        let connection = Connection::open(&path).expect("open schema connection");
+        SqliteMemoryStorage::init_restore_anchor_schema(&connection).expect("init anchor schema");
+    }
+    let mut source = SqliteMemoryStorage::open(&path).expect("open source store");
+
+    source
+        .create_memory(memory_with_id("m1"), &scopes)
+        .expect("create m1");
+    source
+        .create_memory(memory_with_id("m2"), &scopes)
+        .expect("create m2");
+
+    let first = source
+        .commit_version(
+            commit_request("m1", "v1", 1, None, None, "sc18-v1", "sc18-digest-v1"),
+            &scopes,
+        )
+        .expect("commit m1 v1");
+    let second = source
+        .commit_version(
+            commit_request("m2", "v2", 1, None, None, "sc18-v2", "sc18-digest-v2"),
+            &scopes,
+        )
+        .expect("commit m2 v1");
+
+    assert_eq!(first.commit_sequence, CommitSequence(1));
+    assert_eq!(second.commit_sequence, CommitSequence(2));
+
+    let watermarks = source
+        .apply_authoritative_forget_fence(
+            &authoritative_fence("m2", 1, 1, 1, "sc18-fence"),
+            &scopes,
+        )
+        .expect("raise canonical watermarks through an unrelated memory");
+    assert_eq!(
+        watermarks,
+        CanonicalAuthorityWatermarks {
+            max_d_fence_generation: 1,
+            max_i_permission_epoch: 1,
+        }
+    );
+
+    let anchor = AntiRollbackAnchor {
+        anchor_id: "sc18-anchor".into(),
+        d_fence_generation: 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: 1,
+    };
+
+    source.bind_restore_anchor(&anchor).expect("bind anchor");
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &anchor)
+        .expect("persist anchor file");
+
+    let checkpoint = Connection::open(&path).expect("open checkpoint connection");
+    let result: (i64, i64, i64) = checkpoint
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .expect("checkpoint before taking the backup");
+    assert_eq!(result.0, 0, "checkpoint must not be blocked");
+
+    drop(checkpoint);
+
+    fs::copy(&path, &backup).expect("take backup copy");
+
+    let mut target = SqliteMemoryStorage::open(&restored_path).expect("open restore target");
+    assert_eq!(
+        target
+            .restore_backup_with_gate(&backup, &anchor_path)
+            .expect("restore backup"),
+        RestoreOutcome::Activated
+    );
+
+    assert_eq!(
+        target.restore_anchor_binding().expect("read binding"),
+        Some(AnchorBinding {
+            anchor_id: "sc18-anchor".into(),
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: 1,
+        })
+    );
+
+    let restored = target
+        .read_current(&id("m1"), &scopes)
+        .expect("read restored current")
+        .expect("restored memory is visible");
+    assert_eq!(restored.memory_version_id, id("v1"));
+    assert_eq!(restored.content_digest, "digest-v1");
+
+    let historical = target
+        .read_version(&id("m1"), &id("v1"), &scopes)
+        .expect("read restored version")
+        .expect("restored version is visible");
+    assert_eq!(historical.memory_version_id, id("v1"));
+    assert_eq!(historical.content_digest, "digest-v1");
+
+    assert_eq!(target.read_version(&id("m1"), &id("v2"), &scopes), Ok(None));
+    assert_eq!(target.read_current(&id("m2"), &scopes), Ok(None));
+
+    let third = target
+        .commit_version(
+            commit_request(
+                "m1",
+                "v3",
+                2,
+                Some("v1"),
+                Some("v1"),
+                "sc18-v3",
+                "sc18-digest-v3",
+            ),
+            &scopes,
+        )
+        .expect("commit after restore");
+    assert_eq!(third.commit_sequence, CommitSequence(3));
+
+    let current = target
+        .read_current(&id("m1"), &scopes)
+        .expect("read current after restore commit")
+        .expect("post-restore version is visible");
+    assert_eq!(current.memory_version_id, id("v3"));
+    assert_eq!(current.content_digest, "digest-v3");
+
+    let changes = target
+        .list_changes(None, &scopes, 100)
+        .expect("read commit log after restore");
+    // m2 is fenced by the anchor watermark fence, so its sequence-2 record is
+    // invisible through the authorized change feed.
+    assert_eq!(changes.records.len(), 2);
+    assert_eq!(changes.records[0].commit_sequence, CommitSequence(1));
+    assert_eq!(changes.records[1].commit_sequence, CommitSequence(3));
+
+    let connection = Connection::open(&staging).expect("open restored raw");
+    let density: (i64, i64) = connection
+        .query_row(
+            "SELECT COUNT(*), COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("read restored commit log density");
+    assert_eq!(density, (3, 3));
+    drop(connection);
+
+    drop(target);
+    drop(source);
+
+    remove_db_files(&path);
+    remove_db_files(&backup);
+    remove_db_files(&restored_path);
+    remove_db_files(&anchor_path);
+    remove_db_files(&staging);
 }
