@@ -31,6 +31,9 @@ use memory_runtime::activation_policy::{
 use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 use memory_storage::{MemoryStorage, PrepareRequest};
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
+#[cfg(test)]
+use memory_storage_sqlite::AuthoritativeCanonicalFence;
+use memory_storage_sqlite::CanonicalFenceTargetKind as StorageCanonicalFenceTargetKind;
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
@@ -864,109 +867,12 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     // Keep the storage alive until candidate collection has completed.
     drop(store);
 
-    // Read the D/I authority snapshot from the same durable EventStore
-    // database used by this compile. Never synthesize authority values from
-    // local SQLite sequence numbers or candidate-derived metadata.
-    let fence_store = AuthoritativeForgetFence::open(event_database_path)
-        .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
-
-    let mut active_forget_fence_cursor = 0u64;
-    let mut required_commit_cursor = 0u64;
-    let mut required_permission_epoch = 0u64;
-    let mut fenced_memory_ids = BTreeSet::new();
-
-    for scope in &identity.scope_refs {
-        let namespace_key = scope.scope_id.as_str();
-
-        let namespace_fenced = fence_store
-            .is_namespace_fenced(namespace_key)
-            .map_err(|error| {
-                format!(
-                    "cannot check namespace Forget Fence {}: {error}",
-                    namespace_key
-                )
-            })?;
-
-        let projection = fence_store.projection_for(namespace_key).map_err(|error| {
-            format!(
-                "cannot read authoritative projection {}: {error}",
-                namespace_key
-            )
-        })?;
-
-        if let Some(projection) = projection {
-            if projection.issuer != D_AUTHORITY_ISSUER {
-                return Err(format!(
-                    "namespace {} has a non-D-authoritative Forget Fence projection",
-                    namespace_key
-                ));
-            }
-
-            active_forget_fence_cursor =
-                active_forget_fence_cursor.max(projection.d_fence_generation);
-            required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
-            required_permission_epoch =
-                required_permission_epoch.max(projection.i_permission_epoch);
-        } else if namespace_fenced {
-            return Err(format!(
-                "namespace {} reports a Forget Fence but has no readable projection",
-                namespace_key
-            ));
-        }
-
-        // A namespace-level Forget projection fences candidates belonging
-        // to that namespace. Target-level projections are checked separately.
-        if namespace_fenced {
-            for candidate in &collection.candidates {
-                if candidate
-                    .scope_refs
-                    .iter()
-                    .any(|candidate_scope| candidate_scope.scope_id.as_str() == namespace_key)
-                {
-                    fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
-                }
-            }
-        }
-    }
-
-    // Canonical target fences cover both the Memory and its exact Version.
-    for candidate in &collection.candidates {
-        let memory_fenced = fence_store
-            .is_target_fenced(
-                CanonicalFenceTargetKind::Memory,
-                candidate.memory_id.as_str(),
-            )
-            .map_err(|error| {
-                format!(
-                    "cannot check Memory target fence {}: {error}",
-                    candidate.memory_id.as_str()
-                )
-            })?;
-
-        let version_fenced = fence_store
-            .is_target_fenced(
-                CanonicalFenceTargetKind::Version,
-                candidate.memory_version_id.as_str(),
-            )
-            .map_err(|error| {
-                format!(
-                    "cannot check Version target fence {}: {error}",
-                    candidate.memory_version_id.as_str()
-                )
-            })?;
-
-        if memory_fenced || version_fenced {
-            fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
-        }
-    }
-
-    let authority = CliAuthoritySnapshot {
-        active_forget_fence_cursor,
-        required_commit_cursor,
-        required_permission_epoch,
-        fenced_memory_ids,
-        authority_verified: true,
-    };
+    let authority = read_cli_authority_snapshot(
+        storage_database_path,
+        event_database_path,
+        &identity,
+        &collection.candidates,
+    )?;
 
     let (activation_candidates, activation_audit) = gate_candidates_with_activation_policy(
         &collection.candidates,
@@ -1624,6 +1530,156 @@ struct CliAuthoritySnapshot {
     required_permission_epoch: u64,
     fenced_memory_ids: BTreeSet<String>,
     authority_verified: bool,
+}
+
+/// Read both authoritative fence stores used by the production Forget paths.
+///
+/// `SqliteMemoryStorage` contains canonical Memory/Version target fences and
+/// their D/I watermarks. `AuthoritativeForgetFence` contains EventStore
+/// namespace projections and target projections. A successful snapshot
+/// requires both stores to open and every requested read to succeed.
+fn read_cli_authority_snapshot(
+    storage_database_path: &Path,
+    event_database_path: &Path,
+    identity: &ContextIdentity,
+    candidates: &[ContextCandidate],
+) -> Result<CliAuthoritySnapshot, String> {
+    let storage = SqliteMemoryStorage::open(storage_database_path)
+        .map_err(|error| format!("cannot open authoritative memory storage: {error:?}"))?;
+
+    let storage_watermarks = storage
+        .canonical_authority_watermarks()
+        .map_err(|error| format!("cannot read canonical authority watermarks: {error:?}"))?;
+
+    let storage_commit_cursor = storage
+        .max_canonical_commit_cursor()
+        .map_err(|error| format!("cannot read canonical target commit cursor: {error:?}"))?;
+
+    let fence_store = AuthoritativeForgetFence::open(event_database_path)
+        .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
+
+    let mut active_forget_fence_cursor = storage_watermarks.max_d_fence_generation;
+    let mut required_commit_cursor = storage_commit_cursor;
+    let mut required_permission_epoch = storage_watermarks.max_i_permission_epoch;
+    let mut fenced_memory_ids = BTreeSet::new();
+
+    for scope in &identity.scope_refs {
+        let namespace_key = scope.scope_id.as_str();
+
+        let namespace_fenced = fence_store
+            .is_namespace_fenced(namespace_key)
+            .map_err(|error| {
+                format!(
+                    "cannot check namespace Forget Fence {}: {error}",
+                    namespace_key
+                )
+            })?;
+
+        let projection = fence_store.projection_for(namespace_key).map_err(|error| {
+            format!(
+                "cannot read authoritative projection {}: {error}",
+                namespace_key
+            )
+        })?;
+
+        if let Some(projection) = projection {
+            if projection.issuer != D_AUTHORITY_ISSUER {
+                return Err(format!(
+                    "namespace {} has a non-D-authoritative Forget Fence projection",
+                    namespace_key
+                ));
+            }
+
+            active_forget_fence_cursor =
+                active_forget_fence_cursor.max(projection.d_fence_generation);
+            required_commit_cursor = required_commit_cursor.max(projection.d_commit_cursor);
+            required_permission_epoch =
+                required_permission_epoch.max(projection.i_permission_epoch);
+        } else if namespace_fenced {
+            return Err(format!(
+                "namespace {} reports a Forget Fence but has no readable projection",
+                namespace_key
+            ));
+        }
+
+        if namespace_fenced {
+            for candidate in candidates {
+                if candidate
+                    .scope_refs
+                    .iter()
+                    .any(|candidate_scope| candidate_scope.scope_id.as_str() == namespace_key)
+                {
+                    fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
+                }
+            }
+        }
+    }
+
+    for candidate in candidates {
+        let storage_memory_fenced = storage
+            .is_canonical_target_fenced(
+                StorageCanonicalFenceTargetKind::Memory,
+                candidate.memory_id.as_str(),
+            )
+            .map_err(|error| {
+                format!(
+                    "cannot check storage Memory target fence {}: {error:?}",
+                    candidate.memory_id.as_str()
+                )
+            })?;
+
+        let storage_version_fenced = storage
+            .is_canonical_target_fenced(
+                StorageCanonicalFenceTargetKind::Version,
+                candidate.memory_version_id.as_str(),
+            )
+            .map_err(|error| {
+                format!(
+                    "cannot check storage Version target fence {}: {error:?}",
+                    candidate.memory_version_id.as_str()
+                )
+            })?;
+
+        let event_memory_fenced = fence_store
+            .is_target_fenced(
+                CanonicalFenceTargetKind::Memory,
+                candidate.memory_id.as_str(),
+            )
+            .map_err(|error| {
+                format!(
+                    "cannot check EventStore Memory target fence {}: {error}",
+                    candidate.memory_id.as_str()
+                )
+            })?;
+
+        let event_version_fenced = fence_store
+            .is_target_fenced(
+                CanonicalFenceTargetKind::Version,
+                candidate.memory_version_id.as_str(),
+            )
+            .map_err(|error| {
+                format!(
+                    "cannot check EventStore Version target fence {}: {error}",
+                    candidate.memory_version_id.as_str()
+                )
+            })?;
+
+        if storage_memory_fenced
+            || storage_version_fenced
+            || event_memory_fenced
+            || event_version_fenced
+        {
+            fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
+        }
+    }
+
+    Ok(CliAuthoritySnapshot {
+        active_forget_fence_cursor,
+        required_commit_cursor,
+        required_permission_epoch,
+        fenced_memory_ids,
+        authority_verified: true,
+    })
 }
 
 /// Apply the deterministic activation policy to candidates admitted by FTS5.
@@ -2300,6 +2356,89 @@ mod tests {
         }
 
         fs::remove_file(&audit_path).unwrap();
+    }
+
+    #[test]
+    fn authoritative_storage_forget_fence_is_enforced_by_compile_gate() {
+        let scope = test_scope("storage-authoritative-forget");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let storage_database = TemporaryDatabase::new("storage-authoritative-forget");
+        let event_database = TemporaryDatabase::new("event-authoritative-forget");
+
+        let mut store =
+            MemoryStore::new(SqliteMemoryStorage::open(storage_database.path()).unwrap());
+
+        let (memory_id, version_id) = write_test_memory(
+            &mut store,
+            "storage-authoritative-forget-memory",
+            "storage-authoritative-forget-claim",
+            std::slice::from_ref(&scope),
+            &["storage-authoritative-forget-source"],
+        );
+
+        let mut storage = store.into_storage();
+
+        storage
+            .apply_authoritative_forget_fence(
+                &AuthoritativeCanonicalFence {
+                    target_kind: StorageCanonicalFenceTargetKind::Memory,
+                    target_id: test_id(&memory_id),
+                    memory_id: test_id(&memory_id),
+                    d_fence_generation: 31,
+                    d_commit_cursor: 131,
+                    i_permission_epoch: 9,
+                    reason_digest: "storage-authoritative-forget-reason".to_owned(),
+                },
+                std::slice::from_ref(&scope),
+            )
+            .unwrap();
+
+        drop(storage);
+
+        let candidate = ContextCandidate {
+            entry_id: test_id("entry-storage-authoritative-forget"),
+            memory_id: test_id(&memory_id),
+            memory_version_id: test_id(&version_id),
+            memory_lifecycle: MemoryLifecycle::Active,
+            scope_refs: vec![scope],
+            tier: ContextTier::P0,
+            priority: 0,
+            activation_reason: "FTS5 test recall".to_owned(),
+            rendered_content: "activation policy test content".to_owned(),
+            source_refs: vec![test_id("storage-authoritative-forget-source")],
+            evidence_refs: vec![test_id("storage-authoritative-forget-evidence")],
+            epistemic_qualifiers: vec!["observed".to_owned()],
+            content_hash: "test-content-hash".to_owned(),
+        };
+
+        let authority = read_cli_authority_snapshot(
+            storage_database.path(),
+            event_database.path(),
+            &identity,
+            std::slice::from_ref(&candidate),
+        )
+        .unwrap();
+
+        assert!(authority.authority_verified);
+        assert_eq!(authority.active_forget_fence_cursor, 31);
+        assert_eq!(authority.required_commit_cursor, 131);
+        assert_eq!(authority.required_permission_epoch, 9);
+        assert!(authority.fenced_memory_ids.contains(&memory_id));
+
+        let (retained, audit) =
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+                .unwrap();
+
+        assert!(retained.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(
+            audit[0]
+                .reason_codes
+                .contains(&memory_runtime::activation_policy::ActivationReasonCode::ForgetFenced),
+            "the storage-authoritative fence must be the exclusion reason"
+        );
     }
 
     #[test]
