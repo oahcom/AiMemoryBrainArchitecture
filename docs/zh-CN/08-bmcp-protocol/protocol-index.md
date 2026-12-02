@@ -340,7 +340,7 @@ Unified schema 包含两条不同的版本轴：
 | 规格陈述 | 观测实现 | 偏差类别（NONE / PARTIAL / DIVERGENT） | 依据 |
 |---|---|---|---|
 | 索引仅清点消息类型和 Schema 制品，不认证语义正确性。 | bmcp-protocol 暴露了协议信封字段和消息类型标识符。 | NONE | crates/bmcp-protocol/src/lib.rs: message_type |
-| Unified 1.2.17 保持 CANDIDATE 状态，等待 H Owner 和 Architecture Owner 批准。 | 存在专用的 1.2.17 信封验证器和验证报告。 | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope_report |
+| Unified 1.2.17 已裁定为 Phase 1 协议基线；canonical current version 仍为 NOT DECLARED；1.2.17 I-branch 和版本发布实现义务继续由实现侧跟踪。 | 存在专用的 1.2.17 信封验证器和验证报告。 | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: validate_unified_1_2_17_envelope_report |
 | Unified Schema 的 canonical current 仍为 NOT DECLARED。 | 实现证据能够证明验证能力，但不能证明 canonical-current 权限决策。 | NONE | crates/bmcp-protocol/src/unified_1_2_17.rs: Unified1217ValidatedMessage |
 | CSubmitOutcome 符合性边界需要独立验证。 | 所提供的证据未能确认存在对应的实现符号。 | PARTIAL | NOT VERIFIED |
 | RecoveryJoin 1.0.2 符合性边界需要独立验证。 | 所提供的证据未能确认存在对应的实现符号。 | PARTIAL | NOT VERIFIED |
