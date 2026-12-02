@@ -36,9 +36,9 @@ document_metadata:
     canonical_conflict_resolution: null
     normative_status: Informative
   bilingual_counterpart:
-    source: "10-storage-consistency/fence-cursor-authority-matrix.md"
+    source: null
     en: null
-    zh-CN: "docs/zh-CN/10-storage-consistency/fence-cursor-authority-matrix.md"
+    zh-CN: null
 ---
 
 # Fence/Cursor Authority Matrix — Audit (CANDIDATE)
