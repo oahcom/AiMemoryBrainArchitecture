@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T060725Z-552ba26f6323
+work_item_id: AID-2026-932
+actor: oahcom
+created_at: '2026-12-02T06:07:40Z'
+reason: 'PR #2194 carries the forget-fence activation delivery for the claim opened
+  from issue #2191'
+related_pr: 2194
+claim_ref_sha: 06daf4b8c18d921f59020cc6906c9b680a49cb73
+issue_number: 2191
+source_branch: work/mr-forget-fence-activation
+repository: oahcom/AiMemoryBrainArchitecture
