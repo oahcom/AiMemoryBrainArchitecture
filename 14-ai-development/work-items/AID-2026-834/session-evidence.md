@@ -20,6 +20,23 @@ Repository: `oahcom/AiMemoryBrainArchitecture`
 Base: `origin/main` at `9def2dd2e8a06abf80885460d47792d43b079dac`
 Branch: `fix/2026-12-02-index-check-conflict-markers`
 
+## Session role / use case
+
+Implementation authoring: a dispatched subagent adds conflict-marker rejection
+to the work-item index `--check` gate, with tests, and records its own work item.
+
+## Actual AI input
+
+NOT_AVAILABLE
+
+本会话只持有实际下发的任务书（原文快照见 `prompt-v1.md`）；上游
+ChatGPT 侧原始裁决请求在本会话不可见，因此不声称已核验其全文。
+
+## AI-visible output
+
+`scripts/render_work_item_index.py` 与 `scripts/test_render_work_item_index.py`
+的改动、`--check` 的四类真实输出、以及本工作项目录，均记录在本文件中并随分支提交。
+
 ## 2. Prompt provenance
 
 `prompt-v1.md` 是实际下发给本子代理的任务书原文逐字快照。
