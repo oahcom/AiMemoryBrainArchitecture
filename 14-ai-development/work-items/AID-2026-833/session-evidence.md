@@ -1,16 +1,23 @@
 ---
 document_metadata:
-  document_id: AID-2026-833
-  title: "Fall back to local git when the recursive tree response is truncated"
-  document_type: session-evidence
-  status: IN_PROGRESS
-  id_status: CLAIMED
-  date: "2026-12-02"
-  repository: oahcom/AiMemoryBrainArchitecture
-  base_branch: main
-  base_commit_sha: "4ea14b1938a7e78c1ef69e56af3ad14b8bd5fba6"
-  related_prompt: "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
-  related_manifest: "14-ai-development/work-items/AID-2026-833/manifest.yaml"
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
 ---
 
 # AID-2026-833 — Session Evidence
