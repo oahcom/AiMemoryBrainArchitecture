@@ -188,7 +188,7 @@ jobs:
         run: python3 scripts/ci/check_req_assessment_signatures.py
       - name: Test REQ-01 assessment signature checker
         run: python3 -m unittest scripts.ci.test_check_req_assessment_signatures
-      - name: Mutation check — deleting a signature field must fail the gate
+      - name: Mutation check 鈥?deleting a signature field must fail the gate
         shell: bash
         run: |
           set -uo pipefail
@@ -461,10 +461,10 @@ jobs:
               for name, count in data["primary_status"].items():
                   print(f"- {name}: {count}")
 
-              print("### 3×4 prompt × commit matrix")
+              print("### 3脳4 prompt 脳 commit matrix")
               for prompt, commits in data["matrix"].items():
                   for commit, count in commits.items():
-                      print(f"- {prompt} × {commit}: {count}")
+                      print(f"- {prompt} 脳 {commit}: {count}")
 
               if label == "PR head":
                   row = next(
@@ -557,3 +557,22 @@ jobs:
             exit 1
           }
           python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
+
+  fence-issuer:
+    name: Fence/Cursor single-issuer gate (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fence/Cursor gate self-test
+        run: python3 scripts/ci/check_fence_issuer.py --self-test
+
+      - name: Fence/Cursor single-issuer check
+        run: python3 scripts/ci/check_fence_issuer.py
