@@ -541,6 +541,7 @@ Registration boundary: this row records design content, review evidence and a me
 =======
 <<<<<<< HEAD
 | [AID-2026-940](AID-2026-940/manifest.yaml) | Extract the event-store acceptance preflight into a reusable pure decision | USER-PRINCIPAL-DELEGATED | CODE / R2 | OPEN — issue #2208; scope authorization before idempotent replay, replay versus digest conflict | prompt-v1.md — SHA-256 `de5c3e6c7d7a7422bada9f88ca1b51f2ce01d8f9f1ec3ba7def64537fe695457` — 1127 bytes — blob pin `f8e6e47dafff80eaa13e53c71dd6e4ee00d33add` — provenance NOT_VERIFIED | NOT_RECORDED | PENDING — NOT_ASSIGNED | NOT_ASSIGNED |
+| [AID-2026-932](AID-2026-932/manifest.yaml) | Gate fence-aware activation on schema facts and forget-fence generation | USER-PRINCIPAL-DELEGATED | RUNTIME / R2 | DISPATCHED | prompt-v1.md — SHA-256 `f9585cd4d5b8be884331dae3e92d42bf91d30687c3e842ccbd022887bed60384` — 1455 bytes — blob pin `a5b88b3fa00582ee9b48572fb413e47e5c717d13` — provenance NOT_VERIFIED | NOT_RECORDED | PENDING — NOT_ASSIGNED | NOT_ASSIGNED |
 >>>>>>> e37634d15 (docs(work-item): register AID-2026-940 manifest, prompt snapshot and session evidence)
 =======
 | [AID-2026-826](AID-2026-826/manifest.yaml) | feat(authz): extend payload binding with policy_domain and issuer under Owner ruling O-5 | USER-PRINCIPAL-DELEGATED | CODE/ARCH / R2 | DISPATCHED | NOT_AVAILABLE — SHA-256 `NOT_AVAILABLE` — blob pin `NOT_AVAILABLE` — provenance NOT_AVAILABLE | NOT_RECORDED | PENDING — NOT_ASSIGNED | NOT_ASSIGNED |
