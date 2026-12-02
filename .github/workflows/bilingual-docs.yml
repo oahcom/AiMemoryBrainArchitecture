@@ -5,6 +5,8 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  push:
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   # Merge queue: the queue only reports checks produced by `merge_group`, so a

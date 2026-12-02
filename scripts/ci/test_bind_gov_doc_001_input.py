@@ -146,7 +146,7 @@ class GitHubAPIRequestTests(unittest.TestCase):
         )
         self.assertEqual(
             [call.args[0] for call in mocked_sleep.call_args_list],
-            [1.0, 2.0, 4.0],
+            [1.0, 4.0, 16.0],
         )
 
         message = str(context.exception)
@@ -201,6 +201,61 @@ class GitHubAPIRequestTests(unittest.TestCase):
         self.assertEqual(mocked_urlopen.call_count, 1)
         mocked_sleep.assert_not_called()
         self.assertIn("HTTP 404", str(context.exception))
+
+    def test_exhausted_quota_raises_rate_limit_exhausted(self):
+        api = self.make_api()
+        errors = [
+            self.make_http_error(403, b'{"message":"API rate limit exceeded"}')
+            for _ in range(binding.HTTP_MAX_RETRIES + 1)
+        ]
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=errors,
+        ):
+            with patch.object(binding.time, "sleep"):
+                with self.assertRaises(binding.RateLimitExhausted) as context:
+                    api.request("GET", "/test")
+
+        self.assertIn("quota exhausted", str(context.exception))
+
+    def test_get_pull_body_prefers_graphql(self):
+        api = self.make_api()
+        graphql = FakeHTTPResponse(
+            b'{"data":{"repository":{"pullRequest":{"body":"from graphql"}}}}'
+        )
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=[graphql],
+        ) as mocked_urlopen:
+            with patch.object(binding.time, "sleep"):
+                body = api.get_pull_body(7)
+
+        self.assertEqual(body, "from graphql")
+        self.assertEqual(mocked_urlopen.call_count, 1)
+        requested = mocked_urlopen.call_args_list[0].args[0]
+        self.assertTrue(requested.full_url.endswith("/graphql"))
+
+    def test_get_pull_body_falls_back_to_rest_on_graphql_errors(self):
+        api = self.make_api()
+        graphql = FakeHTTPResponse(b'{"errors":[{"message":"unsupported"}]}')
+        rest = FakeHTTPResponse(b'{"body":"from rest"}')
+
+        with patch.object(
+            binding.urllib.request,
+            "urlopen",
+            side_effect=[graphql, rest],
+        ) as mocked_urlopen:
+            with patch.object(binding.time, "sleep"):
+                body = api.get_pull_body(7)
+
+        self.assertEqual(body, "from rest")
+        self.assertEqual(mocked_urlopen.call_count, 2)
+        requested = mocked_urlopen.call_args_list[1].args[0]
+        self.assertIn("/pulls/7", requested.full_url)
 
     def test_check_run_lookup_omits_server_side_check_name_filter(self):
         api = self.make_api()

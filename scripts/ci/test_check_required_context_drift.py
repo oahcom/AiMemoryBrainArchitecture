@@ -103,6 +103,10 @@ class RequiredContextDriftTests(unittest.TestCase):
             },
         }
 
+    @staticmethod
+    def unavailable_graphql(path, payload):
+        raise ApiError("HTTP 404 GraphQL unavailable", status=404)
+
     def run_evaluation(
         self,
         api_get=None,
@@ -110,6 +114,8 @@ class RequiredContextDriftTests(unittest.TestCase):
         diff_base=None,
         read_ref_file=None,
         require_clean=False,
+        graphql_post=None,
+        sleep=None,
     ):
         result = evaluate(
             root=self.root,
@@ -121,6 +127,8 @@ class RequiredContextDriftTests(unittest.TestCase):
             read_ref_file=read_ref_file,
             baseline_path=self.baseline_path,
             require_clean=require_clean,
+            graphql_post=graphql_post or self.unavailable_graphql,
+            sleep=sleep or (lambda _seconds: None),
         )
         output = io.StringIO()
         print_result(result, output)
@@ -388,6 +396,132 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
         self.assertNotIn("REQUIRED CONTEXT DRIFT: PASS", output)
         self.assertNotIn("REQUIRED CONTEXT DRIFT: VIOLATION", output)
+
+    def test_403_rate_limit_retries_then_passes(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+        attempts = []
+        delays = []
+
+        def api_get(path):
+            attempts.append(path)
+            if len(attempts) <= 2:
+                raise ApiError(
+                    "HTTP 403: API rate limit exceeded for installation",
+                    status=403,
+                )
+            return self.protection_payload(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            sleep=delays.append,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(len(attempts), 3)
+        self.assertTrue(
+            all(path.endswith("/protection") for path in attempts)
+        )
+        self.assertEqual(delays, [1.0, 4.0])
+        self.assertIn("source=protection", output)
+
+    def test_429_retries_then_passes(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+        attempts = []
+        delays = []
+
+        def api_get(path):
+            attempts.append(path)
+            if len(attempts) <= 2:
+                raise ApiError("HTTP 429 Too Many Requests", status=429)
+            return self.protection_payload(["Context A"])
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            sleep=delays.append,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(delays, [1.0, 4.0])
+        self.assertIn("source=protection", output)
+
+    def test_403_rate_limit_exhausted_and_graphql_failure_is_incomplete(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+        attempts = []
+        graphql_calls = []
+
+        def api_get(path):
+            attempts.append(path)
+            raise ApiError(
+                "HTTP 403: API rate limit exceeded for installation",
+                status=403,
+            )
+
+        def graphql_post(path, payload):
+            graphql_calls.append(path)
+            raise ApiError("HTTP 403: API rate limit exceeded", status=403)
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            graphql_post=graphql_post,
+        )
+
+        self.assertEqual(code, 2)
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(len(graphql_calls), 1)
+        self.assertEqual(
+            len([p for p in attempts if p.endswith("/protection")]),
+            4,
+        )
+        self.assertIn(
+            "Protection endpoint, branch-summary fallback, and "
+            "GraphQL fallback all failed",
+            output,
+        )
+        self.assertIn("REQUIRED CONTEXT DRIFT: INCOMPLETE", output)
+
+    def test_rest_failures_fall_back_to_graphql(self):
+        self.write_snapshot(["Context A"])
+        self.write_declaration(["Context A"])
+        graphql_paths = []
+
+        def api_get(path):
+            raise ApiError("HTTP 404 Not Found", status=404)
+
+        def graphql_post(path, payload):
+            graphql_paths.append(path)
+            return {
+                "data": {
+                    "repository": {
+                        "branchProtectionRules": {
+                            "nodes": [
+                                {
+                                    "requiresStrictStatusChecks": True,
+                                    "requiredStatusCheckContexts": [
+                                        "Context A"
+                                    ],
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+
+        code, output, result = self.run_evaluation(
+            api_get=api_get,
+            graphql_post=graphql_post,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(result["source"], "graphql-fallback")
+        self.assertEqual(graphql_paths, ["/graphql"])
+        self.assertIn("source=graphql-fallback", output)
 
     def test_invalid_json_response_returns_incomplete(self):
         self.write_snapshot(["Context A"])
