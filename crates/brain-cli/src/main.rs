@@ -869,15 +869,17 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         &collection.candidates,
     );
 
-    let (activation_candidates, activation_audit) = gate_candidates_with_activation_policy(
-        &collection.candidates,
-        &identity,
-        &authority,
-        // Lexical recall walks the canonical commit log to the last page; a
-        // truncated or gap-y scan returns an error rather than a partial set,
-        // so there is no index gap to declare here.
-        false,
-    )?;
+    let (activation_candidates, activation_audit) =
+        gate_candidates_with_activation_policy_and_cursors(
+            &collection.candidates,
+            Some(&collection.commit_cursors),
+            &identity,
+            &authority,
+            // Lexical recall walks the canonical commit log to the last page; a
+            // truncated or gap-y scan returns an error rather than a partial set,
+            // so there is no index gap to declare here.
+            false,
+        )?;
 
     let mut audit_name = std::ffi::OsString::from(&output_path);
     audit_name.push(".activation-audit.jsonl");
@@ -1362,6 +1364,7 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
 
 struct CandidateCollection {
     candidates: Vec<ContextCandidate>,
+    commit_cursors: Vec<u64>,
     raw_hits: usize,
     distinct_memories: usize,
     scope_rejected: usize,
@@ -1560,10 +1563,18 @@ fn collect_lexical_candidates(
             .then_with(|| left.2.cmp(&right.2))
     });
 
-    let candidates = matched
+    let selected: Vec<(u64, ContextCandidate)> = matched
         .into_iter()
         .take(limit)
-        .map(|(_, _, _, candidate)| candidate)
+        .map(|(_, commit_sequence, _, candidate)| (commit_sequence, candidate))
+        .collect();
+    let commit_cursors = selected
+        .iter()
+        .map(|(commit_sequence, _)| *commit_sequence)
+        .collect();
+    let candidates = selected
+        .into_iter()
+        .map(|(_, candidate)| candidate)
         .collect();
     let distinct_memories = seen_memories.len();
 
@@ -1571,6 +1582,7 @@ fn collect_lexical_candidates(
         store,
         CandidateCollection {
             candidates,
+            commit_cursors,
             raw_hits,
             distinct_memories,
             scope_rejected,
@@ -1597,6 +1609,7 @@ struct CliAuthoritySnapshot {
     required_commit_cursor: u64,
     required_permission_epoch: u64,
     fenced_memory_ids: BTreeSet<String>,
+    commit_log_empty: bool,
     authority_verified: bool,
 }
 
@@ -1605,6 +1618,7 @@ struct AuthoritySnapshot {
     active_forget_fence_cursor: u64,
     required_commit_cursor: u64,
     required_permission_epoch: u64,
+    commit_log_empty: bool,
     fenced_namespaces: BTreeSet<String>,
 }
 
@@ -1635,11 +1649,16 @@ fn read_authority_snapshot(
         .max_canonical_commit_cursor()
         .map_err(|error| format!("cannot read canonical target commit cursor: {error:?}"))?;
 
+    let storage_commit_log_max = storage
+        .max_commit_sequence()
+        .map_err(|error| format!("cannot read canonical commit log maximum: {error:?}"))?;
+    let commit_log_empty = storage_commit_log_max == 0;
+
     let fence_store = AuthoritativeForgetFence::open(event_database_path)
         .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
 
     let mut active_forget_fence_cursor = storage_watermarks.max_d_fence_generation;
-    let mut required_commit_cursor = storage_commit_cursor;
+    let mut required_commit_cursor = storage_commit_cursor.max(storage_commit_log_max);
     let mut required_permission_epoch = storage_watermarks.max_i_permission_epoch;
     let mut fenced_namespaces = BTreeSet::new();
 
@@ -1691,6 +1710,7 @@ fn read_authority_snapshot(
         active_forget_fence_cursor,
         required_commit_cursor,
         required_permission_epoch,
+        commit_log_empty,
         fenced_namespaces,
     })
 }
@@ -1786,11 +1806,11 @@ fn merge_authority_snapshot(
     let mut fenced_memory_ids = validation.fenced_memory_ids;
 
     for candidate in candidates {
-        if candidate
-            .scope_refs
-            .iter()
-            .any(|scope| snapshot.fenced_namespaces.contains(scope.namespace_key.as_str()))
-        {
+        if candidate.scope_refs.iter().any(|scope| {
+            snapshot
+                .fenced_namespaces
+                .contains(scope.namespace_key.as_str())
+        }) {
             fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
         }
     }
@@ -1800,6 +1820,7 @@ fn merge_authority_snapshot(
         required_commit_cursor: snapshot.required_commit_cursor,
         required_permission_epoch: snapshot.required_permission_epoch,
         fenced_memory_ids,
+        commit_log_empty: snapshot.commit_log_empty,
         authority_verified: true,
     }
 }
@@ -1835,14 +1856,14 @@ fn revalidate_cli_authority_snapshot(
     original: &CliAuthoritySnapshot,
     retained_memory_ids: &BTreeSet<String>,
 ) -> Result<(), String> {
-    let snapshot =
-        read_authority_snapshot(storage_database_path, event_database_path, identity)?;
+    let snapshot = read_authority_snapshot(storage_database_path, event_database_path, identity)?;
     let validation =
         validate_candidate_fences(storage_database_path, event_database_path, candidates)?;
     let recheck = merge_authority_snapshot(snapshot, validation, candidates);
     if recheck.active_forget_fence_cursor != original.active_forget_fence_cursor
         || recheck.required_commit_cursor != original.required_commit_cursor
         || recheck.required_permission_epoch != original.required_permission_epoch
+        || recheck.commit_log_empty != original.commit_log_empty
         || retained_memory_ids
             .iter()
             .any(|id| recheck.fenced_memory_ids.contains(id))
@@ -1859,14 +1880,41 @@ fn revalidate_cli_authority_snapshot(
 /// Identity scopes are the sole source of required authorization scopes.
 /// Candidate metadata may narrow a candidate to an identity scope, but may
 /// never introduce or replace the identity's authorization requirements.
+#[cfg(test)]
 fn gate_candidates_with_activation_policy(
     candidates: &[ContextCandidate],
     identity: &ContextIdentity,
     authority: &CliAuthoritySnapshot,
     verified_index_has_gap: bool,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
+    gate_candidates_with_activation_policy_and_cursors(
+        candidates,
+        None,
+        identity,
+        authority,
+        verified_index_has_gap,
+    )
+}
+
+fn gate_candidates_with_activation_policy_and_cursors(
+    candidates: &[ContextCandidate],
+    candidate_commit_cursors: Option<&[u64]>,
+    identity: &ContextIdentity,
+    authority: &CliAuthoritySnapshot,
+    verified_index_has_gap: bool,
+) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
     if identity.scope_refs.is_empty() {
         return Err("activation policy requires at least one identity scope".to_owned());
+    }
+
+    if let Some(cursors) = candidate_commit_cursors {
+        if cursors.len() != candidates.len() {
+            return Err(format!(
+                "candidate commit cursor count {} does not match candidate count {}",
+                cursors.len(),
+                candidates.len()
+            ));
+        }
     }
 
     let required_scopes: BTreeSet<String> = identity
@@ -1895,6 +1943,7 @@ fn gate_candidates_with_activation_policy(
         required_permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
         required_commit_cursor: CanonicalCommitCursor(authority.required_commit_cursor),
         commit_cursor_authority: if authority.authority_verified
+            && authority.commit_log_empty
             && authority.required_commit_cursor == 0
             && authority.active_forget_fence_cursor == 0
             && authority.required_permission_epoch == 0
@@ -1913,7 +1962,8 @@ fn gate_candidates_with_activation_policy(
 
     let activation_candidates: Vec<ActivationCandidate> = candidates
         .iter()
-        .map(|candidate| {
+        .enumerate()
+        .map(|(index, candidate)| {
             if !scope_set_contains_all(&identity.scope_refs, &candidate.scope_refs) {
                 return Err(format!(
                     "candidate {} contains a scope outside identity authorization",
@@ -1987,10 +2037,12 @@ fn gate_candidates_with_activation_policy(
                 memory_id: candidate.memory_id.as_str().to_owned(),
                 version_id: candidate.memory_version_id.as_str().to_owned(),
                 scope_id: candidate_scope_id,
-                // Per-candidate historical commit cursors are not persisted yet.
-                // Zero is an unknown-cursor placeholder, not a commit proof.
-                // The historical candidate cursor contract remains OPEN.
-                canonical_cursor: CanonicalCommitCursor(0),
+                // Production collection supplies the exact commit-log sequence.
+                // Existing direct adapter tests omit it and exercise fail-closed
+                // behavior with an unknown zero cursor.
+                canonical_cursor: CanonicalCommitCursor(
+                    candidate_commit_cursors.map_or(0, |cursors| cursors[index]),
+                ),
                 // Forget exclusion is enforced through the authoritative
                 // dual-store fenced_memory_ids lookup, not a synthesized proof.
                 forget_fence_cursor: None,
@@ -2643,6 +2695,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: true,
         };
 
@@ -2672,6 +2725,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: true,
         };
 
@@ -2792,6 +2846,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: true,
         };
 
@@ -2817,6 +2872,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: true,
         };
 
@@ -2962,6 +3018,63 @@ mod tests {
     }
 
     #[test]
+    fn non_empty_commit_log_without_fences_rejects_zero_cursor_candidate() {
+        let scope = test_scope("non-empty-commit-log-without-fences");
+        let identity = test_identity(vec![scope.clone()]);
+        let storage_database = TemporaryDatabase::new("non-empty-commit-log-storage");
+        let event_database = TemporaryDatabase::new("non-empty-commit-log-event");
+
+        let mut store =
+            MemoryStore::new(SqliteMemoryStorage::open(storage_database.path()).unwrap());
+        let (memory_id, version_id) = write_test_memory(
+            &mut store,
+            "non-empty-commit-log-memory",
+            "non-empty-commit-log-claim",
+            std::slice::from_ref(&scope),
+            &["non-empty-commit-log-source"],
+        );
+        drop(store);
+
+        let _event_store = SqliteEventStore::open(event_database.path()).unwrap();
+
+        let candidate = {
+            let mut candidate = activation_test_candidate(&scope, &memory_id);
+            candidate.memory_version_id = test_id(&version_id);
+            candidate
+        };
+
+        let snapshot =
+            read_authority_snapshot(storage_database.path(), event_database.path(), &identity)
+                .unwrap();
+        let validation = validate_candidate_fences(
+            storage_database.path(),
+            event_database.path(),
+            std::slice::from_ref(&candidate),
+        )
+        .unwrap();
+        let authority =
+            merge_authority_snapshot(snapshot, validation, std::slice::from_ref(&candidate));
+
+        assert!(!authority.commit_log_empty);
+        assert!(authority.required_commit_cursor >= 1);
+
+        let (admitted, audit) = gate_candidates_with_activation_policy(
+            std::slice::from_ref(&candidate),
+            &identity,
+            &authority,
+            false,
+        )
+        .unwrap();
+
+        assert!(admitted.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert!(audit[0]
+            .reason_codes
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::CommitCursorLag));
+    }
+
+    #[test]
     fn activation_policy_excludes_fenced_memory_ids() {
         let scope = test_scope("activation-fence");
         let identity = test_identity(vec![scope.clone()]);
@@ -2976,6 +3089,7 @@ mod tests {
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: fenced,
+                commit_log_empty: false,
                 authority_verified: true,
             },
             false,
@@ -3007,6 +3121,7 @@ mod tests {
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
+                commit_log_empty: false,
                 authority_verified: true,
             },
             true,
@@ -3037,6 +3152,7 @@ mod tests {
                 required_commit_cursor: 100,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
+                commit_log_empty: false,
                 authority_verified: false,
             },
             false,
@@ -3111,6 +3227,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: true,
             authority_verified: true,
         };
 
@@ -3144,6 +3261,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: true,
             authority_verified: true,
         };
 
@@ -3178,6 +3296,7 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: false,
         };
 
@@ -3202,6 +3321,7 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
+            commit_log_empty: false,
             authority_verified: true,
         };
 
