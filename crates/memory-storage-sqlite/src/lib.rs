@@ -8,7 +8,10 @@ pub mod context_version_store;
 pub mod forget;
 pub mod fts5;
 pub mod identity_authority;
+mod path_preflight;
 pub mod uow;
+
+pub use path_preflight::{preflight_database_path, SqliteDatabasePathError};
 pub mod vector_index;
 
 #[cfg(test)]
