@@ -178,7 +178,7 @@ impl<A: PublicationAuthority> PublicationAuthority for AuthoritativeFencePublica
             Ok(AuthoritativeCompilerFenceDecision::Suppressed { .. }) => {
                 Err(CompilerError::PublicationSuppressed)
             }
-            Err(_) => Err(CompilerError::AdmissionStoreFailure),
+            Err(_) => Err(CompilerError::AdmissionLedgerFailure),
         }
     }
 }
