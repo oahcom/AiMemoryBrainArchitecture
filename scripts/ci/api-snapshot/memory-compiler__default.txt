@@ -871,7 +871,7 @@ pub fn memory_compiler::producer_admission::AdmissionVerdict::from(T) -> T
 impl<T> typenum::type_operators::Same for memory_compiler::producer_admission::AdmissionVerdict
 pub type memory_compiler::producer_admission::AdmissionVerdict::Output = T
 pub enum memory_compiler::CompilerError
-pub memory_compiler::CompilerError::AdmissionStoreFailure
+pub memory_compiler::CompilerError::AdmissionLedgerFailure
 pub memory_compiler::CompilerError::EmptyExtraction
 pub memory_compiler::CompilerError::IllegalStateTransition
 pub memory_compiler::CompilerError::IncompleteDependencyClosure
