@@ -30,7 +30,6 @@ use memory_runtime::activation_policy::{
 };
 use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 use memory_storage::{MemoryStorage, PrepareRequest};
-use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest};
 #[cfg(test)]
 use memory_storage_sqlite::AuthoritativeCanonicalFence;
 use memory_storage_sqlite::CanonicalFenceTargetKind as StorageCanonicalFenceTargetKind;
@@ -38,12 +37,12 @@ use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
@@ -54,6 +53,22 @@ const DEFAULT_RECALL_LIMIT: usize = 32;
 // each Strict query; upgrade: isolated partition indexes with independent
 // canonical/lifecycle cursor proofs before enabling concurrent incremental indexing.
 const DEFAULT_RECALL_PARTITION: &str = "brain-cli:stage-1-global";
+
+// Lexical fallback operational defaults (RT-02 / NT-05 bounds).
+// [寰呭疄娴嬫牎鍑哴 Keep all initial values centralized here; calibration changes
+// this constant group, never the collector call site.
+// [寰呭疄娴嬫牎鍑哴 Initial scan budget; aligned with ContextBudget.max_rendered_bytes
+// (1 MiB), not a measured scan limit.
+const DEFAULT_LEXICAL_MAX_SCAN_BYTES: usize = 1_048_576;
+// [寰呭疄娴嬫牎鍑哴 Initial distinct-memory current-version scan ceiling.
+const DEFAULT_LEXICAL_MAX_VERSIONS: usize = 256;
+// [寰呭疄娴嬫牎鍑哴 Initial query-token ceiling.
+const DEFAULT_LEXICAL_MAX_TOKENS: usize = 64;
+// [寰呭疄娴嬫牎鍑哴 Initial monotonic scan deadline.
+const DEFAULT_LEXICAL_TIMEOUT_MS: u64 = 250;
+// [寰呭疄娴嬫牎鍑哴 Pagination batch size; historical revisions do not consume
+// max_versions, so this is independent of the distinct-memory budget.
+const DEFAULT_LEXICAL_PAGE_SIZE: usize = 64;
 
 #[derive(Deserialize)]
 struct Input {
@@ -556,6 +571,12 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut issue_canonical_commit = false;
     let mut recall_limit = DEFAULT_RECALL_LIMIT;
     let mut recall_partition = DEFAULT_RECALL_PARTITION.to_owned();
+    let mut lexical_max_scan_bytes = DEFAULT_LEXICAL_MAX_SCAN_BYTES;
+    let mut lexical_max_versions = DEFAULT_LEXICAL_MAX_VERSIONS;
+    let mut lexical_max_tokens = DEFAULT_LEXICAL_MAX_TOKENS;
+    let mut lexical_max_candidates: Option<usize> = None;
+    let mut lexical_max_timeout_ms = DEFAULT_LEXICAL_TIMEOUT_MS;
+    let mut lexical_page_size = DEFAULT_LEXICAL_PAGE_SIZE;
 
     while let Some(argument) = args.next() {
         match argument.as_str() {
@@ -609,9 +630,62 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
                     return Err("--recall-partition must not be empty".to_owned());
                 }
             }
+            "--lexical-max-scan-bytes" => {
+                lexical_max_scan_bytes = args
+                    .next()
+                    .ok_or_else(|| "--lexical-max-scan-bytes requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --lexical-max-scan-bytes: {error}"))?;
+            }
+            "--lexical-max-versions" => {
+                lexical_max_versions = args
+                    .next()
+                    .ok_or_else(|| "--lexical-max-versions requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --lexical-max-versions: {error}"))?;
+            }
+            "--lexical-max-tokens" => {
+                lexical_max_tokens = args
+                    .next()
+                    .ok_or_else(|| "--lexical-max-tokens requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --lexical-max-tokens: {error}"))?;
+            }
+            "--lexical-max-candidates" => {
+                lexical_max_candidates = Some(
+                    args.next()
+                        .ok_or_else(|| "--lexical-max-candidates requires a value".to_owned())?
+                        .parse::<usize>()
+                        .map_err(|error| format!("invalid --lexical-max-candidates: {error}"))?,
+                );
+            }
+            "--lexical-max-timeout-ms" => {
+                lexical_max_timeout_ms = args
+                    .next()
+                    .ok_or_else(|| "--lexical-max-timeout-ms requires a value".to_owned())?
+                    .parse::<u64>()
+                    .map_err(|error| format!("invalid --lexical-max-timeout-ms: {error}"))?;
+            }
+            "--lexical-page-size" => {
+                lexical_page_size = args
+                    .next()
+                    .ok_or_else(|| "--lexical-page-size requires a value".to_owned())?
+                    .parse::<usize>()
+                    .map_err(|error| format!("invalid --lexical-page-size: {error}"))?;
+            }
             _ => return Err(format!("unknown argument: {argument}\n{}", usage())),
         }
     }
+
+    let lexical_config = LexicalFallbackConfig::from_cli(
+        recall_limit,
+        lexical_max_scan_bytes,
+        lexical_max_versions,
+        lexical_max_tokens,
+        lexical_max_candidates,
+        lexical_max_timeout_ms,
+        lexical_page_size,
+    )?;
 
     let input_path = input_path.ok_or_else(usage)?;
     let output_path = output_path.ok_or_else(usage)?;
@@ -845,37 +919,60 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         )
         .map_err(|error| format!("write_revision failed: {error:?}"))?;
 
-    // The existing rebuild implementation indexes every current Memory.
-    // Rebuilding immediately before Strict search initializes the watermark
-    // and avoids relying on an unpopulated incremental index.
-    let mut sqlite = store.into_storage();
+    // FTS5 is not a production search path: candidates come from a bounded,
+    // deterministic lexical scan over canonical storage only.
+    let authority_before = read_cli_authority_snapshot(
+        storage_database_path,
+        event_database_path,
+        &identity,
+        &BTreeSet::new(),
+    )?;
 
-    sqlite
-        .rebuild_fts5_index(&recall_partition, 0, 0)
-        .map_err(|error| format!("rebuild_fts5_index failed: {error:?}"))?;
+    if !authority_before.authority_verified {
+        return Err(
+            "lexical fallback aborted: initial authority snapshot is unverified".to_owned(),
+        );
+    }
 
-    let store = MemoryStore::new(sqlite);
+    let deadline = Instant::now() + lexical_config.timeout;
 
-    let query = fts_query_from_text(&input.payload)?;
-
-    let (store, collection) =
-        collect_production_candidates(store, &identity, &query, &recall_partition, recall_limit)?;
+    let (store, collection) = collect_lexical_candidates(
+        store,
+        &identity,
+        &input.payload,
+        &recall_partition,
+        &lexical_config,
+        deadline,
+    )?;
 
     // Keep the storage alive until candidate collection has completed.
     drop(store);
 
-    let authority = read_cli_authority_snapshot(
+    // Re-read authority for every Memory the scan touched, not only the
+    // candidates that survived ranking and truncation.
+    let authority_after = read_cli_authority_snapshot(
         storage_database_path,
         event_database_path,
         &identity,
-        &collection.candidates,
+        &collection.scanned_memory_ids,
     )?;
+
+    if !authority_snapshot_unchanged_for_scan(
+        &authority_before,
+        &authority_after,
+        &collection.scanned_memory_ids,
+    ) {
+        return Err(
+            "lexical fallback aborted: authority snapshot changed or a scanned target is fenced"
+                .to_owned(),
+        );
+    }
 
     let (activation_candidates, activation_audit) = gate_candidates_with_activation_policy(
         &collection.candidates,
         &identity,
-        &authority,
-        collection.completeness != Fts5SearchCompleteness::Complete,
+        &authority_after,
+        collection.completeness != LexicalSearchCompleteness::Complete,
     )?;
 
     let mut audit_name = std::ffi::OsString::from(&output_path);
@@ -936,16 +1033,16 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         .map_err(|error| format!("cannot write output {}: {error}", output_path))?;
 
     let completeness_label = match collection.completeness {
-        Fts5SearchCompleteness::Complete => "complete",
-        Fts5SearchCompleteness::Partial => "partial",
+        LexicalSearchCompleteness::Complete => "complete",
+        LexicalSearchCompleteness::Truncated => "truncated",
     };
 
     if verbose {
         eprintln!(
-            "candidate_collection: raw_hits={} distinct_memories={} duplicates={} scope_rejected={} completeness={} candidates={}",
-            collection.raw_hits,
-            collection.distinct_memories,
-            collection.duplicate_hits,
+            "candidate_collection: scanned_versions={} scanned_bytes={} matched_memories={} scope_rejected={} completeness={} candidates={}",
+            collection.scanned_versions,
+            collection.scanned_bytes,
+            collection.matched_memories,
             collection.scope_rejected,
             completeness_label,
             collection.candidates.len(),
@@ -962,11 +1059,12 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         "store": storage_database_path.display().to_string(),
         "scope_fingerprint": scope_fingerprint,
         "query_source": "event.payload",
+        "retrieval": "lexical-fallback",
         "completeness": completeness_label,
-        "raw_hits": collection.raw_hits,
-        "distinct_memories": collection.distinct_memories,
+        "scanned_versions": collection.scanned_versions,
+        "scanned_bytes": collection.scanned_bytes,
+        "matched_memories": collection.matched_memories,
         "candidate_count": collection.candidates.len(),
-        "duplicates": collection.duplicate_hits,
         "scope_rejected": collection.scope_rejected,
     });
 
@@ -1329,31 +1427,339 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
     Ok(())
 }
 
-struct CandidateCollection {
-    candidates: Vec<ContextCandidate>,
-    raw_hits: usize,
-    distinct_memories: usize,
-    duplicate_hits: usize,
-    scope_rejected: usize,
-    completeness: Fts5SearchCompleteness,
+/// Bounded lexical fallback configuration (RT-02 / NT-05).
+///
+/// Every budget is read from this struct; the collector never carries a
+/// literal limit at its call site.
+#[derive(Clone, Debug)]
+struct LexicalFallbackConfig {
+    max_scan_bytes: usize,
+    max_versions: usize,
+    max_tokens: usize,
+    max_candidates: usize,
+    timeout: Duration,
+    page_size: usize,
 }
 
-/// Convert event payload text to safe FTS5 terms.
-///
-/// The payload itself is not passed through as FTS5 syntax. Only Unicode
-/// alphanumeric tokens are retained, individually quoted, and joined with OR.
-fn fts_query_from_text(text: &str) -> Result<String, String> {
-    let terms: Vec<String> = text
-        .split(|character: char| !character.is_alphanumeric())
-        .filter(|term| !term.is_empty())
-        .map(|term| format!("\"{term}\""))
-        .collect();
+impl LexicalFallbackConfig {
+    fn from_cli(
+        recall_limit: usize,
+        max_scan_bytes: usize,
+        max_versions: usize,
+        max_tokens: usize,
+        max_candidates: Option<usize>,
+        timeout_ms: u64,
+        page_size: usize,
+    ) -> Result<Self, String> {
+        let config = Self {
+            max_scan_bytes,
+            max_versions,
+            max_tokens,
+            max_candidates: max_candidates.unwrap_or(recall_limit),
+            timeout: Duration::from_millis(timeout_ms),
+            page_size,
+        };
 
-    if terms.is_empty() {
+        if config.max_scan_bytes == 0 {
+            return Err("--lexical-max-scan-bytes must be greater than zero".to_owned());
+        }
+
+        if config.max_versions == 0 {
+            return Err("--lexical-max-versions must be greater than zero".to_owned());
+        }
+
+        if config.max_tokens == 0 {
+            return Err("--lexical-max-tokens must be greater than zero".to_owned());
+        }
+
+        if config.max_candidates == 0 {
+            return Err("--lexical-max-candidates must be greater than zero".to_owned());
+        }
+
+        if config.timeout.is_zero() {
+            return Err("--lexical-max-timeout-ms must be greater than zero".to_owned());
+        }
+
+        if config.page_size == 0 {
+            return Err("--lexical-page-size must be greater than zero".to_owned());
+        }
+
+        Ok(config)
+    }
+}
+
+/// Whether a lexical scan covered everything its budgets allowed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum LexicalSearchCompleteness {
+    Complete,
+    Truncated,
+}
+
+/// Result of one bounded lexical scan.
+struct LexicalCandidateCollection {
+    candidates: Vec<ContextCandidate>,
+    /// Every Memory the scan touched, including scope-rejected and truncated
+    /// ones. Final authority revalidation covers this whole set.
+    scanned_memory_ids: BTreeSet<OpaqueId>,
+    scanned_versions: usize,
+    scanned_bytes: usize,
+    matched_memories: usize,
+    scope_rejected: usize,
+    completeness: LexicalSearchCompleteness,
+}
+
+impl LexicalCandidateCollection {
+    fn truncated() -> Self {
+        Self {
+            candidates: Vec::new(),
+            scanned_memory_ids: BTreeSet::new(),
+            scanned_versions: 0,
+            scanned_bytes: 0,
+            matched_memories: 0,
+            scope_rejected: 0,
+            completeness: LexicalSearchCompleteness::Truncated,
+        }
+    }
+}
+
+/// Deterministic lexical tokenization: Unicode alphanumeric runs, lowercased.
+fn lexical_tokens(text: &str) -> Vec<String> {
+    text.split(|character: char| !character.is_alphanumeric())
+        .filter(|token| !token.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// `(distinct matched query tokens, total occurrences)` for one candidate text.
+fn lexical_match_score(query_tokens: &[String], text: &str) -> Option<(usize, usize)> {
+    let tokens = lexical_tokens(text);
+
+    let mut matched_tokens = 0usize;
+    let mut occurrences = 0usize;
+
+    for query_token in query_tokens {
+        let count = tokens.iter().filter(|token| *token == query_token).count();
+        if count > 0 {
+            matched_tokens += 1;
+            occurrences += count;
+        }
+    }
+
+    if matched_tokens == 0 {
+        None
+    } else {
+        Some((matched_tokens, occurrences))
+    }
+}
+
+/// Collect candidates with a bounded, deterministic scan of canonical storage.
+///
+/// FTS5 is deliberately absent: ordering and admission come from this scan.
+fn collect_lexical_candidates(
+    store: MemoryStore<SqliteMemoryStorage>,
+    identity: &ContextIdentity,
+    query_text: &str,
+    partition_id: &str,
+    config: &LexicalFallbackConfig,
+    deadline: Instant,
+) -> Result<(MemoryStore<SqliteMemoryStorage>, LexicalCandidateCollection), String> {
+    if identity.scope_refs.is_empty() {
+        return Err("lexical fallback requires at least one identity scope".to_owned());
+    }
+
+    if query_text.trim().is_empty() {
+        return Err("candidate query must not be empty".to_owned());
+    }
+
+    let query_tokens = lexical_tokens(query_text);
+
+    if query_tokens.is_empty() {
         return Err("event.payload contains no searchable terms".to_owned());
     }
 
-    Ok(terms.join(" OR "))
+    let sqlite = store.into_storage();
+
+    if query_tokens.len() > config.max_tokens || Instant::now() >= deadline {
+        return Ok((
+            MemoryStore::new(sqlite),
+            LexicalCandidateCollection::truncated(),
+        ));
+    }
+
+    let mut after = None;
+    let mut scanned_memory_ids = BTreeSet::new();
+    let mut scanned_versions = 0usize;
+    let mut scanned_bytes = 0usize;
+    let mut scope_rejected = 0usize;
+    let mut matched_memories = 0usize;
+    let mut collected: Vec<(usize, usize, ContextCandidate)> = Vec::new();
+    let mut completeness = LexicalSearchCompleteness::Complete;
+
+    'pages: loop {
+        if Instant::now() >= deadline {
+            completeness = LexicalSearchCompleteness::Truncated;
+            break;
+        }
+
+        let page = sqlite
+            .list_changes(after, &identity.scope_refs, config.page_size)
+            .map_err(|error| format!("list_changes failed: {error:?}"))?;
+
+        if page.records.is_empty() {
+            break;
+        }
+
+        for record in &page.records {
+            if Instant::now() >= deadline {
+                completeness = LexicalSearchCompleteness::Truncated;
+                break 'pages;
+            }
+
+            // Historical revisions of one Memory are free: they neither consume
+            // max_versions nor trigger another read.
+            if scanned_memory_ids.contains(&record.memory_id) {
+                continue;
+            }
+
+            if scanned_versions >= config.max_versions {
+                completeness = LexicalSearchCompleteness::Truncated;
+                break 'pages;
+            }
+
+            scanned_memory_ids.insert(record.memory_id.clone());
+            scanned_versions += 1;
+
+            let memory = sqlite
+                .read_memory(&record.memory_id, &identity.scope_refs)
+                .map_err(|error| format!("read_memory failed: {error:?}"))?;
+
+            let Some(memory) = memory else {
+                continue;
+            };
+
+            // Storage intersects scopes; context construction needs full
+            // containment, so enforce the stronger rule here.
+            if !scope_set_contains_all(&memory.scope_refs, &identity.scope_refs) {
+                scope_rejected += 1;
+                continue;
+            }
+
+            if memory.lifecycle_state != MemoryLifecycle::Active
+                && memory.lifecycle_state != MemoryLifecycle::Consolidated
+            {
+                continue;
+            }
+
+            let current = sqlite
+                .read_current(&record.memory_id, &identity.scope_refs)
+                .map_err(|error| format!("read_current failed: {error:?}"))?;
+
+            let Some(current) = current else {
+                continue;
+            };
+
+            let Some(claim) = current.claims.first() else {
+                continue;
+            };
+
+            if !scope_set_contains_all(&claim.scope_refs, &identity.scope_refs) {
+                scope_rejected += 1;
+                continue;
+            }
+
+            // Budget the text before joining it, never after.
+            let text_bytes = claim
+                .predicate
+                .len()
+                .saturating_add(claim.object_value.len())
+                .saturating_add(
+                    claim
+                        .qualifiers
+                        .iter()
+                        .fold(0usize, |total, value| total.saturating_add(value.len())),
+                );
+
+            if text_bytes > config.max_scan_bytes.saturating_sub(scanned_bytes) {
+                completeness = LexicalSearchCompleteness::Truncated;
+                break 'pages;
+            }
+
+            scanned_bytes += text_bytes;
+
+            let searchable_text = std::iter::once(claim.predicate.as_str())
+                .chain(std::iter::once(claim.object_value.as_str()))
+                .chain(claim.qualifiers.iter().map(String::as_str))
+                .collect::<Vec<_>>()
+                .join(" ");
+
+            let Some((matched_tokens, occurrences)) =
+                lexical_match_score(&query_tokens, &searchable_text)
+            else {
+                continue;
+            };
+
+            matched_memories += 1;
+
+            collected.push((
+                matched_tokens,
+                occurrences,
+                candidate_from_revision(
+                    &current,
+                    &memory.lifecycle_state,
+                    format!("Lexical fallback recall for partition {partition_id}"),
+                )?,
+            ));
+
+            if collected.len() >= config.max_candidates {
+                completeness = LexicalSearchCompleteness::Truncated;
+                break 'pages;
+            }
+        }
+
+        after = page.next_cursor;
+
+        if after.is_none() {
+            break;
+        }
+    }
+
+    // Deterministic ordering: score, then stable identity tie-breakers.
+    collected.sort_by(
+        |(a_matched, a_occurrences, a), (b_matched, b_occurrences, b)| {
+            b_matched
+                .cmp(a_matched)
+                .then_with(|| b_occurrences.cmp(a_occurrences))
+                .then_with(|| a.memory_id.as_str().cmp(b.memory_id.as_str()))
+                .then_with(|| {
+                    a.memory_version_id
+                        .as_str()
+                        .cmp(b.memory_version_id.as_str())
+                })
+        },
+    );
+
+    if collected.len() > config.max_candidates {
+        collected.truncate(config.max_candidates);
+        completeness = LexicalSearchCompleteness::Truncated;
+    }
+
+    let candidates: Vec<ContextCandidate> = collected
+        .into_iter()
+        .map(|(_, _, candidate)| candidate)
+        .collect();
+
+    Ok((
+        MemoryStore::new(sqlite),
+        LexicalCandidateCollection {
+            candidates,
+            scanned_memory_ids,
+            scanned_versions,
+            scanned_bytes,
+            matched_memories,
+            scope_rejected,
+            completeness,
+        },
+    ))
 }
 
 /// Build one ContextCandidate from the current stored revision.
@@ -1391,128 +1797,6 @@ fn candidate_from_revision(
     })
 }
 
-/// Search the populated FTS5 index and materialize real current Memory
-/// revisions. This function deliberately does not rebuild the index: the
-/// production caller rebuilds immediately after write_revision, while tests
-/// can inject duplicate index rows to exercise defense-in-depth deduplication.
-fn collect_production_candidates(
-    store: MemoryStore<SqliteMemoryStorage>,
-    identity: &ContextIdentity,
-    query: &str,
-    partition_id: &str,
-    limit: usize,
-) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
-    if query.trim().is_empty() {
-        return Err("candidate query must not be empty".to_owned());
-    }
-
-    if partition_id.trim().is_empty() {
-        return Err("candidate partition_id must not be empty".to_owned());
-    }
-
-    if limit == 0 {
-        return Err("candidate limit must be greater than zero".to_owned());
-    }
-
-    let sqlite = store.into_storage();
-
-    let response = sqlite
-        .search_fts5(
-            &Fts5SearchRequest {
-                partition_id: partition_id.to_owned(),
-                query: query.to_owned(),
-                limit,
-                consistency: Fts5ConsistencyMode::Strict,
-            },
-            &identity.scope_refs,
-        )
-        .map_err(|error| format!("search_fts5 failed: {error:?}"))?;
-
-    let raw_hits = response.hits.len();
-    let mut seen_memories = HashSet::new();
-    let mut candidates = Vec::new();
-    let mut duplicate_hits = 0usize;
-    let mut scope_rejected = 0usize;
-
-    let store = MemoryStore::new(sqlite);
-
-    for hit in response.hits {
-        if !seen_memories.insert(hit.memory_id.clone()) {
-            duplicate_hits += 1;
-            continue;
-        }
-
-        let memory_id = OpaqueId::new(hit.memory_id.clone())
-            .map_err(|error| format!("invalid FTS memory_id: {error:?}"))?;
-
-        let memory = store
-            .read_memory(&memory_id, &identity.scope_refs)
-            .map_err(|error| format!("read_memory failed: {error:?}"))?;
-
-        let Some(memory) = memory else {
-            continue;
-        };
-
-        // FTS SQL performs scope intersection. Context construction requires
-        // full containment, so enforce the stronger rule again here.
-        if !scope_set_contains_all(&memory.scope_refs, &identity.scope_refs) {
-            scope_rejected += 1;
-            continue;
-        }
-
-        if memory.lifecycle_state != MemoryLifecycle::Active
-            && memory.lifecycle_state != MemoryLifecycle::Consolidated
-        {
-            continue;
-        }
-
-        let current = store
-            .read_current(&memory_id, &identity.scope_refs)
-            .map_err(|error| format!("read_current failed: {error:?}"))?;
-
-        let Some(current) = current else {
-            continue;
-        };
-
-        // FTS rows can be stale even when their Memory remains readable.
-        // Only the exact current version may be materialized.
-        if current.memory_version_id.as_str() != hit.version_id {
-            continue;
-        }
-
-        let Some(claim) = current.claims.first() else {
-            continue;
-        };
-
-        if !scope_set_contains_all(&claim.scope_refs, &identity.scope_refs) {
-            scope_rejected += 1;
-            continue;
-        }
-
-        let candidate = candidate_from_revision(
-            &current,
-            &memory.lifecycle_state,
-            format!("FTS5 recall for partition {partition_id}"),
-        )?;
-
-        candidates.push(candidate);
-    }
-
-    let distinct_memories = seen_memories.len();
-
-    Ok((
-        store,
-        CandidateCollection {
-            candidates,
-            raw_hits,
-            distinct_memories,
-            duplicate_hits,
-            scope_rejected,
-            completeness: response.completeness,
-        },
-    ))
-}
-
 /// Produces bare SHA-256 hex for non-content_hash digests such as payload_digest
 /// and content_digest. Context entry content_hash values use memory_context::content_hash_for.
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -1527,6 +1811,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// Authority values read from the authoritative Forget Fence projection.
+#[derive(Clone)]
 struct CliAuthoritySnapshot {
     active_forget_fence_cursor: u64,
     required_commit_cursor: u64,
@@ -1545,7 +1830,7 @@ fn read_cli_authority_snapshot(
     storage_database_path: &Path,
     event_database_path: &Path,
     identity: &ContextIdentity,
-    candidates: &[ContextCandidate],
+    scanned_memory_ids: &BTreeSet<OpaqueId>,
 ) -> Result<CliAuthoritySnapshot, String> {
     let storage = SqliteMemoryStorage::open(storage_database_path)
         .map_err(|error| format!("cannot open authoritative memory storage: {error:?}"))?;
@@ -1606,73 +1891,63 @@ fn read_cli_authority_snapshot(
         }
 
         if namespace_fenced {
-            for candidate in candidates {
-                if candidate
-                    .scope_refs
-                    .iter()
-                    .any(|candidate_scope| candidate_scope.scope_id.as_str() == namespace_key)
-                {
-                    fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
-                }
+            for memory_id in scanned_memory_ids {
+                fenced_memory_ids.insert(memory_id.as_str().to_owned());
             }
         }
     }
 
-    for candidate in candidates {
-        let storage_memory_fenced = storage
-            .is_canonical_target_fenced(
-                StorageCanonicalFenceTargetKind::Memory,
-                candidate.memory_id.as_str(),
-            )
-            .map_err(|error| {
-                format!(
-                    "cannot check storage Memory target fence {}: {error:?}",
-                    candidate.memory_id.as_str()
-                )
-            })?;
+    for memory_id in scanned_memory_ids {
+        let memory_id_str = memory_id.as_str();
 
-        let storage_version_fenced = storage
-            .is_canonical_target_fenced(
-                StorageCanonicalFenceTargetKind::Version,
-                candidate.memory_version_id.as_str(),
-            )
+        let storage_memory_fenced = storage
+            .is_canonical_target_fenced(StorageCanonicalFenceTargetKind::Memory, memory_id_str)
             .map_err(|error| {
-                format!(
-                    "cannot check storage Version target fence {}: {error:?}",
-                    candidate.memory_version_id.as_str()
-                )
+                format!("cannot check storage Memory target fence {memory_id_str}: {error:?}")
             })?;
 
         let event_memory_fenced = fence_store
-            .is_target_fenced(
-                CanonicalFenceTargetKind::Memory,
-                candidate.memory_id.as_str(),
-            )
+            .is_target_fenced(CanonicalFenceTargetKind::Memory, memory_id_str)
+            .map_err(|error| {
+                format!("cannot check EventStore Memory target fence {memory_id_str}: {error}")
+            })?;
+
+        if storage_memory_fenced || event_memory_fenced {
+            fenced_memory_ids.insert(memory_id_str.to_owned());
+            continue;
+        }
+
+        let current = storage
+            .read_current(memory_id, &identity.scope_refs)
             .map_err(|error| {
                 format!(
-                    "cannot check EventStore Memory target fence {}: {error}",
-                    candidate.memory_id.as_str()
+                    "cannot reread current revision for scanned Memory {memory_id_str}: {error:?}"
                 )
+            })?;
+
+        let Some(current) = current else {
+            // A scanned Memory disappearing before final validation is not a
+            // harmless miss: fail closed by recording it as fenced.
+            fenced_memory_ids.insert(memory_id_str.to_owned());
+            continue;
+        };
+
+        let version_id = current.memory_version_id.as_str();
+
+        let storage_version_fenced = storage
+            .is_canonical_target_fenced(StorageCanonicalFenceTargetKind::Version, version_id)
+            .map_err(|error| {
+                format!("cannot check storage Version target fence {version_id}: {error:?}")
             })?;
 
         let event_version_fenced = fence_store
-            .is_target_fenced(
-                CanonicalFenceTargetKind::Version,
-                candidate.memory_version_id.as_str(),
-            )
+            .is_target_fenced(CanonicalFenceTargetKind::Version, version_id)
             .map_err(|error| {
-                format!(
-                    "cannot check EventStore Version target fence {}: {error}",
-                    candidate.memory_version_id.as_str()
-                )
+                format!("cannot check EventStore Version target fence {version_id}: {error}")
             })?;
 
-        if storage_memory_fenced
-            || storage_version_fenced
-            || event_memory_fenced
-            || event_version_fenced
-        {
-            fenced_memory_ids.insert(candidate.memory_id.as_str().to_owned());
+        if storage_version_fenced || event_version_fenced {
+            fenced_memory_ids.insert(memory_id_str.to_owned());
         }
     }
 
@@ -1685,7 +1960,40 @@ fn read_cli_authority_snapshot(
     })
 }
 
-/// Apply the deterministic activation policy to candidates admitted by FTS5.
+/// A scan is only admissible when authority did not move while it ran.
+///
+/// The scanned set is checked in full: a Memory that was fenced mid-scan must
+/// abort the run even when ranking or truncation already dropped it.
+fn authority_snapshot_unchanged_for_scan(
+    before: &CliAuthoritySnapshot,
+    after: &CliAuthoritySnapshot,
+    scanned_memory_ids: &BTreeSet<OpaqueId>,
+) -> bool {
+    if !before.authority_verified || !after.authority_verified {
+        return false;
+    }
+
+    if before.active_forget_fence_cursor != after.active_forget_fence_cursor {
+        return false;
+    }
+
+    if before.required_commit_cursor != after.required_commit_cursor {
+        return false;
+    }
+
+    if before.required_permission_epoch != after.required_permission_epoch {
+        return false;
+    }
+
+    scanned_memory_ids.iter().all(|memory_id| {
+        let id = memory_id.as_str();
+
+        !before.fenced_memory_ids.contains(id) && !after.fenced_memory_ids.contains(id)
+    })
+}
+
+/// Apply the deterministic activation policy to candidates admitted by the
+/// lexical fallback.
 ///
 /// Identity scopes are the sole source of required authorization scopes.
 /// Candidate metadata may narrow a candidate to an identity scope, but may
@@ -1889,6 +2197,7 @@ mod tests {
     use super::*;
     use memory_context::{select_within_budget, SelectionDropReason};
     use memory_domain::{EpistemicStatus, ScopeKind};
+    use std::collections::HashSet;
 
     const TEST_PARTITION: &str = "brain-cli:test-global";
 
@@ -2013,14 +2322,29 @@ mod tests {
         )
     }
 
-    fn rebuild_test_index(
+    /// A lexical scan fixture config: generous budgets unless a test narrows one.
+    fn lexical_test_config() -> LexicalFallbackConfig {
+        LexicalFallbackConfig::from_cli(
+            DEFAULT_RECALL_LIMIT,
+            DEFAULT_LEXICAL_MAX_SCAN_BYTES,
+            DEFAULT_LEXICAL_MAX_VERSIONS,
+            DEFAULT_LEXICAL_MAX_TOKENS,
+            None,
+            DEFAULT_LEXICAL_TIMEOUT_MS,
+            DEFAULT_LEXICAL_PAGE_SIZE,
+        )
+        .unwrap()
+    }
+
+    fn collect_test_candidates(
         store: MemoryStore<SqliteMemoryStorage>,
-    ) -> MemoryStore<SqliteMemoryStorage> {
-        let mut sqlite = store.into_storage();
+        identity: &ContextIdentity,
+        config: &LexicalFallbackConfig,
+    ) -> (MemoryStore<SqliteMemoryStorage>, LexicalCandidateCollection) {
+        let deadline = Instant::now() + config.timeout;
 
-        sqlite.rebuild_fts5_index(TEST_PARTITION, 0, 0).unwrap();
-
-        MemoryStore::new(sqlite)
+        collect_lexical_candidates(store, identity, "needle", TEST_PARTITION, config, deadline)
+            .unwrap()
     }
 
     #[test]
@@ -2084,15 +2408,11 @@ mod tests {
             &["independent-source-1", "independent-source-2"],
         );
 
-        let store = rebuild_test_index(store);
+        let (store, collection) = collect_test_candidates(store, &identity, &lexical_test_config());
 
-        let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
-                .unwrap();
-
-        assert_eq!(collection.completeness, Fts5SearchCompleteness::Complete);
-        assert_eq!(collection.raw_hits, 5);
-        assert_eq!(collection.distinct_memories, 5);
+        assert_eq!(collection.completeness, LexicalSearchCompleteness::Complete);
+        assert_eq!(collection.scanned_versions, 5);
+        assert_eq!(collection.matched_memories, 5);
         assert_eq!(collection.candidates.len(), 5);
 
         let snapshot = build_context(
@@ -2145,10 +2465,10 @@ mod tests {
         drop(store);
     }
 
-    /// The actual production collector must return multiple different
-    /// SQLite-backed Memories, not repeated Claims from one Memory.
+    /// The production collector must return multiple different SQLite-backed
+    /// Memories, not repeated Claims from one Memory.
     #[test]
-    fn production_candidate_collection_is_not_singleton() {
+    fn lexical_candidate_collection_is_not_singleton() {
         let scope = test_scope("production");
         let identity = test_identity(vec![scope.clone()]);
         let sqlite = SqliteMemoryStorage::in_memory().unwrap();
@@ -2164,14 +2484,10 @@ mod tests {
             );
         }
 
-        let store = rebuild_test_index(store);
-
-        let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
-                .unwrap();
+        let (store, collection) = collect_test_candidates(store, &identity, &lexical_test_config());
 
         assert!(collection.candidates.len() > 1);
-        assert_eq!(collection.distinct_memories, 5);
+        assert_eq!(collection.scanned_versions, 5);
         assert_eq!(collection.candidates.len(), 5);
 
         let unique_ids: HashSet<&str> = collection
@@ -2181,16 +2497,15 @@ mod tests {
             .collect();
 
         assert_eq!(unique_ids.len(), collection.candidates.len());
-        assert_eq!(collection.duplicate_hits, 0);
 
         drop(store);
     }
 
-    /// SQL scope intersection is insufficient for context admission.
+    /// Storage scope intersection is insufficient for context admission.
     /// A Memory intersecting only one of two requested scopes must be rejected
-    /// by the production collector's full containment check.
+    /// by the collector's full containment check.
     #[test]
-    fn candidate_collection_respects_scope() {
+    fn lexical_candidate_collection_respects_scope() {
         let scope_a = test_scope("scope-a");
         let scope_b = test_scope("scope-b");
 
@@ -2206,32 +2521,27 @@ mod tests {
             &["scope-boundary-source"],
         );
 
-        let store = rebuild_test_index(store);
+        let (store, collection) = collect_test_candidates(store, &identity, &lexical_test_config());
 
-        let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
-                .unwrap();
-
-        // SQL intersection admits the row into the hit window, but full
+        // Storage admits the row (intersection is non-empty), but full
         // containment rejects it before ContextCandidate construction.
-        assert_eq!(collection.raw_hits, 1);
-        assert_eq!(collection.distinct_memories, 1);
+        assert_eq!(collection.scanned_versions, 1);
         assert_eq!(collection.scope_rejected, 1);
         assert!(collection.candidates.is_empty());
 
         drop(store);
     }
 
-    /// Duplicate FTS rows for one genuine Memory must not become multiple
-    /// ContextCandidates or inflate the distinct Memory count.
+    /// One genuine Memory with several historical revisions must yield exactly
+    /// one candidate, built from the current revision.
     #[test]
-    fn candidate_collection_excludes_duplicates() {
+    fn lexical_candidate_collection_deduplicates_memory_history() {
         let scope = test_scope("duplicates");
         let identity = test_identity(vec![scope.clone()]);
         let sqlite = SqliteMemoryStorage::in_memory().unwrap();
         let mut store = MemoryStore::new(sqlite);
 
-        let (memory_id, _version_id) = write_test_memory(
+        let (memory_id, version_id) = write_test_memory(
             &mut store,
             "duplicate-memory",
             "duplicate-claim",
@@ -2239,42 +2549,393 @@ mod tests {
             &["duplicate-source"],
         );
 
-        let mut store = rebuild_test_index(store);
+        let memory_opaque_id = test_id(&memory_id);
 
-        // Simulate a stale duplicate index row after the normal full rebuild.
-        // The external-content FTS schema enforces one document per
-        // (memory_id, version_id), so the duplicate must represent an older
-        // version of the same genuine Memory rather than a repeated upsert
-        // of its current version.
-        //
-        // upsert_fts5_entry does not require version_id to exist in the
-        // versions table, allowing this test to construct the stale index row
-        // through the real SQLite FTS writer and the real stored Memory.
-        let mut sqlite = store.into_storage();
-
-        sqlite
-            .upsert_fts5_entry(
-                &memory_id,
-                "version-duplicate-memory-stale",
-                "needle duplicate index entry",
-                std::slice::from_ref(&scope),
-            )
-            .unwrap();
-
-        store = MemoryStore::new(sqlite);
-
-        let (store, collection) =
-            collect_production_candidates(store, &identity, "\"needle\"", TEST_PARTITION, 32)
+        for revision_number in 2..=3 {
+            let mut revision = store
+                .read_current(&memory_opaque_id, std::slice::from_ref(&scope))
+                .unwrap()
                 .unwrap();
 
-        assert_eq!(collection.raw_hits, 2);
-        assert_eq!(collection.distinct_memories, 1);
-        assert_eq!(collection.duplicate_hits, 1);
-        assert_eq!(collection.candidates.len(), 1);
+            let previous_version = revision.memory_version_id.clone();
 
+            revision.memory_version_id =
+                test_id(&format!("version-duplicate-memory-{revision_number}"));
+            revision.parent_version_id = Some(previous_version.clone());
+            revision.version_number = revision_number;
+            revision.content_digest = format!("digest-duplicate-memory-{revision_number}");
+
+            store
+                .write_revision(
+                    RevisionWrite {
+                        memory_id: memory_opaque_id.clone(),
+                        expected_current_version: Some(previous_version),
+                        revision,
+                        idempotency_key: format!("test:duplicate-memory:{revision_number}"),
+                        request_digest: format!("digest-duplicate-memory-{revision_number}"),
+                    },
+                    std::slice::from_ref(&scope),
+                )
+                .unwrap();
+        }
+
+        let (store, collection) = collect_test_candidates(store, &identity, &lexical_test_config());
+
+        assert_eq!(collection.candidates.len(), 1);
+        assert_eq!(collection.scanned_versions, 1);
         assert_eq!(collection.candidates[0].memory_id.as_str(), memory_id);
+        assert_ne!(
+            collection.candidates[0].memory_version_id.as_str(),
+            version_id
+        );
 
         drop(store);
+    }
+
+    /// Empty identity scopes must never degrade into a global scan.
+    #[test]
+    fn lexical_fallback_rejects_empty_identity_scope() {
+        let scope = test_scope("lexical-empty-scopes");
+        let mut identity = test_identity(vec![scope.clone()]);
+        identity.scope_refs.clear();
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let store = MemoryStore::new(sqlite);
+
+        let config = lexical_test_config();
+        let deadline = Instant::now() + config.timeout;
+
+        let error = match collect_lexical_candidates(
+            store,
+            &identity,
+            "needle",
+            TEST_PARTITION,
+            &config,
+            deadline,
+        ) {
+            Ok(_) => panic!("empty identity scopes must fail closed"),
+            Err(error) => error,
+        };
+
+        assert_eq!(
+            error,
+            "lexical fallback requires at least one identity scope"
+        );
+    }
+
+    /// Only Memories fully contained in the identity scopes may be scanned.
+    #[test]
+    fn lexical_fallback_respects_scope_isolation() {
+        let scope_a = test_scope("lexical-isolation-a");
+        let scope_b = test_scope("lexical-isolation-b");
+        let identity = test_identity(vec![scope_a.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        write_test_memory(
+            &mut store,
+            "lexical-inside",
+            "lexical-inside-claim",
+            std::slice::from_ref(&scope_a),
+            &["lexical-inside-source"],
+        );
+
+        write_test_memory(
+            &mut store,
+            "lexical-outside",
+            "lexical-outside-claim",
+            std::slice::from_ref(&scope_b),
+            &["lexical-outside-source"],
+        );
+
+        let (store, collection) = collect_test_candidates(store, &identity, &lexical_test_config());
+
+        assert_eq!(collection.candidates.len(), 1);
+        assert_eq!(
+            collection.candidates[0].memory_id.as_str(),
+            "lexical-inside"
+        );
+        assert!(!collection
+            .scanned_memory_ids
+            .iter()
+            .any(|memory_id| memory_id.as_str() == "lexical-outside"));
+
+        drop(store);
+    }
+
+    /// An authority epoch change during the scan must fail closed.
+    #[test]
+    fn lexical_fallback_aborts_when_permission_epoch_changes() {
+        let before = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 10,
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let after = CliAuthoritySnapshot {
+            required_permission_epoch: 11,
+            ..before.clone()
+        };
+
+        assert!(!authority_snapshot_unchanged_for_scan(
+            &before,
+            &after,
+            &BTreeSet::new()
+        ));
+    }
+
+    /// A Forget Fence cursor change during the scan must fail closed.
+    #[test]
+    fn lexical_fallback_aborts_when_forget_fence_cursor_changes() {
+        let before = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 10,
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let after = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 21,
+            ..before.clone()
+        };
+
+        assert!(!authority_snapshot_unchanged_for_scan(
+            &before,
+            &after,
+            &BTreeSet::new()
+        ));
+    }
+
+    /// A scanned Memory fenced mid-scan aborts even when it is not a candidate.
+    #[test]
+    fn lexical_fallback_aborts_when_scanned_memory_becomes_fenced() {
+        let before = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 20,
+            required_commit_cursor: 100,
+            required_permission_epoch: 10,
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let mut after = before.clone();
+        after
+            .fenced_memory_ids
+            .insert("scanned-but-not-selected".to_owned());
+
+        let mut scanned = BTreeSet::new();
+        scanned.insert(test_id("scanned-but-not-selected"));
+
+        assert!(!authority_snapshot_unchanged_for_scan(
+            &before, &after, &scanned
+        ));
+    }
+
+    /// A scan byte budget smaller than one Claim truncates instead of lying.
+    #[test]
+    fn lexical_fallback_truncates_on_max_scan_bytes() {
+        let scope = test_scope("lexical-max-bytes");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        write_test_memory(
+            &mut store,
+            "lexical-bytes-memory",
+            "lexical-bytes-claim",
+            std::slice::from_ref(&scope),
+            &["lexical-bytes-source"],
+        );
+
+        let mut config = lexical_test_config();
+        config.max_scan_bytes = 1;
+
+        let (store, collection) = collect_test_candidates(store, &identity, &config);
+
+        assert_eq!(
+            collection.completeness,
+            LexicalSearchCompleteness::Truncated
+        );
+        assert!(collection.candidates.is_empty());
+        assert_eq!(collection.scanned_bytes, 0);
+
+        drop(store);
+    }
+
+    /// max_versions counts distinct Memories, not historical revisions.
+    #[test]
+    fn lexical_fallback_truncates_on_max_versions() {
+        let scope = test_scope("lexical-max-versions");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..2 {
+            write_test_memory(
+                &mut store,
+                &format!("lexical-versions-{index}"),
+                &format!("lexical-versions-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("lexical-versions-source-{index}")],
+            );
+        }
+
+        let mut config = lexical_test_config();
+        config.max_versions = 1;
+
+        let (store, collection) = collect_test_candidates(store, &identity, &config);
+
+        assert_eq!(
+            collection.completeness,
+            LexicalSearchCompleteness::Truncated
+        );
+        assert_eq!(collection.scanned_versions, 1);
+        assert_eq!(collection.scanned_memory_ids.len(), 1);
+
+        drop(store);
+    }
+
+    /// An over-budget query truncates before any scan starts.
+    #[test]
+    fn lexical_fallback_truncates_on_max_tokens() {
+        let scope = test_scope("lexical-max-tokens");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        write_test_memory(
+            &mut store,
+            "lexical-tokens-memory",
+            "lexical-tokens-claim",
+            std::slice::from_ref(&scope),
+            &["lexical-tokens-source"],
+        );
+
+        let mut config = lexical_test_config();
+        config.max_tokens = 1;
+
+        let deadline = Instant::now() + config.timeout;
+
+        let (store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            "needle other",
+            TEST_PARTITION,
+            &config,
+            deadline,
+        )
+        .unwrap();
+
+        assert_eq!(
+            collection.completeness,
+            LexicalSearchCompleteness::Truncated
+        );
+        assert!(collection.candidates.is_empty());
+        assert_eq!(collection.scanned_versions, 0);
+
+        drop(store);
+    }
+
+    /// The candidate budget caps the result set and reports truncation.
+    #[test]
+    fn lexical_fallback_truncates_on_max_candidates() {
+        let scope = test_scope("lexical-max-candidates");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..3 {
+            write_test_memory(
+                &mut store,
+                &format!("lexical-candidates-{index}"),
+                &format!("lexical-candidates-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("lexical-candidates-source-{index}")],
+            );
+        }
+
+        let mut config = lexical_test_config();
+        config.max_candidates = 2;
+
+        let (store, collection) = collect_test_candidates(store, &identity, &config);
+
+        assert_eq!(
+            collection.completeness,
+            LexicalSearchCompleteness::Truncated
+        );
+        assert_eq!(collection.candidates.len(), 2);
+
+        drop(store);
+    }
+
+    /// An expired deadline yields a truncated, empty scan without sleeping.
+    #[test]
+    fn lexical_fallback_truncates_on_timeout() {
+        let scope = test_scope("lexical-timeout");
+        let identity = test_identity(vec![scope.clone()]);
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let store = MemoryStore::new(sqlite);
+
+        let config = lexical_test_config();
+        let deadline = Instant::now() - Duration::from_secs(1);
+
+        let (_store, collection) = collect_lexical_candidates(
+            store,
+            &identity,
+            "needle",
+            TEST_PARTITION,
+            &config,
+            deadline,
+        )
+        .unwrap();
+
+        assert_eq!(
+            collection.completeness,
+            LexicalSearchCompleteness::Truncated
+        );
+        assert!(collection.candidates.is_empty());
+        assert_eq!(collection.scanned_versions, 0);
+        assert_eq!(collection.scanned_bytes, 0);
+    }
+
+    /// Equal scores order by memory_id, independent of write order.
+    #[test]
+    fn lexical_fallback_order_is_deterministic() {
+        let scope = test_scope("lexical-order");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let build = |names: [&str; 2]| {
+            let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+            let mut store = MemoryStore::new(sqlite);
+
+            for name in names {
+                write_test_memory(
+                    &mut store,
+                    name,
+                    &format!("{name}-claim"),
+                    std::slice::from_ref(&scope),
+                    &[&format!("{name}-source")],
+                );
+            }
+
+            let (_store, collection) =
+                collect_test_candidates(store, &identity, &lexical_test_config());
+
+            collection
+                .candidates
+                .iter()
+                .map(|candidate| candidate.memory_id.as_str().to_owned())
+                .collect::<Vec<String>>()
+        };
+
+        let forward = build(["lexical-order-a", "lexical-order-b"]);
+        let reversed = build(["lexical-order-b", "lexical-order-a"]);
+
+        assert_eq!(forward, reversed);
+        assert_eq!(forward, vec!["lexical-order-a", "lexical-order-b"]);
     }
 
     #[test]
@@ -2415,11 +3076,14 @@ mod tests {
             content_hash: "test-content-hash".to_owned(),
         };
 
+        let mut scanned_memory_ids = BTreeSet::new();
+        scanned_memory_ids.insert(test_id(&memory_id));
+
         let authority = read_cli_authority_snapshot(
             storage_database.path(),
             event_database.path(),
             &identity,
-            std::slice::from_ref(&candidate),
+            &scanned_memory_ids,
         )
         .unwrap();
 
