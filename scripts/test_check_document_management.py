@@ -79,8 +79,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 400 executed and skipped test cases.
-EXPECTED_AGGREGATE = 401
+# Aggregate contract: 408 executed and skipped test cases.
+EXPECTED_AGGREGATE = 408
 
 
 def doc(body: str) -> str:
@@ -499,6 +499,62 @@ def run_fields() -> None:
         "<!-- GENERATED FILE - DO NOT EDIT -->\n# Inventory\n"
     ), "DM-09")
     expect("Canonical conforms", doc(CANONICAL), expect_clean=True)
+
+
+# --------------------------------------------------------------------------
+# 2b. DM-02: `modification_status` is closed, and the protocol indexes obey it
+# --------------------------------------------------------------------------
+
+PROTOCOL_INDEX_FILES = (
+    "08-bmcp-protocol/protocol-index.md",
+    "08-bmcp-protocol/protocol-index.zh-CN.md",
+    "docs/en/08-bmcp-protocol/protocol-index.md",
+    "docs/zh-CN/08-bmcp-protocol/protocol-index.md",
+)
+
+
+def run_modification_status_enum() -> None:
+    """`Pending-Approval` is not a state; `decision_status: Draft` already is one.
+
+    #2260 withdrew the unaudited 1.2.17 approval and wrote
+    `modification_status: Pending-Approval` into all four protocol indexes. That
+    value has never been in the enumeration. `Pending-Reapproval` is the only
+    "awaiting approval" value, and policy L1 reserves it for content that
+    changed after an approval that still exists -- with the approval withdrawn
+    there is nothing to re-approve, and `Modified` states exactly what is true:
+    the text is not the text that was approved. The counter-cases below keep the
+    enumeration from being widened to match the old spelling.
+    """
+    print("modification_status enumeration")
+    root = Path(__file__).resolve().parents[1]
+    for rel in PROTOCOL_INDEX_FILES:
+        errs, _ = check_document(rel, (root / rel).read_text(encoding="utf-8"))
+        record(
+            f"T33 {rel} carries an enumerated modification_status",
+            not any("DM-02" in error for error in errs),
+            f"  got {errs}",
+        )
+    expect(
+        "T33 Pending-Reapproval is accepted",
+        doc(BASE.replace(
+            "modification_status: Unchanged", "modification_status: Pending-Reapproval"
+        )),
+        expect_clean=True,
+    )
+    expect(
+        "T33 Pending-Approval is still rejected",
+        doc(BASE.replace(
+            "modification_status: Unchanged", "modification_status: Pending-Approval"
+        )),
+        msg="DM-02 modification_status not in enumeration",
+    )
+    expect(
+        "T33 an invented modification_status is still rejected",
+        doc(BASE.replace(
+            "modification_status: Unchanged", "modification_status: Unapproved"
+        )),
+        msg="DM-02 modification_status not in enumeration",
+    )
 
 
 # --------------------------------------------------------------------------
@@ -5886,6 +5942,7 @@ def main() -> int:
     runners = (
         run_parser,
         run_fields,
+        run_modification_status_enum,
         run_resolver,
         run_repository_rules,
         run_approval_binding,
