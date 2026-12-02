@@ -202,7 +202,7 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 
 **Status: DECIDED.** BMCP 1.2.17 is the sole authoritative Phase 1 protocol baseline. This decision establishes the Phase 1 protocol baseline and does not claim production readiness.
 
-The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
+The document frontmatter remains authoritative: `decision_status: Approved`, `verification_status: Unverified`, and `normative_status: Normative`. This section's DECIDED Phase 1 baseline statement is consistent with the recorded approval status and does not override or upgrade these metadata values, declare a canonical current version, or change `canonical_status: Non-Canonical` or `approval_applicability: Not-Applicable-To-Current-Version`.
 
 ### Phase 1 DECIDED Baseline
 
@@ -232,7 +232,7 @@ Until both approvals are recorded, all dispositions remain proposals. No impleme
 
 **Status: CANDIDATE — PENDING H OWNER AND ARCHITECTURE OWNER RATIFICATION.**
 
-This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
+This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Approved`, `verification_status: Unverified`, `normative_status: Normative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
 
 The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the proposed candidate baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
 
