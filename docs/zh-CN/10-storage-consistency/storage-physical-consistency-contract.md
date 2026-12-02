@@ -270,16 +270,26 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-08 | PASS：相同 GID/participant/digest 重放返回相同回执，摘要变化时冲突；若重试产生重复或冲突终态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-08 |
 | SC-09 | PASS：后端隔离配置明确，冲突操作串行化或确定性冲突；若声明不变量仍允许 write skew/竞态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-09 |
 | SC-10 | PASS：读己之写及提交后权威路径可见性成立，副本在服务前证明 applied position/Fence 最新；若旧数据被报告为当前则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少副本/可见性证明 |
-| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义权威规则；当前实现差异仍存在。权威规则已按 §6.4 条目 1 记为 DECIDED；实现/证据状态不变。此前已记录的证据引用：TAB-001; TEC-006; SC-11。 |
+| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威条款已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。当前实现差异及证据归属仍未解决。TAB-001 和 TEC-006 是历史引用，不构成当前实现符合性的证明。 |
 | SC-12 | PASS：缺失/过期/损坏/Scope 不足的投影阻断相关读取/发布，重建使用 D 权威；若本地 namespace/sequence 被视为充分则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少端到端 fail-closed 证明 |
 | SC-13 | PASS：恢复在暴露前验证最新 D Fence、I PermissionEpoch 及必要独立防回滚锚点；若 Fence 前备份可导致数据复活则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少防回滚/恢复证明 |
-| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化所提供的值；若 Storage 创造 D 事实则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义边界；D/Storage 精确版本接受待定。权威规则已按 §6.4 条目 1 记为 DECIDED；实现/证据状态不变。此前已记录的证据引用：TAB-001; TEC-006; SC-14。 |
-| SC-15 | PASS：E Accepted/compiler state/compile intent 仍由 E 拥有，并仅在 E 声明的事务边界内物理原子化；若 E acceptance 与 D commit 混淆则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义边界；E 接受待定。此前已记录的证据引用：TAB-001; TEC-006; SC-15。 |
-| SC-16 | PASS：G ContextVersion/delivery/Applied 仍由 G 拥有，Storage receipt 不被当作 Delivered/Accepted/Applied；若物理提交推进 G 状态则 FAIL。 | DOCUMENTED_ONLY | PASS — 已定义边界；G 接受待定。此前已记录的证据引用：TAB-001; TEC-006; SC-16。 |
+| SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化 D 提供的精确值；若 Storage 独立创建、替换或推进 canonical identity/cursor 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。D/Storage 精确版本接受状态仍未验证。TAB-001 和 TEC-006 是历史引用，不构成当前符合性的证明。 |
+| SC-15 | PASS：E Accepted state、compiler state 和 compile intent 由 E 拥有，且物理原子性仅在 E 声明的边界内得到保证；若 Storage 独立声明或推进 E 拥有的接受状态或编译状态则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示所有权与原子性边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。E 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
+| SC-16 | PASS：G 拥有 ContextVersion、delivery 和 Applied 语义；若没有 G 的权威决定，任何 Storage receipt 均不得被解释为 Delivered、Accepted 或 Applied。 | DOCUMENTED_ONLY | PASS — 仅表示所有权边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。G 接受状态仍未验证。历史引用不构成当前符合性的证明。 |
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
 | SC-18 | PASS：备份、副本回滚、故障切换与恢复满足声明的 RPO/RTO 配置档并有可重复证据；若从单元测试或 WAL 配置推断生产持久性则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少工作负载/生产恢复证据 |
 
-**计数：** 18 个检查点；7 个 `DOCUMENTED_ONLY`；3 个 `EVIDENCE_CLOSED`；8 个 `EVIDENCE_REQUIRED`。本候选基线有意将 8 个证据必需项标为 FAIL。没有任何一项构成 Gate A PASS。
+**数量：**18 个检查点；7 个 `DOCUMENTED_ONLY`；3 个 `EVIDENCE_CLOSED`；8 个 `EVIDENCE_REQUIRED`。`DOCUMENTED_ONLY` 仅表示已记录可证伪条款，不代表 Owner 接受、实现符合性、证据闭合或 Gate A 符合性。8 个 `EVIDENCE_REQUIRED` 项在当前候选基线中仍明确为 FAIL。没有任何一项构成 Gate A PASS。
+
+**证据归属澄清——SC-11/14/15/16**
+
+SC-11、SC-14、SC-15 和 SC-16 的 `DOCUMENTED_ONLY` 状态，仅表示各自的权威及所有权条款已经记录且可证伪。
+
+在相应实现证据被独立归因到适用检查点并完成验证之前，对应的 TAB-001 证据块仍保持 `EVIDENCE_REQUIRED`。文件映射、历史证据引用、实现方声明或 Owner 权威裁决，均不能单独闭合检查点。
+
+任何仍处于归因审查中的证据块，不得仅因其存在于 manifest 中而被视为已闭合。
+
+对于 FTS5 升格，`SC-04..SC-18` 中的每个检查点、所有要求的 `TAB-G1..G5` 条件，以及 Forget-erasure consistency，均必须独立满足其适用的证据与接受标准。`DOCUMENTED_ONLY` 不得替代证据闭合，也不得被视为通过条件。
 
 ## 9. 明确不主张的事项与关闭证据
 
@@ -377,24 +387,16 @@ Storage 生成的数据库 ID、事务计数器和物理序列值不得暴露为
 
 **验收边界：** 本补充条款仅在 D、E、I 与 Storage 对其**剩余范围**明确接受后成为规范性契约。D 签发者子集已按 §6.4 条目 1 记为 `DECIDED`；其余接受、实现声明、整改与八项证据门禁保持既有候选与验证状态。
 
-## 10. 业主裁决——逻辑 Fence/Cursor 权威性与 FTS5 准入（2026-12-01）
+## 10. Owner 裁决引用——逻辑 Fence/Cursor 权威与 FTS5 准入（2026-12-01）
 
-本节记录自 2026-12-01 起立即生效的 OWNER DECIDED 裁决，并对逻辑 Fence/Cursor 签发权威性及 FTS5 准入具有规范效力。
+逻辑 Fence/Cursor 签发权威与 FTS5 准入的唯一权威决策记录维护于 §6.4：
 
-| 决策领域 | 权威裁决 | 状态 |
-| --- | --- | --- |
-| 逻辑 Fence/Cursor 权威性 | D 是唯一的逻辑 Fence/Cursor 签发者。禁止本地 SQLite 自增序列产生分歧。 | `DECIDED` |
-| FTS5 | FTS5 保持为外部内容索引候选项，并允许在具备并发测试的条件下合并。 | `TO_VALIDATE` |
+- 逻辑 Fence/Cursor 单一签发者：§6.4 Entry 1。
+- FTS5 external-content index 准入及升格条件：§6.4 Entry 2。
 
-FTS5 仅允许以外部内容索引形式合并，并且必须具备并发测试。满足以下全部条件后，其状态将自动从 `TO_VALIDATE` 升级为 `DECIDED`：
+本节仅作为导航指针，不构成独立裁决，不改变任何 checkpoint 的证据裁定，也不授权超出 §6.4 决策记录的实现声明。
 
-1. `SC-04..18` 全部通过。
-2. `TAB-G1..G5` 全部通过。
-3. Forget-erasure consistency（遗忘擦除一致性）通过。
-
-以上三个升级条件均为强制条件。在全部三个条件通过之前，FTS5 始终保持 `TO_VALIDATE` 状态。实现声明或部分证据均不能单独授权状态升级。
-
-逻辑 Fence/Cursor 权威性裁决立即为 `DECIDED`，不依赖 FTS5 验证或状态升级。
+任何实现、迁移、证据闭合或升格声明，仍必须独立满足相应 checkpoint 和证据要求。
 
 ## 实现映射
 
