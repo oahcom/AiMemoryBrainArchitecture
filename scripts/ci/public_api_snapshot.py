@@ -9,8 +9,9 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterable
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "scripts" / "ci" / "crate_layers.json"
@@ -111,7 +112,9 @@ def library_packages(
 
 
 def metadata_json() -> dict[str, Any]:
-    result = run(["cargo", "+stable", "metadata", "--format-version", "1", "--no-deps"])
+    result = run(
+        ["cargo", "+stable", "metadata", "--format-version", "1", "--no-deps"]
+    )
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as exc:
@@ -221,28 +224,90 @@ def all_snapshot_paths(packages: list[dict[str, Any]]) -> list[Path]:
     ]
 
 
+def evaluate_golden_state(
+    expected_paths: Iterable[Path],
+    existing_paths: Iterable[Path],
+    mode: str,
+) -> tuple[str, str | None]:
+    """Determine the effective mode without modifying any files."""
+    expected = set(expected_paths)
+    existing = set(existing_paths)
+    missing = expected - existing
+
+    if mode == "check" and missing:
+        return (
+            "check",
+            "API golden snapshots are missing: "
+            f"{len(missing)} of {len(expected)}; "
+            "run --mode bootstrap first",
+        )
+
+    return mode, None
+
+
+def compare_snapshot_contents(
+    expected_paths: Iterable[Path],
+    generated_contents: dict[Path, str],
+    read_current: Callable[[Path], str],
+    display_path: Callable[[Path], str],
+) -> list[str]:
+    """Compare existing snapshots without writing to the snapshot directory."""
+    differences: list[str] = []
+
+    for path in expected_paths:
+        generated = generated_contents[path]
+        current = read_current(path)
+
+        # The header is a provenance contract. A different generator,
+        # rustc, target, or feature set requires an explicit regeneration.
+        current_header = current.split("\n", 1)[0]
+        expected_header = generated.split("\n", 1)[0]
+        if current_header != expected_header:
+            raise SnapshotError(
+                f"snapshot provenance mismatch in {display_path(path)}:\n"
+                f"expected: {expected_header}\n"
+                f"actual:   {current_header}"
+            )
+
+        if current != generated:
+            diff = difflib.unified_diff(
+                current.splitlines(keepends=True),
+                generated.splitlines(keepends=True),
+                fromfile=display_path(path),
+                tofile=f"{display_path(path)} (generated)",
+            )
+            differences.extend(diff)
+
+    return differences
+
+
 def run_mode(mode: str) -> int:
     config = load_config()
     metadata = metadata_json()
     packages = library_packages(metadata, config)
 
     expected_paths = all_snapshot_paths(packages)
-    existing_paths = [path for path in expected_paths if path.exists()]
+    existing_paths = [path for path in expected_paths if path.is_file()]
+
+    effective_mode, error_message = evaluate_golden_state(
+        expected_paths,
+        existing_paths,
+        mode,
+    )
+
+    if error_message is not None:
+        print(error_message, file=sys.stderr)
+        return 1
+
+    mode = effective_mode
+
+    # Check mode validates the committed baseline before invoking generators.
+    # A missing or partial baseline therefore fails without attempting an
+    # implicit bootstrap or creating any file under SNAPSHOT_ROOT.
     rustc_version = generator_rustc_version()
-
-    if mode == "check" and not existing_paths:
-        mode = "bootstrap"
-        print("No API golden files exist; bootstrapping the initial baseline.")
-
-    if mode == "check" and len(existing_paths) != len(expected_paths):
-        missing = [str(path.relative_to(ROOT)) for path in expected_paths if not path.exists()]
-        raise SnapshotError(
-            "partial API golden set; refusing implicit bootstrap. "
-            f"Missing: {missing}"
-        )
-
     generator_version()
 
+    generated_contents: dict[Path, str] = {}
     differences: list[str] = []
     created: list[str] = []
 
@@ -251,35 +316,23 @@ def run_mode(mode: str) -> int:
             path = snapshot_path(package["name"], feature_set)
             generated = generate_snapshot(package, feature_set, rustc_version)
 
-            if mode == "bootstrap" and path.exists():
+            if mode == "bootstrap" and path.is_file():
                 continue
 
-            if mode == "update" or mode == "bootstrap":
+            if mode in ("update", "bootstrap"):
                 write_snapshot(path, generated)
                 created.append(str(path.relative_to(ROOT)))
                 continue
 
-            current = read_snapshot(path)
+            generated_contents[path] = generated
 
-            # The header is a provenance contract. A different generator,
-            # rustc, target, or feature set requires an explicit regeneration.
-            current_header = current.split("\n", 1)[0]
-            expected_header = generated.split("\n", 1)[0]
-            if current_header != expected_header:
-                raise SnapshotError(
-                    f"snapshot provenance mismatch in {path.relative_to(ROOT)}:\n"
-                    f"expected: {expected_header}\n"
-                    f"actual:   {current_header}"
-                )
-
-            if current != generated:
-                diff = difflib.unified_diff(
-                    current.splitlines(keepends=True),
-                    generated.splitlines(keepends=True),
-                    fromfile=str(path.relative_to(ROOT)),
-                    tofile=f"{path.relative_to(ROOT)} (generated)",
-                )
-                differences.extend(diff)
+    if mode == "check":
+        differences = compare_snapshot_contents(
+            expected_paths,
+            generated_contents,
+            read_snapshot,
+            lambda path: str(path.relative_to(ROOT)),
+        )
 
     if created:
         print(f"Created {len(created)} snapshot file(s):")
@@ -303,14 +356,158 @@ def run_mode(mode: str) -> int:
     return 0
 
 
+def _directory_file_manifest(root: Path) -> set[str]:
+    """Return a stable file manifest for a temporary directory."""
+    return {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file()
+    }
+
+
+def run_self_tests() -> int:
+    """Run offline tests for missing baselines and read-only check behavior."""
+    cases = 0
+    failures: list[str] = []
+
+    def record(case_name: str, passed: bool) -> None:
+        nonlocal cases
+        cases += 1
+        if not passed:
+            failures.append(case_name)
+            print(f"SELF-TEST FAIL: {case_name}", file=sys.stderr)
+
+    with tempfile.TemporaryDirectory(prefix="api-snapshot-self-test-") as temp:
+        root = Path(temp)
+        expected = [
+            root / "alpha__default.txt",
+            root / "alpha__all-features.txt",
+            root / "beta__default.txt",
+            root / "beta__all-features.txt",
+        ]
+
+        # Case 1: an entirely empty golden set must fail check.
+        effective, error = evaluate_golden_state(expected, [], "check")
+        record(
+            "empty golden set fails check",
+            effective == "check"
+            and error is not None
+            and "--mode bootstrap" in error
+            and "4 of 4" in error,
+        )
+
+        # Case 2: a partially populated golden set must fail check.
+        partial = expected[:2]
+        effective, error = evaluate_golden_state(expected, partial, "check")
+        record(
+            "partial golden set fails check",
+            effective == "check"
+            and error is not None
+            and "--mode bootstrap" in error
+            and "2 of 4" in error,
+        )
+
+        # Case 3: a complete, identical golden set passes content comparison.
+        complete_dir = root / "complete"
+        complete_dir.mkdir()
+        complete_paths = [
+            complete_dir / path.name
+            for path in expected
+        ]
+        generated = {
+            path: (
+                "# public-api-snapshot generator=0.53.0 "
+                "rustc=rustc 1.90.0 target=x86_64-unknown-linux-gnu "
+                f"features={FEATURE_SETS[index % 2]}\n"
+                f"pub fn item_{index}();\n"
+            )
+            for index, path in enumerate(complete_paths)
+        }
+        for path, content in generated.items():
+            path.write_text(content, encoding="utf-8")
+
+        effective, error = evaluate_golden_state(
+            complete_paths,
+            complete_paths,
+            "check",
+        )
+        differences = compare_snapshot_contents(
+            complete_paths,
+            generated,
+            read_snapshot,
+            lambda path: path.name,
+        )
+        record(
+            "complete identical golden set passes",
+            effective == "check" and error is None and not differences,
+        )
+
+        # Case 4: the check decision and comparison path must not write files.
+        before = _directory_file_manifest(root)
+        effective, error = evaluate_golden_state(
+            complete_paths,
+            complete_paths,
+            "check",
+        )
+        compare_snapshot_contents(
+            complete_paths,
+            generated,
+            read_snapshot,
+            lambda path: path.name,
+        )
+        after = _directory_file_manifest(root)
+        record(
+            "check path performs no file writes",
+            effective == "check" and error is None and before == after,
+        )
+
+        # Case 5: only an explicit bootstrap mode may create missing files.
+        bootstrap_dir = root / "bootstrap"
+        bootstrap_expected = [
+            bootstrap_dir / "alpha__default.txt",
+            bootstrap_dir / "alpha__all-features.txt",
+        ]
+        bootstrap_effective, bootstrap_error = evaluate_golden_state(
+            bootstrap_expected,
+            [],
+            "bootstrap",
+        )
+        if bootstrap_error is None and bootstrap_effective == "bootstrap":
+            for path in bootstrap_expected:
+                write_snapshot(path, "bootstrap fixture\n")
+
+        record(
+            "explicit bootstrap creates missing files",
+            bootstrap_effective == "bootstrap"
+            and bootstrap_error is None
+            and all(path.is_file() for path in bootstrap_expected),
+        )
+
+    if failures:
+        return 1
+
+    print(f"SELF-TEST PASS: {cases} cases")
+    return 0
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Generate and check deterministic public API snapshots."
+    )
     parser.add_argument(
         "--mode",
         choices=("check", "update", "bootstrap"),
         default="check",
     )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="Run offline self-tests without invoking Cargo.",
+    )
     args = parser.parse_args()
+
+    if args.self_test:
+        return run_self_tests()
 
     try:
         return run_mode(args.mode)
