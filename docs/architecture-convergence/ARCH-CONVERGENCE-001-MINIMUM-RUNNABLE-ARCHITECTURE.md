@@ -1,3 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-02"
+      last_verification_note: "Non-normative architecture proposal target, not a technology freeze. The lexical retrieval ADOPT row selects a candidate technology only; SQLite FTS5 admission remains TO_VALIDATE per the storage physical consistency contract."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Non-normative minimum runnable architecture proposal and capability disposition matrix"
+    canonical_scope_id: "architecture-convergence/arch-convergence-001-minimum-runnable-architecture"
+    canonical_scope_keywords:
+      - "architecture-convergence"
+      - "minimum-runnable-architecture"
+      - "capability-disposition"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # ARCH-CONVERGENCE-001 — Minimum Runnable Architecture
 # ARCH-CONVERGENCE-001 — 最小可运行架构
 
@@ -80,7 +123,7 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 | Forget / recovery | BUILD | D fence/barrier, I global inventory/exception, owner-specific cleanup and restore proofs | DELETE endpoint or product filter is insufficient |
 | Durable execution | WRAP | SQL work table, leases, attempts, transactional outbox, idempotent handlers and reconciliation | PR #75 recommends narrow SQL runner; Temporal/Restate/DBOS deferred |
 | Structured retrieval | BUILD | F query planner and D/I revalidation over canonical typed refs | Required for MVP; product-native retrieval cannot authorize |
-| Lexical retrieval | ADOPT | Native SQLite FTS5 or PostgreSQL FTS per selected storage profile | No separate search cluster initially |
+| Lexical retrieval | ADOPT (candidate technology; FTS5 admission `TO_VALIDATE`) | Native SQLite FTS5 or PostgreSQL FTS per selected storage profile | No separate search cluster initially |
 | Vector retrieval | DEFER / EXTEND later | Optional pgvector or embedded ANN after labeled recall/latency evaluation | Qdrant adds second consistency/Forget/restore surface |
 | Graph retrieval | DEFER | Typed SQL edges and bounded recursive queries first | Neo4j not required for initial graph semantics |
 | Context / Applied | BUILD | G ContextVersion/Delivery/Applied ledger; C final request; H evidence transport | No product ACK can replace exact Applied evidence |
@@ -95,6 +138,8 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 | Test infrastructure | BUILD | Contract, property, concurrency, fault injection, cross-profile and independent acceptance | No vendor product substitutes for Brain safety tests |
 | External message broker | DEFER | SQL Outbox polling first | Add only when measured throughput/backpressure requires it |
 | Distributed workflow engine | DEFER | Durable SQL state and bounded workers first | Execution ACK never proves business completion |
+
+**Lexical retrieval scope note / 词法检索范围限定（2026-12-02）：** `ADOPT` in this matrix selects a **candidate** technology for the storage profile. It is not an FTS5 admission decision, not a physical-erasure decision, and not a production-ready claim. FTS5 remains **`TO_VALIDATE`**: the index implementation exists in `crates/memory-storage-sqlite/src/fts5.rs`, but it is not wired to a public memory-storage Port and there is no running lexical fallback, so documentation MUST NOT present FTS5 as available. Promotion requires the public Port wired plus `SC-04..18` / `TAB-G1..G5` / Forget physical erasure verified green and consistent, where Forget physical erasure explicitly includes WAL, backup copies (`Connection.backup()`, `VACUUM INTO`, pre-delete copies) and connection-level PRAGMA state — not only the main database file. 此处的 `ADOPT` 仅为存储 profile 选定**候选**技术，不构成 FTS5 准入裁决、不构成物理擦除裁决、不代表生产就绪；FTS5 保持 `TO_VALIDATE`。
 
 ## 4. Storage profile decision / 存储 Profile 决策
 
@@ -220,7 +265,7 @@ Required rules:
 | SQLite + WAL | CANDIDATE local | Embedded local-first profile | Write contention, multi-host, HA or recovery limitations measured |
 | PostgreSQL | CANDIDATE server | Multi-writer/server profile; PostgreSQL 18.7 JF-10 probes exist | Workload/HA requirement and physical conformance |
 | SQL Outbox + Work Table | WRAP | Narrow durable execution with one transaction authority | Throughput/backpressure/worker scaling measurements |
-| PostgreSQL FTS / SQLite FTS5 | ADOPT by profile | Native lexical retrieval | Multilingual corpus proves inadequate |
+| PostgreSQL FTS / SQLite FTS5 | ADOPT by profile (candidate; FTS5 status `TO_VALIDATE`, see §3 scope note) | Native lexical retrieval | Multilingual corpus proves inadequate |
 | pgvector | EXTEND later | Candidate vector search in SQL | Labeled recall/latency and scope-filter benchmark |
 | Qdrant | DEFER | Separate consistency, Forget, backup and restore plane | Measured scale/sharding/ANN need after dual-store proof |
 | Tantivy | DEFER | Embedded Rust full-text alternative | FTS ranking/tokenization/throughput failure measured |
