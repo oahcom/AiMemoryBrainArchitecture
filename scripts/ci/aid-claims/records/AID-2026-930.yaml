@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-930
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2165
+  source_branch: fix/dm10-approval-drift
+  created_at: "2026-12-02T04:05:06Z"
+  expires_at: "2026-12-16T04:05:06Z"
+  nonce: "23f1978d1744cf8cf822208a04e0135b"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-930/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-930
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
