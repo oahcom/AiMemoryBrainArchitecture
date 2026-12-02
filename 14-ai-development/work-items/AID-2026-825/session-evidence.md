@@ -134,3 +134,11 @@ public items differ from main's file only by the private `CacheEntry` →
   switched to the §14 path by this branch.
 - `invalidate` takes one key; bulk invalidation by epoch or by domain is not
   provided.
+
+## Claim provenance
+
+- claim 由 `claim_work_item_id.py` 执行。
+- 因 REST `git/trees`、`git/blobs`、`refs/heads/main` 读取响应发生 `IncompleteRead`（原样错误行：`IncompleteRead(981780 bytes read, 25837 more expected)`）。
+- 执行侧使用 `AID_CLAIM_TOOL` transport shim 对上述读取端点提供兜底。
+- **未修改仓库脚本、claim 判定逻辑或 `render_record()`**，record 仍由原脚本生成，未手造。
+- 共同说明：这属于传输层读取适配，不是 claim 规则或记录格式的替代实现；正式修复由独立 CI 脚本 PR 完成，不得把临时 shim 描述成正式修复。
