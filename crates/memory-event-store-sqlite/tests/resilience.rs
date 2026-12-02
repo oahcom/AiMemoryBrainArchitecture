@@ -619,4 +619,3 @@ fn ack_refuses_to_confirm_an_event_that_is_not_pending() {
     drop(store);
     cleanup(&path);
 }
-
