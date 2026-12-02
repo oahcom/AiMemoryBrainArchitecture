@@ -1,27 +1,29 @@
 ---
 document_metadata:
-  domain: agent-integration
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "agent-integration"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
-      approved_version: null
+      approved_version:
+        scheme: "content-hash"
+        value: "5d44c243eaf20a508bad366b243eaede8016a3a7966f7c8b2a326ea51b33bff7"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner stage/degradation direction, 2026-12-01"
         - "Owner C/G/H joint design-direction approval 2026-12-02 (invariants approved; OPEN implementation details & verification remain Unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Owner direction recorded; no implementation or independent verification."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -31,17 +33,17 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "Agent integration context staging and cache policy"
     canonical_scope_id: null
     canonical_scope_keywords:
-      - context-staging
-      - cache-policy
-      - degradation
-      - applied-evidence
-    canonical_conflict_status: None
+      - "context-staging"
+      - "cache-policy"
+      - "degradation"
+      - "applied-evidence"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Informative"
 ---
 
 # Context Staging and Cache Policy

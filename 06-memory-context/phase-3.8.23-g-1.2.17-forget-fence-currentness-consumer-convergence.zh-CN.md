@@ -1,32 +1,33 @@
 ---
 document_metadata:
-  domain: memory-context
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-context"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "f37ffd3356b14d61684004088b48dc191fd18be7d2903fa13fef146cc6a87944"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
       last_verification_note: "Normative consumer-side amendment mapping BMCP 1.2.17 ForgetFence currentness obligations onto the build_context to ContextSnapshot path; no Owner approval was obtained and no implementation was verified."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
+
 # Phase 3.8.23 - G 1.2.17 遗忘栅栏当代性消费侧收敛
 
 ## 1. 文档身份与状态

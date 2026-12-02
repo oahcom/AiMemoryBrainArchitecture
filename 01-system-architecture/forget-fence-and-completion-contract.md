@@ -1,28 +1,30 @@
 ---
 document_metadata:
-  domain: memory-brain
-  role: design-specification
-  steward: "user-authorized operator (delegated by account owner)"
+  domain: "memory-brain"
+  role: "design-specification"
+  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: "content-hash"
+        value: "0cc9cdfb3a2c30f51f123cad62290c13f921db7c2d9ad28e9150168f7dcf7a26"
       approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-089"
         - "Issues #1125 and #1211"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Candidate source restored in Draft PR; exact-version D/Storage/A acceptance and normative approval pending."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -32,16 +34,16 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: "Canonical"
     canonical_scope: "D canonical ForgetFence authority and Storage projection boundary"
     canonical_scope_id: "memory-brain/forget-fence-authority"
     canonical_scope_keywords:
-      - forget-fence
-      - canonical-suppression
-      - storage-projection
-    canonical_conflict_status: None
+      - "forget-fence"
+      - "canonical-suppression"
+      - "storage-projection"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Informative"
   bilingual_counterpart:
     en: "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
@@ -253,3 +255,5 @@ Reviewer criteria:
 - FF-A5 PASS iff local suppression is distinct from I-governed Global Forget Completion; otherwise FAIL.
 
 Open: D public snapshot/read API, exact target/lineage schema acceptance, cross-owner execution order, Storage physical anti-rollback proof and implementation/conformance.
+
+> **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.

@@ -1,20 +1,19 @@
 ---
-# provenance: AUTHORED_INDEX
 document_metadata:
   steward: "Architecture Governance"
-  domain: memory-runtime
-  role: guide
+  domain: "memory-runtime"
+  role: "guide"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
-        scheme: content-hash
+        scheme: "content-hash"
         value: "4b5e4b2734122bedc39302b0e0a1ed3a2c1452f3f6751d2230389d9b2a68e2dd"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "provenance: AUTHORED_INDEX"
         - "directory source inventory: 05-memory-runtime/"
@@ -25,11 +24,11 @@ document_metadata:
         - "authoritative README source blob: NOT_FOUND; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Created under delegated documentation-only authority; independent review and domain Owner acceptance remain pending."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -39,16 +38,16 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Candidate
+    canonical_status: "Candidate"
     canonical_scope: "Newly authored navigation index for existing Memory Runtime candidate documents; not a recovered source specification"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
-      - documentation-index
-      - source-provenance
-      - governance
-    canonical_conflict_status: None
+      - "documentation-index"
+      - "source-provenance"
+      - "governance"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: null
     en: "docs/en/05-memory-runtime/README.md"

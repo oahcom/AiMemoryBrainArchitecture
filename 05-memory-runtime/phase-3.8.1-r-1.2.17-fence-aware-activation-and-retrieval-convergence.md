@@ -1,31 +1,32 @@
 ---
 document_metadata:
-  domain: memory-runtime
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-runtime"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "f058d10681f5351ce031fdfb7a5af5b8ebc54700e75b0d2c71b86039ff910d85"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: ["Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"]
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
       last_verification_note: "This file is a normative amendment against BMCP 1.2.17, with no Owner approval and no verified implementation."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
 
 # Phase 3.8.1-R — BMCP 1.2.17 Fence-Aware Activation and Retrieval Convergence (05-memory-runtime)

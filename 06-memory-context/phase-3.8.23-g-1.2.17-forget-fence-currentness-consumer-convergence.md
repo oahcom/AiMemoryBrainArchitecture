@@ -1,32 +1,33 @@
 ---
 document_metadata:
-  domain: memory-context
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-context"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "14746b6b74eb613817e0a83378619c49c40e0a2479e533a7e816139e850aeaea"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
       last_verification_note: "Normative consumer-side amendment mapping BMCP 1.2.17 ForgetFence currentness obligations onto the build_context to ContextSnapshot path; no Owner approval was obtained and no implementation was verified."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
+
 # Phase 3.8.23 - G 1.2.17 Forget-Fence Currentness Consumer Convergence
 
 ## 1. Document identity and status

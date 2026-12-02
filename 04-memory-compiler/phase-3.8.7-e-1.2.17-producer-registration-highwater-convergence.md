@@ -1,32 +1,32 @@
 ---
 document_metadata:
-  domain: memory-compiler
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-compiler"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "1d6b182a523ae4bcef66a958971936ad2d6112d9b4515307166a6bc578099cee"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
-  - "Owner E design-stage review 2026-12-02 (normative contract approved; implementation unverified)"
+        - "Owner E design-stage review 2026-12-02 (normative contract approved; implementation unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
       last_verification_note: "This document is a normative amendment converging the memory-compiler producer path onto BMCP 1.2.17; Owner approval not obtained; implementation not verified."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
 
 # Phase 3.8.7-E — BMCP 1.2.17 ProducerRegistrationHighWater Convergence (Memory Compiler)

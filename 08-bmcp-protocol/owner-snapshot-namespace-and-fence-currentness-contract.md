@@ -1,28 +1,30 @@
 ---
 document_metadata:
-  domain: protocol
-  role: design-specification
+  domain: "protocol"
+  role: "design-specification"
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
-      approved_version: null
+      approved_version:
+        scheme: "content-hash"
+        value: "3c8688163f3374bc74cc676d7ddbc253e150c33aaa0bce06f6f7e36c0f6b4c52"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Issue #25 comments 7008208052 (NS-PR-01..05), 7008249894 (FC-01..04), 7009205234 (four decisions)"
         - "Owner Architecture Ruling 2026-12-01 decision 2: Phase 1 DECIDED protocol baseline is BMCP 1.2.17 (#2062, #1999)"
         - "Owner H design-stage approval 2026-12-02 (Phase 1 BMCP 1.2.17 DECIDED; 1.3.0 remains CANDIDATE Phase-2; implementation unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Body bytes below are preserved; only the section 1 version and status lines are updated for the Owner ruling. No implementation, conformance-vector or CI evidence is asserted."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -32,13 +34,13 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
-    canonical_conflict_status: None
-    normative_status: Normative
+    canonical_status: "Non-Canonical"
+    canonical_conflict_status: "None"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: null
-    en: null
-    zh-CN: null
+    en: "docs/en/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
+    zh-CN: "docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md"
 ---
 
 # Owner Snapshot Namespace and Fence Currentness Contract / 所有者快照命名空间与 Fence 当前性契约

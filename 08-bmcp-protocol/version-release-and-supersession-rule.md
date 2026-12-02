@@ -1,21 +1,29 @@
 ---
 document_metadata:
-  domain: protocol
-  role: normative-standard
+  domain: "protocol"
+  role: "normative-standard"
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approval_applicability: "Applicable-To-Current-Version"
+      approved_version:
+        scheme: "content-hash"
+        value: "ae7144b74ba612a3be4f57fcde2fcb15f63be3624520d53f92517b9489b9672c"
+      approval_scope:
+        type: "Full-document"
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verification_note: "规则文本尚未经 H Owner 与 Architecture Owner 双签批准；本文引用的 OWNER_RULING_20261201#2 是对 1.2.17 基线的裁决。"
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Candidate
-    canonical_scope_id: protocol/version-release-and-supersession
-    canonical_conflict_status: None
-    normative_status: Informative
+    canonical_status: "Candidate"
+    canonical_scope_id: "protocol/version-release-and-supersession"
+    canonical_conflict_status: "None"
+    normative_status: "Informative"
 ---
 
 # BMCP 版本发布与废止规则

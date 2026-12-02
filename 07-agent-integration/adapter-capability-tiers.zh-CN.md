@@ -1,25 +1,29 @@
 ---
 document_metadata:
-  domain: agent-integration
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "agent-integration"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
-      approved_version: null
+      approved_version:
+        scheme: "content-hash"
+        value: "9da2566615c76b33461809b75bc5fe09c1a38037740ec0d088c7f79572d8c664"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: ["Owner Architecture Ruling 2026-12-01 (PR #2078 BMCP 1.2.17 baseline)", "Owner C & Owner H joint design-stage approval 2026-12-02 (unverified)"]
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Owner Architecture Ruling 2026-12-01 (PR #2078 BMCP 1.2.17 baseline)"
+        - "Owner C & Owner H joint design-stage approval 2026-12-02 (unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "完整中文翻译草稿；尚待独立语义审查及 Owner 确认。"
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -29,17 +33,17 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "Agent Adapter capability tier specification"
     canonical_scope_id: null
     canonical_scope_keywords:
-      - agent-adapter
-      - capability-tier
-      - inference-boundary
-      - active-recall
-    canonical_conflict_status: None
+      - "agent-adapter"
+      - "capability-tier"
+      - "inference-boundary"
+      - "active-recall"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
 ---
 
 # Agent Adapter 能力等级

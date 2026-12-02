@@ -1,25 +1,27 @@
 ---
 document_metadata:
-  domain: memory-brain
-  role: design-specification
+  domain: "memory-brain"
+  role: "design-specification"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: "content-hash"
+        value: "6ad3fceca6b20f8433358e02ebbbf2304f99297fba03eb25baec1397295e3108"
       approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-11-26"
+      verification_status: "Unverified"
+      last_verified_date: null
       last_verification_note: "Source body matches source blob 4da0b61ba3656a768ea56b4a2a24e09da4e21cd5 byte-for-byte after GOV-DOC-002 frontmatter; Owner acceptance is not asserted."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -29,7 +31,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: "Canonical"
     canonical_scope: "D ForgetFence, producer admission, barrier and publication eligibility semantics"
     canonical_scope_id: "memory-brain/forget-fence-publication-gate"
     canonical_scope_keywords:
@@ -37,13 +39,14 @@ document_metadata:
       - "forget-fence"
       - "producer-admission"
       - "publication-gate"
-    canonical_conflict_status: None
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Informative"
   bilingual_counterpart:
     source: null
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     zh-CN: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
 ---
 # Forget Fence Atomicity, Producer Admission and Publication Gate
 
@@ -619,3 +622,5 @@ This is D's exact-version architecture acceptance for D-owned fence/barrier sema
 - I owns the sequencer, receipt consumption, PermissionEpoch and revocation effective point; D's acceptance does not certify I implementation or external governance.
 - C provider idempotency/outcome, H generated schema/parser/SDK interoperability, and COC consensus/quorum durability remain separately owned and unverified.
 - D36, JF10-01..13, Storage crash/fault and cross-owner conformance remain NOT RUN. JF-10 P0 remains OPEN; no production activation or merge is authorized.
+
+> **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.

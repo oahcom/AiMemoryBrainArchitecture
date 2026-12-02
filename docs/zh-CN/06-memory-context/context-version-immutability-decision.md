@@ -1,30 +1,30 @@
 ---
 document_metadata:
   steward: "Architecture Governance"
-  domain: memory-context
-  role: design-specification
+  domain: "memory-context"
+  role: "design-specification"
   lifecycle:
     approval:
-      decision_status: Under-Review
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: content-hash
-        value: "c517c2c2be56df4656eb4ed42f6c7f243b99880febf055d826c24701ad7f366e"
+        scheme: "content-hash"
+        value: "f8537645467367902a3cc3359dd5293ed9aa93a1678c48283cbe89d635ad1a9f"
       approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-090"
         - "Owner G exact-version ACCEPT 2026-12-02 (CVI-01..08 PASS)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Owner G exact-version ACCEPT (CVI-01..08 PASS); normative approval and implementation verification remain pending."
-    usage_status: Active
-    modification_status: Modified
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -34,15 +34,15 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "memory-context decision contract"
     canonical_scope_id: "memory-context/decision-084"
     canonical_scope_keywords:
-      - architecture-decision
-      - memory-context
-    canonical_conflict_status: None
+      - "architecture-decision"
+      - "memory-context"
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "06-memory-context/context-version-immutability-decision.md"
     en: "docs/en/06-memory-context/context-version-immutability-decision.md"

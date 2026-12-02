@@ -1,46 +1,40 @@
 ---
 document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
-  domain: ai-development
-  role: decision-record
-
+  domain: "ai-development"
+  role: "decision-record"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
-        scheme: content-hash
-        value: null
+        scheme: "content-hash"
+        value: "4716c9e1a092cb30354367dda0c0088a3361dba2e5ee0ef09f5ef2be22f4d462"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md"
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.en.md"
         - "Owner B/D/H joint design-stage ADR approval 2026-12-02 (contract design frozen; implementation unauthorized & unverified)"
       revocation: null
-
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Recorded by a delegated operator from the round-eight and round-nine session decisions. No independent Owner approval, independent review, exact-Head CI result, or repository acceptance is asserted."
-
-    usage_status: Active
-    modification_status: Unchanged
-
+    usage_status: "Active"
+    modification_status: "Unchanged"
     supersession:
       supersedes: []
       supersession_reason: null
       effective_date: null
-
     archival:
       archived_date: null
       archival_reason: null
       archival_reference: null
-
   authority:
-    canonical_status: Candidate
+    canonical_status: "Candidate"
     canonical_scope: "Proposed TypedEngineeringMemory data contract for AIMB and its adapter interoperability boundary."
     canonical_scope_id: "ai-development/typed-engineering-memory-contract"
     canonical_scope_keywords:
@@ -48,9 +42,9 @@ document_metadata:
       - "typed-engineering-memory"
       - "engineering-memory"
       - "ADR-RUN-004"
-    canonical_conflict_status: None
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: "Normative"
 ---
 
 # ADR-RUN-004：新增 TypedEngineeringMemory 类型化工程记忆契约
