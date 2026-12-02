@@ -11,6 +11,9 @@ pub use claim_revision_registry::*;
 mod canonical_commit;
 pub use canonical_commit::*;
 
+mod domain_value_objects;
+pub use domain_value_objects::*;
+
 mod authorization;
 pub use authorization::*;
 
