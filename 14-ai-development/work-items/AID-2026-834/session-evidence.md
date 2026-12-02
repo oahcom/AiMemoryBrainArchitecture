@@ -27,7 +27,8 @@ Branch: `fix/2026-12-02-index-check-conflict-markers`
 - SHA-256: `10e0a3e6798c1a2d61ad09c7456df1428910ba1a570f26710c615ce848ce4171`
 - bytes: `4356`
 - git blob: `bd4d845d696bf348cda7aceb6c6366b662cff2e4`
-- provenance: `RECORDED_SNAPSHOT`
+- provenance: `NOT_AVAILABLE`（manifest 字段值；快照本身逐字来自本任务书，
+  但上游 ChatGPT 侧原始裁决请求在本会话不可见，故不声称 `VERIFIED`）
 
 来源：本子代理收到的任务书。上游 ChatGPT 会话侧原始裁决请求
 （`chatgpt-session-ops/scripts/accounts/acct3/replies/reply-6b0ce1c9-182213.md`

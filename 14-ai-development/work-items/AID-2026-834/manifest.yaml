@@ -111,11 +111,7 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-834/prompt-v1.md"
     executed_prompt_sha256: "10e0a3e6798c1a2d61ad09c7456df1428910ba1a570f26710c615ce848ce4171"
     executed_prompt_bytes: 4356
-    executed_prompt_provenance: >-
-      RECORDED_SNAPSHOT; source: the task book actually dispatched to this
-      subagent. The ChatGPT-side original ruling request
-      (chatgpt-session-ops reply-6b0ce1c9-182213.md Q5) is NOT_AVAILABLE in this
-      session; only its quoted constraint entered the task book.
+    executed_prompt_provenance: NOT_AVAILABLE
 
 review:
   required: true
