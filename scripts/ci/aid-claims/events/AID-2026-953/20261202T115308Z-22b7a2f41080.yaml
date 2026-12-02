@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261202T115308Z-22b7a2f41080
+work_item_id: AID-2026-953
+actor: oahcom
+created_at: '2026-12-02T11:53:50Z'
+reason: 'Lane 2182 implementation PR: Forget T1/T2 split, SqliteVectorIndex single
+  fence authority, default bounded fail-closed lexical fallback'
+related_pr: 2294
+claim_ref_sha: c37a69adbfe2b920c8669c8350e3fcc580198720
+issue_number: 2182
+source_branch: feat/2182-t1-t2-forget
+repository: oahcom/AiMemoryBrainArchitecture
