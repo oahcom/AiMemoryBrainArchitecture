@@ -1,6 +1,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Disposition {
     Executed,
+    Planned,
     Unimplemented,
 }
 
@@ -31,7 +32,7 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     },
     Entry {
         id: "SC-06",
-        disposition: Disposition::Unimplemented,
+        disposition: Disposition::Planned,
         evidence: &[],
         missing: &[
             "torn-write quarantine API",
@@ -41,13 +42,9 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     },
     Entry {
         id: "SC-07",
-        disposition: Disposition::Unimplemented,
-        evidence: &[],
-        missing: &[
-            "CommitReceipt state field",
-            "representable ABORTED outcome",
-            "representable UNKNOWN outcome",
-        ],
+        disposition: Disposition::Executed,
+        evidence: &["sc_07_receipt_terminal_state_is_explicit_and_legacy_safe"],
+        missing: &[],
     },
     Entry {
         id: "SC-08",
@@ -66,7 +63,7 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     },
     Entry {
         id: "SC-10",
-        disposition: Disposition::Unimplemented,
+        disposition: Disposition::Planned,
         evidence: &[],
         missing: &[
             "replica apply-position API",
@@ -112,7 +109,7 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     },
     Entry {
         id: "SC-16",
-        disposition: Disposition::Unimplemented,
+        disposition: Disposition::Planned,
         evidence: &[],
         missing: &[
             "memory-context Applied state",
@@ -121,7 +118,7 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     },
     Entry {
         id: "SC-17",
-        disposition: Disposition::Unimplemented,
+        disposition: Disposition::Planned,
         evidence: &[],
         missing: &[
             "GID/COC coordinator",
@@ -131,7 +128,7 @@ const SC_CHECKPOINTS: [Entry; 15] = [
     },
     Entry {
         id: "SC-18",
-        disposition: Disposition::Unimplemented,
+        disposition: Disposition::Planned,
         evidence: &[],
         missing: &[
             "backup API",
@@ -304,6 +301,18 @@ fn every_unimplemented_entry_names_the_missing_capability() {
                     entry.id
                 );
             }
+            Disposition::Planned => {
+                assert!(
+                    !entry.missing.is_empty(),
+                    "{} is PLANNED without a missing capability",
+                    entry.id
+                );
+                assert!(
+                    entry.evidence.is_empty(),
+                    "{} incorrectly counts evidence as passed",
+                    entry.id
+                );
+            }
             Disposition::Unimplemented => {
                 assert!(
                     !entry.missing.is_empty(),
@@ -340,7 +349,6 @@ fn fts5_promotion_gate_is_not_ready_and_lists_every_blocker() {
 
     let expected: Vec<&str> = vec![
         "SC-06",
-        "SC-07",
         "SC-10",
         "SC-16",
         "SC-17",

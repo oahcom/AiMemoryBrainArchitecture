@@ -1,6 +1,7 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{
-    CommitRequest, CommitSequence, MemoryStorage, PrepareRequest, PublicationState, StorageError,
+    CommitReceipt, CommitReceiptState, CommitRequest, CommitSequence, MemoryStorage,
+    PrepareRequest, PublicationState, StorageError,
 };
 use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
@@ -401,9 +402,52 @@ fn sc_06_torn_write_quarantine_and_restore_activation_are_unimplemented() {
 }
 
 #[test]
-#[ignore = "SC-07: CommitReceipt has no state field; ABORTED and UNKNOWN are not representable"]
-fn sc_07_receipt_terminal_state_is_unimplemented() {
-    panic!("SC-07 requires a receipt model that distinguishes COMMITTED, ABORTED, and UNKNOWN");
+fn sc_07_receipt_terminal_state_is_explicit_and_legacy_safe() {
+    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create memory");
+
+    let request = commit_request(
+        "m1",
+        "v1",
+        1,
+        None,
+        None,
+        "sc07-receipt-state",
+        "sc07-original-digest",
+    );
+
+    let committed = store
+        .commit_version(request, &[scope()])
+        .expect("commit must succeed");
+
+    assert_eq!(committed.state, CommitReceiptState::Committed);
+
+    let legacy_json = r#"{
+        "memory_id": "m1",
+        "resulting_version_id": "v1",
+        "commit_sequence": 1,
+        "idempotency_key": "legacy-operation"
+    }"#;
+
+    let legacy: CommitReceipt =
+        serde_json::from_str(legacy_json).expect("legacy receipt must deserialize");
+
+    assert_eq!(legacy.state, CommitReceiptState::Unknown);
+    assert_ne!(legacy.state, CommitReceiptState::Committed);
+
+    let rewritten_json = serde_json::to_string(&legacy).expect("legacy receipt must serialize");
+
+    let rewritten: CommitReceipt =
+        serde_json::from_str(&rewritten_json).expect("rewritten receipt must deserialize");
+
+    assert_eq!(rewritten.state, CommitReceiptState::Unknown);
+    assert_ne!(rewritten.state, CommitReceiptState::Committed);
+
+    assert_ne!(CommitReceiptState::Aborted, CommitReceiptState::Committed);
+    assert_ne!(CommitReceiptState::Aborted, CommitReceiptState::Unknown);
+    assert_ne!(CommitReceiptState::Committed, CommitReceiptState::Unknown);
 }
 
 #[test]

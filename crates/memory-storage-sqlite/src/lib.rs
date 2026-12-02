@@ -8,8 +8,8 @@ use memory_domain::{
     ScopeRef,
 };
 use memory_storage::{
-    ChangePage, ChangeRecord, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
-    PrepareRequest, PreparedCommitReceipt, PublicationState, StorageError,
+    ChangePage, ChangeRecord, CommitReceipt, CommitReceiptState, CommitRequest, CommitSequence,
+    MemoryStorage, PrepareRequest, PreparedCommitReceipt, PublicationState, StorageError,
 };
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::time::Duration;
@@ -614,6 +614,7 @@ impl MemoryStorage for SqliteMemoryStorage {
             resulting_version_id: request.new_version.memory_version_id.clone(),
             commit_sequence: CommitSequence(next_sequence as u64),
             idempotency_key: request.idempotency_key.clone(),
+            state: CommitReceiptState::Committed,
         };
         let receipt_json = Self::encode(&receipt)?;
         tx.execute(
@@ -928,6 +929,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                 resulting_version_id: version_id,
                 commit_sequence: CommitSequence(sequence as u64),
                 idempotency_key,
+                state: CommitReceiptState::Committed,
             };
             tx.commit()
                 .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -1028,6 +1030,7 @@ impl MemoryStorage for SqliteMemoryStorage {
             resulting_version_id: version_id.clone(),
             commit_sequence: CommitSequence(next_sequence as u64),
             idempotency_key: idempotency_key.clone(),
+            state: CommitReceiptState::Committed,
         };
         let receipt_json = Self::encode(&receipt)?;
         tx.execute(
@@ -1562,6 +1565,7 @@ mod tests {
             resulting_version_id: id("v-crash"),
             commit_sequence: CommitSequence(1),
             idempotency_key: "crash-op".into(),
+            state: CommitReceiptState::Committed,
         };
         tx.execute(
             "INSERT INTO idempotency(idempotency_key, memory_id, request_digest, receipt_json)

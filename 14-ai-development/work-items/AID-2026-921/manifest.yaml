@@ -1,0 +1,117 @@
+work_item_id: AID-2026-921
+title: "feat(storage): stand up SC-07 with a failing-closed check"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  This work adds an explicit terminal-state field to storage commit receipts and
+  verifies backward-compatible deserialization. Incorrect receipt-state handling
+  could misrepresent persistence outcomes, so the change is constrained to the
+  receipt contract, its implementations, and executable checkpoint evidence.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 1a271c6e1ba8e23e55c02186e3825ae315fde7aa
+
+scope:
+  objective: >-
+    Implement SC-07 by making commit receipt terminal state explicit, preserving
+    legacy receipt deserialization as Unknown, and registering executable
+    evidence without changing unrelated checkpoint or FTS5 acceptance status.
+  in_scope:
+    - "Add CommitReceiptState with Committed, Aborted, and Unknown variants; default to Unknown."
+    - "Add the backward-compatible state field to CommitReceipt."
+    - "Set successful SQLite commit receipt construction paths to Committed."
+    - "Update affected receipt literals in storage and store tests."
+    - "Replace the SC-07 ignored placeholder with an executable physical-evidence test."
+    - "Register SC-07 as EXECUTED and retain SC-06/10/16/17/18 as PLANNED."
+  out_of_scope:
+    - "Changing the legacy fence-minting path canonical_forget_fences or issue #2018."
+    - "Changing scripts/ci/baselines/** or main-required-contexts.json."
+    - "Changing 08-bmcp-protocol/schemas/**."
+    - "Implementing any checkpoint other than SC-07."
+    - "Changing the FTS5 status from TO_VALIDATE."
+    - "Implementing storage-layer self-failover for SC-18."
+  contract:
+    - "D remains the sole Fence/Cursor issuer; Storage only validates and atomically persists D-supplied values."
+    - "No silent reinstatement."
+    - "FTS5 remains TO_VALIDATE until SC-04..18, TAB-G1..G5, and forget-erasure are all PASS."
+    - "SC-18 failover remains the responsibility of the orchestration layer constructing the storage handle."
+
+evidence: "14-ai-development/work-items/AID-2026-921/session-evidence.md"
+
+documentation:
+  - path: "crates/memory-storage/src/lib.rs"
+    relationship: code
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: code
+  - path: "crates/memory-storage-sqlite/tests/sc_checkpoint_registry.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc_physical_evidence.rs"
+    relationship: evidence
+  - path: "crates/memory-store/src/lib.rs"
+    relationship: code
+  - path: "crates/memory-storage/tests/trait_guarantees.rs"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-921/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-921/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-921/manifest.yaml"
+    relationship: reference
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: "6b0f9029-98cc-83ee-b962-00159b746674"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-921/prompt-v1.md"
+    executed_prompt_sha256: dacaa8e75ddb4eea50c61d56041e35afce927d6f23b7887cc2923d397b2732d5
+    executed_prompt_bytes: 7915
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-921/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-921/prompt-v1.md"
+prompt_sha256: "dacaa8e75ddb4eea50c61d56041e35afce927d6f23b7887cc2923d397b2732d5"
+prompt_file_blob_sha: "7587a96a4b401532bf26d629cb9f32d66bb75a45"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT session 6b0f9029-98cc-83ee-b962-00159b746674"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    SC-07 receipt terminal state is explicit. New receipts default to Unknown
+    unless the successful SQLite commit paths explicitly set Committed. Legacy
+    serialized receipts without the state field deserialize as Unknown. The
+    SC-07 physical-evidence test verifies these behaviors. SC-06/10/16/17/18
+    remain PLANNED; FTS5 remains TO_VALIDATE.
+  files_changed:
+    - "crates/memory-storage/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/tests/sc_checkpoint_registry.rs"
+    - "crates/memory-storage-sqlite/tests/sc_physical_evidence.rs"
+    - "crates/memory-store/src/lib.rs"
+    - "crates/memory-storage/tests/trait_guarantees.rs"
+  tests:
+    - "cargo test -p memory-storage --all-targets"
+    - "cargo test -p memory-store --all-targets"
+    - "cargo test -p memory-storage-sqlite --all-targets"
+    - "cargo test -p memory-storage-sqlite --test sc_checkpoint_registry"
+    - "cargo fmt --all -- --check"
+    - "cargo clippy --workspace --all-targets -- -D warnings"
+    - "Mutation proof: moving the Default marker from Unknown to Committed causes sc_07_receipt_terminal_state_is_explicit_and_legacy_safe to fail; the marker was then restored."

@@ -2,8 +2,8 @@ use std::collections::{HashMap, HashSet};
 
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
 use memory_storage::{
-    ChangePage, ChangeRecord, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
-    PrepareRequest, PreparedCommitReceipt, PublicationState, StorageError,
+    ChangePage, ChangeRecord, CommitReceipt, CommitReceiptState, CommitRequest, CommitSequence,
+    MemoryStorage, PrepareRequest, PreparedCommitReceipt, PublicationState, StorageError,
 };
 
 #[derive(Clone)]
@@ -217,6 +217,7 @@ impl InMemoryStorage {
             resulting_version_id: request.new_version.memory_version_id.clone(),
             commit_sequence: CommitSequence(sequence),
             idempotency_key: request.idempotency_key.clone(),
+            state: CommitReceiptState::Committed,
         };
 
         let record = ChangeRecord {

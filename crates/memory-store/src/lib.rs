@@ -221,7 +221,9 @@ mod tests {
     use super::*;
     use memory_domain::{scope_set_contains_all, scopes_intersect};
     use memory_domain::{MemoryLifecycle, ScopeKind};
-    use memory_storage::{PrepareRequest, PreparedCommitReceipt, PublicationState};
+    use memory_storage::{
+        CommitReceiptState, PrepareRequest, PreparedCommitReceipt, PublicationState,
+    };
     use std::collections::BTreeMap;
 
     #[derive(Clone)]
@@ -464,6 +466,7 @@ mod tests {
                 resulting_version_id: request.new_version.memory_version_id.clone(),
                 commit_sequence: CommitReceiptSequence::next(&self.receipts),
                 idempotency_key: request.idempotency_key.clone(),
+                state: CommitReceiptState::Committed,
             };
             memory.current_version_id = Some(request.new_version.memory_version_id.clone());
             self.versions.insert(
@@ -636,6 +639,7 @@ mod tests {
                 resulting_version_id: request.new_version.memory_version_id.clone(),
                 commit_sequence: CommitReceiptSequence::next(&self.receipts),
                 idempotency_key: request.idempotency_key.clone(),
+                state: CommitReceiptState::Committed,
             };
             let memory = self
                 .memories

@@ -30,12 +30,22 @@ pub struct CommitRequest {
     pub request_digest: String,
 }
 
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum CommitReceiptState {
+    Committed,
+    Aborted,
+    #[default]
+    Unknown,
+}
+
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
 pub struct CommitReceipt {
     pub memory_id: OpaqueId,
     pub resulting_version_id: OpaqueId,
     pub commit_sequence: CommitSequence,
     pub idempotency_key: String,
+    #[serde(default)]
+    pub state: CommitReceiptState,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
