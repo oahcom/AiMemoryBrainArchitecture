@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 memory-domain = { path = "../memory-domain" }
+memory-authorization = { path = "../memory-authorization" }
 memory-storage = { path = "../memory-storage" }
 memory-event-store = { path = "../memory-event-store" }
 

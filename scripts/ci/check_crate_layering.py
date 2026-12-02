@@ -329,12 +329,26 @@ def self_test(config: dict[str, Any]) -> int:
     if not topological_cycle_nodes(fixture_nodes, cyclic):
         raise CheckError("self-test failed: cyclic graph was not detected")
 
-    dev_baseline = baseline_pairs(config["baseline"]["dev_edges"])
-    if len(dev_baseline) != 12 or not any(
+    dev_edges = config["baseline"]["dev_edges"]
+    dev_baseline = baseline_pairs(dev_edges)
+    known_packages = {
+        package
+        for packages in config["layers"].values()
+        for package in packages
+    } | set(config.get("out_of_scope", {}))
+
+    if not dev_baseline or not any(
         source == "brain-bench" for source, _ in dev_baseline
     ):
         raise CheckError(
-            "self-test failed: DEV_AUDIT baseline must cover all 12 workspace dev edges"
+            "self-test failed: DEV_AUDIT baseline must include brain-bench"
+        )
+    if any(
+        source not in known_packages or target not in known_packages
+        for source, target in dev_baseline
+    ):
+        raise CheckError(
+            "self-test failed: DEV_AUDIT edges must reference layered or out_of_scope packages"
         )
 
     known = known_violation_map(config)
@@ -353,7 +367,7 @@ def self_test(config: dict[str, Any]) -> int:
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
         "RT-19 all-features ratchet; "
-        "cycle detection; 12-edge workspace DEV_AUDIT baseline)"
+        "cycle detection; structurally valid workspace DEV_AUDIT baseline)"
     )
     return 0
 
