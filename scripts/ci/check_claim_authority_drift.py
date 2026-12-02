@@ -67,9 +67,11 @@ DEFAULT_CLAIMS_REF_PREFIX = "refs/remotes/origin/aid-claims"
 DEFAULT_LEDGER_REF = "refs/remotes/origin/work-item-claims"
 DEFAULT_LEDGER_PATH = "14-ai-development/work-items/registry/work-item-claims.yaml"
 DEFAULT_RECORDS_DIR = "scripts/ci/aid-claims/records"
+DEFAULT_ATTESTATIONS_DIR = "scripts/ci/aid-claims/attestations"
 DEFAULT_BASELINE = "scripts/ci/baselines/claim-authority-drift.txt"
 DEFAULT_GRACE_HOURS = 24.0
 
+QUARANTINED = "QUARANTINED"
 TOMBSTONE_STATUSES = {"MERGED", "ABANDONED", "EXPIRED"}
 BASELINE_KINDS = {
     "A_ONLY",
@@ -77,6 +79,16 @@ BASELINE_KINDS = {
     "STATUS_MISMATCH",
     "BINDING_MISMATCH",
 }
+
+ATTESTATION_TEMPLATE = (
+    "work_item_id",
+    "status",
+    "authorization_established",
+    "approved_issue",
+    "original_tip_sha",
+    "reason",
+    "quarantined_at",
+)
 
 A_REQUIRED_FIELDS = (
     "work_item_id",
@@ -237,22 +249,54 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
     records: dict[str, dict[str, Any]] = {}
 
     if args.offline:
-        directory = REPO_ROOT / args.records_dir
-        if not directory.exists():
-            return records
-        if not directory.is_dir():
-            raise IncompleteError(
-                f"offline records path is not a directory: {args.records_dir}"
-            )
+        records_directory = REPO_ROOT / args.records_dir
+        attestations_directory = REPO_ROOT / args.attestations_dir
 
-        for path in sorted(directory.glob("*.yaml")):
-            work_item_id = path.stem
+        for directory, label in (
+            (records_directory, "offline records"),
+            (attestations_directory, "offline attestations"),
+        ):
+            if directory.exists() and not directory.is_dir():
+                raise IncompleteError(
+                    f"{label} path is not a directory: {directory}"
+                )
+
+        record_paths = (
+            {
+                path.stem: path
+                for path in sorted(records_directory.glob("*.yaml"))
+            }
+            if records_directory.is_dir()
+            else {}
+        )
+        attestation_paths = (
+            {
+                path.stem: path
+                for path in sorted(attestations_directory.glob("*.yaml"))
+            }
+            if attestations_directory.is_dir()
+            else {}
+        )
+
+        for work_item_id in sorted(set(record_paths) | set(attestation_paths)):
+            if work_item_id in record_paths and work_item_id in attestation_paths:
+                raise IncompleteError(
+                    f"AID {work_item_id} has both a record and an attestation"
+                )
+            if work_item_id in attestation_paths:
+                raise IncompleteError(
+                    "offline quarantine attestation cannot certify authority "
+                    "without its remote claim ref tip"
+                )
+
+            path = record_paths[work_item_id]
             try:
                 raw = path.read_text(encoding="utf-8")
             except OSError as exc:
                 raise IncompleteError(
                     f"cannot read offline A record {path}: {exc}"
                 ) from exc
+
             records[work_item_id] = load_a_record(
                 raw, work_item_id, f"A record {path}"
             )
@@ -271,11 +315,44 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
         work_item_id = ref.rsplit("/", 1)[-1]
         if not work_item_id:
             raise IncompleteError(f"invalid empty A claim ref: {ref}")
-        path = f"{args.records_dir.rstrip('/')}/{work_item_id}.yaml"
-        raw = read_git_file(ref, path, "A claim record")
-        records[work_item_id] = load_a_record(
-            raw, work_item_id, f"A record {ref}:{path}"
+
+        record_path = (
+            f"{args.records_dir.rstrip('/')}/{work_item_id}.yaml"
         )
+        attestation_path = (
+            f"{args.attestations_dir.rstrip('/')}/{work_item_id}.yaml"
+        )
+
+        record_probe = git("cat-file", "-t", f"{ref}:{record_path}")
+        attestation_probe = git("cat-file", "-t", f"{ref}:{attestation_path}")
+
+        has_record = (
+            record_probe.returncode == 0 and record_probe.stdout.strip() == "blob"
+        )
+        has_attestation = (
+            attestation_probe.returncode == 0
+            and attestation_probe.stdout.strip() == "blob"
+        )
+
+        if has_record == has_attestation:
+            raise IncompleteError(
+                f"AID {work_item_id} must have exactly one of "
+                f"{record_path} or {attestation_path} in {ref}"
+            )
+
+        if has_record:
+            raw = read_git_file(ref, record_path, "A claim record")
+            records[work_item_id] = load_a_record(
+                raw, work_item_id, f"A record {ref}:{record_path}"
+            )
+        else:
+            raw = read_git_file(ref, attestation_path, "A quarantine attestation")
+            records[work_item_id] = load_a_quarantine_attestation(
+                raw,
+                work_item_id,
+                f"A quarantine attestation {ref}:{attestation_path}",
+                ref,
+            )
 
     return records
 
@@ -470,6 +547,10 @@ def main() -> int:
     parser.add_argument("--ledger-ref", default=DEFAULT_LEDGER_REF)
     parser.add_argument("--ledger-path", default=DEFAULT_LEDGER_PATH)
     parser.add_argument("--records-dir", default=DEFAULT_RECORDS_DIR)
+    parser.add_argument(
+        "--attestations-dir",
+        default=DEFAULT_ATTESTATIONS_DIR,
+    )
     parser.add_argument("--baseline", default=DEFAULT_BASELINE)
     parser.add_argument("--grace-hours", type=float, default=DEFAULT_GRACE_HOURS)
     parser.add_argument("--now", default=None)
