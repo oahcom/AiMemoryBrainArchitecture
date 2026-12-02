@@ -3042,4 +3042,5 @@ mod tests {
 }
 
 pub mod engineering_memory;
+pub mod owner_admission_entry;
 pub mod unified_1_2_17;
