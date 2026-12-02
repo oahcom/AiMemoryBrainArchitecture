@@ -144,8 +144,12 @@ implementation:
     - "cargo fmt --all --check"
 
 review:
+  required: true
   status: PENDING
+  implementation_identity: "AI-assisted implementation session 6b0f9254-79d4-83e8-be80-170b5c974df2"
   reviewer_identity: NOT_ASSIGNED
-  acceptance_authority: NOT_ASSIGNED
-  independent_review_completed: false
-  approval_status: PENDING
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

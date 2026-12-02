@@ -44,3 +44,14 @@ implementation:
     - "14-ai-development/work-items/AID-2026-734/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests: ["cargo test -p brain-cli: exit 0; all targets passed / 0 failed (per-target counts NOT_RECORDED)", "cargo fmt --all -- --check: exit 0", "cargo clippy -p brain-cli --all-targets -- -D warnings: exit 0", "deliberate pid-only revert: 1 failed, message 'an unnamed run must never adopt the pid-only path'; restored tree green", "cargo metadata --locked --format-version 1: LOCKED_EXIT=101 — main's existing lock drift (818b700c93 #2132 added a bmcp-server dependency to brain-cli/Cargo.toml without regenerating Cargo.lock); Cargo.lock not edited, regenerated or committed; repair owned by fix/cargo-lock-brain-cli-bmcp-server", "PASS: branch committed and pushed to origin/fix/invoke-store-name-nonce", "NOT_RECORDED: no exact-Head CI; no independent review; no Owner acceptance"]
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
