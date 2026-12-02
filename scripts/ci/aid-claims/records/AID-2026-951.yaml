@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-951
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2257
+  source_branch: fix/delegation-epoch-check-staleness
+  created_at: "2026-12-02T10:38:57Z"
+  expires_at: "2026-12-16T10:38:57Z"
+  nonce: "9e2dd3f9b1f898050ae750eb01e00a94"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-951/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-951
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
