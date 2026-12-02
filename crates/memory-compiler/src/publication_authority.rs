@@ -3,7 +3,7 @@
 //! This type is an adapter, not a decider. `OWNER-DECISION-PUBLICATION-RECORD-001`
 //! designates two durable records as *the* publication record (D1):
 //!
-//! 1. the admission ledger row written by `AdmissionStore`, and
+//! 1. the admission ledger row written through `AdmissionLedgerPort`, and
 //! 2. the storage `publication_preparations` row for the same publication.
 //!
 //! The adapter reads exactly those two records and reports what they say (D2).
@@ -15,7 +15,9 @@
 use memory_domain::OpaqueId;
 use memory_storage::{MemoryStorage, PublicationState};
 
-use crate::admission::AdmissionStore;
+use memory_event_store::admission::AdmissionLedgerPort;
+
+use crate::admission::AdmissionLedger;
 use crate::{
     map_admission_error, CompilerError, ProducerWorkItemId, PublicationAuthority, PublicationProof,
     StagedDerivative, WorkerLease,
@@ -24,18 +26,24 @@ use crate::{
 /// Adapts the durable admission ledger and the storage preparation row into a
 /// `PublicationProof`.
 ///
-/// The admission store is owned rather than borrowed so this value can be moved
-/// into `MemoryCompiler`, which owns its own handle to the same database. Both
-/// handles read committed rows only; the adapter never writes.
-pub struct AdmissionPublicationAuthority<'a> {
-    admission: AdmissionStore,
+/// The admission ledger handle is owned rather than borrowed so this value can
+/// be moved into `MemoryCompiler`, which owns its own handle to the same
+/// database. Both handles read committed rows only; the adapter never writes.
+pub struct AdmissionPublicationAuthority<'a, R>
+where
+    R: AdmissionLedgerPort,
+{
+    admission: AdmissionLedger<R>,
     storage: &'a dyn MemoryStorage,
     producer_work_item_id: OpaqueId,
 }
 
-impl<'a> AdmissionPublicationAuthority<'a> {
+impl<'a, R> AdmissionPublicationAuthority<'a, R>
+where
+    R: AdmissionLedgerPort,
+{
     pub fn new(
-        admission: AdmissionStore,
+        admission: AdmissionLedger<R>,
         storage: &'a dyn MemoryStorage,
         producer_work_item_id: ProducerWorkItemId,
     ) -> Self {
@@ -73,7 +81,10 @@ impl<'a> AdmissionPublicationAuthority<'a> {
     }
 }
 
-impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
+impl<R> PublicationAuthority for AdmissionPublicationAuthority<'_, R>
+where
+    R: AdmissionLedgerPort,
+{
     fn obtain_proof(
         &mut self,
         staged: &StagedDerivative,
@@ -112,7 +123,7 @@ impl PublicationAuthority for AdmissionPublicationAuthority<'_> {
                 staged.publication_id.0.as_str(),
                 &producer_request.scope_refs,
             )
-            .map_err(|_| CompilerError::AdmissionStoreFailure)?
+            .map_err(|_| CompilerError::AdmissionLedgerFailure)?
             == Some(PublicationState::PreparedHidden);
 
         // D-OWNER-DECISION-CANONICAL-COMMIT-001 §4.3: the only permitted source of
@@ -152,6 +163,7 @@ mod tests {
         StageName, StagingInput, StagingStage, Visibility,
     };
     use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, ScopeKind, ScopeRef};
+    use memory_event_store_sqlite::SqliteAdmissionLedger;
     use memory_storage::PrepareRequest;
     use memory_storage_sqlite::SqliteMemoryStorage;
 
@@ -273,7 +285,7 @@ mod tests {
         }
     }
 
-    fn admitted_store() -> AdmissionStore {
+    fn admitted_store() -> AdmissionLedger<SqliteAdmissionLedger> {
         admitted_store_with(
             Some(id("commit-cursor-1")),
             memory_domain::CanonicalCommitRef::pending_d(),
@@ -283,8 +295,8 @@ mod tests {
     fn admitted_store_with(
         cursor: Option<OpaqueId>,
         reference: memory_domain::CanonicalCommitRef,
-    ) -> AdmissionStore {
-        let mut admission = AdmissionStore::in_memory().unwrap();
+    ) -> AdmissionLedger<SqliteAdmissionLedger> {
+        let mut admission = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
         admission
             .register_producer(&id("producer-identity"), "registry-digest-1")
             .unwrap();
@@ -299,9 +311,11 @@ mod tests {
 
     /// A fully admitted store whose request carries a reference backed by a real
     /// `canonical_commits` row for exactly the derivative `staged()` describes.
-    fn admitted_store_with_issued_record(issued_at: &str) -> AdmissionStore {
+    fn admitted_store_with_issued_record(
+        issued_at: &str,
+    ) -> AdmissionLedger<SqliteAdmissionLedger> {
         let subject = crate::canonical_subject_digest(&staged().provenance).unwrap();
-        let mut admission = AdmissionStore::in_memory().unwrap();
+        let mut admission = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
         admission
             .register_producer(&id("producer-identity"), "registry-digest-1")
             .unwrap();
@@ -506,7 +520,7 @@ mod tests {
 
     #[test]
     fn adapter_fails_rather_than_defaults_when_the_ledger_has_no_record() {
-        let admission = AdmissionStore::in_memory().unwrap();
+        let admission = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
         let storage = SqliteMemoryStorage::in_memory().unwrap();
         let mut authority = AdmissionPublicationAuthority::new(
             admission,

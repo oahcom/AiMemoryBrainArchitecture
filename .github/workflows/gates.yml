@@ -228,8 +228,8 @@ jobs:
       # as PASS. This runs the wrapper's own tests, including that shape.
       - name: Self-check the ratchet wrapper
         run: python3 scripts/ci/test_gate_ratchet.py
-      # GOV-DOC-001 full scan: 76 normative paths lack an en/zh-CN counterpart.
-      # 76 is the entry count of scripts/ci/baselines/bilingual-docs.txt, the
+      # GOV-DOC-001 full scan: 74 normative paths lack an en/zh-CN counterpart.
+      # 74 is the entry count of scripts/ci/baselines/bilingual-docs.txt, the
       # baseline handed to the ratchet below; scripts/ci/test_gate_ratchet.py
       # asserts the comment and that file agree, so change both together.
       # Red on main, so ratchet rather than gate.
@@ -557,3 +557,22 @@ jobs:
             exit 1
           }
           python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
+
+  fence-issuer:
+    name: Fence/Cursor single-issuer gate (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fence/Cursor gate self-test
+        run: python3 scripts/ci/check_fence_issuer.py --self-test
+
+      - name: Fence/Cursor single-issuer check
+        run: python3 scripts/ci/check_fence_issuer.py

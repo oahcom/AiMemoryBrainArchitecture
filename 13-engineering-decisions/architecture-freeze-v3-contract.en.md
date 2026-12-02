@@ -6,18 +6,18 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Owner"
+      approver: "user-authorized operator (delegated by account owner)"
       decision_date: "2026-12-02"
       approved_version:
         scheme: content-hash
         value: "a41a29aa6ea79712fdb1db9b14ae95a9e61ec400cdd313ce498367670b592a01"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
@@ -824,3 +824,96 @@ In particular, it must:
 - Treat `StorageFenceProjection <= AuthorityFence` as a strict authority invariant.
 
 `SqliteVectorIndex` must not establish an independent Forget authority, make authorization decisions from a stale local projection, or commit vector-index mutations outside the shared transaction boundary.
+
+---
+
+# Appendix D — Dependency Matrix Reconciliation
+
+## D.1 Authority and Scope
+
+The `#2180` V3 dependency matrix is the **sole authority** for the workspace dependency-edge set. Basis: Owner approval (`2026-12-02`) and the fact that it is already merged into this repository (this file, commit `70564dcd10`).
+
+The `rules` and `baseline` blocks of `scripts/ci/crate_layers.json`, together with the decision logic in `scripts/ci/check_crate_layering.py`, are historical artifacts that were never reconciled against V3. This appendix records every difference and its disposition.
+
+Reconciliation discipline:
+
+1. The legacy check is not loosened so that V3 can pass. The only rule narrowing is the single edge in D.3.
+2. This appendix changes **no** baseline value (`declared_normal_edges`, `declared_optional_edges`, `dev_edges`, `known_violations`).
+3. Group C conflicts are recorded only; neither code nor baseline changes.
+
+Measured baseline: `origin/main @ c70edbf8e6` (2026-12-02), where `python scripts/ci/check_crate_layering.py --mode ratchet` exits 0 (30 required normal edges, 2 optional, 13 dev).
+
+## D.2 Disposition Vocabulary
+
+| Disposition | Meaning |
+|---|---|
+| `PERMITTED-BY-RULING` | V3 requires the edge and a legacy rule directly forbids it; the rule is narrowed for that edge only, with counterexample assertions |
+| `TO-BE-BASELINED-AS-IMPLEMENTED` | V3 requires the edge but the code does not declare it yet; baseline registration happens together with the implementation |
+| `V3-DOES-NOT-LIST` | Registered by legacy, not enumerated by V3; not a conflict, recorded only |
+| `OWNER-DECISION-REQUIRED` | Legacy and V3 disagree with no ruling to appeal to; recorded only, awaiting an Owner decision |
+
+## D.3 Group A — Rule-Level Conflict (1)
+
+| Edge | Legacy verdict | V3 verdict | Disposition |
+|---|---|---|---|
+| `agent-integration -> memory-runtime` | Forbidden by `DEP-UP-04` (L3 → L4) | Required by freeze decision three | `PERMITTED-BY-RULING` |
+
+Narrowing shape (the only rule change; `rules_version` 3 → 4):
+
+- `crate_layers.json` gains an `exceptions` list on `DEP-UP-04` holding exactly `agent-integration -> memory-runtime`, with a stated reason.
+- `expand_rules()` removes an exception only from the pairs the rule **itself** generates; an exception naming a pair the rule does not forbid raises `CHECK_ERROR`, so an exception can only narrow a rule, never widen it.
+- Counterexample assertions (`--self-test`, run by the `crate-layering` job in `arch-gates` on every change):
+  - `agent-integration -> memory-runtime` is absent from the forbidden map;
+  - all 12 `L3` × `L4` combinations other than that edge **must** still resolve to `DEP-UP-04` (11 counterexamples, including `memory-store -> memory-runtime`, `agent-integration -> brain-cli`, `agent-integration -> bmcp-server`);
+  - `DEP-UP-04` must carry exactly one exception;
+  - pointing the exception at a pair the rule does not generate must be rejected.
+- The forbidden-pair count drops from 80 to 79; the difference is exactly this edge.
+
+## D.4 Group B — Required by V3, Absent from the Legacy Baseline (12)
+
+Once such an edge appears in code it triggers `UNEXPECTED_NORMAL_EDGES` and, where it also crosses a layer, the matching `DEP-UP-*` rule. Disposition for every entry: `TO-BE-BASELINED-AS-IMPLEMENTED`.
+
+| # | Edge |
+|---|---|
+| 1 | `bmcp-server -> memory-authorization` |
+| 2 | `bmcp-server -> memory-domain` |
+| 3 | `bmcp-server -> memory-event-store` |
+| 4 | `bmcp-server -> memory-event-store-sqlite` |
+| 5 | `bmcp-server -> memory-runtime` |
+| 6 | `bmcp-server -> memory-storage` |
+| 7 | `bmcp-server -> memory-storage-sqlite` |
+| 8 | `bmcp-server -> memory-store` |
+| 9 | `memory-compiler -> memory-authorization` |
+| 10 | `memory-compiler -> memory-store` |
+| 11 | `memory-event-store-sqlite -> memory-storage-sqlite` |
+| 12 | `memory-runtime -> memory-store` |
+
+These 12 are deliberately **not** registered here: registering them in advance would pre-open the ratchet for dependencies that do not exist, destroying the property that every new edge must be seen. Registration happens in the PR that actually adds the dependency, citing the V3 matrix row it implements.
+
+Additional item (not part of the 12): `memory-compiler -> memory-event-store` is already registered in `declared_optional_edges`, while V3 lists it as a required dependency. It exists only as an optional dependency today, so no registration change is needed; it is registered as required when the compiler dependency becomes mandatory.
+
+## D.5 Group C — Accepted by Legacy, Not Listed by V3 (4, of Which 3 Conflict)
+
+| Edge | Legacy verdict | V3 verdict | Disposition |
+|---|---|---|---|
+| `agent-integration -> memory-context` | Registered normal edge | Not enumerated; the matrix text only allows "validated context boundaries from `memory-context`" | `OWNER-DECISION-REQUIRED` (wording is ambiguous: a dependency on the crate, or use of its validated context boundary) |
+| `memory-compiler -> memory-storage` | Registered normal edge | The `memory-compiler` dependency list in freeze decision three does not include `memory-storage` | `OWNER-DECISION-REQUIRED` |
+| `memory-runtime -> memory-storage` | Registered normal edge | The `memory-runtime` dependency list does not include `memory-storage` | `OWNER-DECISION-REQUIRED` (blind spot: legacy is fully green, V3 treats it as a crossing) |
+| `memory-compiler -> memory-event-store-sqlite` | Forbidden by `DEP-ADAPTER-02`, ratcheted for `all-features` only | Freeze decision three requires removing the dependency | No conflict: both sides require removal, so the existing ratchet stands |
+
+`memory-runtime -> memory-storage` is the **blind spot** this reconciliation surfaced: the legacy check treats it as an approved normal edge, while V3 allows `memory-runtime` to depend only on `memory-domain`, `memory-authorization`, and `memory-store`. Until that decision lands, the legacy gate cannot go red for it.
+
+The 10 registered normal edges of `brain-cli` (`agent-integration`, `memory-compiler`, `memory-context`, `memory-domain`, `memory-event-store`, `memory-event-store-sqlite`, `memory-runtime`, `memory-storage`, `memory-storage-sqlite`, `memory-store`) are not conflicts: V3 defines `brain-cli` as a composition root and constrains its behaviour (calls the `memory-runtime` Application Facade, wires adapters) without enumerating its dependencies. Disposition: `V3-DOES-NOT-LIST`.
+
+## D.6 Mirror Layer-Labelling Difference (Recorded, Text Unchanged)
+
+The Chinese matrix labels `agent-integration`, `bmcp-server`, and `brain-cli` with the layer marker "—", consistent with `agent-integration = L3` in `crate_layers.json`; this English mirror labels `agent-integration` as `L4` and does not enumerate the `bmcp-server` dependency list.
+
+Consequence: the group A conflict holds under "Chinese matrix plus legacy layer map" (L3 → L4); under the `L4` label the edge would already be legal by layer rule. V3 requires the dependency under both readings, so the D.3 disposition is unchanged. The labelling difference itself awaits Owner review; this appendix does not edit the matrix text.
+
+## D.7 `check_crate_dag.py` (PR #2303, Closed) — Not Landed
+
+- Source: `origin/feat/m20-crate-dag-check @ 3b01660fa7`, `scripts/check_crate_dag.py`, 1527 lines.
+- Measured on `origin/main @ c70edbf8e6`: `actual=32 expected=32 unexpected=4 missing=13 layer_violations=0`, exit 1. The 13 `MISSING_EDGE` entries are group A (1) plus group B (12); the 4 `UNEXPECTED_EDGE` entries are the three group C conflicts plus the optional `memory-compiler -> memory-event-store-sqlite`.
+- Decision: **do not land**. The script re-walks `cargo metadata` and hard-codes the V3 matrix as a second implementation with no ratchet or baseline concept. Even reduced to print-only with exit 0, it would publish a verdict on "is V3 implemented yet" that duplicates the group B registration duty of `check_crate_layering.py`, adding a permanently red report to every PR for no gate value. Its analysis is preserved here; take the implementation back from that branch if it is ever needed, but do not run it as a second gate beside `check_crate_layering.py`.
+

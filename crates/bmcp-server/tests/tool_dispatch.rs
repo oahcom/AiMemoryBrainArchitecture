@@ -290,3 +290,49 @@ fn structural_protocol_error_cases_remain_json_rpc_errors() {
     assert_eq!(unknown_method["error"]["code"], -32601);
     assert!(unknown_method.get("result").is_none());
 }
+
+#[test]
+fn phase1_arguments_are_validated_without_changing_tools_list() {
+    let list_before = response_json(&responded(
+        r#"{"jsonrpc":"2.0","id":60,"method":"tools/list","params":{}}"#,
+    ));
+    let tools_before = list_before["result"]["tools"].clone();
+
+    for (id, arguments) in [(61, None), (62, Some("{}"))] {
+        let arguments_field = arguments
+            .map(|value| format!(r#","arguments":{value}"#))
+            .unwrap_or_default();
+
+        let request = format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"protocol.diagnostics"{arguments_field}}}}}"#
+        );
+
+        let response = response_json(&responded(&request));
+
+        assert!(
+            response.get("error").is_none(),
+            "protocol.diagnostics must accept omitted or empty arguments: {response}"
+        );
+        assert_eq!(response["result"]["isError"], false);
+    }
+
+    let list_after = response_json(&responded(
+        r#"{"jsonrpc":"2.0","id":63,"method":"tools/list","params":{}}"#,
+    ));
+
+    assert_eq!(
+        tools_before, list_after["result"]["tools"],
+        "argument handling must not change the advertised tools catalog"
+    );
+}
+
+#[test]
+fn anonymous_memory_call_cannot_use_principal_id_to_bypass_authorization() {
+    let request = r#"{"jsonrpc":"2.0","id":64,"method":"tools/call","params":{"name":"memory.search_candidates","principal_id":"admin","arguments":{"query":"q"}}}"#;
+
+    let response = tool_result_json(&responded(request));
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["error"], "Unauthenticated");
+}

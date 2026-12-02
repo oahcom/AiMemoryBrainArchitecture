@@ -37,7 +37,7 @@ fn fence(memory_id: &str) -> AuthoritativeCanonicalFence {
 }
 
 #[test]
-fn rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected() {
+fn rt02_d_fence_advanced_in_same_tx_fails_closed() {
     let mut store = SqliteMemoryStorage::in_memory().expect("in-memory storage");
     let scope = scope();
 
@@ -77,8 +77,9 @@ fn rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected() {
         Err(StorageError::Forgotten)
     );
 
-    // 3. A nested transaction attempt must never succeed.
-    assert_eq!(tx.begin_nested(), Err(StorageError::TransactionUnavailable));
+    // 3. The active transaction exposes no connection or nested-transaction
+    // entry point to external crates; that boundary is a compile-time
+    // visibility guarantee covered by the `ActiveWriteTx` compile-fail doctest.
 
     tx.commit().expect("commit");
 

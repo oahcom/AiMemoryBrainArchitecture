@@ -1,21 +1,29 @@
 ---
 document_metadata:
-  domain: protocol
-  role: normative-standard
+  domain: "protocol"
+  role: "normative-standard"
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approval_applicability: "Applicable-To-Current-Version"
+      approved_version:
+        scheme: "content-hash"
+        value: "7396d860a697584755fdfb167c6c7a7d33bf631bb1fce8052d745162f4e4e461"
+      approval_scope:
+        type: "Full-document"
     evidence_verification:
-      verification_status: Unverified
-      last_verification_note: "The rule text has not yet been approved by dual signatures from the H Owner and Architecture Owner; OWNER_RULING_20261201#2 cited herein is a ruling on the 1.2.17 baseline."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Unverified"
+      last_verification_note: "H Owner and Architecture Owner dual-sign design-stage approval completed 2026-12-02; OWNER_RULING_20261201#2 governs the 1.2.17 baseline; implementation and checker verification remain Unverified."
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Candidate
-    canonical_scope_id: protocol/version-release-and-supersession
-    canonical_conflict_status: None
-    normative_status: Informative
+    canonical_status: "Candidate"
+    canonical_scope_id: "protocol/version-release-and-supersession"
+    canonical_conflict_status: "None"
+    normative_status: "Informative"
 ---
 
 # BMCP Version Release and Supersession Rule

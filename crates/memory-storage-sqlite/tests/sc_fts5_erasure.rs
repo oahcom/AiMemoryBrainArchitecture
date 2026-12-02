@@ -1,9 +1,11 @@
 use memory_domain::{
-    Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
+    CanonicalCommitCursor, Claim, EpistemicStatus, LifecycleEventCursor, Memory, MemoryLifecycle,
+    MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::fts5::{
-    Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest, IndexWatermark,
+    Fts5ConsistencyMode, Fts5SearchCompleteness, Fts5SearchRequest, IndexPartitionKind,
+    IndexWatermark,
 };
 use memory_storage_sqlite::SqliteMemoryStorage;
 use rusqlite::Connection;
@@ -54,7 +56,7 @@ fn search(
 }
 
 #[test]
-fn fts5_forget_erasure_is_logical_only_not_physical() {
+fn fts5_forget_erasure_purges_index_and_payload() {
     let path = temp_db_path("fts5-erasure");
     remove_db_files(&path);
 
@@ -139,10 +141,14 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
         store
             .advance_fts5_watermark(&IndexWatermark {
                 partition_id: "p".into(),
-                generation: 1,
-                applied_canonical_cursor: 1,
-                applied_lifecycle_cursor: 1,
-                schema_version: "2".into(),
+                partition_kind: IndexPartitionKind::Fts5,
+                applied_through: CanonicalCommitCursor::new(1),
+                applied_fence_cursor: None,
+                permission_epoch: None,
+                applied_lifecycle_cursor: Some(LifecycleEventCursor::new(1)),
+                index_generation: 1,
+                schema_version: Some("2".into()),
+                has_gap: false,
             })
             .expect("advance index watermark");
 
@@ -187,12 +193,10 @@ fn fts5_forget_erasure_is_logical_only_not_physical() {
     let bytes = fs::read(&path).expect("read compacted database");
     let database_text = String::from_utf8_lossy(&bytes);
 
-    // This assertion pins the remaining gap: the index is external-content and
-    // Forget-plus-erase purges it, but the canonical version payload is still
-    // not physically purged. It must be flipped to assert absence when
-    // physical Forget purge of canonical version rows lands.
+    // Forget now tombstones the canonical version payload in the same
+    // transaction, so no plaintext survives a compacted database file.
     assert!(
-        database_text.contains(&token),
+        !database_text.contains(&token),
         "the canonical version payload still physically contains the forgotten token"
     );
 

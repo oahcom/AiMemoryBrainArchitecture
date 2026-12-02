@@ -5,7 +5,7 @@ fn candidate(memory: &str, version: &str, scope: &str, epoch: u64) -> CandidateR
         memory_id: memory.into(),
         version_id: version.into(),
         scope_id: scope.into(),
-        canonical_cursor: CanonicalCommitCursor(10),
+        canonical_cursor: CanonicalCommitCursor::new(10),
         forget_fence_cursor: None,
         permission_epoch: PermissionEpoch::new(epoch),
     }
@@ -15,25 +15,23 @@ fn filter() -> RetrievalScopeFilter {
     RetrievalScopeFilter {
         trusted_scopes: vec!["trusted".into()],
         principal_id: "principal-1".into(),
-        required_cursor: CanonicalCommitCursor(5),
+        required_cursor: CanonicalCommitCursor::new(5),
     }
 }
 
 fn watermark(gap: bool, cursor: u64) -> IndexWatermark {
-    IndexWatermark {
-        partition_id: "partition-1".into(),
-        applied_through: CanonicalCommitCursor(cursor),
-        gap_state: if gap {
-            GapState::KnownGap
-        } else {
-            GapState::KnownNoGap
-        },
-    }
+    IndexWatermark::new(
+        "partition-1",
+        IndexPartitionKind::Fts5,
+        CanonicalCommitCursor::new(cursor),
+        0,
+        gap,
+    )
 }
 
 fn authority(fence: u64, fenced: &[&str], epoch: u64) -> SuppressionAuthorityState {
     SuppressionAuthorityState::Current {
-        active_fence_cursor: ForgetFenceCursor(fence),
+        active_fence_cursor: ForgetFenceCursor::new(fence),
         fenced_memory_ids: fenced.iter().map(|s| (*s).into()).collect(),
         current_permission_epoch: PermissionEpoch::new(epoch),
     }

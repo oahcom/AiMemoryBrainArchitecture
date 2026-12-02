@@ -48,6 +48,14 @@ HISTORICAL_PROMPT_ALGORITHMS = {
     "prompt-history-sha256",
     "prompt-history-bytes",
 }
+# A record that never had a prompt snapshot declares that absence with the
+# manifest sentinel rather than by pinning anything. `add()` already skips the
+# `NOT_VERIFIED` sentinel for exactly this reason; `NOT_AVAILABLE` reaching the
+# classification loop turned a declared absence into INCOMPLETE, which no
+# candidate can ever discharge (AID-2026-828 held the whole gate at exit 2).
+# The sentinel alone is not enough to skip a pin: the paired path must also be
+# absent, so a real file whose digest is merely unmeasured stays INCOMPLETE.
+ABSENT_DECLARATION_SENTINELS = frozenset({"NOT_AVAILABLE"})
 
 # A blob_sha256 declaration is a claim about committed file bytes. The name
 # token may carry a qualifier suffix (model_blob_sha256_lf); the declaration
@@ -457,6 +465,13 @@ def nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def absent_declaration(value: Any) -> bool:
+    """True when a declaration names the manifest's "not available" sentinel."""
+    return isinstance(value, str) and value.strip().upper() in (
+        ABSENT_DECLARATION_SENTINELS
+    )
+
+
 def pointer_token(key: Any) -> str:
     return str(key).replace("~", "~0").replace("/", "~1")
 
@@ -683,7 +698,17 @@ def extract_manifest_pins(
                 ),
                 algorithm=algorithm,
                 reference_mode=reference_mode,
-                excluded=excluded,
+                # A pin whose digest and path are both the absence sentinel
+                # describes a record that never had a snapshot. It is counted
+                # as excluded, never as measured, and never as INCOMPLETE.
+                excluded=excluded
+                or (
+                    absent_declaration(declared_text)
+                    and (
+                        not normalized_path
+                        or absent_declaration(normalized_path)
+                    )
+                ),
             )
         )
 

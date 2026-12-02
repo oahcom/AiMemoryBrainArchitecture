@@ -109,6 +109,15 @@ class IncompleteValidationError(ValidationError):
     """Required GitHub or Git evidence could not be established."""
 
 
+class ApiObjectMissing(ValidationError):
+    """The API answered 404: the requested object does not exist.
+
+    Distinct from IncompleteValidationError because "not found" is a fact
+    about the declared value, not a failure to establish one. A `commit:`
+    reference to a SHA the repository does not hold is a violation.
+    """
+
+
 # ---------------------------------------------------------------------------
 # GitHub API
 # ---------------------------------------------------------------------------
@@ -176,7 +185,7 @@ def _retry_delay(exc: BaseException, retry_index: int) -> float:
     return _api_retry_delay(retry_index)
 
 
-def _request_json(path: str) -> Any:
+def _request_json(path: str, allow_missing: bool = False) -> Any:
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
         raise IncompleteValidationError("GITHUB_TOKEN is missing")
@@ -217,6 +226,9 @@ def _request_json(path: str) -> Any:
             summary = _api_error_summary(
                 RuntimeError(body or str(exc))
             )
+
+            if allow_missing and status == 404:
+                raise ApiObjectMissing(endpoint) from exc
 
             if (
                 not _is_rate_limit(status, body)
@@ -301,9 +313,9 @@ def _request_json(path: str) -> Any:
     )
 
 
-def gh_api(path: str) -> dict:
+def gh_api(path: str, allow_missing: bool = False) -> dict:
     """GET a GitHub API endpoint, following Link-header pagination."""
-    result = _request_json(path)
+    result = _request_json(path, allow_missing=allow_missing)
     if not isinstance(result, list):
         if not isinstance(result, dict):
             raise IncompleteValidationError(
@@ -1610,6 +1622,122 @@ def _parse_status(value: str | None, location: str) -> str:
     return result
 
 
+# ---------------------------------------------------------------------------
+# Session evidence references: paths and typed identifiers
+# ---------------------------------------------------------------------------
+#
+# A session record and a CI run are not repository files, so demanding a
+# Head-tree path for them made every lane invent a prose workaround. The
+# field therefore accepts typed identifiers next to paths. The type is what
+# keeps the field machine-checkable: the value after the prefix must satisfy
+# that type's grammar, and an unregistered prefix is refused rather than
+# being read as a path. Accepting free text would delete the check.
+EVIDENCE_REFERENCE_PATTERNS = {
+    "conversation": re.compile(
+        r"^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+        r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{32})$"
+    ),
+    "commit": re.compile(r"^[0-9a-fA-F]{7,40}$"),
+    "ci-run": re.compile(r"^[0-9]+$"),
+}
+
+_COMMIT_REFERENCE_CACHE: dict[tuple[str, str], None] = {}
+
+
+def split_evidence_reference(
+    reference: str,
+    location: str,
+) -> tuple[str, str]:
+    """Return (kind, value), validating the typed value's grammar.
+
+    ``path`` is returned for a bare relative path. Existence and shape
+    checks for that kind stay in validate_canonical_evidence_path and
+    _validate_regular_file; this function never makes a network request.
+    """
+    head, separator, value = reference.partition(":")
+
+    if separator and head in EVIDENCE_REFERENCE_PATTERNS:
+        if not EVIDENCE_REFERENCE_PATTERNS[head].fullmatch(value):
+            raise ValidationError(
+                f"{location}: malformed {head} evidence reference: {reference}"
+            )
+        return head, value
+
+    scheme = re.match(r"^([A-Za-z][A-Za-z0-9+.-]*):", reference)
+    if scheme:
+        # A colon in scheme position was already refused for paths ("URL
+        # scheme is forbidden"). Naming the prefix makes the refusal
+        # actionable without widening what a path may contain: a colon
+        # elsewhere (scripts/a:b.py) keeps its old behaviour.
+        raise ValidationError(
+            f"{location}: unsupported evidence reference prefix: "
+            f"{scheme.group(1)}:"
+        )
+
+    return "path", reference
+
+
+def reference_dedup_key(reference: str) -> tuple[str, str]:
+    """Key one reference for duplicate detection within a declaration scope."""
+    kind, value = split_evidence_reference(reference, "Evidence reference")
+    if kind in ("conversation", "commit"):
+        # Hex case is presentation, not identity.
+        value = value.lower()
+    return kind, value
+
+
+def _validate_identifier_evidence(
+    ctx: "ValidationContext",
+    kind: str,
+    value: str,
+    location: str,
+) -> None:
+    """Confirm what a typed identifier claims, without touching the tree."""
+    if kind != "commit":
+        # conversation: an external session id; ci-run: an external run id.
+        # Neither names a Git object, and the grammar already bounds the
+        # shape. Requiring the run record to still be queryable would make
+        # the verdict depend on retention, not on the declaration.
+        return
+
+    key = (ctx.repo, value.lower())
+    if key in _COMMIT_REFERENCE_CACHE:
+        return
+
+    try:
+        payload = gh_api(
+            f"/repos/{ctx.repo}/commits/{value}",
+            allow_missing=True,
+        )
+    except ApiObjectMissing:
+        # A SHA the repository does not hold is a body error, not missing
+        # evidence: the declaration is wrong, so this is a violation.
+        raise ValidationError(
+            f"{location}: commit evidence object does not exist: {value}"
+        ) from None
+
+    if not isinstance(payload, dict) or not payload.get("sha"):
+        raise ValidationError(
+            f"{location}: commit evidence reference is not a commit: {value}"
+        )
+
+    _COMMIT_REFERENCE_CACHE[key] = None
+
+
+def _is_path_reference(reference: str) -> bool:
+    kind, _ = split_evidence_reference(reference, "Evidence reference")
+    return kind == "path"
+
+
+def _path_references(references: list[str]) -> list[str]:
+    """Keep only the references that name a repository path."""
+    return [
+        reference
+        for reference in references
+        if _is_path_reference(reference)
+    ]
+
+
 def _parse_reference_lines(
     value: str | None,
     location: str,
@@ -1642,7 +1770,16 @@ def _parse_reference_lines(
         # A semicolon is an established same-line reference separator.
         # Parse each item independently so malformed individual references
         # remain errors rather than being accepted as one combined path.
-        parts = line.split(";")
+        # A comma separates references only on a line that names a typed
+        # identifier: a pure path may legally contain a comma, and splitting
+        # it there would change the meaning of an old declaration.
+        parts: list[str] = []
+
+        for chunk in line.split(";"):
+            if re.search(r"\b(?:conversation|commit|ci-run):", chunk):
+                parts.extend(chunk.split(","))
+            else:
+                parts.append(chunk)
 
         for part in parts:
             reference = part.strip()
@@ -1653,7 +1790,15 @@ def _parse_reference_lines(
 
             # Remove sentence punctuation before unwrapping Markdown
             # delimiters, so a trailing period after inline code is harmless.
-            reference = reference.rstrip(".,;:").strip()
+            # A typed prefix keeps its colon: `conversation:` is a malformed
+            # conversation reference, not the bare word "conversation".
+            head, colon, _ = reference.partition(":")
+            trailing = (
+                ".,;"
+                if colon and head in EVIDENCE_REFERENCE_PATTERNS
+                else ".,;:"
+            )
+            reference = reference.rstrip(trailing).strip()
 
             markdown_link = re.fullmatch(
                 r"\[([^\]]+)\]\(([^)]+)\)",
@@ -1696,6 +1841,10 @@ def _parse_reference_lines(
                     f"{location}: malformed evidence reference: {part.strip()}"
                 )
 
+            # Grammar of a typed value is checked here, once, so every
+            # consumer reads an already-classified reference.
+            split_evidence_reference(reference, location)
+
             refs.append(reference)
 
     if not refs:
@@ -1710,7 +1859,7 @@ def _parse_reference_lines(
             )
         return []
 
-    if len(refs) != len(set(refs)):
+    if len(refs) != len(set(reference_dedup_key(ref) for ref in refs)):
         raise ValidationError(
             f"{location}: duplicate evidence references"
         )
@@ -2759,12 +2908,24 @@ def check_04_head_tree_evidence_paths(
     ctx: ValidationContext,
     paths: list[str],
 ) -> None:
-    for path in paths:
-        _validate_regular_file(
-            path,
-            ctx.tree_by_path,
+    for reference in paths:
+        kind, value = split_evidence_reference(
+            reference,
             "PR/Issue evidence reference",
         )
+        if kind == "path":
+            _validate_regular_file(
+                reference,
+                ctx.tree_by_path,
+                "PR/Issue evidence reference",
+            )
+        else:
+            _validate_identifier_evidence(
+                ctx,
+                kind,
+                value,
+                "PR/Issue evidence reference",
+            )
 
 
 
@@ -2775,24 +2936,37 @@ def check_06_all_references_individually(
     """Reject duplicates within one declaration scope only."""
     seen = set()
 
-    for path in paths:
-        validate_canonical_evidence_path(
-            path,
-            "Evidence reference",
-        )
+    for reference in paths:
+        kind, value = split_evidence_reference(reference, "Evidence reference")
 
-        if path in seen:
-            raise ValidationError(
-                f"Duplicate evidence reference: {path}"
+        if kind == "path":
+            validate_canonical_evidence_path(
+                reference,
+                "Evidence reference",
             )
 
-        seen.add(path)
+        key = reference_dedup_key(reference)
 
-        _validate_regular_file(
-            path,
-            ctx.tree_by_path,
-            "Evidence reference",
-        )
+        if key in seen:
+            raise ValidationError(
+                f"Duplicate evidence reference: {reference}"
+            )
+
+        seen.add(key)
+
+        if kind == "path":
+            _validate_regular_file(
+                reference,
+                ctx.tree_by_path,
+                "Evidence reference",
+            )
+        else:
+            _validate_identifier_evidence(
+                ctx,
+                kind,
+                value,
+                "Evidence reference",
+            )
 
 
 def check_09_manifest_and_evidence_entries(
@@ -2867,10 +3041,11 @@ def check_09_manifest_and_evidence_entries(
 
     # What this pull request cites: its PR-level references plus every
     # Issue row's references. Naming a path here is a claim on it, even
-    # when the file itself is untouched.
-    cited_paths = set(pr_paths)
+    # when the file itself is untouched. Typed identifiers name no
+    # manifest entry, so only path references take part in this matching.
+    cited_paths = set(_path_references(pr_paths))
     for row_paths in issue_paths_by_number.values():
-        cited_paths.update(row_paths)
+        cited_paths.update(_path_references(row_paths))
 
     entry_issue_numbers: dict[str, set[int]] = {}
 
@@ -2973,9 +3148,15 @@ def check_09_manifest_and_evidence_entries(
 
                 # A LEGACY_UNDECLARED row carries N/A by construction, so
                 # only a YES row can list and corroborate the path.
+                # A YES row that declares only typed identifiers names no
+                # manifest entry: there is no path here to corroborate, and
+                # those identifiers were validated in their own right.
+                row_path_refs = set(_path_references(row_paths))
+
                 if (
                     row_status == "YES"
-                    and evidence_path not in set(row_paths)
+                    and row_path_refs
+                    and evidence_path not in row_path_refs
                 ):
                     raise ValidationError(
                         f"Issue #{number} path '{evidence_path}': "
@@ -2989,7 +3170,7 @@ def check_09_manifest_and_evidence_entries(
         for number, (status, _) in mapping.items():
             row_paths = issue_paths_by_number[number]
 
-            for path in row_paths:
+            for path in _path_references(row_paths):
                 matches = [
                     entry
                     for entry in entries
@@ -3015,7 +3196,7 @@ def check_09_manifest_and_evidence_entries(
     # OD-A3: PR-level references are a separate scope. They may refer
     # to the same path as an Issue row without constituting a duplicate.
     # A PR-only entry may have empty issue_refs.
-    for path in pr_paths:
+    for path in _path_references(pr_paths):
         if path not in entry_paths:
             raise ValidationError(
                 f"path '{path}': PR evidence reference has no matching "
@@ -4062,6 +4243,7 @@ def main(argv: list[str] | None = None) -> int:
     _TREE_CACHE.clear()
     _BLOB_CACHE.clear()
     _BLOB_BYTES_CACHE.clear()
+    _COMMIT_REFERENCE_CACHE.clear()
 
     if os.environ.get("GITHUB_EVENT_NAME") == "merge_group":
         try:

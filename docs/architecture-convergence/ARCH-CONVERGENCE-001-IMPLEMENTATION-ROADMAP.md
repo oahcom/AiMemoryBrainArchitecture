@@ -1,3 +1,46 @@
+---
+document_metadata:
+  domain: architecture
+  role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "DRAFT detailed P0-P8 phase matrix subordinate to ARCHITECTURE_ROADMAP.md §4."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
 # ARCH-CONVERGENCE-001 — Implementation Roadmap
 # ARCH-CONVERGENCE-001 — 实施路线图
 
@@ -5,6 +48,10 @@
 - Status: **DRAFT / DEPENDENCY-GATED ROADMAP / NO IMPLEMENTATION AUTHORIZATION**
 - Baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Companion: `ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md`
+
+> **Canonical implementation-order boundary:** `ARCHITECTURE_ROADMAP.md` §4, *Architecture Implementation Order (DECIDED)*, is the single canonical authority for implementation sequencing and physical crate-layer mapping. This document remains **DRAFT** and subordinate to that canonical section. Its P0–P8 phases provide the detailed phase matrix, including Owner responsibilities, hard prerequisites, evidence requirements, and exit gates; they do not establish an independent or competing implementation order.
+>
+> P2 cannot authorize contracts lacking P1 approval. P6 retains P3–P5 and JF-10 as hard prerequisites. P7 independent acceptance remains mandatory and is not satisfied or replaced by completion of P0–P6. If this matrix conflicts with canonical sequencing, `ARCHITECTURE_ROADMAP.md` §4 governs, and this DRAFT matrix must be reconciled.
 
 ## 1. Executive roadmap / 执行路线摘要
 

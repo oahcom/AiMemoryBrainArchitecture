@@ -1,6 +1,6 @@
 use memory_runtime::{
     apply_suppression_checkpoint, candidate_generation, CandidateRecord, CanonicalCommitCursor,
-    ForgetFenceCursor, GapState, IndexWatermark, PermissionEpoch, ResolvedPrincipal,
+    ForgetFenceCursor, IndexPartitionKind, IndexWatermark, PermissionEpoch, ResolvedPrincipal,
     RetrievalScopeFilter, RuntimeSuppressionError, SuppressionAuthorityState,
     SuppressionCheckpoint,
 };
@@ -11,8 +11,8 @@ fn candidate(scope_id: &str, cursor: u64) -> CandidateRecord {
         memory_id: "memory-1".to_owned(),
         version_id: "version-1".to_owned(),
         scope_id: scope_id.to_owned(),
-        canonical_cursor: CanonicalCommitCursor(cursor),
-        forget_fence_cursor: Some(ForgetFenceCursor(7)),
+        canonical_cursor: CanonicalCommitCursor::new(cursor),
+        forget_fence_cursor: Some(ForgetFenceCursor::new(7)),
         permission_epoch: PermissionEpoch::new(2),
     }
 }
@@ -35,13 +35,15 @@ fn public_candidate_generation_filters_untrusted_scopes_and_requires_fresh_index
     let filter = RetrievalScopeFilter {
         trusted_scopes: vec!["memory:read".to_owned()],
         principal_id: "alice".to_owned(),
-        required_cursor: CanonicalCommitCursor(10),
+        required_cursor: CanonicalCommitCursor::new(10),
     };
-    let watermark = IndexWatermark {
-        partition_id: "fts5-primary".to_owned(),
-        applied_through: CanonicalCommitCursor(10),
-        gap_state: GapState::KnownNoGap,
-    };
+    let watermark = IndexWatermark::new(
+        "fts5-primary",
+        IndexPartitionKind::Fts5,
+        CanonicalCommitCursor::new(10),
+        0,
+        false,
+    );
     let candidates = vec![
         candidate("memory:read", 10),
         candidate("memory:private", 10),
@@ -53,7 +55,7 @@ fn public_candidate_generation_filters_untrusted_scopes_and_requires_fresh_index
     assert_eq!(generated.candidates[0].scope_id, "memory:read");
 
     let stale = IndexWatermark {
-        applied_through: CanonicalCommitCursor(9),
+        applied_through: CanonicalCommitCursor::new(9),
         ..watermark
     };
     assert_eq!(
@@ -67,13 +69,15 @@ fn public_candidate_generation_fails_closed_on_index_gap() {
     let filter = RetrievalScopeFilter {
         trusted_scopes: vec!["memory:read".to_owned()],
         principal_id: "alice".to_owned(),
-        required_cursor: CanonicalCommitCursor(10),
+        required_cursor: CanonicalCommitCursor::new(10),
     };
-    let watermark = IndexWatermark {
-        partition_id: "fts5-primary".to_owned(),
-        applied_through: CanonicalCommitCursor(10),
-        gap_state: GapState::KnownGap,
-    };
+    let watermark = IndexWatermark::new(
+        "fts5-primary",
+        IndexPartitionKind::Fts5,
+        CanonicalCommitCursor::new(10),
+        0,
+        true,
+    );
 
     assert_eq!(
         candidate_generation(&filter, &watermark, &[candidate("memory:read", 10)]),
@@ -99,13 +103,13 @@ fn public_suppression_api_fails_closed_when_authority_is_unknown() {
 fn public_suppression_api_rejects_fence_cursor_regression() {
     let mut checkpoint = SuppressionCheckpoint {
         suppressed_memory_ids: BTreeSet::new(),
-        observed_fence_cursor: Some(ForgetFenceCursor(8)),
+        observed_fence_cursor: Some(ForgetFenceCursor::new(8)),
     };
     let batch = memory_runtime::CandidateBatch {
         candidates: vec![candidate("memory:read", 10)],
     };
     let authority = SuppressionAuthorityState::Current {
-        active_fence_cursor: ForgetFenceCursor(7),
+        active_fence_cursor: ForgetFenceCursor::new(7),
         fenced_memory_ids: Vec::new(),
         current_permission_epoch: PermissionEpoch::new(2),
     };
@@ -114,5 +118,8 @@ fn public_suppression_api_rejects_fence_cursor_regression() {
         apply_suppression_checkpoint(batch, &mut checkpoint, &authority),
         Err(RuntimeSuppressionError::CursorRegression)
     );
-    assert_eq!(checkpoint.observed_fence_cursor, Some(ForgetFenceCursor(8)));
+    assert_eq!(
+        checkpoint.observed_fence_cursor,
+        Some(ForgetFenceCursor::new(8))
+    );
 }

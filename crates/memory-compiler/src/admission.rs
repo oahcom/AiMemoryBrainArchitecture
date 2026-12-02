@@ -1,8 +1,11 @@
 //! Durable producer admission primitives for the Memory Compiler.
 //!
-//! This crate implements the E-side lifecycle and a local SQLite admission
-//! ledger. It does not claim to be the D-authoritative producer ledger or to
-//! provide a cross-service D/Storage visibility transaction.
+//! This crate implements the E-side lifecycle and the admission business rules.
+//! Persistence and transaction execution are injected through
+//! `memory_event_store::admission::AdmissionLedgerPort`; this module never owns
+//! a connection, never names SQL and never sees a backend error type. It does
+//! not claim to be the D-authoritative producer ledger or to provide a
+//! cross-service D/Storage visibility transaction.
 
 use memory_domain::{
     is_rfc3339_utc, is_sha256_hex, AttestorData, AttestorRef, AuthorizationDecisionData,
@@ -10,13 +13,13 @@ use memory_domain::{
     IssuerId, OpaqueId, ScopeRef, DEV_BASELINE_ISSUER, I_DEV_BASELINE_ATTESTOR,
     I_DEV_BASELINE_ISSUER,
 };
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use memory_event_store::admission::{
+    AdmissionLedgerPort, AdmissionPortError, AttestationRow, AuthorizationDecisionRow,
+    CanonicalCommitRow, DependencyEdgeRow, DependencyInsert,
+};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{
-    path::Path,
-    time::{Duration, SystemTime, UNIX_EPOCH},
-};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// E-side lifecycle state defined by compiler admission specification §2.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -67,7 +70,8 @@ pub enum BarrierMeaning {
 /// Errors returned by state, registration and publication operations.
 #[derive(Debug)]
 pub enum AdmissionError {
-    Sqlite(rusqlite::Error),
+    /// The injected admission ledger port failed.
+    Port(AdmissionPortError),
     Serialization(serde_json::Error),
     InvalidInput(&'static str),
     InvalidTransition {
@@ -102,7 +106,7 @@ pub enum AdmissionError {
 impl std::fmt::Display for AdmissionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Sqlite(e) => write!(f, "admission SQLite error: {e}"),
+            Self::Port(e) => write!(f, "admission ledger port error: {e:?}"),
             Self::Serialization(e) => write!(f, "admission serialization error: {e}"),
             Self::InvalidInput(s) => write!(f, "invalid admission input: {s}"),
             Self::InvalidTransition { from, to } => {
@@ -137,9 +141,9 @@ impl std::fmt::Display for AdmissionError {
     }
 }
 impl std::error::Error for AdmissionError {}
-impl From<rusqlite::Error> for AdmissionError {
-    fn from(value: rusqlite::Error) -> Self {
-        Self::Sqlite(value)
+impl From<AdmissionPortError> for AdmissionError {
+    fn from(value: AdmissionPortError) -> Self {
+        Self::Port(value)
     }
 }
 impl From<serde_json::Error> for AdmissionError {
@@ -394,147 +398,42 @@ pub struct FenceInstallReceipt {
     pub protocol_sequence: u64,
 }
 
-/// Local SQLite-backed producer admission ledger.
-pub struct AdmissionStore {
-    connection: Connection,
+/// Compiler-side admission business rules.
+///
+/// This type owns validation, idempotency, lifecycle transitions, record
+/// decoding and publication decisions. It does not own storage, connections,
+/// SQL schema or transaction lifecycle.
+///
+/// TEMPORARY RT-19 stage-3 transaction shape: business operations run through
+/// `AdmissionLedgerPort::with_immediate_tx`. The callback delegates transaction
+/// creation and commit/rollback to the injected adapter; individual
+/// `AdmissionTx` methods never open a nested transaction. This is the Stage 2
+/// single-owner form, not a new permanent contract: convergence replaces it
+/// with the UoW-associated `WriteTx` trait and deletes `with_immediate_tx`.
+pub struct AdmissionLedger<L: AdmissionLedgerPort> {
+    inner: L,
 }
 
-impl AdmissionStore {
-    /// Open a durable WAL-backed admission database, as required by §4.1–§4.3.
-    pub fn open(path: impl AsRef<Path>) -> Result<Self, AdmissionError> {
-        let connection = Connection::open(path)?;
-        connection.busy_timeout(Duration::from_secs(5))?;
-        connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;")?;
-        let store = Self { connection };
-        store.initialize()?;
-        Ok(store)
+impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
+    pub fn new(inner: L) -> Self {
+        Self { inner }
     }
 
-    /// Open an in-memory admission database for isolated conformance tests (§4.1–§4.3).
-    pub fn in_memory() -> Result<Self, AdmissionError> {
-        let connection = Connection::open_in_memory()?;
-        connection.busy_timeout(Duration::from_secs(5))?;
-        connection.execute_batch(
-            "PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;",
-        )?;
-        let store = Self { connection };
-        store.initialize()?;
-        Ok(store)
+    pub fn into_inner(self) -> L {
+        self.inner
     }
 
-    fn initialize(&self) -> Result<(), AdmissionError> {
-        // The eight tables, their index and the `admission_meta` seed row are
-        // created by the SQLite adapter crate; the ledger keeps only the
-        // business gate. Behaviour (SQL text, order, error type) is unchanged.
-        memory_event_store_sqlite::initialize_admission_schema(&self.connection)?;
+    pub fn port(&self) -> &L {
+        &self.inner
+    }
+
+    pub fn port_mut(&mut self) -> &mut L {
+        &mut self.inner
+    }
+
+    pub fn initialize(&mut self) -> Result<(), AdmissionError> {
+        self.inner.initialize()?;
         Ok(())
-    }
-
-    /// Resolve the E-state to D barrier meaning defined by §3.
-    pub fn barrier_meaning(state: WorkState) -> BarrierMeaning {
-        match state {
-            WorkState::Received | WorkState::Validating | WorkState::Accepted => {
-                BarrierMeaning::NoAdmissionImplied
-            }
-
-            // A D registration operation is outstanding.
-            // Its result must be resolved using the stable operation identity.
-            WorkState::DRegistrationPending => BarrierMeaning::RegistrationOutcomeMustBeResolved,
-
-            // An ambiguous operation result has already entered reconciliation.
-            // Fail closed until the original operation's outcome is established.
-            WorkState::UnknownReconciliation => BarrierMeaning::OutcomeUnknownFailClosed,
-
-            WorkState::Registered | WorkState::Queued => BarrierMeaning::DurableRegistrationOpen,
-
-            WorkState::Leased => BarrierMeaning::DurableRegistrationOpenLeaseTelemetry,
-
-            WorkState::Running | WorkState::CandidatePrivate => {
-                BarrierMeaning::DurableRegistrationOpenExecutionTelemetry
-            }
-
-            WorkState::StagedPrivate => BarrierMeaning::DurableRegistrationOpenPrivateStaging,
-
-            WorkState::DependencyRegistrationPending => {
-                BarrierMeaning::DependencyInventoryMustBeComplete
-            }
-
-            WorkState::DependencyRegistered | WorkState::PreparedHidden => {
-                BarrierMeaning::DependenciesDurableArtifactHidden
-            }
-
-            WorkState::PublicationGatePending => {
-                BarrierMeaning::PublicationDecisionPendingArtifactHidden
-            }
-
-            WorkState::Published => BarrierMeaning::PublicationReceiptDurable,
-
-            WorkState::RetryQueued | WorkState::DlqParked => {
-                BarrierMeaning::NonTerminalReplayRemainsPossible
-            }
-
-            WorkState::SuppressedQuarantined => {
-                BarrierMeaning::SuppressedNoPublicationEvidenceRequired
-            }
-
-            WorkState::Rejected | WorkState::Cancelled | WorkState::Terminal => {
-                BarrierMeaning::TerminalEvidenceRequiresDValidation
-            }
-        }
-    }
-
-    /// Return the complete legal transition relation defined by §2.
-    pub fn legal_transition(from: WorkState, to: WorkState) -> bool {
-        use WorkState::*;
-
-        matches!(
-            (from, to),
-            (Received, Validating)
-                | (Validating, Accepted)
-                | (Validating, Rejected)
-                | (Accepted, DRegistrationPending)
-                | (Accepted, Cancelled)
-                | (Accepted, SuppressedQuarantined)
-                | (DRegistrationPending, Registered)
-                | (DRegistrationPending, UnknownReconciliation)
-                | (UnknownReconciliation, Registered)
-                | (UnknownReconciliation, DRegistrationPending)
-                // Publication operation reconciliation.
-                // An ambiguous acknowledgement must not become success or abort.
-                | (PublicationGatePending, UnknownReconciliation)
-                | (UnknownReconciliation, PublicationGatePending)
-                | (Registered, Queued)
-                | (Queued, Leased)
-                | (Leased, Running)
-                | (Running, CandidatePrivate)
-                | (Running, RetryQueued)
-                | (Running, SuppressedQuarantined)
-                | (CandidatePrivate, StagedPrivate)
-                | (CandidatePrivate, RetryQueued)
-                | (CandidatePrivate, SuppressedQuarantined)
-                | (StagedPrivate, DependencyRegistrationPending)
-                | (StagedPrivate, RetryQueued)
-                | (StagedPrivate, SuppressedQuarantined)
-                | (DependencyRegistrationPending, DependencyRegistered)
-                | (DependencyRegistrationPending, RetryQueued)
-                | (DependencyRegistrationPending, UnknownReconciliation)
-                | (DependencyRegistered, PreparedHidden)
-                | (PreparedHidden, PublicationGatePending)
-                | (PublicationGatePending, Published)
-                | (RetryQueued, Queued)
-                | (RetryQueued, DlqParked)
-                | (DlqParked, RetryQueued)
-                | (SuppressedQuarantined, Terminal)
-                | (Published, Terminal)
-                | (Rejected, Terminal)
-                | (Cancelled, Terminal)
-                | (Leased, Cancelled)
-                | (Leased, SuppressedQuarantined)
-                | (Queued, Cancelled)
-                | (Queued, SuppressedQuarantined)
-                | (Running, Cancelled)
-                | (StagedPrivate, Cancelled)
-        )
     }
 
     /// Persist a legal lifecycle transition, rejecting all edges outside §2.
@@ -543,36 +442,25 @@ impl AdmissionStore {
         work_item_id: &OpaqueId,
         next: WorkState,
     ) -> Result<(), AdmissionError> {
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let state_json: String = tx
-            .query_row(
-                "SELECT state_json FROM producer_work WHERE work_item_id=?1",
-                [work_item_id.as_str()],
-                |row| row.get(0),
-            )
-            .optional()?
-            .ok_or(AdmissionError::NotFound)?;
-        let current: WorkState = decode(&state_json)?;
-        if !Self::legal_transition(current, next) {
-            return Err(AdmissionError::InvalidTransition {
-                from: current,
-                to: next,
-            });
-        }
-        tx.execute(
-            "UPDATE producer_work SET state_json=?1 WHERE work_item_id=?2",
-            params![encode(&next)?, work_item_id.as_str()],
-        )?;
-        tx.commit()?;
-        Ok(())
+        self.inner
+            .with_immediate_tx(|tx| -> Result<(), AdmissionError> {
+                let row = tx
+                    .producer_work(work_item_id.as_str())?
+                    .ok_or(AdmissionError::NotFound)?;
+                let current: WorkState = decode(&row.state_json)?;
+                if !legal_transition(current, next) {
+                    return Err(AdmissionError::InvalidTransition {
+                        from: current,
+                        to: next,
+                    });
+                }
+                tx.update_producer_work_state(work_item_id.as_str(), &encode(&next)?)?;
+                Ok(())
+            })
     }
 
     /// Register a producer identity independently from admitting any work item.
     /// Repeated registration is an explicit error, even when the digest matches.
-    /// This is a local registry operation: callers must restrict access to this
-    /// method to trusted bootstrap/configuration code; it does not authenticate identities.
     pub fn register_producer(
         &mut self,
         producer_id: &OpaqueId,
@@ -582,29 +470,21 @@ impl AdmissionStore {
             return Err(AdmissionError::InvalidInput("producer registry digest"));
         }
         let registered_at = timestamp_unix_nanos().to_string();
-        match self.connection.execute(
-            "INSERT INTO producer_registry(producer_id,registered_at,registry_digest) VALUES(?1,?2,?3)",
-            params![producer_id.as_str(), registered_at, registry_digest],
-        ) {
-            Ok(_) => Ok(()),
-            Err(rusqlite::Error::SqliteFailure(error, _))
-                if error.code == rusqlite::ErrorCode::ConstraintViolation =>
-            {
+        match self
+            .inner
+            .insert_producer(producer_id.as_str(), &registered_at, registry_digest)
+        {
+            Ok(()) => Ok(()),
+            Err(AdmissionPortError::UniqueConflict) => {
                 Err(AdmissionError::ProducerAlreadyRegistered)
             }
-            Err(error) => Err(AdmissionError::Sqlite(error)),
+            Err(error) => Err(error.into()),
         }
     }
 
     /// Whether a producer identity has an independent registry row.
     pub fn is_producer_registered(&self, producer_id: &OpaqueId) -> Result<bool, AdmissionError> {
-        self.connection
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM producer_registry WHERE producer_id=?1)",
-                [producer_id.as_str()],
-                |row| row.get(0),
-            )
-            .map_err(AdmissionError::from)
+        Ok(self.inner.is_producer_registered(producer_id.as_str())?)
     }
 
     /// Register one logical ProducerWorkItem idempotently, as required by §4.1.
@@ -612,55 +492,41 @@ impl AdmissionStore {
         &mut self,
         request: ProducerRegistrationRequest,
     ) -> Result<ProducerRegistrationReceipt, AdmissionError> {
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let producer_registered: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM producer_registry WHERE producer_id=?1)",
-            [request.producer_identity.as_str()],
-            |row| row.get(0),
-        )?;
-        if !producer_registered {
-            return Err(AdmissionError::ProducerNotRegistered {
-                producer_id: request.producer_identity.as_str().to_owned(),
-            });
-        }
-        validate_producer_request(&request)?;
-        if let Some((digest, receipt_json)) = tx
-            .query_row(
-                "SELECT request_digest,receipt_json FROM producer_work WHERE work_item_id=?1",
-                [request.producer_work_item_id.as_str()],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
-            )
-            .optional()?
-        {
-            if digest != request.request_digest {
-                return Err(AdmissionError::IdempotencyConflict);
-            }
-            let receipt = decode(&receipt_json)?;
-            tx.commit()?;
-            return Ok(receipt);
-        }
-        let request_json = encode(&request)?;
-        tx.execute(
-            "INSERT INTO producer_work(work_item_id,request_digest,request_json,receipt_json,state_json) VALUES(?1,?2,?3,'',?4)",
-            params![request.producer_work_item_id.as_str(), request.request_digest, request_json, encode(&WorkState::Accepted)?]
-        )?;
-        let sequence = tx.last_insert_rowid() as u64;
-        let receipt = ProducerRegistrationReceipt {
-            receipt_id: OpaqueId::new(format!("producer-registration:{sequence}"))
-                .map_err(|_| AdmissionError::InvalidInput("receipt id"))?,
-            producer_work_item_id: request.producer_work_item_id.clone(),
-            request_digest: request.request_digest.clone(),
-            ledger_sequence: sequence,
-            disposition: RegistrationDisposition::Accepted,
-        };
-        tx.execute(
-            "UPDATE producer_work SET receipt_json=?1 WHERE work_item_id=?2",
-            params![encode(&receipt)?, request.producer_work_item_id.as_str()],
-        )?;
-        tx.commit()?;
-        Ok(receipt)
+        self.inner.with_immediate_tx(
+            |tx| -> Result<ProducerRegistrationReceipt, AdmissionError> {
+                if !tx.is_producer_registered(request.producer_identity.as_str())? {
+                    return Err(AdmissionError::ProducerNotRegistered {
+                        producer_id: request.producer_identity.as_str().to_owned(),
+                    });
+                }
+                validate_producer_request(&request)?;
+                if let Some(existing) = tx.producer_work(request.producer_work_item_id.as_str())? {
+                    if existing.request_digest != request.request_digest {
+                        return Err(AdmissionError::IdempotencyConflict);
+                    }
+                    return decode(&existing.receipt_json);
+                }
+                let sequence = tx.insert_producer_work(
+                    request.producer_work_item_id.as_str(),
+                    &request.request_digest,
+                    &encode(&request)?,
+                    &encode(&WorkState::Accepted)?,
+                )?;
+                let receipt = ProducerRegistrationReceipt {
+                    receipt_id: OpaqueId::new(format!("producer-registration:{sequence}"))
+                        .map_err(|_| AdmissionError::InvalidInput("receipt id"))?,
+                    producer_work_item_id: request.producer_work_item_id.clone(),
+                    request_digest: request.request_digest.clone(),
+                    ledger_sequence: sequence,
+                    disposition: RegistrationDisposition::Accepted,
+                };
+                tx.update_producer_work_receipt(
+                    request.producer_work_item_id.as_str(),
+                    &encode(&receipt)?,
+                )?;
+                Ok(receipt)
+            },
+        )
     }
 
     /// Look up the durable ProducerRegistrationReceipt by ProducerWorkItemId (§4.1).
@@ -668,16 +534,11 @@ impl AdmissionStore {
         &self,
         work_item_id: &OpaqueId,
     ) -> Result<ProducerRegistrationReceipt, AdmissionError> {
-        let value: String = self
-            .connection
-            .query_row(
-                "SELECT receipt_json FROM producer_work WHERE work_item_id=?1",
-                [work_item_id.as_str()],
-                |row| row.get(0),
-            )
-            .optional()?
+        let row = self
+            .inner
+            .producer_work(work_item_id.as_str())?
             .ok_or(AdmissionError::NotFound)?;
-        decode(&value)
+        decode(&row.receipt_json)
     }
 
     /// Read the request paired with a local producer receipt. This proves only
@@ -687,16 +548,11 @@ impl AdmissionStore {
         &self,
         work_item_id: &OpaqueId,
     ) -> Result<ProducerRegistrationRequest, AdmissionError> {
-        let value: String = self
-            .connection
-            .query_row(
-                "SELECT request_json FROM producer_work WHERE work_item_id=?1",
-                [work_item_id.as_str()],
-                |row| row.get(0),
-            )
-            .optional()?
+        let row = self
+            .inner
+            .producer_work(work_item_id.as_str())?
             .ok_or(AdmissionError::NotFound)?;
-        decode(&value)
+        decode(&row.request_json)
     }
 
     /// Return persisted dependency requests and receipts for the exact artifact.
@@ -708,18 +564,13 @@ impl AdmissionStore {
         work_item_id: &OpaqueId,
     ) -> Result<Vec<(DependencyRegistrationRequest, DependencyRegistrationReceipt)>, AdmissionError>
     {
-        let mut statement = self.connection.prepare(
-            "SELECT request_json,receipt_json FROM dependency_edges WHERE artifact_ref=?1 AND artifact_version=?2"
-        )?;
-        let rows = statement.query_map(
-            params![artifact_ref.as_str(), artifact_version.as_str()],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
-        )?;
-        let mut entries = Vec::new();
+        let rows = self
+            .inner
+            .dependency_edges_for_artifact(artifact_ref.as_str(), artifact_version.as_str())?;
+        let mut entries = Vec::with_capacity(rows.len());
         for row in rows {
-            let (request_json, receipt_json) = row?;
-            let request: DependencyRegistrationRequest = decode(&request_json)?;
-            let receipt: DependencyRegistrationReceipt = decode(&receipt_json)?;
+            let request: DependencyRegistrationRequest = decode(&row.request_json)?;
+            let receipt: DependencyRegistrationReceipt = decode(&row.receipt_json)?;
             if &request.producer_work_item_id != work_item_id {
                 return Err(AdmissionError::ReceiptMismatch);
             }
@@ -730,29 +581,12 @@ impl AdmissionStore {
 
     /// Count publication receipts for a focused compiler-wiring assertion.
     pub fn publication_receipt_count(&self) -> Result<u64, AdmissionError> {
-        let count: i64 =
-            self.connection
-                .query_row("SELECT COUNT(*) FROM publication_receipts", [], |row| {
-                    row.get(0)
-                })?;
-        Ok(count as u64)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn block_publication_receipt_writes(&self) -> Result<(), AdmissionError> {
-        self.connection.execute_batch(
-            "CREATE TRIGGER reject_compiler_publication BEFORE INSERT ON publication_receipts
-             BEGIN SELECT RAISE(FAIL, 'injected publication receipt write failure'); END;",
-        )?;
-        Ok(())
+        Ok(self.inner.publication_receipt_count()?)
     }
 
     /// Count producer ledger rows, exposing the idempotency invariant for §4.1 tests.
     pub fn producer_ledger_count(&self) -> Result<u64, AdmissionError> {
-        let count: i64 =
-            self.connection
-                .query_row("SELECT COUNT(*) FROM producer_work", [], |row| row.get(0))?;
-        Ok(count as u64)
+        Ok(self.inner.producer_ledger_count()?)
     }
 
     /// Register one artifact dependency edge idempotently; incomplete sets remain hidden (§4.2).
@@ -761,50 +595,42 @@ impl AdmissionStore {
         request: DependencyRegistrationRequest,
     ) -> Result<DependencyRegistrationReceipt, AdmissionError> {
         validate_dependency_request(&request)?;
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if let Some((digest, receipt_json)) = tx
-            .query_row(
-                "SELECT request_digest,receipt_json FROM dependency_edges WHERE dependency_id=?1",
-                [request.dependency_registration_id.as_str()],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
-            )
-            .optional()?
-        {
-            if digest != request.request_digest {
-                return Err(AdmissionError::IdempotencyConflict);
-            }
-            let receipt = decode(&receipt_json)?;
-            tx.commit()?;
-            return Ok(receipt);
-        }
-        let work_exists: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM producer_work WHERE work_item_id=?1)",
-            [request.producer_work_item_id.as_str()],
-            |row| row.get(0),
-        )?;
-        if !work_exists {
-            return Err(AdmissionError::NotFound);
-        }
-        let receipt_id = format!(
-            "dependency-registration:{}",
-            request.dependency_registration_id.as_str()
-        );
-        let receipt = DependencyRegistrationReceipt {
-            receipt_id: OpaqueId::new(receipt_id)
-                .map_err(|_| AdmissionError::InvalidInput("dependency receipt id"))?,
-            dependency_registration_id: request.dependency_registration_id.clone(),
-            artifact_ref: request.artifact_ref.clone(),
-            artifact_version: request.artifact_version.clone(),
-            request_digest: request.request_digest.clone(),
-        };
-        tx.execute(
-            "INSERT INTO dependency_edges(dependency_id,artifact_ref,artifact_version,work_item_id,request_digest,request_json,receipt_json) VALUES(?1,?2,?3,?4,?5,?6,?7)",
-            params![request.dependency_registration_id.as_str(), request.artifact_ref.as_str(), request.artifact_version.as_str(), request.producer_work_item_id.as_str(), request.request_digest, encode(&request)?, encode(&receipt)?]
-        )?;
-        tx.commit()?;
-        Ok(receipt)
+        self.inner.with_immediate_tx(
+            |tx| -> Result<DependencyRegistrationReceipt, AdmissionError> {
+                if let Some(existing) =
+                    tx.dependency_by_id(request.dependency_registration_id.as_str())?
+                {
+                    if existing.request_digest != request.request_digest {
+                        return Err(AdmissionError::IdempotencyConflict);
+                    }
+                    return decode(&existing.receipt_json);
+                }
+                if !tx.producer_work_exists(request.producer_work_item_id.as_str())? {
+                    return Err(AdmissionError::NotFound);
+                }
+                let receipt = DependencyRegistrationReceipt {
+                    receipt_id: OpaqueId::new(format!(
+                        "dependency-registration:{}",
+                        request.dependency_registration_id.as_str()
+                    ))
+                    .map_err(|_| AdmissionError::InvalidInput("dependency receipt id"))?,
+                    dependency_registration_id: request.dependency_registration_id.clone(),
+                    artifact_ref: request.artifact_ref.clone(),
+                    artifact_version: request.artifact_version.clone(),
+                    request_digest: request.request_digest.clone(),
+                };
+                tx.insert_dependency(DependencyInsert {
+                    dependency_id: request.dependency_registration_id.as_str(),
+                    artifact_ref: request.artifact_ref.as_str(),
+                    artifact_version: request.artifact_version.as_str(),
+                    work_item_id: request.producer_work_item_id.as_str(),
+                    request_digest: &request.request_digest,
+                    request_json: &encode(&request)?,
+                    receipt_json: &encode(&receipt)?,
+                })?;
+                Ok(receipt)
+            },
+        )
     }
 
     /// Return whether all declared dependency edges exist; never treats a partial set as visible (§4.2).
@@ -813,45 +639,19 @@ impl AdmissionStore {
         artifact_ref: &OpaqueId,
         artifact_version: &OpaqueId,
     ) -> Result<bool, AdmissionError> {
-        let mut statement = self.connection.prepare(
-            "SELECT request_json FROM dependency_edges WHERE artifact_ref=?1 AND artifact_version=?2"
-        )?;
-        let rows = statement.query_map(
-            params![artifact_ref.as_str(), artifact_version.as_str()],
-            |row| row.get::<_, String>(0),
-        )?;
-        let mut required = None;
-        let mut count = 0_u32;
-        for row in rows {
-            let request: DependencyRegistrationRequest = decode(&row?)?;
-            if let Some(expected) = required {
-                if expected != request.required_dependency_count {
-                    return Err(AdmissionError::InvalidInput(
-                        "inconsistent dependency count",
-                    ));
-                }
-            } else {
-                required = Some(request.required_dependency_count);
-            }
-            count += 1;
-        }
-        Ok(required.map(|n| count >= n).unwrap_or(false))
+        let rows = self
+            .inner
+            .dependency_edges_for_artifact(artifact_ref.as_str(), artifact_version.as_str())?;
+        dependencies_complete_from_rows(&rows)
     }
 
     /// Read the current local fence generation and protocol sequence (§4.3).
     pub fn observe_fence(&self) -> Result<FenceInstallReceipt, AdmissionError> {
-        self.connection
-            .query_row(
-                "SELECT fence_generation,protocol_sequence FROM admission_meta WHERE singleton=1",
-                [],
-                |row| {
-                    Ok(FenceInstallReceipt {
-                        fence_generation: row.get::<_, i64>(0)? as u64,
-                        protocol_sequence: row.get::<_, i64>(1)? as u64,
-                    })
-                },
-            )
-            .map_err(AdmissionError::from)
+        let meta = self.inner.meta()?;
+        Ok(FenceInstallReceipt {
+            fence_generation: meta.fence_generation,
+            protocol_sequence: meta.protocol_sequence,
+        })
     }
 
     /// Install a fence only if the observed protocol sequence is current (§4.3).
@@ -859,29 +659,25 @@ impl AdmissionStore {
         &mut self,
         expected_protocol_sequence: u64,
     ) -> Result<FenceInstallReceipt, AdmissionError> {
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let current = read_meta(&tx)?;
-        if current.protocol_sequence != expected_protocol_sequence {
-            return Err(AdmissionError::StaleProtocol {
-                expected: expected_protocol_sequence,
-                actual: current.protocol_sequence,
-            });
-        }
-        let next = FenceInstallReceipt {
-            fence_generation: current.fence_generation + 1,
-            protocol_sequence: current.protocol_sequence + 1,
-        };
-        tx.execute(
-            "UPDATE admission_meta SET fence_generation=?1,protocol_sequence=?2 WHERE singleton=1",
-            params![next.fence_generation as i64, next.protocol_sequence as i64],
-        )?;
-        tx.commit()?;
-        Ok(next)
+        self.inner
+            .with_immediate_tx(|tx| -> Result<FenceInstallReceipt, AdmissionError> {
+                let current = tx.meta()?;
+                if current.protocol_sequence != expected_protocol_sequence {
+                    return Err(AdmissionError::StaleProtocol {
+                        expected: expected_protocol_sequence,
+                        actual: current.protocol_sequence,
+                    });
+                }
+                let next = FenceInstallReceipt {
+                    fence_generation: current.fence_generation + 1,
+                    protocol_sequence: current.protocol_sequence + 1,
+                };
+                tx.update_meta(next.fence_generation, next.protocol_sequence)?;
+                Ok(next)
+            })
     }
 
-    /// Execute the final gate in the same SQLite serialization domain as fence installation (§4.3).
+    /// Execute the final gate in the same serialization domain as fence installation (§4.3).
     ///
     /// This local implementation atomically persists the publication decision and
     /// consumes the observed protocol sequence. It is not a D service API and does
@@ -889,127 +685,83 @@ impl AdmissionStore {
     ///
     /// Validation order is deliberate: the fence generation is checked before the
     /// protocol sequence, so a concurrent fence installation always surfaces as
-    /// `StaleFence` rather than `StaleProtocol`. Callers must not depend on which
-    /// counter moved to distinguish the two races; both mean "re-observe and retry".
+    /// `StaleFence` rather than `StaleProtocol`.
     pub fn final_publication_gate(
         &mut self,
         request: PublicationGateRequest,
     ) -> Result<PublicationReceipt, AdmissionError> {
         validate_publication_request(&request)?;
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if let Some((digest, receipt_json)) = tx.query_row(
-            "SELECT request_digest,receipt_json FROM publication_receipts WHERE publication_id=?1",
-            [request.publication_operation_id.as_str()],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        ).optional()? {
-            if digest != request.request_digest { return Err(AdmissionError::IdempotencyConflict); }
-            let receipt = decode(&receipt_json)?;
-            tx.commit()?;
-            return Ok(receipt);
-        }
-        let meta = read_meta(&tx)?;
-        if meta.fence_generation != request.observed_fence_generation {
-            return Err(AdmissionError::StaleFence {
-                expected: request.observed_fence_generation,
-                actual: meta.fence_generation,
-            });
-        }
-        if meta.protocol_sequence != request.observed_protocol_sequence {
-            return Err(AdmissionError::StaleProtocol {
-                expected: request.observed_protocol_sequence,
-                actual: meta.protocol_sequence,
-            });
-        }
-        let work_exists: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM producer_work WHERE work_item_id=?1)",
-            [request.producer_work_item_id.as_str()],
-            |row| row.get(0),
-        )?;
-        if !work_exists {
-            return Err(AdmissionError::NotFound);
-        }
-
-        let mut statement = tx.prepare(
-            "SELECT receipt_json FROM dependency_edges WHERE artifact_ref=?1 AND artifact_version=?2"
-        )?;
-        let rows = statement.query_map(
-            params![
-                request.artifact_ref.as_str(),
-                request.artifact_version.as_str()
-            ],
-            |row| row.get::<_, String>(0),
-        )?;
-        let mut stored_ids = Vec::new();
-        for row in rows {
-            let receipt: DependencyRegistrationReceipt = decode(&row?)?;
-            stored_ids.push(receipt.receipt_id);
-        }
-        drop(statement);
-        if !Self::dependencies_complete_tx(&tx, &request.artifact_ref, &request.artifact_version)? {
-            return Err(AdmissionError::DependencySetIncomplete);
-        }
-        let mut provided = request.dependency_receipt_ids.clone();
-        stored_ids.sort_by(|a, b| a.as_str().cmp(b.as_str()));
-        provided.sort_by(|a, b| a.as_str().cmp(b.as_str()));
-        if stored_ids != provided {
-            return Err(AdmissionError::ReceiptMismatch);
-        }
-
-        let next_sequence = meta.protocol_sequence + 1;
-        let receipt = PublicationReceipt {
-            receipt_id: OpaqueId::new(format!(
-                "publication:{}",
-                request.publication_operation_id.as_str()
-            ))
-            .map_err(|_| AdmissionError::InvalidInput("publication receipt id"))?,
-            publication_operation_id: request.publication_operation_id.clone(),
-            artifact_ref: request.artifact_ref.clone(),
-            artifact_version: request.artifact_version.clone(),
-            producer_work_item_id: request.producer_work_item_id.clone(),
-            dependency_receipt_ids: provided,
-            fence_generation: meta.fence_generation,
-            permission_epoch: request.permission_epoch.clone(),
-            protocol_sequence: next_sequence,
-            visible: true,
-        };
-        tx.execute("INSERT INTO publication_receipts(publication_id,artifact_ref,artifact_version,request_digest,receipt_json) VALUES(?1,?2,?3,?4,?5)",
-            params![request.publication_operation_id.as_str(), request.artifact_ref.as_str(), request.artifact_version.as_str(), request.request_digest, encode(&receipt)?])?;
-        tx.execute(
-            "UPDATE admission_meta SET protocol_sequence=?1 WHERE singleton=1",
-            [next_sequence as i64],
-        )?;
-        tx.commit()?;
-        Ok(receipt)
-    }
-
-    fn dependencies_complete_tx(
-        tx: &Transaction<'_>,
-        artifact_ref: &OpaqueId,
-        artifact_version: &OpaqueId,
-    ) -> Result<bool, AdmissionError> {
-        let mut statement = tx.prepare("SELECT request_json FROM dependency_edges WHERE artifact_ref=?1 AND artifact_version=?2")?;
-        let rows = statement.query_map(
-            params![artifact_ref.as_str(), artifact_version.as_str()],
-            |row| row.get::<_, String>(0),
-        )?;
-        let mut required = None;
-        let mut count = 0_u32;
-        for row in rows {
-            let request: DependencyRegistrationRequest = decode(&row?)?;
-            if let Some(expected) = required {
-                if expected != request.required_dependency_count {
-                    return Err(AdmissionError::InvalidInput(
-                        "inconsistent dependency count",
-                    ));
+        self.inner
+            .with_immediate_tx(|tx| -> Result<PublicationReceipt, AdmissionError> {
+                if let Some(existing) =
+                    tx.publication_by_id(request.publication_operation_id.as_str())?
+                {
+                    if existing.request_digest != request.request_digest {
+                        return Err(AdmissionError::IdempotencyConflict);
+                    }
+                    return decode(&existing.receipt_json);
                 }
-            } else {
-                required = Some(request.required_dependency_count);
-            }
-            count += 1;
-        }
-        Ok(required.map(|n| count >= n).unwrap_or(false))
+                let meta = tx.meta()?;
+                if meta.fence_generation != request.observed_fence_generation {
+                    return Err(AdmissionError::StaleFence {
+                        expected: request.observed_fence_generation,
+                        actual: meta.fence_generation,
+                    });
+                }
+                if meta.protocol_sequence != request.observed_protocol_sequence {
+                    return Err(AdmissionError::StaleProtocol {
+                        expected: request.observed_protocol_sequence,
+                        actual: meta.protocol_sequence,
+                    });
+                }
+                if !tx.producer_work_exists(request.producer_work_item_id.as_str())? {
+                    return Err(AdmissionError::NotFound);
+                }
+                let rows = tx.dependency_edges_for_artifact(
+                    request.artifact_ref.as_str(),
+                    request.artifact_version.as_str(),
+                )?;
+                let mut stored_ids = Vec::with_capacity(rows.len());
+                for row in &rows {
+                    let receipt: DependencyRegistrationReceipt = decode(&row.receipt_json)?;
+                    stored_ids.push(receipt.receipt_id);
+                }
+                let mut provided = request.dependency_receipt_ids.clone();
+                stored_ids.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+                provided.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+                if stored_ids != provided {
+                    return Err(AdmissionError::ReceiptMismatch);
+                }
+                if !dependencies_complete_from_rows(&rows)? {
+                    return Err(AdmissionError::DependencySetIncomplete);
+                }
+                let next_sequence = meta.protocol_sequence + 1;
+                let receipt = PublicationReceipt {
+                    receipt_id: OpaqueId::new(format!(
+                        "publication:{}",
+                        request.publication_operation_id.as_str()
+                    ))
+                    .map_err(|_| AdmissionError::InvalidInput("publication receipt id"))?,
+                    publication_operation_id: request.publication_operation_id.clone(),
+                    artifact_ref: request.artifact_ref.clone(),
+                    artifact_version: request.artifact_version.clone(),
+                    producer_work_item_id: request.producer_work_item_id.clone(),
+                    dependency_receipt_ids: provided,
+                    fence_generation: meta.fence_generation,
+                    permission_epoch: request.permission_epoch.clone(),
+                    protocol_sequence: next_sequence,
+                    visible: true,
+                };
+                tx.insert_publication(
+                    request.publication_operation_id.as_str(),
+                    request.artifact_ref.as_str(),
+                    request.artifact_version.as_str(),
+                    &request.request_digest,
+                    &encode(&receipt)?,
+                )?;
+                tx.update_meta(meta.fence_generation, next_sequence)?;
+                Ok(receipt)
+            })
     }
 
     /// Report whether an artifact has a committed local publication receipt (§4.2–§4.3).
@@ -1018,21 +770,14 @@ impl AdmissionStore {
         artifact_ref: &OpaqueId,
         artifact_version: &OpaqueId,
     ) -> Result<bool, AdmissionError> {
-        let count: i64 = self.connection.query_row(
-            "SELECT COUNT(*) FROM publication_receipts WHERE artifact_ref=?1 AND artifact_version=?2",
-            params![artifact_ref.as_str(), artifact_version.as_str()], |row| row.get(0)
-        )?;
-        Ok(count > 0)
+        Ok(self
+            .inner
+            .is_artifact_visible(artifact_ref.as_str(), artifact_version.as_str())?)
     }
 
     /// Count dependency ledger rows for idempotency and partial-registration checks (§4.2).
     pub fn dependency_ledger_count(&self) -> Result<u64, AdmissionError> {
-        let count: i64 =
-            self.connection
-                .query_row("SELECT COUNT(*) FROM dependency_edges", [], |row| {
-                    row.get(0)
-                })?;
-        Ok(count as u64)
+        Ok(self.inner.dependency_ledger_count()?)
     }
 
     /// Retrieve the committed PublicationReceipt by PublicationOperationId (§4.3).
@@ -1040,16 +785,11 @@ impl AdmissionStore {
         &self,
         operation_id: &OpaqueId,
     ) -> Result<PublicationReceipt, AdmissionError> {
-        let value: String = self
-            .connection
-            .query_row(
-                "SELECT receipt_json FROM publication_receipts WHERE publication_id=?1",
-                [operation_id.as_str()],
-                |row| row.get(0),
-            )
-            .optional()?
+        let row = self
+            .inner
+            .publication_by_id(operation_id.as_str())?
             .ok_or(AdmissionError::NotFound)?;
-        decode(&value)
+        decode(&row.receipt_json)
     }
 
     /// Compute a stable SHA-256 digest for a serializable request payload (§4.1–§4.3).
@@ -1060,15 +800,6 @@ impl AdmissionStore {
 
     /// Insert one immutable `canonical_commits` row and return the reference that
     /// names it (`D-OWNER-DECISION-CANONICAL-COMMIT-001` §3).
-    ///
-    /// The row is written before the reference escapes, in a single transaction
-    /// with `synchronous=FULL`, so a returned reference always names a committed
-    /// row. A byte-identical replay is idempotent; the same `commit_id` with any
-    /// differing field is an integrity conflict. There is no update or delete.
-    ///
-    /// Dev baseline only: `signature` is the empty string (see §7). This is the
-    /// issuer's write path, not the compiler's; the publication authority never
-    /// calls it.
     pub fn issue_canonical_commit(
         &mut self,
         commit_id: &OpaqueId,
@@ -1094,55 +825,30 @@ impl AdmissionStore {
         };
         let reference = CanonicalCommitRef::from_issued_data(data)
             .map_err(|_| AdmissionError::InvalidInput("canonical commit fields"))?;
-
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let inserted = tx.execute(
-            "INSERT INTO canonical_commits(commit_id,issuer_id,subject_digest,issued_at,signature)
-             VALUES(?1,?2,?3,?4,'')",
-            params![
-                commit_id.as_str(),
-                issuer.as_str(),
-                subject_digest.as_str(),
-                issued_at
-            ],
-        );
-        match inserted {
-            Ok(_) => {}
-            Err(rusqlite::Error::SqliteFailure(ref code, _))
-                if code.code == rusqlite::ErrorCode::ConstraintViolation =>
-            {
-                // A duplicate primary key is either an idempotent replay or an
-                // integrity conflict; only byte-identical fields are a replay.
-                let stored = read_canonical_commit(&tx, commit_id)?;
-                let identical = stored.issuer_id == issuer.as_str()
-                    && stored.subject_digest == subject_digest.as_str()
-                    && stored.issued_at == issued_at
-                    && stored.signature.is_empty();
-                if !identical {
-                    return Err(AdmissionError::IdempotencyConflict);
+        self.inner
+            .with_immediate_tx(|tx| -> Result<CanonicalCommitRef, AdmissionError> {
+                if let Some(stored) = tx.canonical_commit(commit_id.as_str())? {
+                    let identical = stored.issuer_id == issuer.as_str()
+                        && stored.subject_digest == subject_digest.as_str()
+                        && stored.issued_at == issued_at
+                        && stored.signature.is_empty();
+                    if !identical {
+                        return Err(AdmissionError::IdempotencyConflict);
+                    }
+                    return Ok(reference);
                 }
-            }
-            Err(error) => return Err(AdmissionError::Sqlite(error)),
-        }
-        tx.commit()?;
-        Ok(reference)
+                tx.insert_canonical_commit(
+                    commit_id.as_str(),
+                    issuer.as_str(),
+                    subject_digest.as_str(),
+                    issued_at,
+                    "",
+                )?;
+                Ok(reference)
+            })
     }
 
     /// Record-backed, three-outcome canonical commit validation (§4).
-    ///
-    /// `Ok(true)` — issued reference, cursor equal to its `commit_id`, a readable
-    /// row whose commit id, issuer, digest and timestamp match the reference, an
-    /// allowlisted issuer, and a stored digest equal to
-    /// `expected_subject_digest`.
-    ///
-    /// `Ok(false)` — the row exists and is readable and every reference field
-    /// matches it, but the stored subject digest differs from the expected one.
-    ///
-    /// `Err(..)` — everything else, including a missing row. A missing record is
-    /// never `Ok(false)`: authority failures stay errors
-    /// (`memory-compiler/src/lib.rs`, publication gate contract).
     pub fn validate_canonical_commit(
         &self,
         cursor: &OpaqueId,
@@ -1155,52 +861,12 @@ impl AdmissionStore {
         if cursor != &data.commit_id {
             return Err(CanonicalCommitValidationError::CursorMismatch);
         }
-
-        let stored =
-            read_canonical_commit(&self.connection, &data.commit_id).map_err(
-                |error| match error {
-                    rusqlite::Error::QueryReturnedNoRows => {
-                        CanonicalCommitValidationError::RecordMissing
-                    }
-                    _ => CanonicalCommitValidationError::ReadFailed,
-                },
-            )?;
-
-        // Shape first: a corrupt row is malformed whatever the reference repeats,
-        // and a non-allowlisted issuer is never trustworthy. `from_issued_data`
-        // pins the reference's issuer to the allowlist, so this also covers an
-        // issuer disagreement.
-        if stored.issuer_id != DEV_BASELINE_ISSUER {
-            return Err(CanonicalCommitValidationError::UnsupportedIssuer);
-        }
-        if !is_sha256_hex(&stored.subject_digest) || !is_rfc3339_utc(&stored.issued_at) {
-            return Err(CanonicalCommitValidationError::RecordMalformed);
-        }
-        // The dev baseline declares `signature` empty; a row carrying anything
-        // else was not written by `issue_canonical_commit`.
-        if !stored.signature.is_empty() {
-            return Err(CanonicalCommitValidationError::RecordMalformed);
-        }
-        if stored.subject_digest != data.subject_digest.as_str() {
-            return Err(CanonicalCommitValidationError::RecordMismatch(
-                "subject_digest",
-            ));
-        }
-        if stored.issued_at != data.issued_at {
-            return Err(CanonicalCommitValidationError::RecordMismatch("issued_at"));
-        }
-
-        Ok(stored.subject_digest == expected_subject_digest.as_str())
+        let stored = canonical_commit_from_port(&self.inner, &data.commit_id)?;
+        validate_canonical_commit_row(&stored, data, expected_subject_digest)
     }
 
     /// Insert one immutable authorization decision and return its
     /// content-bearing reference.
-    ///
-    /// The durable row is committed before the reference escapes.
-    /// Byte-identical replay is idempotent; conflicting reuse of the
-    /// decision ID is rejected.
-    ///
-    /// Dev baseline only: signature is the empty string.
     pub fn issue_authorization_decision(
         &mut self,
         decision_id: &OpaqueId,
@@ -1214,13 +880,11 @@ impl AdmissionStore {
                 "issuer is not on the I dev-baseline allowlist",
             ));
         }
-
         if !is_sha256_hex(subject_digest.as_str()) || !is_rfc3339_utc(issued_at) {
             return Err(AdmissionError::InvalidInput(
                 "subject digest or issued_at is not in canonical form",
             ));
         }
-
         let data = AuthorizationDecisionData {
             decision_id: decision_id.clone(),
             issuer: issuer.clone(),
@@ -1228,88 +892,35 @@ impl AdmissionStore {
             issued_at: issued_at.to_owned(),
             decision_kind,
         };
-
         let reference = AuthorizationDecisionRef::from_issued_data(data)
             .map_err(|_| AdmissionError::InvalidInput("authorization decision fields"))?;
-
         let kind = authorization_decision_kind_str(decision_kind);
-
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-
-        let inserted = tx.execute(
-            "INSERT INTO authorization_decisions(
-                decision_id,issuer_id,subject_digest,issued_at,decision_kind,signature
-             )
-             VALUES(?1,?2,?3,?4,?5,'')",
-            params![
-                decision_id.as_str(),
-                issuer.as_str(),
-                subject_digest.as_str(),
-                issued_at,
-                kind,
-            ],
-        );
-
-        match inserted {
-            Ok(_) => {}
-            Err(rusqlite::Error::SqliteFailure(ref code, _))
-                if code.code == rusqlite::ErrorCode::ConstraintViolation =>
-            {
-                let stored = read_authorization_decision(&tx, decision_id)?;
-
-                let identical = stored.issuer_id == issuer.as_str()
-                    && stored.subject_digest == subject_digest.as_str()
-                    && stored.issued_at == issued_at
-                    && stored.decision_kind == kind
-                    && stored.signature.is_empty();
-
-                if !identical {
-                    return Err(AdmissionError::IdempotencyConflict);
+        self.inner
+            .with_immediate_tx(|tx| -> Result<AuthorizationDecisionRef, AdmissionError> {
+                if let Some(stored) = tx.authorization_decision(decision_id.as_str())? {
+                    let identical = stored.issuer_id == issuer.as_str()
+                        && stored.subject_digest == subject_digest.as_str()
+                        && stored.issued_at == issued_at
+                        && stored.decision_kind == kind
+                        && stored.signature.is_empty();
+                    if !identical {
+                        return Err(AdmissionError::IdempotencyConflict);
+                    }
+                    return Ok(reference);
                 }
-            }
-            Err(error) => return Err(AdmissionError::Sqlite(error)),
-        }
-
-        tx.commit()?;
-        Ok(reference)
+                tx.insert_authorization_decision(
+                    decision_id.as_str(),
+                    issuer.as_str(),
+                    subject_digest.as_str(),
+                    issued_at,
+                    kind,
+                    "",
+                )?;
+                Ok(reference)
+            })
     }
 
-    /// Records an I-side attestation and returns the reference that names it.
-    ///
-    /// Rejects the same malformed cases `issue_authorization_decision` rejects,
-    /// plus one it does not need: an issuer outside the attestor allowlist. That
-    /// check is here and not only in the domain type because this is the writer —
-    /// a caller that skips `AttestorData::validate` must still be stopped before
-    /// the row exists.
-    ///
-    /// Replay with an identical payload succeeds and returns the same reference.
-    /// Replay with a differing payload is `IdempotencyConflict`, matching the
-    /// decision writer, so a retry cannot silently overwrite a recorded
-    /// attestation.
-    /// Record-backed attestation validation.
-    ///
-    /// `Ok(true)` when the reference matches a readable durable row and the
-    /// stored digest matches `expected_subject_digest`. `Ok(false)` when the row
-    /// is readable and every reference field matches it but the stored digest
-    /// differs from the expected one. Every other case is `Err`, including a
-    /// missing row — absence of an attestation is never `Ok(false)`, because a
-    /// caller that cannot tell "no attestation" from "attestation says no" will
-    /// eventually treat the first as the second.
     /// Record-backed authorization decision validation.
-    ///
-    /// Ok(true): all reference fields match the readable durable record,
-    /// the issuer is allowlisted, and the digest matches the expected digest.
-    ///
-    /// Ok(false): all reference fields match the readable durable record,
-    /// but the stored digest differs from the expected digest.
-    ///
-    /// Err(..): every other case, including a missing or unreadable row.
-    ///
-    /// Decision kind is deliberately not an authorization policy check.
-    /// A valid Denied or Conditional decision is still a valid recorded
-    /// decision.
     pub fn validate_authorization_decision(
         &self,
         reference: &AuthorizationDecisionRef,
@@ -1318,53 +929,32 @@ impl AdmissionStore {
         let data = reference
             .data()
             .ok_or(AuthorizationDecisionValidationError::PendingReference)?;
-
-        let stored =
-            read_authorization_decision(&self.connection, &data.decision_id).map_err(|error| {
-                match error {
-                    rusqlite::Error::QueryReturnedNoRows => {
-                        AuthorizationDecisionValidationError::RecordMissing
-                    }
-                    _ => AuthorizationDecisionValidationError::ReadFailed,
-                }
-            })?;
-
+        let stored = authorization_decision_from_port(&self.inner, &data.decision_id)?;
         let stored_kind = validate_stored_authorization_decision(&stored)?;
-
         if stored.issuer_id != data.issuer.as_str() {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "issuer",
             ));
         }
-
         if stored.subject_digest != data.subject_digest.as_str() {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "subject_digest",
             ));
         }
-
         if stored.issued_at != data.issued_at {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "issued_at",
             ));
         }
-
         if stored_kind != data.decision_kind {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "decision_kind",
             ));
         }
-
         Ok(stored.subject_digest == expected_subject_digest.as_str())
     }
 
     /// Read the recorded decision kind.
-    ///
-    /// This is a record-reading operation, not an authorization check: it does
-    /// not decide whether the kind permits a transition, and Denied and
-    /// Conditional are valid stored kinds. It does verify that the durable row
-    /// is the one this reference names, so a caller cannot read a kind that is
-    /// not backed by the reference it holds.
     pub fn authorization_decision_kind(
         &self,
         reference: &AuthorizationDecisionRef,
@@ -1372,53 +962,33 @@ impl AdmissionStore {
         let data = reference
             .data()
             .ok_or(AuthorizationDecisionValidationError::PendingReference)?;
-
-        let stored =
-            read_authorization_decision(&self.connection, &data.decision_id).map_err(|error| {
-                match error {
-                    rusqlite::Error::QueryReturnedNoRows => {
-                        AuthorizationDecisionValidationError::RecordMissing
-                    }
-                    _ => AuthorizationDecisionValidationError::ReadFailed,
-                }
-            })?;
-
+        let stored = authorization_decision_from_port(&self.inner, &data.decision_id)?;
         let stored_kind = validate_stored_authorization_decision(&stored)?;
-
         if stored.issuer_id != data.issuer.as_str() {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "issuer",
             ));
         }
-
         if stored.subject_digest != data.subject_digest.as_str() {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "subject_digest",
             ));
         }
-
         if stored.issued_at != data.issued_at {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "issued_at",
             ));
         }
-
         if stored_kind != data.decision_kind {
             return Err(AuthorizationDecisionValidationError::RecordMismatch(
                 "decision_kind",
             ));
         }
-
         Ok(stored_kind)
     }
 
     /// Insert one immutable attestation record and return its content-bearing
     /// reference.
-    ///
-    /// A duplicate ID is idempotent only when every stored column is identical.
-    /// The reference escapes only after the transaction commits.
-    ///
-    /// Dev baseline only: the signature is the empty string.
     pub fn issue_attestation(
         &mut self,
         attestation_id: &OpaqueId,
@@ -1431,13 +1001,11 @@ impl AdmissionStore {
                 "attestor issuer is not on the I dev-baseline allowlist",
             ));
         }
-
         if !is_sha256_hex(subject_digest.as_str()) || !is_rfc3339_utc(issued_at) {
             return Err(AdmissionError::InvalidInput(
                 "attestor subject digest or issued_at is not in canonical form",
             ));
         }
-
         let reference = AttestorRef::from_issued_data(AttestorData {
             attestation_id: attestation_id.clone(),
             issuer: issuer.clone(),
@@ -1445,52 +1013,31 @@ impl AdmissionStore {
             issued_at: issued_at.to_owned(),
         })
         .map_err(|_| AdmissionError::InvalidInput("attestor fields"))?;
-
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-
-        let inserted = tx.execute(
-            "INSERT INTO i_attestations(
-                attestation_id,issuer_id,subject_digest,issued_at,signature
-             )
-             VALUES(?1,?2,?3,?4,'')",
-            params![
-                attestation_id.as_str(),
-                issuer.as_str(),
-                subject_digest.as_str(),
-                issued_at,
-            ],
-        );
-
-        match inserted {
-            Ok(_) => {}
-            Err(rusqlite::Error::SqliteFailure(ref code, _))
-                if code.code == rusqlite::ErrorCode::ConstraintViolation =>
-            {
-                let stored = read_attestation(&tx, attestation_id)?;
-                let identical = stored.issuer_id == issuer.as_str()
-                    && stored.subject_digest == subject_digest.as_str()
-                    && stored.issued_at == issued_at
-                    && stored.signature.is_empty();
-
-                if !identical {
-                    return Err(AdmissionError::IdempotencyConflict);
+        self.inner
+            .with_immediate_tx(|tx| -> Result<AttestorRef, AdmissionError> {
+                if let Some(stored) = tx.attestation(attestation_id.as_str())? {
+                    let identical = stored.issuer_id == issuer.as_str()
+                        && stored.subject_digest == subject_digest.as_str()
+                        && stored.issued_at == issued_at
+                        && stored.signature.is_empty();
+                    if !identical {
+                        return Err(AdmissionError::IdempotencyConflict);
+                    }
+                    return Ok(reference);
                 }
-            }
-            Err(error) => return Err(AdmissionError::Sqlite(error)),
-        }
-
-        tx.commit()?;
-        Ok(reference)
+                tx.insert_attestation(
+                    attestation_id.as_str(),
+                    issuer.as_str(),
+                    subject_digest.as_str(),
+                    issued_at,
+                    "",
+                )?;
+                Ok(reference)
+            })
     }
 
     /// Validate an issued attestor against its durable row and the expected
     /// subject digest.
-    ///
-    /// A subject mismatch is an authority error, never a successful validation:
-    /// unlike an authorization decision, an attestation has no boolean
-    /// disposition to return.
     pub fn validate_attestor(
         &self,
         reference: &AttestorRef,
@@ -1499,81 +1046,171 @@ impl AdmissionStore {
         let data = reference
             .data()
             .ok_or(AttestorValidationError::PendingReference)?;
-
-        let stored =
-            read_attestation(&self.connection, &data.attestation_id).map_err(
-                |error| match error {
-                    rusqlite::Error::QueryReturnedNoRows => AttestorValidationError::RecordMissing,
-                    _ => AttestorValidationError::ReadFailed,
-                },
-            )?;
-
-        // Authority first, then stored-row shape, then reference equality.
+        let stored = attestation_from_port(&self.inner, &data.attestation_id)?;
         if stored.issuer_id != I_DEV_BASELINE_ATTESTOR {
             return Err(AttestorValidationError::UnsupportedIssuer);
         }
-
         if !is_sha256_hex(&stored.subject_digest)
             || !is_rfc3339_utc(&stored.issued_at)
             || !stored.signature.is_empty()
         {
             return Err(AttestorValidationError::RecordMalformed);
         }
-
         if stored.issuer_id != data.issuer.as_str() {
             return Err(AttestorValidationError::RecordMismatch("issuer"));
         }
-
         if stored.subject_digest != data.subject_digest.as_str() {
             return Err(AttestorValidationError::RecordMismatch("subject_digest"));
         }
-
         if stored.issued_at != data.issued_at {
             return Err(AttestorValidationError::RecordMismatch("issued_at"));
         }
-
         if stored.subject_digest != expected_subject_digest.as_str() {
             return Err(AttestorValidationError::RecordMismatch(
                 "expected_subject_digest",
             ));
         }
-
         Ok(())
     }
 }
+/// D barrier interpretation for each E lifecycle state, per §3.
+pub fn barrier_meaning(state: WorkState) -> BarrierMeaning {
+    use WorkState::*;
 
-/// One decoded authorization_decisions row.
-struct StoredAuthorizationDecision {
-    issuer_id: String,
-    subject_digest: String,
-    issued_at: String,
-    decision_kind: String,
-    signature: String,
+    match state {
+        Received | Validating | Accepted => BarrierMeaning::NoAdmissionImplied,
+        DRegistrationPending => BarrierMeaning::RegistrationOutcomeMustBeResolved,
+        UnknownReconciliation => BarrierMeaning::OutcomeUnknownFailClosed,
+        Registered | Queued => BarrierMeaning::DurableRegistrationOpen,
+        Leased => BarrierMeaning::DurableRegistrationOpenLeaseTelemetry,
+        Running | CandidatePrivate => BarrierMeaning::DurableRegistrationOpenExecutionTelemetry,
+        StagedPrivate => BarrierMeaning::DurableRegistrationOpenPrivateStaging,
+        DependencyRegistrationPending => BarrierMeaning::DependencyInventoryMustBeComplete,
+        DependencyRegistered | PreparedHidden => BarrierMeaning::DependenciesDurableArtifactHidden,
+        PublicationGatePending => BarrierMeaning::PublicationDecisionPendingArtifactHidden,
+        Published => BarrierMeaning::PublicationReceiptDurable,
+        RetryQueued | DlqParked => BarrierMeaning::NonTerminalReplayRemainsPossible,
+        SuppressedQuarantined => BarrierMeaning::SuppressedNoPublicationEvidenceRequired,
+        Rejected | Cancelled | Terminal => BarrierMeaning::TerminalEvidenceRequiresDValidation,
+    }
 }
 
-/// Reads an authorization decision by primary key.
-///
-/// QueryReturnedNoRows is preserved so the caller can distinguish
-/// a missing record from an unreadable database.
-fn read_authorization_decision(
-    connection: &Connection,
-    decision_id: &OpaqueId,
-) -> Result<StoredAuthorizationDecision, rusqlite::Error> {
-    connection.query_row(
-        "SELECT issuer_id,subject_digest,issued_at,decision_kind,signature
-         FROM authorization_decisions
-         WHERE decision_id=?1",
-        [decision_id.as_str()],
-        |row| {
-            Ok(StoredAuthorizationDecision {
-                issuer_id: row.get(0)?,
-                subject_digest: row.get(1)?,
-                issued_at: row.get(2)?,
-                decision_kind: row.get(3)?,
-                signature: row.get(4)?,
-            })
-        },
+/// Return the complete legal transition relation defined by §2.
+pub fn legal_transition(from: WorkState, to: WorkState) -> bool {
+    use WorkState::*;
+
+    matches!(
+        (from, to),
+        (Received, Validating)
+            | (Validating, Accepted)
+            | (Validating, Rejected)
+            | (Accepted, DRegistrationPending)
+            | (Accepted, Cancelled)
+            | (Accepted, SuppressedQuarantined)
+            | (DRegistrationPending, Registered)
+            | (DRegistrationPending, UnknownReconciliation)
+            | (UnknownReconciliation, Registered)
+            | (UnknownReconciliation, DRegistrationPending)
+            // Publication operation reconciliation.
+            // An ambiguous acknowledgement must not become success or abort.
+            | (PublicationGatePending, UnknownReconciliation)
+            | (UnknownReconciliation, PublicationGatePending)
+            | (Registered, Queued)
+            | (Queued, Leased)
+            | (Leased, Running)
+            | (Running, CandidatePrivate)
+            | (Running, RetryQueued)
+            | (Running, SuppressedQuarantined)
+            | (CandidatePrivate, StagedPrivate)
+            | (CandidatePrivate, RetryQueued)
+            | (CandidatePrivate, SuppressedQuarantined)
+            | (StagedPrivate, DependencyRegistrationPending)
+            | (StagedPrivate, RetryQueued)
+            | (StagedPrivate, SuppressedQuarantined)
+            | (DependencyRegistrationPending, DependencyRegistered)
+            | (DependencyRegistrationPending, RetryQueued)
+            | (DependencyRegistrationPending, UnknownReconciliation)
+            | (DependencyRegistered, PreparedHidden)
+            | (PreparedHidden, PublicationGatePending)
+            | (PublicationGatePending, Published)
+            | (RetryQueued, Queued)
+            | (RetryQueued, DlqParked)
+            | (DlqParked, RetryQueued)
+            | (SuppressedQuarantined, Terminal)
+            | (Published, Terminal)
+            | (Rejected, Terminal)
+            | (Cancelled, Terminal)
+            | (Leased, Cancelled)
+            | (Leased, SuppressedQuarantined)
+            | (Queued, Cancelled)
+            | (Queued, SuppressedQuarantined)
+            | (Running, Cancelled)
+            | (StagedPrivate, Cancelled)
     )
+}
+
+fn dependencies_complete_from_rows(rows: &[DependencyEdgeRow]) -> Result<bool, AdmissionError> {
+    let mut required: Option<u32> = None;
+    let mut count = 0_u32;
+    for row in rows {
+        let request: DependencyRegistrationRequest = decode(&row.request_json)?;
+        if let Some(expected) = required {
+            if expected != request.required_dependency_count {
+                return Err(AdmissionError::InvalidInput(
+                    "inconsistent dependency count",
+                ));
+            }
+        } else {
+            required = Some(request.required_dependency_count);
+        }
+        count += 1;
+    }
+    Ok(required.map(|n| count >= n).unwrap_or(false))
+}
+
+fn canonical_commit_from_port<L: AdmissionLedgerPort>(
+    port: &L,
+    commit_id: &OpaqueId,
+) -> Result<CanonicalCommitRow, CanonicalCommitValidationError> {
+    port.canonical_commit(commit_id.as_str())
+        .map_err(|_| CanonicalCommitValidationError::ReadFailed)?
+        .ok_or(CanonicalCommitValidationError::RecordMissing)
+}
+
+/// Checks a stored canonical commit row for authority and shape, then compares
+/// it to the reference it must back.
+fn validate_canonical_commit_row(
+    stored: &CanonicalCommitRow,
+    data: &CanonicalCommitData,
+    expected_subject_digest: &OpaqueId,
+) -> Result<bool, CanonicalCommitValidationError> {
+    if stored.issuer_id != DEV_BASELINE_ISSUER {
+        return Err(CanonicalCommitValidationError::UnsupportedIssuer);
+    }
+    if !is_sha256_hex(&stored.subject_digest)
+        || !is_rfc3339_utc(&stored.issued_at)
+        || !stored.signature.is_empty()
+    {
+        return Err(CanonicalCommitValidationError::RecordMalformed);
+    }
+    if stored.subject_digest != data.subject_digest.as_str() {
+        return Err(CanonicalCommitValidationError::RecordMismatch(
+            "subject_digest",
+        ));
+    }
+    if stored.issued_at != data.issued_at {
+        return Err(CanonicalCommitValidationError::RecordMismatch("issued_at"));
+    }
+    Ok(stored.subject_digest == expected_subject_digest.as_str())
+}
+
+fn authorization_decision_from_port<L: AdmissionLedgerPort>(
+    port: &L,
+    decision_id: &OpaqueId,
+) -> Result<AuthorizationDecisionRow, AuthorizationDecisionValidationError> {
+    port.authorization_decision(decision_id.as_str())
+        .map_err(|_| AuthorizationDecisionValidationError::ReadFailed)?
+        .ok_or(AuthorizationDecisionValidationError::RecordMissing)
 }
 
 /// Checks a stored authorization decision row for authority and shape, then
@@ -1583,12 +1220,11 @@ fn read_authorization_decision(
 /// same rows. Authority is checked before shape: an untrusted issuer is reported
 /// as such even if its row is also malformed.
 fn validate_stored_authorization_decision(
-    stored: &StoredAuthorizationDecision,
+    stored: &AuthorizationDecisionRow,
 ) -> Result<AuthorizationDecisionKind, AuthorizationDecisionValidationError> {
     if stored.issuer_id != I_DEV_BASELINE_ISSUER {
         return Err(AuthorizationDecisionValidationError::UnsupportedIssuer);
     }
-
     if !is_sha256_hex(&stored.subject_digest)
         || !is_rfc3339_utc(&stored.issued_at)
         || !stored.signature.is_empty()
@@ -1599,41 +1235,17 @@ fn validate_stored_authorization_decision(
     {
         return Err(AuthorizationDecisionValidationError::RecordMalformed);
     }
-
     parse_authorization_decision_kind(&stored.decision_kind)
         .ok_or(AuthorizationDecisionValidationError::RecordMalformed)
 }
 
-/// One decoded i_attestations row.
-struct StoredAttestation {
-    issuer_id: String,
-    subject_digest: String,
-    issued_at: String,
-    signature: String,
-}
-
-/// Reads an attestation by primary key.
-///
-/// QueryReturnedNoRows is preserved so the caller can distinguish
-/// a missing record from an unreadable database.
-fn read_attestation(
-    connection: &Connection,
+fn attestation_from_port<L: AdmissionLedgerPort>(
+    port: &L,
     attestation_id: &OpaqueId,
-) -> Result<StoredAttestation, rusqlite::Error> {
-    connection.query_row(
-        "SELECT issuer_id,subject_digest,issued_at,signature
-         FROM i_attestations
-         WHERE attestation_id=?1",
-        [attestation_id.as_str()],
-        |row| {
-            Ok(StoredAttestation {
-                issuer_id: row.get(0)?,
-                subject_digest: row.get(1)?,
-                issued_at: row.get(2)?,
-                signature: row.get(3)?,
-            })
-        },
-    )
+) -> Result<AttestationRow, AttestorValidationError> {
+    port.attestation(attestation_id.as_str())
+        .map_err(|_| AttestorValidationError::ReadFailed)?
+        .ok_or(AttestorValidationError::RecordMissing)
 }
 
 fn authorization_decision_kind_str(kind: AuthorizationDecisionKind) -> &'static str {
@@ -1652,76 +1264,6 @@ fn parse_authorization_decision_kind(value: &str) -> Option<AuthorizationDecisio
         _ => None,
     }
 }
-
-// ---------------------------------------------------------------- attestations
-//
-// `i_attestations` is the second half of GAP-18. #662 created the table but no
-// Rust reads or writes it, so criterion 6 is met only on the decision side: the
-// attestor table exists and nothing touches it.
-//
-// The three functions below are the attestor counterpart of
-// `issue_authorization_decision` / `validate_authorization_decision` /
-// `read_authorization_decision`. They are written out separately rather than
-// generic over a record kind because the two contracts differ in one
-// load-bearing way — the issuer. `GAP-18-AUTHORIZATION-VALIDATOR-REMAINDER` §5
-// says the separation is the point, and a generic version would have to take the
-// allowlist as a parameter, which is how one compromised constant ends up
-// covering both tables.
-
-/// Why a durable attestation could not confirm a reference.
-///
-/// A separate type from `AuthorizationDecisionValidationError` on purpose: a
-/// caller that conflates "no attestation" with "no decision" cannot tell an
-/// attestor failure from an authority failure, which is the same reasoning that
-/// made the decision validator an enum instead of a `bool`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-/// One decoded `i_attestations` row.
-/// Reads an attestation by primary key.
-///
-/// `QueryReturnedNoRows` is preserved so the caller can distinguish a missing
-/// record from an unreadable database.
-/// One decoded `canonical_commits` row.
-struct StoredCanonicalCommit {
-    issuer_id: String,
-    subject_digest: String,
-    issued_at: String,
-    signature: String,
-}
-
-/// Reads a row by primary key. `QueryReturnedNoRows` is preserved so the caller
-/// can distinguish a missing record from an unreadable one.
-fn read_canonical_commit(
-    connection: &Connection,
-    commit_id: &OpaqueId,
-) -> Result<StoredCanonicalCommit, rusqlite::Error> {
-    connection.query_row(
-        "SELECT issuer_id,subject_digest,issued_at,signature FROM canonical_commits WHERE commit_id=?1",
-        [commit_id.as_str()],
-        |row| {
-            Ok(StoredCanonicalCommit {
-                issuer_id: row.get(0)?,
-                subject_digest: row.get(1)?,
-                issued_at: row.get(2)?,
-                signature: row.get(3)?,
-            })
-        },
-    )
-}
-
-fn read_meta(tx: &Transaction<'_>) -> Result<FenceInstallReceipt, AdmissionError> {
-    tx.query_row(
-        "SELECT fence_generation,protocol_sequence FROM admission_meta WHERE singleton=1",
-        [],
-        |row| {
-            Ok(FenceInstallReceipt {
-                fence_generation: row.get::<_, i64>(0)? as u64,
-                protocol_sequence: row.get::<_, i64>(1)? as u64,
-            })
-        },
-    )
-    .map_err(AdmissionError::from)
-}
-
 fn encode<T: Serialize>(value: &T) -> Result<String, AdmissionError> {
     Ok(serde_json::to_string(value)?)
 }
@@ -1818,6 +1360,443 @@ pub fn rfc3339_utc_now() -> String {
 mod tests {
     use super::*;
     use memory_domain::ScopeKind;
+    use memory_event_store_sqlite::SqliteAdmissionLedger;
+
+    fn ledger() -> AdmissionLedger<SqliteAdmissionLedger> {
+        AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap())
+    }
+
+    fn open_ledger(path: &std::path::Path) -> AdmissionLedger<SqliteAdmissionLedger> {
+        AdmissionLedger::new(SqliteAdmissionLedger::open(path).unwrap())
+    }
+
+    /// Read-side record override used to reproduce corrupt durable rows without
+    /// naming SQL. All writes and transactions still go to SQLite.
+    #[derive(Default)]
+    struct ReadOverride {
+        canonical: Option<CanonicalCommitRow>,
+        authorization: Option<AuthorizationDecisionRow>,
+        attestation: Option<AttestationRow>,
+        unavailable: bool,
+    }
+
+    struct TestPort {
+        inner: SqliteAdmissionLedger,
+        overrides: ReadOverride,
+    }
+
+    struct OverrideTx<'a> {
+        inner: &'a mut dyn memory_event_store::admission::AdmissionTx,
+        overrides: &'a ReadOverride,
+    }
+
+    impl memory_event_store::admission::AdmissionTx for OverrideTx<'_> {
+        fn producer_work(
+            &self,
+            work_item_id: &str,
+        ) -> Result<Option<memory_event_store::admission::ProducerWorkRow>, AdmissionPortError>
+        {
+            self.inner.producer_work(work_item_id)
+        }
+
+        fn update_producer_work_state(
+            &mut self,
+            work_item_id: &str,
+            state_json: &str,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner
+                .update_producer_work_state(work_item_id, state_json)
+        }
+
+        fn insert_producer_work(
+            &mut self,
+            work_item_id: &str,
+            request_digest: &str,
+            request_json: &str,
+            state_json: &str,
+        ) -> Result<u64, AdmissionPortError> {
+            self.inner
+                .insert_producer_work(work_item_id, request_digest, request_json, state_json)
+        }
+
+        fn update_producer_work_receipt(
+            &mut self,
+            work_item_id: &str,
+            receipt_json: &str,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner
+                .update_producer_work_receipt(work_item_id, receipt_json)
+        }
+
+        fn producer_work_exists(&self, work_item_id: &str) -> Result<bool, AdmissionPortError> {
+            self.inner.producer_work_exists(work_item_id)
+        }
+
+        fn is_producer_registered(&self, producer_id: &str) -> Result<bool, AdmissionPortError> {
+            self.inner.is_producer_registered(producer_id)
+        }
+
+        fn dependency_by_id(
+            &self,
+            dependency_id: &str,
+        ) -> Result<Option<DependencyEdgeRow>, AdmissionPortError> {
+            self.inner.dependency_by_id(dependency_id)
+        }
+
+        fn dependency_edges_for_artifact(
+            &self,
+            artifact_ref: &str,
+            artifact_version: &str,
+        ) -> Result<Vec<DependencyEdgeRow>, AdmissionPortError> {
+            self.inner
+                .dependency_edges_for_artifact(artifact_ref, artifact_version)
+        }
+
+        fn insert_dependency(
+            &mut self,
+            row: DependencyInsert<'_>,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner.insert_dependency(row)
+        }
+
+        fn meta(&self) -> Result<memory_event_store::admission::MetaRow, AdmissionPortError> {
+            self.inner.meta()
+        }
+
+        fn update_meta(
+            &mut self,
+            fence_generation: u64,
+            protocol_sequence: u64,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner.update_meta(fence_generation, protocol_sequence)
+        }
+
+        fn publication_by_id(
+            &self,
+            publication_id: &str,
+        ) -> Result<Option<memory_event_store::admission::PublicationRow>, AdmissionPortError>
+        {
+            self.inner.publication_by_id(publication_id)
+        }
+
+        fn insert_publication(
+            &mut self,
+            publication_id: &str,
+            artifact_ref: &str,
+            artifact_version: &str,
+            request_digest: &str,
+            receipt_json: &str,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner.insert_publication(
+                publication_id,
+                artifact_ref,
+                artifact_version,
+                request_digest,
+                receipt_json,
+            )
+        }
+
+        fn canonical_commit(
+            &self,
+            commit_id: &str,
+        ) -> Result<Option<CanonicalCommitRow>, AdmissionPortError> {
+            if let Some(row) = &self.overrides.canonical {
+                return Ok(Some(row.clone()));
+            }
+            self.inner.canonical_commit(commit_id)
+        }
+
+        fn insert_canonical_commit(
+            &mut self,
+            commit_id: &str,
+            issuer_id: &str,
+            subject_digest: &str,
+            issued_at: &str,
+            signature: &str,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner.insert_canonical_commit(
+                commit_id,
+                issuer_id,
+                subject_digest,
+                issued_at,
+                signature,
+            )
+        }
+
+        fn authorization_decision(
+            &self,
+            decision_id: &str,
+        ) -> Result<Option<AuthorizationDecisionRow>, AdmissionPortError> {
+            if let Some(row) = &self.overrides.authorization {
+                return Ok(Some(row.clone()));
+            }
+            self.inner.authorization_decision(decision_id)
+        }
+
+        fn insert_authorization_decision(
+            &mut self,
+            decision_id: &str,
+            issuer_id: &str,
+            subject_digest: &str,
+            issued_at: &str,
+            decision_kind: &str,
+            signature: &str,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner.insert_authorization_decision(
+                decision_id,
+                issuer_id,
+                subject_digest,
+                issued_at,
+                decision_kind,
+                signature,
+            )
+        }
+
+        fn attestation(
+            &self,
+            attestation_id: &str,
+        ) -> Result<Option<AttestationRow>, AdmissionPortError> {
+            if let Some(row) = &self.overrides.attestation {
+                return Ok(Some(row.clone()));
+            }
+            self.inner.attestation(attestation_id)
+        }
+
+        fn insert_attestation(
+            &mut self,
+            attestation_id: &str,
+            issuer_id: &str,
+            subject_digest: &str,
+            issued_at: &str,
+            signature: &str,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner.insert_attestation(
+                attestation_id,
+                issuer_id,
+                subject_digest,
+                issued_at,
+                signature,
+            )
+        }
+    }
+
+    fn with_override(
+        ledger: AdmissionLedger<SqliteAdmissionLedger>,
+        overrides: ReadOverride,
+    ) -> AdmissionLedger<TestPort> {
+        AdmissionLedger::new(TestPort {
+            inner: ledger.into_inner(),
+            overrides,
+        })
+    }
+
+    fn canonical_row(reference: &CanonicalCommitRef) -> CanonicalCommitRow {
+        let data = reference.data().unwrap();
+        CanonicalCommitRow {
+            issuer_id: data.issuer.as_str().to_owned(),
+            subject_digest: data.subject_digest.as_str().to_owned(),
+            issued_at: data.issued_at.clone(),
+            signature: String::new(),
+        }
+    }
+
+    fn corrupt_canonical(
+        ledger: AdmissionLedger<SqliteAdmissionLedger>,
+        reference: &CanonicalCommitRef,
+        mutate: impl FnOnce(&mut CanonicalCommitRow),
+    ) -> AdmissionLedger<TestPort> {
+        let mut row = canonical_row(reference);
+        mutate(&mut row);
+        with_override(
+            ledger,
+            ReadOverride {
+                canonical: Some(row),
+                ..ReadOverride::default()
+            },
+        )
+    }
+
+    fn authorization_row(reference: &AuthorizationDecisionRef) -> AuthorizationDecisionRow {
+        let data = reference.data().unwrap();
+        AuthorizationDecisionRow {
+            issuer_id: data.issuer.as_str().to_owned(),
+            subject_digest: data.subject_digest.as_str().to_owned(),
+            issued_at: data.issued_at.clone(),
+            decision_kind: authorization_decision_kind_str(data.decision_kind).to_owned(),
+            signature: String::new(),
+        }
+    }
+
+    fn corrupt_authorization(
+        ledger: AdmissionLedger<SqliteAdmissionLedger>,
+        reference: &AuthorizationDecisionRef,
+        mutate: impl FnOnce(&mut AuthorizationDecisionRow),
+    ) -> AdmissionLedger<TestPort> {
+        let mut row = authorization_row(reference);
+        mutate(&mut row);
+        with_override(
+            ledger,
+            ReadOverride {
+                authorization: Some(row),
+                ..ReadOverride::default()
+            },
+        )
+    }
+
+    fn attestation_row(reference: &AttestorRef) -> AttestationRow {
+        let data = reference.data().unwrap();
+        AttestationRow {
+            issuer_id: data.issuer.as_str().to_owned(),
+            subject_digest: data.subject_digest.as_str().to_owned(),
+            issued_at: data.issued_at.clone(),
+            signature: String::new(),
+        }
+    }
+
+    fn corrupt_attestation(
+        ledger: AdmissionLedger<SqliteAdmissionLedger>,
+        reference: &AttestorRef,
+        mutate: impl FnOnce(&mut AttestationRow),
+    ) -> AdmissionLedger<TestPort> {
+        let mut row = attestation_row(reference);
+        mutate(&mut row);
+        with_override(
+            ledger,
+            ReadOverride {
+                attestation: Some(row),
+                ..ReadOverride::default()
+            },
+        )
+    }
+
+    impl memory_event_store::admission::AdmissionLedgerPort for TestPort {
+        fn initialize(&mut self) -> Result<(), AdmissionPortError> {
+            self.inner.initialize()
+        }
+
+        fn insert_producer(
+            &mut self,
+            producer_id: &str,
+            registered_at: &str,
+            registry_digest: &str,
+        ) -> Result<(), AdmissionPortError> {
+            self.inner
+                .insert_producer(producer_id, registered_at, registry_digest)
+        }
+
+        fn is_producer_registered(&self, producer_id: &str) -> Result<bool, AdmissionPortError> {
+            self.inner.is_producer_registered(producer_id)
+        }
+
+        fn producer_work(
+            &self,
+            work_item_id: &str,
+        ) -> Result<Option<memory_event_store::admission::ProducerWorkRow>, AdmissionPortError>
+        {
+            self.inner.producer_work(work_item_id)
+        }
+
+        fn producer_work_exists(&self, work_item_id: &str) -> Result<bool, AdmissionPortError> {
+            self.inner.producer_work_exists(work_item_id)
+        }
+
+        fn dependency_edges_for_artifact(
+            &self,
+            artifact_ref: &str,
+            artifact_version: &str,
+        ) -> Result<Vec<DependencyEdgeRow>, AdmissionPortError> {
+            self.inner
+                .dependency_edges_for_artifact(artifact_ref, artifact_version)
+        }
+
+        fn producer_ledger_count(&self) -> Result<u64, AdmissionPortError> {
+            self.inner.producer_ledger_count()
+        }
+
+        fn dependency_ledger_count(&self) -> Result<u64, AdmissionPortError> {
+            self.inner.dependency_ledger_count()
+        }
+
+        fn publication_receipt_count(&self) -> Result<u64, AdmissionPortError> {
+            self.inner.publication_receipt_count()
+        }
+
+        fn is_artifact_visible(
+            &self,
+            artifact_ref: &str,
+            artifact_version: &str,
+        ) -> Result<bool, AdmissionPortError> {
+            self.inner
+                .is_artifact_visible(artifact_ref, artifact_version)
+        }
+
+        fn publication_by_id(
+            &self,
+            publication_id: &str,
+        ) -> Result<Option<memory_event_store::admission::PublicationRow>, AdmissionPortError>
+        {
+            self.inner.publication_by_id(publication_id)
+        }
+
+        fn meta(&self) -> Result<memory_event_store::admission::MetaRow, AdmissionPortError> {
+            self.inner.meta()
+        }
+
+        fn canonical_commit(
+            &self,
+            commit_id: &str,
+        ) -> Result<Option<CanonicalCommitRow>, AdmissionPortError> {
+            if self.overrides.unavailable {
+                return Err(AdmissionPortError::StorageUnavailable);
+            }
+            if let Some(row) = &self.overrides.canonical {
+                return Ok(Some(row.clone()));
+            }
+            self.inner.canonical_commit(commit_id)
+        }
+
+        fn authorization_decision(
+            &self,
+            decision_id: &str,
+        ) -> Result<Option<AuthorizationDecisionRow>, AdmissionPortError> {
+            if self.overrides.unavailable {
+                return Err(AdmissionPortError::StorageUnavailable);
+            }
+            if let Some(row) = &self.overrides.authorization {
+                return Ok(Some(row.clone()));
+            }
+            self.inner.authorization_decision(decision_id)
+        }
+
+        fn attestation(
+            &self,
+            attestation_id: &str,
+        ) -> Result<Option<AttestationRow>, AdmissionPortError> {
+            if self.overrides.unavailable {
+                return Err(AdmissionPortError::StorageUnavailable);
+            }
+            if let Some(row) = &self.overrides.attestation {
+                return Ok(Some(row.clone()));
+            }
+            self.inner.attestation(attestation_id)
+        }
+
+        fn with_immediate_tx<T, E, F>(&mut self, body: F) -> Result<T, E>
+        where
+            F: FnOnce(&mut dyn memory_event_store::admission::AdmissionTx) -> Result<T, E>,
+            E: From<AdmissionPortError>,
+        {
+            let overrides = &self.overrides;
+            self.inner.with_immediate_tx(|tx| {
+                let mut tx = OverrideTx {
+                    inner: tx,
+                    overrides,
+                };
+                body(&mut tx)
+            })
+        }
+    }
+
     use std::sync::{Arc, Barrier};
     use std::thread;
 
@@ -1832,7 +1811,7 @@ mod tests {
         }
     }
     fn register_work(
-        db: &mut AdmissionStore,
+        db: &mut AdmissionLedger<SqliteAdmissionLedger>,
         request: ProducerRegistrationRequest,
     ) -> Result<ProducerRegistrationReceipt, AdmissionError> {
         let producer_id = request.producer_identity.clone();
@@ -1897,7 +1876,7 @@ mod tests {
 
     #[test]
     fn producer_work_rejects_unregistered_producer_as_configuration_error() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let request = producer();
         let producer_id = request.producer_identity.clone();
         assert!(matches!(
@@ -1910,7 +1889,7 @@ mod tests {
 
     #[test]
     fn producer_registry_rejects_duplicate_registration() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let producer_id = id("producer-identity");
         db.register_producer(&producer_id, "registry-digest-1")
             .unwrap();
@@ -1922,7 +1901,7 @@ mod tests {
 
     #[test]
     fn one_registered_producer_can_admit_multiple_distinct_work_items() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let producer_id = id("producer-identity");
         db.register_producer(&producer_id, "registry-digest-1")
             .unwrap();
@@ -1939,7 +1918,7 @@ mod tests {
 
     #[test]
     fn producer_registration_is_idempotent_and_conflicting_digest_does_not_add_rows() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let first = register_work(&mut db, producer()).unwrap();
         let retry = register_work(&mut db, producer()).unwrap();
         assert_eq!(first.receipt_id, retry.receipt_id);
@@ -1955,7 +1934,7 @@ mod tests {
 
     #[test]
     fn producer_receipt_lookup_and_not_found_are_distinct() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let receipt = register_work(&mut db, producer()).unwrap();
         assert_eq!(db.producer_receipt(&id("work-1")).unwrap(), receipt);
         assert!(matches!(
@@ -1966,7 +1945,7 @@ mod tests {
 
     #[test]
     fn partial_dependencies_remain_hidden_until_all_edges_are_registered() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         register_work(&mut db, producer()).unwrap();
         let first = db
             .register_dependency(dependency("dep-1", "source-1"))
@@ -2013,7 +1992,7 @@ mod tests {
 
     #[test]
     fn final_gate_receipt_binds_observed_fence_and_permission_epoch() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         register_work(&mut db, producer()).unwrap();
         let first = db
             .register_dependency(dependency("dep-1", "source-1"))
@@ -2035,11 +2014,8 @@ mod tests {
 
     #[test]
     fn illegal_transition_accept_to_published_is_rejected() {
-        assert!(!AdmissionStore::legal_transition(
-            WorkState::Accepted,
-            WorkState::Published
-        ));
-        let mut db = AdmissionStore::in_memory().unwrap();
+        assert!(!legal_transition(WorkState::Accepted, WorkState::Published));
+        let mut db = ledger();
         register_work(&mut db, producer()).unwrap();
         assert!(matches!(
             db.transition_work_state(&id("work-1"), WorkState::Published),
@@ -2093,7 +2069,7 @@ mod tests {
         ];
 
         for (index, (path, expected_from, target)) in cases.into_iter().enumerate() {
-            let mut db = AdmissionStore::in_memory().unwrap();
+            let mut db = ledger();
             let mut request = producer();
             request.producer_work_item_id = id(&format!("work-alt-exit-{index}"));
             request.request_digest = format!("request-alt-exit-{index}");
@@ -2104,33 +2080,29 @@ mod tests {
                     .unwrap();
             }
             let work_item_id = id(&format!("work-alt-exit-{index}"));
-            let before_json: String = db
-                .connection
-                .query_row(
-                    "SELECT state_json FROM producer_work WHERE work_item_id=?1",
-                    [work_item_id.as_str()],
-                    |row| row.get(0),
-                )
-                .unwrap();
+            let before_json = db
+                .port()
+                .producer_work(work_item_id.as_str())
+                .unwrap()
+                .unwrap()
+                .state_json;
             assert_eq!(decode::<WorkState>(&before_json).unwrap(), expected_from);
 
             db.transition_work_state(&work_item_id, target).unwrap();
 
-            let after_json: String = db
-                .connection
-                .query_row(
-                    "SELECT state_json FROM producer_work WHERE work_item_id=?1",
-                    [work_item_id.as_str()],
-                    |row| row.get(0),
-                )
-                .unwrap();
+            let after_json = db
+                .port()
+                .producer_work(work_item_id.as_str())
+                .unwrap()
+                .unwrap()
+                .state_json;
             assert_eq!(decode::<WorkState>(&after_json).unwrap(), target);
         }
     }
 
     #[test]
     fn gate_reports_stale_protocol_when_fence_generation_matches() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         register_work(&mut db, producer()).unwrap();
         let first = db
             .register_dependency(dependency("dep-1", "source-1"))
@@ -2163,7 +2135,7 @@ mod tests {
         let path =
             std::env::temp_dir().join(format!("admission-race-{}.sqlite", std::process::id()));
         let _ = std::fs::remove_file(&path);
-        let mut setup = AdmissionStore::open(&path).unwrap();
+        let mut setup = open_ledger(&path);
         register_work(&mut setup, producer()).unwrap();
         let first = setup
             .register_dependency(dependency("dep-1", "source-1"))
@@ -2179,14 +2151,14 @@ mod tests {
         let gate_path = path.clone();
         let gate_receipts = vec![first.receipt_id, second.receipt_id];
         let gate_thread = thread::spawn(move || {
-            let mut db = AdmissionStore::open(&gate_path).unwrap();
+            let mut db = open_ledger(&gate_path);
             gate_barrier.wait();
             db.final_publication_gate(gate(observed, gate_receipts))
         });
         let fence_barrier = barrier.clone();
         let fence_path = path.clone();
         let fence_thread = thread::spawn(move || {
-            let mut db = AdmissionStore::open(&fence_path).unwrap();
+            let mut db = open_ledger(&fence_path);
             fence_barrier.wait();
             db.install_fence(observed.protocol_sequence)
         });
@@ -2198,10 +2170,7 @@ mod tests {
             fence_result.is_ok(),
             "same observed protocol sequence must have one CAS winner"
         );
-        let after = AdmissionStore::open(&path)
-            .unwrap()
-            .observe_fence()
-            .unwrap();
+        let after = open_ledger(&path).observe_fence().unwrap();
         assert_eq!(after.protocol_sequence, observed.protocol_sequence + 1);
         if let Ok(receipt) = gate_result {
             assert_eq!(receipt.protocol_sequence, observed.protocol_sequence + 1);
@@ -2231,8 +2200,13 @@ mod tests {
 
     // ---- canonical commit record and validator (§3, §4, §8 criterion 7) ----
 
-    fn issued_store() -> (AdmissionStore, OpaqueId, CanonicalCommitRef, OpaqueId) {
-        let mut db = AdmissionStore::in_memory().unwrap();
+    fn issued_store() -> (
+        AdmissionLedger<SqliteAdmissionLedger>,
+        OpaqueId,
+        CanonicalCommitRef,
+        OpaqueId,
+    ) {
+        let mut db = ledger();
         let commit_id = id("commit-1");
         let subject = OpaqueId::new("b".repeat(64)).unwrap();
         let reference = db
@@ -2309,12 +2283,7 @@ mod tests {
     #[test]
     fn validator_rejects_an_issuer_mismatch_as_an_authority_failure() {
         let (db, cursor, reference, subject) = issued_store();
-        db.connection
-            .execute(
-                "UPDATE canonical_commits SET issuer_id='someone-else' WHERE commit_id=?1",
-                [cursor.as_str()],
-            )
-            .unwrap();
+        let db = corrupt_canonical(db, &reference, |row| row.issuer_id = "someone-else".into());
         assert_eq!(
             db.validate_canonical_commit(&cursor, &reference, &subject),
             Err(CanonicalCommitValidationError::UnsupportedIssuer)
@@ -2323,7 +2292,7 @@ mod tests {
 
     #[test]
     fn issuance_refuses_an_issuer_outside_the_allowlist() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         assert!(matches!(
             db.issue_canonical_commit(
                 &id("commit-rogue"),
@@ -2347,12 +2316,7 @@ mod tests {
     #[test]
     fn validator_rejects_a_record_that_disagrees_with_the_reference() {
         let (db, cursor, reference, subject) = issued_store();
-        db.connection
-            .execute(
-                "UPDATE canonical_commits SET subject_digest=?2 WHERE commit_id=?1",
-                params![cursor.as_str(), "9".repeat(64)],
-            )
-            .unwrap();
+        let db = corrupt_canonical(db, &reference, |row| row.subject_digest = "9".repeat(64));
         assert_eq!(
             db.validate_canonical_commit(&cursor, &reference, &subject),
             Err(CanonicalCommitValidationError::RecordMismatch(
@@ -2361,12 +2325,9 @@ mod tests {
         );
 
         let (db, cursor, reference, subject) = issued_store();
-        db.connection
-            .execute(
-                "UPDATE canonical_commits SET issued_at='2026-11-23T00:00:00Z' WHERE commit_id=?1",
-                [cursor.as_str()],
-            )
-            .unwrap();
+        let db = corrupt_canonical(db, &reference, |row| {
+            row.issued_at = "2026-11-23T00:00:00Z".into()
+        });
         assert_eq!(
             db.validate_canonical_commit(&cursor, &reference, &subject),
             Err(CanonicalCommitValidationError::RecordMismatch("issued_at"))
@@ -2376,24 +2337,16 @@ mod tests {
     #[test]
     fn validator_rejects_a_malformed_record() {
         let (db, cursor, reference, subject) = issued_store();
-        db.connection
-            .execute(
-                "UPDATE canonical_commits SET subject_digest='not-a-digest' WHERE commit_id=?1",
-                [cursor.as_str()],
-            )
-            .unwrap();
+        let db = corrupt_canonical(db, &reference, |row| {
+            row.subject_digest = "not-a-digest".into()
+        });
         assert_eq!(
             db.validate_canonical_commit(&cursor, &reference, &subject),
             Err(CanonicalCommitValidationError::RecordMalformed)
         );
 
         let (db, cursor, reference, subject) = issued_store();
-        db.connection
-            .execute(
-                "UPDATE canonical_commits SET issued_at='yesterday' WHERE commit_id=?1",
-                [cursor.as_str()],
-            )
-            .unwrap();
+        let db = corrupt_canonical(db, &reference, |row| row.issued_at = "yesterday".into());
         assert_eq!(
             db.validate_canonical_commit(&cursor, &reference, &subject),
             Err(CanonicalCommitValidationError::RecordMalformed)
@@ -2403,9 +2356,13 @@ mod tests {
     #[test]
     fn validator_reports_an_unreadable_database_as_an_error() {
         let (db, cursor, reference, subject) = issued_store();
-        db.connection
-            .execute_batch("DROP TABLE canonical_commits;")
-            .unwrap();
+        let db = with_override(
+            db,
+            ReadOverride {
+                unavailable: true,
+                ..ReadOverride::default()
+            },
+        );
         assert_eq!(
             db.validate_canonical_commit(&cursor, &reference, &subject),
             Err(CanonicalCommitValidationError::ReadFailed)
@@ -2414,7 +2371,7 @@ mod tests {
 
     #[test]
     fn issuance_is_idempotent_only_for_byte_identical_rows() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let commit_id = id("commit-1");
         let issuer = IssuerId::new(DEV_BASELINE_ISSUER).unwrap();
         let subject = OpaqueId::new("e".repeat(64)).unwrap();
@@ -2435,8 +2392,12 @@ mod tests {
 
     fn issued_authorization_store(
         kind: AuthorizationDecisionKind,
-    ) -> (AdmissionStore, AuthorizationDecisionRef, OpaqueId) {
-        let mut db = AdmissionStore::in_memory().unwrap();
+    ) -> (
+        AdmissionLedger<SqliteAdmissionLedger>,
+        AuthorizationDecisionRef,
+        OpaqueId,
+    ) {
+        let mut db = ledger();
 
         let decision_id = id("authorization-decision-1");
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -2507,17 +2468,7 @@ mod tests {
     fn authorization_validator_rejects_unsupported_issuer() {
         let (db, reference, subject) =
             issued_authorization_store(AuthorizationDecisionKind::Approved);
-
-        let decision_id = reference.data().unwrap().decision_id.clone();
-
-        db.connection
-            .execute(
-                "UPDATE authorization_decisions
-                 SET issuer_id='someone-else'
-                 WHERE decision_id=?1",
-                [decision_id.as_str()],
-            )
-            .unwrap();
+        let db = corrupt_authorization(db, &reference, |row| row.issuer_id = "someone-else".into());
 
         assert_eq!(
             db.validate_authorization_decision(&reference, &subject),
@@ -2529,17 +2480,7 @@ mod tests {
     fn authorization_validator_rejects_subject_digest_reference_mismatch() {
         let (db, reference, subject) =
             issued_authorization_store(AuthorizationDecisionKind::Approved);
-
-        let decision_id = reference.data().unwrap().decision_id.clone();
-
-        db.connection
-            .execute(
-                "UPDATE authorization_decisions
-                 SET subject_digest=?2
-                 WHERE decision_id=?1",
-                params![decision_id.as_str(), "9".repeat(64)],
-            )
-            .unwrap();
+        let db = corrupt_authorization(db, &reference, |row| row.subject_digest = "9".repeat(64));
 
         assert_eq!(
             db.validate_authorization_decision(&reference, &subject),
@@ -2553,17 +2494,9 @@ mod tests {
     fn authorization_validator_rejects_issued_at_reference_mismatch() {
         let (db, reference, subject) =
             issued_authorization_store(AuthorizationDecisionKind::Approved);
-
-        let decision_id = reference.data().unwrap().decision_id.clone();
-
-        db.connection
-            .execute(
-                "UPDATE authorization_decisions
-                 SET issued_at='2026-11-23T00:00:00Z'
-                 WHERE decision_id=?1",
-                [decision_id.as_str()],
-            )
-            .unwrap();
+        let db = corrupt_authorization(db, &reference, |row| {
+            row.issued_at = "2026-11-23T00:00:00Z".into()
+        });
 
         assert_eq!(
             db.validate_authorization_decision(&reference, &subject),
@@ -2577,17 +2510,7 @@ mod tests {
     fn authorization_validator_rejects_decision_kind_reference_mismatch() {
         let (db, reference, subject) =
             issued_authorization_store(AuthorizationDecisionKind::Approved);
-
-        let decision_id = reference.data().unwrap().decision_id.clone();
-
-        db.connection
-            .execute(
-                "UPDATE authorization_decisions
-                 SET decision_kind='Denied'
-                 WHERE decision_id=?1",
-                [decision_id.as_str()],
-            )
-            .unwrap();
+        let db = corrupt_authorization(db, &reference, |row| row.decision_kind = "Denied".into());
 
         assert_eq!(
             db.validate_authorization_decision(&reference, &subject),
@@ -2601,10 +2524,13 @@ mod tests {
     fn authorization_validator_reports_dropped_table_as_read_failed() {
         let (db, reference, subject) =
             issued_authorization_store(AuthorizationDecisionKind::Approved);
-
-        db.connection
-            .execute_batch("DROP TABLE authorization_decisions;")
-            .unwrap();
+        let db = with_override(
+            db,
+            ReadOverride {
+                unavailable: true,
+                ..ReadOverride::default()
+            },
+        );
 
         assert_eq!(
             db.validate_authorization_decision(&reference, &subject),
@@ -2634,16 +2560,12 @@ mod tests {
             let (db, reference, _) = issued_authorization_store(kind);
             let decision_id = reference.data().unwrap().decision_id.as_str();
 
-            let stored: String = db
-                .connection
-                .query_row(
-                    "SELECT decision_kind
-                     FROM authorization_decisions
-                     WHERE decision_id = ?1",
-                    [decision_id],
-                    |row| row.get(0),
-                )
-                .unwrap();
+            let stored = db
+                .port()
+                .authorization_decision(decision_id)
+                .unwrap()
+                .unwrap()
+                .decision_kind;
 
             assert_eq!(
                 stored, expected,
@@ -2656,17 +2578,7 @@ mod tests {
     fn authorization_decision_validator_rejects_legacy_lowercase_kind() {
         let (db, reference, subject) =
             issued_authorization_store(AuthorizationDecisionKind::Denied);
-
-        let decision_id = reference.data().unwrap().decision_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE authorization_decisions
-                 SET decision_kind = 'denied'
-                 WHERE decision_id = ?1",
-                [decision_id],
-            )
-            .unwrap();
+        let db = corrupt_authorization(db, &reference, |row| row.decision_kind = "denied".into());
 
         assert_eq!(
             db.validate_authorization_decision(&reference, &subject),
@@ -2688,7 +2600,7 @@ mod tests {
 
     #[test]
     fn authorization_issuance_is_idempotent_only_for_identical_rows() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
 
         let decision_id = id("authorization-decision-replay");
         let issuer = IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap();
@@ -2747,8 +2659,12 @@ mod tests {
     }
     // ---- attestor record and validator ----
 
-    fn issued_attestor_store() -> (AdmissionStore, AttestorRef, OpaqueId) {
-        let mut db = AdmissionStore::in_memory().unwrap();
+    fn issued_attestor_store() -> (
+        AdmissionLedger<SqliteAdmissionLedger>,
+        AttestorRef,
+        OpaqueId,
+    ) {
+        let mut db = ledger();
 
         let attestation_id = id("attestation-1");
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -2774,7 +2690,7 @@ mod tests {
 
     #[test]
     fn attestor_validator_rejects_pending_reference() {
-        let db = AdmissionStore::in_memory().unwrap();
+        let db = ledger();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
 
         assert_eq!(
@@ -2801,16 +2717,7 @@ mod tests {
     #[test]
     fn attestor_validator_rejects_unsupported_issuer() {
         let (db, reference, subject) = issued_attestor_store();
-        let attestation_id = reference.data().unwrap().attestation_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE i_attestations
-                 SET issuer_id='someone-else'
-                 WHERE attestation_id=?1",
-                [attestation_id],
-            )
-            .unwrap();
+        let db = corrupt_attestation(db, &reference, |row| row.issuer_id = "someone-else".into());
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2826,14 +2733,9 @@ mod tests {
     #[test]
     fn attestor_validator_rejects_decision_issuer_on_stored_row() {
         let (db, reference, subject) = issued_attestor_store();
-        let attestation_id = reference.data().unwrap().attestation_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE i_attestations SET issuer_id=?1 WHERE attestation_id=?2",
-                [I_DEV_BASELINE_ISSUER, attestation_id],
-            )
-            .unwrap();
+        let db = corrupt_attestation(db, &reference, |row| {
+            row.issuer_id = I_DEV_BASELINE_ISSUER.into()
+        });
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2844,16 +2746,9 @@ mod tests {
     #[test]
     fn attestor_validator_rejects_malformed_subject_digest() {
         let (db, reference, subject) = issued_attestor_store();
-        let attestation_id = reference.data().unwrap().attestation_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE i_attestations
-                 SET subject_digest='not-a-digest'
-                 WHERE attestation_id=?1",
-                [attestation_id],
-            )
-            .unwrap();
+        let db = corrupt_attestation(db, &reference, |row| {
+            row.subject_digest = "not-a-digest".into()
+        });
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2864,16 +2759,7 @@ mod tests {
     #[test]
     fn attestor_validator_rejects_malformed_issued_at() {
         let (db, reference, subject) = issued_attestor_store();
-        let attestation_id = reference.data().unwrap().attestation_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE i_attestations
-                 SET issued_at='yesterday'
-                 WHERE attestation_id=?1",
-                [attestation_id],
-            )
-            .unwrap();
+        let db = corrupt_attestation(db, &reference, |row| row.issued_at = "yesterday".into());
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2884,16 +2770,7 @@ mod tests {
     #[test]
     fn attestor_validator_rejects_nonempty_signature() {
         let (db, reference, subject) = issued_attestor_store();
-        let attestation_id = reference.data().unwrap().attestation_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE i_attestations
-                 SET signature='non-empty'
-                 WHERE attestation_id=?1",
-                [attestation_id],
-            )
-            .unwrap();
+        let db = corrupt_attestation(db, &reference, |row| row.signature = "non-empty".into());
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2904,17 +2781,7 @@ mod tests {
     #[test]
     fn attestor_validator_rejects_subject_digest_reference_mismatch() {
         let (db, reference, subject) = issued_attestor_store();
-        let attestation_id = reference.data().unwrap().attestation_id.as_str();
-        let other_digest = "b".repeat(64);
-
-        db.connection
-            .execute(
-                "UPDATE i_attestations
-                 SET subject_digest=?1
-                 WHERE attestation_id=?2",
-                params![other_digest, attestation_id],
-            )
-            .unwrap();
+        let db = corrupt_attestation(db, &reference, |row| row.subject_digest = "b".repeat(64));
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2925,16 +2792,9 @@ mod tests {
     #[test]
     fn attestor_validator_rejects_issued_at_reference_mismatch() {
         let (db, reference, subject) = issued_attestor_store();
-        let attestation_id = reference.data().unwrap().attestation_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE i_attestations
-                 SET issued_at='2026-11-23T00:00:00Z'
-                 WHERE attestation_id=?1",
-                [attestation_id],
-            )
-            .unwrap();
+        let db = corrupt_attestation(db, &reference, |row| {
+            row.issued_at = "2026-11-23T00:00:00Z".into()
+        });
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2958,10 +2818,13 @@ mod tests {
     #[test]
     fn attestor_validator_reports_read_failure() {
         let (db, reference, subject) = issued_attestor_store();
-
-        db.connection
-            .execute_batch("DROP TABLE i_attestations")
-            .unwrap();
+        let db = with_override(
+            db,
+            ReadOverride {
+                unavailable: true,
+                ..ReadOverride::default()
+            },
+        );
 
         assert_eq!(
             db.validate_attestor(&reference, &subject),
@@ -2971,7 +2834,7 @@ mod tests {
 
     #[test]
     fn attestor_issuance_rejects_replay_with_different_digest() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-replay-digest");
         let issuer = IssuerId::new(I_DEV_BASELINE_ATTESTOR).unwrap();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -2993,7 +2856,7 @@ mod tests {
 
     #[test]
     fn attestor_issuance_rejects_replay_with_different_issued_at() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-replay-issued-at");
         let issuer = IssuerId::new(I_DEV_BASELINE_ATTESTOR).unwrap();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -3009,22 +2872,16 @@ mod tests {
 
     #[test]
     fn attestor_issuance_rejects_replay_when_stored_signature_changed() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-replay-signature");
         let issuer = IssuerId::new(I_DEV_BASELINE_ATTESTOR).unwrap();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
 
-        db.issue_attestation(&attestation_id, &issuer, &subject, "2026-11-22T00:00:00Z")
+        let reference = db
+            .issue_attestation(&attestation_id, &issuer, &subject, "2026-11-22T00:00:00Z")
             .unwrap();
 
-        db.connection
-            .execute(
-                "UPDATE i_attestations
-                 SET signature='x'
-                 WHERE attestation_id=?1",
-                [attestation_id.as_str()],
-            )
-            .unwrap();
+        let mut db = corrupt_attestation(db, &reference, |row| row.signature = "x".into());
 
         assert!(matches!(
             db.issue_attestation(&attestation_id, &issuer, &subject, "2026-11-22T00:00:00Z",),
@@ -3034,7 +2891,7 @@ mod tests {
 
     #[test]
     fn attestor_issuance_rejects_unsupported_issuer_input() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-invalid-issuer");
         let issuer = IssuerId::new("someone-else").unwrap();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -3047,7 +2904,7 @@ mod tests {
 
     #[test]
     fn attestor_issuance_rejects_decision_issuer() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-decision-issuer");
         let issuer = IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -3068,7 +2925,7 @@ mod tests {
 
     #[test]
     fn attestor_issuance_rejects_non_hex_subject_digest_input() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-invalid-digest");
         let issuer = IssuerId::new(I_DEV_BASELINE_ATTESTOR).unwrap();
         let subject = id("not-a-digest");
@@ -3081,7 +2938,7 @@ mod tests {
 
     #[test]
     fn attestor_issuance_rejects_non_rfc3339_issued_at_input() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-invalid-issued-at");
         let issuer = IssuerId::new(I_DEV_BASELINE_ATTESTOR).unwrap();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -3095,16 +2952,7 @@ mod tests {
     #[test]
     fn authorization_decision_kind_rejects_reference_kind_mismatch() {
         let (db, reference, _) = issued_authorization_store(AuthorizationDecisionKind::Approved);
-        let decision_id = reference.data().unwrap().decision_id.as_str();
-
-        db.connection
-            .execute(
-                "UPDATE authorization_decisions
-                 SET decision_kind='Denied'
-                 WHERE decision_id=?1",
-                [decision_id],
-            )
-            .unwrap();
+        let db = corrupt_authorization(db, &reference, |row| row.decision_kind = "Denied".into());
 
         assert_eq!(
             db.authorization_decision_kind(&reference),
@@ -3115,7 +2963,7 @@ mod tests {
     }
     #[test]
     fn attestor_issuance_accepts_an_identical_replay() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let attestation_id = id("attestation-replay-identical");
         let issuer = IssuerId::new(I_DEV_BASELINE_ATTESTOR).unwrap();
         let subject = OpaqueId::new("a".repeat(64)).unwrap();
@@ -3136,7 +2984,7 @@ mod tests {
     /// still work.
     #[test]
     fn attestor_and_decision_ids_are_separate_namespaces() {
-        let mut db = AdmissionStore::in_memory().unwrap();
+        let mut db = ledger();
         let shared = id("same-id-both-tables");
         let attestor_issuer = IssuerId::new(I_DEV_BASELINE_ATTESTOR).unwrap();
         let decision_issuer = IssuerId::new(I_DEV_BASELINE_ISSUER).unwrap();
@@ -3171,7 +3019,7 @@ mod tests {
     /// the difference; these two are that test.
     #[test]
     fn a_forged_signature_is_malformed_on_canonical_commits() {
-        let mut store = AdmissionStore::in_memory().unwrap();
+        let mut store = ledger();
         let commit_id = id("commit-forged");
         let issuer = IssuerId::new(memory_domain::DEV_BASELINE_ISSUER).unwrap();
         let subject = id(&"a".repeat(64));
@@ -3184,13 +3032,7 @@ mod tests {
             Ok(true)
         );
 
-        store
-            .connection
-            .execute(
-                "UPDATE canonical_commits SET signature='forged' WHERE commit_id=?1",
-                [commit_id.as_str()],
-            )
-            .unwrap();
+        let mut store = corrupt_canonical(store, &reference, |row| row.signature = "forged".into());
 
         assert!(
             matches!(
@@ -3210,7 +3052,7 @@ mod tests {
 
     #[test]
     fn a_forged_signature_is_malformed_on_authorization_decisions() {
-        let mut store = AdmissionStore::in_memory().unwrap();
+        let mut store = ledger();
         let decision_id = id("decision-forged");
         let issuer = IssuerId::new(memory_domain::I_DEV_BASELINE_ISSUER).unwrap();
         let subject = id(&"a".repeat(64));
@@ -3230,13 +3072,8 @@ mod tests {
             Ok(true)
         );
 
-        store
-            .connection
-            .execute(
-                "UPDATE authorization_decisions SET signature='forged' WHERE decision_id=?1",
-                [decision_id.as_str()],
-            )
-            .unwrap();
+        let mut store =
+            corrupt_authorization(store, &reference, |row| row.signature = "forged".into());
 
         assert!(
             matches!(
@@ -3267,11 +3104,11 @@ mod tests {
     #[test]
     fn d_registration_pending_requires_outcome_resolution() {
         assert_eq!(
-            AdmissionStore::barrier_meaning(WorkState::DRegistrationPending),
+            barrier_meaning(WorkState::DRegistrationPending),
             BarrierMeaning::RegistrationOutcomeMustBeResolved
         );
         assert_eq!(
-            AdmissionStore::barrier_meaning(WorkState::UnknownReconciliation),
+            barrier_meaning(WorkState::UnknownReconciliation),
             BarrierMeaning::OutcomeUnknownFailClosed
         );
     }
@@ -3283,14 +3120,14 @@ mod tests {
     #[test]
     fn publication_gate_pending_can_enter_unknown_reconciliation() {
         assert!(
-            AdmissionStore::legal_transition(
+            legal_transition(
                 WorkState::PublicationGatePending,
                 WorkState::UnknownReconciliation
             ),
             "an ambiguous publication acknowledgement must enter UNKNOWN"
         );
         assert!(
-            AdmissionStore::legal_transition(
+            legal_transition(
                 WorkState::UnknownReconciliation,
                 WorkState::PublicationGatePending
             ),
@@ -3305,7 +3142,7 @@ mod tests {
     #[test]
     fn publication_gate_pending_cannot_be_suppressed() {
         assert!(
-            !AdmissionStore::legal_transition(
+            !legal_transition(
                 WorkState::PublicationGatePending,
                 WorkState::SuppressedQuarantined
             ),

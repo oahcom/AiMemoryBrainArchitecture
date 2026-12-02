@@ -3,6 +3,9 @@
 
 use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
 
+pub mod watermark;
+pub use watermark::*;
+
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
 pub enum StorageError {
     NotFoundOrNotVisible,

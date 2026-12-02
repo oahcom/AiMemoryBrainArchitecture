@@ -1,31 +1,32 @@
 ---
 document_metadata:
-  domain: memory-runtime
-  role: design-specification
-  steward: USER-PRINCIPAL-DELEGATED
+  domain: "memory-runtime"
+  role: "design-specification"
+  steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
       approved_version:
-        scheme: git
-        value: null
+        scheme: "content-hash"
+        value: "da8512553f03a2cfff9cd5b6e44016b8a4f1ec69890978271c9ddf9527b8cd07"
       approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
+      evidence_reference:
+        - "Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Unverified"
       last_verified_date: "2026-12-01"
-      last_verification_note: "This file is a normative amendment against BMCP 1.2.17, with no Owner approval and no verified implementation."
-    usage_status: Active
-    modification_status: Modified
+      last_verification_note: "Owner F/R design-stage approval completed 2026-12-02 (§1.3 closure conditions and implementation remain pending/Unverified)."
+    usage_status: "Active"
+    modification_status: "Modified"
   authority:
-    canonical_status: Non-Canonical
-    normative_status: Normative
-    canonical_conflict_status: None
+    canonical_status: "Non-Canonical"
+    normative_status: "Normative"
+    canonical_conflict_status: "None"
 ---
 
 # Phase 3.8.1-R — BMCP 1.2.17 Fence-Aware Activation and Retrieval Convergence (05-memory-runtime)
@@ -54,7 +55,7 @@ The existing documents identify themselves as Draft, Unverified, and Informative
 
 ### 1.2 Lifecycle and normative interpretation
 
-This amendment is **Draft / Unverified / Non-Canonical**. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
+This amendment is **Approved (Design Only) / Unverified / Non-Canonical** (Owner F/R 2026-12-02; §1.3 closure conditions & implementation remain pending/Unverified). Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirement levels:
 
@@ -337,4 +338,4 @@ Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED
 
 | Date | Source | Change |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Draft; Unverified; Non-Canonical; no Owner approval or verified implementation claimed. |
+| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Approved (Design Only, Owner F/R 2026-12-02); Unverified; Non-Canonical; §1.3 closure conditions and implementation remain unverified. |

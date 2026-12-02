@@ -166,8 +166,8 @@ impl VerifiedReadAuthority {
             principal,
             scopes,
             auth_epoch,
-            ForgetFenceCursor(commit.observed_fence()),
-            CanonicalCommitCursor(commit.canonical_commit()),
+            ForgetFenceCursor::new(commit.observed_fence()),
+            CanonicalCommitCursor::new(commit.canonical_commit()),
         ))
     }
 }
@@ -178,8 +178,8 @@ mod tests {
 
     use crate::{
         evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state},
-        IndexPartitionKind, TrustedPartitionRegistry, VerifiedIndexGeneration, VerifiedReadContext,
-        VerifiedReadError, VerifiedReadRequest,
+        DerivedIndexWatermark, IndexPartitionKind, TrustedPartitionRegistry,
+        VerifiedIndexGeneration, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
     };
 
     use memory_authorization::forget_fence::FenceOperation;
@@ -555,15 +555,34 @@ mod tests {
             ResolvedPrincipal::new("alice", "tenant-a").expect("valid principal"),
             BTreeSet::from(["User:scope-a:user".to_owned()]),
             PermissionEpoch::new(EPOCH),
-            ForgetFenceCursor(FENCE),
-            CanonicalCommitCursor(COMMIT),
+            ForgetFenceCursor::new(FENCE),
+            CanonicalCommitCursor::new(COMMIT),
             VerifiedIndexGeneration(1),
         );
 
         let result = VerifiedReadContext::verify_with_partitions(
             &request,
             &authority,
-            &[],
+            &[
+                DerivedIndexWatermark {
+                    partition_id: "fts".to_owned(),
+                    partition_kind: IndexPartitionKind::Fts5,
+                    applied_through: CanonicalCommitCursor::new(COMMIT),
+                    applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
+                    permission_epoch: Some(PermissionEpoch::new(EPOCH)),
+                    verified_generation: Some(VerifiedIndexGeneration(1)),
+                    has_gap: false,
+                },
+                DerivedIndexWatermark {
+                    partition_id: "vector".to_owned(),
+                    partition_kind: IndexPartitionKind::Vector,
+                    applied_through: CanonicalCommitCursor::new(COMMIT),
+                    applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
+                    permission_epoch: Some(PermissionEpoch::new(EPOCH)),
+                    verified_generation: Some(VerifiedIndexGeneration(1)),
+                    has_gap: false,
+                },
+            ],
             ("fts", "vector"),
             &EmptyRegistry,
         );

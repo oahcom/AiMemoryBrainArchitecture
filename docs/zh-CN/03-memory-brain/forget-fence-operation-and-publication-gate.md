@@ -1,25 +1,27 @@
 ---
 document_metadata:
-  domain: memory-brain
-  role: design-specification
+  domain: "memory-brain"
+  role: "design-specification"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: "Approved"
+      approver: "USER-PRINCIPAL-DELEGATED"
+      decision_date: "2026-12-02"
+      approved_version:
+        scheme: "content-hash"
+        value: "4d93b7336dc5734a536658eff75e7194cf2ffce4d6c9f623f7ba7f5faf5fa69d"
       approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+        type: "Full-document"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Navigation stub now identifies the restored canonical source; body update is limited to source-status/path accuracy, not a semantic translation certification."
-    usage_status: Active
-    modification_status: Modified
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "源正文与源 blob 一致；设计阶段契约与 Storage & Persistence Owner 指派已于 2026-12-02 批准；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
+    usage_status: "Active"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -29,7 +31,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: "Non-Canonical"
     canonical_scope: "D ForgetFence, producer admission, barrier and publication eligibility semantics"
     canonical_scope_id: "memory-brain/forget-fence-publication-gate"
     canonical_scope_keywords:
@@ -37,14 +39,14 @@ document_metadata:
       - "forget-fence"
       - "producer-admission"
       - "publication-gate"
-    canonical_conflict_status: None
+    canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: "Informative"
   bilingual_counterpart:
     source: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     zh-CN: null
-  steward: "user-authorized operator (delegated by account owner)"
+  steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
 ---
 # Forget Fence Operation 与 Publication Gate（遗忘栅栏操作与发布门）
 
@@ -64,3 +66,5 @@ document_metadata:
 4. [第 4 部分 — Phase 3.6.2 JF-10 / COC 精确版本 Owner 决议](forget-fence-operation-and-publication-gate-part4.md)
 
 **重要说明：** DECIDED 仅指 D 拥有的领域语义。它不表示 Storage 原子性已实现、E/F/G/H/I 执行已完成、JF-10 已可用于生产，或 Forget 已在全局/物理层面完成。
+
+> **Design-Stage Approval Boundary (2026-12-02):** This approval establishes the architecture contract and ownership boundaries only. It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. CR-P1-01 and JF-10 remain implementation-level OPEN until independently evidenced and accepted by the responsible owners.

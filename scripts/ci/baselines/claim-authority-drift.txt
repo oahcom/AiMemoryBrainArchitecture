@@ -60,8 +60,8 @@ A_ONLY AID-2026-425
 A_ONLY AID-2026-428
 A_ONLY AID-2026-452
 
-# legacy: claim ref created 2026-12-01T20:04+08:00, ledger predates B projection;
-# no record can be backfilled (create-only ledger)
+# legacy: claim ref created 2026-12-01T20:04+08:00; ledger predates B projection,
+# record cannot be backfilled (create-only ledger)
 A_ONLY AID-2026-700
 A_ONLY AID-2026-456
 A_ONLY AID-2026-457
@@ -71,3 +71,17 @@ A_ONLY AID-2026-470
 A_ONLY AID-2026-485
 A_ONLY AID-2026-566
 A_ONLY AID-2026-641
+
+# The four entries below were measured at 2026-12-02 on c70edbf8/b8762eb9: each
+# claim ref exists, each A record is older than the 24h grace window, and the B
+# ledger has no row for the id. They were previously hidden behind an
+# INCOMPLETE verdict raised by the orphan claim refs, so they are recorded here
+# individually rather than as a bulk allowance.
+# legacy: claim ref created 2026-12-01T21:49+08:00; ledger predates B projection, record cannot be backfilled (create-only ledger)
+A_ONLY AID-2026-671
+# legacy: claim ref created 2026-12-01T21:11+08:00; ledger predates B projection, record cannot be backfilled (create-only ledger)
+A_ONLY AID-2026-794
+# legacy: claim ref created 2026-12-01T21:12+08:00; ledger predates B projection, record cannot be backfilled (create-only ledger)
+A_ONLY AID-2026-795
+# legacy: claim ref created 2026-12-01T21:22+08:00; ledger predates B projection, record cannot be backfilled (create-only ledger)
+A_ONLY AID-2026-800

@@ -55,7 +55,7 @@
       "primary_issues": ["#2181", "#2185"],
       "status": "Pending",
       "verification_kind": "integration_test",
-      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_05_cursor_epoch_isolation.rs",
+      "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -73,7 +73,7 @@
       "primary_issues": ["#2181"],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_07_watermark_conversion.rs",
+      "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
