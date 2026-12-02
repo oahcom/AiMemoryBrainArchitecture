@@ -440,6 +440,28 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
         self.write_ledger([ledger_row(item, pr=1771)])
         self.check_case("PR binding mismatch", 1, "BINDING_MISMATCH AID-2026-007 pr")
 
+    def test_07b_terminal_projection_skips_pr_binding(self) -> None:
+        item = "AID-2026-701"
+        self.add_a(item, pr=1960)
+        self.write_ledger([ledger_row(item, status="ABANDONED", pr=None)])
+        code, output = self.run_gate()
+        self.assertEqual(code, 0, output)
+        self.assertIn(
+            f"PROJECTED_TERMINAL {item} claim=CLAIMED ledger=ABANDONED",
+            output,
+        )
+        self.assertNotIn(f"BINDING_MISMATCH {item} pr", output)
+
+    def test_07c_active_binding_mismatch_still_fails(self) -> None:
+        item = "AID-2026-702"
+        self.add_a(item, pr=1960)
+        self.write_ledger([ledger_row(item, status="CLAIMED", pr=None)])
+        self.check_case(
+            "active PR binding mismatch",
+            1,
+            f"BINDING_MISMATCH {item} pr claim=1960 ledger=null",
+        )
+
     def test_08_work_item_path_mismatch_fails(self) -> None:
         item = "AID-2026-008"
         self.add_a(item)
