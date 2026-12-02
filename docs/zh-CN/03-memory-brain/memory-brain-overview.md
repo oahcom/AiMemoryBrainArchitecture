@@ -13,7 +13,7 @@ document_metadata:
         value: "1bd4430792c95f2165a3c4915076656aeec85ea49e6b865b38a714f9c016c061"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "03-memory-brain/memory-brain-overview.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Bilingual mirror of a candidate root restored by AID-2026-100; content acceptance and semantic parity review remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -215,3 +215,58 @@ D 对持久化 ForgetOperation 身份、目标引用、抑制 Fence/Generation�
 ### Fact/Claim
 
 INT-P0-01 仍为 ADR-BLOCKED：经检查的 main 分支没有已批准的 02-domain-model/adr/ADR-001-fact-claim-canonical-model.md。D 文档中的 Claim、ClaimRevision 和 ConflictSet 字段仍只是说明性 CANDIDATE 描述。本次整改没有冻结任何 Schema、DDL、API 或 Wire 结构。
+
+## 19. G 上下文可见性与 Applied 持久化边界
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md, docs/en/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md
+
+Status: CANDIDATE
+
+### 精确修订版本与可见性引用
+
+G 所拥有的、引用 Claim、Fact 或派生工件的 ContextVersion 记录，MUST 绑定精确的不可变修订版本引用以及适用的 ForgetFenceCursor；不得使用不断变化的当前 Claim 头版本替代固定的 ClaimRevisionRef。
+
+### 受保护的提交与发布
+
+在提交受保护的 ContextVersion 之前，G MUST 重新验证当前 I 授权和适用的 D Forget Fence，验证被引用的修订版本及完整的依赖注册回执，并验证适用的 Storage 可见性结果。当参与方准入状态为 UNKNOWN，或其参与方记录尚未持久化可见时，G MUST NOT 提交或暴露 ContextVersion。发布必须遵循权威提交结果的解析，而不能依赖独立的本地预检查和非受保护的头版本更新。
+
+### 重放、恢复与历史读取
+
+UNKNOWN 提交或确认回执丢失均不代表最终结果；恢复 MUST 在 Admission、Fence、Canonical Commit、E Publication、Storage Visibility 和 G Context Commit 各阶段复用原始 Operation 和精确的 ContextVersion 身份，不得创建重复的可见状态。历史 Context 读取和重放 MUST 重新评估当前授权及 Forget 抑制；先前的 ContextVersion 不授予永久访问权，已遗忘的 ClaimRevision MUST NOT 通过 FactRevision 或历史 ContextVersion 泄露。
+
+### 权威边界与未解决的存储边界
+
+后续 Forget Fence MUST 覆盖所有已持久化准入的参与方，并记录可审计的完成或抑制处置结果；G MUST NOT 绕过已准入参与方的 Forget 屏障。现有 Storage L1 决策保持不变；Storage L4 仍为 OPEN / NOT APPROVED。生产环境持久化、分布式恢复 fencing 以及物理实现仍未经验证。
+
+## 20. 跨 Owner 的 Applied 证据与运行时权威关联
+
+Sources consolidated from: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md, docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
+
+Status: CANDIDATE
+
+### 完整 Applied 证据要求
+
+只有 G 拥有持久化的 Full Applied 决策权。C 的 HANDOFF_ACCEPTED 是必要条件，但并不充分；G 必须关联以下精确证据：C Provider Attempt/Outcome、经过认证的 H delivery evidence、COC participant 和 terminal proof、当前 I authorization、D ForgetFence、适用的 Storage same-GID terminal result，以及 G Context/Delivery predicates。
+
+### Provider 结果与类型化权威分离
+
+CSubmitOutcome 1.0.1 仍是 C provider 事实的来源；Outcome 与 SideEffectStatus 是不同概念，仅凭 HANDOFF_REJECTED 不能证明副作用不存在。PROVEN_NONE 要求权威的 no-handoff 证明；NOT_INVOKED 同时要求 no-handoff 和 not-invoked 证明。POSSIBLE_OR_UNKNOWN 是非终态，PROVEN_OCCURRED 表示副作用已经发生。C-P0 digest 和签名的 sequence_namespace_ref 由 C 所有；I、D 和 Storage 仍是相互独立的权威方。完整请求、Managed Region、C object 和 H envelope digest 属于不同的作用范围。
+
+### 幂等性与证据完整性
+
+Applied 身份必须区分相同身份、相同 digest 的重放与 digest 发生变化时的冲突隔离；冲突 digest MUST NOT 覆盖已有结果。Provider attempt identity、outcome identity、operation identity、delivery evidence 和 storage transaction identity MUST 保持独立的类型定义和关联关系，不得从展示值推断，也不得混淆不同 digest。
+
+### 证据上限与待解决事项
+
+有界 SQLite 参考模型以及 38-method H/C 本地验证仅提供候选测试证据；它们不能证明生产环境 G 线性化、分布式恢复 fencing、实时 Owner 权威解析、密码学信任、Provider 证据真实性、COC quorum 持久性、Storage same-GID 恢复或 exactly-once 执行。
+
+OPEN：
+
+- 生产环境信任根与实时权威验证。
+- Provider 特定的幂等性与出口安全。
+- 生产环境 G 持久化与恢复 fencing。
+- 跨 Owner 验收与 Full Applied 实现。
+
+NOT FROZEN。
+
+相关冲突登记条目：CF-006、CF-007、CF-008、CF-011、CF-012。

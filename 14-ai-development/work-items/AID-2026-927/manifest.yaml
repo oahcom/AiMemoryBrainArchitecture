@@ -182,3 +182,14 @@ implementation:
     - "PASS: cargo test -p bmcp-server: 57 passed / 0 failed."
     - "PASS: cargo fmt --all -- --check: exit 0."
     - "PASS: cargo clippy -p bmcp-server --all-targets -- -D warnings: exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

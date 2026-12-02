@@ -12,13 +12,13 @@ document_metadata:
         value: "7a3115791344b26e177fb306c28272245c2c7899d47773cb9a0484e80d51b3c0"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Front matter added under AID-2026-342 so the mirror names a classified canonical source; the source-revision pointer now names the adjudicated canonical document instead of a movable branch name."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Brain architecture guide"
@@ -159,3 +159,36 @@ Cross-module execution is divided by owner:
 - [Canonical Commit Cursor Semantics](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-d-memory-brain-2026-11-16/03-memory-brain/commit-cursor-semantics.md)
 
 This guide makes the responsibility boundaries and critical invariants readable; it does not claim the atomic storage operation or end-to-end Forget behavior has been implemented or verified.
+
+## 11. Runtime evidence, Context application and current-use boundaries
+
+Sources consolidated from: docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md, docs/en/06-memory-context/phase-3.8.18-g-exact-review-h-unified-1.2.14-csubmitoutcome-1.0.1-fullpath.md
+
+Status: CANDIDATE
+
+- Context Prepared, Context Delivered, Context Materialized, Final Request Submitted, Applied, and Execution Started are distinct evidence stages; no stage implies a later stage.
+- G owns ContextVersion, delivery intent, Applied acceptance, durable Applied facts, idempotency, supersession, historical truth, and current-use projection; C produces immutable per-request final-submission evidence, while H supplies protocol and authenticated transport evidence.
+- Final Request Submitted requires the exact post-transformation immutable request to cross the observed successful runtime/provider submit boundary, with the actual runtime-assigned InferenceRequestId, FinalRequestBoundaryId, authenticated runtime/session bindings, exact Context and delivery attempt, Managed Region identity/revision/inventory, complete content digest, Scope/Environment, PermissionEpoch, ForgetFenceGeneration, CapabilityEpoch, and integrity/correlation evidence.
+- Materialization, middleware rendering, transport ACK, Delivery receipt, local buffer state, and caller claims cannot substitute for final-request submission evidence; incomplete or bypassed boundary coverage is Partial/Unknown and cannot support Full Applied.
+- G accepts Full Applied only after independently validating the complete request, Context, delivery, identity, region, authorization, Forget, capability, protocol, and ordering predicates; C/H evidence never directly creates or mutates G Applied state.
+- HANDOFF_ACCEPTED with PROVEN_OCCURRED permits predicate evaluation, not automatic Applied; rejected, NOT_INVOKED, UNKNOWN, IN_DOUBT, or contradictory side-effect evidence cannot be promoted into successful Applied, and unresolved outcomes remain suppressed for reconciliation.
+- Exact duplicate evidence identity and digest is idempotent; changed digest under the same identity is a conflict requiring quarantine; late or superseded evidence cannot roll back a newer ContextVersion, delivery, Adapter instance, or Runtime Session.
+- A proven submission before a later revocation or Fence advancement may remain historical evidence but is no longer eligible for current use; a prior revocation/Fence or indeterminate ordering prevents Full Applied and keeps protected content suppressed.
+- Applied proves neither model attention, understanding, recall, behavioral use, execution start, completion, nor correctness; Execution Started requires a separate correlated runtime/provider receipt.
+- Memory, Claims, Evidence, summaries, compacted text, retrieval snippets, observations, and tool outputs remain untrusted data; provenance, Scope, trust/epistemic status, lifecycle, and transformation lineage must survive derivation, and content cannot authorize tools or override Agent policy.
+- Historical evidence retention must not preserve forgotten plaintext merely to retain proof; only minimum permitted non-reconstructive digests, typed references, and audit metadata may remain under I policy.
+
+Conflict references:
+- CF-006
+- CF-007
+- CF-008
+- CF-011
+- CF-012
+
+Open:
+- H wire serialization, cryptographic integrity, ACK taxonomy, replay protection, capability negotiation, and reconnect behavior require H authority approval.
+- I PermissionEpoch issuance, freshness, revocation, delegation, and authorization evidence require I authority confirmation.
+- D ForgetFence issuance, lineage coverage, currentness, and canonical linearization proof remain D-owned dependencies.
+- B typed ActorRef, ScopeRef, EnvironmentRef, and scope hierarchy remain subject to B approval.
+- G Applied persistence and adversarial race/reconnect/replay/restore validation, production authority callbacks, provider idempotency, and live runtime evidence remain unverified; the cross-owner contract is not frozen.
+- Conformance suites and negative cases remain specified but not run unless accompanied by reproducible execution evidence.
