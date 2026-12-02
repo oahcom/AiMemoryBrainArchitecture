@@ -1,0 +1,171 @@
+work_item_id: AID-2026-837
+title: "fix(storage): stop writing the D fence authority from the storage layer"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  The change removes a write path and three authority answers from
+  memory-storage-sqlite, so anything that used the storage layer as a second
+  fence authority now fails loudly instead of silently reading stale local
+  state. That is the intended direction (D is the only logical Fence/Cursor
+  issuer), but it is a behaviour change for callers: brain-cli's forget verb and
+  its authority snapshot, and five test files outside this crate, depend on the
+  removed path. Nothing is deleted physically: the two tables and their rows
+  stay in place, reads of them are deny-only floors, and every new accessor is
+  additive, so a revert is a straight revert of one commit. No schema migration,
+  no data rewrite, no drop.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "944ee462afcff2e0ce99478c78d65c74e14194c2"
+
+scope:
+  objective: >-
+    Phase 1 of the Owner ruling on Q3 (reply-6b0ce1c9-184405, option C): stop the
+    storage layer from reverse-writing D's fence authority, make D the only
+    logical Fence/Cursor issuer in code, and keep the legacy tables only as a
+    read-only, deny-only migration source. Physical migration of the six fence
+    tables is explicitly out of scope.
+  in_scope:
+    - "crates/memory-storage-sqlite/"
+    - "14-ai-development/work-items/AID-2026-837/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/memory-storage/ (owns StorageError; a dedicated FenceAuthorityUnavailable variant needs its own PR)."
+    - "crates/brain-cli/ and crates/memory-context/ callers of the removed write path."
+    - "Any Cargo.toml workspace member or dependency edge."
+    - "Physical migration of the six fence tables, field mapping, counts, backup and rollback."
+  contract:
+    - >-
+      No code path writes `authoritative_canonical_fences` any more; the
+      production writer returns an explicit error and leaves no row behind.
+    - >-
+      `is_canonical_target_fenced`, `max_canonical_commit_cursor` and
+      `canonical_authority_watermarks` fail closed instead of answering from the
+      local mirror.
+    - >-
+      Reads of the frozen mirror are deny-only floors: they can suppress a read,
+      never permit one, and never advance.
+    - >-
+      The migration importer writes only the legacy `canonical_forget_fences`
+      projection plus the frozen watermark mirror, and is `#[doc(hidden)]`.
+    - >-
+      The mirror schema carries a NON-AUTHORITATIVE-MIRROR marker readable from
+      `sqlite_master`.
+
+evidence: "14-ai-development/work-items/AID-2026-837/session-evidence.md"
+
+documentation:
+  - path: "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/fts5.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/projection_gate.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/restore_gate.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/replica_visibility.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/tests/fence_authority_phase1.rs"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-837/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-837/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_AVAILABLE
+    issue_refs: []
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-837/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-837/prompt-v1.md"
+    executed_prompt_sha256: "b8704a961f1e0f5888106438e70cf5853f3346954a719f834b1d885eb0bbb5cd"
+    executed_prompt_bytes: 4681
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; source: the task book actually dispatched to this
+      subagent; the ChatGPT-side original ruling request is NOT_AVAILABLE in
+      this session. session_reference_status is NOT_AVAILABLE because the host
+      does not expose a stable session identifier to the subagent.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    `apply_authoritative_forget_fence` now returns
+    `fence_authority_unavailable()` (StorageError::TransactionUnavailable) after
+    input validation and writes nothing. The three authority questions
+    (`is_canonical_target_fenced`, `max_canonical_commit_cursor`,
+    `canonical_authority_watermarks`) fail closed. The old body moved to
+    `import_legacy_fence_projection_from_d`, which records only the legacy
+    `canonical_forget_fences` projection and advances the frozen mirror;
+    `legacy_fence_mirror_watermarks` and `legacy_serving_position` expose the
+    frozen mirror to migration and tests. Reads that still consult the mirror
+    (read gate, version read, change feed, idempotency, FTS5, projection,
+    restore) are documented as deny-only floors. Both tables keep their DDL and
+    gain a NON-AUTHORITATIVE-MIRROR marker that `sqlite_master` returns.
+  files_changed:
+    - "crates/memory-storage-sqlite/src/authoritative_fence.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+    - "crates/memory-storage-sqlite/src/projection_gate.rs"
+    - "crates/memory-storage-sqlite/src/restore_gate.rs"
+    - "crates/memory-storage-sqlite/src/replica_visibility.rs"
+    - "crates/memory-storage-sqlite/tests/fence_authority_phase1.rs"
+    - "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
+    - "crates/memory-storage-sqlite/tests/sc13_restore_anti_rollback.rs"
+    - "crates/memory-storage-sqlite/tests/sc18_backup_restore_profile.rs"
+    - "crates/memory-storage-sqlite/tests/sc_physical_evidence.rs"
+    - "crates/memory-storage-sqlite/tests/sc10_multi_replica_convergence.rs"
+    - "crates/memory-storage-sqlite/tests/sc10_replica_visibility.rs"
+    - "crates/memory-storage-sqlite/tests/sc17_cross_store_terminal_authority.rs"
+    - "crates/memory-storage-sqlite/tests/sc_checkpoint_registry.rs"
+    - "14-ai-development/work-items/AID-2026-837/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-837/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-837/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS (local): cargo test -p memory-storage-sqlite -- all targets green,
+      including 4 new tests in tests/fence_authority_phase1.rs (write path
+      refused and mirror empty; authority queries fail closed with a legacy row
+      present; frozen mirror readable for migration; ordinary path unaffected).
+    - >-
+      PASS (local): cargo test -p memory-event-store-sqlite -- no failure.
+    - >-
+      PASS (local): cargo clippy -p memory-storage-sqlite -p memory-event-store-sqlite --all-targets -- -D warnings.
+    - >-
+      PASS (local): cargo fmt -p memory-storage-sqlite -p memory-event-store-sqlite -- --check.
+    - >-
+      EXPECTED RED OUTSIDE THIS PR'S BOUNDARY, attributed and not relaxed:
+      memory-context (2 tests) and brain-cli (6 tests) still call the removed
+      write path and now panic with TransactionUnavailable. They must be
+      migrated to D in the follow-up; this PR does not touch those crates.
+    - >-
+      NOT_RECORDED: exact-head GitHub Actions results, independent review and
+      Owner acceptance.
+
+prompt_file: "14-ai-development/work-items/AID-2026-837/prompt-v1.md"
+prompt_sha256: "b8704a961f1e0f5888106438e70cf5853f3346954a719f834b1d885eb0bbb5cd"
+prompt_bytes: 4681
+prompt_file_blob_sha: "aef36323b71e6bc0edae7bc5b04af71b05c610f1"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
