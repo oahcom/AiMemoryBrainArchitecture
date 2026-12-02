@@ -30,6 +30,7 @@ jobs:
       - name: Run live merge group payload dependency check
         env:
           GITHUB_TOKEN: ${{ secrets.PROTECTION_FINGERPRINT_TOKEN }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: |
           set +e

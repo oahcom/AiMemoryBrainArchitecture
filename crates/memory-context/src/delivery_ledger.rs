@@ -1,9 +1,4 @@
 // Delivery attempt identity, retry history, and ACK classification.
-//
-// Note: `ContextAcknowledgements::ack` (in `lib.rs`) classifies late ACKs
-// along the context version axis. This module classifies them along the
-// delivery attempt axis. They are orthogonal: a delivery can be acked
-// correctly while its context version is stale, and vice versa.
 
 use std::collections::{HashMap, HashSet};
 
@@ -141,11 +136,14 @@ pub enum AckDisposition {
     /// ACK 对应的正是当前活跃 attempt。
     Current,
 
-    /// ACK 对应的不是当前 attempt，包括已被取代或未知的 attempt。
+    /// ACK 对应的是已经记录、但已被取代的 attempt。
     Late,
 
     /// delivery 不存在。
     UnknownDelivery,
+
+    /// delivery 存在，但 ACK 携带的 attempt 从未记录。
+    UnknownAttempt,
 }
 
 /// attempt 台账。
@@ -163,18 +161,28 @@ impl DeliveryLedger {
         Self::default()
     }
 
+    /// 判断完全相同的 attempt 是否已经记录。
+    pub fn contains_attempt(&self, attempt: &DeliveryAttempt) -> bool {
+        self.attempts
+            .get(attempt.delivery_id())
+            .is_some_and(|history| history.iter().any(|existing| existing == attempt))
+    }
+
+    /// 判断 attempt ID 是否已经在 ledger 中使用。
+    pub fn contains_attempt_id(&self, attempt: &DeliveryAttemptId) -> bool {
+        self.attempt_ids.contains(attempt)
+    }
+
     /// 记录一次尝试。
     ///
-    /// 首次尝试必须是 attempt_number = 1 且 previous = None。
-    ///
-    /// 后续尝试必须：
-    /// - 属于同一个 delivery；
-    /// - previous 指向当前最新 attempt；
-    /// - attempt_number 恰好递增 1。
-    ///
-    /// attempt ID 在整个 ledger 内不得重复。
+    /// 完全相同的记录重放为幂等成功，不改变历史。
+    /// 已使用的 attempt ID 若对应不同记录，仍然拒绝。
     pub fn record(&mut self, attempt: DeliveryAttempt) -> Result<(), ContextError> {
         if self.attempt_ids.contains(&attempt.attempt) {
+            if self.contains_attempt(&attempt) {
+                return Ok(());
+            }
+
             return Err(ContextError::DuplicateOperationId);
         }
 
@@ -230,25 +238,29 @@ impl DeliveryLedger {
         self.attempts.get(delivery).map_or(0, Vec::len)
     }
 
-    /// 判定一条 ACK 是 Current / Late / UnknownDelivery。
+    /// 判定 ACK 的 attempt 是否存在，以及是否为当前 attempt。
     ///
-    /// 判定依据：
-    /// 1. delivery 不存在：UnknownDelivery。
-    /// 2. ACK 携带的 attempt ID 等于当前 attempt ID：Current。
-    /// 3. 其他情况：Late。
-    ///
-    /// 即使 ACK 携带的 attempt 从未被 ledger 记录，
-    /// 只要 delivery 存在且该 attempt 不是当前 attempt，
-    /// 仍然返回 Late。
+    /// 未记录的 attempt 不会被推断为旧 attempt。
     pub fn classify_ack(&self, ack: &DeliveryAck) -> AckDisposition {
-        let Some(current) = self.current_attempt(&ack.delivery) else {
+        let Some(history) = self.attempts.get(&ack.delivery) else {
+            return AckDisposition::UnknownDelivery;
+        };
+
+        let Some(current) = history.last() else {
             return AckDisposition::UnknownDelivery;
         };
 
         if current.attempt_id() == ack.acknowledged_attempt_id() {
-            AckDisposition::Current
-        } else {
+            return AckDisposition::Current;
+        }
+
+        if history
+            .iter()
+            .any(|attempt| attempt.attempt_id() == ack.acknowledged_attempt_id())
+        {
             AckDisposition::Late
+        } else {
+            AckDisposition::UnknownAttempt
         }
     }
 }
