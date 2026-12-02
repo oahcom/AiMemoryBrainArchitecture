@@ -25,6 +25,7 @@ from scripts.governance.session_evidence.validate import (
     _parse_status,
     parse_pr_issue_table,
     parse_related_issues,
+    split_evidence_reference,
 )
 
 # Retained for compatibility with callers/tests that import the old names.
@@ -428,6 +429,14 @@ class Preflight:
                 "so evidence references must be N/A"
             )
         for reference in evidence_refs:
+            # A typed identifier names no local file; its grammar was
+            # already enforced by _parse_reference_lines.
+            kind, _ = split_evidence_reference(
+                reference,
+                "PR Session Evidence",
+            )
+            if kind != "path":
+                continue
             try:
                 self._validate_local_evidence_file(reference)
             except ValidationError as exc:

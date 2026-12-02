@@ -10,6 +10,10 @@ assignees: ""
 `AI-assisted work` and `Session evidence reference(s)` are read verbatim by
 `scripts/governance/session_evidence/validate.py`: the heading is the field
 name, the first non-empty line below it is the value. Keep both headings.
+
+`Session evidence reference(s)` accepts repository paths and typed
+identifiers: `conversation:<uuid>`, `commit:<7-40 hex sha>` (the object must
+exist in this repository), `ci-run:<digits>`.
 -->
 
 ## Summary
