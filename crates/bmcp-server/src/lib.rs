@@ -454,10 +454,15 @@ fn handle_tool_call(
         None => return invalid_params(id, "tools/call requires a string name"),
     };
 
-    match tool_catalog::dispatch(&name, caller) {
+    let arguments = object_value(params, "arguments");
+
+    match tool_catalog::dispatch(&name, arguments, caller) {
         Ok(result) => tool_result(id, &result.text, result.is_error),
         Err(tool_catalog::ToolError::UnknownTool) => {
             invalid_params(id, &format!("unknown tool: {name}"))
+        }
+        Err(tool_catalog::ToolError::InvalidArguments { detail }) => {
+            invalid_params(id, &format!("invalid arguments for tool {name}: {detail}"))
         }
         Err(error) => tool_result(id, &format!("{{\"error\":\"{}\"}}", error.code()), true),
     }
