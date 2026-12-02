@@ -1,0 +1,43 @@
+work_item_id: AID-2026-946
+title: "Align Agent Integration Pillar A documentation for staged context degradation, cache policy, delivery replay, and currentness"
+class: DOC/ARCH
+risk: R2
+risk_rationale: "The work changes architecture documentation and candidate operational guidance concerning capability classification, context projection, caching, delivery replay, and currentness. Incorrect normative interpretation could affect downstream implementation decisions. Existing approved contract bodies are explicitly excluded from modification."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d2113aa785a5a121e8dee06001e54b598d9c343c"
+tracking_issue: "#1871"
+prompt_file: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+prompt_sha256: "7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577"
+prompt_file_blob_sha: "382bc46acbafeeabf6424b500f1b8e7ed968eaee"
+prompt_commit_trace_initial_registration: true
+
+session_evidence:
+  - role: documentation_authoring
+    issue_refs:
+      - "#1871"
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-946/prompt-v1.md"
+    executed_prompt_sha256: "7efd0b7c0db3f4aa8a1a348fe7fcc5a14679627abada3d727a39ea56183e3577"
+    executed_prompt_bytes: 4305
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-946/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side documentation work"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
