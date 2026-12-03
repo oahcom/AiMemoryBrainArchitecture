@@ -81,3 +81,32 @@ New mode-aware records use the seven-column format. The legacy six-column table 
 
 | manifest | field | path | reference_mode | previous_pin | new_pin | repin_commit |
 |---|---|---|---|---|---|---|
+
+## Transition record: AID-2026-993 prompt pins restored to committed bytes
+
+Authority: AID-2026-993 (CI-REPAIR / R1), lane `lane-gov/blobpin-ledger`.
+Scope: the prompt pins of AID-2026-707 and AID-2026-822 only.
+
+`64331fca80` (AID-2026-964, #2386) repinned seven prompt declarations to the digests of the
+prompt revisions written by `6a33dd26ae` (#2121) and `c2b0031dd0` (#2212). `73849eef16`
+(GAP-27, #2376) had already restored both prompt snapshots to their original immutable bytes,
+so those repins described no committed blob and left the ledger without a record of the change.
+AID-2026-993 corrects each declaration to the SHA-256 and byte count of the committed blob at
+`HEAD` and records the transition facts here.
+
+| aid | path | field | algorithm | from | to | introducing commit | reason |
+|---|---|---|---|---|---|---|---|
+| AID-2026-707 | `14-ai-development/work-items/AID-2026-707/prompt-v1.md` | `prompt.top_level.prompt_file` | sha256 | `fa5ac1fc9a259429a9c94bddf7f659cb21cbb1975ba691360284a5b7df8843a5` | `484e56c9ca7ce6d7b446475caa9aa3c8e2637859b7a450418eb04bb4820c4581` | `64331fca80` | superseded revision digest; GAP-27 had restored the original bytes |
+| AID-2026-707 | `14-ai-development/work-items/AID-2026-707/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | sha256 | `fa5ac1fc9a259429a9c94bddf7f659cb21cbb1975ba691360284a5b7df8843a5` | `484e56c9ca7ce6d7b446475caa9aa3c8e2637859b7a450418eb04bb4820c4581` | `64331fca80` | same superseded revision |
+| AID-2026-707 | `14-ai-development/work-items/AID-2026-707/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | bytes | `15586` | `14856` | `64331fca80` | byte count of the same superseded revision |
+| AID-2026-822 | `14-ai-development/work-items/AID-2026-822/prompt-v1.md` | `prompt.top_level.prompt_file` | sha256 | `3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747` | `e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb` | `64331fca80` | superseded revision digest; GAP-27 had restored the original bytes |
+| AID-2026-822 | `14-ai-development/work-items/AID-2026-822/prompt-v1.md` | `prompt.top_level.prompt_file` | bytes | `3977` | `3982` | `64331fca80` | byte count of the same superseded revision |
+| AID-2026-822 | `14-ai-development/work-items/AID-2026-822/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | sha256 | `3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747` | `e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb` | `64331fca80` | same superseded revision |
+| AID-2026-822 | `14-ai-development/work-items/AID-2026-822/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | bytes | `3977` | `3982` | `64331fca80` | byte count of the same superseded revision |
+
+Append-only status of the machine table above: the seven rows are not yet appended, because a row
+may only name a `repin_commit` that exists on the target branch, and the commit carrying this
+correction does not exist until the pull request is merged. The rows are appended against the
+resulting squash commit immediately after the merge, as `previous_pin` -> `new_pin` for the
+`current` reference mode of each identity. No transition fact recorded in this section may be
+edited, reordered or removed afterwards.

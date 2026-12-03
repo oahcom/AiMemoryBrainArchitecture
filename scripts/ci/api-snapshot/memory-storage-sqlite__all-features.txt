@@ -1701,8 +1701,8 @@ pub memory_storage_sqlite::SqliteDatabasePathError::Other::message: alloc::strin
 pub memory_storage_sqlite::SqliteDatabasePathError::Other::path: std::path::PathBuf
 pub memory_storage_sqlite::SqliteDatabasePathError::ParentDirectoryNotWritable
 pub memory_storage_sqlite::SqliteDatabasePathError::ParentDirectoryNotWritable::path: std::path::PathBuf
-pub memory_storage_sqlite::SqliteDatabasePathError::ReadOnlyFilesystem
-pub memory_storage_sqlite::SqliteDatabasePathError::ReadOnlyFilesystem::path: std::path::PathBuf
+pub memory_storage_sqlite::SqliteDatabasePathError::ReadOnlyDatabase
+pub memory_storage_sqlite::SqliteDatabasePathError::ReadOnlyDatabase::path: std::path::PathBuf
 pub memory_storage_sqlite::SqliteDatabasePathError::WriteLockBusy
 pub memory_storage_sqlite::SqliteDatabasePathError::WriteLockBusy::path: std::path::PathBuf
 impl core::clone::Clone for memory_storage_sqlite::SqliteDatabasePathError

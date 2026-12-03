@@ -279,6 +279,10 @@ jobs:
         run: python -m pytest -q scripts/test_apply_manifest_proposals.py
       - name: Test manifest schema workflow contract
         run: python3 scripts/ci/test_work_item_manifest_schema_workflow.py
+      - name: Test the Work Item evidence placeholder gate
+        run: python3 scripts/ci/test_check_work_item_placeholders.py
+      - name: Enforce no unresolved placeholders in Work Item evidence
+        run: python3 scripts/ci/check_work_item_placeholders.py --root .
       - name: Enforce manifest schema and legacy ratchet
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
       - name: Test the Work Item documentation-link gate
@@ -589,3 +593,9 @@ jobs:
       - run: |
           python -m pip install pytest==8.3.5
           python -m pytest -q scripts/ci/test_check_fence_issuer.py
+
+      - name: Single-UOW self-test
+        run: python3 scripts/ci/check_single_uow.py --self-test
+
+      - name: Single-UOW gate
+        run: python3 scripts/ci/check_single_uow.py

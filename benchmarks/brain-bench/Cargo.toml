@@ -5,15 +5,13 @@ edition = "2021"
 license = "UNLICENSED"
 publish = false
 
-[dependencies]
+[dev-dependencies]
+bmcp-server = { path = "../../crates/bmcp-server" }
+memory-compiler = { path = "../../crates/memory-compiler" }
 memory-domain = { path = "../../crates/memory-domain" }
 memory-storage = { path = "../../crates/memory-storage" }
 memory-storage-sqlite = { path = "../../crates/memory-storage-sqlite" }
 memory-store = { path = "../../crates/memory-store" }
-
-[dev-dependencies]
-bmcp-server = { path = "../../crates/bmcp-server" }
-memory-compiler = { path = "../../crates/memory-compiler" }
 criterion = "0.5"
 
 [[bench]]

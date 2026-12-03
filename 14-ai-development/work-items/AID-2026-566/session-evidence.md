@@ -50,7 +50,7 @@ The task is to add a static regression guard for the existing Work Item manifest
 
 ## implementing_ai_session
 
-`@@SESSION@@`
+implementing_ai_session: 6b0e7b83-580c-83ec-b0fb-7cab7a335e60
 
 ## Actual AI input
 

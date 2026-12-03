@@ -74,7 +74,7 @@ The three sets are pairwise disjoint: a document lands in exactly one bucket.
 
 ## 3. The three scopes
 
-All three are registered under the top-level key `categorized_scopes:` in `00-governance/document-scope-registry.yaml`, each with `documents` (a count), `include` / `exclude` (repository-relative POSIX globs), and `reason` / `reason_zh` (the basis).
+All three are registered under the top-level key `categorized_scopes:` in `00-governance/document-scope-registry.yaml`, each with `baseline` (the pinned set of member paths), `include` / `exclude` (repository-relative POSIX globs), and `reason` / `reason_zh` (the basis). The former `documents` count is gone: a count over a set that only grows is stale by construction, so `baseline` is compared path-for-path with the disk and `--pin` regenerates it.
 
 ### 3.1 `historical-archive`
 
@@ -82,7 +82,7 @@ All three are registered under the top-level key `categorized_scopes:` in `00-go
 
 **Basis:** the body of these files is a record of what happened on a date — work-item evidence, completed research programmes, governance registers, review reports, phase contracts. Their value is that they stay as they were; rewriting a historical record to satisfy a metadata requirement would alter the evidence, which is exactly why archival material is not normalised. Their content is also not a rule anyone must now follow, so it needs no `normative_status` stance.
 
-**Audit fields:** scope name, include/exclude patterns, declared count, the path set and count actually matched on each run, and the bilingual basis.
+**Audit fields:** scope name, include/exclude patterns, the pinned member set (`baseline`), the path set and count actually matched on each run, and the bilingual basis.
 
 ### 3.2 `prompt-snapshot`
 
@@ -133,16 +133,16 @@ All five must hold, and all five do:
 
 1. **The exit code is unchanged.** A whole-tree run with a non-zero `unclassified` still returns 2 (INCOMPLETE); `19b82f74c2`'s `return 2` is intact. After the change the whole tree is still INCOMPLETE — 132 instead of 412, with the destination of the other 280 written down.
 2. **`--strict` is unchanged.** It still demands real metadata for every governed document; `categorized` buys no exemption. Measured: `--strict` still reports 412 missing-metadata errors.
-3. **The count is a checkable claim.** Each scope's `documents` is compared with the number of unclassified governed documents it actually matches, on every run. Editing one integer cannot make the gate pass; the path set has to change too.
-4. **Membership is auditable one path at a time.** Every run prints each scope's matched count, and the only way to add or remove a member is to change `include`/`exclude` — so "which document left the debt" is always a diff.
+3. **The member set is a checkable claim.** Each scope's `baseline` is compared path-for-path with the set of unclassified governed documents it actually matches, on every run, and the failure prints the paths that entered and left. Editing a number cannot make the gate pass — there is no number to edit.
+4. **Membership is auditable one path at a time.** Every run prints each scope's matched count; membership only moves when `include`/`exclude` changes or a document is added, removed or classified, and any such move must re-pin `baseline` in the same change with `--pin` — so "which document left the debt" is always a diff.
 5. **The baseline is untouched.** `steward-adoption-baseline.json` was not refreshed; DM-15's 351-document steward gap remains as it was.
 
 ## 7. Upgrade path
 
 None of the three scopes is a destination:
 
-- `declared-backlog` members should each gain metadata and leave the scope (a document stops matching once it is classified, and `documents` drops with it);
+- `declared-backlog` members should each gain metadata and leave the scope (a document stops matching once it is classified, and the next `--pin` drops the path from `baseline`);
 - a `historical-archive` or `prompt-snapshot` document that must become normative has to gain metadata first, then the `include` set narrows;
-- any new scope must ship a count, path patterns, and a bilingual basis, and accepts comparison against the disk.
+- any new scope must ship a `baseline`, path patterns, and a bilingual basis, and accepts set comparison against the disk.
 
 A shrinking scope count is progress; a growing one needs an argument, and is never a place to put newly unclassified documents.
