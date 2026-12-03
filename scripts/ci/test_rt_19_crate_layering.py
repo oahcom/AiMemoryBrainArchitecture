@@ -1,11 +1,18 @@
-"""RT-19: strict ratchet over the V3-banned direct edges of memory-compiler.
+"""RT-19: removal proof plus strict ratchet over memory-compiler's banned edges.
 
-Owner ruling Q2=B: the two live bans are a finite, registered removal baseline.
-CI compares the PR head baseline with the base branch baseline and enforces
-``head subset-of base``: a new ban, an expanded baseline, or a baseline edit
-that hides a new edge fails. Once the baseline is empty this becomes a hard
-gate: any banned edge reappears red immediately. Nothing here claims RT-19
-passed gate acceptance.
+Two halves, both required by the gate:
+
+* Removal proof. ``rusqlite`` must not be declared in any dependency table,
+  must not be referenced by any compiler source, and must not appear in the
+  default-feature graph; ``default`` must stay empty so ``sqlite`` is never a
+  production default.
+* Ratchet. Owner ruling Q2=B: the two live bans are a finite, registered
+  removal baseline. CI compares the PR head baseline with the base branch
+  baseline and enforces ``head subset-of base``: a new ban, an expanded
+  baseline, or a baseline edit that hides a new edge fails. Once the baseline
+  is empty this becomes a hard gate: any banned edge reappears red immediately.
+
+Nothing here claims RT-19 passed gate acceptance; that needs a recorded run.
 """
 
 import json
@@ -224,6 +231,45 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
         )
         self.assertEqual(len(errors), 1)
         self.assertIn("baseline expanded", errors[0])
+
+    def test_rusqlite_is_declared_in_no_dependency_table(self):
+        """The removal is about the declaration, not only the resolved graph."""
+        for table in ("dependencies", "dev-dependencies", "build-dependencies"):
+            declared = self.manifest.get(table, {}) or {}
+            self.assertNotIn("rusqlite", declared, f"{table} declares rusqlite again")
+            for name, spec in declared.items():
+                if not isinstance(spec, dict):
+                    continue
+                self.assertNotEqual(
+                    spec.get("package"),
+                    "rusqlite",
+                    f"{table}/{name} renames its way back to rusqlite",
+                )
+                self.assertNotIn(
+                    "rusqlite",
+                    str(spec.get("path", "")),
+                    f"{table}/{name} points at a rusqlite shim",
+                )
+
+    def test_no_compiler_source_references_the_rusqlite_api(self):
+        offenders = []
+        for path in sorted((ROOT / "crates" / PACKAGE).rglob("*.rs")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if re.search(r"\brusqlite\b", text):
+                offenders.append(str(path.relative_to(ROOT)))
+        self.assertEqual(offenders, [], "rusqlite references survive in the compiler")
+
+    def test_default_graph_activates_neither_the_adapter_nor_rusqlite(self):
+        """`default = []` is only real if the default graph stays adapter-free."""
+        features = self.manifest.get("features", {})
+        self.assertEqual(features.get("default"), [], "default features must stay empty")
+        default_tree = compile_tree()
+        for banned in V3_BANNED_TARGETS:
+            self.assertNotRegex(
+                default_tree,
+                rf"(?m)(?:^|\s){re.escape(banned)} v",
+                f"{banned} is reachable at default features: sqlite became a default",
+            )
 
 
 if __name__ == "__main__":
