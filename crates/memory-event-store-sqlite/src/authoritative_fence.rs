@@ -2,7 +2,7 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
 
 #[derive(Debug)]
 pub enum AuthoritativeFenceError {
@@ -263,9 +263,11 @@ impl AuthoritativeForgetFence {
         }
 
         let mut conn = self.connect()?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let existing = tx
+        let tx = crate::uow::SqliteUnitOfWork::begin(&mut conn)?;
+        let db = tx.connection();
+
+        let existing = db
             .query_row(
                 "SELECT issuer, d_fence_generation, d_commit_cursor,
                         i_permission_epoch, reason_digest
@@ -328,7 +330,7 @@ impl AuthoritativeForgetFence {
                 ));
             }
 
-            tx.execute(
+            db.execute(
                 "UPDATE authoritative_forget_projections
                  SET issuer=?1,
                      d_fence_generation=?2,
@@ -351,7 +353,7 @@ impl AuthoritativeForgetFence {
             return Ok(());
         }
 
-        tx.execute(
+        db.execute(
             "INSERT INTO authoritative_forget_projections
              (namespace_key, issuer, d_fence_generation, d_commit_cursor,
               i_permission_epoch, reason_digest, recorded_at)
@@ -438,9 +440,11 @@ impl AuthoritativeForgetFence {
         }
 
         let mut conn = self.connect()?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
 
-        let existing = tx
+        let tx = crate::uow::SqliteUnitOfWork::begin(&mut conn)?;
+        let db = tx.connection();
+
+        let existing = db
             .query_row(
                 "SELECT namespace_key, issuer, d_fence_generation, d_commit_cursor,
                         i_permission_epoch, reason_digest
@@ -493,7 +497,7 @@ impl AuthoritativeForgetFence {
                 ));
             }
 
-            tx.execute(
+            db.execute(
                 "UPDATE authoritative_target_fences
                  SET namespace_key=?1,
                      issuer=?2,
@@ -519,7 +523,7 @@ impl AuthoritativeForgetFence {
             return Ok(());
         }
 
-        tx.execute(
+        db.execute(
             "INSERT INTO authoritative_target_fences
              (target_kind, target_id, namespace_key, issuer,
               d_fence_generation, d_commit_cursor,
@@ -549,7 +553,9 @@ impl AuthoritativeForgetFence {
         gate: &AuthorityRestoreGate,
     ) -> Result<usize, AuthoritativeFenceError> {
         let mut fence_conn = self.connect()?;
-        let tx = fence_conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+
+        let tx = crate::uow::SqliteUnitOfWork::begin(&mut fence_conn)?;
+        let db = tx.connection();
 
         if gate.required_projections.is_empty() && gate.required_targets.is_empty() {
             return Err(AuthoritativeFenceError::StaleProjection(
@@ -573,7 +579,7 @@ impl AuthoritativeForgetFence {
                 ));
             }
 
-            let actual = tx
+            let actual = db
                 .query_row(
                     "SELECT issuer, d_fence_generation, d_commit_cursor,
                             i_permission_epoch, reason_digest
@@ -639,7 +645,7 @@ impl AuthoritativeForgetFence {
                 ));
             }
 
-            let actual = tx
+            let actual = db
                 .query_row(
                     "SELECT issuer, d_fence_generation, d_commit_cursor,
                             i_permission_epoch, reason_digest
@@ -696,7 +702,7 @@ impl AuthoritativeForgetFence {
             .map(|required| required.namespace_key.clone())
             .collect();
 
-        let mut stmt = tx.prepare(
+        let mut stmt = db.prepare(
             "SELECT target_kind, target_id, namespace_key
              FROM authoritative_target_fences",
         )?;
@@ -900,7 +906,7 @@ impl AuthoritativeForgetFence {
             return Err(error.into());
         }
 
-        tx.rollback()?;
+        drop(tx);
         Ok(purged)
     }
 }

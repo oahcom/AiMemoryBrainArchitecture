@@ -8,6 +8,7 @@ pub use payload::{PayloadEventStoreExt, StoredEvent};
 
 mod admission_ledger;
 mod admission_schema;
+mod uow;
 pub use admission_ledger::{AdmissionWriteTx, SqliteAdmissionLedger};
 pub use admission_schema::initialize_admission_schema;
 
@@ -15,7 +16,7 @@ use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
 use memory_event_store::{
     AcceptedReceipt, EventEnvelope, EventStore, EventStoreError, ProcessingState,
 };
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -179,7 +180,7 @@ impl SqliteEventStore {
              PRAGMA busy_timeout = 5000;",
             )
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
-        let store = Self { connection };
+        let mut store = Self { connection };
         store.initialize()?;
         Ok(store)
     }
@@ -197,15 +198,17 @@ impl SqliteEventStore {
              PRAGMA busy_timeout = 5000;",
             )
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
-        let store = Self { connection };
+        let mut store = Self { connection };
         store.initialize()?;
         Ok(store)
     }
 
-    fn initialize(&self) -> Result<(), EventStoreError> {
-        self.connection.execute_batch(
-            "BEGIN IMMEDIATE;
-             CREATE TABLE IF NOT EXISTS accepted_events (
+    fn initialize(&mut self) -> Result<(), EventStoreError> {
+        let tx = crate::uow::SqliteUnitOfWork::begin(&mut self.connection)
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        tx.connection().execute_batch(
+            "CREATE TABLE IF NOT EXISTS accepted_events (
                 event_row INTEGER PRIMARY KEY AUTOINCREMENT,
                 producer_actor_ref TEXT NOT NULL,
                 idempotency_key TEXT NOT NULL,
@@ -228,9 +231,10 @@ impl SqliteEventStore {
                 created_at TEXT NOT NULL
             );
             INSERT OR IGNORE INTO compile_outbox (event_row, intent_kind, created_at)
-                SELECT event_row, 'compile', accepted_at FROM accepted_events;
-            COMMIT;"
-        ).map_err(|_| EventStoreError::TransactionUnavailable)
+                SELECT event_row, 'compile', accepted_at FROM accepted_events;"
+        ).map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        tx.commit()
     }
 
     fn encode<T: serde::Serialize>(value: &T) -> Result<String, EventStoreError> {
@@ -408,12 +412,13 @@ impl EventStore for SqliteEventStore {
         scope: &[ScopeRef],
     ) -> Result<AcceptedReceipt, EventStoreError> {
         Self::validate_envelope(&envelope, scope)?;
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
+
+        let tx = crate::uow::SqliteUnitOfWork::begin(&mut self.connection)
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
-        let existing = tx
+        let conn = tx.connection();
+
+        let existing = conn
             .query_row(
                 "SELECT event_row, payload_digest, scope_json, accepted_at, processing_state_json
              FROM accepted_events WHERE producer_actor_ref = ?1 AND idempotency_key = ?2",
@@ -449,7 +454,7 @@ impl EventStore for SqliteEventStore {
         let state_json = Self::encode(&ProcessingState::Pending)?;
         let scope_json = Self::encode(&envelope.scope_refs)?;
         let envelope_json = Self::encode(&envelope)?;
-        tx.execute(
+        conn.execute(
             "INSERT INTO accepted_events
              (producer_actor_ref, idempotency_key, payload_digest, scope_json, envelope_json, accepted_at, processing_state_json)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
@@ -463,8 +468,8 @@ impl EventStore for SqliteEventStore {
                 state_json
             ],
         ).map_err(|_| EventStoreError::TransactionUnavailable)?;
-        let row_id = tx.last_insert_rowid();
-        tx.execute(
+        let row_id = conn.last_insert_rowid();
+        conn.execute(
             "INSERT INTO compile_outbox (event_row, intent_kind, created_at)
              VALUES (?1, 'compile', ?2)",
             params![row_id, accepted_at],

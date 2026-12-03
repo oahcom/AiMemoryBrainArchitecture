@@ -3,7 +3,7 @@
 //! The fence database MUST live outside the event-store backup/restore set.
 //! Restore holds an IMMEDIATE transaction on that database from preflight
 //! through atomic activation, serializing concurrent Forget operations.
-use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{Connection, OptionalExtension};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -83,10 +83,11 @@ impl ForgetFence {
         if !path.is_file() {
             return Err(ForgetFenceError::InvalidFence("fence database is missing"));
         }
-        let db = Self::connect(&path)?;
-        db.execute_batch("BEGIN IMMEDIATE;")?;
-        let checked = load_fences(&db);
-        let _ = db.execute_batch("ROLLBACK;");
+        let mut db = Self::connect(&path)?;
+        let tx = crate::uow::SqliteUnitOfWork::begin(&mut db)?;
+        let checked = load_fences(tx.connection());
+        // Validation is read-only. Dropping the guard releases the lock.
+        drop(tx);
         checked?;
         Ok(Self { path })
     }
@@ -118,12 +119,12 @@ impl ForgetFence {
     ) -> Result<usize, ForgetFenceError> {
         let backup = backup.as_ref();
         let live = live.as_ref();
-        let fence_db = Self::connect(&self.path)?;
-        fence_db.execute_batch("BEGIN IMMEDIATE;")?;
-        let fences = match load_fences(&fence_db) {
+        let mut fence_db = Self::connect(&self.path)?;
+        let fence_tx = crate::uow::SqliteUnitOfWork::begin(&mut fence_db)?;
+        let fences = match load_fences(fence_tx.connection()) {
             Ok(value) => value,
             Err(error) => {
-                let _ = fence_db.execute_batch("ROLLBACK;");
+                drop(fence_tx);
                 return Err(error);
             }
         };
@@ -137,10 +138,11 @@ impl ForgetFence {
         ));
         let result = (|| {
             fs::copy(backup, &stage)?;
-            let staged_db = Self::connect(&stage)?;
+            let mut staged_db = Self::connect(&stage)?;
             validate_schema(&staged_db)?;
-            let tx = Transaction::new_unchecked(&staged_db, TransactionBehavior::Immediate)?;
-            let mut stmt = tx.prepare("SELECT event_row,scope_json FROM accepted_events")?;
+            let tx = crate::uow::SqliteUnitOfWork::begin(&mut staged_db)?;
+            let staged_conn = tx.connection();
+            let mut stmt = staged_conn.prepare("SELECT event_row,scope_json FROM accepted_events")?;
             let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
             let mut doomed = Vec::new();
             for row in rows {
@@ -152,9 +154,9 @@ impl ForgetFence {
             }
             drop(stmt);
             for id in &doomed {
-                tx.execute("DELETE FROM compile_outbox WHERE event_row=?1", [id])?;
-                tx.execute("DELETE FROM event_payloads WHERE event_row=?1", [id])?;
-                tx.execute("DELETE FROM accepted_events WHERE event_row=?1", [id])?;
+                staged_conn.execute("DELETE FROM compile_outbox WHERE event_row=?1", [id])?;
+                staged_conn.execute("DELETE FROM event_payloads WHERE event_row=?1", [id])?;
+                staged_conn.execute("DELETE FROM accepted_events WHERE event_row=?1", [id])?;
             }
             tx.commit()?;
             let check: String = staged_db.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
@@ -176,7 +178,7 @@ impl ForgetFence {
         if stage.exists() {
             let _ = fs::remove_file(&stage);
         }
-        let _ = fence_db.execute_batch("ROLLBACK;");
+        drop(fence_tx);
         result
     }
 }

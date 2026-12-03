@@ -9,7 +9,7 @@ use memory_event_store::admission::{
     CanonicalCommitRow, DependencyEdgeRow, DependencyInsert, MetaRow, ProducerWorkRow,
     PublicationRow,
 };
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 use std::time::Duration;
 
@@ -89,15 +89,13 @@ impl SqliteAdmissionLedger {
     ///
     /// This refuses to join an existing transaction. The returned guard
     /// commits only when commit(self) is explicitly called; dropping it
-    /// rolls back through rusqlite's Transaction drop behavior.
+    /// rolls back through ActiveWriteTx.
     pub fn begin_immediate(&mut self) -> Result<AdmissionWriteTx<'_>, AdmissionPortError> {
         if !self.connection.is_autocommit() {
             return Err(AdmissionPortError::TransactionAborted);
         }
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
+        let transaction = crate::uow::SqliteUnitOfWork::begin(&mut self.connection)
             .map_err(transaction_error)?;
 
         Ok(AdmissionWriteTx { transaction })
@@ -123,8 +121,11 @@ impl SqliteAdmissionLedger {
 }
 
 /// Explicit transaction guard. No implicit commit occurs on drop.
+///
+/// The underlying SQLite transaction is exclusively managed by
+/// the crate's `SqliteUnitOfWork`.
 pub struct AdmissionWriteTx<'a> {
-    transaction: Transaction<'a>,
+    transaction: crate::uow::ActiveWriteTx<'a>,
 }
 
 impl AdmissionWriteTx<'_> {
@@ -145,7 +146,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         &self,
         work_item_id: &str,
     ) -> Result<Option<ProducerWorkRow>, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT request_digest,request_json,receipt_json,state_json
                  FROM producer_work WHERE work_item_id=?1",
@@ -169,7 +170,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         state_json: &str,
     ) -> Result<(), AdmissionPortError> {
         let changed = self
-            .transaction
+            .transaction.connection()
             .execute(
                 "UPDATE producer_work SET state_json=?1 WHERE work_item_id=?2",
                 params![state_json, work_item_id],
@@ -189,7 +190,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         request_json: &str,
         state_json: &str,
     ) -> Result<u64, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .execute(
                 "INSERT INTO producer_work
                  (work_item_id,request_digest,request_json,receipt_json,state_json)
@@ -198,7 +199,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
             )
             .map_err(insert_error)?;
 
-        Ok(self.transaction.last_insert_rowid() as u64)
+        Ok(self.transaction.connection().last_insert_rowid() as u64)
     }
 
     fn update_producer_work_receipt(
@@ -207,7 +208,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         receipt_json: &str,
     ) -> Result<(), AdmissionPortError> {
         let changed = self
-            .transaction
+            .transaction.connection()
             .execute(
                 "UPDATE producer_work SET receipt_json=?1 WHERE work_item_id=?2",
                 params![receipt_json, work_item_id],
@@ -221,7 +222,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
     }
 
     fn producer_work_exists(&self, work_item_id: &str) -> Result<bool, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM producer_work WHERE work_item_id=?1
@@ -233,7 +234,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
     }
 
     fn is_producer_registered(&self, producer_id: &str) -> Result<bool, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM producer_registry WHERE producer_id=?1
@@ -248,7 +249,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         &self,
         dependency_id: &str,
     ) -> Result<Option<DependencyEdgeRow>, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT request_digest,request_json,receipt_json
                  FROM dependency_edges WHERE dependency_id=?1",
@@ -271,7 +272,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         artifact_version: &str,
     ) -> Result<Vec<DependencyEdgeRow>, AdmissionPortError> {
         let mut statement = self
-            .transaction
+            .transaction.connection()
             .prepare(
                 "SELECT request_digest,request_json,receipt_json
                  FROM dependency_edges
@@ -295,7 +296,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
     }
 
     fn insert_dependency(&mut self, row: DependencyInsert<'_>) -> Result<(), AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .execute(
                 "INSERT INTO dependency_edges
                  (dependency_id,artifact_ref,artifact_version,work_item_id,
@@ -316,7 +317,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
     }
 
     fn meta(&self) -> Result<MetaRow, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT fence_generation,protocol_sequence
                  FROM admission_meta WHERE singleton=1",
@@ -339,7 +340,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         protocol_sequence: u64,
     ) -> Result<(), AdmissionPortError> {
         let changed = self
-            .transaction
+            .transaction.connection()
             .execute(
                 "UPDATE admission_meta
                  SET fence_generation=?1,protocol_sequence=?2
@@ -358,7 +359,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         &self,
         publication_id: &str,
     ) -> Result<Option<PublicationRow>, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT request_digest,receipt_json
                  FROM publication_receipts WHERE publication_id=?1",
@@ -382,7 +383,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         request_digest: &str,
         receipt_json: &str,
     ) -> Result<(), AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .execute(
                 "INSERT INTO publication_receipts
                  (publication_id,artifact_ref,artifact_version,request_digest,receipt_json)
@@ -403,7 +404,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         &self,
         commit_id: &str,
     ) -> Result<Option<CanonicalCommitRow>, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT issuer_id,subject_digest,issued_at,signature
                  FROM canonical_commits WHERE commit_id=?1",
@@ -429,7 +430,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         issued_at: &str,
         signature: &str,
     ) -> Result<(), AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .execute(
                 "INSERT INTO canonical_commits
                  (commit_id,issuer_id,subject_digest,issued_at,signature)
@@ -444,7 +445,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         &self,
         decision_id: &str,
     ) -> Result<Option<AuthorizationDecisionRow>, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT issuer_id,subject_digest,issued_at,decision_kind,signature
                  FROM authorization_decisions WHERE decision_id=?1",
@@ -472,7 +473,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         decision_kind: &str,
         signature: &str,
     ) -> Result<(), AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .execute(
                 "INSERT INTO authorization_decisions
                  (decision_id,issuer_id,subject_digest,issued_at,decision_kind,signature)
@@ -494,7 +495,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         &self,
         attestation_id: &str,
     ) -> Result<Option<AttestationRow>, AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .query_row(
                 "SELECT issuer_id,subject_digest,issued_at,signature
                  FROM i_attestations WHERE attestation_id=?1",
@@ -520,7 +521,7 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         issued_at: &str,
         signature: &str,
     ) -> Result<(), AdmissionPortError> {
-        self.transaction
+        self.transaction.connection()
             .execute(
                 "INSERT INTO i_attestations
                  (attestation_id,issuer_id,subject_digest,issued_at,signature)
