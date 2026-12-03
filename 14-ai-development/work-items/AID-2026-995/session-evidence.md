@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-Implementation session for AID-2026-992 (RT-13 lane, decidable half only). The lane was given the measured
+Implementation session for AID-2026-995 (RT-13 lane, decidable half only). The lane was given the measured
 defect that `crates/memory-storage-sqlite/src/forget.rs` ran `PRAGMA wal_checkpoint(TRUNCATE)`, read the
 `(busy, log, checkpointed)` tuple, and dropped it — so a checkpoint blocked by a long reader was reported as
 a successful T2. It is also the site of the same drop in `crates/memory-storage-sqlite/src/fts5.rs`
