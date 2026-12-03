@@ -1,9 +1,9 @@
 {
   "experiment": {
-    "date": "2026-11-25",
-    "head": "b5cf4f2578de0e9aa2ba3e7e86a110ce1d8f69d9",
-    "pr": "#1038",
-    "run": "138943464904"
+    "date": "2026-12-03",
+    "head": "84aa9d9b6f5ceaabc6deb0005b00c5e471e173eb",
+    "pr": "2550",
+    "run": "47082420882"
   },
   "fingerprint": {
     "allow_deletions": false,
@@ -13,6 +13,7 @@
     "contexts": [
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
+      "Test reachability",
       "rust-workspace-test"
     ],
     "enforce_admins": true,

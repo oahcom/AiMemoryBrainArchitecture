@@ -59,13 +59,13 @@ evidence: "14-ai-development/work-items/AID-2026-853/session-evidence.md"
 documentation:
   - path: "scripts/ci/rt_gates.json"
     relationship: reference
-  - path: "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs"
+  - path: "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
     relationship: implementation
-  - path: "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs"
+  - path: "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs"
     relationship: implementation
-  - path: "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs"
+  - path: "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs"
     relationship: implementation
-  - path: "crates/bmcp-protocol/tests/support/mod.rs"
+  - path: "crates/bmcp-server/tests/support/mod.rs"
     relationship: implementation
   - path: "crates/bmcp-protocol/Cargo.toml"
     relationship: implementation
