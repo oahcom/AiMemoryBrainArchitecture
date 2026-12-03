@@ -22,7 +22,6 @@ use std::time::Duration;
 
 /// Default maximum number of BEGIN IMMEDIATE attempts.
 ///
-/// [待实测校准]
 pub const DEFAULT_UOW_MAX_ATTEMPTS: u32 = 3;
 
 /// Default SQLite busy timeout for each individual attempt.
@@ -30,13 +29,23 @@ pub const DEFAULT_UOW_MAX_ATTEMPTS: u32 = 3;
 /// This is deliberately smaller than SqliteMemoryStorage's normal
 /// five-second connection timeout.
 ///
-/// [待实测校准]
-pub const DEFAULT_UOW_BUSY_TIMEOUT: Duration = Duration::from_millis(10);
+pub const DEFAULT_UOW_BUSY_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// Default delay between retryable attempts.
 ///
-/// [待实测校准]
 pub const DEFAULT_UOW_RETRY_BACKOFF: Duration = Duration::from_millis(10);
+
+// Calibration evidence:
+// - concurrent_identical_idempotency_requests_replay_one_durable_receipt:
+//   the previous 50ms total budget caused legitimate concurrent idempotent
+//   writers to exhaust retries. A 500ms per-attempt timeout provides
+//   sufficient contention tolerance for millisecond-scale serialized writes.
+// - file_db_busy_timeout_bounds_wait_for_long_immediate_transaction:
+//   external long-held write locks must still exhaust the bounded retry
+//   budget and return WriteLockBusy within the 2-second upper bound.
+//
+// Total retry budget:
+//   3 * 500ms + 2 * 10ms = 1520ms.
 
 /// Bounded retry policy for acquiring a SQLite write transaction.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -84,10 +93,30 @@ impl UowRetryConfig {
 pub struct SqliteUnitOfWork;
 
 impl SqliteUnitOfWork {
-    /// Opens the one and only BEGIN IMMEDIATE using the default bounded
-    /// retry policy.
+    /// Opens BEGIN IMMEDIATE using the caller's configured busy timeout.
+    ///
+    /// The connection's own timeout is authoritative. A single attempt
+    /// avoids multiplying the caller's configured lock-wait budget.
     pub fn begin(connection: &mut Connection) -> Result<ActiveWriteTx<'_>, StorageError> {
-        Self::begin_with_config(connection, UowRetryConfig::default())
+        let config = Self::config_from_connection(connection)?;
+        Self::begin_with_config(connection, config)
+    }
+
+    /// Derives a single-attempt retry policy from the connection's
+    /// currently configured SQLite busy timeout.
+    fn config_from_connection(connection: &Connection) -> Result<UowRetryConfig, StorageError> {
+        let timeout_ms: i64 = connection
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let timeout_ms =
+            u64::try_from(timeout_ms).map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(UowRetryConfig {
+            max_attempts: 1,
+            per_attempt_busy_timeout: Duration::from_millis(timeout_ms),
+            retry_backoff: Duration::ZERO,
+        })
     }
 
     /// Opens the one and only BEGIN IMMEDIATE using an explicit retry policy.
@@ -447,7 +476,18 @@ mod active_write_tx_guard_tests {
             committed: false,
         };
 
-        for sql in ["COMMIT", "ROLLBACK", "/* bypass */ COMMIT"] {
+        for sql in [
+            "COMMIT",
+            "ROLLBACK",
+            "/* bypass */ COMMIT",
+            "-- comment\nROLLBACK",
+            "BEGIN IMMEDIATE",
+            "SAVEPOINT s1",
+            "RELEASE s1",
+            "PRAGMA user_version = 1",
+            "ATTACH DATABASE ':memory:' AS extra",
+            "SELECT 1; COMMIT",
+        ] {
             assert!(matches!(
                 tx.execute(sql, []),
                 Err(rusqlite::Error::InvalidQuery)
@@ -459,6 +499,23 @@ mod active_write_tx_guard_tests {
                 1
             );
         }
+
+        for sql in ["COMMIT", "SELECT 1; ROLLBACK"] {
+            assert!(matches!(
+                tx.query_row(sql, [], |row| row.get::<_, i64>(0)),
+                Err(rusqlite::Error::InvalidQuery)
+            ));
+            assert!(!connection.is_autocommit());
+        }
+
+        assert_eq!(
+            tx.query_row("SELECT 'COMMIT; ROLLBACK'", [], |row| {
+                row.get::<_, String>(0)
+            })
+            .unwrap(),
+            "COMMIT; ROLLBACK"
+        );
+        assert!(!connection.is_autocommit());
 
         drop(tx);
         assert!(connection.is_autocommit());

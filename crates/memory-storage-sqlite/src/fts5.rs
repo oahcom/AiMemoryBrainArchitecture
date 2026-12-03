@@ -3,14 +3,27 @@ use crate::authority::{DAuthorityPort, SqliteDAuthority};
 use crate::uow::{ActiveWriteTx, SqliteUnitOfWork};
 use crate::SqliteMemoryStorage;
 use memory_domain::{
-    CanonicalCommitCursor, LifecycleEventCursor, Memory, MemoryLifecycle, MemoryVersion, OpaqueId,
-    ScopeRef,
+    CanonicalCommitCursor, ForgetFenceCursor, LifecycleEventCursor, Memory, MemoryLifecycle,
+    MemoryVersion, OpaqueId, PermissionEpoch, ScopeRef,
 };
-use memory_storage::StorageError;
+use memory_storage::{IndexAuthoritySnapshot, StorageError};
 pub use memory_storage::{IndexPartitionKind, IndexWatermark};
 use rusqlite::{params, Connection, OptionalExtension};
 
 const FTS_SCHEMA_VERSION: &str = "2";
+
+/// Persisted authority facts accompanying one FTS5 partition watermark.
+///
+/// This record is deliberately separate from `IndexWatermark`: it represents
+/// publisher-supplied authority facts, not the FTS5 index-local generation.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub struct Fts5PartitionAuthority {
+    pub partition_id: String,
+    pub applied_fence_cursor: ForgetFenceCursor,
+    pub permission_epoch: PermissionEpoch,
+    pub verified_generation: u64,
+    pub has_gap: bool,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fts5ConsistencyMode {
@@ -94,6 +107,17 @@ impl SqliteMemoryStorage {
                  applied_canonical_cursor INTEGER NOT NULL,
                  applied_lifecycle_cursor INTEGER NOT NULL,
                  schema_version TEXT NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS fts5_partition_authority (
+                 partition_id TEXT PRIMARY KEY NOT NULL,
+                 applied_fence_cursor INTEGER NOT NULL
+                     CHECK (applied_fence_cursor >= 0),
+                 permission_epoch INTEGER NOT NULL
+                     CHECK (permission_epoch >= 0),
+                 verified_generation INTEGER NOT NULL
+                     CHECK (verified_generation > 0),
+                 has_gap INTEGER NOT NULL
+                     CHECK (has_gap IN (0, 1))
              );",
         )
         .map_err(|_| StorageError::TransactionUnavailable)
@@ -125,8 +149,20 @@ impl SqliteMemoryStorage {
         &mut self,
         watermark: &IndexWatermark,
     ) -> Result<(), StorageError> {
+        self.advance_fts5_watermark_with_authority(watermark, None)
+    }
+
+    /// Advance the FTS5-local watermark and optionally publish its accompanying
+    /// trusted authority facts in the same write transaction.
+    ///
+    /// Passing `None` explicitly revokes any previously published authority row.
+    pub fn advance_fts5_watermark_with_authority(
+        &mut self,
+        watermark: &IndexWatermark,
+        authority: Option<&IndexAuthoritySnapshot>,
+    ) -> Result<(), StorageError> {
         let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
-        advance_fts5_watermark_in_tx(&mut tx, watermark)?;
+        advance_fts5_watermark_with_authority_in_tx(&mut tx, watermark, authority)?;
         tx.commit()
     }
 
@@ -137,20 +173,49 @@ impl SqliteMemoryStorage {
         read_fts5_watermark(&self.connection, partition_id)
     }
 
+    /// Read the persisted authority facts for an FTS5 partition.
+    ///
+    /// `Ok(None)` means that no authority row has been published. It is not
+    /// converted into an authority failure or a fabricated zero-valued record.
+    pub fn fts5_partition_authority(
+        &self,
+        partition_id: &str,
+    ) -> Result<Option<Fts5PartitionAuthority>, StorageError> {
+        read_fts5_partition_authority(&self.connection, partition_id)
+    }
+
     pub fn rebuild_fts5_index(
         &mut self,
         partition_id: &str,
         canonical_cursor: i64,
         lifecycle_cursor: i64,
     ) -> Result<(), StorageError> {
+        self.rebuild_fts5_index_with_authority(
+            partition_id,
+            canonical_cursor,
+            lifecycle_cursor,
+            None,
+        )
+    }
+
+    /// Rebuild the FTS5 index and publish the index-local watermark together
+    /// with optional trusted authority facts in one transaction.
+    pub fn rebuild_fts5_index_with_authority(
+        &mut self,
+        partition_id: &str,
+        canonical_cursor: i64,
+        lifecycle_cursor: i64,
+        authority_snapshot: Option<&IndexAuthoritySnapshot>,
+    ) -> Result<(), StorageError> {
         let authority = SqliteDAuthority;
         let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
-        rebuild_fts5_index_in_tx(
+        rebuild_fts5_index_with_authority_in_tx(
             &mut tx,
             &authority,
             partition_id,
             canonical_cursor,
             lifecycle_cursor,
+            authority_snapshot,
         )?;
         tx.commit()
     }
@@ -168,31 +233,13 @@ impl SqliteMemoryStorage {
 
         // T2 maintenance only: VACUUM and WAL checkpoint never run inside the
         // T1 transaction.
-        // Checkpoint busy results are SQLite status values, not SQL errors.
-        // The checkpoint itself must still execute successfully.
-        self.connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        checkpoint_truncate(&self.connection)?;
 
         self.connection
             .execute_batch("VACUUM")
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        self.connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        checkpoint_truncate(&self.connection)?;
 
         Ok(erased)
     }
@@ -378,6 +425,104 @@ fn validate_watermark(watermark: &IndexWatermark) -> Result<(), StorageError> {
     Ok(())
 }
 
+/// Read the persisted FTS5 partition authority row.
+///
+/// SQLite's dynamic typing means that declared INTEGER affinity alone is not
+/// sufficient validation. Check `typeof()` before parsing the stored value.
+/// A row with malformed values is InvalidSchema; an absent row is Ok(None).
+#[allow(clippy::type_complexity)]
+fn read_fts5_partition_authority(
+    connection: &Connection,
+    partition_id: &str,
+) -> Result<Option<Fts5PartitionAuthority>, StorageError> {
+    let row: Option<(
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+    )> = connection
+        .query_row(
+            "SELECT
+                    partition_id,
+                    typeof(applied_fence_cursor),
+                    CAST(applied_fence_cursor AS TEXT),
+                    typeof(permission_epoch),
+                    CAST(permission_epoch AS TEXT),
+                    typeof(verified_generation),
+                    CAST(verified_generation AS TEXT),
+                    typeof(has_gap),
+                    CAST(has_gap AS TEXT)
+                 FROM fts5_partition_authority
+                 WHERE partition_id = ?1",
+            params![partition_id],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                    row.get(6)?,
+                    row.get(7)?,
+                    row.get(8)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let Some((
+        stored_partition_id,
+        fence_type,
+        fence_text,
+        epoch_type,
+        epoch_text,
+        generation_type,
+        generation_text,
+        gap_type,
+        gap_text,
+    )) = row
+    else {
+        return Ok(None);
+    };
+
+    fn integer(type_name: &str, value: &str) -> Result<i64, StorageError> {
+        if type_name != "integer" {
+            return Err(StorageError::InvalidSchema);
+        }
+        value
+            .parse::<i64>()
+            .map_err(|_| StorageError::InvalidSchema)
+    }
+
+    let fence = integer(&fence_type, &fence_text)?;
+    let epoch = integer(&epoch_type, &epoch_text)?;
+    let generation = integer(&generation_type, &generation_text)?;
+    let gap = integer(&gap_type, &gap_text)?;
+
+    let fence = u64::try_from(fence).map_err(|_| StorageError::InvalidSchema)?;
+    let epoch = u64::try_from(epoch).map_err(|_| StorageError::InvalidSchema)?;
+    let generation = u64::try_from(generation).map_err(|_| StorageError::InvalidSchema)?;
+
+    if generation == 0 || (gap != 0 && gap != 1) {
+        return Err(StorageError::InvalidSchema);
+    }
+
+    Ok(Some(Fts5PartitionAuthority {
+        partition_id: stored_partition_id,
+        applied_fence_cursor: ForgetFenceCursor::new(fence),
+        permission_epoch: PermissionEpoch::new(epoch),
+        verified_generation: generation,
+        has_gap: gap == 1,
+    }))
+}
+
 fn read_fts5_watermark(
     connection: &Connection,
     partition_id: &str,
@@ -535,9 +680,25 @@ pub fn upsert_fts5_entry_in_tx(
 }
 
 /// Watermark advance inside the caller's single `ActiveWriteTx`.
+/// Watermark advance inside the caller's single `ActiveWriteTx`.
+///
+/// The compatibility entry point does not publish authority. In particular,
+/// it removes any old companion row instead of leaving stale authority behind.
 pub fn advance_fts5_watermark_in_tx(
     tx: &mut ActiveWriteTx<'_>,
     watermark: &IndexWatermark,
+) -> Result<(), StorageError> {
+    advance_fts5_watermark_with_authority_in_tx(tx, watermark, None)
+}
+
+/// Advance the index-local watermark and its optional authority record.
+///
+/// Both writes use the caller's transaction. Any failure is returned to the
+/// transaction owner, which must not commit the failed unit of work.
+pub fn advance_fts5_watermark_with_authority_in_tx(
+    tx: &mut ActiveWriteTx<'_>,
+    watermark: &IndexWatermark,
+    authority: Option<&IndexAuthoritySnapshot>,
 ) -> Result<(), StorageError> {
     validate_watermark(watermark)?;
 
@@ -597,17 +758,86 @@ pub fn advance_fts5_watermark_in_tx(
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
+    match authority {
+        Some(snapshot) => {
+            if snapshot.verified_generation == 0 {
+                return Err(StorageError::InvalidSchema);
+            }
+
+            let fence = i64::try_from(snapshot.applied_fence_cursor.value())
+                .map_err(|_| StorageError::InvalidSchema)?;
+            let epoch = i64::try_from(snapshot.permission_epoch.value())
+                .map_err(|_| StorageError::InvalidSchema)?;
+            let verified_generation = i64::try_from(snapshot.verified_generation)
+                .map_err(|_| StorageError::InvalidSchema)?;
+            let has_gap = i64::from(snapshot.has_gap);
+
+            connection
+                .execute(
+                    "INSERT INTO fts5_partition_authority
+                     (partition_id, applied_fence_cursor, permission_epoch,
+                      verified_generation, has_gap)
+                     VALUES (?1, ?2, ?3, ?4, ?5)
+                     ON CONFLICT(partition_id) DO UPDATE SET
+                       applied_fence_cursor = excluded.applied_fence_cursor,
+                       permission_epoch = excluded.permission_epoch,
+                       verified_generation = excluded.verified_generation,
+                       has_gap = excluded.has_gap",
+                    params![
+                        watermark.partition_id,
+                        fence,
+                        epoch,
+                        verified_generation,
+                        has_gap
+                    ],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+        }
+        None => {
+            connection
+                .execute(
+                    "DELETE FROM fts5_partition_authority WHERE partition_id = ?1",
+                    params![watermark.partition_id],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+        }
+    }
+
     Ok(())
 }
 
 /// Full rebuild plus watermark advance inside the caller's single
 /// `ActiveWriteTx`.
+/// Full rebuild plus watermark advance inside the caller's single
+/// `ActiveWriteTx`.
+///
+/// This compatibility entry point does not publish authority facts.
 pub fn rebuild_fts5_index_in_tx(
     tx: &mut ActiveWriteTx<'_>,
     authority: &dyn DAuthorityPort,
     partition_id: &str,
     canonical_cursor: i64,
     lifecycle_cursor: i64,
+) -> Result<(), StorageError> {
+    rebuild_fts5_index_with_authority_in_tx(
+        tx,
+        authority,
+        partition_id,
+        canonical_cursor,
+        lifecycle_cursor,
+        None,
+    )
+}
+
+/// Full rebuild plus index-local watermark and optional authority publication
+/// inside the caller's single `ActiveWriteTx`.
+pub fn rebuild_fts5_index_with_authority_in_tx(
+    tx: &mut ActiveWriteTx<'_>,
+    authority: &dyn DAuthorityPort,
+    partition_id: &str,
+    canonical_cursor: i64,
+    lifecycle_cursor: i64,
+    authority_snapshot: Option<&IndexAuthoritySnapshot>,
 ) -> Result<(), StorageError> {
     if canonical_cursor < 0 || lifecycle_cursor < 0 {
         return Err(StorageError::InvalidSchema);
@@ -701,7 +931,7 @@ pub fn rebuild_fts5_index_in_tx(
         .map(|watermark| watermark.index_generation.saturating_add(1))
         .unwrap_or(1);
 
-    advance_fts5_watermark_in_tx(
+    advance_fts5_watermark_with_authority_in_tx(
         tx,
         &IndexWatermark {
             partition_id: partition_id.to_owned(),
@@ -718,7 +948,24 @@ pub fn rebuild_fts5_index_in_tx(
             schema_version: Some(FTS_SCHEMA_VERSION.to_owned()),
             has_gap: false,
         },
+        authority_snapshot,
     )
+}
+
+/// `wal_checkpoint(TRUNCATE)` reports contention as a busy *status*, not a SQL
+/// error, so a truncate that did not happen still returns `Ok`. A caller that
+/// claims the WAL was truncated has to look at that status: a stubborn reader
+/// leaves `busy = 1` and the reclaim did not occur.
+fn checkpoint_truncate(connection: &Connection) -> Result<(), StorageError> {
+    let busy: i64 = connection
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    if busy != 0 {
+        return Err(StorageError::TransactionUnavailable);
+    }
+
+    Ok(())
 }
 
 /// Erase the FTS documents of forgotten or fenced memories inside the
@@ -1465,6 +1712,253 @@ mod tests {
                 .iter()
                 .all(|hit| hit.memory_id != "out-of-scope-memory"),
             "out-of-scope candidates must be excluded before LIMIT"
+        );
+    }
+
+    fn authority_snapshot(
+        fence: u64,
+        epoch: u64,
+        generation: u64,
+        has_gap: bool,
+    ) -> IndexAuthoritySnapshot {
+        IndexAuthoritySnapshot {
+            applied_fence_cursor: ForgetFenceCursor::new(fence),
+            permission_epoch: PermissionEpoch::new(epoch),
+            verified_generation: generation,
+            has_gap,
+        }
+    }
+
+    #[test]
+    fn f_tc_10_old_five_column_database_has_no_authority_row() {
+        let connection = Connection::open_in_memory().unwrap();
+
+        connection
+            .execute_batch(
+                "CREATE TABLE fts5_index_watermarks (
+                 partition_id TEXT PRIMARY KEY,
+                 generation INTEGER NOT NULL,
+                 applied_canonical_cursor INTEGER NOT NULL,
+                 applied_lifecycle_cursor INTEGER NOT NULL,
+                 schema_version TEXT NOT NULL
+             );
+
+             INSERT INTO fts5_index_watermarks
+             (partition_id, generation, applied_canonical_cursor,
+              applied_lifecycle_cursor, schema_version)
+             VALUES ('legacy', 4, 100, 20, '2');",
+            )
+            .unwrap();
+
+        SqliteMemoryStorage::init_fts5_schema(&connection).unwrap();
+
+        let columns: i64 = connection
+            .query_row(
+                "SELECT COUNT(*)
+             FROM pragma_table_info('fts5_index_watermarks')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(columns, 5);
+
+        let authority_table_exists: i64 = connection
+            .query_row(
+                "SELECT COUNT(*)
+             FROM sqlite_master
+             WHERE type = 'table' AND name = 'fts5_partition_authority'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(authority_table_exists, 1);
+
+        let authority_rows: i64 = connection
+            .query_row("SELECT COUNT(*) FROM fts5_partition_authority", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+
+        assert_eq!(authority_rows, 0);
+    }
+
+    #[test]
+    fn f_tc_11_authority_snapshot_is_persisted_and_read_back() {
+        let mut db = storage();
+        let watermark = watermark("p", 7, 100, 30);
+        let snapshot = authority_snapshot(12, 9, 44, false);
+
+        db.advance_fts5_watermark_with_authority(&watermark, Some(&snapshot))
+            .unwrap();
+
+        let index_watermark = db.fts5_watermark("p").unwrap().unwrap();
+        assert_eq!(index_watermark.index_generation, 7);
+        assert_eq!(
+            index_watermark.applied_through,
+            CanonicalCommitCursor::new(100)
+        );
+
+        let authority = db.fts5_partition_authority("p").unwrap().unwrap();
+        assert_eq!(authority.partition_id, "p");
+        assert_eq!(authority.applied_fence_cursor, ForgetFenceCursor::new(12));
+        assert_eq!(authority.permission_epoch, PermissionEpoch::new(9));
+        assert_eq!(authority.verified_generation, 44);
+        assert!(!authority.has_gap);
+    }
+
+    #[test]
+    fn f_tc_12_none_write_deletes_existing_authority_row() {
+        let mut db = storage();
+        let watermark = watermark("p", 7, 100, 30);
+        let snapshot = authority_snapshot(12, 9, 44, false);
+
+        db.advance_fts5_watermark_with_authority(&watermark, Some(&snapshot))
+            .unwrap();
+
+        assert!(db.fts5_partition_authority("p").unwrap().is_some());
+
+        db.advance_fts5_watermark(&watermark).unwrap();
+
+        assert!(db.fts5_partition_authority("p").unwrap().is_none());
+        assert!(db.fts5_watermark("p").unwrap().is_some());
+    }
+
+    #[test]
+    fn f_tc_13_gap_snapshot_is_persisted_as_gap() {
+        let mut db = storage();
+        let watermark = watermark("p", 7, 100, 30);
+        let snapshot = authority_snapshot(12, 9, 44, true);
+
+        db.advance_fts5_watermark_with_authority(&watermark, Some(&snapshot))
+            .unwrap();
+
+        let authority = db.fts5_partition_authority("p").unwrap().unwrap();
+        assert!(authority.has_gap);
+        assert_eq!(authority.verified_generation, 44);
+    }
+
+    #[test]
+    fn f_tc_14_authority_generation_zero_is_rejected_without_partial_write() {
+        let mut db = storage();
+        let watermark = watermark("p", 7, 100, 30);
+        let snapshot = authority_snapshot(12, 9, 0, false);
+
+        assert_eq!(
+            db.advance_fts5_watermark_with_authority(&watermark, Some(&snapshot)),
+            Err(StorageError::InvalidSchema)
+        );
+
+        assert!(db.fts5_watermark("p").unwrap().is_none());
+        assert!(db.fts5_partition_authority("p").unwrap().is_none());
+    }
+
+    #[test]
+    fn f_tc_15_authority_insert_failure_rolls_back_index_watermark() {
+        let mut db = storage();
+
+        db.connection
+            .execute_batch(
+                "CREATE TRIGGER reject_fts5_authority_insert
+             BEFORE INSERT ON fts5_partition_authority
+             BEGIN
+                 SELECT RAISE(ABORT, 'injected authority write failure');
+             END;",
+            )
+            .unwrap();
+
+        let watermark = watermark("p", 7, 100, 30);
+        let snapshot = authority_snapshot(12, 9, 44, false);
+
+        assert_eq!(
+            db.advance_fts5_watermark_with_authority(&watermark, Some(&snapshot)),
+            Err(StorageError::TransactionUnavailable)
+        );
+
+        assert!(db.fts5_watermark("p").unwrap().is_none());
+        assert!(db.fts5_partition_authority("p").unwrap().is_none());
+    }
+
+    #[test]
+    fn f_tc_16_negative_authority_cursor_is_invalid_schema() {
+        let db = storage();
+
+        db.connection
+            .execute_batch(
+                "PRAGMA ignore_check_constraints = ON;
+             INSERT INTO fts5_partition_authority
+             (partition_id, applied_fence_cursor, permission_epoch,
+              verified_generation, has_gap)
+             VALUES ('bad-negative', -1, 1, 1, 0);
+             PRAGMA ignore_check_constraints = OFF;",
+            )
+            .unwrap();
+
+        assert_eq!(
+            db.fts5_partition_authority("bad-negative"),
+            Err(StorageError::InvalidSchema)
+        );
+    }
+
+    #[test]
+    fn f_tc_17_non_integer_authority_value_is_invalid_schema() {
+        let db = storage();
+
+        db.connection
+            .execute_batch(
+                "INSERT INTO fts5_partition_authority
+             (partition_id, applied_fence_cursor, permission_epoch,
+              verified_generation, has_gap)
+             VALUES ('bad-type', 'not-an-integer', 1, 1, 0);",
+            )
+            .unwrap();
+
+        assert_eq!(
+            db.fts5_partition_authority("bad-type"),
+            Err(StorageError::InvalidSchema)
+        );
+    }
+
+    #[test]
+    fn f_tc_18_invalid_gap_value_is_invalid_schema() {
+        let db = storage();
+
+        db.connection
+            .execute_batch(
+                "PRAGMA ignore_check_constraints = ON;
+             INSERT INTO fts5_partition_authority
+             (partition_id, applied_fence_cursor, permission_epoch,
+              verified_generation, has_gap)
+             VALUES ('bad-gap', 1, 1, 1, 2);
+             PRAGMA ignore_check_constraints = OFF;",
+            )
+            .unwrap();
+
+        assert_eq!(
+            db.fts5_partition_authority("bad-gap"),
+            Err(StorageError::InvalidSchema)
+        );
+    }
+
+    #[test]
+    fn f_tc_19_zero_authority_generation_is_invalid_schema_on_read() {
+        let db = storage();
+
+        db.connection
+            .execute_batch(
+                "PRAGMA ignore_check_constraints = ON;
+             INSERT INTO fts5_partition_authority
+             (partition_id, applied_fence_cursor, permission_epoch,
+              verified_generation, has_gap)
+             VALUES ('bad-generation', 1, 1, 0, 0);
+             PRAGMA ignore_check_constraints = OFF;",
+            )
+            .unwrap();
+
+        assert_eq!(
+            db.fts5_partition_authority("bad-generation"),
+            Err(StorageError::InvalidSchema)
         );
     }
 }

@@ -13,7 +13,7 @@
 //! authorization decisions".
 
 use memory_domain::OpaqueId;
-use memory_storage::{MemoryStorage, PublicationState};
+use memory_store::{MemoryStorage, PublicationState};
 
 use memory_event_store::admission::AdmissionLedgerPort;
 
@@ -36,6 +36,7 @@ where
     admission: AdmissionLedger<R>,
     storage: &'a dyn MemoryStorage,
     producer_work_item_id: OpaqueId,
+    authenticated_principal: OpaqueId,
 }
 
 impl<'a, R> AdmissionPublicationAuthority<'a, R>
@@ -46,11 +47,13 @@ where
         admission: AdmissionLedger<R>,
         storage: &'a dyn MemoryStorage,
         producer_work_item_id: ProducerWorkItemId,
+        authenticated_principal: OpaqueId,
     ) -> Self {
         Self {
             admission,
             storage,
             producer_work_item_id: producer_work_item_id.as_opaque_id().clone(),
+            authenticated_principal,
         }
     }
 
@@ -94,7 +97,7 @@ where
         // admission request, never from a caller-supplied boolean or enum.
         let producer_request = self
             .admission
-            .producer_request(&self.producer_work_item_id)
+            .producer_request(&self.producer_work_item_id, &self.authenticated_principal)
             .map_err(map_admission_error)?;
 
         let producer_admitted = self
@@ -164,8 +167,8 @@ mod tests {
     };
     use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, ScopeKind, ScopeRef};
     use memory_event_store_sqlite::SqliteAdmissionLedger;
-    use memory_storage::PrepareRequest;
     use memory_storage_sqlite::SqliteMemoryStorage;
+    use memory_store::PrepareRequest;
 
     fn id(value: &str) -> OpaqueId {
         OpaqueId::new(value).unwrap()
@@ -365,6 +368,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-1")),
+            id("producer-identity"),
         );
 
         let proof = authority.obtain_proof(&staged(), &lease()).unwrap();
@@ -402,7 +406,7 @@ mod tests {
         let admission = admitted_store();
 
         let recorded_cursor = admission
-            .producer_request(&id("work-1"))
+            .producer_request(&id("work-1"), &id("producer-identity"))
             .unwrap()
             .admission_canonical_commit_cursor;
         assert!(
@@ -415,6 +419,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-1")),
+            id("producer-identity"),
         );
 
         let proof = authority.obtain_proof(&staged(), &lease()).unwrap();
@@ -506,6 +511,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-1")),
+            id("producer-identity"),
         );
 
         let outcome = PublicationGate::run(staged(), &lease(), 1, &mut authority).unwrap();
@@ -526,6 +532,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-1")),
+            id("producer-identity"),
         );
 
         // An absent ledger row is not "not admitted"; it is an authority that
@@ -545,6 +552,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-1")),
+            id("producer-identity"),
         );
 
         let proof = authority.obtain_proof(&staged(), &lease()).unwrap();
@@ -569,6 +577,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-1")),
+            id("producer-identity"),
         );
 
         let proof = authority.obtain_proof(&staged(), &lease()).unwrap();
@@ -616,6 +625,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-2")),
+            id("producer-identity"),
         );
 
         let proof = authority.obtain_proof(&staged(), &lease()).unwrap();
@@ -653,6 +663,7 @@ mod tests {
             admission,
             &storage,
             ProducerWorkItemId::new(id("work-3")),
+            id("producer-identity"),
         );
 
         assert_eq!(

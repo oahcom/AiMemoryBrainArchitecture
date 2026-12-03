@@ -87,3 +87,42 @@ All five source documents are Draft / Candidate / Informative. Their source blob
 - Ten of fifteen F inventory entries lack an existing EN/ZH-CN pair and remain blocked.
 - F watermark/scanned-through evidence and exact-version Owner acceptance remain open.
 | Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | Approved (Design Only) | Unverified; §1.3 closure conditions pending |
+
+## Implementation Mapping
+
+| Runtime responsibility | Source / implementation | Evidence | Status |
+|---|---|---|---|
+| Runtime directory index | `05-memory-runtime/README.md` | Directory inventory | DOCUMENTED |
+| Fence-aware activation and retrieval | `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` | Pillar A commit `8b85ab6de2` | DOCUMENTED |
+| Runtime activation implementation | UNKNOWN | Requires source mapping and tests | UNKNOWN |
+| Retrieval implementation | UNKNOWN | Requires source mapping and tests | UNKNOWN |
+| Forget Fence consumption | UNKNOWN | Requires currentness and anti-rollback tests | UNKNOWN |
+| Runtime/compiler interface | UNKNOWN | Requires interface and integration evidence | UNKNOWN |
+
+## Deviation Register
+
+| ID | Requirement | Current evidence | Status |
+|---|---|---|---|
+| MR-DEV-01 | Runtime activation must respect applicable Forget Fence state | Convergence document exists; code evidence not supplied | NOT ESTABLISHED |
+| MR-DEV-02 | Retrieval must respect fence-aware currentness | Convergence document exists; executable evidence not supplied | NOT ESTABLISHED |
+| MR-DEV-03 | Runtime behavior must conform to compiler output contracts | Not supplied | NOT ESTABLISHED |
+
+## Unimplemented Items
+
+| ID | Item | Status | Closure condition |
+|---|---|---|---|
+| MR-OPEN-01 | Runtime module-to-source mapping | UNKNOWN | Source inspection |
+| MR-OPEN-02 | Fence-aware activation executable verification | UNKNOWN | Positive and negative tests |
+| MR-OPEN-03 | Fence-aware retrieval executable verification | UNKNOWN | Currentness and stale-data tests |
+| MR-OPEN-04 | Compiler/Runtime integration verification | UNKNOWN | End-to-end integration tests |
+| MR-OPEN-05 | Missing source specifications | Refer to Governance | Individual source disposition |
+
+## Responsibility and Ownership
+
+| Responsibility | Proposed role Owner | Supporting roles | Human assignment |
+|---|---|---|---|
+| Runtime architecture | A — Architecture | E | NEEDS-HUMAN |
+| Memory activation semantics | D — Memory Brain | A | NEEDS-HUMAN |
+| Fence-aware context interaction | G — Memory Context | I | NEEDS-HUMAN |
+| Security and revocation constraints | I — Security & Governance | A, G | NEEDS-HUMAN |
+| Compiler output contract | E — Memory Compiler | B | NEEDS-HUMAN |

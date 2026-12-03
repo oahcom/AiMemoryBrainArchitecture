@@ -43,6 +43,8 @@ pub struct CandidateRecord {
     pub memory_id: String,
     pub version_id: String,
     pub scope_id: String,
+    /// Authoritative tenant owning this candidate. Not the caller's tenant.
+    pub tenant_id: String,
     pub canonical_cursor: CanonicalCommitCursor,
     pub forget_fence_cursor: Option<ForgetFenceCursor>,
     pub permission_epoch: PermissionEpoch,
@@ -326,6 +328,7 @@ mod verified_suppression_pipeline_tests {
             memory_id: memory_id.to_owned(),
             version_id: format!("{memory_id}-v1"),
             scope_id: "memory:read".to_owned(),
+            tenant_id: "tenant-a".to_owned(),
             canonical_cursor: CanonicalCommitCursor::new(cursor),
             forget_fence_cursor: Some(ForgetFenceCursor::new(20)),
             permission_epoch: PermissionEpoch::new(7),

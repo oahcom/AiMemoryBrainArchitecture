@@ -442,16 +442,25 @@ Canonical ordering 固定为：
 7. tests。
 8. 显式 legacy serde decode mapping。
 
-Legacy serde decode mapping 必须严格为：
+Legacy serde decode mapping 必须严格为（按历史枚举方向：`S0` 为最完整投影，`S3` 为最离载）：
 
 | 旧版本状态 | 新版本状态 |
 |---|---|
-| `old S0` | `Stage3Offloaded` |
-| `old S1` | `Stage2Pointer` |
-| `old S2` | `Stage1Compressed` |
-| `old S3` | `Stage0Full` |
+| `old S0` | `Stage0Full` |
+| `old S1` | `Stage1Compressed` |
+| `old S2` | `Stage2Pointer` |
+| `old S3` | `Stage3Offloaded` |
 
 不得颠倒上述映射，也不得以当前 enum 顺序代替历史数据兼容映射。
+
+> **更正（2026-12-03）**：本表早期版本把 `old S0` 映射到 `Stage3Offloaded`，与历史枚举
+> （`07-agent-integration/context-staging-and-cache-policy.md` §2：`S0 = Full content`，100% tokens；
+> `S3 = Absent from active context`，0%）方向相反。现按历史语义更正，属历史规范错误更正，
+> 不是新增决策，也不改变 `Stage0Full..Stage3Offloaded` 的 canonical 顺序。
+> 仓库内数据审计见 LANE-AUDIT-S0（`REPO_SCOPE_ZERO_HIT`：3298 跟踪文件 / 583 结构化数据 /
+> 0 个真实数据库文件 / 正向控制 72 命中）。生产库、Event Store payload、Snapshot、备份与离线
+> 导入包不可达、未审计，不能据此断言生产侧零命中。若存在按反向解码写入的数据，需单独的
+> 迁移方案处理，本更正不含数据迁移。
 
 ### 冻结决策二：局部化 `new_entity_or_symbol_jump`
 
@@ -1201,10 +1210,13 @@ Legacy mapping：
 
 | Legacy Value | New Value |
 |---|---|
-| `old S0` | `Stage3Offloaded` |
-| `old S1` | `Stage2Pointer` |
-| `old S2` | `Stage1Compressed` |
-| `old S3` | `Stage0Full` |
+| `old S0` | `Stage0Full` |
+| `old S1` | `Stage1Compressed` |
+| `old S2` | `Stage2Pointer` |
+| `old S3` | `Stage3Offloaded` |
+
+> **更正（2026-12-03）**：早期版本此处为反向映射（`old S0 -> Stage3Offloaded`），与历史枚举
+> `S0 = Full content` 相反。已按历史语义更正；理由、数据审计范围与未覆盖项见 §3.4 的更正说明。
 
 `new_entity_or_symbol_jump` 只能升级受影响的 Region，不得全局重置其他 Regions。
 

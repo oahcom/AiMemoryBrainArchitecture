@@ -192,7 +192,7 @@
       },
       {
         "from": "memory-compiler",
-        "to": "memory-storage"
+        "to": "memory-event-store"
       },
       {
         "from": "memory-context",
@@ -209,6 +209,10 @@
       {
         "from": "memory-event-store-sqlite",
         "to": "memory-event-store"
+      },
+      {
+        "from": "memory-event-store-sqlite",
+        "to": "memory-storage-sqlite"
       },
       {
         "from": "memory-runtime",
@@ -250,14 +254,30 @@
     "declared_optional_edges": [
       {
         "from": "memory-compiler",
-        "to": "memory-event-store"
+        "to": "memory-event-store-sqlite"
       },
       {
         "from": "memory-compiler",
-        "to": "memory-event-store-sqlite"
+        "to": "memory-store"
       }
     ],
     "dev_edges": [
+      {
+        "from": "bmcp-protocol",
+        "to": "memory-authorization"
+      },
+      {
+        "from": "bmcp-protocol",
+        "to": "memory-domain"
+      },
+      {
+        "from": "bmcp-protocol",
+        "to": "memory-runtime"
+      },
+      {
+        "from": "bmcp-protocol",
+        "to": "memory-storage-sqlite"
+      },
       {
         "from": "brain-bench",
         "to": "bmcp-server"
@@ -284,19 +304,11 @@
       },
       {
         "from": "memory-compiler",
-        "to": "memory-compiler"
-      },
-      {
-        "from": "memory-compiler",
         "to": "memory-storage-sqlite"
       },
       {
         "from": "memory-event-store-sqlite",
         "to": "memory-storage"
-      },
-      {
-        "from": "memory-event-store-sqlite",
-        "to": "memory-storage-sqlite"
       },
       {
         "from": "memory-runtime",

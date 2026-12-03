@@ -1,21 +1,19 @@
 //! Memory Compiler reference pipeline.
-//! Deterministic five-stage reference pipeline with a local SQLite admission ledger.
-//! Production D/Storage authority integrations are provided by the
-//! `publication_authority` adapter.
+//! Deterministic five-stage reference pipeline over an injected admission ledger
+//! (`AdmissionLedgerPort`). Production D/Storage authority integrations are
+//! provided by the `publication_authority` adapter.
 //!
-//! Without the `sqlite` feature the crate exposes the five pure stages, the
-//! domain types, and `PublicationAuthority`. `MemoryCompiler`, the admission
-//! ledger, and `accepted_event_from` require the feature because the only
-//! admission store is SQLite-backed.
+//! The compiler core, the admission ledger and `PublicationAuthority` are always
+//! available and depend only on the backend-neutral `memory-event-store` Port
+//! contract. The `sqlite` feature adds the SQLite-backed production adapters and
+//! nothing else: `accepted_event_from` and `authoritative_fence`.
 
-#[cfg(feature = "sqlite")]
 pub mod admission;
 pub mod evidence;
 pub mod pipeline;
 #[cfg(feature = "sqlite")]
 pub mod publication_authority;
 
-#[cfg(feature = "sqlite")]
 use memory_event_store::admission::AdmissionLedgerPort;
 
 use memory_domain::OpaqueId;
@@ -156,9 +154,9 @@ pub enum CompilerError {
     IllegalStateTransition,
     LeaseExpired,
     AdmissionLedgerFailure,
+    CrossPrincipalReplay,
     /// Canonical commit authority could not be established. Carried unchanged
     /// from the validator so the gate never sees it as a disposition.
-    #[cfg(feature = "sqlite")]
     CanonicalCommitNotEstablished(crate::admission::CanonicalCommitValidationError),
     /// The stored payload is not valid UTF-8. Kept distinct from
     /// `PayloadDigestMismatch` because no digest can be computed at all: the
@@ -671,20 +669,19 @@ impl PublicationGate {
     }
 }
 
-#[cfg(feature = "sqlite")]
 pub(crate) fn map_admission_error(error: admission::AdmissionError) -> CompilerError {
     match error {
         admission::AdmissionError::NotFound
         | admission::AdmissionError::Port(
             memory_event_store::admission::AdmissionPortError::MissingRecord,
         ) => CompilerError::MissingProducerAdmission,
+        admission::AdmissionError::CrossPrincipalReplay => CompilerError::CrossPrincipalReplay,
         _ => CompilerError::AdmissionLedgerFailure,
     }
 }
 
 /// Reference pipeline: five explicit typed stages.
 /// External authorities remain injected through PublicationAuthority.
-#[cfg(feature = "sqlite")]
 pub struct MemoryCompiler<A, L>
 where
     A: PublicationAuthority,
@@ -694,7 +691,6 @@ where
     pub admission: admission::AdmissionLedger<L>,
 }
 
-#[cfg(feature = "sqlite")]
 impl<A, L> MemoryCompiler<A, L>
 where
     A: PublicationAuthority,
@@ -711,17 +707,24 @@ where
         lease: WorkerLease,
         current_generation: u64,
         producer_work_item_id: &ProducerWorkItemId,
+        authenticated_principal: &OpaqueId,
     ) -> Result<PublishedDerivative, CompilerError> {
         let producer_receipt = self
             .admission
-            .producer_receipt(producer_work_item_id.as_opaque_id())
+            .producer_receipt(
+                producer_work_item_id.as_opaque_id(),
+                authenticated_principal,
+            )
             .map_err(map_admission_error)?;
         if producer_receipt.disposition != admission::RegistrationDisposition::Accepted {
             return Err(CompilerError::MissingProducerAdmission);
         }
         let producer_request = self
             .admission
-            .producer_request(producer_work_item_id.as_opaque_id())
+            .producer_request(
+                producer_work_item_id.as_opaque_id(),
+                authenticated_principal,
+            )
             .map_err(map_admission_error)?;
 
         let artifact_ref = OpaqueId::new(staging.derivative_id.0.clone())
@@ -1482,14 +1485,21 @@ mod tests {
             admission: store,
         };
         let result = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            )
             .unwrap();
         assert_eq!(result.disposition, PublicationDisposition::Published);
         assert_eq!(result.derivative.visibility, Visibility::Visible);
         assert_eq!(
             compiler
                 .admission
-                .producer_receipt(work_id.as_opaque_id())
+                .producer_receipt(work_id.as_opaque_id(), &oid("producer-identity"))
                 .unwrap()
                 .producer_work_item_id,
             work_id.as_opaque_id().clone()
@@ -1524,13 +1534,27 @@ mod tests {
             .unwrap();
         let work_id = ProducerWorkItemId::new(oid("work-1"));
         assert_eq!(
-            compiler.compile(event(), staging_input(pipeline().2), lease(), 1, &work_id),
+            compiler.compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            ),
             Err(CompilerError::MissingProducerAdmission)
         );
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
         register_compile_inputs(&mut compiler.admission);
         let result = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            )
             .unwrap();
         assert_eq!(result.disposition, PublicationDisposition::Published);
     }
@@ -1550,7 +1574,14 @@ mod tests {
             admission: store,
         };
         let result = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            )
             .unwrap();
         assert_eq!(result.disposition, PublicationDisposition::Suppressed);
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
@@ -1573,7 +1604,14 @@ mod tests {
             admission: store,
         };
         assert_eq!(
-            compiler.compile(event(), staging_input(pipeline().2), lease(), 1, &work_id),
+            compiler.compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            ),
             Err(CompilerError::AdmissionLedgerFailure)
         );
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);

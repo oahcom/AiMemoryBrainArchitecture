@@ -8,9 +8,10 @@ pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
 
+pub use memory_storage::{MemoryStorage, PrepareRequest, PublicationState};
+
 use memory_storage::{
-    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
-    PreparedCommitReceipt, PublicationState, StorageError,
+    ChangePage, CommitReceipt, CommitRequest, CommitSequence, PreparedCommitReceipt, StorageError,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
