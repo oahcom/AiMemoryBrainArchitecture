@@ -439,13 +439,9 @@ impl ActiveWriteTx<'_> {
     /// moved, so the caller never commits against stale authority.
     pub fn commit_verified(mut self, expected: CommitBoundary) -> Result<(), CommitBoundaryError> {
         if let Err(refusal) = self.verify_commit_boundary(&expected) {
-            // Fail closed: the transaction must not reach COMMIT. Roll back
-            // here and mark the guard committed so Drop does not roll back a
-            // second time.
-            let _ = self.connection.execute_batch("ROLLBACK");
-            self.committed = true;
-
-            return Err(refusal);
+            return self.rollback_refused_commit(refusal, |connection| {
+                connection.execute_batch("ROLLBACK")
+            });
         }
 
         self.connection
@@ -454,6 +450,21 @@ impl ActiveWriteTx<'_> {
 
         self.committed = true;
         Ok(())
+    }
+
+    fn rollback_refused_commit<F>(
+        &mut self,
+        refusal: CommitBoundaryError,
+        rollback: F,
+    ) -> Result<(), CommitBoundaryError>
+    where
+        F: FnOnce(&Connection) -> rusqlite::Result<()>,
+    {
+        rollback(self.connection).map_err(|_| {
+            CommitBoundaryError::Storage(StorageError::TransactionUnavailable)
+        })?;
+        self.committed = true;
+        Err(refusal)
     }
 
     /// Reads the three boundary dimensions inside the active transaction and
@@ -812,6 +823,34 @@ mod commit_boundary_tests {
         let watermarks = store.canonical_authority_watermarks().unwrap();
         assert_eq!(watermarks.max_i_permission_epoch, 0);
         assert_eq!(watermarks.max_d_fence_generation, 0);
+    }
+
+    #[test]
+    fn rollback_failure_is_propagated_and_drop_retries_rollback() {
+        let mut store = storage_with_memory("m-rollback");
+        let tx = store.begin_write().unwrap();
+        tx.execute("INSERT INTO commit_boundary_probe (id) VALUES (9)", [])
+            .unwrap();
+
+        let result = tx.rollback_refused_commit(
+            CommitBoundaryError::PermissionEpochMismatch {
+                expected: 0,
+                actual: 1,
+            },
+            |_| Err(rusqlite::Error::InvalidQuery),
+        );
+
+        assert!(matches!(
+            result,
+            Err(CommitBoundaryError::Storage(
+                crate::StorageError::TransactionUnavailable
+            ))
+        ));
+        assert!(!tx.committed, "failed explicit rollback must leave Drop retry enabled");
+
+        drop(tx);
+        assert!(store.connection.is_autocommit());
+        assert_eq!(probe_count(&store), 0);
     }
 
     #[test]
