@@ -1,0 +1,123 @@
+work_item_id: AID-2026-846
+title: "test(forget): make RT-02, RT-03 and RT-12 genuinely evaluable against the D-authority forget chain"
+class: CODE/TEST
+risk: R1
+risk_rationale: "Three integration-test files, zero production lines. No crate source, no migration, no timeout constant and no public API changes: the only non-test artifacts are this work item. The risk that remains is evidentiary rather than behavioural — an assertion that passes for the wrong reason would overstate a gate. Each file is written so the interesting assertion is preceded by a baseline that proves the probe can see the target (unfenced read, pre-forget hit, pre-state row counts), and the two fail-closed behaviours are asserted on the stricter side that the implementation actually has, with that semantics stated in the PR body instead of being papered over."
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "2bb120cd3230534962717458e4a15ba3ffa0000d"
+scope:
+  objective: >
+    RT-02, RT-03 and RT-12 were reported PATH_MISSING by the RT checker while
+    the D-authority forget chain already existed (#2372, #2394). This unit adds
+    the three planned test files so each gate has a runnable, non-vacuous
+    probe, and leaves the production path untouched. What each gate was
+    missing today: RT-02 had no test at all over the fenced read path
+    (`search_fts5`, `read_memory`, `read_current`, `read_version`) even though
+    the gate is implemented; RT-03 had no concurrent exerciser, so the
+    bounded-wait and no-half-state behaviour of the write lock had never been
+    observed from two real connections; RT-12 had no assertion over the T1
+    state transitions (D fence row, watermark, index documents, tombstone,
+    `forget_cleanup_tasks`) and the retired `canonical_forget_fences`
+    projection.
+  contract:
+    - "RT-02 lives at crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs and asserts: an unfenced target is visible on search_fts5, retrieve(Fts5), read_memory, read_current and read_version; a D fence row for the Memory hides it on every one of those paths while the lifecycle still reads Active and the FTS index still matches; a Version fence hides only that version and leaves read_memory intact; upsert_fts5_entry denies a D-fenced target with StorageError::Forgotten; a legacy-only canonical_forget_fences row leaves DAuthorityPort::is_fenced false and the write path allowed, while the read path still hides the target (deny-only union, fail-closed)."
+    - "RT-03 lives at crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs and uses real threads on real file-backed connections: a reader keeps searching while forget_t1 commits and never observes the target after T1 returned, never observes a visible row with stripped claims, and never errors; the reader also records pre-commit hits so the post-commit assertion cannot pass vacuously. An index rebuild racing a forget either completes or loses the lock with WriteLockBusy, and the final state is fully forgotten. The write-lock budget is measured (3 attempts / 50 ms reported, 60.5 ms elapsed) and the constants are not touched."
+    - "RT-12 lives at crates/memory-storage-sqlite/tests/rt_12_online_forget.rs and asserts the observable state of each T1 step in one commit: authoritative_canonical_fences row (target_kind, d_fence_generation 1, the D commit cursor read before the call, nonzero i_permission_epoch), canonical_authority_watermarks advance, memories lifecycle Forgotten, versions claims stripped, fts5_documents emptied, one pending forget_cleanup_tasks row carrying the D generation, and zero rows in canonical_forget_fences before, during and after T2."
+    - "Online-ness is asserted, not assumed: T1 completes while another connection holds an open read snapshot, that snapshot still sees the pre-forget world, a fresh connection sees the committed forget, the canary bytes are still on disk after T1, and the page count does not change (no VACUUM)."
+    - "No implementation file is modified. No assertion is relaxed, nothing is #[ignore]d, and no timeout constant is changed (that calibration belongs to #2184)."
+    - "scripts/ci/rt_gates.json keeps the three planned_test_path values unchanged (they were already these paths) and deletes only the three registered_pending entries for RT-02, RT-03 and RT-12, which the checker now reports as stale because their planned tests pass; the other 17 registrations and all 20 gate rows are untouched. The six remaining E_BASELINE_STALE errors (RT-05/07/15/17/19/20) pre-exist on main and belong to the RT checker lane."
+    - "The branch is never rebased and never force-pushed; conflicts are resolved with git merge origin/main."
+    - "No gate is claimed to pass. Only a recorded check_rt_gates.py --run may decide that."
+evidence:
+  test_command: "cargo test -p memory-storage-sqlite --test rt_03_concurrent_forget_read_index; cargo test -p memory-storage-sqlite --test rt_12_online_forget; cargo test -p memory-event-store-sqlite --test rt_02_fts_authority; cargo test -p memory-storage-sqlite -p memory-event-store-sqlite"
+  test_result: "All green. rt_03: 3 passed (read-race 52 attempts, 48 pre-forget hits, 0 post-forget leaks, 0 half states; rebuild-race forget=Ok(1), 5 rebuilds Ok; lock-budget Err(WriteLockBusy { attempts: 3, timeout_ms: 50 }) in 60.5 ms). rt_12: 5 passed (forget_t1 with an open snapshot 15.6 ms; t2 outcome erased_documents 0, canary_hits 0). rt_02: 5 passed. Full run of both crates: all suites green, including the pre-existing forget_t1_t2, d_issuer_visibility_gate and fts5 erasure suites. check_rt_gates.py --run reports RT-02, RT-03 and RT-12 PASSED; it still exits 1 on six E_BASELINE_STALE entries (RT-05/07/15/17/19/20) that pre-exist on main and belong to the RT checker lane."
+  clippy_command: "cargo clippy -p memory-storage-sqlite -p memory-event-store-sqlite --all-targets -- -D warnings"
+  clippy_result: "exit 0, no warnings."
+  fmt_command: "cargo fmt --all -- --check"
+  fmt_result: "exit 0."
+  change_surface:
+    - "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs"
+    - "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs"
+    - "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs"
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-846/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-846/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-846/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  branch:
+    name: "test/2026-12-03-rt02-rt03-rt12-forget"
+    head_commit_sha: "877907e3686ca994ff3aed275373f109775acf44"
+    head_subject: "test(forget): make RT-02, RT-03 and RT-12 genuinely evaluable against the D-authority forget chain (AID-2026-846)"
+    merge_base_with_main: "2bb120cd3230534962717458e4a15ba3ffa0000d"
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-846/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-846/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs"
+    relationship: code
+  - path: "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs"
+    relationship: code
+  - path: "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs"
+    relationship: code
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-846/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-846/prompt-v1.md"
+    executed_prompt_sha256: 97a4cdd562c0bb247e3a2e4adb9b58fb0c1be4cc4d2f6c58779db8de7cd56f1f
+    executed_prompt_bytes: 6663
+    executed_prompt_provenance: "RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IMPLEMENTED
+  summary: >
+    Adds the three planned test files for RT-02, RT-03 and RT-12 against the
+    D-authority forget chain that already exists on main, with no production
+    change. RT-02 drives the production read paths with a D fence row present
+    and with only a legacy projection row present, and pins the actual
+    semantics: the write path asks the D table only, the read path denies on
+    the union and is therefore strictly more restrictive. RT-03 runs a reader,
+    a forget and five index rebuilds across real connections and asserts no
+    post-commit observation, no half state, a bounded lock budget as measured
+    (3 x 10 ms busy timeout + 2 x 10 ms backoff), and a deterministic final
+    state. RT-12 walks T1 and T2 and asserts each observable row/column,
+    including that canonical_forget_fences never gains a row. rt_gates.json
+    only loses the three now-stale registered_pending entries for these gates.
+  files_changed:
+    - "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs"
+    - "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs"
+    - "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs"
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-846/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-846/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-846/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "rt_02_fts_authority: 5 tests (baseline visibility, Memory fence hides every read path while lifecycle stays Active and the index still matches, Version fence hides one version only, the production fence writer retires the target, legacy-only row is fail-closed on reads and invisible to the D question and to the write gate)."
+    - "rt_03_concurrent_forget_read_index: 3 tests (reader/forget race with 0 post-forget leaks and 0 half states, forget/rebuild race with determinate outcomes and a fully forgotten final state, measured bounded write-lock budget with no partial state and a successful retry)."
+    - "rt_12_online_forget: 5 tests (full T1 state transition incl. no legacy row, T1 online with an open snapshot and no VACUUM, T2 finalisation down to zero canary hits, D-path idempotency, rejected T1 leaves no trace)."
+prompt_file: "14-ai-development/work-items/AID-2026-846/prompt-v1.md"
+prompt_sha256: 97a4cdd562c0bb247e3a2e4adb9b58fb0c1be4cc4d2f6c58779db8de7cd56f1f
+prompt_bytes: 6663

@@ -28,12 +28,6 @@
   ],
   "registered_pending": [
     {
-      "path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs",
-      "reason": "Approved RT-03 acceptance test is not implemented: no concurrent forget/read/index split-brain fault injection exists yet (#2181/#2182/#2185).",
-      "owner_track": "RT-03",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/memory-context/tests/rt_08_history_ordering.rs",
       "reason": "Approved RT-08 acceptance test is not implemented: no multi-turn history ordering test file exists yet (#2183/#2184).",
       "owner_track": "RT-08",
@@ -55,18 +49,6 @@
       "path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
       "reason": "Approved RT-11 acceptance test is not implemented: no whole-turn rotation test file exists yet (#2183/#2184).",
       "owner_track": "RT-11",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
-      "reason": "Approved RT-12 acceptance test is not implemented: no online-forget (T1) test file exists yet (#2182/#2184).",
-      "owner_track": "RT-12",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
-      "reason": "Approved RT-13 acceptance test is not implemented: no maintenance/reader contention (T2) test file exists yet (#2182).",
-      "owner_track": "RT-13",
       "expires_on": "2027-01-31"
     },
     {
