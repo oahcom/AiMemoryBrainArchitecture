@@ -315,7 +315,6 @@ where
     F: FnMut() -> Result<Duration, String>,
 {
     let mut observations = Vec::with_capacity(SAMPLE_COUNT);
-    let total_start = Instant::now();
 
     for sample_index in 0..SAMPLE_COUNT {
         match operation() {
@@ -329,8 +328,8 @@ where
         }
     }
 
-    let total = total_start.elapsed();
     observations.sort_unstable();
+    let total: Duration = observations.iter().copied().sum();
 
     let minimum = observations.first().copied().unwrap_or(Duration::ZERO);
     let maximum = observations.last().copied().unwrap_or(Duration::ZERO);

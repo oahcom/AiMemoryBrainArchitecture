@@ -15,10 +15,12 @@ use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
 use memory_store::MemoryStore;
 
 use brain_bench::calibration::{
-    benchmark_scope, measure, next_id, scope_for_tenant, tenant_scopes, write_fixture,
-    ScenarioOutcome, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST, HUGE_SCOPE_COUNT,
-    TENANT_COUNT,
+    benchmark_scope, measure, measure_operation, next_id, scope_for_tenant, tenant_scopes,
+    write_fixture, ScenarioOutcome, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST,
+    HUGE_SCOPE_COUNT, TENANT_COUNT,
 };
+
+use std::time::Duration;
 
 // -----------------------------------------------------------------------------
 // NT-10.1 Concurrent Forget + Read
@@ -462,14 +464,24 @@ fn bench_scenario(
     match scenario() {
         ScenarioOutcome::Measured { .. } => {
             c.bench_function(benchmark_name, |b| {
-                b.iter(|| match scenario() {
-                    ScenarioOutcome::Measured { latency, .. } => black_box(latency),
-                    ScenarioOutcome::Failed { reason, .. } => {
-                        panic!("{benchmark_name} failed: {reason}");
+                b.iter_custom(|iterations| {
+                    let mut elapsed = Duration::ZERO;
+
+                    for _ in 0..iterations {
+                        match scenario() {
+                            ScenarioOutcome::Measured { latency, .. } => {
+                                elapsed += black_box(latency.total);
+                            }
+                            ScenarioOutcome::Failed { reason, .. } => {
+                                panic!("{benchmark_name} failed: {reason}");
+                            }
+                            ScenarioOutcome::Unsupported { reason, .. } => {
+                                panic!("{benchmark_name} became unsupported: {reason}");
+                            }
+                        }
                     }
-                    ScenarioOutcome::Unsupported { reason, .. } => {
-                        panic!("{benchmark_name} became unsupported: {reason}");
-                    }
+
+                    elapsed
                 })
             });
         }
