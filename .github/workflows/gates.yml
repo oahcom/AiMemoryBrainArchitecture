@@ -576,3 +576,7 @@ jobs:
 
       - name: Fence/Cursor single-issuer check
         run: python3 scripts/ci/check_fence_issuer.py
+
+      - run: |
+          python3 -m pip install pytest==8.3.5
+          python3 -m pytest -q scripts/ci/test_check_fence_issuer.py
