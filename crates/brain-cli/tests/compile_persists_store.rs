@@ -190,28 +190,31 @@ fn compile_store_is_opened_by_a_separate_forget_process() {
     );
     let forget_output = forget(&store_path, &scope_path);
     let stdout = String::from_utf8_lossy(&forget_output.stdout);
+    let stderr = String::from_utf8_lossy(&forget_output.stderr);
     assert_eq!(
         forget_output.status.code(),
-        Some(0),
-        "a second process must be able to forget what the first compiled:\n{}",
-        String::from_utf8_lossy(&forget_output.stderr)
+        Some(1),
+        "operator-supplied D-authoritative CLI flags must be rejected:\n{stderr}"
     );
     assert!(
-        stdout.contains(
-            "authoritative forget applied: target=Memory max_d_fence_generation=1 max_i_permission_epoch=1"
-        ),
-        "the second process must confirm the authoritative forget:\n{stdout}"
+        stderr.contains("U-05 §3.1") && stderr.contains("D signing channel"),
+        "stderr must explain the U-05 §3.1 D signing channel requirement:\n{stderr}"
     );
-
-    // And the fence the second process wrote governs the compiled memory: the
-    // read gate now hides it, which is only possible because both processes
-    // touched the same database.
+    assert!(
+        forget_output.stdout.is_empty(),
+        "a rejected forget must not print a confirmation:\n{stdout}"
+    );
+    // The rejected second process must not alter the Claim persisted by the
+    // first process. It remains readable through the same store.
     assert_eq!(
         read_revision(&store_path),
-        None,
-        "a forgotten compiled memory must read as None through the same gate"
+        Some(compiled),
+        "the compiled revision must remain readable after CLI rejection"
     );
-    assert_eq!(read_memory(&store_path), None);
+    assert!(
+        read_memory(&store_path).is_some(),
+        "the compiled memory must remain readable after CLI rejection"
+    );
 }
 
 /// The flag must not turn every run into a leak: without `--store`, the
