@@ -14,6 +14,7 @@ impl TestMemoryPort {
             search_result: Ok(SearchCandidatesResponse {
                 candidates: vec![MemoryCandidateDto {
                     candidate_id: "candidate-1".to_owned(),
+                    tenant_id: "test-tenant".to_owned(),
                     provenance: provenance(),
                     trust: ContentTrustDto::Unverified,
                     taint: TaintSetDto::from_bits(true, false),
@@ -21,6 +22,7 @@ impl TestMemoryPort {
             }),
             read_result: Ok(ReadVerifiedResponse {
                 candidate_id: "candidate-1".to_owned(),
+                tenant_id: "test-tenant".to_owned(),
                 content: "test content".to_owned(),
                 provenance: provenance(),
                 trust: ContentTrustDto::Unverified,
