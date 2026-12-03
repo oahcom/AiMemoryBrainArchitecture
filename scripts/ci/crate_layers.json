@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "layer_map_version": 1,
-  "rules_version": 3,
+  "rules_version": 4,
   "layers": {
     "L0": [
       "memory-domain"
@@ -110,11 +110,48 @@
       "reason": "L2 infrastructure and context components must use capability Ports rather than directly depending on the concrete event-store SQLite adapter."
     },
     {
-      "id": "DEP-ADAPTER-02",
-      "kind": "pair",
+      "id": "DEP-ALLOW-01",
+      "kind": "allowlist",
       "from": "memory-compiler",
-      "to": "memory-event-store-sqlite",
-      "reason": "RT-19: memory-compiler must not depend on the concrete SQLite event-store adapter; compiler business gates must use capability Ports, and the dependency must be eliminated."
+      "allowed_targets": [
+        "memory-domain",
+        "memory-context",
+        "memory-authorization",
+        "memory-store",
+        "memory-event-store"
+      ],
+      "reason": "V3 (#2180) enumerates memory-compiler dependencies exhaustively; any other architecture crate is forbidden."
+    },
+    {
+      "id": "DEP-ALLOW-02",
+      "kind": "allowlist",
+      "from": "memory-store",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-event-store",
+        "memory-storage"
+      ],
+      "reason": "V3 (#2180) enumerates memory-store dependencies exhaustively; any other architecture crate is forbidden."
+    },
+    {
+      "id": "DEP-ALLOW-03",
+      "kind": "allowlist",
+      "from": "memory-context",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 (#2180) allows memory-context to depend on memory-domain only."
+    },
+    {
+      "id": "DEP-ALLOW-04",
+      "kind": "allowlist",
+      "from": "memory-event-store-sqlite",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-event-store",
+        "memory-storage-sqlite"
+      ],
+      "reason": "V3 (#2180) allows the event-store adapter to use memory-storage-sqlite strictly for the shared SqliteUnitOfWork handle."
     }
   ],
   "baseline": {
@@ -312,16 +349,6 @@
         "to": "memory-storage-sqlite"
       }
     ],
-    "known_violations": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite",
-        "rule_id": "DEP-ADAPTER-02",
-        "feature_sets": [
-          "all-features"
-        ],
-        "reason": "RT-19 pending remediation: the optional compiler dependency on memory-event-store-sqlite is explicitly forbidden by DEP-ADAPTER-02. Ratcheted only for all-features because the current optional dependency is not activated by default. Remove this entry when RT-19 eliminates the dependency."
-      }
-    ]
+    "known_violations": []
   }
 }

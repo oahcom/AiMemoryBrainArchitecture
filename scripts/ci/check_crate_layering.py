@@ -212,6 +212,7 @@ def baseline_pairs(items: list[dict[str, str]]) -> set[tuple[str, str]]:
 
 def expand_rules(config: dict[str, Any]) -> list[tuple[str, str, str]]:
     layers = config["layers"]
+    all_layered = [name for names in layers.values() for name in names]
     pairs: list[tuple[str, str, str]] = []
 
     for rule in config["rules"]:
@@ -231,6 +232,12 @@ def expand_rules(config: dict[str, Any]) -> list[tuple[str, str, str]]:
                 for source in layers[source_layer]:
                     for target in rule["targets"]:
                         pairs.append((source, target, rule_id))
+        elif kind == "allowlist":
+            source = rule["from"]
+            allowed = set(rule["allowed_targets"])
+            for target in all_layered:
+                if target not in allowed:
+                    pairs.append((source, target, rule_id))
         else:
             raise CheckError(f"unknown rule kind {kind!r} in {rule_id}")
 
@@ -290,8 +297,8 @@ def compare_edges(
 
 def self_test(config: dict[str, Any]) -> int:
     rules = expand_rules(config)
-    if len(rules) != 80:
-        raise CheckError(f"self-test expected 80 forbidden pairs, got {len(rules)}")
+    if len(rules) != 123:
+        raise CheckError(f"self-test expected 123 forbidden pairs, got {len(rules)}")
 
     rule_map = {(source, target): rule_id for source, target, rule_id in rules}
 
@@ -313,9 +320,9 @@ def self_test(config: dict[str, Any]) -> int:
         )
     if rule_map.get(
         ("memory-compiler", "memory-event-store-sqlite")
-    ) != "DEP-ADAPTER-02":
+    ) != "DEP-ALLOW-01":
         raise CheckError(
-            "self-test failed: RT-19 compiler adapter prohibition must be DEP-ADAPTER-02"
+            "self-test failed: RT-19 compiler adapter prohibition must be DEP-ALLOW-01"
         )
 
     fixture_nodes = {"a", "b", "c"}
@@ -337,22 +344,37 @@ def self_test(config: dict[str, Any]) -> int:
             "self-test failed: DEV_AUDIT baseline must cover all 16 workspace dev edges"
         )
 
-    known = known_violation_map(config)
-    expected_known = (
-        "memory-compiler",
-        "memory-event-store-sqlite",
-        "DEP-ADAPTER-02",
-    )
-    if known.get(expected_known) != {"all-features"}:
+    if known_violation_map(config):
         raise CheckError(
-            "self-test failed: RT-19 must remain ratcheted only for all-features"
+            "self-test failed: ratchet must not carry rule-level exemptions"
         )
 
+    by_rule: dict[str, int] = defaultdict(int)
+    for _source, _target, rule_id in rules:
+        by_rule[rule_id] += 1
+    expected_counts = {
+        "DEP-ALLOW-01": 9,
+        "DEP-ALLOW-02": 11,
+        "DEP-ALLOW-03": 13,
+        "DEP-ALLOW-04": 11,
+    }
+    for rule_id, expected in expected_counts.items():
+        if by_rule[rule_id] != expected:
+            raise CheckError(
+                f"self-test failed: {rule_id} must expand to {expected} pairs, "
+                f"got {by_rule[rule_id]}"
+            )
+
+    if len(config["baseline"]["declared_normal_edges"]) != 29:
+        raise CheckError("self-test failed: normal baseline must stay at 29 edges")
+    if len(config["baseline"]["declared_optional_edges"]) != 2:
+        raise CheckError("self-test failed: optional baseline must stay at 2 edges")
+
     print(
-        "SELF_TEST PASS (80 forbidden pairs; "
+        "SELF_TEST PASS (123 forbidden pairs; "
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
-        "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
-        "RT-19 all-features ratchet; "
+        "DEP-UP-02 direction; DEP-PORT-01; DEP-ALLOW-01..04; "
+        "no rule-level ratchet exemptions; "
         "cycle detection; 16-edge workspace DEV_AUDIT baseline)"
     )
     return 0
@@ -470,24 +492,18 @@ def main() -> int:
         cycles: dict[str, list[str]] = {}
         active_edges: dict[str, list[dict[str, Any]]] = {}
 
-        for feature_set in FEATURE_SETS:
-            active_normal = dependency_edges(
-                packages,
-                kind="normal",
-                feature_set=feature_set,
-            )
-            active_build = dependency_edges(
-                packages,
-                kind="build",
-                feature_set=feature_set,
-            )
-            combined = active_normal + active_build
-            active_edges[feature_set] = combined
-
-            for edge in combined:
+        def record_violations(
+            edges: list[dict[str, Any]],
+            feature_set: str,
+        ) -> None:
+            for edge in edges:
                 source = edge["from"]
                 target = edge["to"]
-                if source in config.get("out_of_scope", {}) and target in layer_by_name:
+                if (
+                    feature_set != "dev"
+                    and source in config.get("out_of_scope", {})
+                    and target in layer_by_name
+                ):
                     violations.append(
                         {
                             "from": source,
@@ -515,10 +531,31 @@ def main() -> int:
                     }
                 )
 
+        for feature_set in FEATURE_SETS:
+            active_normal = dependency_edges(
+                packages,
+                kind="normal",
+                feature_set=feature_set,
+            )
+            active_build = dependency_edges(
+                packages,
+                kind="build",
+                feature_set=feature_set,
+            )
+            combined = active_normal + active_build
+            active_edges[feature_set] = combined
+
+            record_violations(combined, feature_set)
+
             cycles[feature_set] = topological_cycle_nodes(
                 set(layer_by_name),
                 combined,
             )
+
+        # Dev edges are not part of the production DAG: they are judged once
+        # (feature_set="dev"), never merged into the cycle graph.
+        active_edges["dev"] = dev_edges
+        record_violations(dev_edges, "dev")
 
         baseline_drift = bool(
             unexpected_normal
