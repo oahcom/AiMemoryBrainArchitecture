@@ -2184,6 +2184,18 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_passes(base, head)
 
+    # M26: the NT-05 brain-cli lexical-fallback defaults are admitted by exact
+    # configuration path.
+    def test_brain_cli_recall_limits_defaults_are_admitted(self):
+        base = self.seed_base()
+        head = self.commit({
+            "crates/brain-cli/recall-limits.defaults.conf": (
+                "# NT-05 bounded lexical fallback defaults\n"
+            ),
+        })
+
+        self.assert_admission_passes(base, head)
+
     # M25: a sibling YAML in the same directory is still refused. The rule is an
     # exact path, not a directory allowance.
     def test_other_yaml_beside_claim_carrier_data_is_rejected(self):
@@ -2550,7 +2562,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-01.1 "
+            "Work-item manifest consistency version=2026-12-02.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2595,7 +2607,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-01.1 "
+            "Work-item manifest consistency version=2026-12-02.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2644,7 +2656,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-01.1 "
+            "Work-item manifest consistency version=2026-12-02.1 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,

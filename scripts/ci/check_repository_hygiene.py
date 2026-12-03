@@ -82,7 +82,13 @@ from pathlib import Path, PurePosixPath
 # anchored to the immutable freeze commit recorded beside the baseline, so a
 # violation introduced on main after the freeze stays a regression instead of
 # becoming history.
-CHECK_VERSION = "2026-12-01.1"
+# 2026-12-02.1 is a rule change on one exact configuration path:
+# `crates/brain-cli/recall-limits.defaults.conf` is admitted as the embedded
+# NT-05 bounded lexical-fallback runtime defaults consumed by brain-cli via
+# `include_str!`. This is an exact-path configuration allowance, not a
+# `.conf` suffix or directory allowance. Other `.conf` files remain refused,
+# and no previously admitted or rejected path changes verdict.
+CHECK_VERSION = "2026-12-02.1"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -129,6 +135,10 @@ ALLOWED_CONFIG_PATHS = frozenset({
     ".gitattributes",
     ".gitignore",
     "Cargo.toml",
+    # NT-05: the brain-cli embedded lexical-fallback defaults are a runtime
+    # configuration asset consumed by include_str!. Admit this exact path only;
+    # other .conf files remain refused.
+    "crates/brain-cli/recall-limits.defaults.conf",
     "Dockerfile",
     "Makefile",
     "scripts/ci/config/main-required-contexts.json",
