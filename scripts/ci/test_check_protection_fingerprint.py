@@ -955,6 +955,91 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertIn("UNVERIFIABLE strict", out)
         self.assertIn("refusing to write a partial baseline", err)
 
+    def test_stable_baseline_bytes_rejects_divergent_contexts(self):
+        full = fingerprint()
+        divergent = dict(summary_fingerprint(), contexts=CONTEXTS[:3])
+        with self.assertRaises(checker.IncompleteError) as raised:
+            checker.stable_baseline_bytes(full, dict(EXPERIMENT), divergent)
+        message = str(raised.exception)
+        self.assertIn("self-contradictory baseline", message)
+        self.assertIn(f"{len(CONTEXTS)} context(s)", message)
+        self.assertIn("3", message)
+
+    def test_write_refuses_divergent_endpoints_on_fresh_baseline(self):
+        divergent_summary = summary_payload()
+        divergent_summary["protection"]["required_status_checks"]["contexts"] = (
+            CONTEXTS[:3]
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            args = [
+                "--endpoint", "full", "--write", "--fingerprint", str(path),
+                "--experiment-pr", EXPERIMENT["pr"],
+                "--experiment-head", EXPERIMENT["head"],
+                "--experiment-run", EXPERIMENT["run"],
+                "--experiment-date", EXPERIMENT["date"],
+            ]
+            code, out, err = self.run_main(
+                args,
+                summary_fetcher=lambda repo, branch, token: divergent_summary,
+            )
+            written = path.exists()
+        self.assertEqual(code, 2, out + err)
+        self.assertFalse(written)
+        self.assertIn("self-contradictory baseline", err)
+
+    def test_full_write_refuses_to_persist_divergent_summary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            document = baseline_document()
+            document["summary_fingerprint"]["contexts"] = CONTEXTS[:3]
+            path.write_text(
+                json.dumps(document, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            before = path.read_bytes()
+            args = [
+                "--endpoint", "full", "--write", "--fingerprint", str(path),
+                "--experiment-pr", EXPERIMENT["pr"],
+                "--experiment-head", EXPERIMENT["head"],
+                "--experiment-run", EXPERIMENT["run"],
+                "--experiment-date", EXPERIMENT["date"],
+            ]
+            code, out, err = self.run_main(args)
+            after = path.read_bytes()
+        self.assertEqual(code, 2, out + err)
+        self.assertEqual(before, after)
+        self.assertIn("self-contradictory baseline", err)
+
+    def test_summary_context_order_follows_fingerprint(self):
+        reversed_summary = summary_payload()
+        reversed_summary["protection"]["required_status_checks"]["contexts"] = list(
+            reversed(CONTEXTS)
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            args = [
+                "--endpoint", "full", "--write", "--fingerprint", str(path),
+                "--experiment-pr", EXPERIMENT["pr"],
+                "--experiment-head", EXPERIMENT["head"],
+                "--experiment-run", EXPERIMENT["run"],
+                "--experiment-date", EXPERIMENT["date"],
+            ]
+            code, out, err = self.run_main(
+                args,
+                summary_fetcher=lambda repo, branch, token: reversed_summary,
+            )
+            written = json.loads(path.read_text())
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(
+            written["summary_fingerprint"]["contexts"],
+            written["fingerprint"]["contexts"],
+        )
+        self.assertEqual(
+            set(written["summary_fingerprint"]["contexts"]),
+            set(written["fingerprint"]["contexts"]),
+        )
+
     def test_context_normalization_applies_to_summary(self):
         shuffled = summary_payload()
         shuffled["protection"]["required_status_checks"]["contexts"] = list(reversed(CONTEXTS))
@@ -989,7 +1074,7 @@ class ProtectionFingerprintTests(unittest.TestCase):
         active = checker.load_active_required_contexts(
             root / "scripts/ci/config/main-required-contexts.json"
         )
-        self.assertEqual(len(active), 3)
+        self.assertEqual(len(active), 4)
         self.assertEqual(set(active), set(baseline["fingerprint"]["contexts"]))
         self.assertEqual(set(active), set(baseline["summary_fingerprint"]["contexts"]))
 

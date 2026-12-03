@@ -590,6 +590,26 @@ def classify_enforcement(recorded: str, live: str) -> str:
     return "TIGHTENED" if new > old else "LOOSENED"
 
 
+def reconcile_summary_contexts(
+    fingerprint: dict[str, Any], summary_fingerprint: dict[str, Any]
+) -> dict[str, Any]:
+    """Single-source the contexts list: the summary mirrors the full fingerprint.
+
+    The two endpoints are read independently, so an unchecked write can persist a
+    self-contradictory baseline (#2579: fingerprint 4 contexts, summary 3). Refuse
+    to write instead, and take the canonical order from the fingerprint.
+    """
+    full = fingerprint["contexts"]
+    summary = summary_fingerprint["contexts"]
+    if set(full) != set(summary):
+        raise IncompleteError(
+            "refusing to write a self-contradictory baseline: "
+            f"/protection returned {len(full)} context(s) {sorted(full)!r} "
+            f"but the branch summary returned {len(summary)} {sorted(summary)!r}"
+        )
+    return {**summary_fingerprint, "contexts": list(full)}
+
+
 def stable_baseline_bytes(
     fingerprint: dict[str, Any],
     experiment: dict[str, str],
@@ -597,6 +617,7 @@ def stable_baseline_bytes(
 ) -> bytes:
     if summary_fingerprint is None:
         raise IncompleteError("schema-v4 writes require summary_fingerprint")
+    summary_fingerprint = reconcile_summary_contexts(fingerprint, summary_fingerprint)
     document = {
         "schema_version": SCHEMA_VERSION,
         "fingerprint": fingerprint,
@@ -654,20 +675,17 @@ def write_baseline_section(
             f"cannot read existing v4 baseline for partial write: {exc}"
         ) from exc
     validate_baseline(original)
-    updated = dict(original)
-    updated["schema_version"] = SCHEMA_VERSION
-    updated[section] = live
-    updated["experiment"] = dict(experiment)
-    # Preserve the other section's value; only deterministic serialization changes formatting.
-    if section == "fingerprint":
-        updated["summary_fingerprint"] = original["summary_fingerprint"]
-    else:
-        updated["fingerprint"] = original["fingerprint"]
+    merged_fingerprint = live if section == "fingerprint" else original["fingerprint"]
+    merged_summary = (
+        live if section == "summary_fingerprint" else original["summary_fingerprint"]
+    )
+    # Route through the single write choke point so the cross-endpoint context
+    # invariant is enforced on the merged document, not just on freshly fetched ones.
     _atomic_write(
         path,
-        (
-            json.dumps(updated, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-        ).encode("utf-8"),
+        stable_baseline_bytes(
+            merged_fingerprint, dict(experiment), merged_summary
+        ),
     )
 
 
