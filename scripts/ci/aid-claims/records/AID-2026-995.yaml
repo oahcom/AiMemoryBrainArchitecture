@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-995
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2485
+  source_branch: fix/rt-13-t2-checkpoint-busy
+  created_at: "2026-12-03T06:42:08Z"
+  expires_at: "2026-12-17T06:42:08Z"
+  nonce: "1fe3bd46501faae981e0c0b4862cb267"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-995/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-995
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
