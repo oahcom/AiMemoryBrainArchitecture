@@ -8,7 +8,9 @@ pub use composition::{
     ComposedCommit, ComposedMemoryStore, ComposedReceipt, ComposedView, CompositionError,
 };
 
-pub use memory_storage::{MemoryStorage, PrepareRequest, PublicationState};
+pub use memory_storage::{
+    IndexPartitionKind, IndexWatermark, MemoryStorage, PrepareRequest, PublicationState,
+};
 
 use memory_storage::{
     ChangePage, CommitReceipt, CommitRequest, CommitSequence, PreparedCommitReceipt, StorageError,

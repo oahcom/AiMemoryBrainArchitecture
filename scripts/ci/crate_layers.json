@@ -232,7 +232,7 @@
       },
       {
         "from": "memory-runtime",
-        "to": "memory-storage"
+        "to": "memory-store"
       },
       {
         "from": "memory-storage",
