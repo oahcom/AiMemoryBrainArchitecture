@@ -137,7 +137,7 @@ fn every_production_forget_path_erases_fts_and_tombstones_payload() {
             }
             _ => {
                 store
-                    .apply_authoritative_forget_fence(
+                    .apply_authoritative_forget_fence_inner(
                         &AuthoritativeCanonicalFence {
                             target_kind: CanonicalFenceTargetKind::Memory,
                             target_id: memory_id.clone(),

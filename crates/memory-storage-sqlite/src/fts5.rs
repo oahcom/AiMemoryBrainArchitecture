@@ -1321,8 +1321,11 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         let result = search(&db, "p", "fenced", &[scope], Fts5ConsistencyMode::NonStrict).unwrap();
         assert!(result.hits.is_empty());
     }
@@ -1338,8 +1341,11 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         for _ in 0..3 {
             let result = search(
                 &db,
@@ -1372,8 +1378,11 @@ mod tests {
             Fts5ConsistencyMode::NonStrict,
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         let result = search(
             &db,
             "p",
@@ -1396,8 +1405,11 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         assert!(matches!(
             db.upsert_fts5_entry("m1", "v-m1-late", "late projection", &[scope]),
             Err(StorageError::Forgotten)
@@ -1415,8 +1427,11 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         db.rebuild_fts5_index("p", 20, 10).unwrap();
         let result = search(
             &db,
@@ -1440,8 +1455,11 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         db.rebuild_fts5_index("p", 20, 10).unwrap();
         assert!(search(
             &db,
@@ -1461,10 +1479,13 @@ mod tests {
         let scope = scope("a");
         insert(&mut db, "m1", "content", std::slice::from_ref(&scope)).unwrap();
         insert(&mut db, "m2", "content2", std::slice::from_ref(&scope)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 2, 20), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 2, 20),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         assert!(db
-            .apply_authoritative_forget_fence(&fence("m2", 1, 10), &[scope])
+            .apply_authoritative_forget_fence_inner(&fence("m2", 1, 10), &[scope])
             .is_err());
     }
 
@@ -1473,7 +1494,7 @@ mod tests {
         let mut db = storage();
         let scope = scope("a");
         insert(&mut db, "m1", "content", std::slice::from_ref(&scope)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), &[scope])
+        db.apply_authoritative_forget_fence_inner(&fence("m1", 1, 10), &[scope])
             .unwrap();
         let watermarks = db.canonical_authority_watermarks().unwrap();
         assert_eq!(watermarks.max_d_fence_generation, 1);
@@ -1497,8 +1518,11 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         let result = search(
             &db,
             "p",
@@ -1516,7 +1540,7 @@ mod tests {
         let a = scope("a");
         let b = scope("b");
         insert(&mut db, "m1", "scope fenced", std::slice::from_ref(&a)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&a))
+        db.apply_authoritative_forget_fence_inner(&fence("m1", 1, 10), std::slice::from_ref(&a))
             .unwrap();
         assert!(
             search(&db, "p", "fenced", &[a], Fts5ConsistencyMode::NonStrict)
@@ -1575,8 +1599,11 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
-            .unwrap();
+        db.apply_authoritative_forget_fence_inner(
+            &fence("m1", 1, 10),
+            std::slice::from_ref(&scope),
+        )
+        .unwrap();
         let result = search(
             &db,
             "p",
@@ -1611,7 +1638,7 @@ mod tests {
         )
         .unwrap();
 
-        db.apply_authoritative_forget_fence(
+        db.apply_authoritative_forget_fence_inner(
             &fence("idx01-fence-marker", 100, 200),
             std::slice::from_ref(&scope),
         )
@@ -1660,7 +1687,7 @@ mod tests {
         let mut marker_fence = fence("idx02-fence-marker", 1, 10);
         marker_fence.i_permission_epoch = 100;
 
-        db.apply_authoritative_forget_fence(&marker_fence, std::slice::from_ref(&scope))
+        db.apply_authoritative_forget_fence_inner(&marker_fence, std::slice::from_ref(&scope))
             .unwrap();
 
         db.advance_fts5_watermark(&watermark("p", 1, 10, 1))

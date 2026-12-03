@@ -1,9 +1,7 @@
 use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::MemoryStorage;
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
-use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
-};
+use memory_storage_sqlite::SqliteMemoryStorage;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -156,28 +154,15 @@ fn scenario(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     // 2. Forget all three memories. T1 erases the index entries inside the same
     //    transaction, so the probe must stop matching immediately.
     for memory_id in &forgotten_ids {
-        let fence = AuthoritativeCanonicalFence {
-            target_kind: CanonicalFenceTargetKind::Memory,
-            target_id: memory_id.clone(),
-            memory_id: memory_id.clone(),
-            d_fence_generation: 1,
-            d_commit_cursor: 1,
-            i_permission_epoch: 1,
-            reason_digest: "sha256:test-d".into(),
-        };
-        store
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&scope))
-            .unwrap();
-        assert_eq!(
-            store
-                .forget_memory(
-                    memory_id,
-                    "fts5-erasure-test-reason",
-                    std::slice::from_ref(&scope),
-                )
-                .expect("forget memory"),
-            1
+        let seq = seed_and_forget_authorized(
+            &mut store,
+            path,
+            memory_id,
+            "fts5-erasure-test-reason",
+            std::slice::from_ref(&scope),
+            &format!("nonce-{}", memory_id.as_str()),
         );
+        assert!(seq >= 1);
     }
 
     let logical_result = store
@@ -305,4 +290,50 @@ fn scenario(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     );
 
     Ok(())
+}
+
+fn seed_and_forget_authorized(
+    store: &mut memory_storage_sqlite::SqliteMemoryStorage,
+    db_path: &std::path::Path,
+    memory_id: &memory_domain::OpaqueId,
+    reason_digest: &str,
+    scope: &[memory_domain::ScopeRef],
+    nonce: &str,
+) -> i64 {
+    let _ = scope;
+    let conn = rusqlite::Connection::open(db_path).expect("open auth conn");
+    conn.execute(
+        "INSERT OR IGNORE INTO memory_transport_identities
+         (principal_id, tenant_id, principal_class, status, created_at, revoked_at)
+         VALUES ('test-principal', 'test-tenant', 'service', 'active', '2026-12-03T00:00:00Z', NULL)",
+        [],
+    )
+    .expect("insert identity");
+    conn.execute(
+        "INSERT OR REPLACE INTO memory_authorization_epochs (principal_id, tenant_id, grant_domain, epoch)
+         VALUES ('test-principal', 'test-tenant', 'memory', 1)",
+        [],
+    )
+    .expect("insert epoch");
+    conn.execute(
+        "INSERT OR IGNORE INTO memory_authorization_grants
+         (principal_id, tenant_id, grant_domain, scope_id, epoch, status)
+         VALUES ('test-principal', 'test-tenant', 'memory', 'memory:forget', 1, 'active')",
+        [],
+    )
+    .expect("insert grant");
+    drop(conn);
+    let required = vec![
+        "memory:forget".to_owned(),
+        format!("memory:forget:{}", memory_id.as_str()),
+    ];
+    let auth = memory_storage_sqlite::forget::ForgetAuthorization {
+        principal_id: "test-principal",
+        tenant_id: "test-tenant",
+        nonce,
+        required_scopes: &required,
+    };
+    store
+        .forget_t1_authorized(memory_id, reason_digest, scope, &auth)
+        .expect("forget_t1_authorized")
 }

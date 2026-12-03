@@ -30,8 +30,6 @@ use memory_runtime::activation_policy::{
 };
 use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 use memory_storage::PrepareRequest;
-#[cfg(test)]
-use memory_storage_sqlite::AuthoritativeCanonicalFence;
 use memory_storage_sqlite::CanonicalFenceTargetKind as StorageCanonicalFenceTargetKind;
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
@@ -3747,20 +3745,18 @@ mod tests {
 
         let fenced_memory_id = test_id(&memory_id);
         let fenced_version_id = test_id(&version_id);
-        let fence = AuthoritativeCanonicalFence {
-            target_kind: StorageCanonicalFenceTargetKind::Version,
-            target_id: fenced_version_id.clone(),
-            memory_id: fenced_memory_id.clone(),
-            d_fence_generation: 1,
-            d_commit_cursor: 1,
-            i_permission_epoch: 1,
-            reason_digest: "legacy-version-forget-reason".into(),
-        };
-
-        store
-            .storage_mut()
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&scope))
-            .unwrap();
+        let auth_conn = rusqlite::Connection::open(storage_db.path()).unwrap();
+        memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+            &memory_storage_sqlite::authority::SqliteDAuthority,
+            &auth_conn,
+            &memory_storage_sqlite::authority::AdvanceFenceRequest {
+                target_kind: StorageCanonicalFenceTargetKind::Version,
+                target_id: fenced_version_id.clone(),
+                memory_id: fenced_memory_id.clone(),
+                reason_digest: "legacy-version-forget-reason".into(),
+            },
+        )
+        .unwrap();
 
         assert_eq!(
             store
@@ -3905,18 +3901,37 @@ mod tests {
 
         let mut storage = store.into_storage();
 
+        {
+            let auth_conn = rusqlite::Connection::open(storage_database.path()).unwrap();
+            auth_conn.execute(
+                "INSERT OR IGNORE INTO memory_transport_identities (principal_id, tenant_id, principal_class, status, created_at, revoked_at) VALUES ('cli-test-principal', 'cli-test-tenant', 'service', 'active', '2026-12-03T00:00:00Z', NULL)",
+                [],
+            ).unwrap();
+            auth_conn.execute(
+                "INSERT OR REPLACE INTO memory_authorization_epochs (principal_id, tenant_id, grant_domain, epoch) VALUES ('cli-test-principal', 'cli-test-tenant', 'memory', 1)",
+                [],
+            ).unwrap();
+            auth_conn.execute(
+                "INSERT OR IGNORE INTO memory_authorization_grants (principal_id, tenant_id, grant_domain, scope_id, epoch, status) VALUES ('cli-test-principal', 'cli-test-tenant', 'memory', 'memory:forget', 1, 'active')",
+                [],
+            ).unwrap();
+        }
+        let required = vec![
+            "memory:forget".to_owned(),
+            format!("memory:forget:{memory_id}"),
+        ];
+        let auth = memory_storage_sqlite::forget::ForgetAuthorization {
+            principal_id: "cli-test-principal",
+            tenant_id: "cli-test-tenant",
+            nonce: "nonce-cli-compile-gate",
+            required_scopes: &required,
+        };
         storage
-            .apply_authoritative_forget_fence(
-                &AuthoritativeCanonicalFence {
-                    target_kind: StorageCanonicalFenceTargetKind::Memory,
-                    target_id: test_id(&memory_id),
-                    memory_id: test_id(&memory_id),
-                    d_fence_generation: 31,
-                    d_commit_cursor: 131,
-                    i_permission_epoch: 9,
-                    reason_digest: "storage-authoritative-forget-reason".to_owned(),
-                },
+            .forget_t1_authorized(
+                &test_id(&memory_id),
+                "storage-authoritative-forget-reason",
                 std::slice::from_ref(&scope),
+                &auth,
             )
             .unwrap();
 
@@ -3951,9 +3966,9 @@ mod tests {
 
         // The pre-search snapshot carries watermarks and namespace fences only;
         // candidate-level targets are the post-search half.
-        assert_eq!(snapshot.active_forget_fence_cursor, 31);
-        assert_eq!(snapshot.required_commit_cursor, 131);
-        assert_eq!(snapshot.required_permission_epoch, 9);
+        assert_eq!(snapshot.active_forget_fence_cursor, 1);
+        assert_eq!(snapshot.required_commit_cursor, 1);
+        assert_eq!(snapshot.required_permission_epoch, 1);
         assert!(snapshot.fenced_namespaces.is_empty());
         assert!(validation.fenced_memory_ids.contains(&memory_id));
 
@@ -3961,9 +3976,9 @@ mod tests {
             merge_authority_snapshot(snapshot, validation, std::slice::from_ref(&candidate));
 
         assert!(authority.authority_verified);
-        assert_eq!(authority.active_forget_fence_cursor, 31);
-        assert_eq!(authority.required_commit_cursor, 131);
-        assert_eq!(authority.required_permission_epoch, 9);
+        assert_eq!(authority.active_forget_fence_cursor, 1);
+        assert_eq!(authority.required_commit_cursor, 1);
+        assert_eq!(authority.required_permission_epoch, 1);
         assert!(authority.fenced_memory_ids.contains(&memory_id));
 
         let (retained, audit) = gate_candidates_with_activation_policy(

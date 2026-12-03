@@ -113,7 +113,8 @@ impl super::SqliteMemoryStorage {
         u64::try_from(cursor).map_err(|_| StorageError::TransactionUnavailable)
     }
 
-    pub fn apply_authoritative_forget_fence(
+    #[allow(dead_code)]
+    pub(crate) fn apply_authoritative_forget_fence_inner(
         &mut self,
         fence: &AuthoritativeCanonicalFence,
         scope: &[ScopeRef],
@@ -272,6 +273,7 @@ impl super::SqliteMemoryStorage {
 
     /// The one artifact-purge step shared by every fence application: the
     /// caller's transaction, the fenced target's payload, nothing else.
+    #[allow(dead_code)]
     fn purge_fenced_artifacts_in_tx(
         connection: &Connection,
         fence: &AuthoritativeCanonicalFence,
@@ -285,6 +287,7 @@ impl super::SqliteMemoryStorage {
 
     /// Records the T2 debt this fence owes. Version fences stay out of it: T2
     /// reclaim is memory-scoped.
+    #[allow(dead_code)]
     fn enqueue_forget_cleanup_in_tx(
         connection: &Connection,
         fence: &AuthoritativeCanonicalFence,

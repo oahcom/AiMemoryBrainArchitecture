@@ -2637,12 +2637,6 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::rebuild_fts5_index_with_autho
 pub fn memory_storage_sqlite::SqliteMemoryStorage::search_fts5(&self, &memory_storage_sqlite::fts5::Fts5SearchRequest, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage_sqlite::fts5::Fts5SearchResponse, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::upsert_fts5_entry(&mut self, &str, &str, &str, &[memory_domain::ScopeRef]) -> core::result::Result<(), memory_storage::StorageError>
 impl memory_storage_sqlite::SqliteMemoryStorage
-pub fn memory_storage_sqlite::SqliteMemoryStorage::apply_authoritative_forget_fence(&mut self, &memory_storage_sqlite::AuthoritativeCanonicalFence, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage_sqlite::CanonicalAuthorityWatermarks, memory_storage::StorageError>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::canonical_authority_watermarks(&self) -> core::result::Result<memory_storage_sqlite::CanonicalAuthorityWatermarks, memory_storage::StorageError>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::init_authoritative_fence_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::is_canonical_target_fenced(&self, memory_domain::domain_value_objects::CanonicalFenceTargetKind, &str) -> core::result::Result<bool, memory_storage::StorageError>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::max_canonical_commit_cursor(&self) -> core::result::Result<u64, memory_storage::StorageError>
-impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::authoritative_serving_position(&self) -> core::result::Result<memory_storage_sqlite::AppliedPosition, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_replica_visibility_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::record_replica_applied_position(&mut self, &str, memory_storage_sqlite::AppliedPosition) -> core::result::Result<(), memory_storage::StorageError>
@@ -2666,6 +2660,11 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::forget_t2(&mut self, &memory_
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_forget_cleanup_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::pending_forget_cleanup(&self) -> core::result::Result<alloc::vec::Vec<memory_storage_sqlite::forget::ForgetCleanupTask>, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::retrieve(&self, memory_storage_sqlite::forget::RetrievalMode, &memory_storage_sqlite::fts5::Fts5SearchRequest, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage_sqlite::fts5::Fts5SearchResponse, memory_storage::StorageError>
+impl memory_storage_sqlite::SqliteMemoryStorage
+pub fn memory_storage_sqlite::SqliteMemoryStorage::canonical_authority_watermarks(&self) -> core::result::Result<memory_storage_sqlite::CanonicalAuthorityWatermarks, memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::init_authoritative_fence_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::is_canonical_target_fenced(&self, memory_domain::domain_value_objects::CanonicalFenceTargetKind, &str) -> core::result::Result<bool, memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::max_canonical_commit_cursor(&self) -> core::result::Result<u64, memory_storage::StorageError>
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::canonical_commit_cursor(&self) -> core::result::Result<u64, memory_storage::StorageError>
 impl memory_storage_sqlite::SqliteMemoryStorage
