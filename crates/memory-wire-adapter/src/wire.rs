@@ -4,7 +4,7 @@
 //! assistant call, then the tool result), so a rotation or slice that works on
 //! whole messages can never separate the pair.
 
-use memory_domain::{AssistantSegment, ConversationTurn, ToolCall, ToolResult};
+use memory_domain::conversation::{AssistantSegment, ConversationTurn, ToolCall, ToolResult};
 
 use serde::{Deserialize, Serialize};
 
@@ -49,7 +49,7 @@ impl ProviderMessage {
     fn tool_call(call: &ToolCall) -> Self {
         Self {
             role: WireRole::Assistant,
-            content: call.arguments().to_owned(),
+            content: call.arguments().to_string(),
             tool_call_id: Some(call.call_id().to_owned()),
             tool_name: Some(call.tool_name().to_owned()),
         }
@@ -58,7 +58,7 @@ impl ProviderMessage {
     fn tool_result(result: &ToolResult) -> Self {
         Self {
             role: WireRole::Tool,
-            content: result.output().to_owned(),
+            content: result.output().to_string(),
             tool_call_id: Some(result.call_id().to_owned()),
             tool_name: None,
         }

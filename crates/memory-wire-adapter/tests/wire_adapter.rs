@@ -1,5 +1,5 @@
 use memory_context::orthogonal::cache_policy::CachePolicy;
-use memory_domain::{
+use memory_domain::conversation::{
     AssistantMessage, AssistantSegment, ConversationTurn, ToolCall, ToolExchange, ToolResult,
     UserMessage,
 };
@@ -8,21 +8,22 @@ use memory_wire_adapter::{
     ConversationHistory, HostStateReadBack, HostStateVisibility, RegionPhase, RegionStage,
     WireRole,
 };
+use serde_json::json;
 
 fn text_turn(user: &str, assistant: &str) -> ConversationTurn {
     ConversationTurn::new(
-        UserMessage::new(user).unwrap(),
-        AssistantMessage::new(vec![AssistantSegment::Text(assistant.to_owned())]).unwrap(),
+        UserMessage::new(user.to_owned()),
+        AssistantMessage::new(vec![AssistantSegment::Text(assistant.to_owned())]),
     )
 }
 
 fn tool_turn() -> ConversationTurn {
-    let call = ToolCall::new("c1", "echo", r#"{"x":1}"#).unwrap();
-    let result = ToolResult::new("c1", "ok").unwrap();
+    let call = ToolCall::new("c1".to_owned(), "echo".to_owned(), json!({"x": 1})).unwrap();
+    let result = ToolResult::new("c1".to_owned(), json!("ok")).unwrap();
     let exchange = ToolExchange::new(call, result).unwrap();
     ConversationTurn::new(
-        UserMessage::new("run echo").unwrap(),
-        AssistantMessage::new(vec![AssistantSegment::ToolExchange(exchange)]).unwrap(),
+        UserMessage::new("run echo".to_owned()),
+        AssistantMessage::new(vec![AssistantSegment::ToolExchange(exchange)]),
     )
 }
 
@@ -61,9 +62,9 @@ fn host_state_is_a_side_channel_not_a_message() {
         Some(breakpoint(CachePolicy::Balanced)),
     );
     assert_eq!(rendered.host_state().unwrap().turn_id(), "turn-1");
-    assert!(rendered.messages().iter().all(
-        |message| message.role() != WireRole::Assistant || message.content() != "cursor at 42"
-    ));
+    assert!(rendered.messages().iter().all(|message| {
+        message.role() != WireRole::Assistant || message.content() != "cursor at 42"
+    }));
 }
 
 #[test]

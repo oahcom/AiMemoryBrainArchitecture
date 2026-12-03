@@ -1,6 +1,6 @@
 //! Ordered conversation history: input order is history order.
 
-use memory_domain::ConversationTurn;
+use memory_domain::conversation::ConversationTurn;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConversationHistory {
