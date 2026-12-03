@@ -81,6 +81,8 @@ New mode-aware records use the seven-column format. The legacy six-column table 
 
 | manifest | field | path | reference_mode | previous_pin | new_pin | repin_commit |
 |---|---|---|---|---|---|---|
+|14-ai-development/work-items/AID-2026-406/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-406/prompt-v1.md|current|3712|3447|b6fb1f6247f8a4bc7fd8c232ef3d9d583b1e3b8d|
+|14-ai-development/work-items/AID-2026-950/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-950/prompt-v1.md|current|2880|2615|b6fb1f6247f8a4bc7fd8c232ef3d9d583b1e3b8d|
 
 ## Transition record: AID-2026-993 prompt pins restored to committed bytes
 
