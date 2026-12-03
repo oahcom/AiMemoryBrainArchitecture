@@ -1,4 +1,4 @@
-﻿work_item_id: AID-2026-980
+work_item_id: AID-2026-980
 title: "Fix AC4 classification and --tree file scope in the Work Item manifest gate"
 class: GATE/CI/TEST
 risk: R1
