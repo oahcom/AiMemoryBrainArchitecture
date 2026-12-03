@@ -5,11 +5,12 @@
       "effective_from": "2026-12-01T00:00:00Z",
       "effective_until": null,
       "expected_app_id": 15368,
-      "source": "Observed main branch required-context snapshot from GraphQL repository.branchProtectionRules (pattern main); the set of three was re-verified at 2026-12-01T14:50:00Z for AID-2026-565 with requiresStatusChecks=true and requiresStrictStatusChecks=false. The 2026-12-01 AID-2026-600 record named GOV-DOC-002 metadata checks for the third context; the platform requires GOV-DOC-001 structural checks.",
+      "source": "Observed main branch required-context snapshot from the read-only GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection on 2026-12-03. The live required_status_checks.contexts and required_status_checks.checks both contain exactly four contexts: BMCP conformance suite (hard gate), GOV-DOC-001 structural checks, Test reachability, and rust-workspace-test; all four checks have app_id=15368. The three-context inventory previously recorded from the 2026-12-01 GraphQL repository.branchProtectionRules observation was incomplete relative to the live branch-protection payload. This update records the already-existing fourth platform-required context; it does not change branch protection.",
       "note": "This is an explicitly bounded observational inventory, not an authoritative GitHub branch-protection or ruleset declaration. Do not infer required contexts from Check Runs present on a PR head. This snapshot is strictly compared as a set against the platform-observed required contexts by scripts/ci/check_required_context_drift.py.",
       "contexts": [
         "BMCP conformance suite (hard gate)",
         "GOV-DOC-001 structural checks",
+        "Test reachability",
         "rust-workspace-test"
       ]
     }

@@ -981,7 +981,7 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(calls, ["full"])
 
-    def test_current_23_context_inventory_matches_full_baseline(self):
+    def test_current_required_context_inventory_matches_full_baseline(self):
         root = Path(__file__).resolve().parents[2]
         baseline = json.loads(
             (root / "scripts/ci/baselines/protection-fingerprint.json").read_text()
@@ -989,7 +989,8 @@ class ProtectionFingerprintTests(unittest.TestCase):
         active = checker.load_active_required_contexts(
             root / "scripts/ci/config/main-required-contexts.json"
         )
-        self.assertEqual(len(active), 3)
+        self.assertEqual(len(active), 4)
+        self.assertIn("Test reachability", active)
         self.assertEqual(set(active), set(baseline["fingerprint"]["contexts"]))
         self.assertEqual(set(active), set(baseline["summary_fingerprint"]["contexts"]))
 
