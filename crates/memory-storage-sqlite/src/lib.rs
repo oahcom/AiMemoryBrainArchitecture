@@ -53,6 +53,36 @@ fn enable_wal(connection: &Connection) -> rusqlite::Result<()> {
     }
 }
 
+/// Classify a failed write so callers can tell "the key already exists" from
+/// "the environment broke". Anything unclassified keeps the historical
+/// `TransactionUnavailable` mapping.
+fn classify_write_error(error: rusqlite::Error, entity: &str) -> StorageError {
+    use rusqlite::{ffi, Error, ErrorCode};
+
+    let Error::SqliteFailure(sqlite, message) = error else {
+        return StorageError::TransactionUnavailable;
+    };
+
+    match sqlite.code {
+        ErrorCode::ConstraintViolation => match sqlite.extended_code {
+            ffi::SQLITE_CONSTRAINT_PRIMARYKEY | ffi::SQLITE_CONSTRAINT_UNIQUE => {
+                StorageError::UniqueViolation {
+                    entity: entity.to_owned(),
+                }
+            }
+            _ => StorageError::ConstraintViolation {
+                detail: message.unwrap_or_else(|| format!("{entity} constraint violated")),
+            },
+        },
+        ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked => StorageError::BusyOrLocked,
+        ErrorCode::SystemIoFailure
+        | ErrorCode::DiskFull
+        | ErrorCode::CannotOpen
+        | ErrorCode::ReadOnly => StorageError::IoError,
+        _ => StorageError::TransactionUnavailable,
+    }
+}
+
 fn verify_secure_delete(connection: &Connection) -> Result<(), StorageError> {
     let enabled = connection
         .query_row("PRAGMA secure_delete", [], |row| row.get::<_, i64>(0))
@@ -362,7 +392,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                     memory_json
                 ],
             )
-            .map_err(|_| StorageError::InvalidReference)?;
+            .map_err(|error| classify_write_error(error, "memories"))?;
         Ok(())
     }
 
@@ -620,7 +650,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                     next_sequence
                 ],
             )
-            .map_err(|_| StorageError::InvalidReference)?;
+            .map_err(|error| classify_write_error(error, "versions"))?;
 
         let mut updated_memory: Memory = Self::decode(
             &tx.connection()
@@ -867,7 +897,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                     reserved_sequence
                 ],
             )
-            .map_err(|_| StorageError::InvalidReference)?;
+            .map_err(|error| classify_write_error(error, "versions"))?;
 
         tx.connection()
             .execute(
@@ -1358,6 +1388,91 @@ impl MemoryStorage for SqliteMemoryStorage {
 
                 Ok(Some(receipt))
             }
+        }
+    }
+}
+
+/// Unit coverage for the write-error classifier: the SQLite codes that cannot
+/// be induced portably (`SQLITE_IOERR`, `SQLITE_FULL`, `SQLITE_CANTOPEN`,
+/// `SQLITE_READONLY`) are pinned here at the mapping boundary.
+#[cfg(test)]
+mod write_error_classification_tests {
+    use super::*;
+    use rusqlite::{ffi, ErrorCode};
+
+    fn sqlite_failure(code: ErrorCode, extended_code: i32) -> rusqlite::Error {
+        rusqlite::Error::SqliteFailure(
+            ffi::Error {
+                code,
+                extended_code,
+            },
+            Some("synthetic".to_owned()),
+        )
+    }
+
+    #[test]
+    fn unique_and_primary_key_conflicts_are_unique_violations() {
+        for extended in [
+            ffi::SQLITE_CONSTRAINT_UNIQUE,
+            ffi::SQLITE_CONSTRAINT_PRIMARYKEY,
+        ] {
+            let classified = classify_write_error(
+                sqlite_failure(ErrorCode::ConstraintViolation, extended),
+                "memories",
+            );
+            assert_eq!(
+                classified,
+                StorageError::UniqueViolation {
+                    entity: "memories".to_owned()
+                },
+                "extended code {extended} must be a unique violation"
+            );
+        }
+    }
+
+    #[test]
+    fn other_constraints_are_constraint_violations_with_detail() {
+        for extended in [ffi::SQLITE_CONSTRAINT_CHECK, ffi::SQLITE_CONSTRAINT_FOREIGNKEY] {
+            let classified = classify_write_error(
+                sqlite_failure(ErrorCode::ConstraintViolation, extended),
+                "versions",
+            );
+            match classified {
+                StorageError::ConstraintViolation { detail } => {
+                    assert_eq!(detail, "synthetic", "extended code {extended}");
+                }
+                other => panic!("expected ConstraintViolation for {extended}, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn environment_failures_are_io_errors() {
+        for (code, extended) in [
+            (ErrorCode::SystemIoFailure, ffi::SQLITE_IOERR),
+            (ErrorCode::DiskFull, ffi::SQLITE_FULL),
+            (ErrorCode::CannotOpen, ffi::SQLITE_CANTOPEN),
+            (ErrorCode::ReadOnly, ffi::SQLITE_READONLY),
+        ] {
+            assert_eq!(
+                classify_write_error(sqlite_failure(code, extended), "memories"),
+                StorageError::IoError,
+                "extended code {extended} must be an IO error"
+            );
+        }
+    }
+
+    #[test]
+    fn contention_is_busy_or_locked() {
+        for (code, extended) in [
+            (ErrorCode::DatabaseBusy, ffi::SQLITE_BUSY),
+            (ErrorCode::DatabaseLocked, ffi::SQLITE_LOCKED),
+        ] {
+            assert_eq!(
+                classify_write_error(sqlite_failure(code, extended), "memories"),
+                StorageError::BusyOrLocked,
+                "extended code {extended} must be retryable"
+            );
         }
     }
 }

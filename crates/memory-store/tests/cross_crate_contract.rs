@@ -266,6 +266,8 @@ fn c6_duplicate_memory_creation_preserves_the_storage_error_variant() {
 
     assert_eq!(
         store.create_memory(item, std::slice::from_ref(&scope_ref)),
-        Err(MemoryStoreError::Storage(StorageError::InvalidReference))
+        Err(MemoryStoreError::Storage(StorageError::UniqueViolation {
+            entity: "memories".to_owned()
+        }))
     );
 }

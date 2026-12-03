@@ -317,7 +317,9 @@ fn commit_sequence_collision_rolls_back_everything() {
     let error = commit(&mut fx.store, "m1", "v2", 2, Some("v1")).unwrap_err();
     assert_eq!(
         error,
-        StorageError::InvalidReference,
+        StorageError::UniqueViolation {
+            entity: "versions".to_owned()
+        },
         "the colliding sequence is rejected by the versions UNIQUE constraint"
     );
 

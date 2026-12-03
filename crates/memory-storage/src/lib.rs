@@ -44,6 +44,33 @@ pub enum StorageError {
     WalCheckpointBusy {
         busy: i64,
     },
+
+    /// A primary-key or unique-key conflict: the row being written already
+    /// exists. `entity` names the storage object whose key collided
+    /// (`"memories"`, `"versions"`, ...).
+    ///
+    /// Distinct from `InvalidReference`: the reference was well formed, the
+    /// key was already taken.
+    UniqueViolation {
+        entity: String,
+    },
+
+    /// SQLite reported `SQLITE_BUSY` / `SQLITE_LOCKED` outside the bounded
+    /// write-retry budget (single-shot writes are not retried). Retryable.
+    ///
+    /// `WriteLockBusy` means the retry budget was exhausted; this variant
+    /// means contention surfaced without a retry.
+    BusyOrLocked,
+
+    /// An environment failure: `SQLITE_IOERR*`, `SQLITE_FULL`,
+    /// `SQLITE_CANTOPEN`, `SQLITE_READONLY`. Not a data problem.
+    IoError,
+
+    /// A non-unique constraint rejected the write (`CHECK`, `NOT NULL`,
+    /// `FOREIGN KEY`, ...). `detail` is the SQLite message.
+    ConstraintViolation {
+        detail: String,
+    },
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]
