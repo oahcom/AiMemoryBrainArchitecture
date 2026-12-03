@@ -28,12 +28,6 @@
   ],
   "registered_pending": [
     {
-      "path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
-      "reason": "Approved RT-09 acceptance test is not implemented: no host-thinking read-back isolation test file exists yet (#2183).",
-      "owner_track": "RT-09",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
       "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
       "owner_track": "RT-16",
