@@ -3,6 +3,8 @@
 
 Finding codes:
   DECISION_UNCONSUMED
+  DECISION_EXEMPT
+  DECISION_EXEMPTION_UNJUDGEABLE
   APPROVAL_AUTHORITY_UNRESOLVED
   STEWARD_UNAUTHORIZED
 
@@ -68,6 +70,9 @@ class Finding:
     path: str
     detail: str
     files: tuple[str, ...] = ()
+    exempt: bool = False
+    status: str | None = None
+    reason: str | None = None
 
     def as_json(self) -> dict[str, Any]:
         result: dict[str, Any] = {
@@ -77,6 +82,12 @@ class Finding:
         }
         if self.files:
             result["files"] = list(self.files)
+        if self.status is not None:
+            result["status"] = self.status
+        if self.reason is not None:
+            result["reason"] = self.reason
+        if self.exempt:
+            result["disposition"] = "EXEMPT"
         return result
 
 
@@ -343,6 +354,69 @@ def decision_consumed(
     return False
 
 
+def _decision_exemption_reason(
+    record: DocumentRecord,
+    status: str,
+) -> str | None:
+    """Return the first missing or invalid exemption requirement."""
+    if _metadata_role(record) != "decision-record":
+        return "missing or invalid document_metadata.role=decision-record"
+
+    approval = _approval(record)
+    if approval is None:
+        return "missing lifecycle.approval mapping"
+
+    if _approval_status(record) != status:
+        return "decision_status does not match the exemption group"
+
+    identity = _decision_identity(record)
+    if not isinstance(identity, str) or not identity.strip():
+        return "missing decision identity"
+
+    count = steward_count(record.text)
+    values = _steward_values(record.text)
+
+    if count != 1:
+        return (
+            "steward must occur exactly once in frontmatter; "
+            f"found {count}"
+        )
+
+    if len(values) != 1 or values[0] not in ALLOWED_STEWARDS:
+        return "steward is missing or not an allowed canonical value"
+
+    if status == "Draft":
+        return None
+
+    if status == "Under-Review":
+        evidence = approval.get("evidence_reference")
+
+        if (
+            not isinstance(evidence, list)
+            or not evidence
+            or any(
+                not isinstance(item, str) or not item.strip()
+                for item in evidence
+            )
+        ):
+            return (
+                "Under-Review requires a non-empty "
+                "lifecycle.approval.evidence_reference list"
+            )
+
+        if "revocation" not in approval:
+            return (
+                "Under-Review requires an explicit "
+                "lifecycle.approval.revocation field"
+            )
+
+        return None
+
+    return f"unsupported exemption status: {status!r}"
+
+    return None
+
+
 def _approval(record: DocumentRecord) -> dict[str, Any] | None:
     if not record.governed or not record.metadata:
         return None
@@ -427,19 +501,90 @@ def collect_findings(
     findings: list[Finding] = []
 
     # Decision records are evaluated once per decision identity.
+    # Draft and Under-Review are visible exemptions, never silent skips.
     for identity, group in sorted(_decision_groups(records).items()):
-        statuses = {_approval_status(record) for record in group}
-        if statuses and statuses <= {"Draft", "Under-Review"}:
+        statuses = {
+            _approval_status(record)
+            for record in group
+        }
+
+        canonical = min(
+            canonical_path(record.path)
+            for record in group
+        )
+        group_files = tuple(sorted(
+            record.path for record in group
+        ))
+
+        if (
+            len(statuses) == 1
+            and statuses <= {"Draft", "Under-Review"}
+        ):
+            status = next(iter(statuses))
+
+            invalid: list[str] = []
+
+            for record in group:
+                reason = _decision_exemption_reason(
+                    record,
+                    status,
+                )
+                if reason is not None:
+                    invalid.append(
+                        f"{record.path}: {reason}"
+                    )
+
+            if invalid:
+                detail = (
+                    f"decision identity {identity!r} cannot "
+                    f"be exempted: {'; '.join(invalid)}"
+                )
+                findings.append(Finding(
+                    "DECISION_EXEMPTION_UNJUDGEABLE",
+                    canonical,
+                    detail,
+                    group_files,
+                    status=status,
+                    reason="; ".join(invalid),
+                ))
+            else:
+                if status == "Draft":
+                    reason = (
+                        "Draft is not an approval claim; "
+                        "decision identity and canonical steward "
+                        "are present; approver is required only "
+                        "when the decision becomes Approved"
+                    )
+                else:
+                    reason = (
+                        "Under-Review is not an approval claim; "
+                        "decision identity, canonical steward, "
+                        "non-empty review evidence and explicit "
+                        "revocation metadata are present; "
+                        "approver is not required before Approved"
+                    )
+
+                findings.append(Finding(
+                    "DECISION_EXEMPT",
+                    canonical,
+                    (
+                        f"decision identity {identity!r} is "
+                        f"explicitly exempt in status {status}"
+                    ),
+                    group_files,
+                    exempt=True,
+                    status=status,
+                    reason=reason,
+                ))
+
             continue
+
         if not decision_consumed(group, text_cache, records):
-            canonical = min(
-                canonical_path(record.path) for record in group
-            )
             findings.append(Finding(
                 "DECISION_UNCONSUMED",
                 canonical,
                 f"decision identity {identity!r} has no allowed consumer",
-                tuple(sorted(record.path for record in group)),
+                group_files,
             ))
 
     # Approved documents are grouped by canonical bilingual path.
@@ -588,7 +733,9 @@ def write_baseline(path: Path, findings: list[Finding]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     header = _baseline_header(path)
     entries = sorted({
-        (finding.code, finding.path) for finding in findings
+        (finding.code, finding.path)
+        for finding in findings
+        if not finding.exempt
     })
     body = "".join(
         f"{code}\t{rel}\n" for code, rel in entries
@@ -656,13 +803,26 @@ def run(args: argparse.Namespace) -> int:
             if _finding_touches_changed_paths(finding, changed)
         ]
 
+    exemptions = [
+        finding for finding in findings
+        if finding.exempt
+    ]
+
+    fatal_findings = [
+        finding for finding in findings
+        if not finding.exempt
+    ]
+
     if args.write_baseline:
         output_path = args.write_baseline
         if not output_path.is_absolute():
             output_path = root / output_path
-        write_baseline(output_path, findings)
+
+        write_baseline(output_path, fatal_findings)
+
         written_count = len({
-            (finding.code, finding.path) for finding in findings
+            (finding.code, finding.path)
+            for finding in fatal_findings
         })
         print(f"WROTE\t{written_count}")
         return 0
@@ -691,15 +851,22 @@ def run(args: argparse.Namespace) -> int:
         }
 
     actual = {
-        (finding.code, finding.path) for finding in findings
+        (finding.code, finding.path)
+        for finding in fatal_findings
     }
+
     new_entries = sorted(actual - expected)
     stale_entries = sorted(expected - actual)
 
     if args.json:
         print(json.dumps({
             "findings": [
-                finding.as_json() for finding in findings
+                finding.as_json()
+                for finding in fatal_findings
+            ],
+            "exemptions": [
+                finding.as_json()
+                for finding in exemptions
             ],
             "new": [
                 {"code": code, "path": path}
@@ -711,10 +878,21 @@ def run(args: argparse.Namespace) -> int:
             ],
         }, ensure_ascii=False, indent=2))
     else:
+        for finding in exemptions:
+            print(
+                "EXEMPT\t"
+                f"{finding.code}\t"
+                f"{finding.path}\t"
+                f"status={finding.status}\t"
+                f"reason={finding.reason}"
+            )
+
         for code, path in new_entries:
             print(f"NEW\t{code}\t{path}")
+
         for code, path in stale_entries:
             print(f"STALE\t{code}\t{path}")
+
         if not new_entries and not stale_entries:
             print("PASS\t0 findings added, 0 stale")
 
