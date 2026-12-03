@@ -34,6 +34,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      # check_rt_gates.py executes the graded tests through `python -m pytest`.
+      # Without pytest in this job every graded fixture falls back to FAILED and
+      # the gate can never observe a real PASS.
+      - name: Install the pinned RT gate test runner
+        run: python -m pip install --disable-pip-version-check pytest==8.3.5
+
       # The gate now runs the tests it grades, so the Rust toolchain has to be
       # present in this job. Without `--run` below no gate could ever be
       # PASSED, and the job would be permanently red with no way to fix it.
@@ -50,6 +56,15 @@ jobs:
           python -m unittest discover
           -s scripts/ci
           -p "test_check_rt_gates.py" -v
+
+      # The legacy three-state contract harness is superseded by the four-state
+      # gate above, but its own unit tests still guard its parsers, so they run
+      # here instead of in a workflow nobody requires.
+      - name: Run legacy RT contract harness unit tests
+        run: >-
+          python -m unittest discover
+          -s scripts/ci
+          -p "test_check_rt_contract.py" -v
 
       - name: Run RT-01..RT-20 gate registry
         run: >-

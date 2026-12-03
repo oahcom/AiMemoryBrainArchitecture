@@ -11,6 +11,12 @@
 # scripts/governance/status_migration/check_status_gates.py
 #   Exits 2 bare: "the following arguments are required: paths". No
 #   status-migration path set is declared for it to receive.
+# scripts/ci/check_rt_contract.py
+#   Legacy three-state RT harness, superseded by the canonical four-state
+#   scripts/ci/check_rt_gates.py. It exits 2 on today's tree because 18 of the
+#   20 RT contracts are still UNVERIFIED, so a step invoking it could not be
+#   green. Its unit tests are wired into the arch-gates rt-gates job.
 
 scripts/check_policy_inheritance.py
 scripts/governance/status_migration/check_status_gates.py
+scripts/ci/check_rt_contract.py
