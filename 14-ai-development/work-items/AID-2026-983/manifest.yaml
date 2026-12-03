@@ -1,0 +1,142 @@
+work_item_id: AID-2026-983
+title: "Clear three reproducible content CI reds on main without weakening checks"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change regenerates a derived work-item index entry and corrects stale citation line
+  references caused by prior frontmatter expansion. It does not change normative source text,
+  quote content, test assertions, checkers, workflows, or baselines. The manifest schema finding
+  was already fixed upstream and receives no implementation change.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "16565bb1ada8aa547511be2cc0e2ce63e18310ab"
+tracking_issue: "subagent lane wt-3red; no issue"
+prompt_file: "14-ai-development/work-items/AID-2026-983/prompt-v1.md"
+prompt_sha256: "47fd14739387fb6b6f209ed2e2cda03a5f1cb56ceb60254a0aa84800b6c11bd0"
+prompt_bytes: 4220
+prompt_file_blob_sha: "92f142bf58a9873af7b2153e6c1cf8a114619267"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Clear the two outstanding reproducible content/CI failures on the supplied main baseline,
+    while recording the already-green upstream resolution of the Work Item manifest schema finding.
+  in_scope:
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+    - "reviews/architecture/SYS-RISK-001.en.md"
+    - "reviews/architecture/SYS-RISK-001.zh-CN.md"
+    - "14-ai-development/work-items/AID-2026-983/"
+  out_of_scope:
+    - "Changing the Work Item manifest schema checker or its baseline."
+    - "Changing repository hygiene checker behavior."
+    - "Changing Session Evidence test implementations or assertions."
+    - "Changing normative source documents or quoted source text."
+    - "Skipping tests or weakening assertions."
+    - "Creating an artificial modification for the already-green manifest schema finding."
+  contract:
+    - "A legitimate work-item directory must have a generated INDEX entry."
+    - "The work-item INDEX MUST be regenerated using scripts/render_work_item_index.py rather than manually edited."
+    - "Citation path_line references MUST identify the complete source line matching the unchanged quote."
+    - "Both occurrences of each affected citation in each SYS-RISK-001 review file MUST be updated."
+    - "The original quote text and test assertions MUST remain unchanged."
+    - "The already-green manifest schema finding MUST NOT receive an unrelated code change."
+    - "No assertion may be weakened and no test may be skipped."
+
+evidence:
+  - type: local_test
+    description: "Manifest schema check at base 16565bb1ada8aa547511be2cc0e2ce63e18310ab: exit 0; AC4 violations 0; regressions 0."
+    verification_status: VERIFIED
+  - type: external_check
+    description: "GitHub check-run for manifest schema at 16565bb1ad concluded success; upstream repair is PR #2386 / AID-2026-964."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Repository hygiene before repair: exit 1; sole violation was missing INDEX membership for 14-ai-development/work-items/AID-2026-963."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Official INDEX regeneration with python -X utf8 scripts/render_work_item_index.py --write, followed by --check: exit 0; 367 work-item directories."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Session Evidence suite before repair: 270 tests, 2 failures in CarrierRulesTest.test_positive and RegisterCitationTest.test_every_section4_quote_equals_its_cited_line."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Focused carrier test after repair: exit 0; Ran 1 test, OK."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Focused register quote test after repair: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Full Session Evidence suite after repair: python -m unittest discover -s tests/session_evidence -p 'test_*.py'; exit 0; Ran 270 tests, OK."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0; formatting check passed; no Rust source files were modified."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-983/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-983/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-983/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+    relationship: evidence
+  - path: "reviews/architecture/SYS-RISK-001.en.md"
+    relationship: evidence
+  - path: "reviews/architecture/SYS-RISK-001.zh-CN.md"
+    relationship: evidence
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "6b10e58d-d0f0-83ec-9ef8-8ee80a0c61a9"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-983/prompt-v1.md"
+    executed_prompt_sha256: "47fd14739387fb6b6f209ed2e2cda03a5f1cb56ceb60254a0aa84800b6c11bd0"
+    executed_prompt_bytes: 4220
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-983/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Regenerates the work-item INDEX to register the existing AID-2026-963 directory and updates
+    stale citation line numbers in AID-2026-345 carrier data and both SYS-RISK-001 review files.
+    The manifest schema finding was already green through upstream PR #2386 and is not modified.
+    The full Session Evidence suite passes all 270 tests after repair. Exact-Head CI, independent
+    review and Owner acceptance are not asserted.
+  files_changed:
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+    - "reviews/architecture/SYS-RISK-001.en.md"
+    - "reviews/architecture/SYS-RISK-001.zh-CN.md"
+    - "14-ai-development/work-items/AID-2026-983/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-983/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-983/manifest.yaml"
+  tests:
+    - "PASS: manifest schema check exits 0; AC4 violations 0; regressions 0."
+    - "PASS: official INDEX generator --check exits 0; 367 directories."
+    - "PASS: focused carrier test exits 0."
+    - "PASS: focused register quote test exits 0."
+    - "PASS: complete Session Evidence suite exits 0; 270 tests, OK."
+    - "PASS: cargo fmt --all -- --check exits 0; no Rust source files were modified."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
