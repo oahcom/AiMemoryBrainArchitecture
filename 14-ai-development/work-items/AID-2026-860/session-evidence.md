@@ -72,13 +72,15 @@ $ echo $?
 
 ```text
 $ python -X utf8 scripts/ci/check_rt_gates.py
-RT SUMMARY: passed=0 failed=0 not_runnable=6 path_missing=14 registered_pending=20
+RT SUMMARY: passed=0 failed=0 not_runnable=9 path_missing=11 registered_pending=17
 $ echo $?
 4
 ```
 
-`path_missing` 已恢复真实值（14 条缺失、6 条文件存在但无运行记录），
-退出码非零，`registered_pending=20` 仍作为独立标注保留。
+`path_missing` 已恢复真实值（11 条缺失、9 条文件存在但无运行记录），
+退出码非零，`registered_pending=17` 仍作为独立标注保留。17 而不是 20，是因为
+本分支打开期间 `main` 上另有三条 gate 从基线里移除（`rt_gates.json` 由 `main`
+拥有，本项一字未动）。
 
 ## 6. Not claimed
 

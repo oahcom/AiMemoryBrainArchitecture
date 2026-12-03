@@ -65,7 +65,7 @@ evidence:
     description: "Before: `python -X utf8 scripts/ci/check_rt_gates.py` printed `RT SUMMARY: passed=0 failed=0 not_runnable=0 path_missing=0 registered_pending=20` and exited 0 on the base commit, i.e. twenty unaccepted gates read green and `path_missing` was zeroed."
     verification_status: VERIFIED
   - type: local_test
-    description: "After: the same command prints `RT SUMMARY: passed=0 failed=0 not_runnable=6 path_missing=14 registered_pending=20` and exits 4 -- `path_missing` is back to its true value and the required check is red."
+    description: "After: the same command prints `RT SUMMARY: passed=0 failed=0 not_runnable=9 path_missing=11 registered_pending=17` and exits 4 on the merged head -- `path_missing` is back to its true value and the required check is red. (Three gates left the baseline in `main` while this branch was open; the block is main's, untouched by this item.)"
     verification_status: VERIFIED
   - type: local_test
     description: "`python -X utf8 scripts/ci/check_rt_gates.py --self-test` prints SELF-TEST OK."
