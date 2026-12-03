@@ -56,11 +56,11 @@ def _has_registered_outside_root_exclusion(path: str) -> bool:
         ).read_text(encoding="utf-8")
     except OSError:
         return False
-    excluded = registry.partition("\\nexcluded:\\n")[2]
+    excluded = registry.partition("\nexcluded:\n")[2]
     if not excluded:
         return False
     root_entry = re.search(
-        rf"(?m)^  {re.escape(parts[0])}:\\n    kind: not-documentation\\s*$",
+        rf"(?m)^  {re.escape(parts[0])}:\n    kind: not-documentation\s*$",
         excluded,
     )
     return root_entry is not None
