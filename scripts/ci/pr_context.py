@@ -546,6 +546,10 @@ def resolve_context(live_pr: bool = False) -> dict[str, Any]:
                 result[field] = payload_values[field]
 
         if live_pr:
+            # Manual debugging only: PR workflows must not rely on this path.
+            # The extra REST GET /pulls/{n} hits the installation token's
+            # secondary rate limit, while bind_gov_doc_001_input.py already
+            # reads the live body over GraphQL and fails closed on a change.
             live_pr_obj = _fetch_pull_request(payload_values["PR_NUMBER"])
             result["PR_BODY"] = _pull_request_values(live_pr_obj)["PR_BODY"]
 
@@ -699,7 +703,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--live-pr",
         action="store_true",
-        help="Fetch live PR body from GitHub API on pull_request events.",
+        help="Fetch live PR body from GitHub API on pull_request events "
+        "(manual debugging only: costs an extra REST call the PR workflows "
+        "must not depend on).",
     )
 
     args = parser.parse_args(argv)

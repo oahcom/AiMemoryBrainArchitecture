@@ -471,9 +471,11 @@ class PrContextTests(unittest.TestCase):
         self.assertEqual(self.sleep_calls, [])
         self.assertEqual(len(self.fetch_calls), 1)
 
-    def test_workflow_step_resolves_live_pr_context(self) -> None:
-        # A rerun replays the frozen event payload; resolving the live body in
-        # this step is what keeps capture and finalize on the same value.
+    def test_workflow_step_resolves_pr_context_from_payload(self) -> None:
+        # The workflow must not add a REST read of the PR body: the extra
+        # GET /pulls/{n} 403s under the installation token's secondary rate
+        # limit, and bind_gov_doc_001_input.py reads the live body over
+        # GraphQL and fails closed (exit 3) when it differs from the capture.
         workflow = (
             Path(__file__).resolve().parents[2]
             / ".github"
@@ -500,7 +502,25 @@ class PrContextTests(unittest.TestCase):
 
         self.assertIn("pr_context.py", run_line)
         self.assertIn("--github-env", run_line)
-        self.assertIn("--live-pr", run_line)
+        self.assertNotIn("--live-pr", run_line)
+        self.assertIn("bind_gov_doc_001_input.py capture", workflow)
+
+    def test_pull_request_default_body_comes_from_payload(self) -> None:
+        self.write_payload(
+            {
+                "pull_request": {
+                    "number": 123,
+                    "body": "payload-body",
+                    "base": {"sha": BASE_SHA},
+                    "head": {"sha": HEAD_SHA},
+                }
+            }
+        )
+
+        result = pr_context.resolve_context()
+
+        self.assertEqual(result["PR_BODY"], "payload-body")
+        self.assertEqual(self.fetch_calls, [])
 
     def test_rerun_ignores_frozen_payload_body(self) -> None:
         self.write_payload(
@@ -515,8 +535,9 @@ class PrContextTests(unittest.TestCase):
         )
         os.environ["GITHUB_RUN_ATTEMPT"] = "2"
 
-        # Without --live-pr a rerun re-injects the payload body it was created
-        # with; the live read is what makes the rerun agree with finalize.
+        # Without --live-pr the payload body is what capture hashes; finalize
+        # still re-reads the live body over GraphQL and exits 3 on a change,
+        # so a rerun after an edit fails closed instead of silently passing.
         self.assertEqual(
             pr_context.resolve_context()["PR_BODY"],
             "body frozen at event time",
