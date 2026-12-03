@@ -358,3 +358,144 @@ fn commit_sequence_collision_rolls_back_everything() {
         "the cursor allocation must roll back with the work"
     );
 }
+
+/// Zero is a valid cursor for a fence created before the first commit,
+/// but it must never be interpreted as an issued canonical commit cursor.
+#[test]
+fn zero_commit_cursor_fence_row_is_not_authority() {
+    let mut fx = fixture("zero-commit-cursor");
+    fx.store.create_memory(memory("m1"), &[scope()]).unwrap();
+
+    // Forgetting an uncommitted memory is valid and records cursor zero.
+    fx.store
+        .forget_memory(&id("m1"), "reason-zero-cursor", &[scope()])
+        .unwrap();
+
+    let reader = fx.reader();
+    let cursor: i64 = reader
+        .query_row(
+            "SELECT d_commit_cursor
+             FROM authoritative_canonical_fences
+             WHERE target_kind = 'Memory' AND target_id = 'm1'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(cursor, 0, "an uncommitted memory is fenced at cursor zero");
+
+    assert_eq!(
+        fx.store.max_canonical_commit_cursor(),
+        Ok(0),
+        "a zero-cursor fence row must not count as issued commit authority"
+    );
+
+    // A subsequent commit on another memory issues a positive cursor; fence it.
+    fx.store.create_memory(memory("m2"), &[scope()]).unwrap();
+    commit(&mut fx.store, "m2", "v1", 1, None).unwrap();
+    fx.store
+        .forget_memory(&id("m2"), "reason-positive-cursor", &[scope()])
+        .unwrap();
+
+    assert_eq!(
+        fx.store.max_canonical_commit_cursor(),
+        Ok(1),
+        "the read must report the positive cursor and ignore the existing zero row"
+    );
+
+    let reader = fx.reader();
+    let (zero_rows, positive_rows): (i64, i64) = reader
+        .query_row(
+            "SELECT
+                SUM(CASE WHEN d_commit_cursor = 0 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN d_commit_cursor > 0 THEN 1 ELSE 0 END)
+             FROM authoritative_canonical_fences",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(zero_rows, 1);
+    assert_eq!(positive_rows, 1);
+
+    let cursor: i64 = reader
+        .query_row(
+            "SELECT max_d_commit_cursor
+             FROM canonical_commit_authority WHERE singleton = 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(cursor, 1);
+}
+
+/// A missing watermark row is missing authority: forget fails closed.
+#[test]
+fn forget_rejects_missing_permission_epoch_authority() {
+    let mut fx = fixture("missing-permission-epoch");
+    fx.store.create_memory(memory("m1"), &[scope()]).unwrap();
+    commit(&mut fx.store, "m1", "v1", 1, None).unwrap();
+
+    fx.reader()
+        .execute("DELETE FROM canonical_authority_watermarks", [])
+        .unwrap();
+
+    let error = fx
+        .store
+        .forget_memory(&id("m1"), "reason-missing-epoch", &[scope()])
+        .unwrap_err();
+    assert_eq!(error, StorageError::InvalidSchema);
+
+    let reader = fx.reader();
+    assert_eq!(
+        count(&reader, "SELECT COUNT(*) FROM authoritative_canonical_fences"),
+        0
+    );
+    assert_eq!(
+        count(&reader, "SELECT COUNT(*) FROM canonical_forget_fences"),
+        0
+    );
+
+    let lifecycle: String = reader
+        .query_row(
+            "SELECT memory_json FROM memories WHERE memory_id = 'm1'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(
+        lifecycle.contains("Active"),
+        "a rejected forget must preserve the memory lifecycle"
+    );
+}
+
+/// An unissued epoch binds the declared initial epoch explicitly, never a
+/// silent `max(watermark, 1)`.
+#[test]
+fn forget_binds_declared_initial_epoch_when_unissued() {
+    let mut fx = fixture("declared-initial-epoch");
+    fx.store.create_memory(memory("m1"), &[scope()]).unwrap();
+
+    fx.store
+        .forget_memory(&id("m1"), "reason-declared-epoch", &[scope()])
+        .unwrap();
+
+    let reader = fx.reader();
+    let epoch: i64 = reader
+        .query_row(
+            "SELECT i_permission_epoch FROM authoritative_canonical_fences
+             WHERE target_kind = 'Memory' AND target_id = 'm1'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(epoch, 1, "the fence binds the declared initial epoch");
+
+    let watermark: i64 = reader
+        .query_row(
+            "SELECT max_i_permission_epoch FROM canonical_authority_watermarks
+             WHERE singleton = 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(watermark, 1, "the watermark records the bound epoch");
+}

@@ -13,6 +13,9 @@ use memory_domain::OpaqueId;
 use memory_storage::StorageError;
 use rusqlite::{params, Connection, OptionalExtension};
 
+/// The initial permission epoch explicitly provisioned by D Authority.
+pub(crate) const INITIAL_PERMISSION_EPOCH: u64 = 1;
+
 /// A Fence advance request that carries no authoritative numbers.
 ///
 /// The caller names the target and the reason; `SqliteDAuthority` mints the
@@ -111,7 +114,8 @@ impl DAuthorityPort for SqliteDAuthority {
         let cursor: i64 = connection
             .query_row(
                 "SELECT COALESCE(MAX(d_commit_cursor), 0)
-                 FROM authoritative_canonical_fences",
+                 FROM authoritative_canonical_fences
+                 WHERE d_commit_cursor > 0",
                 [],
                 |row| row.get(0),
             )
@@ -296,11 +300,22 @@ impl DAuthorityPort for SqliteDAuthority {
         }
 
         let current = crate::SqliteMemoryStorage::read_watermarks(connection)?;
+        // `0` means D Authority has not issued an epoch beyond the provisioning
+        // default, so the fence binds the declared `INITIAL_PERMISSION_EPOCH`
+        // explicitly. Any other value below that minimum is rejected: no
+        // `max()` composition is allowed here (NT-01 / U-05).
+        let epoch = match current.max_i_permission_epoch {
+            0 => INITIAL_PERMISSION_EPOCH,
+            issued => issued,
+        };
+        if epoch < INITIAL_PERMISSION_EPOCH {
+            return Err(StorageError::InvalidSchema);
+        }
+
         let generation = current
             .max_d_fence_generation
             .checked_add(1)
             .ok_or(StorageError::InvalidSchema)?;
-        let epoch = current.max_i_permission_epoch.max(1);
 
         connection
             .execute(

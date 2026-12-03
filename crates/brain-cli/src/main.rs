@@ -1361,6 +1361,8 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
     let mut storage = SqliteMemoryStorage::open(&store_path)
         .map_err(|error| format!("failed to open memory store: {error:?}"))?;
 
+    // PHASE2-GAP(U-05-3.1): CLI still assembles the D fence triple; callers are
+    // not migrated to a D issuance channel. Do not fabricate an issuer.
     let result = storage
         .apply_authoritative_forget_fence(&fence, &scope)
         .map_err(|error| format!("authoritative forget failed: {error:?}"))?;
