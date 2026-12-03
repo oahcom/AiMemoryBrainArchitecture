@@ -47,6 +47,11 @@ const PINNED_CATALOG: &[ToolPin] = &[
         )),
         valid_arguments: r#"{"candidate_id":"c-1"}"#,
     },
+    ToolPin {
+        name: "validate_bmcp_message",
+        authority: None,
+        valid_arguments: r#"{"message":{}}"#,
+    },
 ];
 
 /// Phase 2 handlers exist in the crate but must never be listed or dispatched
