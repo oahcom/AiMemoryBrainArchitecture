@@ -20,6 +20,23 @@ pub enum IndexPartitionKind {
 /// index-local counter and is never a `CanonicalCommitCursor` or a
 /// `LifecycleEventCursor`. Dimensions the producer did not report stay `None`;
 /// callers must not substitute zero.
+/// Trusted authority facts supplied by the index publisher when publishing
+/// an FTS5 watermark.
+///
+/// This is an input contract only. It does not establish authority by itself:
+/// callers must only construct it from the trusted dual-partition publisher.
+///
+/// `verified_generation` is deliberately separate from
+/// `IndexWatermark::index_generation`. The latter remains an index-local
+/// counter and must never be substituted for this value.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IndexAuthoritySnapshot {
+    pub applied_fence_cursor: ForgetFenceCursor,
+    pub permission_epoch: PermissionEpoch,
+    pub verified_generation: u64,
+    pub has_gap: bool,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct IndexWatermark {
     pub partition_id: String,

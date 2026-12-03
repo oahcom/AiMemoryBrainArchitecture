@@ -123,6 +123,9 @@ impl TemporaryDatabase {
     }
 }
 
+#[allow(dead_code)]
+mod verified_read_authority;
+
 #[cfg(test)]
 mod temporary_database_nonce {
     use super::*;
@@ -439,8 +442,12 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
         SqliteAdmissionLedger::open(request.admission_path)
             .map_err(|error| format!("cannot open admission ledger: {error:?}"))?,
     );
-    let authority =
-        AdmissionPublicationAuthority::new(authority_admission, &storage, work_item_id.clone());
+    let authority = AdmissionPublicationAuthority::new(
+        authority_admission,
+        &storage,
+        work_item_id.clone(),
+        producer_identity.clone(),
+    );
 
     let lease = WorkerLease {
         operation_id: Identity(format!("operation:{event_id}")),
@@ -459,6 +466,7 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
             lease.clone(),
             COMPILER_GENERATION,
             &work_item_id,
+            &producer_identity,
         )
         .map_err(|error| format!("compiler stage failed: {error:?}"))?;
     let proof = compiler
@@ -533,6 +541,7 @@ const COMMANDS: &[(&str, CommandHandler)] = &[
     ("compile", run_compile),
     ("forget", run_forget),
     ("forget-authoritative", run_forget_authoritative),
+    ("forget-t2", run_forget_t2),
     ("restore-authoritative", run_restore_authoritative),
 ];
 
@@ -1186,6 +1195,63 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 fn run_forget(args: impl Iterator<Item = String>) -> Result<(), String> {
     let _ = args;
     Err("local fence issuance is disabled: use `brain forget-authoritative --store <path> --scope <scope.json> --forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>`".to_owned())
+}
+
+/// The T2 consumer `forget_cleanup_tasks` never had: physical reclaim plus the
+/// canary verdict for one already-fenced memory.
+fn run_forget_t2(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut store_path: Option<PathBuf> = None;
+    let mut memory_id: Option<String> = None;
+    let mut canary: Option<String> = None;
+
+    while let Some(arg) = args.next() {
+        let value = || format!("missing value for {arg}");
+
+        match arg.as_str() {
+            "--store" => store_path = Some(PathBuf::from(args.next().ok_or_else(value)?)),
+            "--forget" => memory_id = Some(args.next().ok_or_else(value)?),
+            "--canary" => canary = Some(args.next().ok_or_else(value)?),
+            _ => return Err(usage()),
+        }
+    }
+
+    let store_path = store_path.ok_or_else(usage)?;
+    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
+    let canary = canary.ok_or_else(usage)?;
+
+    if canary.is_empty() {
+        return Err("--canary must be non-empty".to_owned());
+    }
+
+    let mut storage = SqliteMemoryStorage::open(&store_path)
+        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
+
+    let outcome = storage
+        .forget_t2(&memory_id, canary.as_bytes())
+        .map_err(|error| format!("forget-t2 failed: {error:?}"))?;
+
+    let verified = outcome.cleanup_state == "done";
+
+    println!("forget_t2:");
+    println!("  memory_id: {}", memory_id.as_str());
+    println!("  fence_sequence: {}", outcome.fence_sequence);
+    println!("  erased_documents: {}", outcome.erased_documents);
+    println!("  canary_hits: {}", outcome.canary_hits);
+    println!("  cleanup_state: {}", outcome.cleanup_state);
+    println!(
+        "  artifact_purge: {}",
+        if verified { "verified" } else { "unverified" }
+    );
+    println!("  durability_claim: L3_SQLITE_ARTIFACT_PURGE");
+
+    if verified {
+        Ok(())
+    } else {
+        Err(format!(
+            "forget-t2 left the cleanup task pending: {} canary hit(s) survived",
+            outcome.canary_hits
+        ))
+    }
 }
 
 fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
@@ -2563,6 +2629,8 @@ fn usage() -> String {
         "      Execute a forget operation.\n",
         "  forget-authoritative\n",
         "      Execute an authoritative forget operation.\n",
+        "  forget-t2\n",
+        "      Finish the physical reclaim T1 deferred for an already-fenced memory.\n",
         "  restore-authoritative\n",
         "      Execute an authoritative restore operation.\n",
         "\n",
@@ -2571,6 +2639,10 @@ fn usage() -> String {
         "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
         "       U-05 §3.1: operator-supplied D authority values are rejected; a D signing\n",
         "       channel is required.\n",
+        "usage: brain forget-t2 --store <memory.sqlite> --forget <memory_id> ",
+        "--canary <text>\n",
+        "       Prints the fence/documents/canary/cleanup verdict and exits non-zero\n",
+        "       while the cleanup task is still pending.\n",
         "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
         "--live <path> --required-d-generation <n> --required-i-epoch <n>\n",
         "\n",

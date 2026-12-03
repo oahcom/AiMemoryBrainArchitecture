@@ -79,6 +79,7 @@ pub enum AdmissionError {
         to: WorkState,
     },
     IdempotencyConflict,
+    CrossPrincipalReplay,
     ProducerAlreadyRegistered,
     ProducerNotRegistered {
         producer_id: String,
@@ -115,6 +116,10 @@ impl std::fmt::Display for AdmissionError {
             Self::IdempotencyConflict => {
                 write!(f, "idempotency key reused with a different digest")
             }
+            Self::CrossPrincipalReplay => write!(
+                f,
+                "producer work item replayed by a different principal: cross-principal replay rejected"
+            ),
             Self::ProducerAlreadyRegistered => write!(f, "producer is already registered"),
             Self::ProducerNotRegistered { producer_id } => {
                 write!(f, "producer is not registered: {producer_id}")
@@ -504,6 +509,11 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
                     if existing.request_digest != request.request_digest {
                         return Err(AdmissionError::IdempotencyConflict);
                     }
+                    let existing_request: ProducerRegistrationRequest =
+                        decode(&existing.request_json)?;
+                    if existing_request.producer_identity != request.producer_identity {
+                        return Err(AdmissionError::CrossPrincipalReplay);
+                    }
                     return decode(&existing.receipt_json);
                 }
                 let sequence = tx.insert_producer_work(
@@ -529,30 +539,48 @@ impl<L: AdmissionLedgerPort> AdmissionLedger<L> {
         )
     }
 
-    /// Look up the durable ProducerRegistrationReceipt by ProducerWorkItemId (§4.1).
+    /// Look up the durable ProducerRegistrationReceipt by ProducerWorkItemId
+    /// after verifying the authenticated principal.
     pub fn producer_receipt(
         &self,
         work_item_id: &OpaqueId,
+        authenticated_principal: &OpaqueId,
     ) -> Result<ProducerRegistrationReceipt, AdmissionError> {
         let row = self
             .inner
             .producer_work(work_item_id.as_str())?
             .ok_or(AdmissionError::NotFound)?;
+
+        let existing_request: ProducerRegistrationRequest = decode(&row.request_json)?;
+
+        if existing_request.producer_identity.as_str() != authenticated_principal.as_str() {
+            return Err(AdmissionError::CrossPrincipalReplay);
+        }
+
         decode(&row.receipt_json)
     }
 
-    /// Read the request paired with a local producer receipt. This proves only
-    /// that a row exists in this local ledger; it is not external registry
-    /// authorization and must not be represented as such.
+    /// Read the request paired with a local producer receipt after verifying
+    /// the authenticated principal. This proves only that a row exists in this
+    /// local ledger; it is not external registry authorization and must not be
+    /// represented as such.
     pub fn producer_request(
         &self,
         work_item_id: &OpaqueId,
+        authenticated_principal: &OpaqueId,
     ) -> Result<ProducerRegistrationRequest, AdmissionError> {
         let row = self
             .inner
             .producer_work(work_item_id.as_str())?
             .ok_or(AdmissionError::NotFound)?;
-        decode(&row.request_json)
+
+        let existing_request: ProducerRegistrationRequest = decode(&row.request_json)?;
+
+        if existing_request.producer_identity.as_str() != authenticated_principal.as_str() {
+            return Err(AdmissionError::CrossPrincipalReplay);
+        }
+
+        Ok(existing_request)
     }
 
     /// Return persisted dependency requests and receipts for the exact artifact.
@@ -1933,12 +1961,143 @@ mod tests {
     }
 
     #[test]
+    fn cross_principal_replay_of_producer_work_is_rejected() {
+        let mut db = ledger();
+
+        let producer_a = id("producer-a");
+        let producer_b = id("producer-b");
+
+        db.register_producer(&producer_a, "registry-a").unwrap();
+        db.register_producer(&producer_b, "registry-b").unwrap();
+
+        let mut request_a = producer();
+        request_a.producer_identity = producer_a.clone();
+        request_a.producer_work_item_id = id("work-1");
+        request_a.request_digest = "digest-D".into();
+
+        let receipt_a = db.register_producer_work(request_a).unwrap();
+
+        let mut request_b = producer();
+        request_b.producer_identity = producer_b;
+        request_b.producer_work_item_id = id("work-1");
+        request_b.request_digest = "digest-D".into();
+
+        let result = db.register_producer_work(request_b);
+
+        assert!(
+            matches!(&result, Err(AdmissionError::CrossPrincipalReplay)),
+            "cross-principal replay must be rejected"
+        );
+
+        let err = result.unwrap_err();
+
+        assert!(
+            format!("{err}").contains("cross-principal"),
+            "error must explicitly identify cross-principal replay"
+        );
+
+        assert_eq!(
+            db.producer_receipt(&id("work-1"), &producer_a).unwrap(),
+            receipt_a
+        );
+
+        assert_eq!(db.producer_ledger_count().unwrap(), 1);
+    }
+
+    #[test]
+    fn same_principal_idempotent_replay_still_returns_receipt() {
+        let mut db = ledger();
+
+        let producer_a = id("producer-a");
+        db.register_producer(&producer_a, "registry-a").unwrap();
+
+        let mut request = producer();
+        request.producer_identity = producer_a;
+        request.producer_work_item_id = id("work-1");
+        request.request_digest = "digest-D".into();
+
+        let first = db.register_producer_work(request.clone()).unwrap();
+
+        let retry = db.register_producer_work(request).unwrap();
+
+        assert_eq!(first, retry);
+
+        assert_eq!(
+            db.producer_receipt(&id("work-1"), &id("producer-a"))
+                .unwrap(),
+            first
+        );
+
+        assert_eq!(db.producer_ledger_count().unwrap(), 1);
+    }
+
+    #[test]
     fn producer_receipt_lookup_and_not_found_are_distinct() {
         let mut db = ledger();
-        let receipt = register_work(&mut db, producer()).unwrap();
-        assert_eq!(db.producer_receipt(&id("work-1")).unwrap(), receipt);
+        let request = producer();
+        let principal = request.producer_identity.clone();
+        let receipt = register_work(&mut db, request).unwrap();
+
+        assert_eq!(
+            db.producer_receipt(&id("work-1"), &principal).unwrap(),
+            receipt
+        );
+
         assert!(matches!(
-            db.producer_receipt(&id("missing")),
+            db.producer_receipt(&id("missing"), &principal),
+            Err(AdmissionError::NotFound)
+        ));
+    }
+
+    #[test]
+    fn producer_receipt_and_request_are_bound_to_authenticated_principal() {
+        let mut db = ledger();
+
+        let principal_a = id("producer-a");
+        let principal_b = id("producer-b");
+
+        db.register_producer(&principal_a, "registry-a").unwrap();
+        db.register_producer(&principal_b, "registry-b").unwrap();
+
+        let mut request = producer();
+        request.producer_identity = principal_a.clone();
+        request.producer_work_item_id = id("work-1");
+
+        let expected_request = request.clone();
+
+        let expected_receipt = db.register_producer_work(request).unwrap();
+
+        // Positive control: principal A can read both records.
+        assert_eq!(
+            db.producer_receipt(&id("work-1"), &principal_a).unwrap(),
+            expected_receipt
+        );
+
+        assert_eq!(
+            db.producer_request(&id("work-1"), &principal_a).unwrap(),
+            expected_request
+        );
+
+        // Negative controls: principal B must be rejected with the exact
+        // security error for both independently exposed read paths.
+        assert!(matches!(
+            db.producer_receipt(&id("work-1"), &principal_b),
+            Err(AdmissionError::CrossPrincipalReplay)
+        ));
+
+        assert!(matches!(
+            db.producer_request(&id("work-1"), &principal_b),
+            Err(AdmissionError::CrossPrincipalReplay)
+        ));
+
+        // Missing records remain distinguishable from cross-principal access.
+        assert!(matches!(
+            db.producer_receipt(&id("missing"), &principal_a),
+            Err(AdmissionError::NotFound)
+        ));
+
+        assert!(matches!(
+            db.producer_request(&id("missing"), &principal_a),
             Err(AdmissionError::NotFound)
         ));
     }

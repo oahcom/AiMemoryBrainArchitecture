@@ -10,7 +10,6 @@
 #   - an entry whose context is green again is a STALE_BASE_HEALTH_EXEMPTION
 #     violation, so a paid debt must be deleted in the same change that
 #     observes it green.
-#   - required contexts are not special-cased here; see the audit contract.
 #
 # Audit contract for this register (review-time discipline):
 #   - every entry carries context, reason, work_item_id (tracking issue/PR) and
@@ -22,37 +21,35 @@
 #     are never listed: exempting one of those would delete the gate itself;
 #   - entry count never exceeds the number of non-green contexts on main.
 #
+# WHY ONLY UNCONDITIONAL CONTEXTS ARE LISTED (measured, not assumed):
+#   The gate judges ONE commit's check runs, so a context that produced no run
+#   on that commit is simply absent, and an entry matching no unhealthy run is
+#   a STALE violation. Path-filtered workflows therefore cannot be registered
+#   without flapping red on unrelated pushes:
+#     - arch-gates.yml (push paths: crates/**, Cargo.toml, Cargo.lock,
+#       scripts/ci/**) -> "rt-gates", "crate-layering", "public-api-snapshot"
+#     - document-management.yml (push paths: 14-ai-development/**,
+#       00-governance/**, NN-*/**, docs/**, scripts/check_document_management.py)
+#       -> "GOV-DOC-002 metadata checks"
+#   Evidence from this lane, on 2026-12-03: the merged 7-entry register reported
+#   VIOLATION 4 at merge commit 6c041449 and VIOLATION 5 at 9c644277 -- not
+#   because a debt was repaid, but because those contexts were absent on those
+#   commits. Registering them again would reproduce the false accusation, and a
+#   register that accuses the wrong people is worse than a red gate.
+#   Those four contexts stay UNREGISTERED: when they run red, the gate names
+#   them (UNHEALTHY_BASE) and they are real, unaccepted debt; when they do not
+#   run, the gate stays silent. The durable fix is in the checker (treat
+#   "context absent from this observation" as not-stale), not in this file.
+#
 # Register owner: M20-BASE-HEALTH, tracking issue #2180.
-# Registered against main at c98d1d9c63552e52811d9914355da7bbc89bb664
-# (2026-12-03): seven non-green contexts besides "Base branch health" itself,
-# which cannot be registered -- a push-to-main run excludes its own check run,
-# so its own context would always be STALE.
+# Registered against main at bc0ff0a74212597ac9037fb7cf763df027a98ff5
+# (2026-12-03, feat(rt): make the V3 RT-01..RT-20 contract executable (#2450)).
 entries:
-  - context: "rt-gates"
-    reason: "Why red: RT-01..RT-20 are inventoried but not executable on main -- the 2026-12-03 run reports path_missing=15, not_runnable=5, passed=0, so the gate exits 4 (NOT READY). This is long tail, not an accident: the RT test files and their recorded runs were never landed. Who clears: the RT programme owner lands the tests crate by crate and deletes this entry when the run reports passed>0 and path_missing=0."
-    work_item_id: "#2180"
-    expires_on: "2027-01-02"
-  - context: "GOV-DOC-002 metadata checks"
-    reason: "Why red: DM-14 count drift -- 00-governance/document-scope-registry.yaml declares `historical-archive: documents: 254` while 258 unclassified governed documents match the include set. Who clears: the GOV-DOC-002 lane bumps that single count (one-line registry edit) and deletes this entry when the check is green."
-    work_item_id: "#2180"
-    expires_on: "2026-12-17"
-  - context: "Owner governance traceability (advisory)"
-    reason: "Why red: two documents are new to the measured set and resolve no approval authority -- 14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md and ARCHITECTURE_ROADMAP.md -- so the check reports NEW APPROVAL_AUTHORITY_UNRESOLVED against scripts/ci/baselines/owner-governance-traceability.txt. Who clears: the owner-governance lane either declares approval authority in those two documents or regenerates the baseline with --write-baseline, then deletes this entry."
-    work_item_id: "#2180"
-    expires_on: "2026-12-17"
-  - context: "Session Evidence self-test (base)"
-    reason: "Why red: two self-tests fail on the base tree -- R-01 in reviews/architecture/SYS-RISK-001.en.md quotes a line that no longer matches 03-memory-brain/forget-fence-operation-and-publication-gate.md:101 (the cited line is now 'Linearization point', the register still quotes 'Output'). Who clears: the AID-2026-345 evidence owner resyncs the register quote to the cited line and deletes this entry."
-    work_item_id: "#2180"
-    expires_on: "2026-12-17"
-  - context: "Session Evidence self-test (head)"
-    reason: "Why red: same two citation failures as the base variant, re-run against the candidate tree; it is a separate context because the workflow runs both trees. Who clears: the AID-2026-345 evidence owner; both entries are deleted together once the quote resync lands."
-    work_item_id: "#2180"
-    expires_on: "2026-12-17"
   - context: "Repository hygiene (hard gate)"
-    reason: "Why red: eight unledgered pin transitions at 64331fca80bc77e1990e5cadf0a4552a879fac6d -- AID-2026-707 prompt-v1.md (14856 -> 15586 bytes) and AID-2026-822 prompt-v1.md (3982 -> 3977 bytes), each in both bytes and sha256 fields, with no corresponding record in scripts/ci/manifest-pin-ledger.md. Who clears: the AID-2026-707 and AID-2026-822 owners append the ledger records for the repin commits (check_manifest_blob_pins.py is the gate) and delete this entry."
+    reason: "Why red: eight unledgered pin transitions at 64331fca80bc77e1990e5cadf0a4552a879fac6d -- AID-2026-707 prompt-v1.md (14856 -> 15586 bytes) and AID-2026-822 prompt-v1.md (3982 -> 3977 bytes), each in both bytes and sha256 fields, with no matching record in scripts/ci/manifest-pin-ledger.md. Runs on every push, so the red is on every commit: real debt, not a scheduling artifact. Who clears: the AID-2026-707 and AID-2026-822 owners append the ledger records for the repin commits (check_manifest_blob_pins.py is the gate) and delete this entry in the change that observes green."
     work_item_id: "#2180"
     expires_on: "2026-12-17"
-  - context: "public-api-snapshot"
-    reason: "Why red: the committed scripts/ci/api-snapshot/*.txt files diverge from the generator output (generator 0.53.0, rustc 1.102.0-nightly) across several crates, so --mode check produces a diff instead of a match. Who clears: the public-API lane regenerates the snapshots with scripts/ci/public_api_snapshot.py --mode update, reviews the diff for unintended API changes, and deletes this entry."
+  - context: "Test reachability"
+    reason: "Why red: the gate reports 1 of 137 test files executed by no workflow, and 1 gate-shaped script executed by no workflow and absent from scripts/ci/baselines/gate-wiring.txt -- a test exists that no job can run, and a gate exists that nothing invokes. Runs on every push. Who clears: wire the orphan test file (or delete it) and wire or baseline the orphan gate script, then delete this entry."
     work_item_id: "#2180"
     expires_on: "2026-12-17"

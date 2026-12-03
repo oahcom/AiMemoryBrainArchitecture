@@ -9,7 +9,7 @@ publish = false
 memory-domain = { path = "../memory-domain" }
 memory-context = { path = "../memory-context" }
 memory-storage = { path = "../memory-storage" }
-memory-event-store = { path = "../memory-event-store", optional = true }
+memory-event-store = { path = "../memory-event-store" }
 memory-event-store-sqlite = { path = "../memory-event-store-sqlite", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -17,11 +17,18 @@ sha2 = "0.10"
 
 [features]
 default = []
+# The compiler core (MemoryCompiler, admission, publication_authority) is always
+# available and only needs the backend-neutral `memory-event-store` Port contract.
+# This feature adds the SQLite-backed production adapters and nothing else:
+# `accepted_event_from` and `authoritative_fence`.
 sqlite = [
-    "dep:memory-event-store",
     "dep:memory-event-store-sqlite",
 ]
 
 [dev-dependencies]
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
+
+# Activates the `sqlite` feature for this crate's own test targets, so
+# `cargo test -p memory-compiler` runs the SQLite-gated tests. Dev edges do not
+# enter the production dependency graph; `cargo tree --edges normal` stays clean.
 memory-compiler = { path = ".", features = ["sqlite"] }

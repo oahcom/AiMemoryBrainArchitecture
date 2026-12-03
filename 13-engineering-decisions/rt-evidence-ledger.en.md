@@ -36,6 +36,51 @@ There are four verdicts, and each must be traceable to a command actually run or
 | `NO-TEST-EXISTS` | No test covers the gate at all |
 | `PENDING` | A test exists but was not run / cannot be run (reason given) |
 
+### 1.1 Freshness rules (anti-rot)
+
+The ledger is a snapshot, not a standing fact. These three rules are what make it decidable as stale when nobody is watching.
+
+1. **Every `Last verified` must be a concrete commit sha.** `main`, `HEAD`, a date or "recently" are not accepted.
+2. **Any PR touching `crates/memory-*`, `crates/brain-cli` or `scripts/ci/rt_*` whose implementation is referenced by a row
+   must refresh that row in the same PR** (evidence + `Last verified`). Not refreshing it means the ledger is stale, and review
+   rejects it there and then instead of waiting for the next sync.
+3. **Staleness rule**: a row is stale once the number of commits touching the referenced paths since its `Last verified` sha
+   reaches N (recommended N=10), even if nobody touched the exact symbol it cites. N and the path set live in the check below
+   and change with this rule.
+
+**Check A — one command listing every possibly-stale row** (set `N` to the threshold):
+
+```powershell
+$anchor = (Select-String -Path 13-engineering-decisions/rt-evidence-ledger.md -Pattern 'Last verified.*`([0-9a-f]{7,40})`' -AllMatches |
+           ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)[0]
+$n = (git rev-list --count "$anchor..origin/main" -- crates/memory-* crates/brain-cli scripts/ci/rt_* scripts/ci/check_rt_gates.py)
+"anchor=$anchor  commits_since=$n  threshold=10  stale=$($n -ge 10)"
+```
+
+**Check B — a script skeleton CI can call** (place it in `scripts/ci/` and wire it into a workflow; this file does not create it):
+
+```python
+# scripts/ci/check_rt_ledger_freshness.py  (skeleton)
+import re, subprocess, sys, pathlib
+
+LEDGER = pathlib.Path("13-engineering-decisions/rt-evidence-ledger.md")
+PATHS = ["crates/memory-domain", "crates/memory-context", "crates/memory-runtime",
+         "crates/memory-storage-sqlite", "crates/memory-event-store-sqlite",
+         "crates/memory-compiler", "crates/brain-cli", "crates/bmcp-protocol",
+         "crates/bmcp-server", "scripts/ci/rt_gates.json", "scripts/ci/rt_contract.json"]
+THRESHOLD = 10
+
+text = LEDGER.read_text(encoding="utf-8")
+shas = sorted(set(re.findall(r"Last verified.*?`([0-9a-f]{7,40})`", text)))
+bad = [s for s in shas if int(subprocess.check_output(
+    ["git", "rev-list", "--count", f"{s}..origin/main", "--", *PATHS], text=True).strip()) >= THRESHOLD]
+for s in bad:
+    print(f"::error::RT ledger anchor {s} is behind >= {THRESHOLD} commits touching referenced paths")
+sys.exit(1 if bad else 0)
+```
+
+Both checks read only git history and the ledger body; they change no implementation and report *which row to refresh*, not whether a gate passed.
+
 **The machine ledger is out of sync.** In `scripts/ci/rt_gates.json`, `RT-01`–`RT-20` are still all `Pending`;
 `python scripts/ci/check_rt_gates.py` at this baseline (exit code 4) prints:
 
@@ -48,9 +93,51 @@ This file does not modify that JSON and does not claim any gate passed. **Only `
 
 ## 2. Evidence environment
 
-- Baseline: `origin/main` = `bb8a3b048203e3dcd8f42738b4916204f027760e` (2026-12-03 11:40:40 +0800, `test(brain-cli): pin --recall-partition refusal and zero-candidate return (#2419)`)
-- Worktree: a dedicated worktree of `origin/main`; `crates/`, the V3 contract text and checkers were not modified
+### 2.1 This sync (current facts, baseline `d35d47bf`)
+
+- Baseline: `origin/main` = `d35d47bf53784a91292239d6aa83e6f5c42f10f6` (2026-12-03 14:20:06 +0800, `ci(gates): wire the work-item ID availability preflight into the registry job (#2479)`)
+- Worktree: `%TEMP%\opencode\ledsync`, a dedicated worktree of `origin/main`; `crates/`, the V3 contract text and `scripts/ci/` checkers were not modified
 - Toolchain: `cargo 1.100.0`, `gcc 16.2.0 (MinGW-W64 x86_64-ucrt-posix-seh)`, `CC=gcc`
+- Only the targeted cases the ledger directly cites were re-run, plus those touched by `#2431` (RT-02 configuration) and `#2474` (RT-01 write-path consolidation). Full crate suites were **not** re-run (disk headroom, see the note below).
+
+```
+cargo test -p brain-cli nt05_                                -> 4 passed  (nt05_config_overrides_merge_by_priority / nt05_zero_budget_is_rejected /
+                                                                             nt05_invalid_external_config_fails_closed / nt05_embedded_defaults_are_available)
+cargo test -p brain-cli bounded_lexical                       -> 3 passed
+cargo test -p memory-storage-sqlite --test rt02_single_uow_fence -> 1 passed (rt02_d_fence_advanced_in_same_tx_fails_closed)
+cargo test -p memory-storage-sqlite --test uow_atomicity      -> 6 passed
+cargo test -p memory-storage-sqlite --test forget_t1_t2       -> 7 passed
+cargo test -p memory-runtime --test rt_07_watermark_conversion   -> 6 passed
+cargo test -p memory-runtime --test rt_05_replay_rejection       -> 5 passed
+cargo test -p memory-domain --test rt_05_cursor_epoch_isolation  -> 6 passed
+cargo test -p bmcp-server --test rt_15_transport_identity        -> 2 passed
+cargo test -p bmcp-protocol --test rt_17_untrusted_taint_propagation -> 5 passed
+python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q -> 8 passed in 0.73s
+python -X utf8 -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.18s
+```
+
+Static evidence at the same baseline:
+
+```
+git grep -o "transaction_with_behavior" HEAD -- crates/ | wc -l   -> 14
+git grep -c "transaction_with_behavior" HEAD -- crates/           -> 7 files; memory-storage-sqlite/src/lib.rs = 4
+git grep -o "begin_nested" HEAD -- crates/ | wc -l                -> 0
+git grep -c "search_fts5" HEAD -- crates/brain-cli/               -> 0 (no match)
+git grep -n "DEFAULT_RECALL_MAX" HEAD -- crates/                  -> only 4 provenance comments in recall-limits.defaults.conf
+python -X utf8 -c "…rt_gates.json…"                               -> every gate status == Pending
+```
+
+**Why the full suites were not re-run**: free space on the evidence machine dropped to 5 GB and
+`cargo test -p memory-storage-sqlite` failed with `os error 112` (disk full). After clearing this lane's own `target/`
+and switching to a shared `CARGO_TARGET_DIR`, only the targeted cases were run. This file therefore **publishes no
+crate-level totals for the current baseline**, so an old total can never masquerade as a new fact.
+
+### 2.2 First survey (historical, baseline `bb8a3b04`, superseded by §2.1)
+
+These numbers reflect the state when `#2455` merged. **They must not be cited as current facts**; they are kept only to
+document what this sync changed:
+
+- Baseline: `origin/main` = `bb8a3b048203e3dcd8f42738b4916204f027760e` (2026-12-03 11:40:40 +0800, `test(brain-cli): pin --recall-partition refusal and zero-candidate return (#2419)`)
 - Commands and output (all `exit=0`):
 
 ```
@@ -68,12 +155,12 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 1215 tests passed, 0 failed, 3 explicitly `ignored` (SC-16, SC-17 and one in bmcp-server, all with reasons).
 
-**Pre-existing defect found and corrected during evidence collection**: on `origin/main`,
+**Defect `#2455` fixed at the time**: on `origin/main`,
 `python -m pytest scripts/ci/test_rt_19_crate_layering.py` was **red**
 (`registered edges no longer exist: [('memory-compiler','rusqlite')]`) because `#2410` had already removed `rusqlite`
-from `memory-compiler/Cargo.toml` while `scripts/ci/rt19_pending_removal.json` still registered that edge. This change
-drops the stale baseline entry and the test is back to 8 passed. No workflow references that test, so main's red light
-was never surfaced by CI.
+from `memory-compiler/Cargo.toml` while `scripts/ci/rt19_pending_removal.json` still registered that edge. `#2455`
+dropped the stale baseline entry and the test went back to 8 passed. No workflow references that test, so main's red
+light was never surfaced by CI.
 
 ## 3. Gate-by-gate verdicts
 
@@ -84,17 +171,17 @@ was never surfaced by CI.
 | Sub-requirement (V3 text fragment) | Evidence | Verdict |
 |---|---|---|
 | D Fence + Storage Projection in the same UoW | `crates/memory-storage-sqlite/tests/uow_atomicity.rs` `uow_atomicity_rolls_back_fence_and_index_together` ran ok | Met (single test) |
-| 7 Ports in single UoW | `planned_test_path` in `scripts/ci/rt_gates.json` is `crates/memory-storage-sqlite/tests/rt_01_single_uow.rs`; the file does not exist; `check_rt_gates.py` reports `PATH_MISSING` | `NO-EVIDENCE` |
+| 7 Ports in single UoW | `planned_test_path` in `scripts/ci/rt_gates.json` is `crates/memory-storage-sqlite/tests/rt_01_single_uow.rs`; the file still does not exist (`PATH_MISSING`). `#2474` added `crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs` `rt02_d_fence_advanced_in_same_tx_fails_closed` (1 passed), proving an FTS write runs inside the caller's single `ActiveWriteTx` and is gated by `DAuthorityPort` | Partial (one FTS write path, not all seven Ports) |
 | `no 2nd conn` | No test asserts connection count | `NO-EVIDENCE` |
-| `nested tx` | `git grep -c "begin_nested" origin/main -- crates/` → 0 hits | Partial (API surface closed, no "does not nest" assertion) |
-| `no … commit independently` | `git grep -o "transaction_with_behavior" origin/main -- crates/` → **19** occurrences / 8 files (`memory-event-store-sqlite/src/{admission_ledger.rs 1, authoritative_fence.rs 3, lib.rs 1, payload.rs 1}`, `memory-storage-sqlite/src/{authoritative_fence.rs 1, conflict_store.rs 3, context_version_store.rs 1, lib.rs 8}`); 30 including tests/benches | Not met (production code still opens 19 of its own `BEGIN IMMEDIATE`) |
+| `nested tx` | `git grep -o "begin_nested" HEAD -- crates/` → 0 hits | Partial (API surface closed, no "does not nest" assertion) |
+| `no … commit independently` | `git grep -o "transaction_with_behavior" HEAD -- crates/` → **14** occurrences / 7 files (`memory-event-store-sqlite/src/{admission_ledger.rs 1, authoritative_fence.rs 3, payload.rs 1}`, `memory-storage-sqlite/src/{authoritative_fence.rs 1, conflict_store.rs 3, context_version_store.rs 1, lib.rs 4}`); `memory-event-store-sqlite/src/lib.rs` is now zero | Not met (production code still opens 14 of its own `BEGIN IMMEDIATE`) |
 | `full rollback proof` | The same test only covers fence+index; no full-table rollback case | Partial |
 | Lock-timeout / Busy-retry | `uow_begin_retries_and_succeeds_after_lock_release`, `uow_begin_returns_lock_busy_after_retry_exhaustion`, `uow_begin_does_not_retry_non_busy_sqlite_errors` ran ok | Met (UoW layer) |
 | WAL initialization / Migration write-lock | No test file or assertion | `NO-EVIDENCE` |
 
-**Gap**: the 7-Ports-single-UoW case still does not exist; production code still opens 19 transactions of its own (`memory-storage-sqlite/src/lib.rs` alone has 8), and no test asserts "does not nest / does not commit independently / does not open a second connection"; WAL init and migration write-lock are unverified. The previously recorded 28 occurrences have dropped to 19 (the 8 in `memory-compiler/src/admission.rs` are gone).
+**Gap**: the seven-Ports-single-UoW case still does not exist (`rt_01_single_uow.rs` is missing); `#2474` brought only the FTS write path into the caller's transaction; production code still opens 14 transactions of its own (`memory-storage-sqlite/src/lib.rs` alone has 4), and no test asserts "does not nest / does not commit independently / does not open a second connection"; WAL init and migration write-lock are unverified. Count history: 28 (before `bb8a3b04`) → 19 (`bb8a3b04`) → **14 (`d35d47bf`)**.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-02 — `FTS writes gated by current D Authority; no local projection self-decision`
 
@@ -106,13 +193,13 @@ was never surfaced by CI.
 | no local projection self-decision | `git grep -c "search_fts5" origin/main -- crates/brain-cli/` → 0; `git grep -c "fts5" origin/main -- crates/brain-cli/src/` → 0 | Met (static, 0 hits) |
 | ALL production search paths MUST use Lexical Fallback (§5.3.5) | Same 0 hits; `crates/memory-storage-sqlite/tests/forget_t1_t2.rs` `default_retrieval_is_the_bounded_fail_closed_lexical_fallback` ran ok | Met |
 | FTS5 must never participate in admission decisions | 0 static hits; no assertion | Partial |
-| Bounded: max scan bytes / versions / tokens / candidates / execution time | `crates/brain-cli/src/main.rs:57-61` five constants `DEFAULT_RECALL_MAX_SCAN_BYTES`/`_VERSIONS`/`_TOKENS`/`_CANDIDATES`/`DEFAULT_RECALL_TIMEOUT_MS`, each with `// [待实测校准]`; CLI override at `main.rs:573-577`; struct defaults at `main.rs:1430-1434` | Partial: all five are **code literals**, not configuration-driven and not calibrated |
-| Deterministic truncation when a budget trips | `bounded_lexical_scan_truncates_on_max_versions`, `bounded_lexical_truncation_reaches_the_gate_as_an_index_gap`, `bounded_lexical_order_is_deterministic` ran ok (3 passed) | Partial: only `max_versions` is exercised |
+| Bounded: max scan bytes / versions / tokens / candidates / execution time | `#2431` made it configuration-driven: `crates/brain-cli/src/main.rs:56` `const NT05_DEFAULTS: &str = include_str!("../recall-limits.defaults.conf");`; `load_recall_configuration` (`main.rs:1629`) merges **CLI > env > file > embedded**; env keys `BRAIN_RECALL_MAX_SCAN_BYTES`/`_VERSIONS`/`_TOKENS`/`_CANDIDATES`/`BRAIN_RECALL_TIMEOUT_MS` (`main.rs:1571-1576`); defaults file `crates/brain-cli/recall-limits.defaults.conf` (`max_scan_bytes=8388608`, `max_versions=10000`, `max_tokens=32`, `max_candidates=256`, `timeout_ms=100`); `nt05_config_overrides_merge_by_priority` / `nt05_zero_budget_is_rejected` / `nt05_invalid_external_config_fails_closed` / `nt05_embedded_defaults_are_available` ran ok (4 passed), zero new dependencies | Partial: **configuration is done, the five values are still not empirically calibrated** (the `.conf` says `Calibration status: [待实测校准]` and "values are migrated from origin/main c98d1d9c63 … historical engineering starting points, not measured production capacity limits") |
+| Deterministic truncation when a budget trips | `bounded_lexical_scan_truncates_on_max_versions`, `bounded_lexical_truncation_reaches_the_gate_as_an_index_gap`, `bounded_lexical_order_is_deterministic` ran ok (3 passed) | Partial: only `max_versions` is exercised; `max_scan_bytes` / `max_tokens` / `max_candidates` / `timeout` have no dedicated truncation case |
 | Re-verify the authority snapshot before returning | `legacy_version_forget_is_detected_by_cli_authority_snapshot_and_revalidation` ran ok | Met |
 
-**Gap**: the five budgets are still `[待实测校准]` code literals, overridable only at runtime by CLI flags; their defaults are uncalibrated; only `max_versions` has a truncation case; "FTS5 must never participate in admission decisions" has only 0 static hits.
+**Gap**: configuration is done (CLI > env > file > embedded, zero new dependencies) and the five budgets are no longer hard-coded; but **the five values are still not empirically calibrated** — the numbers in `.conf` are historical starting points migrated from `c98d1d9c63`, the file itself says `[待实测校准]` and is not a measured capacity limit; only `max_versions` has a truncation case; "FTS5 must never participate in admission decisions" still has only 0 static hits.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-03 — `Concurrent Forget/Read/Index fails closed with zero split-brain`
 
@@ -127,7 +214,7 @@ was never surfaced by CI.
 
 **Gap**: only a two-party Forget/Read consistency case; no three-way Forget/Read/Index case, no fail-closed assertion, no split-brain assertion.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-04 — `Evidence structs reject `serde` deserialization & unchecked construction`
 
@@ -141,7 +228,7 @@ was never surfaced by CI.
 
 **Gap**: the planned test file does not exist and no test directory references the three Evidence types; this gate has no coverage at all.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-05 — `Four cursor/epoch domains isolated; cross-principal/tenant/scope replay rejected`
 
@@ -156,7 +243,7 @@ was never surfaced by CI.
 
 **Gap**: domain non-interchangeability is pinned by a compile-time harness; "cross-principal/tenant/scope replay must be rejected" has no case at all.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-06 — `PermissionEpoch advance invalidates stale Evidence`
 
@@ -168,7 +255,7 @@ was never surfaced by CI.
 
 **Gap**: the planned test file does not exist and the `bmcp-protocol` test directory never references `PermissionEpoch`; no coverage.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-07 — `IndexWatermark -> DerivedIndexWatermark` single auditable conversion preserving gaps/unknowns
 
@@ -186,7 +273,7 @@ Run: `cargo test -p memory-runtime --test rt_07_watermark_conversion` → `6 pas
 
 **Gap**: no functional gap. Limitation: this verdict covers "pure function + single conversion definition + gap/unknown fidelity" only, not a persisted audit-log form.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-08 — `Multi-turn User/Assistant history ordering intact across Region Stage changes`
 
@@ -199,7 +286,7 @@ Run: `cargo test -p memory-runtime --test rt_07_watermark_conversion` → `6 pas
 
 **Gap**: the planned test file does not exist; the test directories never reference the Region Stage enum.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-09 — `Host Thinking Read-Back isolated from historical Assistant text; digest invalidation sound`
 
@@ -212,7 +299,7 @@ Run: `cargo test -p memory-runtime --test rt_07_watermark_conversion` → `6 pas
 
 **Gap**: the planned test file does not exist; `thinking` and `RegionDigest` are never referenced in test directories.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-10 — `High-Cache` / `Balanced` / `Low-Cache` satisfy 5 semantic-equivalence invariants
 
@@ -224,7 +311,7 @@ Run: `cargo test -p memory-runtime --test rt_07_watermark_conversion` → `6 pas
 
 **Gap**: the planned test file does not exist; the CachePolicy type is never referenced in test directories and none of the 5 invariants has an assertion.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-11 — `High-Cache` tail rotation rotates whole `ConversationTurn`s preserving `ToolCall`/`ToolResult`
 
@@ -237,7 +324,7 @@ Run: `cargo test -p memory-runtime --test rt_07_watermark_conversion` → `6 pas
 
 **Gap**: the planned test file does not exist; `ConversationTurn` is never referenced in test directories.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-12 — `T1 online Forget completes without waiting for `VACUUM` or global connection close`
 
@@ -255,7 +342,7 @@ Run: `cargo test -p memory-storage-sqlite --test forget_t1_t2` → `7 passed; 0 
 
 **Gap**: "does not wait for global connection close" is only implied by returning on an open connection; there is no explicit concurrent long-reader assertion.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-13 — `T2 maintenance retries cleanly when blocked by long-running readers`
 
@@ -268,7 +355,7 @@ Run: `cargo test -p memory-storage-sqlite --test forget_t1_t2` → `7 passed; 0 
 
 **Gap**: the planned test file does not exist; existing retry cases cover only `BEGIN IMMEDIATE` lock contention in the UoW, not a T2 maintenance task blocked by a long reader.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-14 — `WAL / SHM / Journal / Backup purge state independently auditable`
 
@@ -283,7 +370,7 @@ Run: `cargo test -p memory-storage-sqlite --test forget_t1_t2` → `7 passed; 0 
 
 **Gap**: only a DB/WAL/SHM canary-reclaim case; Journal and Backup are uncovered, and no independently auditable purge-state assertion exists.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-15 — `BMCP rejects/ignores untrusted `params.principal_id`; uses `TransportContext` identity`
 
@@ -300,7 +387,7 @@ Run: `cargo test -p bmcp-server --test rt_15_transport_identity` → `2 passed; 
 
 **Gap**: no functional gap. Limitation: V3 spells the types `TransportContext` / `CallerAuthenticator` / `AuthenticatedCaller`, while the implementation uses `TransportAuthenticator` / `AuthenticatedTransportIdentity`; this verdict is by semantics.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-16 — `Unauthorized principal blocked from cross-tenant search/read (fail-closed)`
 
@@ -313,7 +400,7 @@ Run: `cargo test -p bmcp-server --test rt_15_transport_identity` → `2 passed; 
 
 **Gap**: the planned test file does not exist and neither src nor tests in `bmcp-server` mention cross-tenant; no coverage.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-17 — `Untrusted` Taint persists across Search, Read, Compression, Projection
 
@@ -331,7 +418,7 @@ Run: `cargo test -p bmcp-protocol --test rt_17_untrusted_taint_propagation` → 
 
 **Gap**: only protocol-envelope encode/decode fidelity is covered; the propagation chain through Search, Read, Compression and Projection has no case.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-18 — `BMCP `Schema<->Dispatch<->Authz`, `OutputSchema<->Return`, and unknown-tool deny CI parity`
 
@@ -346,7 +433,7 @@ Run: `cargo test -p bmcp-protocol --test rt_17_untrusted_taint_propagation` → 
 
 **Gap**: schema-drift / inventory parity tests exist, but `Dispatch<->Authz`, `OutputSchema<->Return` and unknown-tool deny have no cases, and the planned test file does not exist.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-19 — `memory-compiler` removes `rusqlite` & `default = ["sqlite"]`
 
@@ -361,11 +448,11 @@ Run: `python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed
 | removes `memory-event-store-sqlite` | The same file still has `memory-event-store-sqlite = { path = "...", optional = true }`; the `sqlite` feature lists `dep:memory-event-store-sqlite` | Not met |
 | Moves the eight `AdmissionStore` DDL to `memory-event-store-sqlite` | `CREATE TABLE` in `crates/memory-compiler/src/admission.rs` → 0 hits; the 8 admission tables live in `memory-event-store-sqlite/src/` | Met |
 | retaining `final_publication_gate` through Ports | `AdmissionLedgerPort` / `AdmissionTx` in `crates/memory-event-store/src/admission.rs`; implemented by `memory-event-store-sqlite/src/admission_ledger.rs` | Met |
-| Does the gate test prove "removed" | After this change drops the stale `memory-compiler -> rusqlite` entry from `rt19_pending_removal.json`, `8 passed`; the only remaining baseline edge is `memory-compiler -> memory-event-store-sqlite` | Partial (the rusqlite side is now checkable; the other edge is still pending removal) |
+| Does the gate test prove "removed" | `#2455` already dropped the stale `memory-compiler -> rusqlite` entry; re-running `python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` here gives `8 passed in 0.73s`; the only remaining baseline edge is `memory-compiler -> memory-event-store-sqlite` | Partial (the rusqlite side is checkable; the other edge is still pending removal) |
 
 **Gap**: `memory-event-store-sqlite` remains an optional direct dependency of `memory-compiler`; `rusqlite` is removed and the baseline is aligned. The gate test is still a `head ⊆ base` ratchet over the pending-removal baseline.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-20 — `Full 14-crate (+ `brain-bench`) dependency graph & concurrent stress checks pass CI`
 
@@ -381,14 +468,14 @@ Run: `python -m pytest scripts/ci/test_rt_20_crate_graph.py -q` → `5 passed in
 
 **Gap**: the graph and 14+1 membership are pinned by tests and the `DEP-UP-04` single-edge exception has landed; the concurrency-stress half (concurrent Forget/Read/Index, multi-tenant scans, oversized scopes, long-reader WAL growth, T1/T2 latency, crash recovery, idempotent retry) has no CI evidence and `brain-bench` is not wired into CI.
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ## 4. Summary
 
 | Gate | Before | Now | Basis |
 |---|---|---|---|
-| `RT-01` | `Pending` (no evidence) | `PARTIAL` | Single-UoW rollback + busy-retry cases exist; no 7-Ports-single-UoW test; 19 self-opened transactions remain (`begin_nested` is 0) |
-| `RT-02` | `Pending` (no evidence) | `PARTIAL` | No FTS5 on production paths + D Authority write gating, truncation, determinism, authority re-validation all have cases; the five budgets are uncalibrated literals and only `max_versions` is tested |
+| `RT-01` | `Pending` (no evidence) | `PARTIAL` | Single-UoW rollback + busy-retry cases exist; `#2474` brought one FTS write path into the caller's transaction; no seven-Ports-single-UoW test; 14 self-opened transactions remain (`begin_nested` is 0) |
+| `RT-02` | `Pending` (no evidence) | `PARTIAL` | No FTS5 on production paths + D Authority write gating, truncation, determinism, authority re-validation all have cases; `#2431` completed the configuration plumbing (CLI > env > file > embedded), the five values are still uncalibrated and four have no truncation case |
 | `RT-03` | `Pending` (no evidence) | `PARTIAL` | Only two-party Forget/Read consistency; no Index, no fail-closed, no split-brain assertion |
 | `RT-04` | `Pending` (no evidence) | `NO-TEST-EXISTS` | Planned file missing; the three Evidence types are never referenced in tests |
 | `RT-05` | `Pending` (no evidence) | `PARTIAL` | Four-domain non-interchangeability is pinned by a compile-time harness; no cross-principal/tenant/scope replay case |

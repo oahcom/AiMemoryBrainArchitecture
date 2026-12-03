@@ -380,14 +380,18 @@ Promotion proceeds from `Stage3Offloaded` toward `Stage0Full`; demotion proceeds
 
 The implementation and documentation must be aligned with this ordering. Promotion, demotion, classification, region-granular state, `RegionDigest`, and their tests must all use the same canonical semantics.
 
-Legacy serialized stage values must be mapped explicitly:
+Legacy serialized stage values must be mapped explicitly, in the same direction as the historical enumeration (`S0` was the fullest projection, `S3` the offloaded one):
 
 | Legacy value | Canonical stage |
 |---|---|
-| Old S0 | `Stage3Offloaded` |
-| Old S1 | `Stage2Pointer` |
-| Old S2 | `Stage1Compressed` |
-| Old S3 | `Stage0Full` |
+| Old S0 | `Stage0Full` |
+| Old S1 | `Stage1Compressed` |
+| Old S2 | `Stage2Pointer` |
+| Old S3 | `Stage3Offloaded` |
+
+> **Correction (2026-12-03)**: an earlier version of this table mapped `Old S0` to `Stage3Offloaded`, which inverts the historical enumeration (`07-agent-integration/context-staging-and-cache-policy.md` §2: `S0 = Full content`, 100% tokens; `S3 = Absent from active context`, 0%). The mapping is corrected to the historical semantics. This is a correction of a specification error, not a new decision, and it does not change the canonical `Stage0Full..Stage3Offloaded` ordering.
+>
+> Repository-side data audit: LANE-AUDIT-S0 (`REPO_SCOPE_ZERO_HIT`: 3298 tracked files / 583 structured data files / 0 real database files / positive control 72 hits). Production databases, Event Store payloads, snapshots, backups, and offline import packages are unreachable and unaudited, so zero hits on the production side are not claimed. If data was written under the inverted decode, a separate migration is required; this correction contains no data migration.
 
 ### 2. Region-Scoped Promotion
 

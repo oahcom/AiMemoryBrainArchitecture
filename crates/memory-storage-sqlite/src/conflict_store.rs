@@ -6,7 +6,10 @@ use memory_domain::{
     ConflictAdjudication, ConflictMember, ConflictSet, ConflictSetId, ConflictSetStatus,
     DomainError, ScopeRef, TimeValue, TypedSupersedes,
 };
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use memory_storage::StorageError;
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::uow::SqliteUnitOfWork;
 
 /// Errors returned by the authoritative conflict and supersession store.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -47,6 +50,12 @@ impl From<DomainError> for ConflictStoreError {
 impl From<rusqlite::Error> for ConflictStoreError {
     fn from(error: rusqlite::Error) -> Self {
         Self::Sqlite(error.to_string())
+    }
+}
+
+impl From<StorageError> for ConflictStoreError {
+    fn from(error: StorageError) -> Self {
+        Self::Sqlite(format!("{error:?}"))
     }
 }
 
@@ -203,14 +212,12 @@ impl SqliteConflictStore {
         let json = Self::encode(&aggregate)?;
         let status = Self::status_text(aggregate.status());
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = SqliteUnitOfWork::begin(&mut self.connection)?;
 
-        let exists: bool = transaction.query_row(
+        let exists: bool = transaction.connection().query_row(
             "SELECT EXISTS(
-               SELECT 1 FROM conflict_sets WHERE conflict_set_id = ?1
-             )",
+           SELECT 1 FROM conflict_sets WHERE conflict_set_id = ?1
+         )",
             params![id.as_str()],
             |row| row.get(0),
         )?;
@@ -219,10 +226,10 @@ impl SqliteConflictStore {
             return Err(ConflictStoreError::AlreadyExists);
         }
 
-        transaction.execute(
+        transaction.connection().execute(
             "INSERT INTO conflict_sets (
-               conflict_set_id, scope_namespace, status, aggregate_json, version
-             ) VALUES (?1, ?2, ?3, ?4, 1)",
+           conflict_set_id, scope_namespace, status, aggregate_json, version
+         ) VALUES (?1, ?2, ?3, ?4, 1)",
             params![id.as_str(), scope.namespace_key, status, json],
         )?;
 
@@ -250,7 +257,7 @@ impl SqliteConflictStore {
     }
 
     fn persist_mutation(
-        transaction: &Transaction<'_>,
+        connection: &Connection,
         id: &ConflictSetId,
         expected_version: i64,
         aggregate: &ConflictSet,
@@ -260,7 +267,7 @@ impl SqliteConflictStore {
         let json = Self::encode(aggregate)?;
         let status = Self::status_text(aggregate.status());
 
-        let changed = transaction.execute(
+        let changed = connection.execute(
             "UPDATE conflict_sets
              SET status = ?1, aggregate_json = ?2, version = version + 1
              WHERE conflict_set_id = ?3 AND version = ?4",
@@ -287,11 +294,10 @@ impl SqliteConflictStore {
             return Err(ConflictStoreError::VersionConflict);
         }
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = SqliteUnitOfWork::begin(&mut self.connection)?;
 
-        let (mut aggregate, actual_version) = Self::load_aggregate_from(&transaction, id)?;
+        let (mut aggregate, actual_version) =
+            Self::load_aggregate_from(transaction.connection(), id)?;
 
         if actual_version != expected_version {
             return Err(ConflictStoreError::VersionConflict);
@@ -300,7 +306,7 @@ impl SqliteConflictStore {
         mutation(&mut aggregate)?;
         aggregate.validate()?;
 
-        Self::persist_mutation(&transaction, id, expected_version, &aggregate)?;
+        Self::persist_mutation(transaction.connection(), id, expected_version, &aggregate)?;
 
         transaction.commit()?;
         Ok(expected_version + 1)
@@ -400,9 +406,9 @@ impl SqliteConflictStore {
     }
 
     fn read_supersession_graph(
-        transaction: &Transaction<'_>,
+        connection: &Connection,
     ) -> Result<HashMap<String, Vec<String>>, ConflictStoreError> {
-        let mut statement = transaction.prepare(
+        let mut statement = connection.prepare(
             "SELECT supersedes_id, predecessor_id, successor_id, scope_json, relation_json
              FROM typed_supersedes",
         )?;
@@ -434,14 +440,12 @@ impl SqliteConflictStore {
         let scope_json = Self::encode(relation.scope())?;
         let relation_json = Self::encode(relation)?;
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let transaction = SqliteUnitOfWork::begin(&mut self.connection)?;
 
-        let duplicate_id: bool = transaction.query_row(
+        let duplicate_id: bool = transaction.connection().query_row(
             "SELECT EXISTS(
-               SELECT 1 FROM typed_supersedes WHERE supersedes_id = ?1
-             )",
+           SELECT 1 FROM typed_supersedes WHERE supersedes_id = ?1
+         )",
             params![supersedes_id],
             |row| row.get(0),
         )?;
@@ -450,11 +454,11 @@ impl SqliteConflictStore {
             return Err(ConflictStoreError::AlreadyExists);
         }
 
-        let duplicate_pair: bool = transaction.query_row(
+        let duplicate_pair: bool = transaction.connection().query_row(
             "SELECT EXISTS(
-               SELECT 1 FROM typed_supersedes
-               WHERE predecessor_id = ?1 AND successor_id = ?2
-             )",
+           SELECT 1 FROM typed_supersedes
+           WHERE predecessor_id = ?1 AND successor_id = ?2
+         )",
             params![predecessor, successor],
             |row| row.get(0),
         )?;
@@ -463,18 +467,16 @@ impl SqliteConflictStore {
             return Err(ConflictStoreError::AlreadyExists);
         }
 
-        let adjacency = Self::read_supersession_graph(&transaction)?;
+        let adjacency = Self::read_supersession_graph(transaction.connection())?;
 
-        // Adding predecessor -> successor creates a cycle exactly when
-        // successor can already reach predecessor.
         if Self::has_path(&adjacency, successor, predecessor) {
             return Err(ConflictStoreError::SupersedesCycleDetected);
         }
 
-        transaction.execute(
+        transaction.connection().execute(
             "INSERT INTO typed_supersedes (
-               supersedes_id, predecessor_id, successor_id, scope_json, relation_json
-             ) VALUES (?1, ?2, ?3, ?4, ?5)",
+           supersedes_id, predecessor_id, successor_id, scope_json, relation_json
+         ) VALUES (?1, ?2, ?3, ?4, ?5)",
             params![
                 supersedes_id,
                 predecessor,

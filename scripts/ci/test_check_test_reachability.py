@@ -334,5 +334,58 @@ class ReachabilityTest(unittest.TestCase):
         self.assertIn("1 gate scripts, 0 unwired", err)
 
 
+    # --- Rule C: execution collectability (advisory) ---------------------
+
+    def write_test(self, body):
+        (self.root / "pkg").mkdir(exist_ok=True)
+        (self.root / "pkg" / "test_x.py").write_text(body, encoding="utf-8")
+
+    def test_script_call_without_entrypoint_warns_missing_entrypoint(self):
+        self.write_test("class T(unittest.TestCase):\n    def test_a(self):\n        pass\n")
+        self.workflow("      - run: python3 pkg/test_x.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("MISSING_ENTRYPOINT=1, ZERO_COLLECTION=0", err)
+        self.assertIn("(MISSING_ENTRYPOINT): pkg/test_x.py", err)
+
+    def test_unittest_call_over_pytest_functions_warns_zero_collection(self):
+        self.write_test("def test_a():\n    assert True\n")
+        self.workflow("      - run: python3 -m unittest pkg/test_x.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("MISSING_ENTRYPOINT=0, ZERO_COLLECTION=1", err)
+        self.assertIn("(ZERO_COLLECTION): pkg/test_x.py", err)
+
+    def test_collecting_call_forms_are_not_reported(self):
+        # A `__main__` guard collects under `python X.py`; a TestCase collects
+        # under `-m unittest`; pytest collects `def test_` functions; and a
+        # plain script is not a test file at all.
+        for body, command in (
+            ('if __name__ == "__main__":\n    unittest.main()\n', "python3 pkg/test_x.py"),
+            ("class T(unittest.TestCase):\n    pass\n", "python3 -m unittest pkg/test_x.py"),
+            ("def test_a():\n    pass\n", "python3 -m pytest pkg/test_x.py"),
+        ):
+            self.write_test(body)
+            self.workflow("      - run: %s\n" % command)
+            code, out, err = run(self.root)
+            self.assertEqual(code, 0, out + err)
+            self.assertNotIn("Execution collectability", err)
+        (self.root / "pkg" / "test_x.py").unlink()
+        self.gate("scripts/run_job.py")
+        self.workflow("      - run: python3 scripts/run_job.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("Execution collectability", err)
+
+    def test_rule_c_never_changes_a_failing_exit_code_into_passing(self):
+        # Advisory means add-only: a red gate stays red, a green one stays green.
+        self.write_test("def test_a():\n    pass\n")
+        (self.root / "pkg" / "test_y.py").write_text("", encoding="utf-8")
+        self.workflow("      - run: python3 pkg/test_x.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)  # test_y.py is unwired; Rule C adds a line
+        self.assertIn("MISSING_ENTRYPOINT=1", err)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

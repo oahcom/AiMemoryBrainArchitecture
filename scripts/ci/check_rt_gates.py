@@ -11,20 +11,25 @@ than stopping at the first invalid gate.
 
 Four-state gate evaluation (AID-2026-838):
 
-A registry row that merely names a `planned_test_path` proves nothing. Every
-gate is therefore reported in exactly one of four states, and only a state
-that came from an actual run may be PASSED:
+A registry row that merely names a `planned_test_path` proves nothing. A gate
+declares its evidence as `planned_test_paths` (one or more candidate files)
+and optionally `case_names` / `case_name_pattern`; discovery reads the
+`#[test]` / `#[tokio::test]` functions those files declare and prints the
+concrete target path plus case name it matched. Every gate is reported in
+exactly one of four states, and only a state that came from an actual run of
+the matched cases may be PASSED:
 
-    PATH_MISSING  the planned_test_path does not exist in the tree
-    NOT_RUNNABLE  the path exists but cannot be executed as-is (no recorded
-                  run, missing toolchain, or the file's tests are all
-                  `#[ignore]`d and no explicit run happened)
+    PATH_MISSING  no declared candidate file exists in the tree
+    NOT_RUNNABLE  a candidate exists but no matching case was discovered, or
+                  cases were discovered but no run was recorded (or the
+                  matched cases never actually executed)
     FAILED        a recorded run exited non-zero
-    PASSED        a recorded run exited zero -- the only route to this state
+    PASSED        a recorded run exited zero *and* every matched case ran
 
 A file being present is *not* a pass. Nothing is executed unless `--run` is
 given, so the default report of a tree whose RT tests have not landed is
-PATH_MISSING, never PASSED.
+PATH_MISSING or NOT_RUNNABLE, never PASSED. `--run` proves execution from the
+libtest `test <name> ... ok` lines, so a zero-test exit 0 is never PASSED.
 
 `--run` alone is not enough to turn this gate green: CI has to invoke it, and
 the run has to be recorded. `--report <path>` writes a JSON record of that run
@@ -33,13 +38,19 @@ the workflow to upload as an artifact. The report is an output only -- no
 existing report is ever read, so a PASSED report from another commit cannot
 make the current tree pass.
 
-Registered pending baseline (AID-2026-984):
+Registered pending baseline (AID-2026-984, tightened by AID-2026-860):
 
 An approved plan item that is not implemented yet may be *registered* in the
 `registered_pending` block, one entry per gate, carrying `path`, `reason`,
 `owner_track` and `expires_on`. A registered gate whose state is PATH_MISSING
-or NOT_RUNNABLE is reported as REGISTERED_PENDING instead: still not PASSED,
-not counted as a failure, and printed with its reason and expiry.
+or NOT_RUNNABLE is *labelled* REGISTERED_PENDING, printed with its reason and
+expiry -- but the label is an annotation, never a state change.
+
+A registration is not a pass and not an exit-code waiver. The underlying
+PATH_MISSING or NOT_RUNNABLE is still counted (so `path_missing` stays at its
+true value next to `registered_pending`) and still decides the exit code: a
+baseline of twenty registered-but-absent gates prints
+`passed=0 ... path_missing=20 registered_pending=20` and exits 5.
 
 Registration is not a widening. It fails, loudly, when:
 
@@ -58,16 +69,18 @@ skips excluded paths entirely, so `crates/bmcp-server/tests/rt_scenarios.rs`
 (`rt_01..rt_17`, a different namespace) cannot be read as RT-01..RT-17.
 
 Exit codes:
-    0: No FAILED, NOT_RUNNABLE or PATH_MISSING gate is left unregistered.
+    0: Every gate PASSED; a registration never produces this code.
     1: Registry validation or evidence errors, or a stale baseline entry
        (a registered gate that is now PASSED).
     2: Registry file missing, unreadable, or invalid JSON.
     3: At least one gate FAILED in a recorded run.
-    4: No FAILED gate, but at least one NOT_RUNNABLE gate.
-    5: No FAILED or NOT_RUNNABLE gate, but at least one PATH_MISSING gate.
+    4: No FAILED gate, but at least one NOT_RUNNABLE gate, registered or not.
+    5: No FAILED or NOT_RUNNABLE gate, but at least one PATH_MISSING gate,
+       registered or not.
 
 REGISTERED_PENDING gates are reported, counted and explained, but they are
-never PASSED and never mask an unregistered red.
+never PASSED and never mask a red: the label and the real state are both
+counted, and the real state decides the exit code.
 """
 
 from __future__ import annotations
@@ -112,7 +125,11 @@ EVIDENCE_KEYS = frozenset(
     }
 )
 
-ALLOWED_GATE_KEYS = REQUIRED_GATE_KEYS | EVIDENCE_KEYS
+ALLOWED_GATE_KEYS = REQUIRED_GATE_KEYS | EVIDENCE_KEYS | {
+    "planned_test_paths",
+    "case_names",
+    "case_name_pattern",
+}
 
 ALLOWED_STATUSES = frozenset(
     {
@@ -196,6 +213,25 @@ EXIT_CODE_BY_STATE = (
 )
 
 RT_MENTION_PATTERN = re.compile(r"\brt[-_](\d{2})\b", re.IGNORECASE)
+
+# A gate's evidence is a test *case*, not a filename. These patterns find the
+# cases a Rust file actually declares: a `#[test]` or `#[tokio::test]`
+# attribute (optionally with arguments) followed by the test function, even
+# when other attributes sit between the test attribute and the `fn`.
+RUST_TEST_PATTERN = re.compile(
+    r"^[ \t]*#\[[ \t]*(?:tokio::)?test[ \t]*(?:\([^\]]*\))?\][ \t]*\n"
+    r"(?:[ \t]*#\[[^\]]*\][ \t]*\n)*"
+    r"[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:async[ \t]+)?fn[ \t]+"
+    r"(?:r#)?([A-Za-z_][A-Za-z0-9_]*)",
+    re.MULTILINE,
+)
+
+# libtest prints one line per executed case: `test <name> ... ok`. Only those
+# lines prove a case actually ran; a zero-test `exit 0` proves nothing.
+PASSED_CASE_PATTERN = re.compile(
+    r"^test[ \t]+(\S+)[ \t]+\.\.\.[ \t]+ok[ \t]*$",
+    re.MULTILINE,
+)
 
 SCANNED_SUFFIXES = frozenset({".rs", ".py"})
 
@@ -659,6 +695,63 @@ def validate_registry(data: Any) -> list[str]:
             else:
                 seen_paths[planned_path] = position
 
+        planned_paths = gate.get("planned_test_paths")
+
+        if planned_paths is not None:
+            if (
+                not isinstance(planned_paths, list)
+                or not planned_paths
+                or any(
+                    not _is_relative_posix_path(item)
+                    for item in planned_paths
+                )
+            ):
+                errors.append(
+                    _error(
+                        "E_PLANNED_PATHS",
+                        f"{position} planned_test_paths must be a non-empty "
+                        "array of relative forward-slash paths.",
+                    )
+                )
+
+        case_names = gate.get("case_names")
+
+        if case_names is not None and (
+            not isinstance(case_names, list)
+            or not case_names
+            or any(not _is_nonempty_string(item) for item in case_names)
+        ):
+            errors.append(
+                _error(
+                    "E_CASE_NAMES",
+                    f"{position} case_names must be a non-empty array of "
+                    "non-empty strings.",
+                )
+            )
+
+        case_name_pattern = gate.get("case_name_pattern")
+
+        if case_name_pattern is not None:
+            if not _is_nonempty_string(case_name_pattern):
+                errors.append(
+                    _error(
+                        "E_CASE_NAME_PATTERN",
+                        f"{position} case_name_pattern must be a non-empty "
+                        "string.",
+                    )
+                )
+            else:
+                try:
+                    re.compile(case_name_pattern)
+                except re.error as exc:
+                    errors.append(
+                        _error(
+                            "E_CASE_NAME_PATTERN",
+                            f"{position} case_name_pattern is not a valid "
+                            f"regex: {exc}.",
+                        )
+                    )
+
         must_not_claim = gate.get("must_not_claim")
 
         if must_not_claim != FIXED_MUST_NOT_CLAIM:
@@ -895,63 +988,218 @@ def ignored_only(path: Path) -> bool:
     return test_count > 0 and ignore_count >= test_count
 
 
-def run_test_path(
-    planned_path: str,
+def candidate_paths(gate: dict[str, Any]) -> list[str]:
+    """Return every path a gate declares as evidence candidates.
+
+    `planned_test_paths` wins when present; the legacy single
+    `planned_test_path` is still honoured so old registries keep working.
+    """
+    declared = gate.get("planned_test_paths")
+
+    if isinstance(declared, list) and declared:
+        candidates = [item for item in declared if _is_nonempty_string(item)]
+    else:
+        legacy = gate.get("planned_test_path")
+        candidates = [legacy] if _is_nonempty_string(legacy) else []
+
+    return list(dict.fromkeys(candidates))
+
+
+def discover_rust_cases(path: Path) -> list[str]:
+    """Return the `#[test]`/`#[tokio::test]` case names a file declares."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return []
+
+    return RUST_TEST_PATTERN.findall(text)
+
+
+def case_selected(gate: dict[str, Any], case_name: str) -> bool:
+    """True when a declared case matches the gate's name filter."""
+    names = gate.get("case_names")
+    pattern = gate.get("case_name_pattern")
+
+    if not names and not pattern:
+        return True
+
+    exact = isinstance(names, list) and case_name in names
+    matched = (
+        bool(pattern)
+        and re.fullmatch(pattern, case_name) is not None
+    )
+
+    return exact or matched
+
+
+def discover_gate_tests(
+    gate: dict[str, Any],
+    repo_root: Path,
+    excluded: set[str],
+) -> dict[str, Any]:
+    """Locate the concrete test targets that hold a gate's evidence.
+
+    Discovery is attribution only: it says which cases *would* prove the
+    gate, never that they passed. Excluded paths are dropped before the
+    filesystem is touched, so a same-named file in another namespace cannot
+    be read as evidence.
+    """
+    candidates = candidate_paths(gate)
+    existing: list[str] = []
+    excluded_paths: list[str] = []
+    discovered: list[tuple[str, str]] = []
+
+    for relative in candidates:
+        if relative in excluded:
+            excluded_paths.append(relative)
+            continue
+
+        target = repo_root / relative
+
+        if not target.is_file():
+            continue
+
+        existing.append(relative)
+
+        if target.suffix == ".rs":
+            for name in discover_rust_cases(target):
+                if case_selected(gate, name):
+                    discovered.append((relative, name))
+        else:
+            # A pytest target is run as a whole file, so the file itself is
+            # the target and no per-case name is claimed.
+            discovered.append((relative, ""))
+
+    return {
+        "candidates": candidates,
+        "existing": existing,
+        "excluded": excluded_paths,
+        "discovered": discovered,
+    }
+
+
+def run_rust_target(
+    relative: str,
+    cases: list[str],
     repo_root: Path,
 ) -> tuple[str, str, str | None, int | None, int]:
-    """Execute one planned test path and classify the run.
+    """Run one Rust integration target and prove every wanted case ran."""
+    parts = Path(relative).parts
 
-    This is the only code path allowed to produce PASSED or FAILED.
-
-    The trailing triple is the record the JSON report needs: the command that
-    was actually executed, its exit code, and how long it took. A gate that
-    never reached a process gets ``(None, None, 0)`` -- an unexecuted command
-    must stay visibly absent rather than look like a completed run.
-    """
-    path = repo_root / planned_path
-
-    if path.suffix == ".rs":
-        parts = Path(planned_path).parts
-
-        if len(parts) < 4 or parts[0] != "crates":
-            return (
-                STATE_NOT_RUNNABLE,
-                "cannot map a Rust test path outside crates/<crate>/tests/",
-                None,
-                None,
-                0,
-            )
-
-        crate_manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
-        command = [
-            "cargo",
-            "test",
-            "--manifest-path",
-            str(crate_manifest),
-            "--test",
-            path.stem,
-            "--",
-            "--include-ignored",
-        ]
-    elif path.suffix == ".py":
-        command = [
-            sys.executable,
-            "-X",
-            "utf8",
-            "-m",
-            "pytest",
-            str(path),
-            "-q",
-        ]
-    else:
+    if len(parts) < 4 or parts[0] != "crates":
         return (
             STATE_NOT_RUNNABLE,
-            f"no runner is defined for {path.suffix or 'suffixless'} paths",
+            "cannot map a Rust test path outside crates/<crate>/tests/",
             None,
             None,
             0,
         )
 
+    manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
+    command = [
+        "cargo",
+        "test",
+        "--manifest-path",
+        str(manifest),
+        "--test",
+        Path(relative).stem,
+        "--",
+        "--include-ignored",
+    ]
+    rendered = shlex.join(command)
+    started = time.monotonic()
+
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=RUN_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return (
+            STATE_NOT_RUNNABLE,
+            f"runner unavailable: {exc}",
+            rendered,
+            None,
+            int((time.monotonic() - started) * 1000),
+        )
+
+    duration_ms = int((time.monotonic() - started) * 1000)
+    executed = set(PASSED_CASE_PATTERN.findall(completed.stdout or ""))
+
+    if not cases:
+        if completed.returncode != 0:
+            return (
+                STATE_FAILED,
+                f"{relative}: recorded run exited {completed.returncode}",
+                rendered,
+                completed.returncode,
+                duration_ms,
+            )
+
+        if executed:
+            return (
+                STATE_PASSED,
+                f"{relative}: executed {len(executed)} case(s)",
+                rendered,
+                0,
+                duration_ms,
+            )
+
+        return (
+            STATE_NOT_RUNNABLE,
+            f"{relative}: no test case executed",
+            rendered,
+            0,
+            duration_ms,
+        )
+
+    if completed.returncode != 0:
+        return (
+            STATE_FAILED,
+            f"{relative}: recorded run exited {completed.returncode}",
+            rendered,
+            completed.returncode,
+            duration_ms,
+        )
+
+    missing = [name for name in cases if name not in executed]
+
+    if missing:
+        return (
+            STATE_NOT_RUNNABLE,
+            f"{relative}: cases never executed: {', '.join(missing)}",
+            rendered,
+            0,
+            duration_ms,
+        )
+
+    return (
+        STATE_PASSED,
+        f"{relative}: executed {', '.join(cases)}",
+        rendered,
+        0,
+        duration_ms,
+    )
+
+
+def run_python_target(
+    relative: str,
+    repo_root: Path,
+) -> tuple[str, str, str | None, int | None, int]:
+    """Run one pytest target; zero collected cases is never a pass."""
+    command = [
+        sys.executable,
+        "-X",
+        "utf8",
+        "-m",
+        "pytest",
+        str(repo_root / relative),
+        "-q",
+    ]
     rendered = shlex.join(command)
     started = time.monotonic()
 
@@ -975,25 +1223,91 @@ def run_test_path(
 
     duration_ms = int((time.monotonic() - started) * 1000)
 
-    if completed.returncode == 0:
+    if completed.returncode != 0:
+        return (
+            STATE_FAILED,
+            f"{relative}: recorded run exited {completed.returncode}",
+            rendered,
+            completed.returncode,
+            duration_ms,
+        )
+
+    if re.search(r"\b[1-9]\d* passed\b", completed.stdout or ""):
         return (
             STATE_PASSED,
-            "recorded run exited 0",
+            f"{relative}: pytest reported passed cases",
             rendered,
             0,
             duration_ms,
         )
 
     return (
-        STATE_FAILED,
-        f"recorded run exited {completed.returncode}",
+        STATE_NOT_RUNNABLE,
+        f"{relative}: pytest executed no cases",
         rendered,
-        completed.returncode,
+        0,
         duration_ms,
     )
 
 
-Runner = Callable[[str, Path], "tuple[Any, ...]"]
+def run_discovered_tests(
+    discovered: list[tuple[str, str]],
+    repo_root: Path,
+) -> tuple[str, str, str | None, int | None, int]:
+    """Execute every discovered target; a case must actually run to pass."""
+    grouped: dict[str, list[str]] = {}
+
+    for relative, case_name in discovered:
+        grouped.setdefault(relative, [])
+
+        if case_name:
+            grouped[relative].append(case_name)
+
+    commands: list[str] = []
+    duration_ms = 0
+
+    for relative, cases in grouped.items():
+        target = repo_root / relative
+
+        if target.suffix == ".rs":
+            record = run_rust_target(relative, cases, repo_root)
+        elif target.suffix == ".py":
+            record = run_python_target(relative, repo_root)
+        else:
+            return (
+                STATE_NOT_RUNNABLE,
+                f"no runner is defined for {relative}",
+                " && ".join(commands) or None,
+                None,
+                duration_ms,
+            )
+
+        state, detail, command, exit_code, spent = record
+
+        if command:
+            commands.append(command)
+
+        duration_ms += spent
+
+        if state != STATE_PASSED:
+            return (
+                state,
+                detail,
+                " && ".join(commands) or None,
+                exit_code,
+                duration_ms,
+            )
+
+    return (
+        STATE_PASSED,
+        f"executed {len(discovered)} discovered case(s)",
+        " && ".join(commands) or None,
+        0,
+        duration_ms,
+    )
+
+
+Runner = Callable[[list[tuple[str, str]], Path], "tuple[Any, ...]"]
 
 
 def _classify_gate(
@@ -1007,6 +1321,8 @@ def _classify_gate(
 
     gate_id = str(gate.get("id", "<invalid>"))
     planned_path = str(gate.get("planned_test_path", ""))
+    discovery = discover_gate_tests(gate, repo_root, excluded)
+    discovered = discovery["discovered"]
 
     result = {
         "id": gate_id,
@@ -1024,30 +1340,40 @@ def _classify_gate(
             mentions,
             excluded,
         ),
+        "matched": [
+            {"path": path, "case": case_name}
+            for path, case_name in discovered
+        ],
     }
 
-    if planned_path in excluded:
-        # An excluded path can never be evidence, so it cannot even be
-        # "not runnable": the gate has no admissible test at all.
-        result["detail"] = "planned_test_path is listed in exclusions"
-        return result
-
-    target = repo_root / planned_path
-
-    if not target.exists():
-        result["detail"] = "planned_test_path does not exist"
+    if not discovered:
+        if discovery["existing"]:
+            result["state"] = STATE_NOT_RUNNABLE
+            result["detail"] = (
+                "candidate paths exist but declare no matching test case"
+            )
+        else:
+            result["detail"] = (
+                "no planned_test_path or planned_test_paths exists"
+            )
         return result
 
     if runner is None:
         result["state"] = STATE_NOT_RUNNABLE
-        result["detail"] = (
-            "all tests are #[ignore]d and no explicit run was recorded"
-            if ignored_only(target)
-            else "path exists but no run was recorded"
-        )
+        detail = "matching test case(s) discovered; no run recorded"
+        ignored = [
+            path
+            for path, _ in discovered
+            if ignored_only(repo_root / path)
+        ]
+
+        if ignored:
+            detail += f"; all tests in {ignored[0]} are #[ignore]d"
+
+        result["detail"] = detail
         return result
 
-    state, detail, *record = (*runner(planned_path, repo_root), None, None, 0)
+    state, detail, *record = (*runner(discovered, repo_root), None, None, 0)
     result["state"] = state if state in STATES else STATE_NOT_RUNNABLE
     result["detail"] = detail
     result["command"], result["exit_code"], result["duration_ms"] = record[:3]
@@ -1099,6 +1425,10 @@ def apply_registration(
         return result
 
     if result["state"] in REGISTRABLE_STATES:
+        # The registration is a label on top of the real state, not a
+        # replacement for it: keep the underlying state so the tally and the
+        # exit code still report the missing or unrunnable gate truthfully.
+        result["pending_state"] = result["state"]
         result["state"] = STATE_REGISTERED_PENDING
         result["detail"] = (
             f"registered pending {owner_track} until {expires_on}: "
@@ -1170,7 +1500,14 @@ def evaluate_gates(
 
 
 def state_counts(results: list[dict[str, Any]]) -> dict[str, int]:
-    """Count gates per state, keyed by lower-case state name."""
+    """Count gates per state, keyed by lower-case state name.
+
+    A REGISTERED_PENDING row is counted twice on purpose: once under its
+    label and once under the real state the label annotates
+    (`pending_state`). That keeps `path_missing` and `not_runnable` at their
+    true values instead of letting a baseline zero them out.
+    """
+
     counts = {
         "passed": 0,
         "failed": 0,
@@ -1181,6 +1518,11 @@ def state_counts(results: list[dict[str, Any]]) -> dict[str, int]:
 
     for result in results:
         counts[result["state"].lower()] += 1
+
+        pending_state = result.get("pending_state")
+
+        if pending_state:
+            counts[str(pending_state).lower()] += 1
 
     return counts
 
@@ -1198,7 +1540,13 @@ def summary_line(results: list[dict[str, Any]]) -> str:
 
 
 def state_exit_code(results: list[dict[str, Any]]) -> int:
-    """Map gate states to exit codes; only all-PASSED may return 0."""
+    """Map gate states to exit codes; only all-PASSED may return 0.
+
+    A REGISTERED_PENDING row also contributes its underlying state to
+    `state_counts`, so a registered-but-absent gate exits 5 and a
+    registered-but-unrun gate exits 4 -- the registration never softens the
+    code, it only relabels the row.
+    """
     counts = state_counts(results)
 
     for state, code in EXIT_CODE_BY_STATE:
@@ -1294,6 +1642,10 @@ def print_summary(
         if result["detail"]:
             print(f"        note: {result['detail']}")
 
+        for match in result.get("matched", []):
+            case = match["case"] or "<whole file>"
+            print(f"        matched: {match['path']} :: {case}")
+
     if results is not None:
         print()
         print(summary_line(results))
@@ -1307,32 +1659,25 @@ def print_summary(
 
     if results and not errors:
         counts = state_counts(results)
+        tally = (
+            f"passed={counts['passed']} failed={counts['failed']} "
+            f"not_runnable={counts['not_runnable']} "
+            f"path_missing={counts['path_missing']} "
+            f"registered_pending={counts['registered_pending']}"
+        )
 
         print()
 
         if counts["passed"] == len(results):
             print(
                 "RT gate evaluation: PASS "
-                f"({counts['passed']}/{len(results)} recorded runs)"
-            )
-        elif not any(
-            counts[key]
-            for key in ("failed", "not_runnable", "path_missing")
-        ):
-            print(
-                "RT gate evaluation: PENDING BASELINE "
-                f"({counts['registered_pending']}/{len(results)} "
-                "registered as approved-but-unimplemented); "
-                "no RT gate is PASSED, and any unregistered red or "
-                "expired entry still fails."
+                f"({tally}; {counts['passed']}/{len(results)} recorded runs)"
             )
         else:
             print(
-                "RT gate evaluation: NOT READY "
-                f"(path_missing={counts['path_missing']} "
-                f"not_runnable={counts['not_runnable']} "
-                f"registered_pending={counts['registered_pending']}); "
-                "no RT gate has a recorded passing run."
+                f"RT gate evaluation: NOT READY ({tally}); "
+                "a gate counts as PASSED only after a recorded run exited 0, "
+                "and a registration never counts as one."
             )
 
 
@@ -1624,10 +1969,12 @@ def run_state_self_test() -> list[str]:
 
         # 4. A recorded failing run outranks every not-ready state.
         def failing_runner(
-            planned_path: str,
+            discovered: list[tuple[str, str]],
             repo_root: Path,
         ) -> tuple[str, str]:
-            if planned_path == present["gates"][0]["planned_test_path"]:
+            first_path = present["gates"][0]["planned_test_path"]
+
+            if any(path == first_path for path, _ in discovered):
                 return (STATE_FAILED, "recorded run exited 101")
 
             return (STATE_PASSED, "recorded run exited 0")
@@ -1647,7 +1994,7 @@ def run_state_self_test() -> list[str]:
 
         # 5. Only a fully recorded passing tree exits 0.
         def passing_runner(
-            planned_path: str,
+            discovered: list[tuple[str, str]],
             repo_root: Path,
         ) -> tuple[str, str]:
             return (STATE_PASSED, "recorded run exited 0")
@@ -1667,8 +2014,9 @@ def run_state_self_test() -> list[str]:
             summary_line(passed),
         )
 
-        # 6. A live registration downgrades a missing plan item to pending,
-        #    never to PASSED, and clears exit 5.
+        # 6. A live registration labels a missing plan item as pending, never
+        #    as PASSED, and never turns the exit code green (AID-2026-860):
+        #    the missing path is still counted and still exits 5.
         registered_registry = make_valid_fixture()
         registered_registry["registered_pending"] = [
             {
@@ -1682,7 +2030,7 @@ def run_state_self_test() -> list[str]:
 
         registered = evaluate_gates(
             registered_registry,
-            root,
+            root / "registered-missing",
             scan=False,
             today=date(2026, 12, 3),
         )
@@ -1695,9 +2043,50 @@ def run_state_self_test() -> list[str]:
             f"counts={registered_counts}",
         )
         check(
-            "registered exits zero",
-            state_exit_code(registered) == EXIT_OK,
+            "registered keeps path_missing visible",
+            registered_counts["path_missing"] == len(EXPECTED_IDS),
+            f"counts={registered_counts}",
+        )
+        check(
+            "registered exits path missing",
+            state_exit_code(registered) == EXIT_PATH_MISSING,
             f"exit={state_exit_code(registered)}",
+        )
+        check(
+            "registered summary shows both counts",
+            summary_line(registered)
+            == "RT SUMMARY: passed=0 failed=0 not_runnable=0 "
+            "path_missing=20 registered_pending=20",
+            summary_line(registered),
+        )
+
+        # 6b. The same entries over existing-but-unrun files stay red at 4.
+        present_root = root / "present"
+
+        for gate in registered_registry["gates"]:
+            target = present_root / gate["planned_test_path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("# placeholder\n", encoding="utf-8")
+
+        registered_present = evaluate_gates(
+            registered_registry,
+            present_root,
+            scan=False,
+            today=date(2026, 12, 3),
+        )
+        registered_present_counts = state_counts(registered_present)
+
+        check(
+            "registered present is still not runnable",
+            registered_present_counts["not_runnable"] == len(EXPECTED_IDS)
+            and registered_present_counts["registered_pending"]
+            == len(EXPECTED_IDS),
+            f"counts={registered_present_counts}",
+        )
+        check(
+            "registered present exits not runnable",
+            state_exit_code(registered_present) == EXIT_NOT_RUNNABLE,
+            f"exit={state_exit_code(registered_present)}",
         )
 
         # 7. The same entries, one day past expiry, are red again.
@@ -1861,7 +2250,7 @@ def main(argv: list[str] | None = None) -> int:
     results = evaluate_gates(
         data,
         args.repo_root.resolve(),
-        runner=run_test_path if args.run else None,
+        runner=run_discovered_tests if args.run else None,
     )
 
     stale = [

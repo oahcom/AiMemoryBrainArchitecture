@@ -87,3 +87,42 @@ document_metadata:
 - F 清单 15 项中仍有 10 项缺少现存 EN/ZH-CN 配对，继续阻塞。
 - F watermark / scanned-through 证据及逐版本 Owner 验收仍未完成。
 | Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | 设计阶段已批准 | 尚未验证；§1.3 闭合条件待完成 |
+
+## 实现映射
+
+| Runtime 职责 | 来源 / 实现 | 证据 | 状态 |
+|---|---|---|---|
+| Runtime 目录索引 | `05-memory-runtime/README.md` | 目录清单 | DOCUMENTED |
+| Fence-aware 激活与检索 | `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` | Pillar A commit `8b85ab6de2` | DOCUMENTED |
+| Runtime 激活实现 | UNKNOWN | 需要源代码映射与测试 | UNKNOWN |
+| 检索实现 | UNKNOWN | 需要源代码映射与测试 | UNKNOWN |
+| Forget Fence 消费 | UNKNOWN | 需要 Currentness 与 Anti-rollback 测试 | UNKNOWN |
+| Runtime/Compiler 接口 | UNKNOWN | 需要接口与集成证据 | UNKNOWN |
+
+## 偏差登记
+
+| ID | 要求 | 当前证据 | 状态 |
+|---|---|---|---|
+| MR-DEV-01 | Runtime 激活必须遵守适用的 Forget Fence 状态 | 已有 Convergence 文档；未提供代码证据 | NOT ESTABLISHED |
+| MR-DEV-02 | 检索必须遵守 Fence-aware Currentness | 已有 Convergence 文档；未提供可执行证据 | NOT ESTABLISHED |
+| MR-DEV-03 | Runtime 行为必须符合 Compiler 输出契约 | 未提供 | NOT ESTABLISHED |
+
+## 未实现项
+
+| ID | 项目 | 状态 | 关闭条件 |
+|---|---|---|---|
+| MR-OPEN-01 | Runtime 模块到源代码的映射 | UNKNOWN | 源代码检查 |
+| MR-OPEN-02 | Fence-aware 激活的可执行验证 | UNKNOWN | 正向与负向测试 |
+| MR-OPEN-03 | Fence-aware 检索的可执行验证 | UNKNOWN | Currentness 与陈旧数据测试 |
+| MR-OPEN-04 | Compiler/Runtime 集成验证 | UNKNOWN | 端到端集成测试 |
+| MR-OPEN-05 | 缺失的源规格 | 参见治理说明 | 逐项确定源规格处置 |
+
+## 责任与归属
+
+| 职责 | 建议角色 Owner | 支持角色 | 人员指派 |
+|---|---|---|---|
+| Runtime 架构 | A — Architecture | E | NEEDS-HUMAN |
+| Memory 激活语义 | D — Memory Brain | A | NEEDS-HUMAN |
+| Fence-aware Context 交互 | G — Memory Context | I | NEEDS-HUMAN |
+| 安全与撤销约束 | I — Security & Governance | A、G | NEEDS-HUMAN |
+| Compiler 输出契约 | E — Memory Compiler | B | NEEDS-HUMAN |
