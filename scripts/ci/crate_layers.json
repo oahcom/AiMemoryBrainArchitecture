@@ -14,7 +14,8 @@
     ],
     "L2": [
       "memory-storage-sqlite",
-      "memory-context"
+      "memory-context",
+      "memory-wire-adapter"
     ],
     "L3": [
       "memory-event-store-sqlite",
@@ -200,6 +201,14 @@
       },
       {
         "from": "memory-context",
+        "to": "memory-domain"
+      },
+      {
+        "from": "memory-wire-adapter",
+        "to": "memory-context"
+      },
+      {
+        "from": "memory-wire-adapter",
         "to": "memory-domain"
       },
       {

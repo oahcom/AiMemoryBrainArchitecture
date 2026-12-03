@@ -322,8 +322,8 @@ def compare_edges(
 
 def self_test(config: dict[str, Any]) -> int:
     rules = expand_rules(config)
-    if len(rules) != 79:
-        raise CheckError(f"self-test expected 79 forbidden pairs, got {len(rules)}")
+    if len(rules) != 92:
+        raise CheckError(f"self-test expected 92 forbidden pairs, got {len(rules)}")
 
     rule_map = {(source, target): rule_id for source, target, rule_id in rules}
 
@@ -465,7 +465,7 @@ def self_test(config: dict[str, Any]) -> int:
         )
 
     print(
-        "SELF_TEST PASS (79 forbidden pairs; "
+        "SELF_TEST PASS (92 forbidden pairs; "
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
         "DEP-UP-04 narrowed to the single V3 edge agent-integration->memory-runtime; "

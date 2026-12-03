@@ -1,0 +1,14 @@
+[package]
+name = "memory-wire-adapter"
+version = "0.1.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+
+[dependencies]
+memory-context = { path = "../memory-context" }
+memory-domain = { path = "../memory-domain" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
