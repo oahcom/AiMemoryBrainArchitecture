@@ -349,7 +349,11 @@ fn wal_long_reader(c: &mut Criterion) {
                 let started = Instant::now();
 
                 for _ in 0..WAL_WRITE_COUNT {
-                    write_fixture(&mut store, &next_id("wal-writer-memory"), &writer_scope_thread);
+                    write_fixture(
+                        &mut store,
+                        &next_id("wal-writer-memory"),
+                        &writer_scope_thread,
+                    );
                 }
 
                 let elapsed = started.elapsed();

@@ -9,7 +9,7 @@
 
 use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::MemoryStorage;
-use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
+use memory_storage_sqlite::authority::SqliteDAuthority;
 use memory_storage_sqlite::fts5::{
     upsert_fts5_entry_in_tx, Fts5ConsistencyMode, Fts5SearchRequest,
 };
