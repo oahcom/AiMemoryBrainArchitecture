@@ -1,0 +1,120 @@
+work_item_id: AID-2026-832
+title: "fix(work-items): use a legal enum value for AID-2026-804 executed_prompt_provenance"
+class: CODE/CI
+risk: R1
+risk_rationale: >-
+  One data line in a merged work-item manifest plus its own registration record.
+  No script, schema, gate, threshold or exemption changes: the validator already
+  defines ALLOWED_PROVENANCE, and the change makes the stored value a member of
+  that set. The worst case of a defect is a manifest that still fails to parse or
+  an enum value that is still rejected, both of which are visible in the four
+  checks recorded below. Nothing under crates/ is touched, no other manifest is
+  touched, and the create-only claim for AID-2026-804 is left as it is.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "16565bb1ada8aa547511be2cc0e2ce63e18310ab"
+scope:
+  objective: >-
+    Repair the illegal executed_prompt_provenance value that pull request #2366
+    (AID-2026-804) left on main. #2366 was squash-merged as 55958378b6 before the
+    correcting commit 1baf9f7caa was pushed, so main kept the multi-valued string
+    "RECORDED_SNAPSHOT; source: ...". The field is a single-value enum in
+    scripts/governance/session_evidence/validate.py
+    (ALLOWED_PROVENANCE = {VERIFIED, NOT_VERIFIED, NOT_AVAILABLE}); the value
+    becomes VERIFIED, which the recomputed digest and byte count support.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-804/manifest.yaml: one line only."
+    - "14-ai-development/work-items/AID-2026-832/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/governance/session_evidence/validate.py and every other validator: no semantics change."
+    - "The AID-2026-804 claim record: create-only, it stays bound to pull request #2366."
+    - "crates/** and any Rust source or test."
+    - "Any other work item's manifest."
+  contract:
+    - "Only the executed_prompt_provenance line of AID-2026-804/manifest.yaml changes; every other field is byte-identical to main."
+    - "The replacement value is VERIFIED because the committed snapshot digest and byte count match the manifest's executed_prompt_sha256 and executed_prompt_bytes."
+    - "The AID-2026-804 claim is not rewritten, re-created or re-bound."
+    - "This repair is registered under a new AID per the Owner ruling that every follow-up repair pull request uses a new work item."
+    - "No gate condition, threshold or exemption is relaxed."
+    - "The branch is never rebased and never force-pushed; a stale branch is caught up with git merge origin/main."
+    - "Do not merge the resulting pull request."
+evidence:
+  - type: local_test
+    description: "Digest recomputation: git cat-file -s on the AID-2026-804 prompt-v1.md blob returns 6035 bytes and its SHA-256 is 48daaa6caf49486420e120b173b3a97c8be67836fbafdd6a9dca415369d47dbe, identical to the manifest's executed_prompt_bytes and executed_prompt_sha256."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/check_session_identity.py: before the change 95 violations, 89 baselined, 6 new; after the change the same three counts and exit 0, with no AID-2026-804 provenance finding."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/check_session_identity.py --preflight --base-ref origin/main: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: exit 0, AC4 violations 0, regressions 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/render_work_item_index.py --check: exit 0 after --write regenerates INDEX.md."
+    verification_status: VERIFIED
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-832/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-832/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-832/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-804/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-832/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-832/prompt-v1.md"
+    executed_prompt_sha256: "c1499778737c98073be7f8ca9b99d10d11936c0bed5b5c89f56ed15074be31cd"
+    executed_prompt_bytes: 5029
+    executed_prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Corrects one manifest line: AID-2026-804 executed_prompt_provenance now reads
+    VERIFIED instead of the multi-valued string that #2366 merged into main before
+    its correcting commit was pushed. Registers the repair as AID-2026-832 with a
+    verbatim prompt snapshot and regenerates INDEX.md. No script, schema, gate or
+    other manifest is modified, and the AID-2026-804 claim is untouched.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-804/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-832/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-832/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-832/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: digest recomputation matches executed_prompt_sha256 and executed_prompt_bytes (6035 bytes, 48daaa6c...d47dbe)."
+    - "PASS: scripts/ci/check_session_identity.py exit 0, 95 violations / 89 baselined / 6 new before and after."
+    - "PASS: scripts/ci/check_session_identity.py --preflight --base-ref origin/main exit 0."
+    - "PASS: scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline ... exit 0, 0 AC4 violations, 0 regressions."
+    - "PASS: scripts/render_work_item_index.py --check exit 0."
+prompt_file: "14-ai-development/work-items/AID-2026-832/prompt-v1.md"
+prompt_sha256: "c1499778737c98073be7f8ca9b99d10d11936c0bed5b5c89f56ed15074be31cd"
+prompt_bytes: 5029
+prompt_file_blob_sha: "25e8c3ac027534fb6831d6950c361335bdb2a4af"
+prompt_commit_trace_initial_registration: true

@@ -81,6 +81,8 @@ documentation:
     relationship: reference
   - path: "13-engineering-decisions/architecture-freeze-v3-contract.md"
     relationship: normative
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    relationship: normative
 
 session_evidence:
   - role: implementation_authoring

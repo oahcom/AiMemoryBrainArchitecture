@@ -107,6 +107,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "crates/agent-integration/src/currentness.rs"
+    relationship: implementation
 
 session_evidence:
   - role: implementation_authoring
