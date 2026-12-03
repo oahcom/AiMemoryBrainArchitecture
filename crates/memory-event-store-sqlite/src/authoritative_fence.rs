@@ -2,7 +2,8 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use memory_storage_sqlite::uow::SqliteUnitOfWork;
+use rusqlite::{params, Connection, OptionalExtension};
 
 #[derive(Debug)]
 pub enum AuthoritativeFenceError {
@@ -16,6 +17,7 @@ pub enum AuthoritativeFenceError {
     InvalidScope(i64),
     MissingSchema(&'static str),
     Integrity(String),
+    WriteTransactionUnavailable,
 }
 
 impl From<rusqlite::Error> for AuthoritativeFenceError {
@@ -45,6 +47,9 @@ impl fmt::Display for AuthoritativeFenceError {
             Self::InvalidScope(id) => write!(f, "invalid scope id: {id}"),
             Self::MissingSchema(s) => write!(f, "missing or invalid schema: {s}"),
             Self::Integrity(s) => write!(f, "integrity check failed: {s}"),
+            Self::WriteTransactionUnavailable => {
+                write!(f, "SQLite write transaction unavailable")
+            }
         }
     }
 }
@@ -263,7 +268,8 @@ impl AuthoritativeForgetFence {
         }
 
         let mut conn = self.connect()?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = SqliteUnitOfWork::begin(&mut conn)
+            .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
 
         let existing = tx
             .query_row(
@@ -300,7 +306,8 @@ impl AuthoritativeForgetFence {
                 && old_epoch == projection.i_permission_epoch
                 && old_digest == projection.reason_digest
             {
-                tx.commit()?;
+                tx.commit()
+                    .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
                 return Ok(());
             }
 
@@ -347,7 +354,8 @@ impl AuthoritativeForgetFence {
                 ],
             )?;
 
-            tx.commit()?;
+            tx.commit()
+                .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
             return Ok(());
         }
 
@@ -367,7 +375,8 @@ impl AuthoritativeForgetFence {
             ],
         )?;
 
-        tx.commit()?;
+        tx.commit()
+            .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
         Ok(())
     }
 
@@ -438,7 +447,8 @@ impl AuthoritativeForgetFence {
         }
 
         let mut conn = self.connect()?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = SqliteUnitOfWork::begin(&mut conn)
+            .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
 
         let existing = tx
             .query_row(
@@ -473,7 +483,8 @@ impl AuthoritativeForgetFence {
                 && epoch as u64 == projection.i_permission_epoch
                 && digest == projection.reason_digest
             {
-                tx.commit()?;
+                tx.commit()
+                    .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
                 return Ok(());
             }
 
@@ -515,7 +526,8 @@ impl AuthoritativeForgetFence {
                 ],
             )?;
 
-            tx.commit()?;
+            tx.commit()
+                .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
             return Ok(());
         }
 
@@ -538,7 +550,8 @@ impl AuthoritativeForgetFence {
             ],
         )?;
 
-        tx.commit()?;
+        tx.commit()
+            .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
         Ok(())
     }
 
@@ -549,7 +562,8 @@ impl AuthoritativeForgetFence {
         gate: &AuthorityRestoreGate,
     ) -> Result<usize, AuthoritativeFenceError> {
         let mut fence_conn = self.connect()?;
-        let tx = fence_conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = SqliteUnitOfWork::begin(&mut fence_conn)
+            .map_err(|_| AuthoritativeFenceError::WriteTransactionUnavailable)?;
 
         if gate.required_projections.is_empty() && gate.required_targets.is_empty() {
             return Err(AuthoritativeFenceError::StaleProjection(
@@ -691,12 +705,28 @@ impl AuthoritativeForgetFence {
         // SC-13 completeness check: a non-empty gate MUST cover every live
         // D-issued namespace projection and target fence in `tx`; otherwise
         // fail closed before staging or touching `live`.
-        let mut proj_stmt =
-            tx.prepare("SELECT namespace_key FROM authoritative_forget_projections")?;
-        let live_namespaces: Vec<String> = proj_stmt
-            .query_map([], |row| row.get::<_, String>(0))?
-            .collect::<Result<_, _>>()?;
-        drop(proj_stmt);
+        //
+        // ActiveWriteTx deliberately does not expose prepare()/query_map().
+        // Enumerate the rows through the coordinator's query_row() API.
+        let live_namespace_count: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM authoritative_forget_projections",
+            [],
+            |row| row.get(0),
+        )?;
+
+        let mut live_namespaces = Vec::with_capacity(live_namespace_count as usize);
+        for offset in 0..live_namespace_count {
+            let namespace: String = tx.query_row(
+                "SELECT namespace_key
+                 FROM authoritative_forget_projections
+                 ORDER BY namespace_key
+                 LIMIT 1 OFFSET ?1",
+                [offset],
+                |row| row.get(0),
+            )?;
+            live_namespaces.push(namespace);
+        }
+
         for live_ns in &live_namespaces {
             if !gate
                 .required_projections
@@ -717,20 +747,32 @@ impl AuthoritativeForgetFence {
             .map(|required| required.namespace_key.clone())
             .collect();
 
-        let mut stmt = tx.prepare(
-            "SELECT target_kind, target_id, namespace_key
-             FROM authoritative_target_fences",
+        let target_fence_count: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM authoritative_target_fences",
+            [],
+            |row| row.get(0),
         )?;
-        let target_fences: Vec<(String, String, String)> = stmt
-            .query_map([], |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                ))
-            })?
-            .collect::<Result<_, _>>()?;
-        drop(stmt);
+
+        let mut target_fences =
+            Vec::with_capacity(target_fence_count as usize);
+
+        for offset in 0..target_fence_count {
+            let target_fence: (String, String, String) = tx.query_row(
+                "SELECT target_kind, target_id, namespace_key
+                 FROM authoritative_target_fences
+                 ORDER BY target_kind, target_id
+                 LIMIT 1 OFFSET ?1",
+                [offset],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
+                },
+            )?;
+            target_fences.push(target_fence);
+        }
 
         for (target_kind, target_id, namespace_key) in &target_fences {
             if !gate.required_targets.iter().any(|req| {
@@ -825,7 +867,9 @@ impl AuthoritativeForgetFence {
                         .ok_or(AuthoritativeFenceError::InvalidScope(event_row))?;
                     let valid_id = match scope_id {
                         serde_json::Value::String(value) => !value.trim().is_empty(),
-                        serde_json::Value::Number(value) => value.as_i64().is_some_and(|id| id > 0),
+                        serde_json::Value::Number(value) => {
+                            value.as_i64().is_some_and(|id| id > 0)
+                        }
                         _ => false,
                     };
                     if !valid_id {
@@ -933,7 +977,10 @@ impl AuthoritativeForgetFence {
             return Err(error.into());
         }
 
-        tx.rollback()?;
+        // Keep the fence transaction alive through staging and replacement.
+        // Drop performs its rollback; no second transaction or connection is opened.
+        drop(tx);
+
         Ok(purged)
     }
 }

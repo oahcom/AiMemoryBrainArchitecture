@@ -9,16 +9,13 @@ use memory_event_store::admission::{
     CanonicalCommitRow, DependencyEdgeRow, DependencyInsert, MetaRow, ProducerWorkRow,
     PublicationRow,
 };
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use memory_storage_sqlite::uow::{ActiveWriteTx, SqliteUnitOfWork};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 use std::time::Duration;
 
 fn storage_error(_: rusqlite::Error) -> AdmissionPortError {
     AdmissionPortError::StorageUnavailable
-}
-
-fn transaction_error(_: rusqlite::Error) -> AdmissionPortError {
-    AdmissionPortError::TransactionAborted
 }
 
 fn is_constraint(error: &rusqlite::Error) -> bool {
@@ -95,10 +92,8 @@ impl SqliteAdmissionLedger {
             return Err(AdmissionPortError::TransactionAborted);
         }
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(transaction_error)?;
+        let transaction = SqliteUnitOfWork::begin(&mut self.connection)
+            .map_err(|_| AdmissionPortError::TransactionAborted)?;
 
         Ok(AdmissionWriteTx { transaction })
     }
@@ -124,7 +119,7 @@ impl SqliteAdmissionLedger {
 
 /// Explicit transaction guard. No implicit commit occurs on drop.
 pub struct AdmissionWriteTx<'a> {
-    transaction: Transaction<'a>,
+    transaction: ActiveWriteTx<'a>,
 }
 
 impl AdmissionWriteTx<'_> {
@@ -135,7 +130,9 @@ impl AdmissionWriteTx<'_> {
 
     /// Commit this transaction explicitly.
     pub fn commit(self) -> Result<(), AdmissionPortError> {
-        self.transaction.commit().map_err(transaction_error)
+        self.transaction
+            .commit()
+            .map_err(|_| AdmissionPortError::TransactionAborted)
     }
 }
 
@@ -270,28 +267,41 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         artifact_ref: &str,
         artifact_version: &str,
     ) -> Result<Vec<DependencyEdgeRow>, AdmissionPortError> {
-        let mut statement = self
-            .transaction
-            .prepare(
-                "SELECT request_digest,request_json,receipt_json
-                 FROM dependency_edges
-                 WHERE artifact_ref=?1 AND artifact_version=?2
-                 ORDER BY ledger_sequence ASC",
-            )
-            .map_err(storage_error)?;
+        // The coordinator deliberately exposes no prepared statement handle, so
+        // multi-row reads page through query_row in ledger order instead.
+        let mut rows = Vec::new();
+        let mut offset: i64 = 0;
+        loop {
+            let page = self
+                .transaction
+                .query_row(
+                    "SELECT request_digest,request_json,receipt_json
+                     FROM dependency_edges
+                     WHERE artifact_ref=?1 AND artifact_version=?2
+                     ORDER BY ledger_sequence ASC
+                     LIMIT 1 OFFSET ?3",
+                    params![artifact_ref, artifact_version, offset],
+                    |row| {
+                        Ok(DependencyEdgeRow {
+                            request_digest: row.get(0)?,
+                            request_json: row.get(1)?,
+                            receipt_json: row.get(2)?,
+                        })
+                    },
+                )
+                .optional()
+                .map_err(storage_error)?;
 
-        let rows = statement
-            .query_map(params![artifact_ref, artifact_version], |row| {
-                Ok(DependencyEdgeRow {
-                    request_digest: row.get(0)?,
-                    request_json: row.get(1)?,
-                    receipt_json: row.get(2)?,
-                })
-            })
-            .map_err(storage_error)?;
+            match page {
+                Some(row) => {
+                    rows.push(row);
+                    offset += 1;
+                }
+                None => break,
+            }
+        }
 
-        rows.collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(storage_error)
+        Ok(rows)
     }
 
     fn insert_dependency(&mut self, row: DependencyInsert<'_>) -> Result<(), AdmissionPortError> {

@@ -10,7 +10,8 @@
 use crate::SqliteEventStore;
 use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
 use memory_event_store::{AcceptedReceipt, EventEnvelope, EventStoreError, ProcessingState};
-use rusqlite::{params, OptionalExtension, TransactionBehavior};
+use memory_storage_sqlite::uow::SqliteUnitOfWork;
+use rusqlite::{params, OptionalExtension};
 use sha2::{Digest, Sha256};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -124,9 +125,8 @@ impl PayloadEventStoreExt for SqliteEventStore {
         if envelope.payload_digest != actual_digest {
             return Err(EventStoreError::PayloadIntegrityMismatch);
         }
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
+
+        let tx = SqliteUnitOfWork::begin(&mut self.connection)
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
         // TO_VALIDATE: preserve the existing namespace until the identity Owner freezes
@@ -157,6 +157,7 @@ impl PayloadEventStoreExt for SqliteEventStore {
             if stored_digest != actual_digest {
                 return Err(EventStoreError::IdempotencyConflict);
             }
+
             let stored_bytes = tx
                 .query_row(
                     "SELECT payload_bytes FROM event_payloads WHERE event_row = ?1",
@@ -165,6 +166,7 @@ impl PayloadEventStoreExt for SqliteEventStore {
                 )
                 .optional()
                 .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
             match stored_bytes {
                 Some(bytes) if bytes != payload_bytes => {
                     return Err(EventStoreError::PayloadIntegrityMismatch)
@@ -174,9 +176,11 @@ impl PayloadEventStoreExt for SqliteEventStore {
                     tx.execute(
                         "INSERT INTO event_payloads (event_row, payload_bytes, verified_digest) VALUES (?1, ?2, ?3)",
                         params![row_id, payload_bytes, actual_digest],
-                    ).map_err(|_| EventStoreError::TransactionUnavailable)?;
+                    )
+                    .map_err(|_| EventStoreError::TransactionUnavailable)?;
                 }
             }
+
             let original = receipt(row_id, accepted_at, stored_digest, &state_json)?;
             tx.commit()
                 .map_err(|_| EventStoreError::TransactionUnavailable)?;
@@ -187,25 +191,42 @@ impl PayloadEventStoreExt for SqliteEventStore {
         let state_json = encode(&ProcessingState::Pending)?;
         let scope_json = encode(&envelope.scope_refs)?;
         let envelope_json = encode(&envelope)?;
+
         tx.execute(
             "INSERT INTO accepted_events
              (producer_actor_ref, idempotency_key, payload_digest, scope_json, envelope_json, accepted_at, processing_state_json)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![envelope.producer_actor_ref.as_str(), envelope.idempotency_key, envelope.payload_digest,
-                    scope_json, envelope_json, accepted_at, state_json],
-        ).map_err(|_| EventStoreError::TransactionUnavailable)?;
+            params![
+                envelope.producer_actor_ref.as_str(),
+                envelope.idempotency_key,
+                envelope.payload_digest,
+                scope_json,
+                envelope_json,
+                accepted_at,
+                state_json
+            ],
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
         let row_id = tx.last_insert_rowid();
+
         tx.execute(
             "INSERT INTO event_payloads (event_row, payload_bytes, verified_digest) VALUES (?1, ?2, ?3)",
             params![row_id, payload_bytes, actual_digest],
-        ).map_err(|_| EventStoreError::TransactionUnavailable)?;
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
         tx.execute(
             "INSERT INTO compile_outbox (event_row, intent_kind, created_at) VALUES (?1, 'compile', ?2)",
             params![row_id, accepted_at],
-        ).map_err(|_| EventStoreError::TransactionUnavailable)?;
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
         let accepted = receipt(row_id, accepted_at, actual_digest, &state_json)?;
+
         tx.commit()
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
         Ok(accepted)
     }
 
