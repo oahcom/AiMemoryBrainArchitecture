@@ -29,44 +29,8 @@ from pathlib import Path
 from typing import Any
 
 
-# #2372 落地后必须删掉这些条目，否则新门禁形同虚设。
-ALLOWLIST: tuple[dict[str, Any], ...] = (
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "max_plus_one_fence",
-        "expected_count": 1,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:232，本地 MAX(fence_sequence)+1 铸造。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "max_plus_one_commit",
-        "expected_count": 2,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:576、1008，本地 MAX(commit_sequence)+1 铸造。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "next_fence_sequence_definition",
-        "expected_count": 1,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:229，本地签发器函数定义。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "next_fence_sequence_call",
-        "expected_count": 2,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:1115、1211，本地签发器调用。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/forget.rs",
-        "shape": "next_fence_sequence_call",
-        "expected_count": 1,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：forget.rs:124，forget_t1 本地签发器调用。",
-    },
-)
+# #2372 已落地，所有 #2372 allowlist 条目均已删除，防止本地签发重新获准。
+ALLOWLIST: tuple[dict[str, Any], ...] = ()
 
 SQL_VERB = re.compile(
     r"\b(?:SELECT|INSERT|UPDATE|REPLACE|VALUES)\b",
