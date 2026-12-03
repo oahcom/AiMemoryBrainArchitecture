@@ -73,7 +73,7 @@ EXIT_ID_ALREADY_PRESENT_IN_TREE = 4
 TREE_MANIFEST_ROOT = "14-ai-development/work-items"
 TREE_INDEX_PATH = f"{TREE_MANIFEST_ROOT}/INDEX.md"
 TREE_MANIFEST_RE = re.compile(
-    rf"^{TREE_MANIFEST_ROOT}/AID-[0-9]{{4}}-[0-9]{{3}}/manifest\.ya?ml$"
+    rf"^{TREE_MANIFEST_ROOT}/AID-[0-9]{{4}}-[0-9]{{3,4}}/manifest\.ya?ml$"
 )
 # Only top-level work_item_id / aid declarations are matched here.
 # The ^ anchor is intentional: indented keys are not flat identity fields.
