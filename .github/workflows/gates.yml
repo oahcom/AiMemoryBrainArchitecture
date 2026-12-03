@@ -277,6 +277,12 @@ jobs:
         run: python -m pytest -q scripts/test_autofill_work_item_manifests.py
       - name: Test the stage-2 proposal applier
         run: python -m pytest -q scripts/test_apply_manifest_proposals.py
+      - name: Test manifest schema workflow contract
+        run: python3 scripts/ci/test_work_item_manifest_schema_workflow.py
+      - name: Test the Work Item evidence placeholder gate
+        run: python3 scripts/ci/test_check_work_item_placeholders.py
+      - name: Enforce no unresolved placeholders in Work Item evidence
+        run: python3 scripts/ci/check_work_item_placeholders.py --root .
       - name: Enforce manifest schema and legacy ratchet
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
       - name: Test the Work Item documentation-link gate
@@ -319,6 +325,14 @@ jobs:
         run: python -m unittest scripts.ci.test_check_work_item_registry -v
       - name: Validate the registry in the candidate tree
         run: python scripts/ci/check_work_item_registry.py --tree HEAD
+      # The ID availability preflight (#2422) is a read-only probe that an author
+      # runs before writing a manifest. Its own tests live in scripts/, and the
+      # script is only exercised end to end when something invokes it: AID-9999-999
+      # is unclaimed by construction, so AVAILABLE (exit 0) is the correct verdict.
+      - name: Self-check the work-item ID availability preflight
+        run: python -m unittest scripts.test_check_work_item_id_available -v
+      - name: Smoke the work-item ID availability preflight on an unclaimed ID
+        run: python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
 
   prompt-commit-trace:
     name: Prompt-to-commit trace (ratchet)
@@ -576,3 +590,12 @@ jobs:
 
       - name: Fence/Cursor single-issuer check
         run: python3 scripts/ci/check_fence_issuer.py
+      - run: |
+          python -m pip install pytest==8.3.5
+          python -m pytest -q scripts/ci/test_check_fence_issuer.py
+
+      - name: Single-UOW self-test
+        run: python3 scripts/ci/check_single_uow.py --self-test
+
+      - name: Single-UOW gate
+        run: python3 scripts/ci/check_single_uow.py

@@ -36,7 +36,7 @@ document_metadata:
       - "failover"
       - "applicability"
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
 ---
 
 > STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.

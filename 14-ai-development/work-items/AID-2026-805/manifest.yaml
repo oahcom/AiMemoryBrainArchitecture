@@ -1,0 +1,150 @@
+work_item_id: AID-2026-805
+title: "fix(ci): give the RT gate a legal path to PASSED by running it in CI with a JSON artifact"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The change makes a required job actually execute tests and adds a toolchain to it, so
+  `rt-gates` will now run `cargo test` inside CI and its runtime grows. The residual
+  exposure is that a failing RT test turns the job red, which is the point: FAILED and
+  PATH_MISSING are supposed to be red. No state is relaxed, no gate row changes, no crate
+  is touched, and the JSON report is an artifact rather than a repository file, so nothing
+  can be read back as evidence by a later run.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c98d1d9c63552e52811d9914355da7bbc89bb664"
+tracking_issue: "NONE"
+
+scope:
+  objective: >-
+    Give the `rt-gates` job a lawful route to exit 0. `check_rt_gates.py` only produces
+    PASSED from `--run`, but the workflow invoked it without `--run`, so 20 complete and
+    green RT tests would still have reported not_runnable=20 and exited 4. CI now installs
+    a Rust toolchain, runs the checker with `--run`, and publishes the run as a JSON
+    artifact.
+  in_scope:
+    - "scripts/ci/check_rt_gates.py"
+    - "scripts/ci/test_check_rt_gates.py"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-805/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/** -- no RT test is written, no crate file is touched."
+    - "scripts/ci/rt_gates.json -- no gate row is added, removed or re-mapped."
+    - "Any claim that an RT gate passes beyond what the current tree really executes."
+    - "Committing a run report; the report is a CI artifact only."
+    - "Merging, force-pushing or rewriting another item's claim record."
+  contract:
+    - >-
+      Only a recorded run may produce PASSED; PATH_MISSING, NOT_RUNNABLE and FAILED keep
+      their own states and their non-zero exit codes.
+    - >-
+      `--report <path>` writes schema_version, commit_sha, generated_at, summary, exit_code
+      and one row per gate with id, planned_test_path, command, exit_code, state and
+      duration_ms.
+    - >-
+      commit_sha comes from `git rev-parse HEAD`, or the literal UNKNOWN when git cannot
+      answer; a SHA is never fabricated.
+    - >-
+      The report is an output only. No existing report is opened, so a PASSED report from
+      another commit cannot make this tree pass.
+    - >-
+      A gate that never reached a process records command=null and exit_code=null; an
+      unexecuted command must not look like a completed run.
+    - >-
+      The default human-readable output and every exit-code meaning are unchanged.
+
+evidence: "14-ai-development/work-items/AID-2026-805/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/check_rt_gates.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_rt_gates.py"
+    relationship: evidence
+  - path: ".github/workflows/arch-gates.yml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-805/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-805/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    implementing_ai_session: NOT_RECORDED
+    issue_refs: []
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-805/session-evidence.md"
+    session_reference_status: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-805/prompt-v1.md"
+    executed_prompt_sha256: "e4e66eb3eca2748fe82ec6d8491fed6334b37ccbad1a8e120f0185b25629b637"
+    executed_prompt_bytes: 6377
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent; the
+      ChatGPT-side original ruling request is NOT_AVAILABLE in this session.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    check_rt_gates.py now records what actually ran. run_test_path() returns the rendered
+    command, its exit code and its wall time alongside the four-state verdict, and
+    evaluate_gate() carries those onto the gate row, leaving command/exit_code null when no
+    process was launched. A new --report <path> writes a JSON artifact (schema_version,
+    commit_sha from `git rev-parse HEAD` or UNKNOWN, generated_at in UTC, summary,
+    exit_code, and per-gate id/planned_test_path/command/exit_code/state/duration_ms). The
+    report is written after evaluation and never read as input, and the human-readable
+    output and exit codes are untouched. arch-gates.yml installs dtolnay/rust-toolchain@stable
+    in the rt-gates job and runs the checker with --run --report rt-gates-report.json, then
+    uploads the file with actions/upload-artifact@v4 under if: always(). Six new pytest
+    cases cover the schema, the UNKNOWN SHA, null command/exit_code for unexecuted gates, a
+    real passing run, a real failing run exiting 3, and a planted PASSED report that must
+    not influence the verdict.
+  files_changed:
+    - "scripts/ci/check_rt_gates.py"
+    - "scripts/ci/test_check_rt_gates.py"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-805/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-805/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-805/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      PASS (local): python -X utf8 scripts/ci/check_rt_gates.py --self-test -- SELF-TEST OK.
+    - >-
+      PASS (local): python -X utf8 -m pytest scripts/ci/test_check_rt_gates.py -q -- 13 passed.
+    - >-
+      EXPECTED RED BY DESIGN: python -X utf8 scripts/ci/check_rt_gates.py --run --report
+      rt-gates-report.json prints "RT SUMMARY: passed=5 failed=0 not_runnable=0
+      path_missing=15" and exits 5. Five RT gates really execute and really pass on this
+      tree; fifteen planned_test_path values are absent and no state was relaxed to change
+      that.
+    - >-
+      KNOWN PRE-EXISTING RED, not from this change: python -X utf8
+      scripts/ci/check_test_reachability.py exits 1 on origin/main at c98d1d9c63 already,
+      naming scripts/ci/test_check_fence_issuer.py as executed by no workflow. The count is
+      1 of 136 both before and after, so this change adds no unreachable test.
+    - >-
+      NOT_RECORDED: exact-head GitHub Actions results, independent review and Owner acceptance.
+
+prompt_file: "14-ai-development/work-items/AID-2026-805/prompt-v1.md"
+prompt_sha256: "e4e66eb3eca2748fe82ec6d8491fed6334b37ccbad1a8e120f0185b25629b637"
+prompt_bytes: 6377
+prompt_file_blob_sha: "264aaec17cb97649d241b34b4c352124a75ab8fb"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

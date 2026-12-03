@@ -1,0 +1,135 @@
+work_item_id: AID-2026-966
+title: "Re-verify PermissionEpoch, ForgetFence and revision at the ActiveWriteTx commit boundary"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  The change adds a commit-boundary re-read of two authority watermarks and one caller-declared aggregate
+  revision inside the already-open write transaction, three dimension-specific error variants, and four
+  unit tests. It does not rewire any existing write path: every production commit point still calls
+  commit() without expectations, so its behaviour is unchanged until the follow-up PR declares them. The
+  worst case of a defect here is a refused commit on a wired call site (fail-closed, rolled back) or a
+  missed mismatch on an unwired one, which is the pre-existing state.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c98d1d9c63552e52811d9914355da7bbc89bb664"
+prompt_file: "14-ai-development/work-items/AID-2026-966/prompt-v1.md"
+prompt_sha256: "2c0ab8ad3ca7d080ed91dd1bc28fca6f8d167923cb24b34d86f29b1b9727f6ee"
+prompt_file_blob_sha: "c73533537769462b58dedd7636c701590471e430"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the single write-transaction guard refuse a commit whose authority basis moved after the
+    transaction opened, instead of committing writes authorised by a stale PermissionEpoch, ForgetFence or
+    aggregate revision.
+  in_scope:
+    - "crates/memory-storage-sqlite/src/uow.rs"
+    - "crates/memory-storage-sqlite/src/commit_boundary_tests.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/forget.rs"
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+    - "crates/memory-storage-sqlite/src/gid_ledger.rs"
+    - "14-ai-development/work-items/AID-2026-966/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Wiring the 8 self-owned transactions in memory-storage-sqlite/src/lib.rs and the other 5 adapter transactions onto SqliteUnitOfWork."
+    - "Wiring crates/memory-event-store-sqlite/** onto the shared unit of work."
+    - "crates/memory-domain/**, crates/memory-authorization/**, Cargo.toml dependency graph."
+    - "Any table schema change: the guard reads existing columns only."
+  contract:
+    - "Verification runs inside the same transaction and the same connection as the writes; no second connection and no nested transaction."
+    - "Each dimension returns its own variant: PermissionEpochMismatch, ForgetFenceMismatch, RevisionMismatch."
+    - "A mismatch or an unreadable watermark rolls the whole unit of work back explicitly rather than relying on Drop."
+    - "commit() without declared expectations keeps the previous semantics, so unwired call sites are untouched."
+    - "Testing asserts the exact variant and the post-rollback row counts, never is_err()."
+
+evidence:
+  - type: local_test
+    description: "Pre-fix reproduction on the unmodified tree: the three per-dimension tests fail because commit() succeeds after the watermark or revision moved (panic lines captured in the PR body)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Post-fix: cargo test -p memory-storage-sqlite --lib commit_boundary reports 4 passed, 0 failed; the refusal tests assert Err(PermissionEpochMismatch{expected,actual}) / Err(ForgetFenceMismatch{..}) / Err(RevisionMismatch{..}) and a follow-up SELECT COUNT(*) of 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo test -p memory-storage-sqlite: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo test --workspace --no-fail-fast: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all --check: exit 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-966/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-966/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-966/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/src/uow.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/commit_boundary_tests.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: ["#2185"]
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-966/prompt-v1.md"
+    executed_prompt_sha256: "2c0ab8ad3ca7d080ed91dd1bc28fca6f8d167923cb24b34d86f29b1b9727f6ee"
+    executed_prompt_bytes: 21042
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-966/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds UowCommitError with one variant per authority dimension, a From<UowCommitError> for StorageError
+    mapping so existing call sites keep compiling, three declaration entry points on ActiveWriteTx, and
+    verify_commit_boundary(), which re-reads canonical_authority_watermarks.max_i_permission_epoch,
+    max_d_fence_generation and MAX(versions.version_number) inside the open transaction. commit() rolls the
+    unit of work back on the first mismatch and returns that dimension's variant. Exact-Head CI, independent
+    review and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/memory-storage-sqlite/src/uow.rs"
+    - "crates/memory-storage-sqlite/src/commit_boundary_tests.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/forget.rs"
+    - "crates/memory-storage-sqlite/src/fts5.rs"
+    - "crates/memory-storage-sqlite/src/gid_ledger.rs"
+    - "14-ai-development/work-items/AID-2026-966/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-966/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-966/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: pre-fix, three commit-boundary tests fail because commit() accepts the moved watermarks."
+    - "PASS: post-fix, 4 commit-boundary tests pass (3 refusals with exact variants + 1 all-match commit)."
+    - "PASS: cargo test -p memory-storage-sqlite exits 0."
+    - "PASS: cargo test --workspace --no-fail-fast exits 0."
+    - "PASS: cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings exits 0."
+    - "PASS: cargo fmt --all --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted authoring; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

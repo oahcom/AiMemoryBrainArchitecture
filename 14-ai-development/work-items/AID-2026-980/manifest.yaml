@@ -1,0 +1,122 @@
+﻿work_item_id: AID-2026-980
+title: "Fix AC4 classification and --tree file scope in the Work Item manifest gate"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  Two defects inside one checker: AC4 was decided by a "documentation" substring, so reference
+  resolution errors were counted as the AC4 documentation obligation, and the legacy gate took its
+  manifest set from the working tree while claiming --tree. The change adds an explicit finding
+  category, sources the manifest set from the selected tree in tree mode, and keeps the working-tree
+  scan behind an explicit --workspace flag. It does not touch the baseline, the allowlist, any
+  workflow, any required context or any work-item manifest, and the 823 / 946 entry noncompliance
+  ruling is preserved.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "f4a3e06c0f181735664b6cff013c8df3152feb4a"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-980/prompt-v1.md"
+prompt_sha256: "0ca90f283046cc24c57b6a97f5141f5682d95adaceb470b0ecbea1025ba9559f"
+prompt_file_blob_sha: "22711af73cd911e4b0fb104f25dd96b70d53804e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the legacy Work Item manifest gate report the truth: AC4 must mean the documentation
+    obligation is absent or unusable, not "some error message contains the word documentation", and
+    --tree must decide which manifests are validated, not only which paths a documentation reference
+    is checked against.
+  in_scope:
+    - "scripts/ci/check_work_item_manifest_schema.py"
+    - "scripts/test_check_work_item_manifest_schema.py"
+    - "14-ai-development/work-items/AID-2026-980/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the AC4 baseline, the legacy cohort, the disposition ledger or any allowlist."
+    - "Changing .github/**, required contexts, or any other work item's manifest."
+    - "Reclassifying AID-2026-823 / AID-2026-946: their eight findings stay reported as new-manifest noncompliance."
+    - "Changing the schema-driven --all-manifests classification of documentation path findings."
+    - "Pushing, opening a pull request or merging."
+  contract:
+    - "is_ac4 MUST decide from the finding category, never from message text."
+    - "In tree mode the manifest set MUST come from git ls-tree of the selected tree, and content MUST be read from that same tree."
+    - "The working-tree scan MUST remain available, but only through an explicit --workspace selection."
+    - "The gate's three headline numbers MUST stay explainable line by line against the pre-fix run."
+
+evidence:
+  - type: local_test
+    description: "python -X utf8 scripts/test_check_work_item_manifest_schema.py: Ran 42 tests, OK. Both new reproductions fail against the pre-fix checker at d970cf3ba2 (module import, then is_ac4 true / total=2) and pass after the fix."
+    verification_status: VERIFIED
+  - type: gate_execution
+    description: "python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json: total=364 compliant=245, AC4 violations=0, Other schema violations=119, new_manifest_noncompliance=0 across 0 manifests, regressions=1 (AID-2026-044 documentation[2].path not in git tree, identical before and after), exit code 1 unchanged. The pre-fix checker on the same tree prints the same output except AC4 violations=1 with that same AID-2026-044 line listed as AC4."
+    verification_status: VERIFIED
+  - type: source_proof
+    description: "git diff shows is_ac4 reading Finding.category, run_legacy enumerating discover_manifest_paths(tree_paths) with a single git cat-file --batch content read, and the new --workspace flag."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-980/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-980/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-980/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/check_work_item_manifest_schema.py"
+    relationship: implementation
+  - path: "scripts/test_check_work_item_manifest_schema.py"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "subagent manifest-gate-correctness lane (owner: coordinator session)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-980/prompt-v1.md"
+    executed_prompt_sha256: "0ca90f283046cc24c57b6a97f5141f5682d95adaceb470b0ecbea1025ba9559f"
+    executed_prompt_bytes: 2319
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-980/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    validate_text now builds Finding(message, category) through validate_text_findings and keeps
+    validate_text as the plain-text wrapper, so stdout keeps its exact shape while is_ac4 decides on
+    the structured category. AC4 covers the documentation obligation (missing key, non-sequence,
+    empty list, item shape and relationship enum); reference resolution errors such as
+    documentation[i].path not in git tree are OTHER_SCHEMA. run_legacy enumerates manifests with
+    discover_manifest_paths(git_tree_paths(--tree)) and reads their blobs through one
+    git cat-file --batch, so tree mode never mixes sources; the old working-tree scan stays behind
+    --workspace. The pre-fix and post-fix gate runs print identical headline numbers.
+  files_changed:
+    - "scripts/ci/check_work_item_manifest_schema.py"
+    - "scripts/test_check_work_item_manifest_schema.py"
+    - "14-ai-development/work-items/AID-2026-980/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-980/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-980/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -X utf8 scripts/test_check_work_item_manifest_schema.py (Ran 42 tests, OK)."
+    - "PASS: pre-fix 490d88bf06, the two reproductions fail (ImportError: validate_text_findings; is_ac4('documentation[2].path not in git tree: ...') true; --tree HEAD reports total=2 with the worktree-only manifest)."
+    - "PASS: post-fix, is_ac4 is false for that message, --tree HEAD reports total=1, returncode 0."
+    - "PASS: --tree HEAD --baseline ... differs from the pre-fix run only by 'AC4 violations: 1 manifest(s)' becoming '0 manifest(s)' and the dropped AID-2026-044 AC4 listing; 1014 vs 1013 lines, no other line changed."
+    - "PASS: --batch-report still prints 21/21/21/20 resolved and after_AC4_violations=0 in every batch."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

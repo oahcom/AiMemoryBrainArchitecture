@@ -38,27 +38,26 @@ use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashSet};
+use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
 
-const DEFAULT_RECALL_LIMIT: usize = 32;
+/// Embedded NT-05 defaults.
+///
+/// Values and calibration provenance live in a separately auditable
+/// configuration file, not as Rust numeric literals.
+const NT05_DEFAULTS: &str = include_str!("../recall-limits.defaults.conf");
 
-// NT-05 bounded lexical fallback budgets. Every value is an engineering
-// starting point, not a measured capacity: [待实测校准]. The CLI flags
-// (`--recall-max-*`, `--recall-timeout-ms`) override each one; the constants
-// exist only so an unconfigured run still has a bound instead of scanning the
-// whole canonical log.
-const DEFAULT_RECALL_MAX_SCAN_BYTES: usize = 8 * 1024 * 1024; // [待实测校准]
-const DEFAULT_RECALL_MAX_VERSIONS: usize = 10_000; // [待实测校准]
-const DEFAULT_RECALL_MAX_TOKENS: usize = 32; // [待实测校准]
-const DEFAULT_RECALL_MAX_CANDIDATES: usize = 256; // [待实测校准]
-const DEFAULT_RECALL_TIMEOUT_MS: u64 = 100; // [待实测校准]
+/// External deployment configuration filename.
+const NT05_CONFIG_FILENAME: &str = "recall-limits.conf";
+
 const CLI_ACTIVATION_TOKEN_BUDGET: usize = 1_048_576;
 
 #[derive(Deserialize)]
@@ -124,6 +123,9 @@ impl TemporaryDatabase {
     }
 }
 
+#[allow(dead_code)]
+mod verified_read_authority;
+
 #[cfg(test)]
 mod temporary_database_nonce {
     use super::*;
@@ -175,6 +177,236 @@ impl Drop for TemporaryDatabase {
     }
 }
 
+/// The one default Brain database file name (`OD-01-A`).
+const DEFAULT_BRAIN_DATABASE: &str = "brain.sqlite";
+
+/// The per-run directory that owns the one default `brain.sqlite`.
+///
+/// `OD-01-A` puts canonical data and accepted events in one physical file, so a
+/// run that names neither path must produce one database instead of two. The
+/// Owner ruling of 2026-11-22 keeps a compile's durable artifact the accepted
+/// event rather than a memory database, so the default lives for one run and
+/// the whole directory goes away in `Drop`.
+struct TemporaryBrainDirectory(PathBuf);
+
+impl TemporaryBrainDirectory {
+    fn new() -> Result<Self, String> {
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!(
+            "brain-cli-brain-{}-{nanos}-{seq}",
+            std::process::id()
+        ));
+
+        // `create_dir`, not `create_dir_all`: the name is unique by
+        // construction, so an existing directory means the name was taken and
+        // must not be adopted.
+        fs::create_dir(&directory).map_err(|error| {
+            format!(
+                "cannot create temporary Brain directory {}: {error}",
+                directory.display()
+            )
+        })?;
+
+        Ok(Self(directory))
+    }
+
+    fn database_path(&self) -> PathBuf {
+        self.0.join(DEFAULT_BRAIN_DATABASE)
+    }
+}
+
+impl Drop for TemporaryBrainDirectory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Where this run's two adapters read and write.
+struct BrainDatabases {
+    storage: PathBuf,
+    event_store: PathBuf,
+    /// Whether the caller named the memory database, which decides whether the
+    /// run may describe it as caller-owned.
+    store_named: bool,
+    /// Held for the whole run so the default directory is removed on exit.
+    /// `None` when the caller named both paths.
+    _temporary: Option<TemporaryBrainDirectory>,
+}
+
+/// Resolves the pair so an unnamed path falls back to this run's one default
+/// `brain.sqlite` instead of inheriting the other adapter's named path.
+///
+/// Inheriting would make `compile --event-store <path>` reuse one memory
+/// database across runs, and the second run would fail `create_memory` on the
+/// memory the first run wrote.
+fn resolve_brain_databases(
+    store_path: Option<PathBuf>,
+    event_store_path: Option<PathBuf>,
+) -> Result<BrainDatabases, String> {
+    let store_named = store_path.is_some();
+    let temporary = if store_path.is_none() || event_store_path.is_none() {
+        Some(TemporaryBrainDirectory::new()?)
+    } else {
+        None
+    };
+    let default = temporary
+        .as_ref()
+        .map(TemporaryBrainDirectory::database_path);
+
+    Ok(BrainDatabases {
+        storage: store_path
+            .or_else(|| default.clone())
+            .expect("an unnamed memory path falls back to the default database"),
+        event_store: event_store_path
+            .or(default)
+            .expect("an unnamed event path falls back to the default database"),
+        store_named,
+        _temporary: temporary,
+    })
+}
+
+/// Refuses an unusable database before either adapter opens it.
+///
+/// The adapters flatten every open failure into one port error, so the
+/// classification has to happen here, where the cause is still a SQLite result
+/// code.
+fn preflight_brain_databases(storage_path: &Path, event_store_path: &Path) -> Result<(), String> {
+    memory_storage_sqlite::preflight_database_path(storage_path)
+        .map_err(|error| format!("memory storage SQLite preflight failed: {error}"))?;
+
+    if storage_path != event_store_path {
+        memory_storage_sqlite::preflight_database_path(event_store_path)
+            .map_err(|error| format!("EventStore SQLite preflight failed: {error}"))?;
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod brain_database_resolution {
+    use super::*;
+
+    fn sqlite_files(directory: &Path) -> Vec<String> {
+        let mut files: Vec<String> = fs::read_dir(directory)
+            .expect("read the default Brain directory")
+            .map(|entry| entry.expect("directory entry").file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".sqlite"))
+            .collect();
+        files.sort();
+        files
+    }
+
+    /// `OD-01-A`: both adapters, opened the way a run opens them, must leave one
+    /// `*.sqlite` file -- not one each. The count is taken while the run still
+    /// owns the directory, because `Drop` removes it by design.
+    #[test]
+    fn a_default_run_selects_exactly_one_brain_sqlite() {
+        let databases = resolve_brain_databases(None, None).expect("default Brain database");
+        let directory = databases
+            ._temporary
+            .as_ref()
+            .expect("a default run owns its temporary directory")
+            .0
+            .clone();
+
+        assert_eq!(
+            databases.storage, databases.event_store,
+            "an unnamed run must point both adapters at one file"
+        );
+        assert_eq!(
+            databases.storage.file_name().and_then(|name| name.to_str()),
+            Some(DEFAULT_BRAIN_DATABASE),
+            "the one default file is named {DEFAULT_BRAIN_DATABASE}"
+        );
+        assert!(
+            databases.storage.is_absolute(),
+            "the default database must not be relative to the working directory"
+        );
+        assert!(!databases.store_named);
+
+        // Opening is the two-adapter case: each `open` applies its own schema.
+        let event_store =
+            SqliteEventStore::open(&databases.event_store).expect("open the default event store");
+        let storage =
+            SqliteMemoryStorage::open(&databases.storage).expect("open the default storage");
+
+        assert_eq!(
+            sqlite_files(&directory),
+            vec![DEFAULT_BRAIN_DATABASE.to_owned()],
+            "the run must produce one default database for both adapters"
+        );
+        assert!(databases.storage.is_file());
+
+        drop(storage);
+        drop(event_store);
+    }
+
+    /// A named path names only its own adapter: the other one still falls back
+    /// to the default, which is what keeps a second `compile --event-store <same>`
+    /// from colliding with the memory the first run wrote.
+    #[test]
+    fn a_named_path_names_only_its_own_adapter() {
+        let store =
+            resolve_brain_databases(Some("memory.sqlite".into()), None).expect("one named path");
+        assert_eq!(store.storage, PathBuf::from("memory.sqlite"));
+        assert_eq!(
+            store.event_store.file_name().and_then(|name| name.to_str()),
+            Some(DEFAULT_BRAIN_DATABASE)
+        );
+        assert_ne!(store.event_store, store.storage);
+        assert!(store.store_named);
+        assert!(store._temporary.is_some());
+
+        let events =
+            resolve_brain_databases(None, Some("events.sqlite".into())).expect("one named path");
+        assert_eq!(events.event_store, PathBuf::from("events.sqlite"));
+        assert_eq!(
+            events.storage.file_name().and_then(|name| name.to_str()),
+            Some(DEFAULT_BRAIN_DATABASE)
+        );
+        assert_ne!(events.storage, events.event_store);
+        assert!(!events.store_named);
+        assert!(events._temporary.is_some());
+
+        let both = resolve_brain_databases(Some("a.sqlite".into()), Some("b.sqlite".into()))
+            .expect("two named paths");
+        assert!(both._temporary.is_none());
+        assert_eq!(both.storage, PathBuf::from("a.sqlite"));
+        assert_eq!(both.event_store, PathBuf::from("b.sqlite"));
+    }
+
+    /// The 2026-11-22 ruling survives: the default database exists only for the
+    /// run that created it.
+    #[test]
+    fn the_default_directory_is_removed_when_the_run_ends() {
+        let databases = resolve_brain_databases(None, None).expect("default Brain database");
+        let directory = databases
+            ._temporary
+            .as_ref()
+            .expect("a default run owns its temporary directory")
+            .0
+            .clone();
+
+        let storage =
+            SqliteMemoryStorage::open(&databases.storage).expect("open the default storage");
+        assert!(databases.storage.is_file());
+
+        drop(storage);
+        drop(databases);
+
+        assert!(
+            !directory.exists(),
+            "the default Brain directory must not outlive the run"
+        );
+    }
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("brain: {error}");
@@ -219,7 +451,7 @@ impl CompilerStageOutcome {
         let blocking = false_flags.first().copied().unwrap_or("none");
         match self.disposition {
             PublicationDisposition::Published => {
-                "compiler stage published: all eight publication flags are true".to_owned()
+                "compiler stage published: all six boolean publication flags are true".to_owned()
             }
             PublicationDisposition::Blocked => format!(
                 "compiler stage blocked: publication not authorized; blocking flag: {blocking}; false flags: [{}]",
@@ -236,8 +468,8 @@ impl CompilerStageOutcome {
     }
 }
 
-/// The eight proof flags in the order `PublicationGate` evaluates them, so the
-/// first `false` entry is exactly the flag that produced the disposition.
+/// The six boolean proof flags in the order `PublicationGate` evaluates them,
+/// so the first `false` entry is exactly the flag that produced the disposition.
 fn false_flags(proof: &PublicationProof) -> Vec<&'static str> {
     [
         ("producer_admitted", proof.producer_admitted),
@@ -440,8 +672,12 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
         SqliteAdmissionLedger::open(request.admission_path)
             .map_err(|error| format!("cannot open admission ledger: {error:?}"))?,
     );
-    let authority =
-        AdmissionPublicationAuthority::new(authority_admission, &storage, work_item_id.clone());
+    let authority = AdmissionPublicationAuthority::new(
+        authority_admission,
+        &storage,
+        work_item_id.clone(),
+        producer_identity.clone(),
+    );
 
     let lease = WorkerLease {
         operation_id: Identity(format!("operation:{event_id}")),
@@ -460,6 +696,7 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
             lease.clone(),
             COMPILER_GENERATION,
             &work_item_id,
+            &producer_identity,
         )
         .map_err(|error| format!("compiler stage failed: {error:?}"))?;
     let proof = compiler
@@ -534,6 +771,7 @@ const COMMANDS: &[(&str, CommandHandler)] = &[
     ("compile", run_compile),
     ("forget", run_forget),
     ("forget-authoritative", run_forget_authoritative),
+    ("forget-t2", run_forget_t2),
     ("restore-authoritative", run_restore_authoritative),
 ];
 
@@ -569,12 +807,15 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut delivery_root: Option<PathBuf> = None;
     let mut verbose = false;
     let mut issue_canonical_commit = false;
-    let mut recall_limit = DEFAULT_RECALL_LIMIT;
-    let mut recall_max_scan_bytes = DEFAULT_RECALL_MAX_SCAN_BYTES;
-    let mut recall_max_versions = DEFAULT_RECALL_MAX_VERSIONS;
-    let mut recall_max_tokens = DEFAULT_RECALL_MAX_TOKENS;
-    let mut recall_max_candidates = DEFAULT_RECALL_MAX_CANDIDATES;
-    let mut recall_timeout_ms = DEFAULT_RECALL_TIMEOUT_MS;
+    let mut recall_limit: Option<usize> = None;
+
+    let mut recall_max_scan_bytes: Option<usize> = None;
+    let mut recall_max_versions: Option<usize> = None;
+    let mut recall_max_tokens: Option<usize> = None;
+    let mut recall_max_candidates: Option<usize> = None;
+    let mut recall_timeout_ms: Option<u64> = None;
+
+    let mut recall_config_path: Option<PathBuf> = None;
 
     while let Some(argument) = args.next() {
         match argument.as_str() {
@@ -608,73 +849,63 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             // Dev-baseline issuance. Without it the run keeps the legacy pending
             // reference and the unchanged `blocked` disposition.
             "--canonical-commit" => issue_canonical_commit = true,
-            "--recall-limit" => {
-                recall_limit = args
+            "--config" => {
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-limit requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-limit: {error}"))?;
+                    .ok_or_else(|| "--config requires a path".to_owned())?;
 
-                if recall_limit == 0 {
-                    return Err("--recall-limit must be greater than zero".to_owned());
+                if value.trim().is_empty() {
+                    return Err("--config path must not be empty".into());
                 }
+
+                recall_config_path = Some(PathBuf::from(value));
             }
-            // NT-05 budgets. Each is an explicit override of a [待实测校准]
+            "--recall-limit" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| "--recall-limit requires a value".to_owned())?;
+
+                recall_limit = Some(parse_positive::<usize>("--recall-limit", &value)?);
+            }
+            // NT-05 budgets. Each is an explicit override of the embedded
             // default; zero is refused so a bound can never mean "unbounded".
             "--recall-max-scan-bytes" => {
-                recall_max_scan_bytes = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-scan-bytes requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-scan-bytes: {error}"))?;
+                    .ok_or_else(|| "--recall-max-scan-bytes requires a value".to_owned())?;
 
-                if recall_max_scan_bytes == 0 {
-                    return Err("--recall-max-scan-bytes must be greater than zero".to_owned());
-                }
+                recall_max_scan_bytes =
+                    Some(parse_positive::<usize>("--recall-max-scan-bytes", &value)?);
             }
             "--recall-max-versions" => {
-                recall_max_versions = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-versions requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-versions: {error}"))?;
+                    .ok_or_else(|| "--recall-max-versions requires a value".to_owned())?;
 
-                if recall_max_versions == 0 {
-                    return Err("--recall-max-versions must be greater than zero".to_owned());
-                }
+                recall_max_versions =
+                    Some(parse_positive::<usize>("--recall-max-versions", &value)?);
             }
             "--recall-max-tokens" => {
-                recall_max_tokens = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-tokens requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-tokens: {error}"))?;
+                    .ok_or_else(|| "--recall-max-tokens requires a value".to_owned())?;
 
-                if recall_max_tokens == 0 {
-                    return Err("--recall-max-tokens must be greater than zero".to_owned());
-                }
+                recall_max_tokens = Some(parse_positive::<usize>("--recall-max-tokens", &value)?);
             }
             "--recall-max-candidates" => {
-                recall_max_candidates = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-candidates requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-candidates: {error}"))?;
+                    .ok_or_else(|| "--recall-max-candidates requires a value".to_owned())?;
 
-                if recall_max_candidates == 0 {
-                    return Err("--recall-max-candidates must be greater than zero".to_owned());
-                }
+                recall_max_candidates =
+                    Some(parse_positive::<usize>("--recall-max-candidates", &value)?);
             }
             "--recall-timeout-ms" => {
-                recall_timeout_ms = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-timeout-ms requires a value".to_owned())?
-                    .parse::<u64>()
-                    .map_err(|error| format!("invalid --recall-timeout-ms: {error}"))?;
+                    .ok_or_else(|| "--recall-timeout-ms requires a value".to_owned())?;
 
-                if recall_timeout_ms == 0 {
-                    return Err("--recall-timeout-ms must be greater than zero".to_owned());
-                }
+                recall_timeout_ms = Some(parse_positive::<u64>("--recall-timeout-ms", &value)?);
             }
             "--recall-partition" => {
                 // Production recall is lexical and has no FTS5 partition to
@@ -693,14 +924,20 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     // Built and validated before any file or database work: a zero budget is a
     // configuration error, not something to discover mid-scan.
-    let lexical_limits = LexicalFallbackLimits {
+    let recall_cli_overrides = LexicalFallbackOverrides {
+        recall_limit,
         max_scan_bytes: recall_max_scan_bytes,
         max_versions: recall_max_versions,
         max_tokens: recall_max_tokens,
         max_candidates: recall_max_candidates,
-        timeout: Duration::from_millis(recall_timeout_ms),
+        timeout_ms: recall_timeout_ms,
     };
-    lexical_limits.validate()?;
+
+    let recall_configuration =
+        load_recall_configuration(recall_config_path.as_deref(), recall_cli_overrides)?;
+
+    let recall_limit = recall_configuration.recall_limit;
+    let lexical_limits = recall_configuration.lexical_limits;
 
     let input_bytes = fs::read(&input_path)
         .map_err(|error| format!("cannot read input {}: {error}", input_path))?;
@@ -732,25 +969,21 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         }
     };
 
-    // The default database is process-scoped and cleaned up by RAII.
-    // An explicitly supplied path belongs to the caller and is never deleted.
-    let temporary_event_database = if event_store_path.is_none() {
-        Some(TemporaryDatabase::new("event"))
-    } else {
-        None
-    };
+    // One Brain, one file (`OD-01-A`): a path that was not given falls back to
+    // this run's default `brain.sqlite`, and with neither flag both adapters
+    // share it. A named path is never copied onto the unnamed adapter.
+    let brain_databases = resolve_brain_databases(store_path, event_store_path)?;
+    let event_database_path = brain_databases.event_store.as_path();
+    let storage_database_path = brain_databases.storage.as_path();
 
-    let event_database_path = event_store_path
-        .as_deref()
-        .or_else(|| {
-            temporary_event_database
-                .as_ref()
-                .map(TemporaryDatabase::path)
-        })
-        .expect("one EventStore database path must be selected");
+    preflight_brain_databases(storage_database_path, event_database_path)?;
 
-    let mut event_store = SqliteEventStore::open(event_database_path)
-        .map_err(|error| format!("cannot open EventStore SQLite database: {error:?}"))?;
+    let mut event_store = SqliteEventStore::open(event_database_path).map_err(|error| {
+        format!(
+            "cannot open EventStore SQLite database {}: {error:?}",
+            event_database_path.display()
+        )
+    })?;
 
     let envelope = EventEnvelope {
         event_kind: input.event.event_kind.clone(),
@@ -879,25 +1112,11 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         .validate()
         .map_err(|error| format!("invalid memory version: {error:?}"))?;
 
-    // Memory storage is process-scoped by default, exactly like the event
-    // store above: an unnamed run leaves no trace. `--store` names a caller-
-    // owned path that this process never deletes, so a later process can open
-    // the same memory. Same rule as `--event-store`, same rule as
-    // `brain forget --store`.
-    let temporary_storage_database = if store_path.is_none() {
-        Some(TemporaryDatabase::new("storage"))
-    } else {
-        None
-    };
-    let storage_database_path = store_path
-        .as_deref()
-        .or_else(|| {
-            temporary_storage_database
-                .as_ref()
-                .map(TemporaryDatabase::path)
-        })
-        .expect("one memory storage database path must be selected");
-
+    // Same file as the event store above: the memory this run writes lives in
+    // the run's one `brain.sqlite`, and an unnamed run still leaves nothing
+    // behind because the whole directory is RAII. `--store` names a caller-
+    // owned path this process never deletes, so `brain forget --store <path>`
+    // can reach it.
     let identity = ContextIdentity {
         context_id: input.context.context_id.clone(),
         scope_refs: input.event.scope_refs.clone(),
@@ -910,8 +1129,12 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
         schema_version: input.context.schema_version.clone(),
     };
 
-    let sqlite = SqliteMemoryStorage::open(storage_database_path)
-        .map_err(|error| format!("cannot open SQLite storage: {error:?}"))?;
+    let sqlite = SqliteMemoryStorage::open(storage_database_path).map_err(|error| {
+        format!(
+            "cannot open SQLite storage {}: {error:?}",
+            storage_database_path.display()
+        )
+    })?;
 
     let mut store = MemoryStore::new(sqlite);
 
@@ -1163,13 +1386,16 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     if verbose {
         eprintln!("memory-domain: Event, Memory, Claim and MemoryVersion validated");
-        if store_path.is_some() {
+        if brain_databases.store_named {
             eprintln!(
                 "memory-storage-sqlite: persisted revision to {} (caller-owned, kept)",
                 storage_database_path.display()
             );
         } else {
-            eprintln!("memory-storage-sqlite: persisted revision to a temporary SQLite database");
+            eprintln!(
+                "memory-storage-sqlite: persisted revision to temporary Brain database {}",
+                storage_database_path.display()
+            );
         }
         eprintln!(
             "memory-store: create_memory -> write_revision -> lexical recall -> read_current succeeded"
@@ -1190,15 +1416,68 @@ fn run_forget(args: impl Iterator<Item = String>) -> Result<(), String> {
     Err("local fence issuance is disabled: use `brain forget-authoritative --store <path> --scope <scope.json> --forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>`".to_owned())
 }
 
+/// The T2 consumer `forget_cleanup_tasks` never had: physical reclaim plus the
+/// canary verdict for one already-fenced memory.
+fn run_forget_t2(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut store_path: Option<PathBuf> = None;
+    let mut memory_id: Option<String> = None;
+    let mut canary: Option<String> = None;
+
+    while let Some(arg) = args.next() {
+        let value = || format!("missing value for {arg}");
+
+        match arg.as_str() {
+            "--store" => store_path = Some(PathBuf::from(args.next().ok_or_else(value)?)),
+            "--forget" => memory_id = Some(args.next().ok_or_else(value)?),
+            "--canary" => canary = Some(args.next().ok_or_else(value)?),
+            _ => return Err(usage()),
+        }
+    }
+
+    let store_path = store_path.ok_or_else(usage)?;
+    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
+    let canary = canary.ok_or_else(usage)?;
+
+    if canary.is_empty() {
+        return Err("--canary must be non-empty".to_owned());
+    }
+
+    let mut storage = SqliteMemoryStorage::open(&store_path)
+        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
+
+    let outcome = storage
+        .forget_t2(&memory_id, canary.as_bytes())
+        .map_err(|error| format!("forget-t2 failed: {error:?}"))?;
+
+    let verified = outcome.cleanup_state == "done";
+
+    println!("forget_t2:");
+    println!("  memory_id: {}", memory_id.as_str());
+    println!("  fence_sequence: {}", outcome.fence_sequence);
+    println!("  erased_documents: {}", outcome.erased_documents);
+    println!("  canary_hits: {}", outcome.canary_hits);
+    println!("  cleanup_state: {}", outcome.cleanup_state);
+    println!(
+        "  artifact_purge: {}",
+        if verified { "verified" } else { "unverified" }
+    );
+    println!("  durability_claim: L3_SQLITE_ARTIFACT_PURGE");
+
+    if verified {
+        Ok(())
+    } else {
+        Err(format!(
+            "forget-t2 left the cleanup task pending: {} canary hit(s) survived",
+            outcome.canary_hits
+        ))
+    }
+}
+
 fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
-    use memory_storage_sqlite::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
     let mut store_path: Option<PathBuf> = None;
     let mut scope_path: Option<PathBuf> = None;
     let mut memory_id: Option<String> = None;
     let mut version_id: Option<String> = None;
-    let mut d_fence_generation: Option<u64> = None;
-    let mut d_commit_cursor: Option<u64> = None;
-    let mut i_permission_epoch: Option<u64> = None;
     let mut forget_reason: Option<String> = None;
 
     while let Some(arg) = args.next() {
@@ -1217,29 +1496,13 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
             "--forget-version" => {
                 version_id = Some(args.next().ok_or_else(value)?);
             }
-            "--d-fence-generation" => {
-                d_fence_generation = Some(
-                    args.next()
-                        .ok_or_else(value)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("invalid --d-fence-generation: {error}"))?,
-                );
-            }
-            "--d-commit-cursor" => {
-                d_commit_cursor = Some(
-                    args.next()
-                        .ok_or_else(value)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("invalid --d-commit-cursor: {error}"))?,
-                );
-            }
-            "--i-permission-epoch" => {
-                i_permission_epoch = Some(
-                    args.next()
-                        .ok_or_else(value)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("invalid --i-permission-epoch: {error}"))?,
-                );
+            "--d-fence-generation" | "--d-commit-cursor" | "--i-permission-epoch" => {
+                return Err(format!(
+                    "U-05 §3.1 violation: operator-supplied D-authoritative values are rejected; \
+                     applying an authoritative forget fence requires a D signing channel. \
+                     The CLI cannot act as a D authority or manufacture D-issued values. \
+                     Rejected argument: {arg}"
+                ));
             }
             "--forget-reason" => {
                 forget_reason = Some(args.next().ok_or_else(value)?);
@@ -1248,58 +1511,24 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
         }
     }
 
-    let store_path = store_path.ok_or_else(usage)?;
-    let scope_path = scope_path.ok_or_else(usage)?;
-    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
-    let d_fence_generation = d_fence_generation.ok_or_else(usage)?;
-    let d_commit_cursor = d_commit_cursor.ok_or_else(usage)?;
-    let i_permission_epoch = i_permission_epoch.ok_or_else(usage)?;
+    let _store_path = store_path.ok_or_else(usage)?;
+    let _scope_path = scope_path.ok_or_else(usage)?;
+    let _memory_id = identifier(memory_id.ok_or_else(usage)?)?;
 
-    let reason_digest = forget_reason
+    if let Some(version_id) = version_id {
+        let _version_id = identifier(version_id)?;
+    }
+
+    let _reason_digest = forget_reason
         .filter(|reason| !reason.trim().is_empty())
         .ok_or_else(|| "--forget-reason must be non-empty".to_string())?;
 
-    let (target_kind, target_id, target) = if let Some(version_id) = version_id {
-        let version_id = identifier(version_id)?;
-        (CanonicalFenceTargetKind::Version, version_id, "Version")
-    } else {
-        (
-            CanonicalFenceTargetKind::Memory,
-            memory_id.clone(),
-            "Memory",
-        )
-    };
-
-    let scope_bytes =
-        fs::read(&scope_path).map_err(|error| format!("failed to read scope file: {error}"))?;
-
-    let scope: Vec<ScopeRef> = serde_json::from_slice(&scope_bytes)
-        .map_err(|error| format!("invalid scope JSON: {error}"))?;
-
-    let fence = AuthoritativeCanonicalFence {
-        target_kind,
-        target_id,
-        memory_id,
-        d_fence_generation,
-        d_commit_cursor,
-        i_permission_epoch,
-        reason_digest,
-    };
-
-    let mut storage = SqliteMemoryStorage::open(&store_path)
-        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
-
-    let result = storage
-        .apply_authoritative_forget_fence(&fence, &scope)
-        .map_err(|error| format!("authoritative forget failed: {error:?}"))?;
-
-    println!(
-        "authoritative forget applied: target={target} max_d_fence_generation={} max_i_permission_epoch={}",
-        result.max_d_fence_generation,
-        result.max_i_permission_epoch,
-    );
-
-    Ok(())
+    Err(
+        "U-05 §3.1 violation: authoritative forget is unavailable through this CLI \
+         because a D signing channel is required. Operator-supplied authority values \
+         cannot substitute for D-issued values."
+            .to_string(),
+    )
 }
 
 fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
@@ -1410,11 +1639,108 @@ enum LexicalStopReason {
     Timeout,
 }
 
+/// Partial configuration for the recall parameters.
+///
+/// Each field is optional because configuration sources are merged
+/// independently, one field at a time.
+#[derive(Debug, Clone, Default)]
+struct LexicalFallbackOverrides {
+    recall_limit: Option<usize>,
+    max_scan_bytes: Option<usize>,
+    max_versions: Option<usize>,
+    max_tokens: Option<usize>,
+    max_candidates: Option<usize>,
+    timeout_ms: Option<u64>,
+}
+
+/// Parse a positive integer from a configuration source.
+///
+/// Parsing errors and zero values are rejected immediately.
+fn parse_positive<T>(name: &str, value: &str) -> Result<T, String>
+where
+    T: FromStr + PartialEq + From<u8>,
+    T::Err: std::fmt::Display,
+{
+    let parsed = value
+        .parse::<T>()
+        .map_err(|error| format!("invalid NT-05 configuration value {name}={value:?}: {error}"))?;
+
+    if parsed == T::from(0) {
+        return Err(format!(
+            "NT-05 configuration value {name} must be greater than zero"
+        ));
+    }
+
+    Ok(parsed)
+}
+
+/// Parse the strict key=value configuration format.
+///
+/// Supported keys: `recall_limit`, `max_scan_bytes`, `max_versions`,
+/// `max_tokens`, `max_candidates`, `timeout_ms`. Blank lines and lines starting
+/// with '#' are ignored; duplicate and unknown keys are rejected.
+fn parse_lexical_fallback_config(
+    content: &str,
+    source: &str,
+) -> Result<LexicalFallbackOverrides, String> {
+    let mut result = LexicalFallbackOverrides::default();
+    let mut seen = HashSet::new();
+
+    for (index, original_line) in content.lines().enumerate() {
+        let line_number = index + 1;
+        let line = original_line.trim();
+
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+
+        let (key, value) = line
+            .split_once('=')
+            .ok_or_else(|| format!("{source}:{line_number}: expected key=value"))?;
+
+        let key = key.trim();
+        let value = value.trim();
+
+        if key.is_empty() || value.is_empty() {
+            return Err(format!("{source}:{line_number}: empty key or value"));
+        }
+
+        if !seen.insert(key.to_owned()) {
+            return Err(format!("{source}:{line_number}: duplicate key {key:?}"));
+        }
+
+        match key {
+            "recall_limit" => {
+                result.recall_limit = Some(parse_positive(key, value)?);
+            }
+            "max_scan_bytes" => {
+                result.max_scan_bytes = Some(parse_positive(key, value)?);
+            }
+            "max_versions" => {
+                result.max_versions = Some(parse_positive(key, value)?);
+            }
+            "max_tokens" => {
+                result.max_tokens = Some(parse_positive(key, value)?);
+            }
+            "max_candidates" => {
+                result.max_candidates = Some(parse_positive(key, value)?);
+            }
+            "timeout_ms" => {
+                result.timeout_ms = Some(parse_positive(key, value)?);
+            }
+            _ => {
+                return Err(format!("{source}:{line_number}: unknown NT-05 key {key:?}"));
+            }
+        }
+    }
+
+    Ok(result)
+}
+
 /// NT-05 budgets for the production lexical fallback.
 ///
-/// FTS5 is not an admission input; this fallback is the only production search
-/// path and it must be bounded. Defaults live in the `DEFAULT_RECALL_MAX_*`
-/// constants ([待实测校准]); every field is overridable from the CLI.
+/// The values are loaded from external configuration sources. Embedded
+/// defaults are retained as a bounded fallback.
 #[derive(Debug, Clone, Copy)]
 struct LexicalFallbackLimits {
     max_scan_bytes: usize,
@@ -1426,14 +1752,216 @@ struct LexicalFallbackLimits {
 
 impl Default for LexicalFallbackLimits {
     fn default() -> Self {
+        let defaults =
+            parse_lexical_fallback_config(NT05_DEFAULTS, "embedded:recall-limits.defaults.conf")
+                .expect("embedded NT-05 defaults must be valid");
+
         Self {
-            max_scan_bytes: DEFAULT_RECALL_MAX_SCAN_BYTES,
-            max_versions: DEFAULT_RECALL_MAX_VERSIONS,
-            max_tokens: DEFAULT_RECALL_MAX_TOKENS,
-            max_candidates: DEFAULT_RECALL_MAX_CANDIDATES,
-            timeout: Duration::from_millis(DEFAULT_RECALL_TIMEOUT_MS),
+            max_scan_bytes: defaults
+                .max_scan_bytes
+                .expect("embedded max_scan_bytes missing"),
+            max_versions: defaults
+                .max_versions
+                .expect("embedded max_versions missing"),
+            max_tokens: defaults.max_tokens.expect("embedded max_tokens missing"),
+            max_candidates: defaults
+                .max_candidates
+                .expect("embedded max_candidates missing"),
+            timeout: Duration::from_millis(
+                defaults.timeout_ms.expect("embedded timeout_ms missing"),
+            ),
         }
     }
+}
+
+/// Fully resolved recall configuration: the requested result count plus the
+/// five NT-05 resource budgets. `recall_limit` stays outside
+/// `LexicalFallbackLimits` so the request count and the candidate hard cap are
+/// never conflated.
+#[derive(Debug, Clone, Copy)]
+struct RecallConfiguration {
+    recall_limit: usize,
+    lexical_limits: LexicalFallbackLimits,
+}
+
+impl RecallConfiguration {
+    fn validate(&self) -> Result<(), String> {
+        if self.recall_limit == 0 {
+            return Err("recall_limit must be greater than zero".into());
+        }
+
+        self.lexical_limits.validate()
+    }
+}
+
+fn default_recall_limit() -> usize {
+    let defaults =
+        parse_lexical_fallback_config(NT05_DEFAULTS, "embedded:recall-limits.defaults.conf")
+            .expect("embedded recall configuration must be valid");
+
+    defaults
+        .recall_limit
+        .expect("embedded recall_limit missing")
+}
+
+fn apply_lexical_overrides(
+    limits: &mut LexicalFallbackLimits,
+    overrides: LexicalFallbackOverrides,
+) {
+    if let Some(value) = overrides.max_scan_bytes {
+        limits.max_scan_bytes = value;
+    }
+
+    if let Some(value) = overrides.max_versions {
+        limits.max_versions = value;
+    }
+
+    if let Some(value) = overrides.max_tokens {
+        limits.max_tokens = value;
+    }
+
+    if let Some(value) = overrides.max_candidates {
+        limits.max_candidates = value;
+    }
+
+    if let Some(value) = overrides.timeout_ms {
+        limits.timeout = Duration::from_millis(value);
+    }
+}
+
+/// Load an optional environment variable.
+///
+/// Non-Unicode environment values are treated as configuration errors.
+fn read_nt05_env(name: &str) -> Result<Option<String>, String> {
+    match env::var(name) {
+        Ok(value) => Ok(Some(value)),
+        Err(env::VarError::NotPresent) => Ok(None),
+        Err(env::VarError::NotUnicode(_)) => Err(format!(
+            "NT-05 environment variable {name} is not valid Unicode"
+        )),
+    }
+}
+
+fn load_recall_environment() -> Result<LexicalFallbackOverrides, String> {
+    let mut result = LexicalFallbackOverrides::default();
+
+    macro_rules! read_env {
+        ($env_name:literal, $field:ident, $type:ty) => {
+            if let Some(value) = read_nt05_env($env_name)? {
+                result.$field = Some(parse_positive::<$type>($env_name, &value)?);
+            }
+        };
+    }
+
+    read_env!("BRAIN_RECALL_LIMIT", recall_limit, usize);
+    read_env!("BRAIN_RECALL_MAX_SCAN_BYTES", max_scan_bytes, usize);
+    read_env!("BRAIN_RECALL_MAX_VERSIONS", max_versions, usize);
+    read_env!("BRAIN_RECALL_MAX_TOKENS", max_tokens, usize);
+    read_env!("BRAIN_RECALL_MAX_CANDIDATES", max_candidates, usize);
+    read_env!("BRAIN_RECALL_TIMEOUT_MS", timeout_ms, u64);
+
+    Ok(result)
+}
+
+fn discover_lexical_config(explicit_path: Option<&Path>) -> Result<Option<PathBuf>, String> {
+    if let Some(path) = explicit_path {
+        if !path.is_file() {
+            return Err(format!(
+                "explicit NT-05 configuration file does not exist: {}",
+                path.display()
+            ));
+        }
+
+        return Ok(Some(path.to_path_buf()));
+    }
+
+    let exe_path = env::current_exe().map_err(|error| {
+        format!("cannot determine executable location for NT-05 configuration: {error}")
+    })?;
+
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| "executable path has no parent directory".to_owned())?;
+
+    let exe_candidate = exe_dir.join(NT05_CONFIG_FILENAME);
+
+    if exe_candidate.try_exists().map_err(|error| {
+        format!(
+            "cannot inspect NT-05 configuration {}: {error}",
+            exe_candidate.display()
+        )
+    })? {
+        return Ok(Some(exe_candidate));
+    }
+
+    let cwd = env::current_dir()
+        .map_err(|error| format!("cannot determine current directory: {error}"))?;
+
+    let cwd_candidate = cwd.join(NT05_CONFIG_FILENAME);
+
+    if cwd_candidate.try_exists().map_err(|error| {
+        format!(
+            "cannot inspect NT-05 configuration {}: {error}",
+            cwd_candidate.display()
+        )
+    })? {
+        return Ok(Some(cwd_candidate));
+    }
+
+    Ok(None)
+}
+
+fn load_recall_configuration(
+    explicit_config: Option<&Path>,
+    cli_overrides: LexicalFallbackOverrides,
+) -> Result<RecallConfiguration, String> {
+    // Lowest priority: embedded defaults.
+    let mut recall_limit = default_recall_limit();
+    let mut lexical_limits = LexicalFallbackLimits::default();
+
+    // Configuration file.
+    if let Some(path) = discover_lexical_config(explicit_config)? {
+        let content = fs::read_to_string(&path).map_err(|error| {
+            format!(
+                "cannot read NT-05 configuration {}: {error}",
+                path.display()
+            )
+        })?;
+
+        let overrides = parse_lexical_fallback_config(&content, &path.display().to_string())?;
+
+        if let Some(value) = overrides.recall_limit {
+            recall_limit = value;
+        }
+
+        apply_lexical_overrides(&mut lexical_limits, overrides);
+    }
+
+    // Environment variables override configuration files.
+    let env_overrides = load_recall_environment()?;
+
+    if let Some(value) = env_overrides.recall_limit {
+        recall_limit = value;
+    }
+
+    apply_lexical_overrides(&mut lexical_limits, env_overrides);
+
+    // CLI arguments have the highest priority.
+    if let Some(value) = cli_overrides.recall_limit {
+        recall_limit = value;
+    }
+
+    apply_lexical_overrides(&mut lexical_limits, cli_overrides);
+
+    // All sources converge on the same fail-closed validation.
+    let result = RecallConfiguration {
+        recall_limit,
+        lexical_limits,
+    };
+
+    result.validate()?;
+
+    Ok(result)
 }
 
 impl LexicalFallbackLimits {
@@ -1799,7 +2327,6 @@ struct CliAuthoritySnapshot {
     required_commit_cursor: u64,
     required_permission_epoch: u64,
     fenced_memory_ids: BTreeSet<String>,
-    commit_log_max_sequence: u64,
     authority_verified: bool,
 }
 
@@ -1808,7 +2335,6 @@ struct AuthoritySnapshot {
     active_forget_fence_cursor: u64,
     required_commit_cursor: u64,
     required_permission_epoch: u64,
-    commit_log_max_sequence: u64,
     fenced_namespaces: BTreeSet<String>,
 }
 
@@ -1838,10 +2364,6 @@ fn read_authority_snapshot(
     let storage_commit_cursor = storage
         .max_canonical_commit_cursor()
         .map_err(|error| format!("cannot read canonical target commit cursor: {error:?}"))?;
-
-    let storage_commit_log_max = storage
-        .max_commit_sequence()
-        .map_err(|error| format!("cannot read canonical commit log maximum: {error:?}"))?;
 
     let fence_store = AuthoritativeForgetFence::open(event_database_path)
         .map_err(|error| format!("cannot open authoritative Forget Fence: {error}"))?;
@@ -1899,7 +2421,6 @@ fn read_authority_snapshot(
         active_forget_fence_cursor,
         required_commit_cursor,
         required_permission_epoch,
-        commit_log_max_sequence: storage_commit_log_max,
         fenced_namespaces,
     })
 }
@@ -2009,7 +2530,6 @@ fn merge_authority_snapshot(
         required_commit_cursor: snapshot.required_commit_cursor,
         required_permission_epoch: snapshot.required_permission_epoch,
         fenced_memory_ids,
-        commit_log_max_sequence: snapshot.commit_log_max_sequence,
         authority_verified: true,
     }
 }
@@ -2049,10 +2569,10 @@ fn revalidate_cli_authority_snapshot(
     let validation =
         validate_candidate_fences(storage_database_path, event_database_path, candidates)?;
     let recheck = merge_authority_snapshot(snapshot, validation, candidates);
+
     if recheck.active_forget_fence_cursor != original.active_forget_fence_cursor
         || recheck.required_commit_cursor != original.required_commit_cursor
         || recheck.required_permission_epoch != original.required_permission_epoch
-        || recheck.commit_log_max_sequence != original.commit_log_max_sequence
         || retained_memory_ids
             .iter()
             .any(|id| recheck.fenced_memory_ids.contains(id))
@@ -2061,6 +2581,7 @@ fn revalidate_cli_authority_snapshot(
             "authority changed or a retained Memory became fenced; refusing output/delivery".into(),
         );
     }
+
     Ok(())
 }
 
@@ -2127,24 +2648,14 @@ fn gate_candidates_with_activation_policy_and_cursors(
     })
     .map_err(|error| format!("invalid activation policy configuration: {error:?}"))?;
 
+    // Proving an empty store requires a D-issued signing channel. That channel
+    // is currently unavailable to the CLI, so treating zero watermarks as
+    // proof of an empty store is unsafe. This remains a Phase 2 gap.
     let gate = ActivationGateContext {
         required_scopes,
         required_permission_epoch: PermissionEpoch::new(authority.required_permission_epoch),
         required_commit_cursor: CanonicalCommitCursor::new(authority.required_commit_cursor),
-        commit_cursor_authority: if authority.authority_verified
-            && authority.commit_log_max_sequence == 0
-            && authority.required_commit_cursor == 0
-            && authority.active_forget_fence_cursor == 0
-            && authority.required_permission_epoch == 0
-        {
-            CommitCursorAuthority::KnownEmptyInitialStore
-        } else if candidate_commit_cursors.is_some() && authority.commit_log_max_sequence > 0 {
-            CommitCursorAuthority::RequireCommittedWithinSnapshot {
-                snapshot_cursor: CanonicalCommitCursor::new(authority.commit_log_max_sequence),
-            }
-        } else {
-            CommitCursorAuthority::RequirePositive
-        },
+        commit_cursor_authority: CommitCursorAuthority::RequirePositive,
         active_forget_fence_cursor: ForgetFenceCursor::new(authority.active_forget_fence_cursor),
         fenced_memory_ids: authority.fenced_memory_ids.clone(),
         verified_index_has_gap,
@@ -2230,7 +2741,9 @@ fn gate_candidates_with_activation_policy_and_cursors(
                 memory_id: candidate.memory_id.as_str().to_owned(),
                 version_id: candidate.memory_version_id.as_str().to_owned(),
                 scope_id: candidate_scope_id,
-                // Production collection supplies the exact commit-log sequence.
+                // Production collection supplies the candidate's persisted
+                // commit sequence. This value is candidate metadata, not a
+                // synthesized authority frontier.
                 // Existing direct adapter tests omit it and exercise fail-closed
                 // behavior with an unknown zero cursor.
                 canonical_cursor: CanonicalCommitCursor::new(
@@ -2327,18 +2840,86 @@ fn persist_activation_audit(
 fn usage() -> String {
     concat!(
         "usage: brain compile --input <event.json> --out <context.json> [--verbose]\n",
-        "       [--store <memory.sqlite>] [--event-store <events.sqlite>]\n",
-        "       [--recall-limit <n>]\n",
-        "         --store             write the memory database to this path and keep it.\n",
-        "                             Without it the database is temporary and removed on exit.\n",
-        "         --recall-limit      maximum FTS5 hits (default: 32).\n",
-        "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
+        "\n",
+        "Commands:\n",
+        "  compile\n",
+        "      Compile an input event into a context.\n",
+        "  forget\n",
+        "      Execute a forget operation.\n",
+        "  forget-authoritative\n",
+        "      Execute an authoritative forget operation.\n",
+        "  forget-t2\n",
+        "      Finish the physical reclaim T1 deferred for an already-fenced memory.\n",
+        "  restore-authoritative\n",
+        "      Execute an authoritative restore operation.\n",
+        "\n",
         "usage: brain forget is disabled; use forget-authoritative instead.\n",
         "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
-        "       --d-fence-generation <n> --d-commit-cursor <n> --i-permission-epoch <n>\n",
+        "       U-05 §3.1: operator-supplied D authority values are rejected; a D signing\n",
+        "       channel is required.\n",
+        "usage: brain forget-t2 --store <memory.sqlite> --forget <memory_id> ",
+        "--canary <text>\n",
+        "       Prints the fence/documents/canary/cleanup verdict and exits non-zero\n",
+        "       while the cleanup task is still pending.\n",
         "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
-        "--live <path> --required-d-generation <n> --required-i-epoch <n>"
+        "--live <path> --required-d-generation <n> --required-i-epoch <n>\n",
+        "\n",
+        "Compile options:\n",
+        "  --input PATH\n",
+        "      Input event JSON file.\n",
+        "  --out PATH\n",
+        "      Output context JSON file.\n",
+        "  --store PATH\n",
+        "      Memory store location.\n",
+        "  --event-store PATH\n",
+        "      Event store location.\n",
+        "      Without it both adapters share one temporary brain.sqlite,\n",
+        "      which is removed on exit.\n",
+        "  --delivery-root PATH\n",
+        "      Delivery root directory.\n",
+        "  --verbose\n",
+        "      Enable verbose output.\n",
+        "  --canonical-commit\n",
+        "      Enable canonical commit behavior.\n",
+        "\n",
+        "Recall options:\n",
+        "  --recall-limit N\n",
+        "      Requested recall result count.\n",
+        "      This is independent of the candidate hard limit.\n",
+        "      Default: see recall-limits.defaults.conf.\n",
+        "  --recall-max-scan-bytes N\n",
+        "      Maximum serialized claim scan bytes.\n",
+        "  --recall-max-versions N\n",
+        "      Maximum scanned versions.\n",
+        "  --recall-max-tokens N\n",
+        "      Maximum query tokens.\n",
+        "  --recall-max-candidates N\n",
+        "      Hard upper bound on lexical fallback candidates.\n",
+        "      Independent of --recall-limit.\n",
+        "  --recall-timeout-ms N\n",
+        "      Maximum lexical fallback execution time in milliseconds.\n",
+        "\n",
+        "Configuration:\n",
+        "  --config PATH\n",
+        "      Explicit recall limits configuration file.\n",
+        "      Default values: recall-limits.defaults.conf.\n",
+        "\n",
+        "Configuration precedence:\n",
+        "  CLI > environment variables > configuration file > embedded defaults.\n",
+        "\n",
+        "Environment variables:\n",
+        "  BRAIN_RECALL_LIMIT\n",
+        "  BRAIN_RECALL_MAX_SCAN_BYTES\n",
+        "  BRAIN_RECALL_MAX_VERSIONS\n",
+        "  BRAIN_RECALL_MAX_TOKENS\n",
+        "  BRAIN_RECALL_MAX_CANDIDATES\n",
+        "  BRAIN_RECALL_TIMEOUT_MS\n",
+        "\n",
+        "All recall limits must be positive integers.\n",
+        "Zero values and invalid configuration are rejected.\n",
+        "Production recall uses bounded lexical fallback.\n",
+        "FTS5 is not a production result source.\n",
     )
     .to_owned()
 }
@@ -2607,6 +3188,46 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
+    #[test]
+    fn compiler_stage_notice_reports_six_boolean_flags_and_first_blocker() {
+        let published_proof = PublicationProof {
+            publication_id: Identity("x".into()),
+            generation: 1,
+            producer_admitted: true,
+            dependency_closure_complete: true,
+            canonical_commit_confirmed: true,
+            storage_prepared_hidden: true,
+            publication_participant_admitted: true,
+            protected_visibility_authorized: true,
+        };
+        let published = CompilerStageOutcome {
+            disposition: PublicationDisposition::Published,
+            proof: published_proof,
+        };
+
+        assert_eq!(
+            published.notice(),
+            "compiler stage published: all six boolean publication flags are true"
+        );
+
+        let blocked = CompilerStageOutcome {
+            disposition: PublicationDisposition::Blocked,
+            proof: PublicationProof {
+                publication_id: Identity("x".into()),
+                generation: 1,
+                producer_admitted: true,
+                dependency_closure_complete: true,
+                canonical_commit_confirmed: false,
+                storage_prepared_hidden: true,
+                publication_participant_admitted: true,
+                protected_visibility_authorized: true,
+            },
+        };
+
+        assert!(blocked
+            .notice()
+            .contains("blocking flag: canonical_commit_confirmed"));
+    }
     #[test]
     fn sha256_output_is_stable() {
         assert_eq!(
@@ -2916,7 +3537,6 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -2946,7 +3566,6 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -3087,7 +3706,6 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -3113,7 +3731,6 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 7,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -3296,7 +3913,9 @@ mod tests {
         let authority =
             merge_authority_snapshot(snapshot, validation, std::slice::from_ref(&candidate));
 
-        assert!(authority.commit_log_max_sequence >= 1);
+        // The canonical commit log has rows, but no D fence frontier exists.
+        // The candidate cursor alone is candidate metadata, never authority.
+        assert_eq!(authority.required_commit_cursor, 0);
 
         let (admitted, audit) = gate_candidates_with_activation_policy(
             std::slice::from_ref(&candidate),
@@ -3366,7 +3985,9 @@ mod tests {
         let authority = merge_authority_snapshot(snapshot, validation, &collection.candidates);
 
         assert!(authority.authority_verified);
-        assert!(authority.commit_log_max_sequence >= 2);
+        // No D fence frontier is recorded, so no commit-log maximum is
+        // consulted or synthesized: distinct committed cursors stay eligible.
+        assert_eq!(authority.required_commit_cursor, 0);
 
         let (admitted, audit) = gate_candidates_with_activation_policy_and_cursors(
             &collection.candidates,
@@ -3399,7 +4020,6 @@ mod tests {
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: fenced,
-                commit_log_max_sequence: 1,
                 authority_verified: true,
             },
             false,
@@ -3431,7 +4051,6 @@ mod tests {
                 required_commit_cursor: 0,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
-                commit_log_max_sequence: 1,
                 authority_verified: true,
             },
             true,
@@ -3462,7 +4081,6 @@ mod tests {
                 required_commit_cursor: 100,
                 required_permission_epoch: 7,
                 fenced_memory_ids: BTreeSet::new(),
-                commit_log_max_sequence: 1,
                 authority_verified: false,
             },
             false,
@@ -3528,7 +4146,7 @@ mod tests {
         assert!(decision.conflict_warning.is_some());
     }
     #[test]
-    fn verified_empty_store_admits_candidate_through_activation_policy() {
+    fn zero_watermark_without_d_empty_store_proof_excludes_zero_cursor_candidate() {
         let scope = test_scope("verified-empty-store-audit");
         let identity = test_identity(vec![scope.clone()]);
         let candidate = activation_test_candidate(&scope, "verified-empty-store-audit");
@@ -3537,41 +4155,6 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 0,
-            authority_verified: true,
-        };
-
-        let (admitted, audit) = gate_candidates_with_activation_policy(
-            std::slice::from_ref(&candidate),
-            &identity,
-            &authority,
-            false,
-        )
-        .unwrap();
-
-        assert_eq!(admitted.len(), 1);
-        assert_eq!(admitted[0].memory_id, candidate.memory_id);
-        assert_eq!(audit[0].outcome, ActivationOutcome::RecommendNow);
-        assert!(audit[0].score_milli >= 700);
-        assert_eq!(
-            audit[0].reason_codes,
-            vec![memory_runtime::activation_policy::ActivationReasonCode::AuthorizedAndRelevant]
-        );
-    }
-
-    #[test]
-    fn verified_empty_store_defers_over_budget_candidate() {
-        let scope = test_scope("verified-empty-store-over-budget");
-        let identity = test_identity(vec![scope.clone()]);
-        let mut candidate = activation_test_candidate(&scope, "verified-empty-store-over-budget");
-        candidate.rendered_content = "x".repeat(CLI_ACTIVATION_TOKEN_BUDGET + 1);
-
-        let authority = CliAuthoritySnapshot {
-            active_forget_fence_cursor: 0,
-            required_commit_cursor: 0,
-            required_permission_epoch: 0,
-            fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 0,
             authority_verified: true,
         };
 
@@ -3585,12 +4168,44 @@ mod tests {
 
         assert!(admitted.is_empty());
         assert_eq!(audit.len(), 1);
-        assert_eq!(audit[0].outcome, ActivationOutcome::RecommendDeferred);
-        assert!(audit[0].score_milli >= 700);
-        assert!(audit[0].reason_codes.contains(
-            &memory_runtime::activation_policy::ActivationReasonCode::AuthorizedAndRelevant
-        ));
-        assert!(audit[0].reason_codes.contains(
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert_eq!(audit[0].score_milli, 0);
+        assert!(audit[0]
+            .reason_codes
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::CommitCursorLag));
+    }
+
+    #[test]
+    fn zero_watermark_without_d_empty_store_proof_excludes_over_budget_zero_cursor_candidate() {
+        let scope = test_scope("verified-empty-store-over-budget");
+        let identity = test_identity(vec![scope.clone()]);
+        let mut candidate = activation_test_candidate(&scope, "verified-empty-store-over-budget");
+        candidate.rendered_content = "x".repeat(CLI_ACTIVATION_TOKEN_BUDGET + 1);
+
+        let authority = CliAuthoritySnapshot {
+            active_forget_fence_cursor: 0,
+            required_commit_cursor: 0,
+            required_permission_epoch: 0,
+            fenced_memory_ids: BTreeSet::new(),
+            authority_verified: true,
+        };
+
+        let (admitted, audit) = gate_candidates_with_activation_policy(
+            std::slice::from_ref(&candidate),
+            &identity,
+            &authority,
+            false,
+        )
+        .unwrap();
+
+        assert!(admitted.is_empty());
+        assert_eq!(audit.len(), 1);
+        assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
+        assert_eq!(audit[0].score_milli, 0);
+        assert!(audit[0]
+            .reason_codes
+            .contains(&memory_runtime::activation_policy::ActivationReasonCode::CommitCursorLag));
+        assert!(!audit[0].reason_codes.contains(
             &memory_runtime::activation_policy::ActivationReasonCode::OverBudgetDeferred
         ));
         assert!(audit[0].estimated_tokens > CLI_ACTIVATION_TOKEN_BUDGET);
@@ -3606,7 +4221,6 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 1,
             authority_verified: false,
         };
 
@@ -3631,7 +4245,6 @@ mod tests {
             required_commit_cursor: 100,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 1,
             authority_verified: true,
         };
 
@@ -3719,7 +4332,6 @@ mod tests {
             required_commit_cursor: 0,
             required_permission_epoch: 0,
             fenced_memory_ids: BTreeSet::new(),
-            commit_log_max_sequence: 0,
             authority_verified: true,
         };
 
@@ -3780,5 +4392,143 @@ mod tests {
         assert_eq!(first, second, "repeated scans must agree on order");
         // Equal scores, so the latest commit sequence wins.
         assert_eq!(first[0], "bounded-order-memory-2");
+    }
+
+    fn test_config_path(name: &str) -> PathBuf {
+        static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+        let id = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+
+        std::env::temp_dir().join(format!(
+            "brain-cli-nt05-{}-{id}-{name}.conf",
+            std::process::id(),
+        ))
+    }
+
+    #[test]
+    fn nt05_config_overrides_merge_by_priority() {
+        let baseline = LexicalFallbackLimits::default();
+
+        let mut limits = baseline;
+
+        // Configuration file: lowest external priority.
+        let file = parse_lexical_fallback_config(
+            concat!("max_scan_bytes = 1000\n", "max_versions = 2000\n",),
+            "test-file",
+        )
+        .unwrap();
+
+        apply_lexical_overrides(&mut limits, file);
+
+        // Environment variables override the file.
+        let environment = LexicalFallbackOverrides {
+            max_scan_bytes: Some(3000),
+            max_tokens: Some(40),
+            ..Default::default()
+        };
+
+        apply_lexical_overrides(&mut limits, environment);
+
+        // CLI overrides environment variables.
+        let cli = LexicalFallbackOverrides {
+            max_scan_bytes: Some(4000),
+            ..Default::default()
+        };
+
+        apply_lexical_overrides(&mut limits, cli);
+
+        // CLI wins for max_scan_bytes.
+        assert_eq!(limits.max_scan_bytes, 4000);
+
+        // Configuration file wins where no higher-priority source supplied an
+        // override.
+        assert_eq!(limits.max_versions, 2000);
+
+        // Environment wins where the configuration file did not supply a value.
+        assert_eq!(limits.max_tokens, 40);
+
+        // Unspecified values remain equal to the embedded baseline.
+        assert_eq!(limits.max_candidates, baseline.max_candidates);
+        assert_eq!(limits.timeout, baseline.timeout);
+
+        // The merged configuration remains valid.
+        assert!(limits.validate().is_ok());
+    }
+
+    #[test]
+    fn nt05_zero_budget_is_rejected() {
+        let invalid_configs = [
+            "max_scan_bytes = 0",
+            "max_versions = 0",
+            "max_tokens = 0",
+            "max_candidates = 0",
+            "timeout_ms = 0",
+            "recall_limit = 0",
+        ];
+
+        for config in invalid_configs {
+            assert!(
+                parse_lexical_fallback_config(config, "zero-test").is_err(),
+                "zero budget must fail: {config}"
+            );
+        }
+
+        let zeroed = LexicalFallbackLimits {
+            max_versions: 0,
+            ..LexicalFallbackLimits::default()
+        };
+
+        assert!(zeroed.validate().is_err());
+    }
+
+    #[test]
+    fn nt05_invalid_external_config_fails_closed() {
+        let path = test_config_path("invalid");
+
+        fs::write(&path, "max_scan_bytes = not-a-number\n").unwrap();
+
+        let content = fs::read_to_string(&path).unwrap();
+
+        let result = parse_lexical_fallback_config(&content, &path.display().to_string());
+
+        let _ = fs::remove_file(&path);
+
+        assert!(
+            result.is_err(),
+            "invalid external config must not fall back to defaults"
+        );
+    }
+
+    #[test]
+    fn nt05_embedded_defaults_are_available() {
+        let limits = LexicalFallbackLimits::default();
+
+        assert!(limits.validate().is_ok());
+
+        let parsed = parse_lexical_fallback_config(NT05_DEFAULTS, "embedded-test").unwrap();
+
+        assert_eq!(parsed.max_scan_bytes, Some(limits.max_scan_bytes));
+        assert_eq!(parsed.max_versions, Some(limits.max_versions));
+        assert_eq!(parsed.max_tokens, Some(limits.max_tokens));
+        assert_eq!(parsed.max_candidates, Some(limits.max_candidates));
+        assert_eq!(parsed.timeout_ms, Some(limits.timeout.as_millis() as u64));
+        assert_eq!(parsed.recall_limit, Some(default_recall_limit()));
+    }
+
+    #[test]
+    fn recall_limit_and_max_candidates_remain_independent() {
+        let baseline = LexicalFallbackLimits::default();
+
+        let recall_limit = 7usize;
+
+        let effective_limit = recall_limit.min(baseline.max_candidates);
+
+        assert_eq!(effective_limit, 7);
+
+        let recall_limit = usize::MAX;
+
+        let effective_limit = recall_limit.min(baseline.max_candidates);
+
+        assert_eq!(effective_limit, baseline.max_candidates);
     }
 }

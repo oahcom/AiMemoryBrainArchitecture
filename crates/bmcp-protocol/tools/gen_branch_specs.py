@@ -11,6 +11,7 @@ Do not edit the generated Rust file by hand.
 """
 import json
 import os
+import tempfile
 import re
 import subprocess
 import sys
@@ -732,13 +733,52 @@ def main():
 
     generated = emit_file(schema)
 
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(generated)
+    output_dir = os.path.dirname(OUT)
+    os.makedirs(output_dir, exist_ok=True)
 
-    # Formatting is the generator's job: fail closed if rustfmt is missing or
-    # rejects the emitted file, so `cargo fmt --check` can never drift.
-    subprocess.run(["rustfmt", "--edition", "2021", OUT], check=True)
+    temp_path = None
+
+    try:
+        fd, temp_path = tempfile.mkstemp(
+            prefix=".unified_1_2_17_specs.",
+            suffix=".rs",
+            dir=output_dir,
+        )
+
+        # Write and durably flush the complete generated source before
+        # allowing rustfmt to inspect or modify it.
+        with os.fdopen(
+            fd,
+            "w",
+            encoding="utf-8",
+            newline="\n",
+        ) as handle:
+            handle.write(generated)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        # Preserve ordinary generated-source permissions.
+        os.chmod(temp_path, 0o644)
+
+        # rustfmt operates exclusively on the temporary file.
+        # A missing rustfmt executable or formatting failure must leave
+        # the existing OUT completely untouched.
+        subprocess.run(
+            ["rustfmt", "--edition", "2021", temp_path],
+            check=True,
+        )
+
+        # Publish only after successful formatting.
+        os.replace(temp_path, OUT)
+        temp_path = None
+
+    finally:
+        # Also clean up after write, fsync, chmod, rustfmt, or replace errors.
+        if temp_path is not None:
+            try:
+                os.unlink(temp_path)
+            except FileNotFoundError:
+                pass
 
     print(
         "wrote %s (%d bytes, %d branches, %d static nodes, %d definitions)"

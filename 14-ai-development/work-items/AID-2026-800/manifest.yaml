@@ -12,7 +12,7 @@ risk_rationale: >-
   level below benchmarks/ and continues to refuse deeper Cargo.toml files. The
   only new external dependency is the dev-only Criterion crate used by the
   benchmark target.
-status: DISPATCHED
+status: MERGED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
@@ -107,7 +107,7 @@ review:
   reviewed_head_sha: null
 
 implementation:
-  status: IN_PROGRESS
+  status: IMPLEMENTED
   summary: >-
     A Criterion benchmark crate was added at benchmarks/brain-bench with six
     benchmarks over public APIs that exist at the base commit: MemoryStore
@@ -115,13 +115,28 @@ implementation:
     IngestionStage single-event ingestion; and one BMCP tools/call round trip.
     The hygiene gate gained an independent admission rule for
     benchmarks/<name>/Cargo.toml and a CHECK_VERSION bump; two regression tests
-    exercise admission and refusal through the real tree-diff path. Local
-    fmt, clippy, workspace all-targets tests, doctests and a Criterion
-    smoke run are green. The id is bound by the create-only claim ref
-    refs/heads/aid-claims/AID-2026-800 to pull request #2021; two earlier
-    candidate ids were already claimed by other sessions before the claim
-    was made. Pull-request CI, independent review and Owner acceptance are
-    not asserted here.
+    exercise admission and refusal through the real tree-diff path. The change
+    was squash-merged through pull request #2021 to main at
+    291db55df80ddaa1540cf76cc91bca6c683773d8, whose direct parent is
+    5a7e9f969ed4a00acac61fa5103e7c83064fb4a3. Subsequent verification was
+    performed by the coordinating session on head
+    8edfbc79130b486b98bac1d0cfe667eca3209192 with base
+    b2c9153067716e989f7751f9e62d867025de45c5. Formatting, clippy,
+    workspace tests, doctests, Criterion smoke testing, line-ending checks,
+    work-item claim checks and manifest parsing returned exit 0. The workspace
+    all-targets test run recorded 136 suites, 1951 passed, 0 failed and
+    3 ignored. The manifest schema checker returned exit 1 because of one
+    regression concerning a documentation path in AID-2026-044. The
+    repository-hygiene checker returned exit 1 because AID-2026-979 has a
+    directory without an index entry. Both non-green findings concern other
+    work items and remain uncorrected in this evidence update. The earlier
+    REVIEW_NODE_MISSING findings for AID-2026-813 through AID-2026-821,
+    previously observed as six findings by the coordinating run and eight by
+    an independent run, were eliminated upstream by PR #2178 and are not
+    reproduced in the current base/head interval. No performance measurement
+    was performed; the six Criterion targets were exercised only in --test
+    smoke mode. Independent exact-head review and Owner acceptance remain
+    NOT_RECORDED.
   files_changed:
     - "Cargo.toml"
     - "benchmarks/brain-bench/Cargo.toml"
@@ -159,3 +174,73 @@ implementation:
     - >-
       NOT_RECORDED: pull-request CI, independent exact-Head review, Owner
       acceptance.
+    - >-
+      POST-MERGE PASS: cargo fmt --all -- --check — exit 0 on the Windows
+      working tree at head 8edfbc79130b486b98bac1d0cfe667eca3209192.
+    - >-
+      POST-MERGE PASS: cargo clippy --workspace --all-targets -- -D warnings
+      — exit 0 on the same head.
+    - >-
+      POST-MERGE PASS: cargo test --workspace — exit 0, 135 suites,
+      1951 passed, 0 failed, 3 ignored.
+    - >-
+      POST-MERGE PASS: cargo test --workspace --all-targets --no-fail-fast
+      — exit 0, 136 suites, 1951 passed, 0 failed, 3 ignored.
+    - >-
+      POST-MERGE PASS: cargo test --workspace --doc — exit 0.
+    - >-
+      POST-MERGE SMOKE PASS: cargo bench -p brain-bench --bench core -- --test
+      — exit 0, all six benchmark targets reach Success. This verifies
+      test-mode execution only; no performance measurement was performed.
+    - >-
+      POST-MERGE PASS: python scripts/ci/check_line_endings.py — exit 0,
+      3245 files inspected, 0 binary skipped, 0 violations.
+    - >-
+      POST-MERGE PASS: python scripts/ci/check_work_item_claims.py --base-ref
+      b2c9153067716e989f7751f9e62d867025de45c5 --head-ref
+      8edfbc79130b486b98bac1d0cfe667eca3209192 --repository
+      oahcom/AiMemoryBrainArchitecture — exit 0. WORK ITEM ID CLAIM: PASS
+      (base=b2c9153067716e989f7751f9e62d867025de45c5
+      head=8edfbc79130b486b98bac1d0cfe667eca3209192 claim_refs=267
+      checked=0 historical=1 violations=0 mode=changed). NOTE:
+      HISTORICAL_CLAIM 1 merged claim(s) accepted as evidence.
+    - >-
+      POST-MERGE PASS: python scripts/ci/check_manifest_parse.py — exit 0.
+      Manifest parse: 364 manifests found, 364 parsed, 0 failed.
+    - >-
+      POST-MERGE NON-GREEN: python
+      scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline
+      14-ai-development/reports/work-item-manifest-ac4-baseline.json — exit 1.
+      new_manifest_noncompliance: 0 across 0 manifests; regressions: 1.
+      The sole regression is
+      14-ai-development/work-items/AID-2026-044/manifest.yaml:
+      documentation[2].path not in git tree:
+      crates/bmcp-server/tests/protocol_parity.rs. This is an unrelated
+      pre-existing/other-work-item finding, recorded but not repaired here.
+    - >-
+      POST-MERGE NON-GREEN: python
+      scripts/ci/check_repository_hygiene.py --base <origin/main~1>
+      --head <origin/main> — exit 1.
+      The sole reported violation is an index membership violation:
+      directory present, no index entry:
+      14-ai-development/work-items/AID-2026-979.
+      Work-item index membership version=2026-12-01.1 directories=374
+      linked=373. This is an unrelated other-work-item finding, recorded
+      but not repaired here.
+    - >-
+      HISTORICAL NON-GREEN RESULT: the earlier comparison using base
+      5a7e9f969ed4a00acac61fa5103e7c83064fb4a3 and head
+      291db55df80ddaa1540cf76cc91bca6c683773d8 returned exit 1 with
+      REVIEW_NODE_MISSING findings for pre-existing work items in the range
+      AID-2026-813 through AID-2026-821. The coordinating run observed
+      review_contract_violation_count=6, covering AID-2026-813 through
+      AID-2026-817; an independent run observed
+      review_contract_violation_count=8, with affected items within
+      AID-2026-813 through AID-2026-821. The count varied between those
+      runs of the same base/head pair. Upstream PR #2178 subsequently
+      eliminated this defect; this class of violation is not reproduced
+      in the current base/head interval. AID-2026-800 did not repair it.
+    - >-
+      NOT_RECORDED: independent exact-head review, reviewer identity and
+      disposition, Owner acceptance, performance measurement, performance
+      baseline, performance threshold and performance conclusion.

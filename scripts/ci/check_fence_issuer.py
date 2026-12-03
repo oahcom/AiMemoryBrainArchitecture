@@ -13,11 +13,10 @@ It requires an SQL verb and excludes comments and diagnostic/assertion macros.
 Read-only MAX queries, MAX(a,b) comparisons, prose assertions, tests
 directories, #[cfg(test)] modules, and #[test] functions are exempt.
 
-The temporary allowlist records known #2372 legacy debt by file, shape,
-and expected occurrence count, never by line number.
-
-IMPORTANT: Delete ALL #2372 allowlist entries when #2372 lands. Otherwise
-this gate becomes ineffective as a defense against local issuance.
+The allowlist must be empty by default. Any explicitly configured entry must
+have a valid file, shape, reason, and expected occurrence count. Entries that
+match zero occurrences are stale and cause the gate to fail closed; they must
+be deleted rather than retained as allowances for possible future regressions.
 """
 
 from __future__ import annotations
@@ -29,44 +28,8 @@ from pathlib import Path
 from typing import Any
 
 
-# #2372 落地后必须删掉这些条目，否则新门禁形同虚设。
-ALLOWLIST: tuple[dict[str, Any], ...] = (
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "max_plus_one_fence",
-        "expected_count": 1,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:232，本地 MAX(fence_sequence)+1 铸造。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "max_plus_one_commit",
-        "expected_count": 2,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:576、1008，本地 MAX(commit_sequence)+1 铸造。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "next_fence_sequence_definition",
-        "expected_count": 1,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:229，本地签发器函数定义。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/lib.rs",
-        "shape": "next_fence_sequence_call",
-        "expected_count": 2,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：lib.rs:1115、1211，本地签发器调用。",
-    },
-    {
-        "file": "crates/memory-storage-sqlite/src/forget.rs",
-        "shape": "next_fence_sequence_call",
-        "expected_count": 1,
-        "tracked_by": "#2372",
-        "reason": "#2372 待删遗留债务：forget.rs:124，forget_t1 本地签发器调用。",
-    },
-)
+# 默认不允许任何本地签发例外；失效条目必须删除。
+ALLOWLIST: tuple[dict[str, Any], ...] = ()
 
 SQL_VERB = re.compile(
     r"\b(?:SELECT|INSERT|UPDATE|REPLACE|VALUES)\b",
@@ -342,30 +305,48 @@ def build_allowlist_index() -> dict[tuple[str, str], dict[str, Any]]:
     )
 
     for entry in ALLOWLIST:
-        key = (entry["file"], entry["shape"])
+        if not isinstance(entry, dict):
+            raise ValueError(f"invalid allowlist entry: {entry!r}")
+
+        file = entry.get("file")
+        shape = entry.get("shape")
+        expected = entry.get("expected_count")
+        reason = entry.get("reason")
+
+        if not isinstance(file, str) or not file.strip():
+            raise ValueError(f"invalid allowlist file: {file!r}")
+
+        if not isinstance(shape, str) or shape not in known_shapes:
+            raise ValueError(f"unknown allowlist shape: {shape!r}")
+
+        key = (file, shape)
 
         if key in result:
             raise ValueError(f"duplicate allowlist entry: {key}")
 
-        if entry["shape"] not in known_shapes:
-            raise ValueError(f"unknown allowlist shape: {entry['shape']}")
-
-        if entry["expected_count"] < 1:
+        if (
+            not isinstance(expected, int)
+            or isinstance(expected, bool)
+            or expected < 1
+        ):
             raise ValueError(f"invalid expected_count: {key}")
 
-        if entry.get("tracked_by") != "#2372":
-            raise ValueError(f"missing #2372 tracking: {key}")
-
-        if not entry.get("reason"):
+        if not isinstance(reason, str) or not reason.strip():
             raise ValueError(f"missing allowlist reason: {key}")
+
+        tracked_by = entry.get("tracked_by")
+        if tracked_by is not None and (
+            not isinstance(tracked_by, str) or not tracked_by.strip()
+        ):
+            raise ValueError(f"invalid tracked_by: {key}")
 
         result[key] = entry
 
     return result
 
 
-def scan(root: Path) -> tuple[list[str], int, int]:
-    """Scan Rust files and enforce the occurrence-count allowlist."""
+def scan(root: Path) -> tuple[list[str], list[str], int, int]:
+    """Scan Rust files and enforce occurrence-count and stale-entry checks."""
     allowlist = build_allowlist_index()
     files = sorted(root.glob("crates/**/*.rs"))
 
@@ -387,6 +368,7 @@ def scan(root: Path) -> tuple[list[str], int, int]:
     errors: list[str] = []
     effective = 0
 
+    # Unregistered issuance and excess occurrences are independent failures.
     for key in sorted(counts):
         occurrences = sorted(counts[key])
         entry = allowlist.get(key)
@@ -404,7 +386,20 @@ def scan(root: Path) -> tuple[list[str], int, int]:
         for line in occurrences[expected:]:
             errors.append(f"{key[0]}:{line}: {key[1]}")
 
-    return sorted(errors), len(files), effective
+    # An allowance that matches nothing is stale and must be deleted.
+    stale: list[str] = []
+
+    for key, entry in sorted(allowlist.items()):
+        found = len(counts.get(key, []))
+        if found == 0:
+            expected = entry["expected_count"]
+            stale.append(
+                f"{key[0]}:{key[1]} "
+                f"(expected {expected}, found 0); "
+                "delete the entry — 已失效的 allowlist 条目必须删除"
+            )
+
+    return sorted(errors), stale, len(files), effective
 
 
 def self_test() -> bool:
@@ -501,7 +496,7 @@ def main() -> int:
         return 0
 
     try:
-        errors, file_count, effective = scan(args.root.resolve())
+        errors, stale, file_count, effective = scan(args.root.resolve())
     except (RuntimeError, ValueError) as exc:
         print(f"Fence/Cursor gate ERROR: {exc}", file=sys.stderr)
         return 2
@@ -509,17 +504,25 @@ def main() -> int:
     for error in errors:
         print(error)
 
-    if errors:
+    for entry in stale:
+        print(
+            f"scripts/ci/check_fence_issuer.py: stale allowlist entry: {entry}"
+        )
+
+    if errors or stale:
         print(
             f"Fence/Cursor gate FAILED: {len(errors)} unregistered "
-            f"issuance occurrence(s); scanned {file_count} Rust files; "
+            f"issuance occurrence(s); "
+            f"{len(stale)} stale allowlist entry(ies) must be deleted; "
+            f"scanned {file_count} Rust files; "
             f"{effective} allowlist occurrence(s) applied."
         )
         return 1
 
     print(
         f"Fence/Cursor gate PASSED: scanned {file_count} Rust files; "
-        f"{effective} allowlist occurrence(s) applied."
+        f"{effective} allowlist occurrence(s) applied; "
+        f"0 stale allowlist entry(ies)."
     )
     return 0
 

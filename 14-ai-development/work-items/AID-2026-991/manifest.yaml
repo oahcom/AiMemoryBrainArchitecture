@@ -1,14 +1,14 @@
 work_item_id: AID-2026-991
-title: "Re-verify PermissionEpoch, ForgetFence and revision at the ActiveWriteTx commit boundary"
-class: CODE/TEST
+title: "Install the pinned pytest runner in the rt-gates job so its own four-state tests can run"
+class: CI-REPAIR
 risk: R1
 risk_rationale: >-
-  The change adds a commit-boundary re-read of two authority watermarks and one caller-declared aggregate
-  revision inside the already-open write transaction, three dimension-specific error variants, and four
-  unit tests. It does not rewire any existing write path: every production commit point still calls
-  commit() without expectations, so its behaviour is unchanged until the follow-up PR declares them. The
-  worst case of a defect here is a refused commit on a wired call site (fail-closed, rolled back) or a
-  missed mismatch on an unwired one, which is the pre-existing state.
+  The change inserts one `pip install` step into the `rt-gates` job of
+  `.github/workflows/arch-gates.yml`, using the version already pinned in
+  `gates.yml`. It changes no assertion, no exit-code semantic, no checker
+  source, no `continue-on-error` and no other job. If the install fails, the job
+  fails exactly as it does today; nothing can be reported as PASSED that was not
+  PASSED before.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -18,115 +18,111 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-03"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "c98d1d9c63552e52811d9914355da7bbc89bb664"
+base_commit_sha: "ceebbf6cc4b5ee79150389f7f00b3dafa31bc367"
 prompt_file: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
-prompt_sha256: "3cb331c856dea3e7b234cde738643f46cc637446e4170c90475d2b52794ffbe0"
-prompt_file_blob_sha: "c73533537769462b58dedd7636c701590471e430"
+prompt_sha256: "177777a494995ae9c693d4687c5ba45c8ce8de4904bf169d11a323b103a8a13d"
+prompt_file_blob_sha: "4951c9ce499dc2aacc0f6f442aa0dccf7681dc47"
 prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
-    Make the single write-transaction guard refuse a commit whose authority basis moved after the
-    transaction opened, instead of committing writes authorised by a stale PermissionEpoch, ForgetFence or
-    aggregate revision.
+    Make the required `rt-gates` check green on `main` by giving the job the
+    test runner its own self-tests shell out to, at the version this repository
+    already pins, after proving that no open pull request covers the same gap.
   in_scope:
-    - "crates/memory-storage-sqlite/src/uow.rs"
-    - "crates/memory-storage-sqlite/src/commit_boundary_tests.rs"
-    - "crates/memory-storage-sqlite/src/lib.rs"
-    - "crates/memory-storage-sqlite/src/forget.rs"
-    - "crates/memory-storage-sqlite/src/fts5.rs"
-    - "crates/memory-storage-sqlite/src/gid_ledger.rs"
+    - ".github/workflows/arch-gates.yml"
     - "14-ai-development/work-items/AID-2026-991/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
-    - "Wiring the 8 self-owned transactions in memory-storage-sqlite/src/lib.rs and the other 5 adapter transactions onto SqliteUnitOfWork."
-    - "Wiring crates/memory-event-store-sqlite/** onto the shared unit of work."
-    - "crates/memory-domain/**, crates/memory-authorization/**, Cargo.toml dependency graph."
-    - "Any table schema change: the guard reads existing columns only."
+    - "Changing any assertion, test case or expected verdict."
+    - "Changing scripts/ci/check_rt_gates.py or any other checker source."
+    - "Adding continue-on-error, `|| true`, or any step that hides a failure."
+    - "Changing any other job, workflow, required context or branch protection."
+    - "Touching any other branch or pull request."
   contract:
-    - "Verification runs inside the same transaction and the same connection as the writes; no second connection and no nested transaction."
-    - "Each dimension returns its own variant: PermissionEpochMismatch, ForgetFenceMismatch, RevisionMismatch."
-    - "A mismatch or an unreadable watermark rolls the whole unit of work back explicitly rather than relying on Drop."
-    - "commit() without declared expectations keeps the previous semantics, so unwired call sites are untouched."
-    - "Testing asserts the exact variant and the post-rollback row counts, never is_err()."
+    - "The pytest version equals the version pinned in .github/workflows/gates.yml (8.3.5)."
+    - "The install step runs after `Set up Python` and before `Run four-state gate tests`."
+    - "Without pytest the job still fails; with pytest the four-state tests run to completion."
 
 evidence:
   - type: local_test
-    description: "Pre-fix reproduction on the unmodified tree: the three per-dimension tests fail because commit() succeeds after the watermark or revision moved (panic lines captured in the PR body)."
+    description: >-
+      Deduplication: all nine open pull requests were inspected file-by-file;
+      none touches .github/workflows/arch-gates.yml. #2450 (feat/rt-harness) had
+      already merged; #2445 and #2455 do not exist.
+    verification_status: VERIFIED
+  - type: ci_log
+    description: >-
+      main ceebbf6cc4, run 47044409539, job rt-gates: failure with
+      `AssertionError: 'FAILED' != 'PASSED'` in test_real_passing_test_is_passed,
+      18 tests, 1 failure.
     verification_status: VERIFIED
   - type: local_test
-    description: "Post-fix: cargo test -p memory-storage-sqlite --lib commit_boundary reports 4 passed, 0 failed; the refusal tests assert Err(PermissionEpochMismatch{expected,actual}) / Err(ForgetFenceMismatch{..}) / Err(RevisionMismatch{..}) and a follow-up SELECT COUNT(*) of 0."
+    description: >-
+      Clean venv (Python 3.12.3) without pytest:
+      `python -X utf8 scripts\\ci\\test_check_rt_gates.py` exits 1 with
+      `AssertionError: 'FAILED' != 'PASSED'` and `FAILED (failures=1)`.
     verification_status: VERIFIED
   - type: local_test
-    description: "cargo test -p memory-storage-sqlite: exit 0."
+    description: >-
+      Same venv after `pip install pytest==8.3.5`: `Ran 18 tests in 4.006s` and
+      `OK`, exit 0.
     verification_status: VERIFIED
   - type: local_test
-    description: "cargo test --workspace --no-fail-fast: exit 0."
+    description: "yaml.safe_load of the edited workflow succeeds; the rt-gates step list contains the new step in the intended position."
     verification_status: VERIFIED
   - type: local_test
-    description: "cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings: exit 0."
-    verification_status: VERIFIED
-  - type: local_test
-    description: "cargo fmt --all --check: exit 0."
+    description: "cargo fmt --all -- --check: exit 0."
     verification_status: VERIFIED
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-991/manifest.yaml"
-    relationship: reference
   - path: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-991/session-evidence.md"
     relationship: evidence
-  - path: "crates/memory-storage-sqlite/src/uow.rs"
+  - path: ".github/workflows/arch-gates.yml"
     relationship: implementation
-  - path: "crates/memory-storage-sqlite/src/commit_boundary_tests.rs"
-    relationship: implementation
-  - path: "14-ai-development/work-items/INDEX.md"
+  - path: ".github/workflows/gates.yml"
     relationship: reference
 
 session_evidence:
-  - role: implementation_authoring
-    issue_refs: ["#2185"]
-    implementing_ai_session: "9router-hermes-subagent"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
-    executed_prompt_sha256: "3cb331c856dea3e7b234cde738643f46cc637446e4170c90475d2b52794ffbe0"
-    executed_prompt_bytes: 21576
-    executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: RECORDED
+  - role: implementation
+    issue_refs:
+      - "#2449"
+    implementing_ai_session: "AID-2026-991 subagent session (coordinator-dispatched)"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-991/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+    executed_prompt_sha256: "177777a494995ae9c693d4687c5ba45c8ce8de4904bf169d11a323b103a8a13d"
+    executed_prompt_blob_sha: "4951c9ce499dc2aacc0f6f442aa0dccf7681dc47"
+    executed_prompt_bytes: 2746
+    executed_prompt_provenance: RECORDED_SNAPSHOT
 
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Adds UowCommitError with one variant per authority dimension, a From<UowCommitError> for StorageError
-    mapping so existing call sites keep compiling, three declaration entry points on ActiveWriteTx, and
-    verify_commit_boundary(), which re-reads canonical_authority_watermarks.max_i_permission_epoch,
-    max_d_fence_generation and MAX(versions.version_number) inside the open transaction. commit() rolls the
-    unit of work back on the first mismatch and returns that dimension's variant. Exact-Head CI, independent
-    review and Owner acceptance are not asserted.
+    The red was reproduced locally and matched the CI log exactly: the four-state
+    gate tests shell out to `sys.executable -m pytest` to grade a generated test
+    case, and the `rt-gates` job never installed pytest, so that one case graded
+    FAILED instead of PASSED. One install step pinned to the repository's own
+    pytest version removes the gap. No test, assertion, checker or other job is
+    touched, so the only behavior that changes is that the four-state tests can
+    now actually run. Exact-Head CI, independent review and Owner acceptance are
+    not asserted here.
   files_changed:
-    - "crates/memory-storage-sqlite/src/uow.rs"
-    - "crates/memory-storage-sqlite/src/commit_boundary_tests.rs"
-    - "crates/memory-storage-sqlite/src/lib.rs"
-    - "crates/memory-storage-sqlite/src/forget.rs"
-    - "crates/memory-storage-sqlite/src/fts5.rs"
-    - "crates/memory-storage-sqlite/src/gid_ledger.rs"
-    - "14-ai-development/work-items/AID-2026-991/manifest.yaml"
+    - ".github/workflows/arch-gates.yml"
     - "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-991/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "PASS: pre-fix, three commit-boundary tests fail because commit() accepts the moved watermarks."
-    - "PASS: post-fix, 4 commit-boundary tests pass (3 refusals with exact variants + 1 all-match commit)."
-    - "PASS: cargo test -p memory-storage-sqlite exits 0."
-    - "PASS: cargo test --workspace --no-fail-fast exits 0."
-    - "PASS: cargo clippy -p memory-storage-sqlite --all-targets -- -D warnings exits 0."
-    - "PASS: cargo fmt --all --check exits 0."
+    - "PASS: clean venv without pytest reproduces `AssertionError: 'FAILED' != 'PASSED'`, exit 1."
+    - "PASS: same venv with pytest==8.3.5 runs 18 tests OK, exit 0."
+    - "PASS: the edited workflow parses and the new step sits before the four-state tests."
+    - "PASS: cargo fmt --all -- --check exits 0."
 
 review:
   required: true
   status: PENDING
-  implementation_identity: "AI-assisted authoring; coordinator local application and verification"
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null

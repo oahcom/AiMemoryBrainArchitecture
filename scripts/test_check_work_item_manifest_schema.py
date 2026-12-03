@@ -19,8 +19,10 @@ from scripts.ci.check_work_item_manifest_schema import (
     SCHEMA_PATH,
     GitOutputDecodeError,
     git_show,
+    is_ac4,
     run_git_utf8,
     validate_text,
+    validate_text_findings,
     finding_id,
     finding_identity,
     validate_ledger,
@@ -394,6 +396,62 @@ class LegacyCompatibilityTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("batch 1/4", result.stdout)
             self.assertIn("batch 4/4", result.stdout)
+
+
+class GateCorrectnessTests(unittest.TestCase):
+    """Defect reproductions for AC4 classification and --tree file scope."""
+
+    def test_ac4_classification_is_not_a_documentation_substring_match(self):
+        missing_documentation = REQUIRED.replace(
+            "documentation:\n  - path: evidence.md\n    relationship: evidence\n",
+            "",
+        )
+        missing_errors = validate_text_findings(
+            missing_documentation, "missing.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+        path_only_errors = validate_text_findings(
+            REQUIRED.replace("path: evidence.md", "path: not/in/tree.md"),
+            "path.yaml",
+            {"evidence.md", "session-evidence.md"},
+        )
+        self.assertIn(
+            "missing required top-level key: documentation",
+            [finding.message for finding in missing_errors],
+        )
+        self.assertTrue(any(is_ac4(error) for error in missing_errors))
+        self.assertIn(
+            "documentation[0].path not in git tree: not/in/tree.md",
+            [finding.message for finding in path_only_errors],
+        )
+        # The reference exists and only fails to resolve; that is a content
+        # finding, not the AC4 documentation obligation being absent.
+        self.assertFalse(any(is_ac4(error) for error in path_only_errors))
+
+    def test_tree_mode_manifest_set_comes_from_the_selected_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_fixture(root)
+            init_repo(root)
+            commit_all(root)
+            worktree_only = (
+                root / "14-ai-development/work-items"
+                / "AID-WORKTREE-ONLY" / "manifest.yaml"
+            )
+            worktree_only.parent.mkdir(parents=True)
+            worktree_only.write_text(
+                REQUIRED.replace("relationship: evidence", "relationship: invalid"),
+                encoding="utf-8",
+            )
+            result = run_checker(root)
+            self.assertIn("Manifest schema v2: total=1 compliant=1", result.stdout)
+            self.assertNotIn("AID-WORKTREE-ONLY", result.stdout)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            (root / "14-ai-development/work-items/AID-TEST/manifest.yaml").unlink()
+            result = run_checker(root)
+            self.assertIn("Manifest schema v2: total=1 compliant=1", result.stdout)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class FullTreeValidationTests(unittest.TestCase):

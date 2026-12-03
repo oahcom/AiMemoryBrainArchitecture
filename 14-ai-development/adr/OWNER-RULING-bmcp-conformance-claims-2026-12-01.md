@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: "2026-12-01"
       last_verification_note: "路径、行号及所列内容以本次核对的 origin/main @ 21e71a403d 为准；统计性偏差数据未独立复算。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: "本文件首次确立 BMCP conformance claims、版本轴及结构性验证能力的治理裁定。"
@@ -39,7 +39,7 @@ document_metadata:
       - "schema artifact revision"
       - "validation completeness"
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
 ---
 
 > STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.
@@ -722,3 +722,34 @@ schema 修复、代码合并、fixture 增加均不能单独替代正式治理�
 - `BMCP_BIND_PRINCIPAL` 属于 R12 自身切片 → 不由本裁定解锁。
 - errata 不具单独改变契约效力 → 不改变 R12 切片的批准与验收边界。
 - R12 的「仅记日志不算拦截」与本裁定的「无执行证据不得声称通过」同向，不冲突。
+
+## Current `origin/main` Reconciliation Note
+
+This note reconciles the historical audit above with the current
+`origin/main` state (`c98d1d9c63552e52811d9914355da7bbc89bb664`).
+It does not replace or retroactively alter the historical findings.
+
+1. **I-branch artifact-level field-name mismatch — CLOSED.**
+   The `protocol-index.md` entry for the C-c artifact-level I-branch
+   field-name mismatch (`producer_domain_inventory_epoch_ref`) is now
+   recorded as CLOSED on current `origin/main`. This closure applies
+   to the schema/artifact-level mismatch only. It does not establish
+   complete validator conformance.
+
+2. **Rust validator nested field-name validation — OPEN.**
+   The Rust validator still accepts the legacy alias because nested
+   field-name validation remains incomplete. This is a distinct,
+   unresolved implementation/conformance gap and must not be treated
+   as closed by the artifact-level correction.
+
+3. **Canonical current BMCP version — NOT DECLARED.**
+   `protocol-index.md:114` now explicitly declares
+   `canonical current version: NOT DECLARED`. The BMCP 1.2.17
+   artifact revision and 1.3.0 wire version remain distinct version
+   axes; neither declaration establishes a canonical current version.
+
+Accordingly, the historical audit remains valid as a record of its
+then-current evidence, while the current status distinctions above
+govern reconciliation against `origin/main`. This note does not
+constitute Owner acceptance, a production-conformance claim, or
+closure of the remaining Rust validator gap.

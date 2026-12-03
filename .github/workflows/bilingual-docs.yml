@@ -83,6 +83,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        # The payload body is the gate input. The capture step hashes it and
+        # finalize re-reads the live body over GraphQL, failing closed with
+        # exit 3 if it changed. Do not resolve the body over REST here: that
+        # extra GET /pulls/{n} 403s under the installation token's secondary
+        # rate limit and kills the job before the gate runs.
         run: python3 scripts/ci/pr_context.py --github-env
 
       - name: Capture GOV-DOC-001 input identity

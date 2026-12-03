@@ -20,6 +20,7 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
 
+date: "2026-11-27"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: 8d90843aec4583c3282a3b45da31c7d6fd734cf2
@@ -179,7 +180,7 @@ findings:
       described as verifying a declaration.
 
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   branch: req05/aid-082-session-independence
   pull_request: "#1325"
   merge_commit_sha: 3daebd2cad699b5ecccd7ffa7df86029dfbecec6
@@ -189,6 +190,13 @@ implementation:
     input and its digest pins those bytes; an amendment, if one is needed, goes in a separate
     artifact rather than into the snapshot.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-241/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-241/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-241/session-evidence-1247.md
+    - scripts/governance/status_migration/check_status_gates.py
+    - scripts/governance/status_migration/test_status_migration.py
+    - 14-ai-development/work-items/INDEX.md
 review:
   required: true
   status: PENDING

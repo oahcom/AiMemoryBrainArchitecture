@@ -1,5 +1,863 @@
 # public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=default
 pub mod memory_compiler
+pub mod memory_compiler::admission
+pub enum memory_compiler::admission::AdmissionError
+pub memory_compiler::admission::AdmissionError::AuthorizationDecision(memory_compiler::admission::AuthorizationDecisionValidationError)
+pub memory_compiler::admission::AdmissionError::CanonicalCommit(memory_compiler::admission::CanonicalCommitValidationError)
+pub memory_compiler::admission::AdmissionError::CrossPrincipalReplay
+pub memory_compiler::admission::AdmissionError::DependencySetIncomplete
+pub memory_compiler::admission::AdmissionError::IdempotencyConflict
+pub memory_compiler::admission::AdmissionError::InvalidInput(&'static str)
+pub memory_compiler::admission::AdmissionError::InvalidTransition
+pub memory_compiler::admission::AdmissionError::InvalidTransition::from: memory_compiler::admission::WorkState
+pub memory_compiler::admission::AdmissionError::InvalidTransition::to: memory_compiler::admission::WorkState
+pub memory_compiler::admission::AdmissionError::NotFound
+pub memory_compiler::admission::AdmissionError::Port(memory_event_store::admission::AdmissionPortError)
+pub memory_compiler::admission::AdmissionError::ProducerAlreadyRegistered
+pub memory_compiler::admission::AdmissionError::ProducerNotRegistered
+pub memory_compiler::admission::AdmissionError::ProducerNotRegistered::producer_id: alloc::string::String
+pub memory_compiler::admission::AdmissionError::ReceiptMismatch
+pub memory_compiler::admission::AdmissionError::Serialization(serde_json::error::Error)
+pub memory_compiler::admission::AdmissionError::StaleFence
+pub memory_compiler::admission::AdmissionError::StaleFence::actual: u64
+pub memory_compiler::admission::AdmissionError::StaleFence::expected: u64
+pub memory_compiler::admission::AdmissionError::StaleProtocol
+pub memory_compiler::admission::AdmissionError::StaleProtocol::actual: u64
+pub memory_compiler::admission::AdmissionError::StaleProtocol::expected: u64
+impl core::convert::From<memory_event_store::admission::AdmissionPortError> for memory_compiler::admission::AdmissionError
+pub fn memory_compiler::admission::AdmissionError::from(memory_event_store::admission::AdmissionPortError) -> Self
+impl core::convert::From<serde_json::error::Error> for memory_compiler::admission::AdmissionError
+pub fn memory_compiler::admission::AdmissionError::from(serde_json::error::Error) -> Self
+impl core::error::Error for memory_compiler::admission::AdmissionError
+impl core::fmt::Debug for memory_compiler::admission::AdmissionError
+pub fn memory_compiler::admission::AdmissionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_compiler::admission::AdmissionError
+pub fn memory_compiler::admission::AdmissionError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_compiler::admission::AdmissionError
+impl core::marker::Freeze for memory_compiler::admission::AdmissionError
+impl core::marker::Move for memory_compiler::admission::AdmissionError
+impl core::marker::Send for memory_compiler::admission::AdmissionError
+impl core::marker::Sync for memory_compiler::admission::AdmissionError
+impl core::marker::Unpin for memory_compiler::admission::AdmissionError
+impl core::marker::UnsafeUnpin for memory_compiler::admission::AdmissionError
+impl !core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::AdmissionError
+impl !core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::AdmissionError
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::AdmissionError where U: core::convert::From<T>
+pub fn memory_compiler::admission::AdmissionError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::AdmissionError where U: core::convert::Into<T>
+pub type memory_compiler::admission::AdmissionError::Error = never
+pub fn memory_compiler::admission::AdmissionError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::AdmissionError where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::AdmissionError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::AdmissionError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::string::ToString for memory_compiler::admission::AdmissionError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_compiler::admission::AdmissionError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_compiler::admission::AdmissionError where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::AdmissionError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::AdmissionError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AdmissionError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::AdmissionError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AdmissionError::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_compiler::admission::AdmissionError
+pub fn memory_compiler::admission::AdmissionError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::admission::AdmissionError
+pub type memory_compiler::admission::AdmissionError::Output = T
+pub enum memory_compiler::admission::AttestorValidationError
+pub memory_compiler::admission::AttestorValidationError::PendingReference
+pub memory_compiler::admission::AttestorValidationError::ReadFailed
+pub memory_compiler::admission::AttestorValidationError::RecordMalformed
+pub memory_compiler::admission::AttestorValidationError::RecordMismatch(&'static str)
+pub memory_compiler::admission::AttestorValidationError::RecordMissing
+pub memory_compiler::admission::AttestorValidationError::UnsupportedIssuer
+impl core::clone::Clone for memory_compiler::admission::AttestorValidationError
+pub fn memory_compiler::admission::AttestorValidationError::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::AttestorValidationError
+impl core::cmp::PartialEq for memory_compiler::admission::AttestorValidationError
+pub fn memory_compiler::admission::AttestorValidationError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_compiler::admission::AttestorValidationError
+impl core::fmt::Debug for memory_compiler::admission::AttestorValidationError
+pub fn memory_compiler::admission::AttestorValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_compiler::admission::AttestorValidationError
+pub fn memory_compiler::admission::AttestorValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::AttestorValidationError
+impl core::marker::Forget for memory_compiler::admission::AttestorValidationError
+impl core::marker::Freeze for memory_compiler::admission::AttestorValidationError
+impl core::marker::Move for memory_compiler::admission::AttestorValidationError
+impl core::marker::Send for memory_compiler::admission::AttestorValidationError
+impl core::marker::Sync for memory_compiler::admission::AttestorValidationError
+impl core::marker::Unpin for memory_compiler::admission::AttestorValidationError
+impl core::marker::UnsafeUnpin for memory_compiler::admission::AttestorValidationError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::AttestorValidationError
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::AttestorValidationError
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::AttestorValidationError where U: core::convert::From<T>
+pub fn memory_compiler::admission::AttestorValidationError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::AttestorValidationError where U: core::convert::Into<T>
+pub type memory_compiler::admission::AttestorValidationError::Error = never
+pub fn memory_compiler::admission::AttestorValidationError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::AttestorValidationError where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::AttestorValidationError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::AttestorValidationError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::AttestorValidationError where T: core::clone::Clone
+pub type memory_compiler::admission::AttestorValidationError::Owned = T
+pub fn memory_compiler::admission::AttestorValidationError::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::AttestorValidationError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_compiler::admission::AttestorValidationError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_compiler::admission::AttestorValidationError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_compiler::admission::AttestorValidationError where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::AttestorValidationError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::AttestorValidationError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AttestorValidationError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::AttestorValidationError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AttestorValidationError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::AttestorValidationError where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::AttestorValidationError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::AttestorValidationError
+pub fn memory_compiler::admission::AttestorValidationError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::admission::AttestorValidationError
+pub type memory_compiler::admission::AttestorValidationError::Output = T
+pub enum memory_compiler::admission::AuthorizationDecisionValidationError
+pub memory_compiler::admission::AuthorizationDecisionValidationError::PendingReference
+pub memory_compiler::admission::AuthorizationDecisionValidationError::ReadFailed
+pub memory_compiler::admission::AuthorizationDecisionValidationError::RecordMalformed
+pub memory_compiler::admission::AuthorizationDecisionValidationError::RecordMismatch(&'static str)
+pub memory_compiler::admission::AuthorizationDecisionValidationError::RecordMissing
+pub memory_compiler::admission::AuthorizationDecisionValidationError::UnsupportedIssuer
+impl core::clone::Clone for memory_compiler::admission::AuthorizationDecisionValidationError
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::cmp::PartialEq for memory_compiler::admission::AuthorizationDecisionValidationError
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::fmt::Debug for memory_compiler::admission::AuthorizationDecisionValidationError
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_compiler::admission::AuthorizationDecisionValidationError
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::marker::Forget for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::marker::Freeze for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::marker::Move for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::marker::Send for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::marker::Sync for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::marker::Unpin for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::marker::UnsafeUnpin for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::AuthorizationDecisionValidationError
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::AuthorizationDecisionValidationError
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::AuthorizationDecisionValidationError where U: core::convert::From<T>
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::AuthorizationDecisionValidationError where U: core::convert::Into<T>
+pub type memory_compiler::admission::AuthorizationDecisionValidationError::Error = never
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::AuthorizationDecisionValidationError where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::AuthorizationDecisionValidationError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::AuthorizationDecisionValidationError where T: core::clone::Clone
+pub type memory_compiler::admission::AuthorizationDecisionValidationError::Owned = T
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_compiler::admission::AuthorizationDecisionValidationError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_compiler::admission::AuthorizationDecisionValidationError where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::AuthorizationDecisionValidationError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::AuthorizationDecisionValidationError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::AuthorizationDecisionValidationError where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::AuthorizationDecisionValidationError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::AuthorizationDecisionValidationError
+pub fn memory_compiler::admission::AuthorizationDecisionValidationError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::admission::AuthorizationDecisionValidationError
+pub type memory_compiler::admission::AuthorizationDecisionValidationError::Output = T
+pub enum memory_compiler::admission::BarrierMeaning
+pub memory_compiler::admission::BarrierMeaning::DependenciesDurableArtifactHidden
+pub memory_compiler::admission::BarrierMeaning::DependencyInventoryMustBeComplete
+pub memory_compiler::admission::BarrierMeaning::DurableRegistrationOpen
+pub memory_compiler::admission::BarrierMeaning::DurableRegistrationOpenExecutionTelemetry
+pub memory_compiler::admission::BarrierMeaning::DurableRegistrationOpenLeaseTelemetry
+pub memory_compiler::admission::BarrierMeaning::DurableRegistrationOpenPrivateStaging
+pub memory_compiler::admission::BarrierMeaning::NoAdmissionImplied
+pub memory_compiler::admission::BarrierMeaning::NonTerminalReplayRemainsPossible
+pub memory_compiler::admission::BarrierMeaning::OutcomeUnknownFailClosed
+pub memory_compiler::admission::BarrierMeaning::PublicationDecisionPendingArtifactHidden
+pub memory_compiler::admission::BarrierMeaning::PublicationReceiptDurable
+pub memory_compiler::admission::BarrierMeaning::RegistrationOutcomeMustBeResolved
+pub memory_compiler::admission::BarrierMeaning::SuppressedNoPublicationEvidenceRequired
+pub memory_compiler::admission::BarrierMeaning::TerminalEvidenceRequiresDValidation
+impl core::clone::Clone for memory_compiler::admission::BarrierMeaning
+pub fn memory_compiler::admission::BarrierMeaning::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::BarrierMeaning
+impl core::cmp::PartialEq for memory_compiler::admission::BarrierMeaning
+pub fn memory_compiler::admission::BarrierMeaning::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::BarrierMeaning
+pub fn memory_compiler::admission::BarrierMeaning::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_compiler::admission::BarrierMeaning
+impl core::marker::StructuralPartialEq for memory_compiler::admission::BarrierMeaning
+impl serde_core::ser::Serialize for memory_compiler::admission::BarrierMeaning
+pub fn memory_compiler::admission::BarrierMeaning::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::BarrierMeaning
+pub fn memory_compiler::admission::BarrierMeaning::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::BarrierMeaning
+impl core::marker::Freeze for memory_compiler::admission::BarrierMeaning
+impl core::marker::Move for memory_compiler::admission::BarrierMeaning
+impl core::marker::Send for memory_compiler::admission::BarrierMeaning
+impl core::marker::Sync for memory_compiler::admission::BarrierMeaning
+impl core::marker::Unpin for memory_compiler::admission::BarrierMeaning
+impl core::marker::UnsafeUnpin for memory_compiler::admission::BarrierMeaning
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::BarrierMeaning
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::BarrierMeaning
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::BarrierMeaning where U: core::convert::From<T>
+pub fn memory_compiler::admission::BarrierMeaning::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::BarrierMeaning where U: core::convert::Into<T>
+pub type memory_compiler::admission::BarrierMeaning::Error = never
+pub fn memory_compiler::admission::BarrierMeaning::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::BarrierMeaning where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::BarrierMeaning::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::BarrierMeaning::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::BarrierMeaning where T: core::clone::Clone
+pub type memory_compiler::admission::BarrierMeaning::Owned = T
+pub fn memory_compiler::admission::BarrierMeaning::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::BarrierMeaning::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::BarrierMeaning where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::BarrierMeaning::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::BarrierMeaning where T: ?core::marker::Sized
+pub fn memory_compiler::admission::BarrierMeaning::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::BarrierMeaning where T: ?core::marker::Sized
+pub fn memory_compiler::admission::BarrierMeaning::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::BarrierMeaning where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::BarrierMeaning::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::BarrierMeaning
+pub fn memory_compiler::admission::BarrierMeaning::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::BarrierMeaning where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::BarrierMeaning
+pub type memory_compiler::admission::BarrierMeaning::Output = T
+pub enum memory_compiler::admission::CanonicalCommitValidationError
+pub memory_compiler::admission::CanonicalCommitValidationError::CursorMismatch
+pub memory_compiler::admission::CanonicalCommitValidationError::PendingReference
+pub memory_compiler::admission::CanonicalCommitValidationError::ReadFailed
+pub memory_compiler::admission::CanonicalCommitValidationError::RecordMalformed
+pub memory_compiler::admission::CanonicalCommitValidationError::RecordMismatch(&'static str)
+pub memory_compiler::admission::CanonicalCommitValidationError::RecordMissing
+pub memory_compiler::admission::CanonicalCommitValidationError::UnsupportedIssuer
+impl core::clone::Clone for memory_compiler::admission::CanonicalCommitValidationError
+pub fn memory_compiler::admission::CanonicalCommitValidationError::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::CanonicalCommitValidationError
+impl core::cmp::PartialEq for memory_compiler::admission::CanonicalCommitValidationError
+pub fn memory_compiler::admission::CanonicalCommitValidationError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_compiler::admission::CanonicalCommitValidationError
+impl core::fmt::Debug for memory_compiler::admission::CanonicalCommitValidationError
+pub fn memory_compiler::admission::CanonicalCommitValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_compiler::admission::CanonicalCommitValidationError
+pub fn memory_compiler::admission::CanonicalCommitValidationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::CanonicalCommitValidationError
+impl serde_core::de::Deserialize<'static> for memory_compiler::admission::CanonicalCommitValidationError
+pub fn memory_compiler::admission::CanonicalCommitValidationError::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'static>
+impl serde_core::ser::Serialize for memory_compiler::admission::CanonicalCommitValidationError
+pub fn memory_compiler::admission::CanonicalCommitValidationError::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for memory_compiler::admission::CanonicalCommitValidationError
+impl core::marker::Freeze for memory_compiler::admission::CanonicalCommitValidationError
+impl core::marker::Move for memory_compiler::admission::CanonicalCommitValidationError
+impl core::marker::Send for memory_compiler::admission::CanonicalCommitValidationError
+impl core::marker::Sync for memory_compiler::admission::CanonicalCommitValidationError
+impl core::marker::Unpin for memory_compiler::admission::CanonicalCommitValidationError
+impl core::marker::UnsafeUnpin for memory_compiler::admission::CanonicalCommitValidationError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::CanonicalCommitValidationError
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::CanonicalCommitValidationError
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::CanonicalCommitValidationError where U: core::convert::From<T>
+pub fn memory_compiler::admission::CanonicalCommitValidationError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::CanonicalCommitValidationError where U: core::convert::Into<T>
+pub type memory_compiler::admission::CanonicalCommitValidationError::Error = never
+pub fn memory_compiler::admission::CanonicalCommitValidationError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::CanonicalCommitValidationError where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::CanonicalCommitValidationError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::CanonicalCommitValidationError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::CanonicalCommitValidationError where T: core::clone::Clone
+pub type memory_compiler::admission::CanonicalCommitValidationError::Owned = T
+pub fn memory_compiler::admission::CanonicalCommitValidationError::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::CanonicalCommitValidationError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_compiler::admission::CanonicalCommitValidationError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_compiler::admission::CanonicalCommitValidationError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_compiler::admission::CanonicalCommitValidationError where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::CanonicalCommitValidationError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::CanonicalCommitValidationError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::CanonicalCommitValidationError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::CanonicalCommitValidationError where T: ?core::marker::Sized
+pub fn memory_compiler::admission::CanonicalCommitValidationError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::CanonicalCommitValidationError where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::CanonicalCommitValidationError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::CanonicalCommitValidationError
+pub fn memory_compiler::admission::CanonicalCommitValidationError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::admission::CanonicalCommitValidationError
+pub type memory_compiler::admission::CanonicalCommitValidationError::Output = T
+pub enum memory_compiler::admission::RegistrationDisposition
+pub memory_compiler::admission::RegistrationDisposition::Accepted
+pub memory_compiler::admission::RegistrationDisposition::Rejected
+impl core::clone::Clone for memory_compiler::admission::RegistrationDisposition
+pub fn memory_compiler::admission::RegistrationDisposition::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::RegistrationDisposition
+impl core::cmp::PartialEq for memory_compiler::admission::RegistrationDisposition
+pub fn memory_compiler::admission::RegistrationDisposition::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::RegistrationDisposition
+pub fn memory_compiler::admission::RegistrationDisposition::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_compiler::admission::RegistrationDisposition
+impl core::marker::StructuralPartialEq for memory_compiler::admission::RegistrationDisposition
+impl serde_core::ser::Serialize for memory_compiler::admission::RegistrationDisposition
+pub fn memory_compiler::admission::RegistrationDisposition::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::RegistrationDisposition
+pub fn memory_compiler::admission::RegistrationDisposition::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::RegistrationDisposition
+impl core::marker::Freeze for memory_compiler::admission::RegistrationDisposition
+impl core::marker::Move for memory_compiler::admission::RegistrationDisposition
+impl core::marker::Send for memory_compiler::admission::RegistrationDisposition
+impl core::marker::Sync for memory_compiler::admission::RegistrationDisposition
+impl core::marker::Unpin for memory_compiler::admission::RegistrationDisposition
+impl core::marker::UnsafeUnpin for memory_compiler::admission::RegistrationDisposition
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::RegistrationDisposition
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::RegistrationDisposition
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::RegistrationDisposition where U: core::convert::From<T>
+pub fn memory_compiler::admission::RegistrationDisposition::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::RegistrationDisposition where U: core::convert::Into<T>
+pub type memory_compiler::admission::RegistrationDisposition::Error = never
+pub fn memory_compiler::admission::RegistrationDisposition::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::RegistrationDisposition where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::RegistrationDisposition::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::RegistrationDisposition::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::RegistrationDisposition where T: core::clone::Clone
+pub type memory_compiler::admission::RegistrationDisposition::Owned = T
+pub fn memory_compiler::admission::RegistrationDisposition::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::RegistrationDisposition::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::RegistrationDisposition where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::RegistrationDisposition::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::RegistrationDisposition where T: ?core::marker::Sized
+pub fn memory_compiler::admission::RegistrationDisposition::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::RegistrationDisposition where T: ?core::marker::Sized
+pub fn memory_compiler::admission::RegistrationDisposition::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::RegistrationDisposition where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::RegistrationDisposition::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::RegistrationDisposition
+pub fn memory_compiler::admission::RegistrationDisposition::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::RegistrationDisposition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::RegistrationDisposition
+pub type memory_compiler::admission::RegistrationDisposition::Output = T
+pub enum memory_compiler::admission::WorkState
+pub memory_compiler::admission::WorkState::Accepted
+pub memory_compiler::admission::WorkState::Cancelled
+pub memory_compiler::admission::WorkState::CandidatePrivate
+pub memory_compiler::admission::WorkState::DRegistrationPending
+pub memory_compiler::admission::WorkState::DependencyRegistered
+pub memory_compiler::admission::WorkState::DependencyRegistrationPending
+pub memory_compiler::admission::WorkState::DlqParked
+pub memory_compiler::admission::WorkState::Leased
+pub memory_compiler::admission::WorkState::PreparedHidden
+pub memory_compiler::admission::WorkState::PublicationGatePending
+pub memory_compiler::admission::WorkState::Published
+pub memory_compiler::admission::WorkState::Queued
+pub memory_compiler::admission::WorkState::Received
+pub memory_compiler::admission::WorkState::Registered
+pub memory_compiler::admission::WorkState::Rejected
+pub memory_compiler::admission::WorkState::RetryQueued
+pub memory_compiler::admission::WorkState::Running
+pub memory_compiler::admission::WorkState::StagedPrivate
+pub memory_compiler::admission::WorkState::SuppressedQuarantined
+pub memory_compiler::admission::WorkState::Terminal
+pub memory_compiler::admission::WorkState::UnknownReconciliation
+pub memory_compiler::admission::WorkState::Validating
+impl core::clone::Clone for memory_compiler::admission::WorkState
+pub fn memory_compiler::admission::WorkState::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::WorkState
+impl core::cmp::PartialEq for memory_compiler::admission::WorkState
+pub fn memory_compiler::admission::WorkState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::WorkState
+pub fn memory_compiler::admission::WorkState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_compiler::admission::WorkState
+impl core::marker::StructuralPartialEq for memory_compiler::admission::WorkState
+impl serde_core::ser::Serialize for memory_compiler::admission::WorkState
+pub fn memory_compiler::admission::WorkState::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::WorkState
+pub fn memory_compiler::admission::WorkState::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::WorkState
+impl core::marker::Freeze for memory_compiler::admission::WorkState
+impl core::marker::Move for memory_compiler::admission::WorkState
+impl core::marker::Send for memory_compiler::admission::WorkState
+impl core::marker::Sync for memory_compiler::admission::WorkState
+impl core::marker::Unpin for memory_compiler::admission::WorkState
+impl core::marker::UnsafeUnpin for memory_compiler::admission::WorkState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::WorkState
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::WorkState
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::WorkState where U: core::convert::From<T>
+pub fn memory_compiler::admission::WorkState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::WorkState where U: core::convert::Into<T>
+pub type memory_compiler::admission::WorkState::Error = never
+pub fn memory_compiler::admission::WorkState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::WorkState where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::WorkState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::WorkState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::WorkState where T: core::clone::Clone
+pub type memory_compiler::admission::WorkState::Owned = T
+pub fn memory_compiler::admission::WorkState::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::WorkState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::WorkState where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::WorkState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::WorkState where T: ?core::marker::Sized
+pub fn memory_compiler::admission::WorkState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::WorkState where T: ?core::marker::Sized
+pub fn memory_compiler::admission::WorkState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::WorkState where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::WorkState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::WorkState
+pub fn memory_compiler::admission::WorkState::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::WorkState where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::WorkState
+pub type memory_compiler::admission::WorkState::Output = T
+pub struct memory_compiler::admission::AdmissionLedger<L: memory_event_store::admission::AdmissionLedgerPort>
+impl<L: memory_event_store::admission::AdmissionLedgerPort> memory_compiler::admission::AdmissionLedger<L>
+pub fn memory_compiler::admission::AdmissionLedger<L>::authorization_decision_kind(&self, &memory_domain::authorization::AuthorizationDecisionRef) -> core::result::Result<memory_domain::authorization::AuthorizationDecisionKind, memory_compiler::admission::AuthorizationDecisionValidationError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::dependencies_complete(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId) -> core::result::Result<bool, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::dependency_entries_for(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &memory_domain::OpaqueId) -> core::result::Result<alloc::vec::Vec<(memory_compiler::admission::DependencyRegistrationRequest, memory_compiler::admission::DependencyRegistrationReceipt)>, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::dependency_ledger_count(&self) -> core::result::Result<u64, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::final_publication_gate(&mut self, memory_compiler::admission::PublicationGateRequest) -> core::result::Result<memory_compiler::admission::PublicationReceipt, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::initialize(&mut self) -> core::result::Result<(), memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::install_fence(&mut self, u64) -> core::result::Result<memory_compiler::admission::FenceInstallReceipt, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::into_inner(self) -> L
+pub fn memory_compiler::admission::AdmissionLedger<L>::is_artifact_visible(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId) -> core::result::Result<bool, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::is_producer_registered(&self, &memory_domain::OpaqueId) -> core::result::Result<bool, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::issue_attestation(&mut self, &memory_domain::OpaqueId, &memory_domain::IssuerId, &memory_domain::OpaqueId, &str) -> core::result::Result<memory_domain::authorization::AttestorRef, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::issue_authorization_decision(&mut self, &memory_domain::OpaqueId, &memory_domain::IssuerId, &memory_domain::OpaqueId, &str, memory_domain::authorization::AuthorizationDecisionKind) -> core::result::Result<memory_domain::authorization::AuthorizationDecisionRef, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::issue_canonical_commit(&mut self, &memory_domain::OpaqueId, &memory_domain::IssuerId, &memory_domain::OpaqueId, &str) -> core::result::Result<memory_domain::canonical_commit::CanonicalCommitRef, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::new(L) -> Self
+pub fn memory_compiler::admission::AdmissionLedger<L>::observe_fence(&self) -> core::result::Result<memory_compiler::admission::FenceInstallReceipt, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::port(&self) -> &L
+pub fn memory_compiler::admission::AdmissionLedger<L>::port_mut(&mut self) -> &mut L
+pub fn memory_compiler::admission::AdmissionLedger<L>::producer_ledger_count(&self) -> core::result::Result<u64, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::producer_receipt(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId) -> core::result::Result<memory_compiler::admission::ProducerRegistrationReceipt, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::producer_request(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId) -> core::result::Result<memory_compiler::admission::ProducerRegistrationRequest, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::publication_receipt(&self, &memory_domain::OpaqueId) -> core::result::Result<memory_compiler::admission::PublicationReceipt, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::publication_receipt_count(&self) -> core::result::Result<u64, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::register_dependency(&mut self, memory_compiler::admission::DependencyRegistrationRequest) -> core::result::Result<memory_compiler::admission::DependencyRegistrationReceipt, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::register_producer(&mut self, &memory_domain::OpaqueId, &str) -> core::result::Result<(), memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::register_producer_work(&mut self, memory_compiler::admission::ProducerRegistrationRequest) -> core::result::Result<memory_compiler::admission::ProducerRegistrationReceipt, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::request_digest<T: serde_core::ser::Serialize>(&T) -> core::result::Result<alloc::string::String, memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::transition_work_state(&mut self, &memory_domain::OpaqueId, memory_compiler::admission::WorkState) -> core::result::Result<(), memory_compiler::admission::AdmissionError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::validate_attestor(&self, &memory_domain::authorization::AttestorRef, &memory_domain::OpaqueId) -> core::result::Result<(), memory_compiler::admission::AttestorValidationError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::validate_authorization_decision(&self, &memory_domain::authorization::AuthorizationDecisionRef, &memory_domain::OpaqueId) -> core::result::Result<bool, memory_compiler::admission::AuthorizationDecisionValidationError>
+pub fn memory_compiler::admission::AdmissionLedger<L>::validate_canonical_commit(&self, &memory_domain::OpaqueId, &memory_domain::canonical_commit::CanonicalCommitRef, &memory_domain::OpaqueId) -> core::result::Result<bool, memory_compiler::admission::CanonicalCommitValidationError>
+impl<L> core::marker::Forget for memory_compiler::admission::AdmissionLedger<L>
+impl<L> core::marker::Freeze for memory_compiler::admission::AdmissionLedger<L> where L: core::marker::Freeze
+impl<L> core::marker::Move for memory_compiler::admission::AdmissionLedger<L>
+impl<L> core::marker::Send for memory_compiler::admission::AdmissionLedger<L> where L: core::marker::Send
+impl<L> core::marker::Sync for memory_compiler::admission::AdmissionLedger<L> where L: core::marker::Sync
+impl<L> core::marker::Unpin for memory_compiler::admission::AdmissionLedger<L> where L: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for memory_compiler::admission::AdmissionLedger<L> where L: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::AdmissionLedger<L> where L: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::AdmissionLedger<L> where L: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::AdmissionLedger<L> where U: core::convert::From<T>
+pub fn memory_compiler::admission::AdmissionLedger<L>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::AdmissionLedger<L> where U: core::convert::Into<T>
+pub type memory_compiler::admission::AdmissionLedger<L>::Error = never
+pub fn memory_compiler::admission::AdmissionLedger<L>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::AdmissionLedger<L> where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::AdmissionLedger<L>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::AdmissionLedger<L>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_compiler::admission::AdmissionLedger<L> where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::AdmissionLedger<L>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::AdmissionLedger<L> where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AdmissionLedger<L>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::AdmissionLedger<L> where T: ?core::marker::Sized
+pub fn memory_compiler::admission::AdmissionLedger<L>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_compiler::admission::AdmissionLedger<L>
+pub fn memory_compiler::admission::AdmissionLedger<L>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::admission::AdmissionLedger<L>
+pub type memory_compiler::admission::AdmissionLedger<L>::Output = T
+pub struct memory_compiler::admission::DependencyRegistrationReceipt
+pub memory_compiler::admission::DependencyRegistrationReceipt::artifact_ref: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationReceipt::artifact_version: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationReceipt::dependency_registration_id: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationReceipt::receipt_id: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationReceipt::request_digest: alloc::string::String
+impl core::clone::Clone for memory_compiler::admission::DependencyRegistrationReceipt
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::cmp::PartialEq for memory_compiler::admission::DependencyRegistrationReceipt
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::DependencyRegistrationReceipt
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::DependencyRegistrationReceipt
+impl serde_core::ser::Serialize for memory_compiler::admission::DependencyRegistrationReceipt
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::DependencyRegistrationReceipt
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::marker::Freeze for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::marker::Move for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::marker::Send for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::marker::Sync for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::marker::Unpin for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::marker::UnsafeUnpin for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::DependencyRegistrationReceipt
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::DependencyRegistrationReceipt
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::DependencyRegistrationReceipt where U: core::convert::From<T>
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::DependencyRegistrationReceipt where U: core::convert::Into<T>
+pub type memory_compiler::admission::DependencyRegistrationReceipt::Error = never
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::DependencyRegistrationReceipt where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::DependencyRegistrationReceipt::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::DependencyRegistrationReceipt where T: core::clone::Clone
+pub type memory_compiler::admission::DependencyRegistrationReceipt::Owned = T
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::DependencyRegistrationReceipt where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::DependencyRegistrationReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::DependencyRegistrationReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::DependencyRegistrationReceipt where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::DependencyRegistrationReceipt::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::DependencyRegistrationReceipt
+pub fn memory_compiler::admission::DependencyRegistrationReceipt::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::DependencyRegistrationReceipt where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::DependencyRegistrationReceipt
+pub type memory_compiler::admission::DependencyRegistrationReceipt::Output = T
+pub struct memory_compiler::admission::DependencyRegistrationRequest
+pub memory_compiler::admission::DependencyRegistrationRequest::artifact_ref: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationRequest::artifact_version: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationRequest::dependency_registration_id: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationRequest::derivation_run_id: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationRequest::lineage_digest: alloc::string::String
+pub memory_compiler::admission::DependencyRegistrationRequest::producer_work_item_id: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationRequest::provenance_ref: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationRequest::request_digest: alloc::string::String
+pub memory_compiler::admission::DependencyRegistrationRequest::required_dependency_count: u32
+pub memory_compiler::admission::DependencyRegistrationRequest::scope_refs: alloc::vec::Vec<memory_domain::ScopeRef>
+pub memory_compiler::admission::DependencyRegistrationRequest::source_ref: memory_domain::OpaqueId
+pub memory_compiler::admission::DependencyRegistrationRequest::source_version: core::option::Option<memory_domain::OpaqueId>
+impl core::clone::Clone for memory_compiler::admission::DependencyRegistrationRequest
+pub fn memory_compiler::admission::DependencyRegistrationRequest::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::DependencyRegistrationRequest
+impl core::cmp::PartialEq for memory_compiler::admission::DependencyRegistrationRequest
+pub fn memory_compiler::admission::DependencyRegistrationRequest::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::DependencyRegistrationRequest
+pub fn memory_compiler::admission::DependencyRegistrationRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::DependencyRegistrationRequest
+impl serde_core::ser::Serialize for memory_compiler::admission::DependencyRegistrationRequest
+pub fn memory_compiler::admission::DependencyRegistrationRequest::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::DependencyRegistrationRequest
+pub fn memory_compiler::admission::DependencyRegistrationRequest::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::DependencyRegistrationRequest
+impl core::marker::Freeze for memory_compiler::admission::DependencyRegistrationRequest
+impl core::marker::Move for memory_compiler::admission::DependencyRegistrationRequest
+impl core::marker::Send for memory_compiler::admission::DependencyRegistrationRequest
+impl core::marker::Sync for memory_compiler::admission::DependencyRegistrationRequest
+impl core::marker::Unpin for memory_compiler::admission::DependencyRegistrationRequest
+impl core::marker::UnsafeUnpin for memory_compiler::admission::DependencyRegistrationRequest
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::DependencyRegistrationRequest
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::DependencyRegistrationRequest
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::DependencyRegistrationRequest where U: core::convert::From<T>
+pub fn memory_compiler::admission::DependencyRegistrationRequest::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::DependencyRegistrationRequest where U: core::convert::Into<T>
+pub type memory_compiler::admission::DependencyRegistrationRequest::Error = never
+pub fn memory_compiler::admission::DependencyRegistrationRequest::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::DependencyRegistrationRequest where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::DependencyRegistrationRequest::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::DependencyRegistrationRequest::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::DependencyRegistrationRequest where T: core::clone::Clone
+pub type memory_compiler::admission::DependencyRegistrationRequest::Owned = T
+pub fn memory_compiler::admission::DependencyRegistrationRequest::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::DependencyRegistrationRequest::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::DependencyRegistrationRequest where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::DependencyRegistrationRequest::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::DependencyRegistrationRequest where T: ?core::marker::Sized
+pub fn memory_compiler::admission::DependencyRegistrationRequest::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::DependencyRegistrationRequest where T: ?core::marker::Sized
+pub fn memory_compiler::admission::DependencyRegistrationRequest::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::DependencyRegistrationRequest where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::DependencyRegistrationRequest::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::DependencyRegistrationRequest
+pub fn memory_compiler::admission::DependencyRegistrationRequest::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::DependencyRegistrationRequest where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::DependencyRegistrationRequest
+pub type memory_compiler::admission::DependencyRegistrationRequest::Output = T
+pub struct memory_compiler::admission::FenceInstallReceipt
+pub memory_compiler::admission::FenceInstallReceipt::fence_generation: u64
+pub memory_compiler::admission::FenceInstallReceipt::protocol_sequence: u64
+impl core::clone::Clone for memory_compiler::admission::FenceInstallReceipt
+pub fn memory_compiler::admission::FenceInstallReceipt::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::FenceInstallReceipt
+impl core::cmp::PartialEq for memory_compiler::admission::FenceInstallReceipt
+pub fn memory_compiler::admission::FenceInstallReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::FenceInstallReceipt
+pub fn memory_compiler::admission::FenceInstallReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::StructuralPartialEq for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::Forget for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::Freeze for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::Move for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::Send for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::Sync for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::Unpin for memory_compiler::admission::FenceInstallReceipt
+impl core::marker::UnsafeUnpin for memory_compiler::admission::FenceInstallReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::FenceInstallReceipt
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::FenceInstallReceipt
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::FenceInstallReceipt where U: core::convert::From<T>
+pub fn memory_compiler::admission::FenceInstallReceipt::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::FenceInstallReceipt where U: core::convert::Into<T>
+pub type memory_compiler::admission::FenceInstallReceipt::Error = never
+pub fn memory_compiler::admission::FenceInstallReceipt::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::FenceInstallReceipt where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::FenceInstallReceipt::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::FenceInstallReceipt::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::FenceInstallReceipt where T: core::clone::Clone
+pub type memory_compiler::admission::FenceInstallReceipt::Owned = T
+pub fn memory_compiler::admission::FenceInstallReceipt::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::FenceInstallReceipt::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::FenceInstallReceipt where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::FenceInstallReceipt::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::FenceInstallReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::FenceInstallReceipt::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::FenceInstallReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::FenceInstallReceipt::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::FenceInstallReceipt where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::FenceInstallReceipt::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::FenceInstallReceipt
+pub fn memory_compiler::admission::FenceInstallReceipt::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::admission::FenceInstallReceipt
+pub type memory_compiler::admission::FenceInstallReceipt::Output = T
+pub struct memory_compiler::admission::ProducerRegistrationReceipt
+pub memory_compiler::admission::ProducerRegistrationReceipt::disposition: memory_compiler::admission::RegistrationDisposition
+pub memory_compiler::admission::ProducerRegistrationReceipt::ledger_sequence: u64
+pub memory_compiler::admission::ProducerRegistrationReceipt::producer_work_item_id: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationReceipt::receipt_id: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationReceipt::request_digest: alloc::string::String
+impl core::clone::Clone for memory_compiler::admission::ProducerRegistrationReceipt
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::cmp::PartialEq for memory_compiler::admission::ProducerRegistrationReceipt
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::ProducerRegistrationReceipt
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::ProducerRegistrationReceipt
+impl serde_core::ser::Serialize for memory_compiler::admission::ProducerRegistrationReceipt
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::ProducerRegistrationReceipt
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::marker::Freeze for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::marker::Move for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::marker::Send for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::marker::Sync for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::marker::Unpin for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::marker::UnsafeUnpin for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::ProducerRegistrationReceipt
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::ProducerRegistrationReceipt
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::ProducerRegistrationReceipt where U: core::convert::From<T>
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::ProducerRegistrationReceipt where U: core::convert::Into<T>
+pub type memory_compiler::admission::ProducerRegistrationReceipt::Error = never
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::ProducerRegistrationReceipt where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::ProducerRegistrationReceipt::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::ProducerRegistrationReceipt where T: core::clone::Clone
+pub type memory_compiler::admission::ProducerRegistrationReceipt::Owned = T
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::ProducerRegistrationReceipt where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::ProducerRegistrationReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::ProducerRegistrationReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::ProducerRegistrationReceipt where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::ProducerRegistrationReceipt::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::ProducerRegistrationReceipt
+pub fn memory_compiler::admission::ProducerRegistrationReceipt::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::ProducerRegistrationReceipt where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::ProducerRegistrationReceipt
+pub type memory_compiler::admission::ProducerRegistrationReceipt::Output = T
+pub struct memory_compiler::admission::ProducerRegistrationRequest
+pub memory_compiler::admission::ProducerRegistrationRequest::admission_canonical_commit_cursor: core::option::Option<memory_domain::OpaqueId>
+pub memory_compiler::admission::ProducerRegistrationRequest::canonical_commit_ref: memory_domain::canonical_commit::CanonicalCommitRef
+pub memory_compiler::admission::ProducerRegistrationRequest::causation_id: core::option::Option<memory_domain::OpaqueId>
+pub memory_compiler::admission::ProducerRegistrationRequest::correlation_id: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationRequest::observed_fence_cursor: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationRequest::operation_id: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationRequest::permission_epoch: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationRequest::producer_class: alloc::string::String
+pub memory_compiler::admission::ProducerRegistrationRequest::producer_identity: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationRequest::producer_schema_version: alloc::string::String
+pub memory_compiler::admission::ProducerRegistrationRequest::producer_work_item_id: memory_domain::OpaqueId
+pub memory_compiler::admission::ProducerRegistrationRequest::request_digest: alloc::string::String
+pub memory_compiler::admission::ProducerRegistrationRequest::scope_refs: alloc::vec::Vec<memory_domain::ScopeRef>
+pub memory_compiler::admission::ProducerRegistrationRequest::source_lineage_digest: alloc::string::String
+pub memory_compiler::admission::ProducerRegistrationRequest::source_refs: alloc::vec::Vec<memory_domain::OpaqueId>
+impl core::clone::Clone for memory_compiler::admission::ProducerRegistrationRequest
+pub fn memory_compiler::admission::ProducerRegistrationRequest::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::ProducerRegistrationRequest
+impl core::cmp::PartialEq for memory_compiler::admission::ProducerRegistrationRequest
+pub fn memory_compiler::admission::ProducerRegistrationRequest::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::ProducerRegistrationRequest
+pub fn memory_compiler::admission::ProducerRegistrationRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::ProducerRegistrationRequest
+impl serde_core::ser::Serialize for memory_compiler::admission::ProducerRegistrationRequest
+pub fn memory_compiler::admission::ProducerRegistrationRequest::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::ProducerRegistrationRequest
+pub fn memory_compiler::admission::ProducerRegistrationRequest::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::ProducerRegistrationRequest
+impl core::marker::Freeze for memory_compiler::admission::ProducerRegistrationRequest
+impl core::marker::Move for memory_compiler::admission::ProducerRegistrationRequest
+impl core::marker::Send for memory_compiler::admission::ProducerRegistrationRequest
+impl core::marker::Sync for memory_compiler::admission::ProducerRegistrationRequest
+impl core::marker::Unpin for memory_compiler::admission::ProducerRegistrationRequest
+impl core::marker::UnsafeUnpin for memory_compiler::admission::ProducerRegistrationRequest
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::ProducerRegistrationRequest
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::ProducerRegistrationRequest
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::ProducerRegistrationRequest where U: core::convert::From<T>
+pub fn memory_compiler::admission::ProducerRegistrationRequest::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::ProducerRegistrationRequest where U: core::convert::Into<T>
+pub type memory_compiler::admission::ProducerRegistrationRequest::Error = never
+pub fn memory_compiler::admission::ProducerRegistrationRequest::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::ProducerRegistrationRequest where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::ProducerRegistrationRequest::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::ProducerRegistrationRequest::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::ProducerRegistrationRequest where T: core::clone::Clone
+pub type memory_compiler::admission::ProducerRegistrationRequest::Owned = T
+pub fn memory_compiler::admission::ProducerRegistrationRequest::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::ProducerRegistrationRequest::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::ProducerRegistrationRequest where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::ProducerRegistrationRequest::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::ProducerRegistrationRequest where T: ?core::marker::Sized
+pub fn memory_compiler::admission::ProducerRegistrationRequest::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::ProducerRegistrationRequest where T: ?core::marker::Sized
+pub fn memory_compiler::admission::ProducerRegistrationRequest::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::ProducerRegistrationRequest where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::ProducerRegistrationRequest::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::ProducerRegistrationRequest
+pub fn memory_compiler::admission::ProducerRegistrationRequest::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::ProducerRegistrationRequest where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::ProducerRegistrationRequest
+pub type memory_compiler::admission::ProducerRegistrationRequest::Output = T
+pub struct memory_compiler::admission::PublicationGateRequest
+pub memory_compiler::admission::PublicationGateRequest::artifact_ref: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::artifact_version: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::attempt_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::dependency_receipt_ids: alloc::vec::Vec<memory_domain::OpaqueId>
+pub memory_compiler::admission::PublicationGateRequest::derivation_run_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::lease_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::observed_fence_generation: u64
+pub memory_compiler::admission::PublicationGateRequest::observed_protocol_sequence: u64
+pub memory_compiler::admission::PublicationGateRequest::permission_epoch: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::producer_work_item_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::publication_operation_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationGateRequest::request_digest: alloc::string::String
+pub memory_compiler::admission::PublicationGateRequest::scope_refs: alloc::vec::Vec<memory_domain::ScopeRef>
+impl core::clone::Clone for memory_compiler::admission::PublicationGateRequest
+pub fn memory_compiler::admission::PublicationGateRequest::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::PublicationGateRequest
+impl core::cmp::PartialEq for memory_compiler::admission::PublicationGateRequest
+pub fn memory_compiler::admission::PublicationGateRequest::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::PublicationGateRequest
+pub fn memory_compiler::admission::PublicationGateRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::PublicationGateRequest
+impl serde_core::ser::Serialize for memory_compiler::admission::PublicationGateRequest
+pub fn memory_compiler::admission::PublicationGateRequest::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::PublicationGateRequest
+pub fn memory_compiler::admission::PublicationGateRequest::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::PublicationGateRequest
+impl core::marker::Freeze for memory_compiler::admission::PublicationGateRequest
+impl core::marker::Move for memory_compiler::admission::PublicationGateRequest
+impl core::marker::Send for memory_compiler::admission::PublicationGateRequest
+impl core::marker::Sync for memory_compiler::admission::PublicationGateRequest
+impl core::marker::Unpin for memory_compiler::admission::PublicationGateRequest
+impl core::marker::UnsafeUnpin for memory_compiler::admission::PublicationGateRequest
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::PublicationGateRequest
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::PublicationGateRequest
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::PublicationGateRequest where U: core::convert::From<T>
+pub fn memory_compiler::admission::PublicationGateRequest::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::PublicationGateRequest where U: core::convert::Into<T>
+pub type memory_compiler::admission::PublicationGateRequest::Error = never
+pub fn memory_compiler::admission::PublicationGateRequest::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::PublicationGateRequest where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::PublicationGateRequest::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::PublicationGateRequest::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::PublicationGateRequest where T: core::clone::Clone
+pub type memory_compiler::admission::PublicationGateRequest::Owned = T
+pub fn memory_compiler::admission::PublicationGateRequest::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::PublicationGateRequest::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::PublicationGateRequest where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::PublicationGateRequest::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::PublicationGateRequest where T: ?core::marker::Sized
+pub fn memory_compiler::admission::PublicationGateRequest::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::PublicationGateRequest where T: ?core::marker::Sized
+pub fn memory_compiler::admission::PublicationGateRequest::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::PublicationGateRequest where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::PublicationGateRequest::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::PublicationGateRequest
+pub fn memory_compiler::admission::PublicationGateRequest::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::PublicationGateRequest where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::PublicationGateRequest
+pub type memory_compiler::admission::PublicationGateRequest::Output = T
+pub struct memory_compiler::admission::PublicationReceipt
+pub memory_compiler::admission::PublicationReceipt::artifact_ref: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationReceipt::artifact_version: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationReceipt::dependency_receipt_ids: alloc::vec::Vec<memory_domain::OpaqueId>
+pub memory_compiler::admission::PublicationReceipt::fence_generation: u64
+pub memory_compiler::admission::PublicationReceipt::permission_epoch: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationReceipt::producer_work_item_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationReceipt::protocol_sequence: u64
+pub memory_compiler::admission::PublicationReceipt::publication_operation_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationReceipt::receipt_id: memory_domain::OpaqueId
+pub memory_compiler::admission::PublicationReceipt::visible: bool
+impl core::clone::Clone for memory_compiler::admission::PublicationReceipt
+pub fn memory_compiler::admission::PublicationReceipt::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::admission::PublicationReceipt
+impl core::cmp::PartialEq for memory_compiler::admission::PublicationReceipt
+pub fn memory_compiler::admission::PublicationReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::admission::PublicationReceipt
+pub fn memory_compiler::admission::PublicationReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::admission::PublicationReceipt
+impl serde_core::ser::Serialize for memory_compiler::admission::PublicationReceipt
+pub fn memory_compiler::admission::PublicationReceipt::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_compiler::admission::PublicationReceipt
+pub fn memory_compiler::admission::PublicationReceipt::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_compiler::admission::PublicationReceipt
+impl core::marker::Freeze for memory_compiler::admission::PublicationReceipt
+impl core::marker::Move for memory_compiler::admission::PublicationReceipt
+impl core::marker::Send for memory_compiler::admission::PublicationReceipt
+impl core::marker::Sync for memory_compiler::admission::PublicationReceipt
+impl core::marker::Unpin for memory_compiler::admission::PublicationReceipt
+impl core::marker::UnsafeUnpin for memory_compiler::admission::PublicationReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::PublicationReceipt
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::PublicationReceipt
+impl<T, U> core::convert::Into<U> for memory_compiler::admission::PublicationReceipt where U: core::convert::From<T>
+pub fn memory_compiler::admission::PublicationReceipt::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::PublicationReceipt where U: core::convert::Into<T>
+pub type memory_compiler::admission::PublicationReceipt::Error = never
+pub fn memory_compiler::admission::PublicationReceipt::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::admission::PublicationReceipt where U: core::convert::TryFrom<T>
+pub type memory_compiler::admission::PublicationReceipt::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::admission::PublicationReceipt::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::admission::PublicationReceipt where T: core::clone::Clone
+pub type memory_compiler::admission::PublicationReceipt::Owned = T
+pub fn memory_compiler::admission::PublicationReceipt::clone_into(&self, &mut T)
+pub fn memory_compiler::admission::PublicationReceipt::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::admission::PublicationReceipt where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::admission::PublicationReceipt::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::admission::PublicationReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::PublicationReceipt::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::admission::PublicationReceipt where T: ?core::marker::Sized
+pub fn memory_compiler::admission::PublicationReceipt::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::admission::PublicationReceipt where T: core::clone::Clone
+pub unsafe fn memory_compiler::admission::PublicationReceipt::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::admission::PublicationReceipt
+pub fn memory_compiler::admission::PublicationReceipt::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_compiler::admission::PublicationReceipt where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_compiler::admission::PublicationReceipt
+pub type memory_compiler::admission::PublicationReceipt::Output = T
+pub fn memory_compiler::admission::barrier_meaning(memory_compiler::admission::WorkState) -> memory_compiler::admission::BarrierMeaning
+pub fn memory_compiler::admission::legal_transition(memory_compiler::admission::WorkState, memory_compiler::admission::WorkState) -> bool
+pub fn memory_compiler::admission::rfc3339_utc_now() -> alloc::string::String
+pub fn memory_compiler::admission::timestamp_unix_nanos() -> u128
 pub mod memory_compiler::evidence
 pub enum memory_compiler::evidence::AttachmentDecision
 pub memory_compiler::evidence::AttachmentDecision::Attach
@@ -872,6 +1730,8 @@ impl<T> typenum::type_operators::Same for memory_compiler::producer_admission::A
 pub type memory_compiler::producer_admission::AdmissionVerdict::Output = T
 pub enum memory_compiler::CompilerError
 pub memory_compiler::CompilerError::AdmissionLedgerFailure
+pub memory_compiler::CompilerError::CanonicalCommitNotEstablished(memory_compiler::admission::CanonicalCommitValidationError)
+pub memory_compiler::CompilerError::CrossPrincipalReplay
 pub memory_compiler::CompilerError::EmptyExtraction
 pub memory_compiler::CompilerError::IllegalStateTransition
 pub memory_compiler::CompilerError::IncompleteDependencyClosure
@@ -1467,6 +2327,39 @@ impl<T> core::convert::From<T> for memory_compiler::IngestionStage
 pub fn memory_compiler::IngestionStage::from(T) -> T
 impl<T> typenum::type_operators::Same for memory_compiler::IngestionStage
 pub type memory_compiler::IngestionStage::Output = T
+pub struct memory_compiler::MemoryCompiler<A, L> where A: memory_compiler::PublicationAuthority, L: memory_event_store::admission::AdmissionLedgerPort
+pub memory_compiler::MemoryCompiler::admission: memory_compiler::admission::AdmissionLedger<L>
+pub memory_compiler::MemoryCompiler::authority: A
+impl<A, L> memory_compiler::MemoryCompiler<A, L> where A: memory_compiler::PublicationAuthority, L: memory_event_store::admission::AdmissionLedgerPort
+pub fn memory_compiler::MemoryCompiler<A, L>::compile(&mut self, memory_compiler::AcceptedEvent, memory_compiler::StagingInput, memory_compiler::WorkerLease, u64, &memory_compiler::ProducerWorkItemId, &memory_domain::OpaqueId) -> core::result::Result<memory_compiler::PublishedDerivative, memory_compiler::CompilerError>
+pub fn memory_compiler::MemoryCompiler<A, L>::resume(&mut self, &memory_compiler::StageExecution, memory_compiler::StagingInput, memory_compiler::WorkerLease, u64) -> core::result::Result<memory_compiler::PublishedDerivative, memory_compiler::CompilerError>
+impl<A, L> core::marker::Forget for memory_compiler::MemoryCompiler<A, L>
+impl<A, L> core::marker::Freeze for memory_compiler::MemoryCompiler<A, L> where A: core::marker::Freeze, L: core::marker::Freeze
+impl<A, L> core::marker::Move for memory_compiler::MemoryCompiler<A, L>
+impl<A, L> core::marker::Send for memory_compiler::MemoryCompiler<A, L> where L: core::marker::Send, A: core::marker::Send
+impl<A, L> core::marker::Sync for memory_compiler::MemoryCompiler<A, L> where L: core::marker::Sync, A: core::marker::Sync
+impl<A, L> core::marker::Unpin for memory_compiler::MemoryCompiler<A, L> where L: core::marker::Unpin, A: core::marker::Unpin
+impl<A, L> core::marker::UnsafeUnpin for memory_compiler::MemoryCompiler<A, L> where A: core::marker::UnsafeUnpin, L: core::marker::UnsafeUnpin
+impl<A, L> core::panic::unwind_safe::RefUnwindSafe for memory_compiler::MemoryCompiler<A, L> where A: core::panic::unwind_safe::RefUnwindSafe, L: core::panic::unwind_safe::RefUnwindSafe
+impl<A, L> core::panic::unwind_safe::UnwindSafe for memory_compiler::MemoryCompiler<A, L> where A: core::panic::unwind_safe::UnwindSafe, L: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_compiler::MemoryCompiler<A, L> where U: core::convert::From<T>
+pub fn memory_compiler::MemoryCompiler<A, L>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::MemoryCompiler<A, L> where U: core::convert::Into<T>
+pub type memory_compiler::MemoryCompiler<A, L>::Error = never
+pub fn memory_compiler::MemoryCompiler<A, L>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::MemoryCompiler<A, L> where U: core::convert::TryFrom<T>
+pub type memory_compiler::MemoryCompiler<A, L>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::MemoryCompiler<A, L>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_compiler::MemoryCompiler<A, L> where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::MemoryCompiler<A, L>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::MemoryCompiler<A, L> where T: ?core::marker::Sized
+pub fn memory_compiler::MemoryCompiler<A, L>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::MemoryCompiler<A, L> where T: ?core::marker::Sized
+pub fn memory_compiler::MemoryCompiler<A, L>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_compiler::MemoryCompiler<A, L>
+pub fn memory_compiler::MemoryCompiler<A, L>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::MemoryCompiler<A, L>
+pub type memory_compiler::MemoryCompiler<A, L>::Output = T
 pub struct memory_compiler::NormalizationStage
 impl memory_compiler::NormalizationStage
 pub fn memory_compiler::NormalizationStage::run(memory_compiler::ExtractionIR, u64) -> core::result::Result<memory_compiler::NormalizedIR, memory_compiler::CompilerError>

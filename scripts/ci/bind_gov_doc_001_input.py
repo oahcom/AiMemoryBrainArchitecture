@@ -12,6 +12,7 @@ binding defect.
 from __future__ import annotations
 
 import argparse
+import email.utils
 import hashlib
 import json
 import os
@@ -20,7 +21,9 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -37,10 +40,12 @@ VERIFY_DELAY_SECONDS = 2.0
 
 # Retry transient GitHub API authorization/rate-limit responses through the
 # shared transport in github_api, so this gate and the required-context drift
-# checker cannot drift apart: three retries with 1s/4s/16s backoff, then a
-# failure that names quota exhaustion instead of looking like a real defect.
+# checker cannot drift apart. The delay is the server's own Retry-After (or the
+# secondary-limit floor), not a fixed backoff: one retry, because a secondary
+# limit asks for tens of seconds and a CI job cannot wait for three of them.
 HTTP_RETRY_STATUSES = frozenset({403, 429})
-HTTP_MAX_RETRIES = len(github_api.BACKOFF_SECONDS)
+HTTP_MAX_RETRIES = 1
+SECONDARY_RATE_LIMIT_MIN_DELAY = 60.0
 HTTP_DIAGNOSTIC_BODY_BYTES = 512
 
 PR_BODY_QUERY = """
@@ -53,6 +58,9 @@ query($owner: String!, $name: String!, $number: Int!) {
 }
 """
 
+# Only this exact installation throttle may downgrade the binding to a warning.
+INSTALLATION_RATE_LIMIT_MESSAGE = "api rate limit exceeded for installation"
+
 
 class BindingError(Exception):
     """Raised when the gate input cannot be bound to its Check Run."""
@@ -60,6 +68,10 @@ class BindingError(Exception):
 
 class RateLimitExhausted(BindingError):
     """Raised when quota exhaustion, not a real binding defect, stopped the bind."""
+
+
+class BindingEnvironmentUnavailable(BindingError):
+    """Check Run discovery is throttled, so the binding cannot be attempted."""
 
 
 class BodyChanged(BindingError):
@@ -233,6 +245,23 @@ def queue_digest_from_file(path: Path) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def is_check_runs_discovery_request(repository: str, method: str, path: str) -> bool:
+    """Limit environmental classification to the GETs that discover the Check Run."""
+    if method != "GET":
+        return False
+    repo_prefix = f"/repos/{repository}/"
+    if path.startswith(repo_prefix + "commits/") and "/check-runs?" in path:
+        return True
+    return (
+        re.fullmatch(
+            rf"/repos/{re.escape(repository)}/(?:check-runs/[0-9]+"
+            rf"|actions/runs/[0-9]+/attempts/[0-9]+/jobs\?[^#]*)",
+            path,
+        )
+        is not None
+    )
+
+
 class GitHubAPI:
     def __init__(self, token: str, repository: str, api_url: str):
         if not token or not repository or "/" not in repository:
@@ -240,6 +269,14 @@ class GitHubAPI:
         self.token = token
         self.repository = repository
         self.api_url = api_url.rstrip("/")
+
+        parsed = urllib.parse.urlsplit(self.api_url)
+        if parsed.scheme not in ("https", "http") or not parsed.netloc:
+            raise BindingError("GITHUB_API_URL is invalid")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise BindingError("GITHUB_API_URL contains unsupported components")
+        self.api_origin = f"{parsed.scheme}://{parsed.netloc}"
+        self.api_base_path = parsed.path.rstrip("/")
 
     @staticmethod
     def _header(headers: Any, name: str) -> str:
@@ -252,21 +289,25 @@ class GitHubAPI:
         return ""
 
     @classmethod
-    def _http_error_diagnostic(cls, exc: urllib.error.HTTPError) -> str:
-        """Return bounded response diagnostics without hiding the HTTP failure."""
+    def _http_error_details(
+        cls,
+        exc: urllib.error.HTTPError,
+    ) -> tuple[str, dict[str, str], str]:
+        """Return the bounded body, the raw rate-limit headers and a diagnostic.
+
+        The body and the raw header values are what tell a secondary rate limit
+        apart from a permission failure; the diagnostic is what the operator
+        reads, with absent headers spelled out.
+        """
         try:
             raw_body = exc.read(HTTP_DIAGNOSTIC_BODY_BYTES)
         except OSError:
             raw_body = b""
 
         body = raw_body.decode("utf-8", errors="replace")
-        if not body:
-            body = "<empty>"
-        body = body.replace("\r", "\\r").replace("\n", "\\n")
 
-        headers = exc.headers
         rate_headers = {
-            name: cls._header(headers, name) or "<absent>"
+            name: cls._header(exc.headers, name)
             for name in (
                 "X-RateLimit-Limit",
                 "X-RateLimit-Remaining",
@@ -276,12 +317,115 @@ class GitHubAPI:
             )
         }
 
+        diagnostic_body = body.replace("\r", "\\r").replace("\n", "\\n")
         return (
+            body,
+            rate_headers,
             f"HTTP {exc.code}; "
-            f"body[0:{HTTP_DIAGNOSTIC_BODY_BYTES}]={body!r}; "
+            f"body[0:{HTTP_DIAGNOSTIC_BODY_BYTES}]={diagnostic_body!r}; "
             "rate_headers="
-            + json.dumps(rate_headers, sort_keys=True)
+            + json.dumps(
+                {
+                    name: value or "<absent>"
+                    for name, value in rate_headers.items()
+                },
+                sort_keys=True,
+            ),
         )
+
+    @staticmethod
+    def _rate_limit_retry_delay(
+        status: int,
+        headers: dict[str, str],
+        body: str,
+    ) -> float | None:
+        """Return a retry delay only for a positively identified rate limit.
+
+        Primary exhaustion (X-RateLimit-Remaining: 0) is terminal: retrying it
+        burns the job's remaining minutes and still fails.
+
+        HTTP 403 is retryable only when its body names secondary rate limiting
+        or abuse detection. Retry-After alone is not evidence: a plain
+        permission failure is not helped by waiting.
+
+        HTTP 429 is a rate limit unless primary exhaustion says otherwise.
+        """
+        remaining = headers.get("X-RateLimit-Remaining", "").strip()
+        if remaining == "0":
+            return None
+
+        if status == 403:
+            message = body.lower()
+            if not any(
+                marker in message
+                for marker in (
+                    "secondary rate limit",
+                    "secondary rate limits",
+                    "abuse detection",
+                )
+            ):
+                return None
+        elif status != 429:
+            return None
+
+        retry_after = headers.get("Retry-After", "").strip()
+        if retry_after:
+            try:
+                seconds = float(retry_after)
+                if seconds >= 0:
+                    return seconds
+            except ValueError:
+                try:
+                    parsed = email.utils.parsedate_to_datetime(retry_after)
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=timezone.utc)
+                    return max(
+                        0.0,
+                        (parsed - datetime.now(timezone.utc)).total_seconds(),
+                    )
+                except (TypeError, ValueError, OverflowError):
+                    pass
+
+        return SECONDARY_RATE_LIMIT_MIN_DELAY
+
+    @staticmethod
+    def _rate_limit_response(exc: github_api.ApiError) -> bool:
+        """Return True when a terminal failure is still a rate limit, not a defect."""
+        if getattr(exc, "status", None) not in HTTP_RETRY_STATUSES:
+            return False
+        headers = getattr(exc, "rate_headers", {}) or {}
+        if headers.get("X-RateLimit-Remaining", "").strip() == "0":
+            return True
+        body = (getattr(exc, "body", "") or "").lower()
+        return "rate limit" in body or "abuse detection" in body
+
+    def _rate_limit_failure(
+        self,
+        exc: github_api.ApiError,
+        method: str,
+        path: str,
+        exhausted: bool,
+    ) -> BindingError | None:
+        """Classify a quota failure; None means it is a plain HTTP failure."""
+        status = getattr(exc, "status", None)
+        detail = str(exc).lower()
+
+        # An exhausted installation throttle on Check Run discovery is an
+        # environment fault, not a gate verdict. Every other quota failure,
+        # including a permission 403, stays fatal.
+        if is_check_runs_discovery_request(self.repository, method, path) and (
+            status == 429
+            or (status == 403 and INSTALLATION_RATE_LIMIT_MESSAGE in detail)
+        ):
+            return BindingEnvironmentUnavailable(
+                f"Check Runs discovery unavailable after HTTP {status} "
+                f"retry exhaustion: {exc}"
+            )
+        if exhausted or self._rate_limit_response(exc):
+            return RateLimitExhausted(
+                f"quota exhausted, not a binding defect: {exc}"
+            )
+        return None
 
     def _send(
         self,
@@ -303,13 +447,14 @@ class GitHubAPI:
                     return result, dict(response.headers.items())
 
             except urllib.error.HTTPError as exc:
-                # The diagnostic keeps the status, the bounded body and the
-                # rate-limit headers, so a quota failure is never mistaken for
-                # a real binding defect.
-                raise github_api.ApiError(
-                    self._http_error_diagnostic(exc),
-                    status=exc.code,
-                ) from exc
+                # Carry the body and the raw rate-limit headers on the error so
+                # the retry policy can tell a secondary limit (wait as GitHub
+                # asks) from a permission 403 (fail immediately).
+                body, rate_headers, diagnostic = self._http_error_details(exc)
+                error = github_api.ApiError(diagnostic, status=exc.code)
+                error.body = body
+                error.rate_headers = rate_headers
+                raise error from exc
 
             except (urllib.error.URLError, TimeoutError) as exc:
                 raise github_api.TransportError(
@@ -321,8 +466,18 @@ class GitHubAPI:
                     f"GitHub API {method} {path} returned invalid JSON"
                 ) from exc
 
+        def retry_delay(exc: BaseException) -> float | None:
+            return self._rate_limit_retry_delay(
+                getattr(exc, "status", 0),
+                getattr(exc, "rate_headers", {}) or {},
+                getattr(exc, "body", ""),
+            )
+
         def retryable(exc: BaseException) -> bool:
-            return getattr(exc, "status", None) in HTTP_RETRY_STATUSES
+            return retry_delay(exc) is not None
+
+        def delay_for(exc: BaseException) -> float:
+            return retry_delay(exc) or 0.0
 
         def log_retry(exc: Exception, delay: float) -> None:
             print(
@@ -338,14 +493,22 @@ class GitHubAPI:
                 sleep=time.sleep,
                 retryable=retryable,
                 on_retry=log_retry,
+                delay_for=delay_for,
+                max_retries=HTTP_MAX_RETRIES,
             )
         except github_api.RateLimitError as exc:
-            raise RateLimitExhausted(
-                f"quota exhausted, not a binding defect: {exc}"
+            raise self._rate_limit_failure(
+                exc, method, path, exhausted=True
             ) from exc
         except github_api.ApiError as exc:
+            failure = self._rate_limit_failure(
+                exc, method, path, exhausted=False
+            )
+            if failure is not None:
+                raise failure from exc
             raise BindingError(
                 f"GitHub API {method} {path} failed: {exc}"
+                "; response is not safely retryable"
             ) from exc
         except github_api.TransportError as exc:
             raise BindingError(str(exc)) from exc
@@ -370,6 +533,38 @@ class GitHubAPI:
         )
         return self._send(request, method, path)
 
+    def _check_run_path_from_job_url(self, value: Any) -> tuple[int, str]:
+        """Return (Check Run id, API path) from this job's check_run_url.
+
+        The job payload is the only trustworthy statement of which Check Run
+        belongs to the current attempt: enumerating Check Runs by SHA and name
+        can pick a sibling from another attempt. Fail closed on anything that
+        leaves the configured API origin, repository, or path shape.
+        """
+        if not isinstance(value, str) or not value:
+            raise BindingError("current workflow job has no check_run_url")
+
+        parsed = urllib.parse.urlsplit(value)
+
+        if (
+            parsed.scheme != urllib.parse.urlsplit(self.api_url).scheme
+            or parsed.netloc.lower()
+            != urllib.parse.urlsplit(self.api_url).netloc.lower()
+        ):
+            raise BindingError("Check Run URL left the API origin")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise BindingError("current workflow job has an invalid check_run_url")
+
+        expected = f"{self.api_base_path}/repos/{self.repository}/check-runs/"
+        if not parsed.path.startswith(expected):
+            raise BindingError("Check Run URL left the configured repository")
+
+        suffix = parsed.path[len(expected):]
+        if re.fullmatch(r"[0-9]+", suffix) is None:
+            raise BindingError("current workflow job has an invalid check_run_url")
+
+        return int(suffix), parsed.path[len(self.api_base_path):]
+
     def find_current_check_run(
         self,
         head_sha: str,
@@ -377,53 +572,6 @@ class GitHubAPI:
         run_attempt: str,
         check_name: str,
     ) -> tuple[int, str]:
-        # Do not use the server-side check_name filter. Some GitHub token
-        # types/permission configurations return 403 for that query parameter.
-        # Fetch every page for this commit and apply the identity filter locally.
-        path = (
-            f"/repos/{self.repository}/commits/{head_sha}/check-runs"
-            "?per_page=100"
-        )
-        check_runs: list[dict[str, Any]] = []
-        seen_paths: set[str] = set()
-
-        while path:
-            if path in seen_paths:
-                raise BindingError("Check Runs pagination returned a repeated URL")
-            seen_paths.add(path)
-
-            result, headers = self.request("GET", path)
-            items = result.get("check_runs")
-            if not isinstance(items, list):
-                raise BindingError("Check Runs response has no check_runs array")
-            check_runs.extend(
-                item for item in items if isinstance(item, dict)
-            )
-
-            next_path = None
-            link = headers.get("Link") or headers.get("link") or ""
-            for part in link.split(","):
-                if re.search(r';\s*rel="next"\s*$', part.strip()) is None:
-                    continue
-                match = re.search(r"<([^>]+)>", part)
-                if match is None:
-                    raise BindingError("malformed Check Runs pagination Link")
-                next_url = match.group(1)
-                if not next_url.startswith(self.api_url + "/"):
-                    raise BindingError("Check Runs pagination Link left the API origin")
-                next_path = next_url[len(self.api_url):]
-                break
-            path = next_path
-
-        matching = [
-            item for item in check_runs
-            if item.get("head_sha") == head_sha and item.get("name") == check_name
-        ]
-        if not matching:
-            raise BindingError(
-                "current GOV-DOC-001 Check Run was not found for head_sha and name"
-            )
-
         jobs_path = (
             f"/repos/{self.repository}/actions/runs/{run_id}"
             f"/attempts/{run_attempt}/jobs?per_page=100"
@@ -442,21 +590,33 @@ class GitHubAPI:
                 "current workflow attempt does not identify exactly one GOV-DOC-001 job"
             )
 
-        check_run_url = current_jobs[0].get("check_run_url")
-        if not isinstance(check_run_url, str):
-            raise BindingError("current workflow job has no check_run_url")
-        match = re.search(r"/check-runs/([0-9]+)(?:$|[?#])", check_run_url)
-        if match is None:
-            raise BindingError("current workflow job has an invalid check_run_url")
-        run_check_id = int(match.group(1))
+        run_check_id, check_run_path = self._check_run_path_from_job_url(
+            current_jobs[0].get("check_run_url")
+        )
 
-        exact = [item for item in matching if item.get("id") == run_check_id]
-        if len(exact) != 1:
+        # The current attempt's job URL is the sole source of the Check Run ID.
+        # Never enumerate all Check Runs for the SHA.
+        result, _ = self.request("GET", check_run_path)
+
+        returned_id = result.get("id")
+        if (
+            not isinstance(returned_id, int)
+            or isinstance(returned_id, bool)
+            or returned_id != run_check_id
+        ):
             raise BindingError(
-                "current workflow job Check Run does not uniquely match head_sha and check name"
+                "Check Run response ID differs from current workflow job"
+            )
+        if result.get("head_sha") != head_sha:
+            raise BindingError(
+                "current Check Run head_sha differs from captured head SHA"
+            )
+        if result.get("name") != check_name:
+            raise BindingError(
+                "current Check Run name differs from expected check name"
             )
 
-        output = exact[0].get("output")
+        output = result.get("output")
         if not isinstance(output, dict):
             output = {}
         summary = output.get("summary")
@@ -580,6 +740,43 @@ def verify_summary_marker(
     raise last_error or BindingError("Check Run output.summary could not be verified")
 
 
+def report_environment_degradation(exc: BindingEnvironmentUnavailable) -> None:
+    """Record an auditable warning without claiming the binding succeeded."""
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        raise BindingError(
+            "GITHUB_STEP_SUMMARY is unavailable; "
+            "cannot audit the Check Run binding environment failure"
+        )
+
+    summary = (
+        "## GOV-DOC-001 input binding: environment unavailable\n\n"
+        "**Status:** NOT BOUND — Check Runs discovery was rate-limited.\n\n"
+        "**Content validation:** independently continued and must pass.\n\n"
+        "**Reason:**\n\n"
+        "```text\n"
+        + str(exc).replace("```", "'''")
+        + "\n```\n"
+    )
+
+    try:
+        with open(summary_path, "a", encoding="utf-8") as stream:
+            stream.write(summary)
+            stream.write("\n")
+    except OSError as write_error:
+        raise BindingError(
+            "cannot write GOV-DOC-001 environment failure summary: "
+            f"{write_error}"
+        ) from write_error
+
+    print(
+        "::warning::GOV-DOC-001 input binding was not completed because "
+        "Check Runs discovery was rate-limited. Independent content/input "
+        "validation continues. " + str(exc),
+        file=sys.stderr,
+    )
+
+
 def capture() -> int:
     event_name = os.environ.get("GITHUB_EVENT_NAME", "")
     path = snapshot_path()
@@ -680,28 +877,38 @@ def finalize(api: GitHubAPI) -> int:
         if current_candidate_sha != head_sha:
             raise BindingError("merge-group candidate SHA differs from captured input")
 
-    check_run_id, old_summary = api.find_current_check_run(
-        head_sha,
-        run_id,
-        run_attempt,
-        check_name,
-    )
+    # Binding is best-effort only for a confirmed installation/secondary rate
+    # limit on Check Runs discovery. Identity and content verification below
+    # stay mandatory, so a real failure still fails.
+    binding_unavailable: BindingEnvironmentUnavailable | None = None
 
-    existing_digest = marker_digest(old_summary)
-    if existing_digest is not None and existing_digest != expected_digest:
-        raise BindingError("existing Check Run input digest differs from captured gate input")
+    try:
+        check_run_id, old_summary = api.find_current_check_run(
+            head_sha,
+            run_id,
+            run_attempt,
+            check_name,
+        )
 
-    marker = MARKER + " " + expected_digest
-    if existing_digest is None:
-        new_summary = old_summary.rstrip()
-        new_summary = (new_summary + "\n\n" if new_summary else "") + marker
-    else:
-        new_summary = old_summary
+        existing_digest = marker_digest(old_summary)
+        if existing_digest is not None and existing_digest != expected_digest:
+            raise BindingError("existing Check Run input digest differs from captured gate input")
 
-    api.patch_check_run_summary(check_run_id, new_summary)
+        marker = MARKER + " " + expected_digest
+        if existing_digest is None:
+            new_summary = old_summary.rstrip()
+            new_summary = (new_summary + "\n\n" if new_summary else "") + marker
+        else:
+            new_summary = old_summary
 
-    verify_summary_marker(api, check_run_id, expected_digest)
+        api.patch_check_run_summary(check_run_id, new_summary)
 
+        verify_summary_marker(api, check_run_id, expected_digest)
+
+    except BindingEnvironmentUnavailable as exc:
+        binding_unavailable = exc
+
+    # Deliberately outside the handler above: a changed body still yields rc=3.
     if event_name == "pull_request":
         live_body = api.get_pull_body(pr_number)
         live_digest = body_digest(live_body)
@@ -728,6 +935,12 @@ def finalize(api: GitHubAPI) -> int:
             raise BodyChanged(
                 "merge-group queue or member PR body changed after input capture"
             )
+
+    if binding_unavailable is not None:
+        report_environment_degradation(binding_unavailable)
+        print("GOV_DOC_001_INPUT_VALIDATED_BINDING_UNAVAILABLE")
+        print("AI-GATE-INPUT-SHA256: " + expected_digest)
+        return 0
 
     print("GOV_DOC_001_INPUT_BOUND")
     print("AI-GATE-INPUT-SHA256: " + expected_digest)

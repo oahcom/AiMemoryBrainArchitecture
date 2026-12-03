@@ -68,6 +68,10 @@ name = "bmcp-server"
 version = "0.1.0"
 dependencies = [
  "bmcp-protocol",
+ "memory-authorization",
+ "memory-domain",
+ "memory-runtime",
+ "memory-storage-sqlite",
  "serde_json",
  "sha2",
 ]
@@ -80,6 +84,7 @@ dependencies = [
  "criterion",
  "memory-compiler",
  "memory-domain",
+ "memory-storage",
  "memory-storage-sqlite",
  "memory-store",
 ]
@@ -99,6 +104,7 @@ dependencies = [
  "memory-storage",
  "memory-storage-sqlite",
  "memory-store",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
@@ -450,14 +456,12 @@ dependencies = [
 name = "memory-compiler"
 version = "0.1.0"
 dependencies = [
- "memory-compiler",
  "memory-context",
  "memory-domain",
  "memory-event-store",
  "memory-event-store-sqlite",
- "memory-storage",
  "memory-storage-sqlite",
- "rusqlite",
+ "memory-store",
  "serde",
  "serde_json",
  "sha2",

@@ -67,6 +67,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-545/session-evidence.md"
     relationship: evidence
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: reference
 
 implementation:
   status: NOT_STARTED

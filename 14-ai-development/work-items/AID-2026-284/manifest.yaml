@@ -23,6 +23,8 @@ scope:
     - "14-ai-development/work-items/AID-2026-284/session-evidence.md"
     - "14-ai-development/work-items/AID-2026-284/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
+evidence:
+  - "14-ai-development/work-items/AID-2026-284/evidence.md"
 documentation:
   - path: "14-ai-development/work-items/AID-2026-284/manifest.yaml"
     relationship: reference

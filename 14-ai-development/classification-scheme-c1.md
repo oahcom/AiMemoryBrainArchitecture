@@ -74,7 +74,7 @@ classified + categorized + unclassified = governed
 
 ## 3. 三类归属
 
-三者都登记在 `00-governance/document-scope-registry.yaml` 的顶层键 `categorized_scopes:` 下，每项包含 `documents`（数量）、`include` / `exclude`（仓库相对 POSIX glob）、`reason` / `reason_zh`（依据）。
+三者都登记在 `00-governance/document-scope-registry.yaml` 的顶层键 `categorized_scopes:` 下，每项包含 `baseline`（钉住的成员路径集合）、`include` / `exclude`（仓库相对 POSIX glob）、`reason` / `reason_zh`（依据）。原先的 `documents`（数量）已移除：数量在只增不减的集合上必然过期，改由 `baseline` 与磁盘命中集合逐条比对，`--pin` 负责重生成。
 
 ### 3.1 `historical-archive` — 历史档案
 
@@ -82,7 +82,7 @@ classified + categorized + unclassified = governed
 
 **依据**：这些文件的正文是"某日发生了什么"的记录——工作项证据、已完成的研究计划、治理登记、评审报告、阶段性契约。它们的价值在于保持原样；为了满足元数据要求而改写历史记录，等于篡改证据，而这正是治理档案例外于规范化的理由。它们的内容也不是当下必须遵循的规则，因此不需要以 `normative_status` 表态。
 
-**审计字段**：scope 名、include/exclude 模式、声明数量、每次运行实际命中的路径集合与数量、双语理由。
+**审计字段**：scope 名、include/exclude 模式、钉住的成员集合（`baseline`）、每次运行实际命中的路径集合与数量、双语理由。
 
 ### 3.2 `prompt-snapshot` — 提示词快照
 
@@ -133,16 +133,16 @@ classified + categorized + unclassified = governed
 
 1. **退出码不变**：整树运行在 `unclassified` 非零时仍返回 2（INCOMPLETE），`19b82f74c2` 的 `return 2` 未被撤销。改完后整树仍是 INCOMPLETE，只是从 412 变成 132，并把 280 份的去向写清楚。
 2. **`--strict` 不变**：`--strict` 仍要求每一份受治理文档都有真实元数据，`categorized` 不参与豁免。实测 `--strict` 仍报 412 项元数据缺失。
-3. **数量是可核对的声明**：每个 scope 的 `documents` 与磁盘实际命中的未分类文档数逐次比对，不等即 FAIL。改一个整数不能让门禁通过，必须同时改路径集合。
-4. **成员是逐条可审计的**：每次运行打印每个 scope 的命中数量；路径集合的增删只能通过修改 `include`/`exclude` 完成，因此"哪一份被移出了欠账"永远是一个 diff。
+3. **成员集合是可核对的声明**：每个 scope 的 `baseline` 与磁盘实际命中的未分类文档集合逐条比对，不等即 FAIL，并打印新增/消失的具体路径。改一个数字不能让门禁通过——因为根本没有数字可改。
+4. **成员是逐条可审计的**：每次运行打印每个 scope 的命中数量；成员只会因 `include`/`exclude` 变化或文档增删/补元数据而变化，且一旦变化，`baseline` 必须在同一变更里用 `--pin` 重新钉住，因此"哪一份被移出了欠账"永远是一个 diff。
 5. **baseline 不动**：`steward-adoption-baseline.json` 未被刷新，`DM-15` 的 351 份 steward 缺口原样保留。
 
 ## 7. 升级路径
 
 三个 scope 都不是终点：
 
-- `declared-backlog` 的成员应当逐份补元数据并离开本 scope（元数据到位后自动不再命中，`documents` 随之减少）；
+- `declared-backlog` 的成员应当逐份补元数据并离开本 scope（元数据到位后自动不再命中，下一次 `--pin` 时该路径从 `baseline` 消失）；
 - `historical-archive`、`prompt-snapshot` 如需转为规范文档，必须先补元数据、再收窄 `include`；
-- 新增任何 scope 都必须同时给出数量、路径模式与双语依据，并接受与磁盘的比对。
+- 新增任何 scope 都必须同时给出 `baseline`、路径模式与双语依据，并接受与磁盘的集合比对。
 
 scope 数量减少是进步；scope 数量增加需要论证，而不是被用来容纳新出现的未分类文档。
