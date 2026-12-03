@@ -2,7 +2,8 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use memory_storage_sqlite::uow::SqliteUnitOfWork;
+use rusqlite::{params, Connection, OptionalExtension};
 
 #[derive(Debug)]
 pub enum AuthoritativeFenceError {
@@ -16,6 +17,8 @@ pub enum AuthoritativeFenceError {
     InvalidScope(i64),
     MissingSchema(&'static str),
     Integrity(String),
+    /// The single write transaction could not be opened (RT-01 / `#2180`).
+    TransactionUnavailable,
 }
 
 impl From<rusqlite::Error> for AuthoritativeFenceError {
@@ -45,6 +48,7 @@ impl fmt::Display for AuthoritativeFenceError {
             Self::InvalidScope(id) => write!(f, "invalid scope id: {id}"),
             Self::MissingSchema(s) => write!(f, "missing or invalid schema: {s}"),
             Self::Integrity(s) => write!(f, "integrity check failed: {s}"),
+            Self::TransactionUnavailable => write!(f, "write transaction unavailable"),
         }
     }
 }
@@ -263,7 +267,8 @@ impl AuthoritativeForgetFence {
         }
 
         let mut conn = self.connect()?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = SqliteUnitOfWork::begin(&mut conn)
+            .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
 
         let existing = tx
             .query_row(
@@ -300,7 +305,8 @@ impl AuthoritativeForgetFence {
                 && old_epoch == projection.i_permission_epoch
                 && old_digest == projection.reason_digest
             {
-                tx.commit()?;
+                tx.commit()
+                    .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
                 return Ok(());
             }
 
@@ -347,7 +353,8 @@ impl AuthoritativeForgetFence {
                 ],
             )?;
 
-            tx.commit()?;
+            tx.commit()
+                .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
             return Ok(());
         }
 
@@ -367,7 +374,8 @@ impl AuthoritativeForgetFence {
             ],
         )?;
 
-        tx.commit()?;
+        tx.commit()
+            .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
         Ok(())
     }
 
@@ -438,7 +446,8 @@ impl AuthoritativeForgetFence {
         }
 
         let mut conn = self.connect()?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = SqliteUnitOfWork::begin(&mut conn)
+            .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
 
         let existing = tx
             .query_row(
@@ -473,7 +482,8 @@ impl AuthoritativeForgetFence {
                 && epoch as u64 == projection.i_permission_epoch
                 && digest == projection.reason_digest
             {
-                tx.commit()?;
+                tx.commit()
+                    .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
                 return Ok(());
             }
 
@@ -515,7 +525,8 @@ impl AuthoritativeForgetFence {
                 ],
             )?;
 
-            tx.commit()?;
+            tx.commit()
+                .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
             return Ok(());
         }
 
@@ -538,7 +549,8 @@ impl AuthoritativeForgetFence {
             ],
         )?;
 
-        tx.commit()?;
+        tx.commit()
+            .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
         Ok(())
     }
 
@@ -549,7 +561,8 @@ impl AuthoritativeForgetFence {
         gate: &AuthorityRestoreGate,
     ) -> Result<usize, AuthoritativeFenceError> {
         let mut fence_conn = self.connect()?;
-        let tx = fence_conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = SqliteUnitOfWork::begin(&mut fence_conn)
+            .map_err(|_| AuthoritativeFenceError::TransactionUnavailable)?;
 
         if gate.required_projections.is_empty() && gate.required_targets.is_empty() {
             return Err(AuthoritativeFenceError::StaleProjection(
@@ -900,7 +913,10 @@ impl AuthoritativeForgetFence {
             return Err(error.into());
         }
 
-        tx.rollback()?;
+        // The restore never commits: the write transaction only serialises the
+        // fence reads against concurrent writers. Dropping the uncommitted
+        // guard is the explicit ROLLBACK this path always ended with.
+        drop(tx);
         Ok(purged)
     }
 }
