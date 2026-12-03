@@ -165,6 +165,28 @@ impl PendingCompileIntent {
     }
 }
 
+impl memory_event_store::compiler_input::CompileIntent for PendingCompileIntent {
+    fn event_id(&self) -> &str {
+        self.receipt.event_id.as_str()
+    }
+
+    fn receipt_id(&self) -> &str {
+        self.receipt.receipt_id.as_str()
+    }
+
+    fn receipt_payload_digest(&self) -> &str {
+        &self.receipt.payload_digest
+    }
+
+    fn envelope_payload_digest(&self) -> &str {
+        &self.envelope.payload_digest
+    }
+
+    fn payload_bytes(&self) -> Vec<u8> {
+        self.payload_bytes.clone()
+    }
+}
+
 impl SqliteEventStore {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EventStoreError> {
         let connection =

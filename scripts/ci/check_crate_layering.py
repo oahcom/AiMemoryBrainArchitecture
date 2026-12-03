@@ -686,14 +686,9 @@ def self_test(config: dict[str, Any]) -> int:
         )
 
     known = known_violation_map(config)
-    expected_known = (
-        "memory-compiler",
-        "memory-event-store-sqlite",
-        "DEP-ADAPTER-02",
-    )
-    if known.get(expected_known) != {"all-features"}:
+    if known:
         raise CheckError(
-            "self-test failed: RT-19 must remain ratcheted only for all-features"
+            "self-test failed: RT-19 ratchet must stay empty after the physical removal"
         )
 
     print(
@@ -701,7 +696,7 @@ def self_test(config: dict[str, Any]) -> int:
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
         "DEP-UP-04 narrowed to the single V3 edge agent-integration->memory-runtime; "
-        "RT-19 all-features ratchet; "
+        "RT-19 ratchet empty; "
         "cycle detection; "
         f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata; "
         "UNSYNCED_DEP_CHANGE three-state wiring)"
