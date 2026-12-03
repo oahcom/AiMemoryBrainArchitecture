@@ -275,3 +275,330 @@ pub trait AdmissionLedgerPort {
         F: FnOnce(&mut dyn AdmissionTx) -> Result<T, E>,
         E: From<AdmissionPortError>;
 }
+
+// V3 admission contracts. These types are owned by the L1 event-store
+// contract crate; memory-compiler re-exports them for source compatibility.
+
+use memory_domain::{CanonicalCommitRef, OpaqueId, ScopeRef};
+use serde::{Deserialize, Serialize};
+
+fn pending_canonical_commit_ref() -> CanonicalCommitRef {
+    CanonicalCommitRef::pending_d()
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProducerRegistrationRequest {
+    pub producer_work_item_id: OpaqueId,
+    pub producer_class: String,
+    pub producer_identity: OpaqueId,
+    pub source_refs: Vec<OpaqueId>,
+    pub source_lineage_digest: String,
+    pub scope_refs: Vec<ScopeRef>,
+    pub operation_id: OpaqueId,
+    pub correlation_id: OpaqueId,
+    pub causation_id: Option<OpaqueId>,
+    pub admission_canonical_commit_cursor: Option<OpaqueId>,
+    #[serde(default = "pending_canonical_commit_ref")]
+    pub canonical_commit_ref: CanonicalCommitRef,
+    pub observed_fence_cursor: OpaqueId,
+    pub permission_epoch: OpaqueId,
+    pub request_digest: String,
+    pub producer_schema_version: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProducerRegistrationReceipt {
+    pub receipt_id: OpaqueId,
+    pub producer_work_item_id: OpaqueId,
+    pub request_digest: String,
+    pub ledger_sequence: u64,
+    pub disposition: RegistrationDisposition,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum RegistrationDisposition {
+    Accepted,
+    Rejected,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DependencyRegistrationRequest {
+    pub dependency_registration_id: OpaqueId,
+    pub artifact_ref: OpaqueId,
+    pub artifact_version: String,
+    pub producer_work_item_id: OpaqueId,
+    pub derivation_run_id: OpaqueId,
+    pub source_ref: OpaqueId,
+    pub source_version: String,
+    pub provenance_ref: OpaqueId,
+    pub scope_refs: Vec<ScopeRef>,
+    pub lineage_digest: String,
+    pub required_dependency_count: u64,
+    pub request_digest: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DependencyRegistrationReceipt {
+    pub receipt_id: OpaqueId,
+    pub dependency_registration_id: OpaqueId,
+    pub artifact_ref: OpaqueId,
+    pub artifact_version: String,
+    pub request_digest: String,
+}
+
+/// The compiler-facing dependency projection. It contains only the identity
+/// fields needed to verify the dependency set and its common derivation run.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DependencyRegistrationEntry {
+    pub dependency_registration_id: OpaqueId,
+    pub receipt_id: OpaqueId,
+    pub derivation_run_id: OpaqueId,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PublicationGateRequest {
+    pub publication_operation_id: OpaqueId,
+    pub artifact_ref: OpaqueId,
+    pub artifact_version: String,
+    pub producer_work_item_id: OpaqueId,
+    pub derivation_run_id: OpaqueId,
+    pub attempt_id: OpaqueId,
+    pub lease_id: OpaqueId,
+    pub dependency_receipt_ids: Vec<OpaqueId>,
+    pub permission_epoch: OpaqueId,
+    pub observed_fence_generation: u64,
+    pub observed_protocol_sequence: u64,
+    pub scope_refs: Vec<ScopeRef>,
+    pub request_digest: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct PublicationReceipt {
+    pub receipt_id: OpaqueId,
+    pub publication_operation_id: OpaqueId,
+    pub artifact_ref: OpaqueId,
+    pub artifact_version: String,
+    pub producer_work_item_id: OpaqueId,
+    pub dependency_receipt_ids: Vec<OpaqueId>,
+    pub fence_generation: u64,
+    pub permission_epoch: OpaqueId,
+    pub protocol_sequence: u64,
+    pub visible: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FenceInstallReceipt {
+    pub fence_generation: u64,
+    pub protocol_sequence: u64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum WorkState {
+    Received,
+    Validating,
+    Accepted,
+    DRegistrationPending,
+    Registered,
+    Queued,
+    Leased,
+    Running,
+    CandidatePrivate,
+    StagedPrivate,
+    DependencyRegistrationPending,
+    DependencyRegistered,
+    PreparedHidden,
+    PublicationGatePending,
+    Published,
+    RetryQueued,
+    DlqParked,
+    SuppressedQuarantined,
+    Rejected,
+    Cancelled,
+    UnknownReconciliation,
+    Terminal,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum BarrierMeaning {
+    NoAdmissionImplied,
+    RegistrationOutcomeMustBeResolved,
+    DurableRegistrationOpen,
+    DurableRegistrationOpenLeaseTelemetry,
+    DurableRegistrationOpenExecutionTelemetry,
+    DurableRegistrationOpenPrivateStaging,
+    DependencyInventoryMustBeComplete,
+    DependenciesDurableArtifactHidden,
+    PublicationDecisionPendingArtifactHidden,
+    PublicationReceiptDurable,
+    NonTerminalReplayRemainsPossible,
+    SuppressedNoPublicationEvidenceRequired,
+    TerminalEvidenceRequiresDValidation,
+    OutcomeUnknownFailClosed,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum PublicationDecisionError {
+    MissingRecord,
+    StaleFence { expected: u64, actual: u64 },
+    StaleProtocol { expected: u64, actual: u64 },
+    DependencySetIncomplete,
+    ReceiptMismatch,
+    IdempotencyConflict,
+    UniqueConflict,
+    StorageUnavailable,
+    TransactionAborted,
+    InvalidInput(&'static str),
+    SerializationFailure(String),
+}
+
+impl From<AdmissionPortError> for PublicationDecisionError {
+    fn from(error: AdmissionPortError) -> Self {
+        match error {
+            AdmissionPortError::MissingRecord => Self::MissingRecord,
+            AdmissionPortError::UniqueConflict => Self::UniqueConflict,
+            AdmissionPortError::StorageUnavailable => Self::StorageUnavailable,
+            AdmissionPortError::TransactionAborted => Self::TransactionAborted,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum AdmissionRegistrationError {
+    MissingRecord,
+    UniqueConflict,
+    StorageUnavailable,
+    TransactionAborted,
+    IdempotencyConflict,
+    InvalidInput(&'static str),
+    SerializationFailure(String),
+}
+
+impl From<AdmissionPortError> for AdmissionRegistrationError {
+    fn from(error: AdmissionPortError) -> Self {
+        match error {
+            AdmissionPortError::MissingRecord => Self::MissingRecord,
+            AdmissionPortError::UniqueConflict => Self::UniqueConflict,
+            AdmissionPortError::StorageUnavailable => Self::StorageUnavailable,
+            AdmissionPortError::TransactionAborted => Self::TransactionAborted,
+        }
+    }
+}
+
+/// Business-level result of validating a canonical commit against its
+/// admission subject. It deliberately contains no backend error information.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CanonicalCommitValidationError {
+    MissingCommit,
+    IssuerMismatch,
+    SubjectMismatch,
+    InvalidSignature,
+    InvalidCommit,
+}
+
+/// The publication-decision capability consumed by MemoryCompiler.
+///
+/// This port deliberately exposes one atomic write operation. Registration
+/// and fence-installation writes belong to AdmissionRegistrationPort.
+pub trait PublicationDecisionPort: Send {
+    fn finalize_publication(
+        &mut self,
+        request: PublicationGateRequest,
+    ) -> Result<PublicationReceipt, PublicationDecisionError>;
+
+    fn producer_request(
+        &self,
+        producer_work_item_id: &OpaqueId,
+    ) -> Result<Option<ProducerRegistrationRequest>, PublicationDecisionError>;
+
+    fn is_producer_registered(
+        &self,
+        producer_identity: &OpaqueId,
+    ) -> Result<bool, PublicationDecisionError>;
+
+    fn dependencies_complete(
+        &self,
+        artifact_ref: &OpaqueId,
+        artifact_version: &str,
+    ) -> Result<bool, PublicationDecisionError>;
+
+    fn producer_receipt(
+        &self,
+        producer_work_item_id: &OpaqueId,
+    ) -> Result<Option<ProducerRegistrationReceipt>, PublicationDecisionError>;
+
+    fn dependency_entries_for(
+        &self,
+        artifact_ref: &OpaqueId,
+        artifact_version: &str,
+        producer_work_item_id: &OpaqueId,
+    ) -> Result<Vec<DependencyRegistrationEntry>, PublicationDecisionError>;
+
+    fn observe_fence(&self) -> Result<MetaRow, PublicationDecisionError>;
+
+    fn publication_receipt_count(&self) -> Result<u64, PublicationDecisionError>;
+
+    fn publication_receipt(
+        &self,
+        publication_operation_id: &OpaqueId,
+    ) -> Result<Option<PublicationReceipt>, PublicationDecisionError>;
+
+    fn is_artifact_visible(
+        &self,
+        artifact_ref: &OpaqueId,
+        artifact_version: &str,
+    ) -> Result<bool, PublicationDecisionError>;
+
+    fn validate_canonical_commit(
+        &self,
+        commit_ref: &CanonicalCommitRef,
+    ) -> Result<(), CanonicalCommitValidationError>;
+}
+
+/// Domain-level registration and fence-management capability. This is used
+/// by brain-cli and test setup, never by MemoryCompiler.
+pub trait AdmissionRegistrationPort: Send {
+    fn register_producer(
+        &mut self,
+        producer_id: &OpaqueId,
+        registered_at: &str,
+        registry_digest: &str,
+    ) -> Result<(), AdmissionRegistrationError>;
+
+    fn register_producer_work(
+        &mut self,
+        request: ProducerRegistrationRequest,
+    ) -> Result<ProducerRegistrationReceipt, AdmissionRegistrationError>;
+
+    fn register_dependency(
+        &mut self,
+        request: DependencyRegistrationRequest,
+    ) -> Result<DependencyRegistrationReceipt, AdmissionRegistrationError>;
+
+    fn install_fence(
+        &mut self,
+        expected_fence_generation: u64,
+        expected_protocol_sequence: u64,
+    ) -> Result<FenceInstallReceipt, AdmissionRegistrationError>;
+
+    fn is_producer_registered(
+        &self,
+        producer_id: &OpaqueId,
+    ) -> Result<bool, AdmissionRegistrationError>;
+
+    fn producer_request(
+        &self,
+        producer_work_item_id: &OpaqueId,
+    ) -> Result<Option<ProducerRegistrationRequest>, AdmissionRegistrationError>;
+
+    fn producer_receipt(
+        &self,
+        producer_work_item_id: &OpaqueId,
+    ) -> Result<Option<ProducerRegistrationReceipt>, AdmissionRegistrationError>;
+
+    fn dependency_receipt(
+        &self,
+        dependency_registration_id: &OpaqueId,
+    ) -> Result<Option<DependencyRegistrationReceipt>, AdmissionRegistrationError>;
+
+    fn observe_fence(&self) -> Result<MetaRow, AdmissionRegistrationError>;
+}
