@@ -1,21 +1,18 @@
 //! Memory Compiler reference pipeline.
-//! Deterministic five-stage reference pipeline with a local SQLite admission ledger.
-//! Production D/Storage authority integrations are provided by the
-//! `publication_authority` adapter.
+//! Deterministic five-stage reference pipeline over an injected admission ledger
+//! (`AdmissionLedgerPort`). Production D/Storage authority integrations are
+//! provided by the `publication_authority` adapter.
 //!
-//! Without the `sqlite` feature the crate exposes the five pure stages, the
-//! domain types, and `PublicationAuthority`. `MemoryCompiler`, the admission
-//! ledger, and `accepted_event_from` require the feature because the only
-//! admission store is SQLite-backed.
+//! The compiler core, the admission ledger and `PublicationAuthority` are always
+//! available and depend only on the backend-neutral `memory-event-store` Port
+//! contract. The `sqlite` feature adds the SQLite-backed production adapters and
+//! nothing else: `accepted_event_from` and `authoritative_fence`.
 
-#[cfg(feature = "sqlite")]
 pub mod admission;
 pub mod evidence;
 pub mod pipeline;
-#[cfg(feature = "sqlite")]
 pub mod publication_authority;
 
-#[cfg(feature = "sqlite")]
 use memory_event_store::admission::AdmissionLedgerPort;
 
 use memory_domain::OpaqueId;
@@ -158,7 +155,6 @@ pub enum CompilerError {
     AdmissionLedgerFailure,
     /// Canonical commit authority could not be established. Carried unchanged
     /// from the validator so the gate never sees it as a disposition.
-    #[cfg(feature = "sqlite")]
     CanonicalCommitNotEstablished(crate::admission::CanonicalCommitValidationError),
     /// The stored payload is not valid UTF-8. Kept distinct from
     /// `PayloadDigestMismatch` because no digest can be computed at all: the
@@ -671,7 +667,6 @@ impl PublicationGate {
     }
 }
 
-#[cfg(feature = "sqlite")]
 pub(crate) fn map_admission_error(error: admission::AdmissionError) -> CompilerError {
     match error {
         admission::AdmissionError::NotFound
@@ -684,7 +679,6 @@ pub(crate) fn map_admission_error(error: admission::AdmissionError) -> CompilerE
 
 /// Reference pipeline: five explicit typed stages.
 /// External authorities remain injected through PublicationAuthority.
-#[cfg(feature = "sqlite")]
 pub struct MemoryCompiler<A, L>
 where
     A: PublicationAuthority,
@@ -694,7 +688,6 @@ where
     pub admission: admission::AdmissionLedger<L>,
 }
 
-#[cfg(feature = "sqlite")]
 impl<A, L> MemoryCompiler<A, L>
 where
     A: PublicationAuthority,
