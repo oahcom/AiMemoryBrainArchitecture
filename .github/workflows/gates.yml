@@ -593,3 +593,9 @@ jobs:
       - run: |
           python -m pip install pytest==8.3.5
           python -m pytest -q scripts/ci/test_check_fence_issuer.py
+
+      - name: Single-UOW self-test
+        run: python3 scripts/ci/check_single_uow.py --self-test
+
+      - name: Single-UOW gate
+        run: python3 scripts/ci/check_single_uow.py
