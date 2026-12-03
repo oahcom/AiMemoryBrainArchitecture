@@ -308,6 +308,45 @@ fn percentile(sorted: &[Duration], percentile: usize) -> Duration {
     sorted[index.min(sorted.len() - 1)]
 }
 
+/// Measure the duration returned by an operation, excluding setup performed
+/// before its internal timing boundary.
+pub fn measure_operation<F>(scenario: &'static str, mut operation: F) -> ScenarioOutcome
+where
+    F: FnMut() -> Result<Duration, String>,
+{
+    let mut observations = Vec::with_capacity(SAMPLE_COUNT);
+    let total_start = Instant::now();
+
+    for sample_index in 0..SAMPLE_COUNT {
+        match operation() {
+            Ok(elapsed) => observations.push(elapsed),
+            Err(error) => {
+                return ScenarioOutcome::failed(
+                    scenario,
+                    format!("sample {sample_index} failed: {error}"),
+                );
+            }
+        }
+    }
+
+    let total = total_start.elapsed();
+    observations.sort_unstable();
+
+    let minimum = observations.first().copied().unwrap_or(Duration::ZERO);
+    let maximum = observations.last().copied().unwrap_or(Duration::ZERO);
+    let latency = LatencySummary {
+        sample_count: observations.len(),
+        total,
+        minimum,
+        maximum,
+        p50: percentile(&observations, 50),
+        p95: percentile(&observations, 95),
+        p99: percentile(&observations, 99),
+    };
+
+    ScenarioOutcome::Measured { scenario, latency }
+}
+
 /// Execute a deterministic offline operation repeatedly and calculate
 /// latency percentiles using std::time::Instant.
 ///

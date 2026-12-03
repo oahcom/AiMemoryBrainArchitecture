@@ -123,42 +123,81 @@ fn concurrent_forget_index() -> ScenarioOutcome {
         let database = TemporaryDatabase::new("forget-index");
         let scope = benchmark_scope();
         let memory_name = next_id("forget-index");
+        let version_id = format!("version-{memory_name}");
 
-        let mut store = database.open_store()?;
+        let mut setup_store = database.open_store()?;
+        let memory_id = write_fixture(&mut setup_store, &memory_name, &scope)?;
+        let mut setup_storage = setup_store.into_storage();
 
-        let memory_id = write_fixture(&mut store, &memory_name, &scope)?;
-
-        let mut storage = store.into_storage();
-
-        storage
+        setup_storage
             .upsert_fts5_entry(
                 memory_id.as_str(),
-                &format!("version-{memory_name}"),
+                &version_id,
                 "offline calibration indexed document",
                 std::slice::from_ref(&scope),
             )
             .map_err(|error| format!("initial index failed: {error:?}"))?;
+        drop(setup_storage);
 
-        let store = MemoryStore::new(storage);
+        // Forget and FTS5 indexing use independent SQLite connections and
+        // rendezvous immediately before their operations begin.
+        let forget_store = database.open_store()?;
+        let index_storage = database.open_storage()?;
+        let barrier = brain_bench_barrier();
 
-        let mut store = store;
+        let forget_id = memory_id.clone();
+        let forget_scope = scope.clone();
+        let forget_barrier = barrier.clone();
+        let forget = std::thread::spawn(move || {
+            let mut store = forget_store;
+            forget_barrier.wait();
+            store
+                .forget_memory(
+                    &forget_id,
+                    FIXED_DIGEST,
+                    std::slice::from_ref(&forget_scope),
+                )
+                .map_err(|error| format!("concurrent Forget failed: {error:?}"))
+        });
 
-        store
-            .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
-            .map_err(|error| format!("Forget failed: {error:?}"))?;
+        let index_id = memory_id.clone();
+        let index_scope = scope.clone();
+        let index_version = version_id.clone();
+        let index_barrier = barrier.clone();
+        let index = std::thread::spawn(move || {
+            let mut storage = index_storage;
+            index_barrier.wait();
+            match storage.upsert_fts5_entry(
+                index_id.as_str(),
+                &index_version,
+                "concurrent indexing attempt",
+                std::slice::from_ref(&index_scope),
+            ) {
+                Ok(_) | Err(StorageError::Forgotten) => Ok(()),
+                Err(error) => Err(format!("concurrent FTS5 indexing failed: {error:?}")),
+            }
+        });
 
-        let mut storage = store.into_storage();
+        forget
+            .join()
+            .map_err(|_| "Forget worker panicked".to_owned())??;
+        index
+            .join()
+            .map_err(|_| "index worker panicked".to_owned())??;
 
-        let index_result = storage.upsert_fts5_entry(
+        // Regardless of which worker won the race, indexing after Forget
+        // has completed must be rejected.
+        let mut verification_storage = database.open_storage()?;
+        let final_index_result = verification_storage.upsert_fts5_entry(
             memory_id.as_str(),
-            &format!("version-{memory_name}"),
+            &version_id,
             "attempted resurrection after Forget",
             std::slice::from_ref(&scope),
         );
 
-        if !matches!(index_result, Err(StorageError::Forgotten)) {
+        if !matches!(final_index_result, Err(StorageError::Forgotten)) {
             return Err(format!(
-                "expected Forgotten from post-Forget indexing, got {index_result:?}"
+                "expected Forgotten from post-Forget indexing, got {final_index_result:?}"
             ));
         }
 
@@ -272,21 +311,19 @@ fn long_read_transaction_wal() -> ScenarioOutcome {
 // -----------------------------------------------------------------------------
 
 fn t1_online_forget_latency() -> ScenarioOutcome {
-    measure("nt10/t1_online_forget_latency", || {
+    measure_operation("nt10/t1_online_forget_latency", || {
         let database = TemporaryDatabase::new("t1-forget");
         let scope = benchmark_scope();
-
         let mut store = database.open_store()?;
-
         let memory_id = write_fixture(&mut store, &next_id("t1"), &scope)?;
 
-        // The measured operation is the actual production MemoryStore
-        // Forget API. No VACUUM or global connection shutdown is performed.
+        // Fixture creation and database setup are complete before timing.
+        let started = std::time::Instant::now();
         store
             .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
             .map_err(|error| format!("T1 Forget failed: {error:?}"))?;
 
-        Ok(())
+        Ok(started.elapsed())
     })
 }
 
@@ -414,58 +451,76 @@ fn strict_fts5_search_smoke() -> Result<(), String> {
 // Criterion groups
 // -----------------------------------------------------------------------------
 
+fn bench_scenario(
+    c: &mut Criterion,
+    benchmark_name: &'static str,
+    scenario: fn() -> ScenarioOutcome,
+) {
+    match scenario() {
+        ScenarioOutcome::Measured { .. } => {
+            c.bench_function(benchmark_name, |b| {
+                b.iter(|| match scenario() {
+                    ScenarioOutcome::Measured { latency, .. } => black_box(latency),
+                    ScenarioOutcome::Failed { reason, .. } => {
+                        panic!("{benchmark_name} failed: {reason}");
+                    }
+                    ScenarioOutcome::Unsupported { reason, .. } => {
+                        panic!("{benchmark_name} became unsupported: {reason}");
+                    }
+                })
+            });
+        }
+        ScenarioOutcome::Failed { reason, .. } => {
+            panic!("{benchmark_name} failed before Criterion measurement: {reason}");
+        }
+        ScenarioOutcome::Unsupported { reason, .. } => {
+            eprintln!("SKIPPED {benchmark_name}: unsupported: {reason}");
+        }
+    }
+}
+
 fn bench_concurrent_forget_read(c: &mut Criterion) {
-    c.bench_function("nt10/concurrent_forget_read", |b| {
-        b.iter(|| black_box(concurrent_forget_read()))
-    });
+    bench_scenario(c, "nt10/concurrent_forget_read", concurrent_forget_read);
 }
 
 fn bench_concurrent_forget_index(c: &mut Criterion) {
-    c.bench_function("nt10/concurrent_forget_index", |b| {
-        b.iter(|| black_box(concurrent_forget_index()))
-    });
+    bench_scenario(c, "nt10/concurrent_forget_index", concurrent_forget_index);
 }
 
 fn bench_multi_tenant_scan(c: &mut Criterion) {
-    c.bench_function("nt10/multi_tenant_scan", |b| {
-        b.iter(|| black_box(multi_tenant_scan()))
-    });
+    bench_scenario(c, "nt10/multi_tenant_scan", multi_tenant_scan);
 }
 
 fn bench_oversized_scope(c: &mut Criterion) {
-    c.bench_function("nt10/oversized_scope", |b| {
-        b.iter(|| black_box(oversized_scope()))
-    });
+    bench_scenario(c, "nt10/oversized_scope", oversized_scope);
 }
 
 fn bench_long_read_transaction_wal(c: &mut Criterion) {
-    c.bench_function("nt10/long_read_transaction_wal", |b| {
-        b.iter(|| black_box(long_read_transaction_wal()))
-    });
+    bench_scenario(
+        c,
+        "nt10/long_read_transaction_wal",
+        long_read_transaction_wal,
+    );
 }
 
 fn bench_t1_online_forget(c: &mut Criterion) {
-    c.bench_function("nt10/t1_online_forget_latency", |b| {
-        b.iter(|| black_box(t1_online_forget_latency()))
-    });
+    bench_scenario(c, "nt10/t1_online_forget_latency", t1_online_forget_latency);
 }
 
 fn bench_t2_physical_cleanup(c: &mut Criterion) {
-    c.bench_function("nt10/t2_physical_cleanup_latency", |b| {
-        b.iter(|| black_box(t2_physical_cleanup_latency()))
-    });
+    bench_scenario(
+        c,
+        "nt10/t2_physical_cleanup_latency",
+        t2_physical_cleanup_latency,
+    );
 }
 
 fn bench_crash_recovery(c: &mut Criterion) {
-    c.bench_function("nt10/crash_recovery", |b| {
-        b.iter(|| black_box(crash_recovery()))
-    });
+    bench_scenario(c, "nt10/crash_recovery", crash_recovery);
 }
 
 fn bench_idempotent_retry(c: &mut Criterion) {
-    c.bench_function("nt10/idempotent_retry", |b| {
-        b.iter(|| black_box(idempotent_retry()))
-    });
+    bench_scenario(c, "nt10/idempotent_retry", idempotent_retry);
 }
 
 criterion_group!(
