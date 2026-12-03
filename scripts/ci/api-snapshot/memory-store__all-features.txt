@@ -1,5 +1,8 @@
 # public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=all-features
 pub mod memory_store
+pub use memory_store::MemoryStorage
+pub use memory_store::PrepareRequest
+pub use memory_store::PublicationState
 pub mod memory_store::composition
 pub enum memory_store::composition::CompositionError
 pub memory_store::composition::CompositionError::Event(memory_event_store::EventStoreError)

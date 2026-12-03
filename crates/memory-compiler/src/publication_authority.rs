@@ -13,7 +13,7 @@
 //! authorization decisions".
 
 use memory_domain::OpaqueId;
-use memory_storage::{MemoryStorage, PublicationState};
+use memory_store::{MemoryStorage, PublicationState};
 
 use memory_event_store::admission::AdmissionLedgerPort;
 
@@ -167,8 +167,8 @@ mod tests {
     };
     use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, ScopeKind, ScopeRef};
     use memory_event_store_sqlite::SqliteAdmissionLedger;
-    use memory_storage::PrepareRequest;
     use memory_storage_sqlite::SqliteMemoryStorage;
+    use memory_store::PrepareRequest;
 
     fn id(value: &str) -> OpaqueId {
         OpaqueId::new(value).unwrap()
