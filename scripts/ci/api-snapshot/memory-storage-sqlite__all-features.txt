@@ -799,10 +799,243 @@ pub fn memory_storage_sqlite::fts5::advance_fts5_watermark_in_tx(&mut memory_sto
 pub fn memory_storage_sqlite::fts5::erase_and_reindex_in_tx(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &dyn memory_storage_sqlite::authority::DAuthorityPort, &[memory_domain::OpaqueId]) -> core::result::Result<usize, memory_storage::StorageError>
 pub fn memory_storage_sqlite::fts5::rebuild_fts5_index_in_tx(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &dyn memory_storage_sqlite::authority::DAuthorityPort, &str, i64, i64) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::fts5::upsert_fts5_entry_in_tx(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &dyn memory_storage_sqlite::authority::DAuthorityPort, &str, &str, &str, &[memory_domain::ScopeRef]) -> core::result::Result<(), memory_storage::StorageError>
+pub mod memory_storage_sqlite::identity_authority
+pub enum memory_storage_sqlite::identity_authority::AuthorityLookupError
+pub memory_storage_sqlite::identity_authority::AuthorityLookupError::Invalid
+pub memory_storage_sqlite::identity_authority::AuthorityLookupError::Unavailable
+pub memory_storage_sqlite::identity_authority::AuthorityLookupError::Unknown
+impl core::clone::Clone for memory_storage_sqlite::identity_authority::AuthorityLookupError
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::cmp::PartialEq for memory_storage_sqlite::identity_authority::AuthorityLookupError
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::identity_authority::AuthorityLookupError
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::Forget for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::Freeze for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::Move for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::Send for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::Sync for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::Unpin for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::identity_authority::AuthorityLookupError
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::identity_authority::AuthorityLookupError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::identity_authority::AuthorityLookupError where U: core::convert::From<T>
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::identity_authority::AuthorityLookupError where U: core::convert::Into<T>
+pub type memory_storage_sqlite::identity_authority::AuthorityLookupError::Error = never
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::identity_authority::AuthorityLookupError where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::identity_authority::AuthorityLookupError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::identity_authority::AuthorityLookupError where T: core::clone::Clone
+pub type memory_storage_sqlite::identity_authority::AuthorityLookupError::Owned = T
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::identity_authority::AuthorityLookupError where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::identity_authority::AuthorityLookupError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::identity_authority::AuthorityLookupError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority::AuthorityLookupError where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::identity_authority::AuthorityLookupError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::AuthorityLookupError
+pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::from(T) -> T
+pub enum memory_storage_sqlite::identity_authority::IdentityStatus
+pub memory_storage_sqlite::identity_authority::IdentityStatus::Active
+pub memory_storage_sqlite::identity_authority::IdentityStatus::Revoked
+impl core::clone::Clone for memory_storage_sqlite::identity_authority::IdentityStatus
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::cmp::PartialEq for memory_storage_sqlite::identity_authority::IdentityStatus
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::identity_authority::IdentityStatus
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::Forget for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::Freeze for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::Move for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::Send for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::Sync for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::Unpin for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::identity_authority::IdentityStatus
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::identity_authority::IdentityStatus
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::identity_authority::IdentityStatus where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::identity_authority::IdentityStatus where U: core::convert::From<T>
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::identity_authority::IdentityStatus where U: core::convert::Into<T>
+pub type memory_storage_sqlite::identity_authority::IdentityStatus::Error = never
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::identity_authority::IdentityStatus where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::identity_authority::IdentityStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::identity_authority::IdentityStatus where T: core::clone::Clone
+pub type memory_storage_sqlite::identity_authority::IdentityStatus::Owned = T
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::identity_authority::IdentityStatus where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::identity_authority::IdentityStatus where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::identity_authority::IdentityStatus where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority::IdentityStatus where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::identity_authority::IdentityStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::IdentityStatus
+pub fn memory_storage_sqlite::identity_authority::IdentityStatus::from(T) -> T
+pub struct memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+pub memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::scope_id: alloc::string::String
+impl core::clone::Clone for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::cmp::PartialEq for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::marker::Forget for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::marker::Freeze for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::marker::Move for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::marker::Send for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::marker::Sync for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::marker::Unpin for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where U: core::convert::From<T>
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where U: core::convert::Into<T>
+pub type memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::Error = never
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where T: core::clone::Clone
+pub type memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::Owned = T
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::from(T) -> T
+pub struct memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+pub memory_storage_sqlite::identity_authority::AuthorizationSnapshot::epoch: u64
+pub memory_storage_sqlite::identity_authority::AuthorizationSnapshot::grant_domain: alloc::string::String
+pub memory_storage_sqlite::identity_authority::AuthorizationSnapshot::principal_id: alloc::string::String
+pub memory_storage_sqlite::identity_authority::AuthorizationSnapshot::scopes: alloc::vec::Vec<memory_storage_sqlite::identity_authority::AuthorizationScopeGrant>
+pub memory_storage_sqlite::identity_authority::AuthorizationSnapshot::tenant_id: alloc::string::String
+impl core::clone::Clone for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::cmp::PartialEq for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::marker::Forget for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::marker::Freeze for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::marker::Move for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::marker::Send for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::marker::Sync for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::marker::Unpin for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where U: core::convert::From<T>
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where U: core::convert::Into<T>
+pub type memory_storage_sqlite::identity_authority::AuthorizationSnapshot::Error = never
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::identity_authority::AuthorizationSnapshot::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where T: core::clone::Clone
+pub type memory_storage_sqlite::identity_authority::AuthorizationSnapshot::Owned = T
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority::AuthorizationSnapshot where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::from(T) -> T
+pub struct memory_storage_sqlite::identity_authority::TransportIdentity
+pub memory_storage_sqlite::identity_authority::TransportIdentity::created_at: alloc::string::String
+pub memory_storage_sqlite::identity_authority::TransportIdentity::principal_class: alloc::string::String
+pub memory_storage_sqlite::identity_authority::TransportIdentity::principal_id: alloc::string::String
+pub memory_storage_sqlite::identity_authority::TransportIdentity::revoked_at: core::option::Option<alloc::string::String>
+pub memory_storage_sqlite::identity_authority::TransportIdentity::status: memory_storage_sqlite::identity_authority::IdentityStatus
+pub memory_storage_sqlite::identity_authority::TransportIdentity::tenant_id: alloc::string::String
+impl core::clone::Clone for memory_storage_sqlite::identity_authority::TransportIdentity
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::cmp::PartialEq for memory_storage_sqlite::identity_authority::TransportIdentity
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::identity_authority::TransportIdentity
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::marker::Forget for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::marker::Freeze for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::marker::Move for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::marker::Send for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::marker::Sync for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::marker::Unpin for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::identity_authority::TransportIdentity
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::identity_authority::TransportIdentity
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::identity_authority::TransportIdentity where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::identity_authority::TransportIdentity where U: core::convert::From<T>
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::identity_authority::TransportIdentity where U: core::convert::Into<T>
+pub type memory_storage_sqlite::identity_authority::TransportIdentity::Error = never
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::identity_authority::TransportIdentity where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::identity_authority::TransportIdentity::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::identity_authority::TransportIdentity where T: core::clone::Clone
+pub type memory_storage_sqlite::identity_authority::TransportIdentity::Owned = T
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::identity_authority::TransportIdentity where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::identity_authority::TransportIdentity where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::identity_authority::TransportIdentity where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority::TransportIdentity where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::identity_authority::TransportIdentity::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::TransportIdentity
+pub fn memory_storage_sqlite::identity_authority::TransportIdentity::from(T) -> T
 pub mod memory_storage_sqlite::uow
 pub struct memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 impl memory_storage_sqlite::uow::ActiveWriteTx<'_>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit(self) -> core::result::Result<(), memory_storage::StorageError>
+pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::execute<P: rusqlite::params::Params>(&self, &str, P) -> rusqlite::Result<usize>
+pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::last_insert_rowid(&self) -> i64
+pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::query_row<T, P, F>(&self, &str, P, F) -> rusqlite::Result<T> where P: rusqlite::params::Params, F: core::ops::function::FnOnce(&rusqlite::row::Row<'_>) -> rusqlite::Result<T>
 impl core::ops::drop::Drop for memory_storage_sqlite::uow::ActiveWriteTx<'_>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::drop(&mut self)
 impl<'conn> core::marker::Forget for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
@@ -1976,7 +2209,6 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::canonical_authority_watermark
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_authoritative_fence_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::is_canonical_target_fenced(&self, memory_domain::domain_value_objects::CanonicalFenceTargetKind, &str) -> core::result::Result<bool, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::max_canonical_commit_cursor(&self) -> core::result::Result<u64, memory_storage::StorageError>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::max_commit_sequence(&self) -> core::result::Result<u64, memory_storage::StorageError>
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::authoritative_serving_position(&self) -> core::result::Result<memory_storage_sqlite::AppliedPosition, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_replica_visibility_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
@@ -2008,6 +2240,10 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::init_gid_ledger_schema(&rusql
 pub fn memory_storage_sqlite::SqliteMemoryStorage::record_participant_prepare(&mut self, &memory_storage_sqlite::ParticipantIdentity) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::record_terminal_decision(&mut self, &str, memory_storage_sqlite::TerminalDecision, &str, u64) -> core::result::Result<memory_storage_sqlite::TerminalRecord, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::replay_gid(&self, &str) -> core::result::Result<memory_storage_sqlite::GidReplay, memory_storage::StorageError>
+impl memory_storage_sqlite::SqliteMemoryStorage
+pub fn memory_storage_sqlite::SqliteMemoryStorage::init_identity_authority_schema(&rusqlite::Connection) -> core::result::Result<(), rusqlite::error::Error>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::read_authorization_snapshot(&self, &str, &str) -> core::result::Result<memory_storage_sqlite::identity_authority::AuthorizationSnapshot, memory_storage_sqlite::identity_authority::AuthorityLookupError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::read_transport_identity(&self, &str) -> core::result::Result<memory_storage_sqlite::identity_authority::TransportIdentity, memory_storage_sqlite::identity_authority::AuthorityLookupError>
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_projection_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::mark_projection_corrupt(&mut self, &str) -> core::result::Result<(), memory_storage::StorageError>
