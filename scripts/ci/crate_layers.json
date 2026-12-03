@@ -191,10 +191,6 @@
         "to": "memory-domain"
       },
       {
-        "from": "memory-compiler",
-        "to": "memory-storage"
-      },
-      {
         "from": "memory-context",
         "to": "memory-domain"
       },
@@ -255,6 +251,10 @@
       {
         "from": "memory-compiler",
         "to": "memory-event-store-sqlite"
+      },
+      {
+        "from": "memory-compiler",
+        "to": "memory-store"
       }
     ],
     "dev_edges": [
@@ -281,10 +281,6 @@
       {
         "from": "brain-cli",
         "to": "bmcp-server"
-      },
-      {
-        "from": "memory-compiler",
-        "to": "memory-compiler"
       },
       {
         "from": "memory-compiler",

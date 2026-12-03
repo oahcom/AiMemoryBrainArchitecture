@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 memory-domain = { path = "../memory-domain" }
 memory-context = { path = "../memory-context" }
-memory-storage = { path = "../memory-storage" }
+memory-store = { path = "../memory-store", optional = true }
 memory-event-store = { path = "../memory-event-store", optional = true }
 memory-event-store-sqlite = { path = "../memory-event-store-sqlite", optional = true }
 serde = { version = "1", features = ["derive"] }
@@ -18,10 +18,10 @@ sha2 = "0.10"
 [features]
 default = []
 sqlite = [
+    "dep:memory-store",
     "dep:memory-event-store",
     "dep:memory-event-store-sqlite",
 ]
 
 [dev-dependencies]
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
-memory-compiler = { path = ".", features = ["sqlite"] }
