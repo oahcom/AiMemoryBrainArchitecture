@@ -432,22 +432,60 @@ def write_baseline(path: Path, findings: Iterable[Finding], date: str) -> int:
     return sum(len(entries) for entries in rows.values())
 
 
-def base_baseline(root: Path, ref: str, relative: str) -> dict[str, tuple[str, str]] | None:
-    """The base revision's baseline, or None when it does not carry one.
-
-    None is the bootstrap case (the baseline is introduced by this very
-    change); it is not the same as an empty baseline, which is a real file
-    that lists nothing.
-    """
+def base_baseline(
+    root: Path, ref: str, relative: str,
+) -> dict[str, tuple[str, str]] | None:
+    # Only a missing path in a valid commit is the one-time bootstrap case.
+    if _git(root, "rev-parse", "--verify", f"{ref}^{{commit}}") is None:
+        raise IncompleteError(f"base ref is not an available commit: {ref}")
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-tree", "-r", "--name-only", ref, "--", relative],
+        capture_output=True, check=False,
+    )
+    if listed.returncode != 0:
+        raise IncompleteError(f"cannot inspect {relative} at {ref}")
+    if relative.encode("utf-8") not in listed.stdout.splitlines():
+        return None
     text = _git(root, "show", f"{ref}:{relative}")
     if text is None:
-        return None
+        raise IncompleteError(f"cannot read {relative} at {ref}")
     temporary = root / ".approved-baseline-base.tmp"
     try:
         temporary.write_text(text + "\n", encoding="utf-8", newline="\n")
         return read_baseline(temporary)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def resolve_baseline_base(
+    event_name: str, *, pr_base_sha: str = "",
+    merge_group_base_sha: str = "", push_before: str = "",
+) -> str:
+    """Select only the authoritative base field for the triggering event."""
+    field = {
+        "pull_request": pr_base_sha,
+        "merge_group": merge_group_base_sha,
+        "push": push_before,
+    }.get(event_name)
+    if field is None:
+        raise IncompleteError(f"unsupported event for provenance baseline: {event_name}")
+    value = field.strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", value) or value == "0" * 40:
+        raise IncompleteError(
+            f"{event_name} has no valid authoritative base SHA for provenance baseline"
+        )
+    return value
+
+
+def bootstrap_baseline_problems(
+    expected: dict[str, tuple[str, str]], actual: dict[str, str],
+) -> list[tuple[str, str]]:
+    """Require the first baseline to equal current findings, with no extras."""
+    return [
+        (rel, "bootstrap entry is not an exact current finding")
+        for rel, (digest, _date) in expected.items()
+        if actual.get(rel) != digest
+    ]
 
 
 def run(args: argparse.Namespace) -> int:
@@ -457,6 +495,15 @@ def run(args: argparse.Namespace) -> int:
 
     if args.self_test:
         return self_test()
+
+    baseline_base_ref = args.baseline_base
+    if args.event_name:
+        baseline_base_ref = resolve_baseline_base(
+            args.event_name,
+            pr_base_sha=args.pr_base_sha,
+            merge_group_base_sha=args.merge_group_base_sha,
+            push_before=args.push_before,
+        )
 
     findings, problems = collect_findings(root)
     actual = {finding.path: finding.body_hash for finding in findings}
@@ -476,18 +523,15 @@ def run(args: argparse.Namespace) -> int:
     expected = read_baseline(baseline_path)
 
     added: list[tuple[str, str]] = []
-    if args.baseline_base:
+    if baseline_base_ref:
         base = base_baseline(
-            root, args.baseline_base, baseline_path.relative_to(root).as_posix(),
+            root, baseline_base_ref, baseline_path.relative_to(root).as_posix(),
         )
         if base is None:
-            # Bootstrap: the base revision has no baseline, so there is nothing
-            # to shrink from. The only honest requirement is that the committed
-            # baseline is exactly the debt the tree has now -- which refuses a
-            # hand-written entry or an edited hash just as firmly.
-            for rel, (digest, _date) in expected.items():
-                if actual.get(rel) != digest:
-                    added.append((rel, "bootstrap: entry matches no current finding"))
+            # First introduction: accept only a baseline that exactly
+            # enumerates the findings in this candidate tree. This prevents
+            # pre-seeding future paths or stale exemptions during bootstrap.
+            added.extend(bootstrap_baseline_problems(expected, actual))
         else:
             for rel, (digest, date) in expected.items():
                 if rel not in base:
@@ -633,6 +677,10 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--baseline", type=Path, default=Path(DEFAULT_BASELINE))
     parser.add_argument("--write-baseline", type=Path)
+    parser.add_argument("--event-name", help="resolve authoritative base SHA from event payload fields")
+    parser.add_argument("--pr-base-sha", default="")
+    parser.add_argument("--merge-group-base-sha", default="")
+    parser.add_argument("--push-before", default="")
     parser.add_argument(
         "--baseline-base", metavar="REF",
         help="refuse any baseline entry the base revision does not already carry",
