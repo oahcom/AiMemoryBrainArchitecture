@@ -81,7 +81,6 @@ impl SqliteMemoryStorage {
     }
 
     fn initialize(&self) -> Result<(), StorageError> {
-        Self::init_fts5_schema(&self.connection)?;
         self.connection
             .execute_batch(
                 "PRAGMA foreign_keys = ON;
@@ -137,7 +136,9 @@ impl SqliteMemoryStorage {
                    PRIMARY KEY (target_kind, target_id)
                  ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor > 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0);",
             )
-            .map_err(|_| StorageError::TransactionUnavailable)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Self::init_fts5_schema(&self.connection)
     }
 
     fn encode<T: serde::Serialize>(value: &T) -> Result<String, StorageError> {
@@ -1107,6 +1108,28 @@ impl MemoryStorage for SqliteMemoryStorage {
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
+        // Purge every version belonging to this memory from the FTS index.
+        // The external-content source (versions) remains authoritative and intact.
+        tx.execute(
+            "INSERT INTO memories_fts(
+                memories_fts,
+                rowid,
+                memory_id,
+                version_id,
+                content_text
+             )
+             SELECT
+                'delete',
+                v.rowid,
+                v.memory_id,
+                v.version_id,
+                json_extract(v.version_json, '$.claims')
+             FROM versions v
+             WHERE v.memory_id = ?1",
+            params![memory_id.as_str()],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
         tx.execute(
             "INSERT INTO canonical_forget_fences
                 (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
@@ -1193,6 +1216,27 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let sequence = Self::next_fence_sequence(&tx)?;
+
+        tx.execute(
+            "INSERT INTO memories_fts(
+                memories_fts,
+                rowid,
+                memory_id,
+                version_id,
+                content_text
+             )
+             SELECT
+                'delete',
+                v.rowid,
+                v.memory_id,
+                v.version_id,
+                json_extract(v.version_json, '$.claims')
+             FROM versions v
+             WHERE v.memory_id = ?1
+               AND v.version_id = ?2",
+            params![memory_id.as_str(), version_id.as_str()],
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
 
         tx.execute(
             "INSERT INTO canonical_forget_fences
