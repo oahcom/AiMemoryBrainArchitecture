@@ -11,6 +11,7 @@ fn candidate(scope_id: &str, cursor: u64) -> CandidateRecord {
         memory_id: "memory-1".to_owned(),
         version_id: "version-1".to_owned(),
         scope_id: scope_id.to_owned(),
+        tenant_id: "tenant-a".to_owned(),
         canonical_cursor: CanonicalCommitCursor::new(cursor),
         forget_fence_cursor: Some(ForgetFenceCursor::new(7)),
         permission_epoch: PermissionEpoch::new(2),
