@@ -40,9 +40,30 @@ OUTSIDE_ROOT_EXCLUSIONS: dict[str, tuple[str, str]] = {
 
 def _has_registered_outside_root_exclusion(path: str) -> bool:
     reasons = OUTSIDE_ROOT_EXCLUSIONS.get(path)
-    return reasons is not None and all(
-        isinstance(reason, str) and bool(reason.strip()) for reason in reasons
+    parts = Path(path).parts
+    if (
+        reasons is None
+        or not parts
+        or not all(isinstance(reason, str) and reason.strip() for reason in reasons)
+    ):
+        return False
+
+    # The exact-path bilingual exception is valid only while GOV-DOC-002
+    # independently declares its top-level root excluded as not-documentation.
+    try:
+        registry = (
+            ROOT / "00-governance" / "document-scope-registry.yaml"
+        ).read_text(encoding="utf-8")
+    except OSError:
+        return False
+    excluded = registry.partition("\\nexcluded:\\n")[2]
+    if not excluded:
+        return False
+    root_entry = re.search(
+        rf"(?m)^  {re.escape(parts[0])}:\\n    kind: not-documentation\\s*$",
+        excluded,
     )
+    return root_entry is not None
 
 
 
