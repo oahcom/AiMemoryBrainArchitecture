@@ -58,10 +58,6 @@ dependencies = [
 name = "bmcp-protocol"
 version = "0.1.0"
 dependencies = [
- "memory-authorization",
- "memory-domain",
- "memory-runtime",
- "memory-storage-sqlite",
  "serde",
  "serde_json",
  "sha2",
@@ -72,6 +68,10 @@ name = "bmcp-server"
 version = "0.1.0"
 dependencies = [
  "bmcp-protocol",
+ "memory-authorization",
+ "memory-domain",
+ "memory-runtime",
+ "memory-storage-sqlite",
  "serde_json",
  "sha2",
 ]
