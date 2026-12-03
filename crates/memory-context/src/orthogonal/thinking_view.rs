@@ -6,7 +6,9 @@
 //!
 //! This module does not change existing context budget or selection semantics.
 
+use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize};
+use std::fmt;
 
 /// A reference to recoverable thinking content.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -68,14 +70,26 @@ impl Default for RetentionPolicy {
 }
 
 /// A thinking history entry with recoverable content.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+///
+/// Fields are private: [`ThinkingView::new`] and the controlled `Deserialize`
+/// implementation are the only construction paths, and both reject
+/// [`RecoverableRef::DigestOnly`]. An external struct literal is a compile error:
+///
+/// ```compile_fail,E0451
+/// // Expected compiler error: E0451 (fields of `ThinkingView` are private).
+/// let view = memory_context::orthogonal::thinking_view::ThinkingView {
+///     summary: String::new(),
+///     recoverable_ref: memory_context::orthogonal::thinking_view::RecoverableRef::DigestOnly {
+///         content_hash: String::new(),
+///     },
+///     retention: memory_context::orthogonal::thinking_view::RetentionPolicy::SessionScoped,
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct ThinkingView {
-    /// Human-readable summary.
-    pub summary: String,
-    /// Reference to recoverable original content.
-    pub recoverable_ref: RecoverableRef,
-    /// Configurable retention policy.
-    pub retention: RetentionPolicy,
+    summary: String,
+    recoverable_ref: RecoverableRef,
+    retention: RetentionPolicy,
 }
 
 /// Errors raised when constructing a thinking view.
@@ -107,6 +121,53 @@ impl ThinkingView {
             recoverable_ref,
             retention,
         })
+    }
+
+    /// Returns the human-readable summary.
+    pub fn summary(&self) -> &str {
+        &self.summary
+    }
+
+    /// Returns the recoverable reference. It is never [`RecoverableRef::DigestOnly`].
+    pub fn recoverable_ref(&self) -> &RecoverableRef {
+        &self.recoverable_ref
+    }
+
+    /// Returns the retention policy.
+    pub fn retention(&self) -> &RetentionPolicy {
+        &self.retention
+    }
+}
+
+impl fmt::Display for ThinkingViewError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DigestOnlyNotRecoverable => formatter.write_str("digest only, not recoverable"),
+            Self::EmptyRecoverableReference => formatter.write_str("empty recoverable reference"),
+        }
+    }
+}
+
+impl std::error::Error for ThinkingViewError {}
+
+/// Controlled deserialization: every decoded value goes through
+/// [`ThinkingView::new`], so a serialized digest-only reference is rejected
+/// instead of materializing an unrecoverable view.
+impl<'de> Deserialize<'de> for ThinkingView {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        struct ThinkingViewParts {
+            summary: String,
+            recoverable_ref: RecoverableRef,
+            retention: RetentionPolicy,
+        }
+
+        let parts = ThinkingViewParts::deserialize(deserializer)?;
+
+        Self::new(parts.summary, parts.recoverable_ref, parts.retention).map_err(de::Error::custom)
     }
 }
 
@@ -212,9 +273,9 @@ mod tests {
         window.trim_to_k();
 
         assert_eq!(window.views.len(), 3);
-        assert_eq!(window.views[0].summary, "3");
-        assert_eq!(window.views[1].summary, "4");
-        assert_eq!(window.views[2].summary, "5");
+        assert_eq!(window.views[0].summary(), "3");
+        assert_eq!(window.views[1].summary(), "4");
+        assert_eq!(window.views[2].summary(), "5");
     }
 
     #[test]
@@ -230,5 +291,28 @@ mod tests {
     #[test]
     fn default_retention_is_session_scoped() {
         assert_eq!(RetentionPolicy::default(), RetentionPolicy::SessionScoped);
+    }
+
+    #[test]
+    fn serde_rejects_a_serialized_digest_only_view() {
+        let digest_only = r#"{
+            "summary": "summary",
+            "recoverable_ref": {"DigestOnly": {"content_hash": "sha256-example"}},
+            "retention": "SessionScoped"
+        }"#;
+
+        let result = serde_json::from_str::<ThinkingView>(digest_only);
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn serde_accepts_a_recoverable_view() {
+        let serialized = serde_json::to_string(&view("1")).expect("serialization must succeed");
+
+        let restored: ThinkingView =
+            serde_json::from_str(&serialized).expect("recoverable view must decode");
+
+        assert_eq!(restored, view("1"));
     }
 }

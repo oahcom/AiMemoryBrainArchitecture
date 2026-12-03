@@ -190,9 +190,41 @@ a merged implementation, this register preserves that limitation.
     ratified by the Owner.
   - This does not claim that any clause of the contract has been implemented.
 
+## 6. V3 Phase 1 Owner Approval Ruling
+
+- decision_stem:
+  `OWNER-RULING-2026-12-02-V3-APPROVED`
+
+- applied_scope:
+  - This ruling confirms the Owner-approved status of BMCP Unified 1.2.17 as the Phase 1 protocol baseline.
+  - It consumes only the explicit Phase 1 baseline approval and the corresponding evidence-source boundaries.
+  - It does not extend that approval to approval of the current schema version, full conformance certification, or release authorization.
+
+- applied_result:
+  The repository document
+  `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`
+  preserves the V3 Owner ruling's source fingerprint, approval scope, and evidence boundaries.
+  This register explicitly records that ruling's Phase 1 baseline approval status
+  and distinguishes it from subsequent independent conformance verification
+  and implementation acceptance.
+  This record does not claim that the entire BMCP Unified implementation is complete,
+  nor does it claim that any unverified runtime behavior has passed acceptance.
+
+- evidence:
+  - `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`
+  - `ARCHITECTURE_ROADMAP.md`
+  - `08-bmcp-protocol/protocol-index.md`
+
+- not_covered:
+  - This does not claim that any schema version beyond BMCP 1.2.17 has been approved.
+  - This does not claim that complete recursive JSON Schema runtime validation has been implemented.
+  - This does not claim that all protocol conformance claims have been independently verified.
+  - This does not claim that any release has thereby been authorized.
+  - This does not claim that all contents of the V3 ruling have been implemented.
+
 ## Register limitation
 
-The five entries above record bounded consumption facts and their evidence
+The six entries above record bounded consumption facts and their evidence
 locations. They do not change the approval status, lifecycle status, steward,
 or authority of any referenced ADR. They do not create Owner approval,
 independent review, or acceptance evidence where none is recorded.

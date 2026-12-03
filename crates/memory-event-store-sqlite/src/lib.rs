@@ -15,7 +15,8 @@ use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
 use memory_event_store::{
     AcceptedReceipt, EventEnvelope, EventStore, EventStoreError, ProcessingState,
 };
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use memory_storage_sqlite::uow::{ActiveWriteTx, SqliteUnitOfWork};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -179,8 +180,14 @@ impl SqliteEventStore {
              PRAGMA busy_timeout = 5000;",
             )
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
-        let store = Self { connection };
-        store.initialize()?;
+        let mut store = Self { connection };
+        {
+            let tx = SqliteUnitOfWork::begin(&mut store.connection)
+                .map_err(|_| EventStoreError::TransactionUnavailable)?;
+            Self::initialize(&tx)?;
+            tx.commit()
+                .map_err(|_| EventStoreError::TransactionUnavailable)?;
+        }
         Ok(store)
     }
 
@@ -197,15 +204,20 @@ impl SqliteEventStore {
              PRAGMA busy_timeout = 5000;",
             )
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
-        let store = Self { connection };
-        store.initialize()?;
+        let mut store = Self { connection };
+        {
+            let tx = SqliteUnitOfWork::begin(&mut store.connection)
+                .map_err(|_| EventStoreError::TransactionUnavailable)?;
+            Self::initialize(&tx)?;
+            tx.commit()
+                .map_err(|_| EventStoreError::TransactionUnavailable)?;
+        }
         Ok(store)
     }
 
-    fn initialize(&self) -> Result<(), EventStoreError> {
-        self.connection.execute_batch(
-            "BEGIN IMMEDIATE;
-             CREATE TABLE IF NOT EXISTS accepted_events (
+    fn initialize(tx: &ActiveWriteTx<'_>) -> Result<(), EventStoreError> {
+        tx.execute(
+            "CREATE TABLE IF NOT EXISTS accepted_events (
                 event_row INTEGER PRIMARY KEY AUTOINCREMENT,
                 producer_actor_ref TEXT NOT NULL,
                 idempotency_key TEXT NOT NULL,
@@ -215,22 +227,40 @@ impl SqliteEventStore {
                 accepted_at TEXT NOT NULL,
                 processing_state_json TEXT NOT NULL,
                 UNIQUE(producer_actor_ref, idempotency_key)
-            );
-            CREATE TABLE IF NOT EXISTS event_payloads (
+            )",
+            [],
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        tx.execute(
+            "CREATE TABLE IF NOT EXISTS event_payloads (
                 event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,
                 payload_bytes BLOB NOT NULL,
                 verified_digest TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS compile_outbox (
+            )",
+            [],
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        tx.execute(
+            "CREATE TABLE IF NOT EXISTS compile_outbox (
                 outbox_row INTEGER PRIMARY KEY AUTOINCREMENT,
                 event_row INTEGER NOT NULL UNIQUE REFERENCES accepted_events(event_row) ON DELETE RESTRICT,
                 intent_kind TEXT NOT NULL CHECK (intent_kind = 'compile'),
                 created_at TEXT NOT NULL
-            );
-            INSERT OR IGNORE INTO compile_outbox (event_row, intent_kind, created_at)
-                SELECT event_row, 'compile', accepted_at FROM accepted_events;
-            COMMIT;"
-        ).map_err(|_| EventStoreError::TransactionUnavailable)
+            )",
+            [],
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        tx.execute(
+            "INSERT OR IGNORE INTO compile_outbox (event_row, intent_kind, created_at)
+             SELECT event_row, 'compile', accepted_at FROM accepted_events",
+            [],
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        Ok(())
     }
 
     fn encode<T: serde::Serialize>(value: &T) -> Result<String, EventStoreError> {
@@ -399,24 +429,19 @@ impl SqliteEventStore {
         }
         Ok(intents)
     }
-}
 
-impl EventStore for SqliteEventStore {
-    fn accept(
-        &mut self,
+    pub fn accept_in_transaction(
+        tx: &ActiveWriteTx<'_>,
         envelope: EventEnvelope,
         scope: &[ScopeRef],
     ) -> Result<AcceptedReceipt, EventStoreError> {
         Self::validate_envelope(&envelope, scope)?;
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
         let existing = tx
             .query_row(
                 "SELECT event_row, payload_digest, scope_json, accepted_at, processing_state_json
-             FROM accepted_events WHERE producer_actor_ref = ?1 AND idempotency_key = ?2",
+                 FROM accepted_events
+                 WHERE producer_actor_ref = ?1 AND idempotency_key = ?2",
                 params![
                     envelope.producer_actor_ref.as_str(),
                     envelope.idempotency_key
@@ -436,19 +461,19 @@ impl EventStore for SqliteEventStore {
 
         if let Some((row_id, digest, scope_json, accepted_at, state_json)) = existing {
             Self::scope_allowed(&scope_json, scope)?;
+
             if digest != envelope.payload_digest {
                 return Err(EventStoreError::IdempotencyConflict);
             }
-            let receipt = Self::receipt(row_id, accepted_at, digest, &state_json)?;
-            tx.commit()
-                .map_err(|_| EventStoreError::TransactionUnavailable)?;
-            return Ok(receipt);
+
+            return Self::receipt(row_id, accepted_at, digest, &state_json);
         }
 
         let accepted_at = Self::now();
         let state_json = Self::encode(&ProcessingState::Pending)?;
         let scope_json = Self::encode(&envelope.scope_refs)?;
         let envelope_json = Self::encode(&envelope)?;
+
         tx.execute(
             "INSERT INTO accepted_events
              (producer_actor_ref, idempotency_key, payload_digest, scope_json, envelope_json, accepted_at, processing_state_json)
@@ -462,17 +487,36 @@ impl EventStore for SqliteEventStore {
                 accepted_at,
                 state_json
             ],
-        ).map_err(|_| EventStoreError::TransactionUnavailable)?;
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
         let row_id = tx.last_insert_rowid();
+
         tx.execute(
             "INSERT INTO compile_outbox (event_row, intent_kind, created_at)
              VALUES (?1, 'compile', ?2)",
             params![row_id, accepted_at],
         )
         .map_err(|_| EventStoreError::TransactionUnavailable)?;
-        let receipt = Self::receipt(row_id, accepted_at, envelope.payload_digest, &state_json)?;
+
+        Self::receipt(row_id, accepted_at, envelope.payload_digest, &state_json)
+    }
+}
+
+impl EventStore for SqliteEventStore {
+    fn accept(
+        &mut self,
+        envelope: EventEnvelope,
+        scope: &[ScopeRef],
+    ) -> Result<AcceptedReceipt, EventStoreError> {
+        let tx = SqliteUnitOfWork::begin(&mut self.connection)
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        let receipt = Self::accept_in_transaction(&tx, envelope, scope)?;
+
         tx.commit()
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
         Ok(receipt)
     }
 

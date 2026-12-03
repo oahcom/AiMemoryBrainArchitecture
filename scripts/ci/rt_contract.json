@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "exclusions": [
+    {
+      "path": "crates/bmcp-server/tests/rt_scenarios.rs",
+      "reason": "rt_01..rt_17 belong to the bmcp-server readiness namespace, not V3 RT evidence"
+    }
+  ],
+  "gates": [
+    {
+      "id": "RT-01",
+      "assertion": "SqliteUnitOfWork, ActiveWriteTx, seven Ports and SQLite rollback",
+      "criterion": "All seven authoritative Ports participate in one write UoW, with no second connection or nested transaction and complete rollback across affected tables.",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "--test",
+        "uow_atomicity",
+        "uow_atomicity_rolls_back_fence_and_index_together",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "cwd": "repo_root",
+      "required_paths": [
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "crates/memory-storage-sqlite/tests/uow_atomicity.rs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "(?m)^test uow_atomicity_rolls_back_fence_and_index_together \\.\\.\\. ok$"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "Existing rollback test does not prove all seven Ports share the same ActiveWriteTx.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-02",
+      "assertion": "SqliteDAuthority::advance_fence and ActiveWriteTx",
+      "criterion": "FTS writes must be gated by current D Authority and cannot use a local Storage Projection as an independent authority decision.",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "--test",
+        "rt02_single_uow_fence",
+        "rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "cwd": "repo_root",
+      "required_paths": [
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "(?m)^test rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected \\.\\.\\. ok$"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "The existing test name establishes same-transaction fence behavior but does not independently prove every FTS write is gated by current D Authority.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-03",
+      "assertion": "Concurrent Forget, Read, Index and SQLite authority state",
+      "criterion": "Concurrent Forget, Read and Index interleavings must never expose fenced data or produce split-brain between D Authority and Storage Projection.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT03_CONCURRENT_FORGET_READ_INDEX_OK"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No complete concurrent Forget/Read/Index integration test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-04",
+      "assertion": "AuthorizationEvidence, ForgetFenceEvidence, CommitEvidence and CommitEvidenceReceipt",
+      "criterion": "External serde deserialization and unchecked construction must not create valid authoritative Evidence values.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT04_EVIDENCE_CONSTRUCTION_REJECTED"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No compile-fail serde and public-construction contract test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-05",
+      "assertion": "Principal, Tenant, Scope, Operation, PermissionEpoch, ForgetFenceCursor and CanonicalCommit",
+      "criterion": "Replacing any one of the seven Evidence bindings with another principal, tenant, scope, operation, epoch, fence cursor or canonical commit must cause verification rejection.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT05_SEVEN_DIMENSION_BINDING_REPLAY_REJECTED"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No complete seven-dimension cross-binding replay test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-06",
+      "assertion": "PermissionEpoch and stale authorization Evidence",
+      "criterion": "Advancing PermissionEpoch must invalidate previously issued Evidence, while same-epoch idempotence cannot restore stale authorization.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT06_STALE_EVIDENCE_REJECTED"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "Existing epoch monotonicity tests do not establish stale Evidence invalidation end to end.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-07",
+      "assertion": "IndexWatermark and DerivedIndexWatermark conversion",
+      "criterion": "Exactly one explicit auditable conversion must preserve gaps, unknowns and stale states without manufacturing verified_generation or has_gap=false.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT07_WATERMARK_CONVERSION_PRESERVES_GAPS"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No dedicated conversion-entrypoint and unknown/gap preservation test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-08",
+      "assertion": "memory_projection Stage transitions and Region ordering",
+      "criterion": "Stage transitions must preserve multi-turn User/Assistant ordering, and a Region-local promotion or demotion must not reorder unrelated Regions.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT08_REGION_STAGE_ORDER_PRESERVED"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No memory-context integration test proves Stage ordering and Region-local isolation.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-09",
+      "assertion": "ThinkingView, ViewId, ViewLifecycle and Host Thinking Read-Back",
+      "criterion": "Host Thinking Read-Back must remain distinct from historical Assistant text, and digest invalidation must reject stale views.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT09_THINKING_READBACK_ISOLATED"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No dedicated Host Thinking Read-Back and digest invalidation integration test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-10",
+      "assertion": "High-Cache, Balanced and Low-Cache semantic equivalence",
+      "criterion": "All three cache policies must preserve Authorization, Forget Visibility, Canonical Data, Conversation Ordering and Trust/Taint semantics.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT10_FIVE_SEMANTIC_INVARIANTS_EQUIVALENT"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No three-policy differential semantic-equivalence test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-11",
+      "assertion": "ConversationTurn, ToolCall, ToolResult and High-Cache tail rotation",
+      "criterion": "Tail rotation must preserve complete ConversationTurn units and cannot separate ToolCall from its corresponding ToolResult.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT11_COMPLETE_CONVERSATION_TURN_ROTATION"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No whole-ConversationTurn rotation test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-12",
+      "assertion": "T1 online Forget fence, projection, index invalidation and cleanup enqueue",
+      "criterion": "T1 must commit the authoritative fence, projection, index invalidation and cleanup enqueue without depending on VACUUM, WAL checkpoint or global connection closure.",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "--test",
+        "forget_t1_t2",
+        "t1_fences_projects_and_enqueues_without_reclaiming",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "cwd": "repo_root",
+      "required_paths": [
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "crates/memory-storage-sqlite/tests/forget_t1_t2.rs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "(?m)^test t1_fences_projects_and_enqueues_without_reclaiming \\.\\.\\. ok$"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "",
+      "coverage_complete": true
+    },
+    {
+      "id": "RT-13",
+      "assertion": "T2 maintenance retry and long-running SQLite readers",
+      "criterion": "Maintenance blocked by a long-running reader must exit or retry safely and complete after the reader releases its lock without corrupting authority state.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT13_MAINTENANCE_RETRY_AFTER_READER_RELEASE"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "Existing T2 reclaim tests do not establish long-reader maintenance retry behavior.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-14",
+      "assertion": "WAL, SHM, Journal, Backup and Snapshot purge evidence",
+      "criterion": "Each physical database copy must expose an independently auditable purge result rather than inheriting success from the main database cleanup.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT14_PHYSICAL_PURGE_EVIDENCE_MATRIX_COMPLETE"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No dedicated independent WAL/SHM/Journal/Backup/Snapshot purge evidence matrix test is registered.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-15",
+      "assertion": "AuthenticatedTransportIdentity and TransportContext",
+      "criterion": "BMCP dispatch must derive identity from verified TransportContext and must never accept params.principal_id as an authority override.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "Existing transport_auth inline tests are not a registered end-to-end params.principal_id dispatch test.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-16",
+      "assertion": "BMCP cross-tenant search/read authorization",
+      "criterion": "An unauthorized principal must not retrieve another tenant's protected candidates or verified reads, and rejection must be fail-closed.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT16_CROSS_TENANT_SEARCH_READ_DENIED"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "No registered end-to-end cross-tenant search and read authorization test is available.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-17",
+      "assertion": "TaintSet, ContentTrust and ProvenanceRecord",
+      "criterion": "Untrusted Taint must propagate irreversibly through Search, Read, Compression and Projection.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT17_UNTRUSTED_TAINT_IRREVERSIBLE"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "TaintSet, ContentTrust and untrusted_source symbols are absent from the inspected repository; required APIs must be implemented before testing.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-18",
+      "assertion": "BMCP catalog, schema, dispatch, authorization and output parity",
+      "criterion": "All eight parity dimensions must be independently checked, and unknown tools must be rejected rather than dispatched.",
+      "command": [],
+      "cwd": "repo_root",
+      "required_paths": [],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "RT18_EIGHT_PARITY_DIMENSIONS_PASS"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "Existing dispatch tests cover selected Phase-1 behavior and unknown-tool rejection but not the complete eight-dimensional parity contract.",
+      "coverage_complete": false
+    },
+    {
+      "id": "RT-19",
+      "assertion": "memory-compiler Cargo dependency graph and default features",
+      "criterion": "memory-compiler must not depend on rusqlite and its default feature set must not include sqlite.",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "scripts/ci/test_rt_19_crate_layering.py",
+        "-v"
+      ],
+      "cwd": "repo_root",
+      "required_paths": [
+        "scripts/ci/test_rt_19_crate_layering.py",
+        "scripts/ci/rt19_pending_removal.json"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "(?m)^.*\\bpassed\\b.*$"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "",
+      "coverage_complete": true
+    },
+    {
+      "id": "RT-20",
+      "assertion": "Fourteen crate dependency graph and brain-bench concurrent stress",
+      "criterion": "The complete fourteen-crate plus brain-bench dependency graph must satisfy the frozen boundaries, and concurrent stress checks must also execute successfully.",
+      "command": [
+        "python",
+        "-m",
+        "pytest",
+        "scripts/ci/test_rt_20_crate_graph.py",
+        "-v"
+      ],
+      "cwd": "repo_root",
+      "required_paths": [
+        "scripts/ci/test_rt_20_crate_graph.py"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "stdout_regex": "(?m)^.*\\bpassed\\b.*$"
+      },
+      "on_missing_path": "UNVERIFIED",
+      "unverified_reason": "The existing test covers dependency graph constraints only; concurrent stress coverage is absent.",
+      "coverage_complete": false
+    }
+  ]
+}
