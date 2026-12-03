@@ -266,7 +266,7 @@ fn every_dimension_mismatch_between_request_and_authority_is_rejected() {
             VerifiedReadContext::verify_with_partitions(
                 mismatched_request,
                 &authority,
-                &matching_watermarks(),
+                &matching_watermarks(&authority),
                 ("fts5-main", "vector-main"),
                 &TestPartitionRegistry,
             )
