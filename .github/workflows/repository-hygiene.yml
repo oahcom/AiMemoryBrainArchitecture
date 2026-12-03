@@ -542,3 +542,15 @@ jobs:
 
       - name: Self-check the claim carrier validator
         run: python3 -m unittest tests.claim_carrier.test_verify_claim_carrier -v
+
+  test-reachability:
+    name: Test reachability
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Check test reachability
+        run: python3 scripts/ci/check_test_reachability.py
