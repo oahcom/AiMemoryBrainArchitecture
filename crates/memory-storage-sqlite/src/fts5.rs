@@ -168,8 +168,8 @@ impl SqliteMemoryStorage {
 
         // T2 maintenance only: VACUUM and WAL checkpoint never run inside the
         // T1 transaction.
-        // Checkpoint busy results are SQLite status values, not SQL errors.
-        // The checkpoint itself must still execute successfully.
+        // SQLite reports checkpoint contention through the first result column.
+        // A non-zero busy status must not be silently discarded.
         self.connection
             .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
                 Ok((
@@ -178,7 +178,8 @@ impl SqliteMemoryStorage {
                     row.get::<_, i64>(2)?,
                 ))
             })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+            .map_err(|_| StorageError::TransactionUnavailable)
+            .and_then(crate::forget::validate_wal_checkpoint)?;
 
         self.connection
             .execute_batch("VACUUM")
@@ -192,7 +193,8 @@ impl SqliteMemoryStorage {
                     row.get::<_, i64>(2)?,
                 ))
             })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+            .map_err(|_| StorageError::TransactionUnavailable)
+            .and_then(crate::forget::validate_wal_checkpoint)?;
 
         Ok(erased)
     }

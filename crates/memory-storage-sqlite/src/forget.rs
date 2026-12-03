@@ -49,9 +49,33 @@ pub struct ForgetCleanupTask {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ForgetT2Outcome {
     pub erased_documents: usize,
+
+    /// WAL frames present when the final TRUNCATE checkpoint completed.
+    pub wal_log_frames: i64,
+
+    /// WAL frames checkpointed by the final TRUNCATE checkpoint.
+    pub checkpointed_frames: i64,
+
     /// Occurrences of the canary across `<db>`, `<db>-wal` and `<db>-shm`.
     /// Zero is the only passing value.
     pub canary_hits: usize,
+}
+
+/// Validates the result returned by `PRAGMA wal_checkpoint(TRUNCATE)`.
+///
+/// SQLite reports checkpoint contention in the first result column rather
+/// than as a SQL execution error. Never treat a non-zero busy status as
+/// successful physical reclamation.
+///
+/// Returns `(log_frames, checkpointed_frames)` on success.
+pub(crate) fn validate_wal_checkpoint(result: (i64, i64, i64)) -> Result<(i64, i64), StorageError> {
+    let (busy, log_frames, checkpointed_frames) = result;
+
+    if busy != 0 {
+        return Err(StorageError::WalCheckpointBusy { busy });
+    }
+
+    Ok((log_frames, checkpointed_frames))
 }
 
 impl SqliteMemoryStorage {
@@ -185,6 +209,10 @@ impl SqliteMemoryStorage {
     ///
     /// `canary` is the exact byte string that must not survive anywhere in the
     /// database files. Pass the forgotten claim text.
+    ///
+    /// Fails with [`StorageError::WalCheckpointBusy`] when a reader blocks the
+    /// `wal_checkpoint(TRUNCATE)`. The cleanup task stays `pending` in that
+    /// case, so the whole call can simply be retried once the reader is gone.
     pub fn forget_t2(
         &mut self,
         memory_id: &OpaqueId,
@@ -225,7 +253,8 @@ impl SqliteMemoryStorage {
 
         self.tombstone_payload(memory_id)?;
 
-        self.connection
+        let (wal_log_frames, checkpointed_frames) = self
+            .connection
             .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
                 Ok((
                     row.get::<_, i64>(0)?,
@@ -233,8 +262,11 @@ impl SqliteMemoryStorage {
                     row.get::<_, i64>(2)?,
                 ))
             })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+            .map_err(|_| StorageError::TransactionUnavailable)
+            .and_then(crate::forget::validate_wal_checkpoint)?;
 
+        // A blocked checkpoint must never mark the cleanup task as done.
+        // The update is reachable only after a successful TRUNCATE.
         self.connection
             .execute(
                 "UPDATE forget_cleanup_tasks SET state = 'done' WHERE memory_id = ?1",
@@ -246,6 +278,8 @@ impl SqliteMemoryStorage {
 
         Ok(ForgetT2Outcome {
             erased_documents,
+            wal_log_frames,
+            checkpointed_frames,
             canary_hits,
         })
     }
