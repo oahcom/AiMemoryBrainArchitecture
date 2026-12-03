@@ -560,35 +560,50 @@ mod tests {
             VerifiedIndexGeneration(1),
         );
 
+        let conversion_request = VerifiedReadRequest::new(
+            request.principal.clone(),
+            request.scopes.clone(),
+            request.permission_epoch,
+            request.fence_cursor,
+            request.commit_cursor,
+            VerifiedIndexGeneration(1),
+        );
+        let conversion_authority = crate::verified_read::test_authority_for(&conversion_request);
+        let persisted = [
+            memory_storage::IndexWatermark {
+                partition_id: "fts".to_owned(),
+                partition_kind: IndexPartitionKind::Fts5,
+                applied_through: CanonicalCommitCursor::new(COMMIT),
+                applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
+                permission_epoch: None,
+                applied_lifecycle_cursor: None,
+                index_generation: 0,
+                schema_version: None,
+                has_gap: false,
+            },
+            memory_storage::IndexWatermark {
+                partition_id: "vector".to_owned(),
+                partition_kind: IndexPartitionKind::Vector,
+                applied_through: CanonicalCommitCursor::new(COMMIT),
+                applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
+                permission_epoch: None,
+                applied_lifecycle_cursor: None,
+                index_generation: 0,
+                schema_version: None,
+                has_gap: false,
+            },
+        ];
+        let converted = crate::convert_persisted_watermarks(
+            &persisted,
+            &conversion_authority,
+            &EmptyRegistry,
+        )
+        .expect("test authority and registry convert persisted watermarks");
+
         let result = VerifiedReadContext::verify_with_partitions(
             &request,
             &authority,
-            &[
-                memory_storage::IndexWatermark {
-                    partition_id: "fts".to_owned(),
-                    partition_kind: IndexPartitionKind::Fts5,
-                    applied_through: CanonicalCommitCursor::new(COMMIT),
-                    applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
-                    permission_epoch: Some(PermissionEpoch::new(EPOCH)),
-                    applied_lifecycle_cursor: None,
-                    index_generation: 1,
-                    schema_version: None,
-                    has_gap: false,
-                }
-                .into(),
-                memory_storage::IndexWatermark {
-                    partition_id: "vector".to_owned(),
-                    partition_kind: IndexPartitionKind::Vector,
-                    applied_through: CanonicalCommitCursor::new(COMMIT),
-                    applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
-                    permission_epoch: Some(PermissionEpoch::new(EPOCH)),
-                    applied_lifecycle_cursor: None,
-                    index_generation: 1,
-                    schema_version: None,
-                    has_gap: false,
-                }
-                .into(),
-            ],
+            &converted,
             ("fts", "vector"),
             &EmptyRegistry,
         );
