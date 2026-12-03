@@ -11,6 +11,17 @@
 # scripts/governance/status_migration/check_status_gates.py
 #   Exits 2 bare: "the following arguments are required: paths". No
 #   status-migration path set is declared for it to receive.
+# scripts/ci/check_rt_contract.py
+#   Exits 2 on this tree: 18 of the 20 registry gates are UNVERIFIED (no command
+#   registered, or no assertion evidence), and 2 is its own "nothing failed but
+#   nothing is verified" verdict. No exit code a required step could accept
+#   exists without either failing the job or reading green while it is not.
+# scripts/ci/check_work_item_id_available.py
+#   Exits 2 bare: "--work-item-id" and "--repository" are required. It answers a
+#   question about one ID before that ID's manifest is written, so there is no
+#   repository-wide invocation to wire; its unit test is wired instead.
 
 scripts/check_policy_inheritance.py
 scripts/governance/status_migration/check_status_gates.py
+scripts/ci/check_rt_contract.py
+scripts/ci/check_work_item_id_available.py

@@ -51,6 +51,15 @@ jobs:
           -s scripts/ci
           -p "test_check_rt_gates.py" -v
 
+      # Same rule for the three-state RT-01..RT-20 contract harness: the test
+      # imports its module as a sibling, so discovery from scripts/ci is the
+      # only invocation that resolves the import.
+      - name: Run three-state contract harness tests
+        run: >-
+          python -m unittest discover
+          -s scripts/ci
+          -p "test_check_rt_contract.py" -v
+
       - name: Run RT-01..RT-20 gate registry
         run: >-
           python scripts/ci/check_rt_gates.py

@@ -1,0 +1,136 @@
+work_item_id: AID-2026-992
+title: "Clear the crate-layering and Test reachability failures on main by declaring the measured edge and wiring two unreferenced self-tests"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change adds one measured normal dependency edge to the crate-layering baseline and removes the
+  same pair from that baseline's dev-edge list because the dependency is now declared as a normal
+  dependency; it wires one existing self-test into arch-gates and one into repository-hygiene, and it
+  records two gates that cannot exit green as documented baselined entries. No crate source, no
+  Cargo.toml, no check script, no exit-code semantic and no required context is modified.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "c994ac5c4961c4d801002e80456ec4af96c02713"
+tracking_issue: "CI failure on main; no issue"
+prompt_file: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+prompt_sha256: "388555476fb1aa2afe5b2babec644633639a552a01cf87820eb89a4e830934c0"
+prompt_bytes: 1820
+prompt_file_blob_sha: "2dce3b0b264dcad86bf0874b58932b2090e66cae"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Return both failing required jobs on main to green without weakening either gate: the
+    crate-layering baseline states the dependency edge that #2457 actually created, and both checks
+    that shipped with a test but no workflow reference are executed by a workflow.
+  in_scope:
+    - "scripts/ci/crate_layers.json"
+    - ".github/workflows/arch-gates.yml"
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/baselines/gate-wiring.txt"
+    - "14-ai-development/work-items/AID-2026-992/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/**, including crates/memory-event-store-sqlite/Cargo.toml: the dependency is a legal L3 -> L2 edge and is not reverted here."
+    - "scripts/ci/check_crate_layering.py and scripts/ci/check_test_reachability.py: both report the truth already."
+    - "Adding any test file to an ignore list, or removing a test from workflow coverage."
+    - "Asserting review, acceptance or CI results that this session has not observed."
+  contract:
+    - "A baseline edge MUST be one the committed Cargo manifests actually declare."
+    - "No baseline edge may be deleted to make a drift report disappear."
+    - "A self-test that ships without a workflow reference MUST be wired, not excused."
+    - "A gate listed as unwired MUST state why no required step could accept its exit code."
+
+evidence:
+  - type: local_test
+    description: "Before: check_crate_layering.py exit 1, RESULT FAIL, BASELINE_DRIFT UNEXPECTED_NORMAL_EDGES memory-event-store-sqlite -> memory-storage-sqlite, plus REMOVED_DEV_EDGES 1 for the same pair."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Before: check_test_reachability.py exit 1, 2 of 138 test files executed by no workflow (scripts/ci/test_check_rt_contract.py, scripts/test_check_work_item_id_available.py) and 2 gate-shaped scripts unwired (scripts/ci/check_rt_contract.py, scripts/ci/check_work_item_id_available.py)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "After: check_crate_layering.py exit 0, RESULT PASS, REMOVED_DEV_EDGES 0, no violations and no cycles."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "After: check_test_reachability.py exit 0, 138 of 138 test files reachable, 47 gate scripts with 4 unwired and 4 documented as baselined."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Self-tests: test_check_test_reachability.py 27 tests OK; test_rt_19_crate_layering.py and test_rt_20_crate_graph.py 13 passed; test_roadmap_crate_topology.py 4 tests OK; test_check_rt_contract.py 14 tests OK via discovery from scripts/ci; test_check_work_item_id_available.py 9 tests OK."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check exit 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-992/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-992/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/baselines/gate-wiring.txt"
+    relationship: implementation
+  - path: "scripts/ci/crate_layers.json"
+    relationship: implementation
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+    executed_prompt_sha256: "388555476fb1aa2afe5b2babec644633639a552a01cf87820eb89a4e830934c0"
+    executed_prompt_bytes: 1820
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds memory-event-store-sqlite -> memory-storage-sqlite to the crate-layering baseline as a
+    normal edge because #2457 turned the existing dev-dependency into a normal dependency, and drops
+    the same pair from the baseline's dev-edge list because no dev edge exists any more; the pair
+    itself is never removed from the baseline. Wires scripts/ci/test_check_rt_contract.py through
+    unittest discovery in arch-gates, and scripts/test_check_work_item_id_available.py through the
+    repository-hygiene list that runs tests which discovery cannot reach. Records
+    scripts/ci/check_rt_contract.py (exit 2 with 18 of 20 gates UNVERIFIED) and
+    scripts/ci/check_work_item_id_available.py (exit 2 without its two required arguments) in the
+    gate-wiring baseline with the reason each has no green invocation. Exact-Head CI, independent
+    review and Owner acceptance are not asserted.
+  files_changed:
+    - "scripts/ci/crate_layers.json"
+    - ".github/workflows/arch-gates.yml"
+    - ".github/workflows/repository-hygiene.yml"
+    - "scripts/ci/baselines/gate-wiring.txt"
+    - "14-ai-development/work-items/AID-2026-992/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-992/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-992/evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_crate_layering.py exit 0, RESULT PASS."
+    - "PASS: check_test_reachability.py exit 0, 138/138 reachable, gate wiring 4 unwired / 4 baselined."
+    - "PASS: self-tests for both gates and for the both newly wired tests."
+    - "PASS: cargo fmt --all -- --check exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
