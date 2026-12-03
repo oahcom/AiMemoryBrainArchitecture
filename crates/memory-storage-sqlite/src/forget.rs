@@ -152,12 +152,12 @@ impl SqliteMemoryStorage {
 
         let mut tx = self.begin_write()?;
 
-        let scope_json: String = tx
+        let (scope_json, memory_json): (String, String) = tx
             .connection()
             .query_row(
-                "SELECT scope_json FROM memories WHERE memory_id = ?1",
+                "SELECT scope_json, memory_json FROM memories WHERE memory_id = ?1",
                 params![memory_id.as_str()],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?
