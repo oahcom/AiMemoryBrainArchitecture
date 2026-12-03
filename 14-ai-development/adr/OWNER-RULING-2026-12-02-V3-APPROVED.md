@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-02"
       approved_version:
         scheme: git
-        value: "ec3472a6540c1569ca692b5652378966c5aac965"
+        value: "a8cb09165f79b89d29450dc9f158f390e8f171c0"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
