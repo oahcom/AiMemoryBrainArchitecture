@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261203T105820Z-207a627cd56a
+work_item_id: AID-2027-005
+actor: oahcom
+created_at: '2026-12-03T10:58:34Z'
+reason: bind the OD-03 default revert claim to its pull request
+related_pr: 2582
+claim_ref_sha: eb10293ed5096f7bd320b43c8d7c5a45b922a2e4
+issue_number: 2572
+source_branch: fix/default-revert-balanced
+repository: oahcom/AiMemoryBrainArchitecture
