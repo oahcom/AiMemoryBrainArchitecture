@@ -182,7 +182,7 @@ fn commit_fails_closed_without_commit_authority() {
     assert_eq!(current, None, "no version pointer may be advanced");
 }
 
-/// The forget projection carries the D-issued generation, byte for byte.
+/// The forget fence lives only in D authority; no legacy projection row.
 #[test]
 fn forget_projects_authority_generation() {
     let mut fx = fixture("forget-authority");
@@ -210,22 +210,12 @@ fn forget_projects_authority_generation() {
     );
     assert_eq!(cursor, 1, "the fence is recorded against the D cursor");
 
-    let projected: i64 = reader
-        .query_row(
-            "SELECT fence_sequence FROM canonical_forget_fences
-             WHERE target_kind = 'Memory' AND target_id = 'm1'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap();
+    // The legacy `canonical_forget_fences` projection is retired on this path:
+    // D authority is the only fence record.
     assert_eq!(
-        projected, generation,
-        "the storage projection must not re-number the authority value"
-    );
-    assert_ne!(
-        projected,
-        count(&reader, "SELECT COUNT(*) FROM commit_log") + 1,
-        "the value must not be a local MAX+1"
+        count(&reader, "SELECT COUNT(*) FROM canonical_forget_fences"),
+        0,
+        "forget must not write the legacy fence projection"
     );
 }
 

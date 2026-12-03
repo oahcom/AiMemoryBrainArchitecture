@@ -4,6 +4,7 @@
 
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{CommitRequest, MemoryStorage};
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
 };
@@ -102,4 +103,78 @@ fn d_issued_fence_must_gate_reads() {
         Ok(None),
         "A D-issued canonical Fence must prevent read_memory from exposing the fenced memory"
     ); // GREEN-WHEN: already satisfied by authoritative Fence enforcement in read visibility paths.
+}
+
+#[test]
+fn legacy_only_fence_is_not_promoted_to_d_authority() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "d-issuer-visibility-{}-{nonce}.sqlite",
+        std::process::id()
+    ));
+
+    let mut storage = SqliteMemoryStorage::open(&path).unwrap();
+    let scopes = [scope("s1")];
+    storage.create_memory(memory(), &scopes).unwrap();
+
+    {
+        let conn = rusqlite::Connection::open(&path).expect("open raw connection");
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .expect("set busy timeout");
+        conn.execute(
+            "INSERT INTO canonical_forget_fences
+                (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
+             VALUES ('Memory', 'm1', 9, 'legacy', '2026-12-03T00:00:00Z')",
+            [],
+        )
+        .expect("insert legacy fence");
+
+        assert!(
+            !DAuthorityPort::is_fenced(
+                &SqliteDAuthority,
+                &conn,
+                CanonicalFenceTargetKind::Memory,
+                "m1"
+            )
+            .unwrap(),
+            "a legacy canonical_forget_fences row must not answer the D authority question"
+        );
+    }
+
+    {
+        let conn = rusqlite::Connection::open(&path).expect("open verification connection");
+        conn.busy_timeout(std::time::Duration::from_secs(5))
+            .expect("set busy timeout");
+
+        let authoritative: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM authoritative_canonical_fences",
+                [],
+                |row| row.get(0),
+            )
+            .expect("count authoritative fences");
+        let generation: i64 = conn
+            .query_row(
+                "SELECT max_d_fence_generation FROM canonical_authority_watermarks
+                 WHERE singleton = 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read watermark");
+
+        assert_eq!(authoritative, 0, "legacy fence must not create a D fence");
+        assert_eq!(
+            generation, 0,
+            "legacy fence must not advance the D watermark"
+        );
+    }
+
+    for suffix in ["", "-wal", "-shm"] {
+        let mut name = path.as_os_str().to_os_string();
+        name.push(suffix);
+        let _ = std::fs::remove_file(std::path::PathBuf::from(name));
+    }
 }
