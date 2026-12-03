@@ -59,6 +59,10 @@ fn public_candidate_generation_filters_untrusted_scopes_and_requires_fresh_index
 
     let stale = IndexWatermark {
         applied_through: CanonicalCommitCursor::new(9),
+        // Keep the fence cursor aligned and the producer's no-gap claim
+        // explicit: this fixture is stale, not gap-unknown.
+        applied_fence_cursor: Some(ForgetFenceCursor::new(9)),
+        has_gap: false,
         ..watermark
     };
     assert_eq!(
