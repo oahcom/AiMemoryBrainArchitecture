@@ -69,7 +69,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-832/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-804/manifest.yaml"
+  - path: "scripts/governance/session_evidence/validate.py"
     relationship: reference
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
