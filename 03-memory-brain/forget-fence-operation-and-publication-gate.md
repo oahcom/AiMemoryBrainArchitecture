@@ -245,9 +245,9 @@ Do not place FenceGeneration and PermissionEpoch in a shared integer field or co
 | Reconciliation | D barrier receipt with exact high-water and unresolved counts | Supply registration/dependency/publication/terminal evidence | I consumes D result but decides global completion |
 | Global Forget | D-local canonical suppression proof only | No global completion assertion | I owns policy, exceptions, backup/external-copy and physical erasure |
 
-### 8.1 Storage/Consistency acceptance requirements — owner OPEN
+### 8.1 Storage/Consistency acceptance requirements — owner designated; implementation OPEN
 
-A Storage/Consistency owner must be explicitly assigned before implementation approval. That owner must select and validate one of:
+The Storage & Persistence Owner is designated in the canonical contract metadata (`01-system-architecture/forget-fence-and-completion-contract.md`, `document_metadata.steward`; assignment approved 2026-12-02). The designated owner must select and validate one of:
 - a single ACID transaction covering fence state, registration ledger/dependency records and artifact visibility marker;
 - serializable transactions or conditional writes/CAS sharing a linearizable fence version and publication decision;
 - durable transactional outbox plus hidden prepare/commit protocol whose recovery preserves no-visible-before-commit;
@@ -255,7 +255,7 @@ A Storage/Consistency owner must be explicitly assigned before implementation ap
 
 Evidence required: isolation/consistency model; transaction participants; linearization point; idempotency/uniqueness constraints; failure injection before/after each durable write; crash recovery; concurrent register/fence/publish tests; replica/read consistency; backup/restore fence reapplication; proof stale tokens cannot publish after newer fence. D does not select or certify a specific database, lock manager or distributed transaction product.
 
-**Storage & Persistence Owner is formally designated. Implementation evidence remains OPEN pending required conformance verification.**
+**Accountable owner:** Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED), traced to `01-system-architecture/forget-fence-and-completion-contract.md` (`document_metadata.steward` and `last_verification_note`). Implementation evidence remains OPEN pending required conformance verification.
 
 ## 9. Fault/Race Conformance Matrix — design expectations, NOT RUN
 
@@ -285,7 +285,7 @@ Additional mandatory variants: partial dependency receipts; same key/different d
 | PermissionEpoch/revocation policy | OPEN / I-owned | I defines current decision semantics and lookup |
 | Authenticated ProducerIdentity / ActorRef / ScopeRef | OPEN / I-H-B-owned | I/H/B align identity and typed refs; D consumes verified refs |
 | Producer class global completeness | OPEN / I + A + module owners | Reconcile D local registry with I global producer/recipient inventory |
-| Storage transaction/CAS/lock/consistency | Storage & Persistence Owner — DESIGNATED (design interface DECIDED; impl/conformance OPEN) | Storage & Persistence Owner accountable; no D self-approval |
+| Storage transaction/CAS/lock/consistency | Storage & Persistence Owner — DESIGNATED (joint interface confirmation and impl/conformance OPEN) | Storage & Persistence Owner accountable; designation trace: `01-system-architecture/forget-fence-and-completion-contract.md`; no D self-approval |
 | E operation/API mapping and terminal evidence | OPEN / E + D | E maps compiler states to semantics; D defines receipt semantics |
 | H/F/G producer/consumer enforcement | OPEN / H/F/G | Each owner supplies its own conformance; D does not edit their files |
 | Global Forget, exceptions, backup/external copies, physical erasure | OPEN / I-owned | I decides policy and global proof |
@@ -499,7 +499,7 @@ All rows below are required conformance scenarios. Evidence names are required a
 | Global inventory and completion | D provides canonical barrier result only | E supplies producer evidence | Storage supplies backup/restore evidence | OPEN / I |
 | Physical erasure / external copies | Not D-owned | Not E-owned | Execution evidence required where applicable | OPEN / I + target owners |
 
-**CR-P1-01: Design interface joint confirmation = CLOSED; implementation and fault-injection testing = OPEN.** E and the Storage & Persistence Owner jointly confirm the implementable interface. This design-level closure does not prove database transaction correctness, deployed storage behavior, permission freshness, or cross-module conformance. Implementation closure requires corresponding conformance evidence and successful fault-injection tests.
+**CR-P1-01 MUST remain OPEN.** E and the Storage & Persistence Owner have not yet supplied traceable joint confirmation of the implementable interface or the required implementation and fault-injection evidence. Owner designation alone does not close this gate. I's authorization decision and global inventory remain separately owned.
 
 ## 8. Baseline and evidence boundary
 
