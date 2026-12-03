@@ -139,6 +139,18 @@
         "to": "bmcp-protocol"
       },
       {
+        "from": "bmcp-server",
+        "to": "memory-domain"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-storage-sqlite"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-store"
+      },
+      {
         "from": "brain-cli",
         "to": "agent-integration"
       },
@@ -272,19 +284,11 @@
       },
       {
         "from": "bmcp-server",
-        "to": "memory-domain"
-      },
-      {
-        "from": "bmcp-server",
         "to": "memory-runtime"
       },
       {
         "from": "bmcp-server",
         "to": "memory-storage"
-      },
-      {
-        "from": "bmcp-server",
-        "to": "memory-storage-sqlite"
       },
       {
         "from": "brain-bench",
