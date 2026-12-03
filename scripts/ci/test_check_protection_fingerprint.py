@@ -101,6 +101,35 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.live_summary = checker.extract_summary_fingerprint(
             self.live_summary_payload
         )
+        fixture_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(fixture_dir.cleanup)
+        self.fixture_dir = Path(fixture_dir.name)
+        # A --write must reconcile against a config; give every write test a
+        # fixture that agrees with the live payload unless the test overrides it.
+        self.required_contexts_config = self.write_config(CONTEXTS)
+
+    def write_config(self, contexts, name="required-contexts.json"):
+        """Write an inventory whose active entry carries `contexts`."""
+        path = self.fixture_dir / name
+        path.write_text(
+            json.dumps(
+                {
+                    "schema_version": "1",
+                    "inventories": [
+                        {
+                            "effective_from": "2026-12-01T00:00:00Z",
+                            "effective_until": None,
+                            "source": "test fixture",
+                            "contexts": list(contexts),
+                        }
+                    ],
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        return path
 
     def make_baseline(self, path):
         Path(path).write_text(
@@ -127,6 +156,8 @@ class ProtectionFingerprintTests(unittest.TestCase):
         args = list(argv)
         if directory is not None:
             args += ["--fingerprint", str(Path(directory) / "fingerprint.json")]
+        if "--write" in args and "--required-contexts" not in args:
+            args += ["--required-contexts", str(self.required_contexts_config)]
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             code = checker.main(
                 args,
@@ -1010,6 +1041,89 @@ class ProtectionFingerprintTests(unittest.TestCase):
         self.assertEqual(code, 2, out + err)
         self.assertEqual(before, after)
         self.assertIn("self-contradictory baseline", err)
+
+    def write_args(self, path, config=None):
+        return [
+            "--endpoint", "full", "--write", "--fingerprint", str(path),
+            "--required-contexts", str(config or self.required_contexts_config),
+            "--experiment-pr", EXPERIMENT["pr"],
+            "--experiment-head", EXPERIMENT["head"],
+            "--experiment-run", EXPERIMENT["run"],
+            "--experiment-date", EXPERIMENT["date"],
+        ]
+
+    def check_args(self, path, config=None):
+        return [
+            "--endpoint", "full", "--fingerprint", str(path),
+            "--required-contexts", str(config or self.required_contexts_config),
+        ]
+
+    def test_write_refuses_config_missing_a_context(self):
+        config = self.write_config(CONTEXTS[:3], "short.json")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            code, out, err = self.run_main(self.write_args(path, config))
+            written = path.exists()
+        self.assertEqual(code, 2, out + err)
+        self.assertFalse(written)
+        self.assertIn("refusing to write a baseline that contradicts", err)
+        self.assertIn(str(config), err)
+        self.assertIn("config has 3 context(s)", err)
+        self.assertIn(f"but /protection returned {len(CONTEXTS)}", err)
+        self.assertIn("missing_from_protection=", err)
+
+    def test_write_refuses_config_with_an_unknown_context(self):
+        config = self.write_config([*CONTEXTS, "Ghost gate"], "extra.json")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            code, out, err = self.run_main(self.write_args(path, config))
+            written = path.exists()
+        self.assertEqual(code, 2, out + err)
+        self.assertFalse(written)
+        self.assertIn("refusing to write a baseline that contradicts", err)
+        self.assertIn("'Ghost gate'", err)
+        self.assertIn("missing_from_config=", err)
+
+    def test_write_refuses_config_missing_a_context_preserving_existing_baseline(self):
+        config = self.write_config(list(reversed(CONTEXTS[1:])), "short-existing.json")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            self.make_baseline(path)
+            before = path.read_bytes()
+            code, out, err = self.run_main(self.write_args(path, config))
+            after = path.read_bytes()
+        self.assertEqual(code, 2, out + err)
+        self.assertEqual(before, after)
+
+    def test_write_allows_config_whose_order_differs(self):
+        config = self.write_config(list(reversed(CONTEXTS)), "reordered.json")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            code, out, err = self.run_main(self.write_args(path, config))
+            written = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(written["fingerprint"]["contexts"], sorted(CONTEXTS))
+
+    def test_write_and_check_pass_against_the_same_config(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            write_code, out, err = self.run_main(self.write_args(path))
+            self.assertEqual(write_code, 0, out + err)
+            check_code, out, err = self.run_main(self.check_args(path))
+        self.assertEqual(check_code, 0, out + err)
+
+    def test_write_is_incomplete_when_the_config_is_absent(self):
+        missing = self.fixture_dir / "absent-required-contexts.json"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fingerprint.json"
+            code, out, err = self.run_main(self.write_args(path, missing))
+            written = path.exists()
+        self.assertEqual(code, 2, out + err)
+        self.assertFalse(written)
+        self.assertIn("INCOMPLETE:", err)
+        self.assertIn(str(missing), err)
+        self.assertIn("is missing", err)
+        self.assertNotIn("PROTECTION FINGERPRINT: full baseline written", out)
 
     def test_summary_context_order_follows_fingerprint(self):
         reversed_summary = summary_payload()
