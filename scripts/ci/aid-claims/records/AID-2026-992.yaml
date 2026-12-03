@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-992
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2473
+  source_branch: fix/2026-12-03-rt19-baseline-prune
+  created_at: "2026-12-03T05:56:19Z"
+  expires_at: "2026-12-17T05:56:19Z"
+  nonce: "76b211ab8ba02422f137b5d266ac3a1c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-992/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-992
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
