@@ -42,6 +42,7 @@ scope:
     - "Any pull request other than lane/rt-11-whole-turn-rotation."
   contract:
     - "The rotation unit is a complete ConversationTurn; a ToolCall is never separated from its ToolResult."
+    - "The #2552 test file is superseded, not extended: the real function is exercised with concrete expected values instead of a hand-rolled rotation simulation."
     - "RotationLimits has no Default impl: max_turns is an explicit caller calibration."
     - "kept and dropped each preserve the original relative order; dropped holds the oldest prefix and kept the newest tail."
     - "The function is pure: no storage, clock, randomness or external calls."

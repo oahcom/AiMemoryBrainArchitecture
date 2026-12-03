@@ -80,6 +80,8 @@ The five RT-11 tests:
 
 ## What the assertions actually pin
 
+This file supersedes the test main received in #2552. That version asserted the High-Cache layout and a hand-rolled `split_off`/`rotate_right` simulation, with an `is_empty`-style integrality check; no `rotate_high_cache_tail` implementation existed on main. The cases below exercise the real function.
+
 The keep=1 case uses three turns; the middle turn carries two `ToolExchange` segments at indexes 1 and 3.
 
 - `dropped == [turn_1, turn_2]` and `kept == [turn_3]`, compared as whole `ConversationTurn` values;
@@ -97,7 +99,14 @@ The keep=1 case uses three turns; the middle turn carries two `ToolExchange` seg
 | `cargo test -p memory-context` | exit 0, all targets ok (5 RT-11 tests) |
 | `cargo clippy -p memory-context --all-targets -- -D warnings` | exit 0 |
 | `cargo fmt --all --check` | exit 0 after `cargo fmt --all` |
-| `cargo test --workspace --no-fail-fast` | recorded in the pull request gate log; see `out/ws-test.log` in the lane workspace |
+| `cargo test --workspace --no-fail-fast` | exit 0 |
+| `check_document_management.py --require-changed origin/main` | exit 0 |
+| `check_manifest_blob_pins.py --commit HEAD --diff-base origin/main` | exit 0 |
+| `render_work_item_index.py --check` | exit 0 |
+
+## Public API snapshots
+
+The new `pub mod conversation` changes the crate's public surface, so `python scripts/ci/public_api_snapshot.py --mode update` regenerated `scripts/ci/api-snapshot/memory-context__default.txt` and `memory-context__all-features.txt`. Those two files are the only snapshot changes in this branch; no hand edit and no full rebaseline.
 
 ## Boundary
 
