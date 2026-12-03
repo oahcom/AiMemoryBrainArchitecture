@@ -188,6 +188,11 @@ impl super::SqliteMemoryStorage {
                 && epoch as u64 == fence.i_permission_epoch
                 && digest == fence.reason_digest
             {
+                // Re-entry, not a new fence. The purge and the T2 debt are
+                // still owed: a fence written by an older build stopped here.
+                Self::purge_fenced_artifacts_in_tx(&tx, fence)?;
+                Self::enqueue_forget_cleanup_in_tx(&tx, fence)?;
+
                 let watermarks = Self::read_watermarks(&tx)?;
                 tx.commit()
                     .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -247,16 +252,45 @@ impl super::SqliteMemoryStorage {
                 params![memory_json, fence.memory_id.as_str()],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            crate::fts5::erase_documents_in_tx(&tx, &fence.memory_id, None)?;
-            Self::tombstone_payload_in_tx(&tx, &fence.memory_id, None)?;
-        } else {
-            crate::fts5::erase_documents_in_tx(&tx, &fence.memory_id, Some(&fence.target_id))?;
-            Self::tombstone_payload_in_tx(&tx, &fence.memory_id, Some(&fence.target_id))?;
         }
+
+        // Same transaction as the fence row: index erasure plus payload
+        // tombstone, then the T2 debt. Anything else is a fence without an
+        // artifact purge.
+        Self::purge_fenced_artifacts_in_tx(&tx, fence)?;
+        Self::enqueue_forget_cleanup_in_tx(&tx, fence)?;
 
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(updated)
+    }
+
+    /// The one artifact-purge step shared by every fence application: the
+    /// caller's transaction, the fenced target's payload, nothing else.
+    fn purge_fenced_artifacts_in_tx(
+        connection: &Connection,
+        fence: &AuthoritativeCanonicalFence,
+    ) -> Result<(), StorageError> {
+        let version =
+            (fence.target_kind == CanonicalFenceTargetKind::Version).then_some(&fence.target_id);
+
+        crate::fts5::erase_documents_in_tx(connection, &fence.memory_id, version)?;
+        Self::tombstone_payload_in_tx(connection, &fence.memory_id, version)
+    }
+
+    /// Records the T2 debt this fence owes. Version fences stay out of it: T2
+    /// reclaim is memory-scoped.
+    fn enqueue_forget_cleanup_in_tx(
+        connection: &Connection,
+        fence: &AuthoritativeCanonicalFence,
+    ) -> Result<(), StorageError> {
+        if fence.target_kind != CanonicalFenceTargetKind::Memory {
+            return Ok(());
+        }
+
+        let sequence =
+            i64::try_from(fence.d_fence_generation).map_err(|_| StorageError::InvalidSchema)?;
+
+        Self::enqueue_cleanup_task_in_tx(connection, fence.memory_id.as_str(), sequence)
     }
 }

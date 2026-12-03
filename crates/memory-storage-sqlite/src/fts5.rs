@@ -168,31 +168,13 @@ impl SqliteMemoryStorage {
 
         // T2 maintenance only: VACUUM and WAL checkpoint never run inside the
         // T1 transaction.
-        // Checkpoint busy results are SQLite status values, not SQL errors.
-        // The checkpoint itself must still execute successfully.
-        self.connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        checkpoint_truncate(&self.connection)?;
 
         self.connection
             .execute_batch("VACUUM")
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        self.connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        checkpoint_truncate(&self.connection)?;
 
         Ok(erased)
     }
@@ -719,6 +701,22 @@ pub fn rebuild_fts5_index_in_tx(
             has_gap: false,
         },
     )
+}
+
+/// `wal_checkpoint(TRUNCATE)` reports contention as a busy *status*, not a SQL
+/// error, so a truncate that did not happen still returns `Ok`. A caller that
+/// claims the WAL was truncated has to look at that status: a stubborn reader
+/// leaves `busy = 1` and the reclaim did not occur.
+fn checkpoint_truncate(connection: &Connection) -> Result<(), StorageError> {
+    let busy: i64 = connection
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    if busy != 0 {
+        return Err(StorageError::TransactionUnavailable);
+    }
+
+    Ok(())
 }
 
 /// Erase the FTS documents of forgotten or fenced memories inside the
