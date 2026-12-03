@@ -60,15 +60,15 @@ session_evidence:
       - "#1350"
     implementing_ai_session: "NOT_RECORDED: pull request #1634 merged without a work-item record; no session identifier survives"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
-    executed_prompt_sha256: e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4
-    executed_prompt_bytes: 3712
+    executed_prompt_sha256: bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19
+    executed_prompt_bytes: 3447
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-406/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2026-406/prompt-v1.md"
-prompt_sha256: e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4
-prompt_file_blob_sha: 7a77e75cb850c0ef8bd2664c773b3d1b2b0925dc
+prompt_sha256: bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19
+prompt_file_blob_sha: d180d3ff61a3eac16c8a93351185c3cba2e5024e
 prompt_commit_trace_initial_registration: true
 
 review:

@@ -65,3 +65,36 @@ carries no manifest. The claim cannot be deleted or renumbered (the ruleset prot
 ref, and renaming a work-item directory was ruled out at AID-2026-913). The only remaining
 repair is to land the missing record and state the missing evidence honestly, which is what
 this file does.
+
+### Manifest prompt-pin correction
+
+The prompt file was shortened by exactly 265 bytes in the peer-review
+provenance correction commit `a8351a95fb`, before pull request #2388
+was squash-merged as `c7487d57add55ca9c59492a3140daab9c3d175ba`.
+
+The peer-review change removed the five-line section titled
+"Standing instruction carried by this work item". The deletion was
+retained in the squash-merged tree and is not reverted by this correction.
+
+The manifest initially retained the digest and byte count measured
+against the earlier PR-branch version. This caused the manifest blob-pin
+ratchet to report DIGEST_MISMATCH against the current file.
+
+The current prompt file was measured as 2615 bytes, SHA-256
+`af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab`,
+Git blob SHA-1
+`0dbd37b1cd6c3961be85a695b4bc54ea7c7237e9`.
+
+The manifest pins were synchronized with these current file bytes.
+The corresponding ledger transition records the byte-count change
+from 2880 to 2615.
+
+This correction establishes current file integrity only. It does not
+establish that the current file, or the earlier PR-branch version,
+is a verified reconstruction of the exact prompt supplied to the
+historical implementation session.
+
+`executed_prompt_provenance` remains `NOT_VERIFIED`.
+`session_reference_status` remains `NOT_RECORDED`.
+
+No historical execution evidence was reconstructed or upgraded.
