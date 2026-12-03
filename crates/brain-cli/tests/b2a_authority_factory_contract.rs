@@ -14,7 +14,8 @@ use memory_runtime::{
     CanonicalCommitAuthority, CanonicalCommitCursor, DerivedIndexWatermark, ForgetFenceAuthority,
     ForgetFenceCursor, IdentityResolver, IndexPartitionKind, PermissionEpoch, ResolvedPrincipal,
     TrustedPartitionRegistry, VerifiedIndexAuthority, VerifiedIndexGeneration,
-    VerifiedReadAuthorityFactory, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
+    VerifiedReadAuthority, VerifiedReadAuthorityFactory, VerifiedReadContext, VerifiedReadError,
+    VerifiedReadRequest,
 };
 use std::collections::BTreeSet;
 
@@ -136,35 +137,41 @@ impl TrustedPartitionRegistry for TestPartitionRegistry {
     }
 }
 
-fn matching_watermarks() -> Vec<DerivedIndexWatermark> {
-    vec![
+fn matching_watermarks(
+    authority: &VerifiedReadAuthority,
+) -> Vec<DerivedIndexWatermark> {
+    let persisted = [
         memory_runtime::IndexWatermark {
             partition_id: "fts5-main".to_owned(),
             partition_kind: IndexPartitionKind::Fts5,
             applied_through: CanonicalCommitCursor::new(100),
             applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
-            permission_epoch: Some(PermissionEpoch::new(7)),
+            permission_epoch: None,
             applied_lifecycle_cursor: None,
-            index_generation: 3,
+            index_generation: 0,
             schema_version: None,
             has_gap: false,
-        }
-        .into(),
+        },
         memory_runtime::IndexWatermark {
             partition_id: "vector-main".to_owned(),
             partition_kind: IndexPartitionKind::Vector,
             applied_through: CanonicalCommitCursor::new(100),
             applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
-            permission_epoch: Some(PermissionEpoch::new(7)),
+            permission_epoch: None,
             applied_lifecycle_cursor: None,
-            index_generation: 3,
+            index_generation: 0,
             schema_version: None,
             has_gap: false,
-        }
-        .into(),
-    ]
-}
+        },
+    ];
 
+    memory_runtime::convert_persisted_watermarks(
+        &persisted,
+        authority,
+        &TestPartitionRegistry,
+    )
+    .expect("trusted authority and registry convert persisted watermarks")
+}
 #[test]
 fn test_only_in_memory_authority_builds_a_complete_matching_snapshot() {
     let ports = InMemoryAuthority::healthy();
@@ -178,7 +185,7 @@ fn test_only_in_memory_authority_builds_a_complete_matching_snapshot() {
     let context = VerifiedReadContext::verify_with_partitions(
         &request,
         &authority,
-        &matching_watermarks(),
+        &matching_watermarks(&authority),
         ("fts5-main", "vector-main"),
         &TestPartitionRegistry,
     );
