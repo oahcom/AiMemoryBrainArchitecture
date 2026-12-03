@@ -110,3 +110,35 @@ correction does not exist until the pull request is merged. The rows are appende
 resulting squash commit immediately after the merge, as `previous_pin` -> `new_pin` for the
 `current` reference mode of each identity. No transition fact recorded in this section may be
 edited, reordered or removed afterwards.
+
+## Transition record: AID-2026-406 and AID-2026-950 prompt pins repinned after a8351a95fb
+
+Authority: AID-2026-1000 (CI-REPAIR / R1), lane `BLOB-PIN-REPAIR`.
+Scope: the prompt pins of AID-2026-406 and AID-2026-950 only. No prompt body, session-evidence body,
+checker, workflow or baseline is modified by this record.
+
+`e7dd1b6ecb` (#2388) introduced both manifests with pins that matched their prompt blobs at the
+time. `a8351a95fb` then removed the 265-byte `document_metadata` front matter from both
+`prompt-v1.md` files (3712 -> 3447 bytes for AID-2026-406, 2880 -> 2615 bytes for AID-2026-950)
+without recomputing the pins. The declarations therefore stopped describing any committed blob and
+`check_manifest_blob_pins.py --commit HEAD` reported six `DIGEST_MISMATCH` findings on every PR.
+This record restores each declaration to the SHA-256 and byte count of the committed blob and
+records the transition facts below. The `prompt_file_blob_sha` companions are moved to the current
+git blobs in the same change (`7a77e75c -> d180d3ff` for AID-2026-406, `e899f225 -> 0dbd37b1` for
+AID-2026-950); the checker does not verify them, but a stale companion is still a stale pin.
+
+| aid | path | field | algorithm | from | to | introducing commit | reason |
+|---|---|---|---|---|---|---|---|
+| AID-2026-406 | `14-ai-development/work-items/AID-2026-406/prompt-v1.md` | `prompt.top_level.prompt_file` | sha256 | `e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4` | `bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19` | `a8351a95fb` | front matter removal, 3712 -> 3447 bytes |
+| AID-2026-406 | `14-ai-development/work-items/AID-2026-406/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | sha256 | `e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4` | `bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19` | `a8351a95fb` | same superseded revision |
+| AID-2026-406 | `14-ai-development/work-items/AID-2026-406/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | bytes | `3712` | `3447` | `a8351a95fb` | byte count of the same superseded revision |
+| AID-2026-950 | `14-ai-development/work-items/AID-2026-950/prompt-v1.md` | `prompt.top_level.prompt_file` | sha256 | `9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85` | `af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab` | `a8351a95fb` | front matter removal, 2880 -> 2615 bytes |
+| AID-2026-950 | `14-ai-development/work-items/AID-2026-950/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | sha256 | `9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85` | `af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab` | `a8351a95fb` | same superseded revision |
+| AID-2026-950 | `14-ai-development/work-items/AID-2026-950/prompt-v1.md` | `session_evidence[0].executed_prompt_snapshot_file` | bytes | `2880` | `2615` | `a8351a95fb` | byte count of the same superseded revision |
+
+Append-only status of the machine table above: these six rows are not yet appended to the
+seven-column machine table, because a `repin_commit` row may only name a commit that exists on the
+target branch and the commit carrying this correction does not exist until the pull request is
+merged. The six rows are appended against the resulting squash commit immediately after the merge,
+as `previous_pin` -> `new_pin` for the `current` reference mode of each identity. No transition
+fact recorded in this section may be edited, reordered or removed afterwards.
