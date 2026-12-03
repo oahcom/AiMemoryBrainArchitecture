@@ -99,7 +99,7 @@ documentation:
 
 session_evidence:
   - role: repair_authoring
-    issue_refs: [2572]
+    issue_refs: [2598]
     implementing_ai_session: "9router-hermes-subagent"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-005/prompt-v1.md"
     executed_prompt_sha256: "82582f44a15fd8a0e816367a34705facf790c423503ce0a020ce8829277c3185"
