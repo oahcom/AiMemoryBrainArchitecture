@@ -190,6 +190,16 @@ class GitFixture:
         self.git("init", "-b", "main")
         self.git("config", "user.email", "t@example.invalid")
         self.git("config", "user.name", "t")
+        # Every fixture is a repository that registered its legacy debt: the
+        # census fails closed without a ledger, and the pre-existing tests are
+        # about the rule they were written for. A test that exercises the
+        # ledger writes its own registration. Excluded from git so the file
+        # never lands in a candidate tree.
+        self.write(
+            ".git/info/exclude",
+            "scripts/ci/baselines/claim-unclaimed-in-base.txt\n",
+        )
+        self.register_unclaimed_in_base(99)
 
     def git(self, *args: str) -> str:
         result = subprocess.run(
@@ -209,6 +219,26 @@ class GitFixture:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "HEAD")
+
+    def register_unclaimed_in_base(
+        self, count: int, expires_on: str = "2099-12-31"
+    ) -> None:
+        """Write the census registration the checker reads from the checkout.
+
+        Uncommitted on purpose: the ledger is read from disk, so writing it must
+        not change the candidate tree the test is judging.
+        """
+        self.write(
+            "scripts/ci/baselines/claim-unclaimed-in-base.txt",
+            f"registered_count={count}\nas_of=2026-12-03\nexpires_on={expires_on}\n",
+        )
+
+    def unregister_unclaimed_in_base(self) -> None:
+        os.remove(
+            os.path.join(
+                self.path, "scripts/ci/baselines/claim-unclaimed-in-base.txt"
+            )
+        )
 
     def claim(self, work_item_id: str, record: str) -> str:
         path = f"scripts/ci/aid-claims/records/{work_item_id}.yaml"
@@ -2084,7 +2114,104 @@ class EmptyRunVerdictTests(unittest.TestCase):
         self.assertNotIn("PASS", output)
 
 
+class UnclaimedInBaseTests(unittest.TestCase):
+    """An id the base tree owns with no claim ref is counted, never skipped.
+
+    It cannot be claimed retroactively, so touching it must stay green; but the
+    skip used to be silent and unbounded, which made ``checked=0`` the normal
+    outcome instead of the exception. The census makes the population visible
+    and caps it with a registration that may only shrink.
+    """
+
+    aid = "AID-2026-410"
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.fixture.write(
+            f"14-ai-development/work-items/{self.aid}/manifest.yaml",
+            manifest(self.aid),
+        )
+        self.base = self.fixture.commit("base owns an unclaimed id")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def run_checker(self, *, touch: bool = False) -> tuple[int, str]:
+        if touch:
+            self.fixture.write(
+                f"14-ai-development/work-items/{self.aid}/manifest.yaml",
+                manifest(self.aid) + "# touched\n",
+            )
+        else:
+            self.fixture.write("docs/note.md", "unrelated\n")
+        head = self.fixture.commit("candidate")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(
+                base_ref=self.base,
+                head_ref=head,
+                remote=self.fixture.path,
+                pull_request=None,
+                verify_all=False,
+                repo=self.fixture.path,
+            )
+        return code, buffer.getvalue()
+
+    def test_touching_an_unclaimed_base_id_is_counted_and_named(self):
+        self.fixture.register_unclaimed_in_base(1)
+        code, output = self.run_checker(touch=True)
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"NOTE: UNCLAIMED_IN_BASE {self.aid}", output)
+        self.assertIn("unclaimed_in_base=1", output)
+        self.assertNotIn("UNCLAIMED_ID", output)
+
+    def test_the_census_is_reported_even_when_nothing_is_touched(self):
+        self.fixture.register_unclaimed_in_base(1)
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+        self.assertIn("unclaimed_in_base=1", output)
+
+    def test_a_missing_registration_fails_closed(self):
+        self.fixture.unregister_unclaimed_in_base()
+        code, output = self.run_checker()
+        self.assertEqual(code, 1, output)
+        self.assertIn("UNCLAIMED_IN_BASE 1", output)
+        self.assertIn("claim-unclaimed-in-base.txt", output)
+
+    def test_an_expired_registration_fails(self):
+        self.fixture.register_unclaimed_in_base(1, expires_on="2026-01-01")
+        code, output = self.run_checker()
+        self.assertEqual(code, 1, output)
+        self.assertIn("expires_on '2026-01-01' is not a live date", output)
+
+    def test_a_population_above_the_registration_fails(self):
+        self.fixture.register_unclaimed_in_base(0)
+        code, output = self.run_checker(touch=True)
+        self.assertEqual(code, 1, output)
+        self.assertIn("UNCLAIMED_IN_BASE 1 exceeds the registered 0", output)
+
+    def test_a_population_below_the_registration_asks_for_a_shrink(self):
+        self.fixture.register_unclaimed_in_base(5)
+        code, output = self.run_checker()
+        self.assertEqual(code, 0, output)
+        self.assertIn("is below the registered 5; shrink", output)
+
+
 class WorkflowTests(unittest.TestCase):
+    def test_the_self_test_step_runs_the_tests(self):
+        """The step is `python scripts/ci/test_claim_work_item_id.py`.
+
+        Without a `__main__` guard that file defines every test class and runs
+        none of them, so the step reported success while executing zero tests.
+        """
+        text = (
+            Path(__file__).resolve().parents[2]
+            / "scripts/ci/test_claim_work_item_id.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn("if __name__ == \"__main__\":", text)
+        self.assertIn("unittest.main()", text)
+
     def test_required_wiring(self):
         workflow = (
             Path(__file__).resolve().parents[2]
@@ -2140,4 +2267,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("merge_group", verify["run"])
         self.assertIn("MERGE_GROUP_BASE_SHA", verify["env"])
         self.assertNotIn("PR_NUMBER", verify["env"])
+
+
+if __name__ == "__main__":
+    # The workflow runs this file directly. Without this block the step
+    # imported every test class and executed none of them, which is how the
+    # claim suite could stay green while the checker was red on real data.
+    unittest.main()
 

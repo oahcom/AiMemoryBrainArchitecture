@@ -64,7 +64,7 @@ jobs:
     # defect: the queue validated a candidate with this context absent.
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout the pull request merge candidate
         uses: actions/checkout@v4

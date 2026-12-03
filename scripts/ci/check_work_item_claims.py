@@ -32,6 +32,15 @@ Verdicts (p76 section 4), never merged into one vague "duplicate":
                               declared id differ, or the target path is wrong
   INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
 
+UNCLAIMED_IN_BASE exit 0 means the id is already on the base tree and no claim
+ref names it. Such an id is legacy debt, not this change's doing: a claim cannot
+be created for an id the tree already owns, so it is counted and registered
+instead of failing. The count is printed with every verdict and may only shrink;
+a count above ``registered_count`` in
+``scripts/ci/baselines/claim-unclaimed-in-base.txt`` is exit 1, and so is a
+missing, malformed or expired registration. Without that ledger the silent skip
+was indistinguishable from a clean run.
+
 NOT_APPLICABLE exit 0 means the run had nothing to check (``checked=0`` and no
 historical claim), for example a ``mode=changed`` run whose diff touches no
 work-item manifest. It is reported under its own name so that "nothing was
@@ -65,6 +74,8 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import date
+from pathlib import Path
 
 import yaml
 
@@ -104,6 +115,9 @@ EVENT_REQUIRED_FIELDS = (
     "claim_ref_sha",
 )
 INDEX_PATH = "14-ai-development/work-items/INDEX.md"
+UNCLAIMED_IN_BASE_REGISTRATION = (
+    "scripts/ci/baselines/claim-unclaimed-in-base.txt"
+)
 INDEX_LINK_RE = re.compile(
     r"\[(AID-[0-9]{4}-[0-9]{3,4})\]"
     r"\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)"
@@ -901,6 +915,30 @@ def added_index_ids(base: str, head: str, fork: str) -> set[str]:
     }
 
 
+def read_unclaimed_in_base_registration(repo: str | None) -> dict[str, str]:
+    """The registered size of the unclaimed-in-base population.
+
+    The population is every work-item id the tree carries without a
+    ``refs/heads/aid-claims/<AID>`` ref. A key/value file, not a git object: it
+    is read from the checkout, so the ledger moves with the same pull request
+    that changes the count. An absent or unparsable file returns {} and the
+    caller fails closed.
+    """
+    root = Path(repo) if repo else Path(".")
+    try:
+        text = (root / UNCLAIMED_IN_BASE_REGISTRATION).read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    values: dict[str, str] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip()
+    return values
+
+
 def _check(
     *,
     base_ref: str,
@@ -944,6 +982,7 @@ def _check(
     checked = 0
     historical = 0
     quarantined = 0
+    debt_touched: list[str] = []
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -969,6 +1008,12 @@ def _check(
                     f"no {CLAIM_REF_PREFIX}{work_item_id}; claim the id before "
                     "adding the record"
                 )
+            else:
+                # The tree already owns the id and no ref names it: legacy debt.
+                # It cannot be claimed retroactively, so this change is not at
+                # fault; it is named here, counted below and capped by a
+                # registration that may only shrink.
+                debt_touched.append(work_item_id)
             continue
         if in_base:
             # The ref cannot be deleted (ruleset) and the id is already on the
@@ -1089,6 +1134,46 @@ def _check(
             continue
         checked += 1
 
+    # The census: every id the tree carries with no claim ref at all. These are
+    # legacy manifests predating the ledger, so touching one is not a violation
+    # -- but the population is counted with every verdict, each touched id is
+    # named, and the total is capped by a registration that may only shrink.
+    population = sorted(set(head_ids) - set(claims))
+    for work_item_id in sorted(set(debt_touched)):
+        print(
+            f"NOTE: UNCLAIMED_IN_BASE {work_item_id} "
+            f"({head_ids[work_item_id][0]}): base-owned, no claim ref"
+        )
+    registration = read_unclaimed_in_base_registration(repo)
+    registered_count = registration.get("registered_count", "")
+    expires_on = registration.get("expires_on", "")
+    if not registered_count.isdigit():
+        violations.append(
+            f"UNCLAIMED_IN_BASE {len(population)}: {UNCLAIMED_IN_BASE_REGISTRATION} "
+            "is missing or carries no integer registered_count; the census must be "
+            "countable, so an absent ledger fails closed"
+        )
+    elif len(population) > int(registered_count):
+        violations.append(
+            f"UNCLAIMED_IN_BASE {len(population)} exceeds the registered "
+            f"{registered_count} by {len(population) - int(registered_count)}: an "
+            "unclaimed id entered the tree; claim it, or register the growth in "
+            f"{UNCLAIMED_IN_BASE_REGISTRATION}"
+        )
+    elif not re.fullmatch(r"\d{4}-\d\d-\d\d", expires_on) or date.today() >= date.fromisoformat(
+        expires_on
+    ):
+        violations.append(
+            f"UNCLAIMED_IN_BASE {len(population)}: the registration's expires_on "
+            f"{expires_on!r} is not a live date; {len(population)} id(s) are still "
+            "unclaimed, so the registration must be resolved or renewed"
+        )
+    elif len(population) < int(registered_count):
+        print(
+            f"NOTE: UNCLAIMED_IN_BASE {len(population)} is below the registered "
+            f"{registered_count}; shrink {UNCLAIMED_IN_BASE_REGISTRATION}"
+        )
+
     # A claim this change touches must correspond to a manifest the change
     # introduces; a claim whose manifest is absent (or deleted) is a mismatch.
     for work_item_id in sorted((touched | index_added) & set(claims) - set(head_ids)):
@@ -1135,6 +1220,7 @@ def _check(
     summary = (
         f"base={base} head={head} claim_refs={len(claims)} "
         f"checked={checked} historical={historical} quarantined={quarantined} "
+        f"unclaimed_in_base={len(population)} "
         f"violations={len(violations)} "
         f"mode={'verify-all' if verify_all else 'changed'}"
     )

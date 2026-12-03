@@ -1,0 +1,18 @@
+# Registered size of the unclaimed-in-base population.
+#
+# check_work_item_claims.py counts every work-item id the tree carries without a
+# refs/heads/aid-claims/<AID> ref. Those ids are legacy manifests that predate
+# the claim ledger: a claim cannot be created for an id the tree already owns,
+# so touching one is a note and not a violation.
+#
+# The count may only shrink. An unclaimed id can enter the tree only through a
+# pull request, and that pull request is already UNCLAIMED_ID; growth here means
+# the census was bypassed, so it exits 1. A count below the registration asks
+# for this line to be lowered in the same pull request.
+#
+# The registration expires: on or after expires_on the count is re-reviewed and
+# this line is either resolved or renewed. Same shape as the #2438
+# REGISTERED_PENDING registration, which also only shrinks.
+registered_count=223
+as_of=2026-12-03
+expires_on=2027-06-30
