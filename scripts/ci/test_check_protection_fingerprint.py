@@ -989,7 +989,7 @@ class ProtectionFingerprintTests(unittest.TestCase):
         active = checker.load_active_required_contexts(
             root / "scripts/ci/config/main-required-contexts.json"
         )
-        self.assertEqual(len(active), 3)
+        self.assertEqual(len(active), 4)
         self.assertEqual(set(active), set(baseline["fingerprint"]["contexts"]))
         self.assertEqual(set(active), set(baseline["summary_fingerprint"]["contexts"]))
 

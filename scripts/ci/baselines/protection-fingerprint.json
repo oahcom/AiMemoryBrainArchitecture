@@ -29,6 +29,7 @@
     "contexts": [
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
+      "Test reachability",
       "rust-workspace-test"
     ],
     "enabled": true,
