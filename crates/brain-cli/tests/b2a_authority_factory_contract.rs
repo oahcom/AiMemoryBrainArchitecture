@@ -10,11 +10,11 @@
 //! this fixture.
 
 use memory_runtime::{
-    AuthorityPortError, AuthorityPortResult, AuthorizationAuthority,
-    AuthorizationSnapshot, CanonicalCommitAuthority, CanonicalCommitCursor,
-    ForgetFenceAuthority, ForgetFenceCursor, IdentityResolver, PermissionEpoch,
-    ResolvedPrincipal, VerifiedIndexAuthority, VerifiedIndexGeneration,
-    VerifiedReadAuthorityFactory, VerifiedReadError, VerifiedReadRequest,
+    AuthorityPortError, AuthorityPortResult, AuthorizationAuthority, AuthorizationSnapshot,
+    CanonicalCommitAuthority, CanonicalCommitCursor, DerivedIndexWatermark, ForgetFenceAuthority,
+    ForgetFenceCursor, IdentityResolver, IndexPartitionKind, PermissionEpoch, ResolvedPrincipal,
+    TrustedPartitionRegistry, VerifiedIndexAuthority, VerifiedIndexGeneration,
+    VerifiedReadAuthorityFactory, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
 };
 use std::collections::BTreeSet;
 
@@ -47,11 +47,7 @@ impl InMemoryAuthority {
         }
     }
 
-    fn result<T>(
-        &self,
-        port: Port,
-        value: T,
-    ) -> AuthorityPortResult<T> {
+    fn result<T>(&self, port: Port, value: T) -> AuthorityPortResult<T> {
         match self.failure {
             Some((failed_port, error)) if failed_port == port => Err(error),
             _ => Ok(value),
@@ -64,10 +60,7 @@ impl InMemoryAuthority {
 }
 
 impl IdentityResolver for InMemoryAuthority {
-    fn resolve(
-        &self,
-        presented: &ResolvedPrincipal,
-    ) -> AuthorityPortResult<ResolvedPrincipal> {
+    fn resolve(&self, presented: &ResolvedPrincipal) -> AuthorityPortResult<ResolvedPrincipal> {
         // Test fixture only: echoing the presented identity is not a
         // production identity-resolution operation.
         self.result(Port::Identity, presented.clone())
@@ -94,10 +87,7 @@ impl ForgetFenceAuthority for InMemoryAuthority {
         &self,
         _principal: &ResolvedPrincipal,
     ) -> AuthorityPortResult<ForgetFenceCursor> {
-        self.result(
-            Port::ForgetFence,
-            ForgetFenceCursor::new(20),
-        )
+        self.result(Port::ForgetFence, ForgetFenceCursor::new(20))
     }
 }
 
@@ -106,10 +96,7 @@ impl CanonicalCommitAuthority for InMemoryAuthority {
         &self,
         _principal: &ResolvedPrincipal,
     ) -> AuthorityPortResult<CanonicalCommitCursor> {
-        self.result(
-            Port::CanonicalCommit,
-            CanonicalCommitCursor::new(100),
-        )
+        self.result(Port::CanonicalCommit, CanonicalCommitCursor::new(100))
     }
 }
 
@@ -121,10 +108,7 @@ impl VerifiedIndexAuthority for InMemoryAuthority {
         _fence_cursor: ForgetFenceCursor,
         _commit_cursor: CanonicalCommitCursor,
     ) -> AuthorityPortResult<VerifiedIndexGeneration> {
-        self.result(
-            Port::VerifiedIndex,
-            VerifiedIndexGeneration(3),
-        )
+        self.result(Port::VerifiedIndex, VerifiedIndexGeneration(3))
     }
 }
 
@@ -140,17 +124,143 @@ fn request() -> VerifiedReadRequest {
     )
 }
 
+struct TestPartitionRegistry;
+
+impl TrustedPartitionRegistry for TestPartitionRegistry {
+    fn kind_for(&self, partition_id: &str) -> Option<IndexPartitionKind> {
+        match partition_id {
+            "fts5-main" => Some(IndexPartitionKind::Fts5),
+            "vector-main" => Some(IndexPartitionKind::Vector),
+            _ => None,
+        }
+    }
+}
+
+fn matching_watermarks() -> Vec<DerivedIndexWatermark> {
+    vec![
+        DerivedIndexWatermark {
+            partition_id: "fts5-main".to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: Some(PermissionEpoch::new(7)),
+            verified_generation: Some(VerifiedIndexGeneration(3)),
+            has_gap: false,
+        },
+        DerivedIndexWatermark {
+            partition_id: "vector-main".to_owned(),
+            partition_kind: IndexPartitionKind::Vector,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: Some(PermissionEpoch::new(7)),
+            verified_generation: Some(VerifiedIndexGeneration(3)),
+            has_gap: false,
+        },
+    ]
+}
+
 #[test]
 fn test_only_in_memory_authority_builds_a_complete_matching_snapshot() {
     let ports = InMemoryAuthority::healthy();
     let request = request();
 
-    let result = ports.factory().build(&request);
+    let authority = ports
+        .factory()
+        .build(&request)
+        .expect("all five healthy test ports should produce a matching authority");
 
-    assert!(
-        result.is_ok(),
-        "all five healthy test ports should produce a matching authority"
+    let context = VerifiedReadContext::verify_with_partitions(
+        &request,
+        &authority,
+        &matching_watermarks(),
+        ("fts5-main", "vector-main"),
+        &TestPartitionRegistry,
     );
+    let context = context.expect("matching authority and partition watermarks should be admitted");
+    let isolation_key = context.isolation_key();
+
+    assert_eq!(isolation_key.principal, request.principal);
+    assert_eq!(isolation_key.scopes, request.scopes);
+    assert_eq!(isolation_key.permission_epoch, request.permission_epoch);
+    assert_eq!(isolation_key.fence_cursor, request.fence_cursor);
+    assert_eq!(isolation_key.commit_cursor, request.commit_cursor);
+    assert_eq!(isolation_key.index_generation, request.index_generation);
+}
+
+#[test]
+fn every_dimension_mismatch_between_request_and_authority_is_rejected() {
+    let ports = InMemoryAuthority::healthy();
+    let request = request();
+    let authority = ports
+        .factory()
+        .build(&request)
+        .expect("healthy test ports should build an authority");
+
+    let mismatched_requests = [
+        VerifiedReadRequest::new(
+            ResolvedPrincipal::new("other-principal", "test-tenant")
+                .expect("other principal and tenant should be syntactically valid"),
+            request.scopes.clone(),
+            request.permission_epoch,
+            request.fence_cursor,
+            request.commit_cursor,
+            request.index_generation,
+        ),
+        VerifiedReadRequest::new(
+            request.principal.clone(),
+            BTreeSet::from(["memory:write".to_owned()]),
+            request.permission_epoch,
+            request.fence_cursor,
+            request.commit_cursor,
+            request.index_generation,
+        ),
+        VerifiedReadRequest::new(
+            request.principal.clone(),
+            request.scopes.clone(),
+            PermissionEpoch::new(8),
+            request.fence_cursor,
+            request.commit_cursor,
+            request.index_generation,
+        ),
+        VerifiedReadRequest::new(
+            request.principal.clone(),
+            request.scopes.clone(),
+            request.permission_epoch,
+            ForgetFenceCursor::new(21),
+            request.commit_cursor,
+            request.index_generation,
+        ),
+        VerifiedReadRequest::new(
+            request.principal.clone(),
+            request.scopes.clone(),
+            request.permission_epoch,
+            request.fence_cursor,
+            CanonicalCommitCursor::new(101),
+            request.index_generation,
+        ),
+        VerifiedReadRequest::new(
+            request.principal.clone(),
+            request.scopes.clone(),
+            request.permission_epoch,
+            request.fence_cursor,
+            request.commit_cursor,
+            VerifiedIndexGeneration(4),
+        ),
+    ];
+
+    for mismatched_request in &mismatched_requests {
+        assert!(
+            VerifiedReadContext::verify_with_partitions(
+                mismatched_request,
+                &authority,
+                &matching_watermarks(),
+                ("fts5-main", "vector-main"),
+                &TestPartitionRegistry,
+            )
+            .is_err(),
+            "every per-dimension request mismatch must be rejected"
+        );
+    }
 }
 
 #[test]
