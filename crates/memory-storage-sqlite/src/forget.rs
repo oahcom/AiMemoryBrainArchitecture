@@ -165,7 +165,7 @@ impl SqliteMemoryStorage {
         tx.connection()
             .execute(
                 "INSERT INTO forget_cleanup_tasks (memory_id, fence_sequence, requested_at, state)
-                 VALUES (?1, ?2, ?3, 'pending')
+                 VALUES (?1, ?2, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'pending')
                  ON CONFLICT(memory_id) DO UPDATE SET
                      fence_sequence = MAX(forget_cleanup_tasks.fence_sequence, excluded.fence_sequence),
                      requested_at = excluded.requested_at,
@@ -173,7 +173,7 @@ impl SqliteMemoryStorage {
                          WHEN forget_cleanup_tasks.state = 'done' THEN 'done'
                          ELSE 'pending'
                      END",
-                params![memory_id.as_str(), sequence, Self::recorded_at()],
+                params![memory_id.as_str(), sequence],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 

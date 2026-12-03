@@ -207,15 +207,15 @@ impl super::SqliteMemoryStorage {
             "INSERT INTO authoritative_canonical_fences (
                 target_kind, target_id, d_fence_generation,
                 d_commit_cursor, i_permission_epoch, reason_digest, recorded_at
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6,
+                       strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
             params![
                 fence.target_kind.as_str(),
                 fence.target_id.as_str(),
                 fence.d_fence_generation as i64,
                 fence.d_commit_cursor as i64,
                 fence.i_permission_epoch as i64,
-                fence.reason_digest,
-                Self::recorded_at()
+                fence.reason_digest
             ],
         )
         .map_err(|_| StorageError::TransactionUnavailable)?;

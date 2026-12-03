@@ -248,14 +248,6 @@ impl SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)
     }
 
-    fn recorded_at() -> String {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default();
-
-        format!("{}.{:09}Z", now.as_secs(), now.subsec_nanos())
-    }
-
     fn read_version_row(
         &self,
         memory_id: &OpaqueId,
