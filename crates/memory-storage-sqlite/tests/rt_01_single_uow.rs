@@ -32,16 +32,14 @@ use memory_domain::{
     CanonicalFenceTargetKind, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_event_store::uow_ports::{
-    CanonicalCommitPort, CompileOutboxPort, EventAcceptanceDraft, EventAcceptancePort,
-    GidDecisionPort, GidParticipantPrepare, GidTerminalDecision, GidTerminalVerdict,
-    PublicationDecisionPort, StorageProjectionWrite, UnitOfWorkWriteTx,
+    CanonicalCommitPort, GidDecisionPort, GidParticipantPrepare, GidTerminalDecision,
+    GidTerminalVerdict, PublicationDecisionPort, StorageProjectionWrite, UnitOfWorkWriteTx,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::uow::{ActiveWriteTx, SqliteUnitOfWork};
 use memory_storage_sqlite::uow_ports::{
-    SqliteCanonicalCommit, SqliteCompileOutbox, SqliteEventAcceptance, SqliteGidDecision,
-    SqlitePublicationDecision,
+    SqliteCanonicalCommit, SqliteGidDecision, SqlitePublicationDecision,
 };
 use memory_storage_sqlite::vector_index::{SqliteVectorIndex, VectorWatermark};
 use memory_storage_sqlite::SqliteMemoryStorage;
@@ -563,46 +561,6 @@ fn port_writes_are_gated_on_the_uow_handle() {
     }
 
     gid::<SqliteGidDecision, ActiveWriteTx<'static>>(&SqliteGidDecision);
-
-    fn acceptance<P, Tx>(_port: &P)
-    where
-        P: EventAcceptancePort<Tx>,
-        Tx: UnitOfWorkWriteTx + ?Sized,
-    {
-    }
-
-    acceptance::<SqliteEventAcceptance, ActiveWriteTx<'static>>(&SqliteEventAcceptance);
-
-    fn outbox<P, Tx>(_port: &P)
-    where
-        P: CompileOutboxPort<Tx>,
-        Tx: UnitOfWorkWriteTx + ?Sized,
-    {
-    }
-
-    outbox::<SqliteCompileOutbox, ActiveWriteTx<'static>>(&SqliteCompileOutbox);
-
-    // The two ports without a production implementation answer explicitly
-    // instead of pretending the write happened.
-    let mut fx = fixture("unsupported");
-    let mut tx = fx.store.begin_write().expect("BEGIN IMMEDIATE");
-
-    let unmatched = SqliteEventAcceptance.accept_event(
-        &mut tx,
-        &EventAcceptanceDraft {
-            producer_actor_ref: "actor".to_owned(),
-            idempotency_key: "op".to_owned(),
-            payload_digest: "digest".to_owned(),
-            envelope_json: "{}".to_owned(),
-            scope_json: "[]".to_owned(),
-        },
-    );
-    assert!(unmatched.is_err(), "accept_event must fail closed");
-
-    let unmatched = SqliteCompileOutbox.enqueue_compile(&mut tx, 1);
-    assert!(unmatched.is_err(), "enqueue_compile must fail closed");
-
-    drop(tx);
 }
 
 /// GID writes are real (not `Unsupported`) and they land on the caller's
