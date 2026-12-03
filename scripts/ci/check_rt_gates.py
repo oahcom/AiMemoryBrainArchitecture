@@ -9,22 +9,28 @@ Evidence policy:
 The validator reports all discoverable schema and evidence errors rather
 than stopping at the first invalid gate.
 
-Four-state gate evaluation (AID-2026-838):
+Four-state gate evaluation (AID-2026-838, reworked by M20-RTGATES):
 
 A registry row that merely names a `planned_test_path` proves nothing. Every
-gate is therefore reported in exactly one of four states, and only a state
-that came from an actual run may be PASSED:
+gate is reported in exactly one of four states, and only a gate whose
+recorded evidence holds may be PROVEN:
 
+    PROVEN        registry says Passed, the evidence is structurally valid
+                  offline, and the planned path exists
+    PENDING       registry says Pending: the test has not landed, or landed
+                  but was never recorded as passing
     PATH_MISSING  the planned_test_path does not exist in the tree
-    NOT_RUNNABLE  the path exists but cannot be executed as-is (no recorded
-                  run, missing toolchain, or the file's tests are all
-                  `#[ignore]`d and no explicit run happened)
-    FAILED        a recorded run exited non-zero
-    PASSED        a recorded run exited zero -- the only route to this state
+    FAILED        a recorded run exited non-zero, the registry declares
+                  Failed, or a Passed claim cannot be substantiated
+
+Pending and PATH_MISSING mean "not done yet", not "broken": they are
+reported and counted, but they do not fail the check. That is deliberate.
+A gate that is red for a year because the work is unfinished teaches
+everyone to ignore red; a gate must fail only when something is wrong.
 
 A file being present is *not* a pass. Nothing is executed unless `--run` is
-given, so the default report of a tree whose RT tests have not landed is
-PATH_MISSING, never PASSED.
+given, and a Pending gate stays Pending even when `--run` sees it pass:
+execution alone is not persisted evidence.
 
 The `exclusions` block in the registry lists paths that must never count as
 evidence for a gate, even when a test name inside them matches. Discovery
@@ -32,12 +38,14 @@ skips excluded paths entirely, so `crates/bmcp-server/tests/rt_scenarios.rs`
 (`rt_01..rt_17`, a different namespace) cannot be read as RT-01..RT-17.
 
 Exit codes:
-    0: Every gate is PASSED from a recorded run.
-    1: Registry validation or evidence errors.
+    0: Registry valid, no substantiated Passed claim is violated, and no
+       gate is Failed. Pending / PATH_MISSING are not failures.
+    1: Registry validation errors, or a Passed claim whose evidence is
+       structurally invalid offline (missing test path, missing log file,
+       excluded path, bad URL).
     2: Registry file missing, unreadable, or invalid JSON.
-    3: At least one gate FAILED in a recorded run.
-    4: No FAILED gate, but at least one NOT_RUNNABLE gate.
-    5: No FAILED or NOT_RUNNABLE gate, but at least one PATH_MISSING gate.
+    3: At least one gate Failed -- a recorded run exited non-zero, or the
+       registry itself declares Failed.
 """
 
 from __future__ import annotations
@@ -51,6 +59,7 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 
 EXPECTED_IDS = tuple(f"RT-{number:02d}" for number in range(1, 21))
@@ -110,32 +119,30 @@ EXCLUSION_KEYS = frozenset({"path", "reason", "not_evidence_for"})
 
 ISSUE_PATTERN = re.compile(r"^#\d+$")
 
+STATE_PROVEN = "PROVEN"
+STATE_PASSED = STATE_PROVEN
+STATE_PENDING = "PENDING"
 STATE_PATH_MISSING = "PATH_MISSING"
-STATE_NOT_RUNNABLE = "NOT_RUNNABLE"
 STATE_FAILED = "FAILED"
-STATE_PASSED = "PASSED"
 
 STATES = (
+    STATE_PROVEN,
+    STATE_PENDING,
     STATE_PATH_MISSING,
-    STATE_NOT_RUNNABLE,
     STATE_FAILED,
-    STATE_PASSED,
 )
 
 EXIT_OK = 0
 EXIT_INVALID_REGISTRY = 1
 EXIT_FILE_ERROR = 2
 EXIT_FAILED = 3
-EXIT_NOT_RUNNABLE = 4
-EXIT_PATH_MISSING = 5
 
-# A FAILED gate outranks a NOT_RUNNABLE gate, which outranks a missing one:
-# the report must name the most actionable problem, never the mildest.
-EXIT_CODE_BY_STATE = (
-    (STATE_FAILED, EXIT_FAILED),
-    (STATE_NOT_RUNNABLE, EXIT_NOT_RUNNABLE),
-    (STATE_PATH_MISSING, EXIT_PATH_MISSING),
-)
+# A Failed result is caused by one of three things, and the exit code differs:
+# a real execution failure or a declared failure is exit 3, while a Passed
+# claim that cannot be substantiated is a registry/evidence error, exit 1.
+FAILURE_RUNNER = "runner"
+FAILURE_DECLARED = "declared"
+FAILURE_EVIDENCE = "evidence"
 
 RT_MENTION_PATTERN = re.compile(r"\brt[-_](\d{2})\b", re.IGNORECASE)
 
@@ -533,6 +540,20 @@ def validate_registry(data: Any) -> list[str]:
                     )
                 )
 
+        evidence_url = gate.get("evidence_run_url")
+
+        if _is_nonempty_string(evidence_url):
+            parsed = urlparse(evidence_url)
+
+            if parsed.scheme != "https" or not parsed.netloc:
+                errors.append(
+                    _error(
+                        "E_EVIDENCE_URL",
+                        f"{position} evidence_run_url must be an "
+                        "absolute https URL.",
+                    )
+                )
+
     expected_id_set = set(EXPECTED_IDS)
     observed_id_set = set(observed_ids)
 
@@ -685,7 +706,7 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
 
         if len(parts) < 4 or parts[0] != "crates":
             return (
-                STATE_NOT_RUNNABLE,
+                STATE_PENDING,
                 "cannot map a Rust test path outside crates/<crate>/tests/",
             )
 
@@ -712,7 +733,7 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
         ]
     else:
         return (
-            STATE_NOT_RUNNABLE,
+            STATE_PENDING,
             f"no runner is defined for {path.suffix or 'suffixless'} paths",
         )
 
@@ -726,7 +747,7 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return (STATE_NOT_RUNNABLE, f"runner unavailable: {exc}")
+        return (STATE_PENDING, f"runner unavailable: {exc}")
 
     if completed.returncode == 0:
         return (STATE_PASSED, "recorded run exited 0")
@@ -740,6 +761,51 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
 Runner = Callable[[str, Path], "tuple[str, str]"]
 
 
+def evidence_log_target(
+    repo_root: Path,
+    evidence_log_path: str,
+) -> Path | None:
+    """Resolve a repo-relative evidence log path, or None when it escapes."""
+
+    candidate = Path(evidence_log_path)
+
+    if candidate.is_absolute() or ".." in candidate.parts:
+        return None
+
+    root = repo_root.resolve()
+
+    try:
+        target = (root / candidate).resolve()
+        target.relative_to(root)
+    except (OSError, ValueError):
+        return None
+
+    return target
+
+
+def validate_gate_evidence(
+    gate: dict[str, Any],
+    repo_root: Path,
+) -> str | None:
+    """Return why a Passed claim is not substantiated offline, or None."""
+
+    if not any(_is_nonempty_string(gate.get(key)) for key in EVIDENCE_KEYS):
+        return "Passed gate has no evidence"
+
+    log_path = gate.get("evidence_log_path")
+
+    if log_path is not None:
+        target = evidence_log_target(repo_root, str(log_path))
+
+        if target is None:
+            return "evidence_log_path escapes the repository"
+
+        if not target.is_file():
+            return f"evidence_log_path does not exist: {log_path}"
+
+    return None
+
+
 def evaluate_gate(
     gate: dict[str, Any],
     repo_root: Path,
@@ -751,12 +817,15 @@ def evaluate_gate(
 
     gate_id = str(gate.get("id", "<invalid>"))
     planned_path = str(gate.get("planned_test_path", ""))
+    declared_status = str(gate.get("status", "<invalid>"))
 
     result = {
         "id": gate_id,
         "kind": str(gate.get("verification_kind", "<invalid>")),
         "planned_test_path": planned_path,
+        "declared_status": declared_status,
         "state": STATE_PATH_MISSING,
+        "failure_kind": None,
         "detail": "",
         "mentions": mentioned_outside_exclusions(
             gate_id,
@@ -766,29 +835,88 @@ def evaluate_gate(
     }
 
     if planned_path in excluded:
-        # An excluded path can never be evidence, so it cannot even be
-        # "not runnable": the gate has no admissible test at all.
+        # An excluded path can never be evidence. A Passed claim on it is a
+        # lie; a Pending one is simply not the work that is still missing.
+        result["state"] = (
+            STATE_FAILED if declared_status == "Passed" else STATE_PENDING
+        )
+
+        if declared_status == "Passed":
+            result["failure_kind"] = FAILURE_EVIDENCE
+
         result["detail"] = "planned_test_path is listed in exclusions"
+        return result
+
+    if declared_status == "Failed":
+        # A declared failure is a real failure even when the test file is
+        # gone: the registry records that this gate did not pass.
+        result["state"] = STATE_FAILED
+        result["failure_kind"] = FAILURE_DECLARED
+        result["detail"] = "registry declares Failed"
         return result
 
     target = repo_root / planned_path
 
-    if not target.exists():
-        result["detail"] = "planned_test_path does not exist"
+    if not target.is_file():
+        if declared_status == "Passed":
+            result["state"] = STATE_FAILED
+            result["failure_kind"] = FAILURE_EVIDENCE
+            result["detail"] = "Passed gate planned_test_path does not exist"
+        else:
+            result["state"] = STATE_PATH_MISSING
+            result["detail"] = (
+                "planned_test_path does not exist; gate remains pending"
+            )
+
         return result
 
+    if declared_status == "Passed":
+        problem = validate_gate_evidence(gate, repo_root)
+
+        if problem is not None:
+            result["state"] = STATE_FAILED
+            result["failure_kind"] = FAILURE_EVIDENCE
+            result["detail"] = problem
+            return result
+
+        if runner is None:
+            result["state"] = STATE_PROVEN
+            result["detail"] = "registry evidence is structurally valid"
+            return result
+
+        state, detail = runner(planned_path, repo_root)
+
+        if state != STATE_PASSED:
+            result["state"] = STATE_FAILED
+            result["failure_kind"] = FAILURE_RUNNER
+            result["detail"] = detail
+            return result
+
+        result["state"] = STATE_PROVEN
+        result["detail"] = "registry evidence valid and test execution passed"
+        return result
+
+    # Schema validation leaves Pending as the only remaining status.
     if runner is None:
-        result["state"] = STATE_NOT_RUNNABLE
+        result["state"] = STATE_PENDING
         result["detail"] = (
-            "all tests are #[ignore]d and no explicit run was recorded"
+            "all tests are #[ignore]d and no run is recorded"
             if ignored_only(target)
-            else "path exists but no run was recorded"
+            else "planned test exists but is not proven"
         )
         return result
 
     state, detail = runner(planned_path, repo_root)
-    result["state"] = state if state in STATES else STATE_NOT_RUNNABLE
-    result["detail"] = detail
+
+    if state != STATE_PASSED:
+        result["state"] = STATE_FAILED
+        result["failure_kind"] = FAILURE_RUNNER
+        result["detail"] = detail
+        return result
+
+    # A green run is not persisted evidence: the registry still says Pending.
+    result["state"] = STATE_PENDING
+    result["detail"] = "test passed, but the registry records no evidence"
     return result
 
 
@@ -826,9 +954,9 @@ def evaluate_gates(
 def state_counts(results: list[dict[str, Any]]) -> dict[str, int]:
     """Count gates per state, keyed by lower-case state name."""
     counts = {
-        "passed": 0,
+        "proven": 0,
+        "pending": 0,
         "failed": 0,
-        "not_runnable": 0,
         "path_missing": 0,
     }
 
@@ -842,20 +970,27 @@ def summary_line(results: list[dict[str, Any]]) -> str:
     """Render the one-line machine-greppable RT tally."""
     counts = state_counts(results)
     return (
-        f"RT SUMMARY: passed={counts['passed']} "
+        f"RT SUMMARY: proven={counts['proven']}/{len(results)} "
+        f"pending={counts['pending']} "
         f"failed={counts['failed']} "
-        f"not_runnable={counts['not_runnable']} "
         f"path_missing={counts['path_missing']}"
     )
 
 
 def state_exit_code(results: list[dict[str, Any]]) -> int:
-    """Map gate states to exit codes; only all-PASSED may return 0."""
-    counts = state_counts(results)
+    """Map gate outcomes to exit codes; unfinished work is not a failure."""
 
-    for state, code in EXIT_CODE_BY_STATE:
-        if counts[state.lower()]:
-            return code
+    if any(
+        result.get("failure_kind") in {FAILURE_RUNNER, FAILURE_DECLARED}
+        for result in results
+    ):
+        return EXIT_FAILED
+
+    if any(
+        result.get("failure_kind") == FAILURE_EVIDENCE
+        for result in results
+    ):
+        return EXIT_INVALID_REGISTRY
 
     return EXIT_OK
 
@@ -866,12 +1001,13 @@ def print_summary(
 ) -> None:
     """Print gate rows, the four-state tally, and numbered diagnostics."""
 
-    print("ID      STATE          KIND              PLANNED_TEST_PATH")
+    print("ID      STATE          DECLARED       KIND              PLANNED_TEST_PATH")
 
     for result in results or []:
         print(
             f"{result['id']:<7} "
             f"{result['state']:<14} "
+            f"{result.get('declared_status', '?'):<14} "
             f"{result['kind']:<17} "
             f"{result['planned_test_path']}"
         )
@@ -892,20 +1028,24 @@ def print_summary(
 
     if results and not errors:
         counts = state_counts(results)
+        total = len(results)
 
         print()
 
-        if counts["passed"] == len(results):
+        if counts["failed"]:
             print(
-                "RT gate evaluation: PASS "
-                f"({counts['passed']}/{len(results)} recorded runs)"
+                "RT gate evaluation: FAILED "
+                f"(proven={counts['proven']}/{total} "
+                f"failed={counts['failed']})"
             )
+        elif counts["proven"] == total:
+            print(f"RT gate evaluation: PASS ({total}/{total} proven)")
         else:
+            not_ready = counts["pending"] + counts["path_missing"]
             print(
                 "RT gate evaluation: NOT READY "
-                f"(path_missing={counts['path_missing']} "
-                f"not_runnable={counts['not_runnable']}); "
-                "no RT gate has a recorded passing run."
+                f"(proven={counts['proven']}/{total} "
+                f"pending={not_ready})"
             )
 
 
@@ -1101,7 +1241,8 @@ def run_state_self_test() -> list[str]:
     with tempfile.TemporaryDirectory() as raw_root:
         root = Path(raw_root)
 
-        # 1. Nothing landed: every gate is PATH_MISSING, exit 5.
+        # 1. Nothing landed: every gate is PATH_MISSING, and that is not a
+        #    failure -- unfinished work must not fail the check.
         missing = evaluate_gates(make_valid_fixture(), root, scan=False)
         counts = state_counts(missing)
 
@@ -1113,13 +1254,13 @@ def run_state_self_test() -> list[str]:
         check(
             "all missing summary",
             summary_line(missing)
-            == "RT SUMMARY: passed=0 failed=0 not_runnable=0 "
+            == "RT SUMMARY: proven=0/20 pending=0 failed=0 "
             "path_missing=20",
             summary_line(missing),
         )
         check(
             "all missing exit",
-            state_exit_code(missing) == EXIT_PATH_MISSING,
+            state_exit_code(missing) == EXIT_OK,
             f"exit={state_exit_code(missing)}",
         )
 
@@ -1163,12 +1304,12 @@ def run_state_self_test() -> list[str]:
         excluded_as_plan_results = evaluate_gates(excluded_as_plan, root)
 
         check(
-            "excluded planned path is not runnable evidence",
-            excluded_as_plan_results[0]["state"] == STATE_PATH_MISSING,
+            "excluded planned path is not a pass",
+            excluded_as_plan_results[0]["state"] == STATE_PENDING,
             excluded_as_plan_results[0]["state"],
         )
 
-        # 3. Files exist but nothing ran: NOT_RUNNABLE, never PASSED.
+        # 3. Files exist but nothing ran: PENDING, never PROVEN.
         present = make_valid_fixture()
 
         for gate in present["gates"]:
@@ -1176,26 +1317,26 @@ def run_state_self_test() -> list[str]:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("# placeholder\n", encoding="utf-8")
 
-        not_runnable = evaluate_gates(present, root, scan=False)
-        counts = state_counts(not_runnable)
+        not_run = evaluate_gates(present, root, scan=False)
+        counts = state_counts(not_run)
 
         check(
-            "existing path is not runnable",
-            counts["not_runnable"] == len(EXPECTED_IDS),
+            "existing path is pending",
+            counts["pending"] == len(EXPECTED_IDS),
             f"counts={counts}",
         )
         check(
-            "not runnable is not passed",
-            counts["passed"] == 0,
-            f"passed={counts['passed']}",
+            "pending is not proven",
+            counts["proven"] == 0,
+            f"proven={counts['proven']}",
         )
         check(
-            "not runnable exit",
-            state_exit_code(not_runnable) == EXIT_NOT_RUNNABLE,
-            f"exit={state_exit_code(not_runnable)}",
+            "pending exit",
+            state_exit_code(not_run) == EXIT_OK,
+            f"exit={state_exit_code(not_run)}",
         )
 
-        # 4. A recorded failing run outranks every not-ready state.
+        # 4. A recorded failing run is a real failure.
         def failing_runner(
             planned_path: str,
             repo_root: Path,
@@ -1218,26 +1359,72 @@ def run_state_self_test() -> list[str]:
             str(state_counts(failed)),
         )
 
-        # 5. Only a fully recorded passing tree exits 0.
+        # 5. A green run alone does not make a Pending gate PROVEN.
         def passing_runner(
             planned_path: str,
             repo_root: Path,
         ) -> tuple[str, str]:
             return (STATE_PASSED, "recorded run exited 0")
 
-        passed = evaluate_gates(present, root, runner=passing_runner, scan=False)
+        ran_pending = evaluate_gates(
+            present, root, runner=passing_runner, scan=False
+        )
 
         check(
-            "all passed exit",
-            state_exit_code(passed) == EXIT_OK,
-            f"exit={state_exit_code(passed)}",
+            "green run stays pending",
+            state_counts(ran_pending)["pending"] == len(EXPECTED_IDS),
+            str(state_counts(ran_pending)),
         )
         check(
-            "all passed summary",
-            summary_line(passed)
-            == "RT SUMMARY: passed=20 failed=0 not_runnable=0 "
+            "green pending exit",
+            state_exit_code(ran_pending) == EXIT_OK,
+            f"exit={state_exit_code(ran_pending)}",
+        )
+
+        # 6. A substantiated Passed claim is the only route to PROVEN.
+        proven_registry = make_valid_fixture()
+
+        for gate in proven_registry["gates"]:
+            gate["status"] = "Passed"
+            gate["evidence_run_url"] = "https://example.test/runs/1"
+
+        proven = evaluate_gates(
+            proven_registry, root, runner=passing_runner, scan=False
+        )
+
+        check(
+            "all proven exit",
+            state_exit_code(proven) == EXIT_OK,
+            f"exit={state_exit_code(proven)}",
+        )
+        check(
+            "all proven summary",
+            summary_line(proven)
+            == "RT SUMMARY: proven=20/20 pending=0 failed=0 "
             "path_missing=0",
-            summary_line(passed),
+            summary_line(proven),
+        )
+
+        # 7. A Passed claim whose test file vanished is a violation, not a
+        #    missing file: it must exit 1, never 0 and never 3.
+        broken_claim = make_valid_fixture()
+        broken_claim["gates"][0]["status"] = "Passed"
+        broken_claim["gates"][0]["evidence_run_url"] = (
+            "https://example.test/runs/1"
+        )
+        broken_claim["gates"][0]["planned_test_path"] = "absent/rt_01.py"
+
+        broken = evaluate_gates(broken_claim, root, scan=False)
+
+        check(
+            "unsubstantiated claim state",
+            broken[0]["state"] == STATE_FAILED,
+            broken[0]["state"],
+        )
+        check(
+            "unsubstantiated claim exit",
+            state_exit_code(broken) == EXIT_INVALID_REGISTRY,
+            f"exit={state_exit_code(broken)}",
         )
 
     return failures
@@ -1276,7 +1463,8 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help=(
             "Execute every existing planned test path. Without this flag no "
-            "gate can be PASSED; existing paths report NOT_RUNNABLE."
+            "gate is executed and a Pending gate stays PENDING; only a Passed "
+            "gate with valid evidence is PROVEN."
         ),
     )
 
