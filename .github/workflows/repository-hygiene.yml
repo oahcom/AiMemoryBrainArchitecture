@@ -398,6 +398,7 @@ jobs:
           for f in \
             08-bmcp-protocol/tests/test_protocol_index_consistency.py \
             scripts/ci/test_bind_session_evidence_input.py \
+            scripts/ci/test_bind_gov_doc_001_input.py \
             scripts/ci/test_red_required_merges_debt.py \
             scripts/ci/test_roadmap_crate_topology.py \
             13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
