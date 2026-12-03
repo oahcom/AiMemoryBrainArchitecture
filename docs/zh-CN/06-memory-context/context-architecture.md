@@ -6,22 +6,23 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-02"
+      approver: USER-PRINCIPAL-DELEGATED
+      decision_date: "2026-12-03"
       approved_version:
         scheme: content-hash
-        value: "11e908a314962ac9514606cd525b1b7f302166f858df0f9f53801fef0fb7cec1"
+        value: "02c47470f4073da93302b0b5d39d039a21afa4219d82e669e48ea0e9708ac9d2"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference:
+        - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
