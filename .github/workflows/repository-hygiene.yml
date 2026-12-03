@@ -424,6 +424,10 @@ jobs:
             python3 -m unittest test_exchange_demo
           )
           (
+            cd scripts/ci
+            python3 -m unittest test_bind_gov_doc_001_input
+          )
+          (
             cd experiments/req08-portable-exchange-fixture
             python3 -m unittest test_portable_exchange
           )
