@@ -58,21 +58,21 @@ exit 0
 ```
 
 ```
-$ python -X utf8 scripts/ci/check_rt_gates.py --run
+$ python -X utf8 scripts/ci/check_rt_gates.py --run --report rt_evidence.json
 RT-04   PASSED   unit_test         crates/bmcp-protocol/tests/rt_04_evidence_construction.rs
 RT-06   PASSED   unit_test         crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs
 RT-17   PASSED   integration_test  crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs
-RT-19   FAILED   ci_parity         scripts/ci/test_rt_19_crate_layering.py
-RT SUMMARY: passed=7 failed=1 not_runnable=0 path_missing=12
-exit 3
+RT SUMMARY: passed=8 failed=0 not_runnable=0 path_missing=0 registered_pending=12
+ERRORS
+1. E_BASELINE_STALE: RT-05 ... 2. RT-07 ... 3. RT-15 ... 4. RT-19 ... 5. RT-20
+exit 1
 ```
 
-`RT-19` fails on `main` already: `rt19_pending_removal.json` still registers
-`('memory-compiler', 'rusqlite')`, an edge that no longer exists. This change
-does not touch `memory-compiler`.
-
-`--report rt_evidence.json` is not accepted by this main; the flag is added by
-the AID-2026-805 lane. No report artifact is claimed.
+The three `registered_pending` entries for RT-04/06/17 were deleted from
+`rt_gates.json` (shrink-only, no other row touched). Five stale entries remain
+for RT-05/07/15/19/20; those tracks belong to other lanes, so this change does
+not delete them and the command still exits 1. No RT gate is claimed green
+beyond the `--run` output above.
 
 ## Design choices
 
@@ -88,8 +88,19 @@ the AID-2026-805 lane. No report artifact is claimed.
   plus its wire round-trip. No production compression/projection pipeline
   emits a `TaintSet` today, so these legs pin the algebra those producers must
   use; they are not an end-to-end pipeline claim. `TaintSetDto` lives in
-  `bmcp-server` and is being changed by the `fix/2186-taint-dto-explicit-bits`
-  lane, so this change does not touch it.
+  `bmcp-server`; the open `fix/2186-taint-dto-explicit-bits` lane removes its
+  `Default` and requires explicit bits, which points the same way as
+  `rt17_partial_taint_object_is_rejected_not_defaulted_clean`, and this change
+  does not touch that type.
+
+## Relation to #2450
+
+`#2450` (merged as `bc0ff0a742`) supplies the executable contract harness
+(`scripts/ci/check_rt_contract.py`, `rt_contract.json`) and the RT-02 test.
+`origin/feat/rt-harness` carries no RT-04, RT-06 or RT-17 test; its
+`rt_17_untrusted_taint_propagation.rs` is byte-identical to main's five
+envelope tests. This PR adds the missing assertions only and does not copy or
+replace the harness, the checker or the CI workflow.
 
 ## Not claimed
 

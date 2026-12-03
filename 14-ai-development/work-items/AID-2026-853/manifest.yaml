@@ -36,6 +36,7 @@ scope:
     - "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs"
     - "crates/bmcp-protocol/tests/support/mod.rs"
     - "crates/bmcp-protocol/Cargo.toml (dev-dependencies only)"
+    - "scripts/ci/rt_gates.json (registered_pending shrink for RT-04/06/17 only)"
     - "14-ai-development/work-items/AID-2026-853/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
@@ -44,7 +45,7 @@ scope:
     - "crates/memory-runtime/src/verified_read.rs (open PR #2398, RT-07)."
     - "crates/**/forget.rs, fts5.rs and memory-event-store-sqlite forget files (RT-02/03/12 lane)."
     - "crates/memory-compiler and any Port trait or Port definition."
-    - "scripts/ci/rt_gates.json: all three planned_test_path values were already correct."
+    - "scripts/ci/rt_gates.json: the three planned_test_path values were already correct; only the three now-passing registered_pending entries are deleted (shrink-only), no other row touched."
     - "Any claim that an RT gate passes beyond what --run really reports."
   contract:
     - "RT-04 negative cases are real rustc invocations; a snippet that compiles fails the test."
@@ -109,6 +110,7 @@ implementation:
     - "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs"
     - "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs"
     - "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs"
+    - "scripts/ci/rt_gates.json"
     - "14-ai-development/work-items/AID-2026-853/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-853/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-853/session-evidence.md"
@@ -120,8 +122,8 @@ implementation:
     - "PASS: cargo test -p bmcp-protocol -p memory-runtime -p memory-authorization."
     - "PASS: cargo clippy -p bmcp-protocol -p memory-runtime -p memory-authorization --all-targets -- -D warnings."
     - "PASS: cargo fmt --all -- --check."
-    - "RT-04/RT-06/RT-17 PASSED under python -X utf8 scripts/ci/check_rt_gates.py --run; overall exit 3 because RT-19 is red on main and 12 paths are still missing, neither caused by this change."
-    - "NOT_RUNNABLE: --report does not exist on this main (added by the AID-2026-805 lane), so no JSON artifact is claimed."
+    - "RT-04/RT-06/RT-17 PASSED under python -X utf8 scripts/ci/check_rt_gates.py --run --report rt_evidence.json; overall exit 1 because five other tracks (RT-05/07/15/19/20) are stale in registered_pending and belong to other lanes."
+    - "The three RT-04/06/17 registered_pending entries are deleted; no other gate row is touched."
 
 review:
   required: true
