@@ -105,7 +105,8 @@
         "#2181",
         "#2185"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
       "planned_test_paths": [
@@ -158,7 +159,8 @@
       "primary_issues": [
         "#2181"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
       "case_names": [
@@ -247,7 +249,8 @@
       "primary_issues": [
         "#2182"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -292,7 +295,8 @@
       "primary_issues": [
         "#2186"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "ci_parity",
       "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"

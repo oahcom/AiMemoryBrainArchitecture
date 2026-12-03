@@ -2,6 +2,7 @@ use std::fmt;
 use std::io::{self, Read};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
@@ -96,6 +97,20 @@ pub struct RunningServer {
     accept_thread: Option<JoinHandle<()>>,
 }
 
+/// Server-side facts a scenario test needs but a client socket cannot observe.
+///
+/// Test observability only: it is emitted on the accept path and carries no
+/// production behaviour, which is why the entry point that hands it out is
+/// `#[doc(hidden)]` and lives next to `start`.
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TestServerEvent {
+    /// Active connection count immediately after it changed.
+    ActiveConnections(usize),
+    /// The absolute deadline this connection derived from `request_deadline_ms`.
+    RequestDeadlineStarted(std::time::Instant),
+}
+
 impl RunningServer {
     pub fn start(config: ServerConfig) -> Result<Self, StartError> {
         Self::start_with_tools_list_hash_enforcement(config, false)
@@ -104,6 +119,26 @@ impl RunningServer {
     pub fn start_with_tools_list_hash_enforcement(
         config: ServerConfig,
         enforce: bool,
+    ) -> Result<Self, StartError> {
+        Self::start_inner(config, enforce, None)
+    }
+
+    /// Starts a server that reports [`TestServerEvent`] on `receiver`.
+    ///
+    /// Test observability only, `#[doc(hidden)]`.
+    #[doc(hidden)]
+    pub fn start_with_test_observer(
+        config: ServerConfig,
+    ) -> Result<(Self, Receiver<TestServerEvent>), StartError> {
+        let (sender, receiver) = mpsc::channel();
+        let server = Self::start_inner(config, false, Some(sender))?;
+        Ok((server, receiver))
+    }
+
+    fn start_inner(
+        config: ServerConfig,
+        enforce: bool,
+        observer: Option<Sender<TestServerEvent>>,
     ) -> Result<Self, StartError> {
         let listener = TcpListener::bind(&config.bind_addr).map_err(|source| StartError::Bind {
             addr: config.bind_addr.clone(),
@@ -128,6 +163,7 @@ impl RunningServer {
                     max_concurrency,
                     request_deadline_ms,
                     enforce,
+                    observer,
                 );
             })
             .map_err(StartError::Io)?;
@@ -172,6 +208,7 @@ fn accept_loop(
     max_concurrency: usize,
     request_deadline_ms: u64,
     enforce_tools_list_hash: bool,
+    observer: Option<Sender<TestServerEvent>>,
 ) {
     let active = Arc::new(AtomicUsize::new(0));
     let mut workers: Vec<JoinHandle<()>> = Vec::new();
@@ -194,20 +231,35 @@ fn accept_loop(
                     Err(_) => continue,
                 };
 
-                active.fetch_add(1, Ordering::AcqRel);
+                let active_count = active.fetch_add(1, Ordering::AcqRel) + 1;
+                if let Some(observer) = &observer {
+                    let _ = observer.send(TestServerEvent::ActiveConnections(active_count));
+                }
 
                 let worker_active = Arc::clone(&active);
                 let worker_deadline_ms = request_deadline_ms;
+                let worker_observer = observer.clone();
 
                 match thread::Builder::new()
                     .name("bmcp-server-client".to_owned())
                     .spawn(move || {
-                        let _guard = ActiveConnectionGuard(worker_active);
-                        handle_connection(stream, worker_deadline_ms, enforce_tools_list_hash);
+                        let _guard = ActiveConnectionGuard {
+                            active: worker_active,
+                            observer: worker_observer.clone(),
+                        };
+                        handle_connection(
+                            stream,
+                            worker_deadline_ms,
+                            enforce_tools_list_hash,
+                            worker_observer,
+                        );
                     }) {
                     Ok(handle) => workers.push(handle),
                     Err(_) => {
-                        active.fetch_sub(1, Ordering::AcqRel);
+                        let active_count = active.fetch_sub(1, Ordering::AcqRel) - 1;
+                        if let Some(observer) = &observer {
+                            let _ = observer.send(TestServerEvent::ActiveConnections(active_count));
+                        }
                     }
                 }
             }
@@ -225,11 +277,17 @@ fn accept_loop(
     }
 }
 
-struct ActiveConnectionGuard(Arc<AtomicUsize>);
+struct ActiveConnectionGuard {
+    active: Arc<AtomicUsize>,
+    observer: Option<Sender<TestServerEvent>>,
+}
 
 impl Drop for ActiveConnectionGuard {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
+        let active_count = self.active.fetch_sub(1, Ordering::AcqRel) - 1;
+        if let Some(observer) = &self.observer {
+            let _ = observer.send(TestServerEvent::ActiveConnections(active_count));
+        }
     }
 }
 
@@ -237,12 +295,16 @@ fn handle_connection(
     mut stream: TcpStream,
     request_deadline_ms: u64,
     enforce_tools_list_hash: bool,
+    observer: Option<Sender<TestServerEvent>>,
 ) {
     let timeout = Duration::from_millis(request_deadline_ms);
     let deadline = match std::time::Instant::now().checked_add(timeout) {
         Some(deadline) => deadline,
         None => return,
     };
+    if let Some(observer) = &observer {
+        let _ = observer.send(TestServerEvent::RequestDeadlineStarted(deadline));
+    }
 
     let mut body = Vec::new();
     let mut buffer = [0_u8; 4096];
