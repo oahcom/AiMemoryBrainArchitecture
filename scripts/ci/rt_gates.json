@@ -140,7 +140,11 @@
         "same_epoch_is_idempotent",
         "unknown_domain_is_refused",
         "stale_permission_epoch_is_suppressed",
-        "final_handoff_rechecks_advanced_fence_epoch_and_regression"
+        "final_handoff_rechecks_advanced_fence_epoch_and_regression",
+        "permission_epoch_is_persisted_across_storage_reopen",
+        "stale_authorization_evidence_is_rejected_after_persisted_epoch_advance",
+        "concurrent_epoch_advance_and_evidence_check_fail_closed_after_advance",
+        "concurrent_advances_are_monotonic_and_grants_follow_the_epoch"
       ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },

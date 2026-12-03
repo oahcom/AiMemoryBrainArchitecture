@@ -240,6 +240,10 @@
       },
       {
         "from": "memory-storage-sqlite",
+        "to": "memory-authorization"
+      },
+      {
+        "from": "memory-storage-sqlite",
         "to": "memory-domain"
       },
       {
