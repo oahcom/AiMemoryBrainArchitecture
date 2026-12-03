@@ -46,6 +46,19 @@ pub struct ForgetCleanupTask {
     pub state: String,
 }
 
+/// Caller-supplied grant facts for [`SqliteMemoryStorage::forget_t1_authorized`].
+///
+/// `required_scopes` is an exact-match set built by the caller from
+/// `memory_authorization::scope` constants; a target-scoped grant is spelled
+/// `memory:forget:<target_id>`. No operator-supplied D value belongs here.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ForgetAuthorization<'a> {
+    pub principal_id: &'a str,
+    pub tenant_id: &'a str,
+    pub nonce: &'a str,
+    pub required_scopes: &'a [String],
+}
+
 /// What T2 actually achieved.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ForgetT2Outcome {
@@ -111,13 +124,51 @@ impl SqliteMemoryStorage {
         reason_digest: &str,
         scope: &[ScopeRef],
     ) -> Result<i64, StorageError> {
+        let mut tx = self.begin_write()?;
+        let sequence = Self::forget_t1_in_tx(&mut tx, memory_id, reason_digest, scope)?;
+        tx.commit()?;
+        Ok(sequence)
+    }
+
+    /// Authorized T1: the grant re-read, the nonce consumption and the forget
+    /// writes share one write transaction.
+    ///
+    /// A revocation or epoch bump committed after the check therefore cannot
+    /// land between the check and the write: either it is visible here and the
+    /// whole transaction rolls back, or it serializes after this commit.
+    pub fn forget_t1_authorized(
+        &mut self,
+        memory_id: &OpaqueId,
+        reason_digest: &str,
+        scope: &[ScopeRef],
+        authorization: &ForgetAuthorization<'_>,
+    ) -> Result<i64, StorageError> {
+        let mut tx = self.begin_write()?;
+
+        Self::authorize_forget_in_tx(
+            tx.connection(),
+            authorization.principal_id,
+            authorization.tenant_id,
+            authorization.nonce,
+            authorization.required_scopes,
+        )?;
+
+        let sequence = Self::forget_t1_in_tx(&mut tx, memory_id, reason_digest, scope)?;
+        tx.commit()?;
+        Ok(sequence)
+    }
+
+    fn forget_t1_in_tx(
+        tx: &mut ActiveWriteTx<'_>,
+        memory_id: &OpaqueId,
+        reason_digest: &str,
+        scope: &[ScopeRef],
+    ) -> Result<i64, StorageError> {
         Self::validate_scope_set(scope)?;
 
         if reason_digest.is_empty() {
             return Err(StorageError::InvalidSchema);
         }
-
-        let mut tx = self.begin_write()?;
 
         let (scope_json, memory_json): (String, String) = tx
             .connection()
@@ -151,10 +202,9 @@ impl SqliteMemoryStorage {
             // band — never discharged them, and skipping them here would leave
             // that plaintext unreachable forever.
             Self::project_forgotten_lifecycle(tx.connection(), memory_id, &memory_json)?;
-            Self::purge_artifacts_in_tx(&mut tx, memory_id)?;
+            Self::purge_artifacts_in_tx(tx, memory_id)?;
             Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id.as_str(), generation)?;
 
-            tx.commit()?;
             return Ok(generation);
         }
 
@@ -190,11 +240,10 @@ impl SqliteMemoryStorage {
 
         // Same transaction: logical index erasure + payload tombstone. Physical
         // reclaim (checkpoint/VACUUM) stays in T2.
-        Self::purge_artifacts_in_tx(&mut tx, memory_id)?;
+        Self::purge_artifacts_in_tx(tx, memory_id)?;
 
         Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id.as_str(), sequence)?;
 
-        tx.commit()?;
         Ok(sequence)
     }
 

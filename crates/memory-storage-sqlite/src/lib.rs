@@ -17,6 +17,9 @@ pub mod vector_index;
 #[cfg(test)]
 mod forget_wiring_tests;
 
+#[cfg(test)]
+mod forget_authorized_tests;
+
 use memory_domain::{
     scope_set_contains_all, scopes_intersect, Memory, MemoryVersion, OpaqueId, ScopeRef,
 };
