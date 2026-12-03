@@ -61,6 +61,7 @@ class OutsideRootMarkdownTests(unittest.TestCase):
             governance.mkdir()
             registry = governance / "document-scope-registry.yaml"
             registry.write_text(
+                "# fixture\\n"
                 "excluded:\n"
                 "  benchmarks:\n"
                 "    kind: not-documentation\n",
