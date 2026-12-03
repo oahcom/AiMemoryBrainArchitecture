@@ -112,10 +112,14 @@ SCHEMA_VERSION = "3"
 # it is the defect this gate keeps finding. A registry written for a
 # different shape must not be interpreted as if it were current.
 #
-# 3 adds `evidence_exemptions:` (see EVIDENCE_* below). Bumping the version is
-# deliberate: a reader that does not know the category must refuse the registry
-# rather than read a v3 file as if it were v2 and keep demanding metadata.
-REGISTRY_VERSION = "3"
+# 3 adds `evidence_exemptions:` (see EVIDENCE_* below). 4 made each scope's
+# `documents:` a directional bound: a floor for a growing archive, a ceiling for
+# a shrinking backlog. 5 replaces the number with `baseline:`, the pinned member
+# paths. A directional bound makes the direction it permits structurally
+# unreportable -- a new work item arriving is the normal case, so the branch that
+# would have named it is the branch that passes -- which is how a check keeps
+# running while checking nothing.
+REGISTRY_VERSION = "5"
 # Build and VCS state: present in some working copies, absent in others.
 # Declaring them would make the registry describe a machine, not the repo.
 STRUCTURAL_EXCEPTIONS = {".git", "target", ".pytest_cache", "__pycache__"}

@@ -36,7 +36,7 @@
 # 完全等同。文档属于架构的目录应进入 `backlog:` 并给出计数，绝不进入
 # `excluded:` 给一个理由。
 
-registry_version: "3"
+registry_version: "5"
 
 # `evidence_exemptions` (below) is the fourth category, and the only metadata
 # exemption this registry grants. It is NOT a fourth scope state: those files
@@ -382,6 +382,8 @@ categorized_scopes:
       - "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-838/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-838/session-evidence.md"
+      - "14-ai-development/work-items/AID-2026-853/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2026-853/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-919/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-919/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-926/session-evidence.md"
@@ -409,7 +411,9 @@ categorized_scopes:
       - "14-ai-development/work-items/AID-2026-979/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-982/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-984/session-evidence.md"
+      - "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-987/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2026-991/session-evidence.md"
       - "14-ai-development/work-items/ARCHIVE-adapter-capability-tiers-zh-supplement.md"
       - "14-ai-development/work-items/D-OWNER-DECISION-CANONICAL-COMMIT-001.md"
       - "14-ai-development/work-items/D-OWNER-DECISION-PARTICIPANT-ADMISSION-001.md"
