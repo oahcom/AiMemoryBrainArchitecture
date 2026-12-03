@@ -264,19 +264,23 @@
     "dev_edges": [
       {
         "from": "bmcp-protocol",
-        "to": "memory-authorization"
+        "to": "memory-authorization",
+        "reason": "Test-only edge from #2482 for RT-06. V3 L199 forbids bmcp-protocol -> Memory/Authz/Storage; V3 L200 makes bmcp-server the legal host. Recorded, not accepted: removal tracked by Issue #2531."
       },
       {
         "from": "bmcp-protocol",
-        "to": "memory-domain"
+        "to": "memory-domain",
+        "reason": "Test-only edge from #2482 for RT-04/RT-06/RT-17. V3 L199 forbids bmcp-protocol -> Memory/Authz/Storage; V3 L200 makes bmcp-server the legal host. Recorded, not accepted: removal tracked by Issue #2531."
       },
       {
         "from": "bmcp-protocol",
-        "to": "memory-runtime"
+        "to": "memory-runtime",
+        "reason": "Test-only edge from #2482 for RT-04/RT-06. V3 L199 forbids bmcp-protocol -> Memory/Authz/Storage; V3 L200 makes bmcp-server the legal host. Recorded, not accepted: removal tracked by Issue #2531."
       },
       {
         "from": "bmcp-protocol",
-        "to": "memory-storage-sqlite"
+        "to": "memory-storage-sqlite",
+        "reason": "Test-only edge from #2482 for RT-04/RT-06. V3 L199 forbids bmcp-protocol -> Memory/Authz/Storage; V3 L200 makes bmcp-server the legal host. Recorded, not accepted: removal tracked by Issue #2531."
       },
       {
         "from": "brain-bench",
