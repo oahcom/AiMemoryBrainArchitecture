@@ -22,6 +22,28 @@ NORMATIVE_ROOTS = {
     "08-bmcp-protocol", "09-security-governance", "10-storage-consistency", "13-engineering-decisions",
     "14-ai-development",
 }
+# Exact-path Markdown exclusions for roots explicitly excluded by GOV-DOC-002.
+# These entries do not create governed architecture documents or waive checks
+# for other files in the same directory. Keep both rationales non-empty and
+# aligned with 00-governance/document-scope-registry.yaml.
+OUTSIDE_ROOT_EXCLUSIONS: dict[str, tuple[str, str]] = {
+    "benchmarks/brain-bench/README.md": (
+        "Benchmark package usage and harness notes describe offline experiment "
+        "mechanics, not architecture contracts or decisions; the benchmarks "
+        "root is explicitly excluded as not-documentation in the GOV-DOC-002 "
+        "scope registry.",
+        "基准测试包的使用说明与框架注记描述离线实验机制，而非架构契约或决策；"
+        "GOV-DOC-002 范围登记表已将 benchmarks 根目录明确排除为非架构文档。",
+    ),
+}
+
+
+def _has_registered_outside_root_exclusion(path: str) -> bool:
+    reasons = OUTSIDE_ROOT_EXCLUSIONS.get(path)
+    return reasons is not None and all(
+        isinstance(reason, str) and bool(reason.strip()) for reason in reasons
+    )
+
 
 
 def outside_root_markdown_paths(
@@ -86,6 +108,7 @@ def outside_root_additions(
             changed_status,
             normative_roots,
         )
+        and not _has_registered_outside_root_exclusion(path)
     ]
 ROOT = Path(__file__).resolve().parents[1]
 _missing_roots = sorted(r for r in NORMATIVE_ROOTS if not (ROOT / r).is_dir())
