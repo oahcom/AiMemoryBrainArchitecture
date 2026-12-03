@@ -1,0 +1,120 @@
+work_item_id: AID-2026-990
+title: "Regenerate the residual memory-storage-sqlite public API goldens after #2383"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change is two generated text lines plus a documentation section. Both golden files are produced by the
+  repository's own `--mode update`, never hand-edited, and the symbol being removed is one the source already
+  dropped in #2383. No gate condition is loosened: `--mode check` still compares all 26 snapshots and still
+  fails on any drift. The worst case of a defect here is a stale baseline that reports green on one removed
+  function, which the next `--mode check` on a changed tree would surface immediately.
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e3385b8823401d2054d28229e6ee3ac5ebd32079"
+prompt_file: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+prompt_sha256: "0056ec151860e9fe27ca8182c6414fad0e26b37bb62947f2a0562b507216be9d"
+prompt_file_blob_sha: "394350961a92a6d2a081ea1b1459205d55cfe59b"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make `public-api-snapshot` green on main by regenerating the two goldens that still list a symbol the
+    source removed in #2383, using the repository's generator, and complete the truncated Commands section of
+    the same directory's README.
+  in_scope:
+    - "scripts/ci/api-snapshot/memory-storage-sqlite__default.txt"
+    - "scripts/ci/api-snapshot/memory-storage-sqlite__all-features.txt"
+    - "scripts/ci/api-snapshot/README.txt"
+    - "14-ai-development/work-items/AID-2026-990/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/** and any Rust source or test: no source change is needed or made."
+    - "scripts/ci/public_api_snapshot.py: the generator and its checker are unchanged."
+    - "The 16-file re-baseline shipped by #2426; this work item claims none of it."
+    - "Any other golden file: the other 24 snapshots are byte-identical after `--mode update`."
+    - "Any pull request other than #2461."
+  contract:
+    - "Every changed golden line comes from `--mode update`; no snapshot text is edited by hand."
+    - "`--mode check` compares all 26 snapshots and keeps failing on any drift; no comparison is weakened."
+    - "The only symbol affected is removed, not added: no public API becomes newly public in this PR."
+    - "The README addition documents the three modes that already exist; it changes no behaviour."
+
+evidence:
+  - type: local_test
+    description: "Pre-fix on base e3385b8823: python -X utf8 scripts/ci/public_api_snapshot.py --mode check exits 1 with exactly two diff lines, one per memory-storage-sqlite feature set."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Regeneration: python -X utf8 scripts/ci/public_api_snapshot.py --mode update exits 0 and rewrites all 26 snapshots, of which only the two memory-storage-sqlite files change."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Post-fix: python -X utf8 scripts/ci/public_api_snapshot.py --mode check exits 0 and prints 'Public API snapshots PASS: 13 libraries × 2 feature sets = 26 snapshots.'"
+    verification_status: VERIFIED
+  - type: local_test
+    description: "git status --porcelain -- crates is empty on the PR branch: no Rust source is touched and no new public symbol is introduced."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-990/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/api-snapshot/memory-storage-sqlite__default.txt"
+    relationship: implementation
+  - path: "scripts/ci/api-snapshot/memory-storage-sqlite__all-features.txt"
+    relationship: implementation
+  - path: "scripts/ci/api-snapshot/README.txt"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+    executed_prompt_sha256: "0056ec151860e9fe27ca8182c6414fad0e26b37bb62947f2a0562b507216be9d"
+    executed_prompt_bytes: 3406
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Regenerates the two memory-storage-sqlite goldens with `--mode update` so they stop listing
+    `SqliteMemoryStorage::max_commit_sequence`, which #2383 removed from source, and completes the Commands
+    section of the api-snapshot README that had been truncated since #2226. The measured 5,696-line drift the
+    lane originally found was already re-baselined by #2426; this PR carries only the residual two lines.
+  files_changed:
+    - "scripts/ci/api-snapshot/memory-storage-sqlite__default.txt"
+    - "scripts/ci/api-snapshot/memory-storage-sqlite__all-features.txt"
+    - "scripts/ci/api-snapshot/README.txt"
+    - "14-ai-development/work-items/AID-2026-990/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: pre-fix --mode check exits 1 with the two max_commit_sequence diff lines."
+    - "PASS: --mode update exits 0."
+    - "PASS: post-fix --mode check exits 0, PASS 13 libraries × 2 feature sets = 26 snapshots."
+    - "PASS: git status --porcelain -- crates is empty."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
