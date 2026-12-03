@@ -31,10 +31,10 @@ scope:
     that fail when the property they name is broken, and record what each gate
     actually lacked on main before this change.
   in_scope:
-    - "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs"
-    - "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs"
-    - "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs"
-    - "crates/bmcp-protocol/tests/support/mod.rs"
+    - "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+    - "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs"
+    - "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs"
+    - "crates/bmcp-server/tests/support/mod.rs"
     - "crates/bmcp-protocol/Cargo.toml (dev-dependencies only)"
     - "scripts/ci/rt_gates.json (registered_pending shrink for RT-04/06/17 only)"
     - "14-ai-development/work-items/AID-2026-853/"
@@ -59,13 +59,13 @@ evidence: "14-ai-development/work-items/AID-2026-853/session-evidence.md"
 documentation:
   - path: "scripts/ci/rt_gates.json"
     relationship: reference
-  - path: "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs"
+  - path: "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
     relationship: implementation
-  - path: "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs"
+  - path: "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs"
     relationship: implementation
-  - path: "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs"
+  - path: "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs"
     relationship: implementation
-  - path: "crates/bmcp-protocol/tests/support/mod.rs"
+  - path: "crates/bmcp-server/tests/support/mod.rs"
     relationship: implementation
   - path: "crates/bmcp-protocol/Cargo.toml"
     relationship: implementation
@@ -106,10 +106,10 @@ implementation:
     authorization, domain and storage-sqlite rlibs; no production code changes.
   files_changed:
     - "crates/bmcp-protocol/Cargo.toml"
-    - "crates/bmcp-protocol/tests/support/mod.rs"
-    - "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs"
-    - "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs"
-    - "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs"
+    - "crates/bmcp-server/tests/support/mod.rs"
+    - "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+    - "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs"
+    - "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs"
     - "scripts/ci/rt_gates.json"
     - "14-ai-development/work-items/AID-2026-853/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-853/prompt-v1.md"
