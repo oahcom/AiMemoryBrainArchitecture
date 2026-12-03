@@ -81,6 +81,7 @@ pub enum RuntimeSuppressionError {
     EmptyPrincipal,
     EmptyTrustedScopes,
     IndexGap,
+    IndexGapUnknown,
     IndexStale,
     AuthorityIndeterminate,
     CursorRegression,
@@ -97,8 +98,10 @@ pub fn candidate_generation(
     if filter.trusted_scopes.is_empty() {
         return Err(RuntimeSuppressionError::EmptyTrustedScopes);
     }
-    if watermark.has_gap {
-        return Err(RuntimeSuppressionError::IndexGap);
+    match GapState::from_watermark(watermark) {
+        GapState::KnownNoGap => {}
+        GapState::KnownGap => return Err(RuntimeSuppressionError::IndexGap),
+        GapState::Unknown => return Err(RuntimeSuppressionError::IndexGapUnknown),
     }
     if watermark.applied_through < filter.required_cursor {
         return Err(RuntimeSuppressionError::IndexStale);
@@ -295,32 +298,39 @@ mod verified_suppression_pipeline_tests {
     }
 
     fn watermarks() -> Vec<DerivedIndexWatermark> {
-        vec![
+        let request = request();
+        let authority = crate::verified_read::test_authority_for(&request);
+        let raw = [
             memory_storage::IndexWatermark {
                 partition_id: FTS5_ID.to_owned(),
                 partition_kind: IndexPartitionKind::Fts5,
                 applied_through: CanonicalCommitCursor::new(100),
                 applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
-                permission_epoch: Some(PermissionEpoch::new(7)),
+                permission_epoch: None,
                 applied_lifecycle_cursor: None,
-                index_generation: 3,
+                index_generation: 0,
                 schema_version: None,
                 has_gap: false,
-            }
-            .into(),
+            },
             memory_storage::IndexWatermark {
                 partition_id: VECTOR_ID.to_owned(),
                 partition_kind: IndexPartitionKind::Vector,
                 applied_through: CanonicalCommitCursor::new(100),
                 applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
-                permission_epoch: Some(PermissionEpoch::new(7)),
+                permission_epoch: None,
                 applied_lifecycle_cursor: None,
-                index_generation: 3,
+                index_generation: 0,
                 schema_version: None,
                 has_gap: false,
-            }
-            .into(),
-        ]
+            },
+        ];
+
+        convert_persisted_watermarks(
+            &raw,
+            &authority,
+            &TestPartitionRegistry::new(),
+        )
+        .expect("trusted fixture watermarks convert")
     }
 
     fn candidate(memory_id: &str, cursor: u64) -> CandidateRecord {
@@ -431,7 +441,32 @@ mod verified_suppression_pipeline_tests {
     }
 
     #[test]
-    fn legacy_suppression_primitives_remain_callable() {
+    fn candidate_generation_rejects_known_gap() {
+        let filter = RetrievalScopeFilter {
+            trusted_scopes: vec!["memory:read".to_owned()],
+            principal_id: "alice".to_owned(),
+            required_cursor: CanonicalCommitCursor::new(10),
+        };
+        let watermark = IndexWatermark {
+            partition_id: "legacy-index".to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(10),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(10)),
+            permission_epoch: None,
+            applied_lifecycle_cursor: None,
+            index_generation: 1,
+            schema_version: None,
+            has_gap: true,
+        };
+
+        assert_eq!(
+            candidate_generation(&filter, &watermark, &[]),
+            Err(RuntimeSuppressionError::IndexGap)
+        );
+    }
+
+    #[test]
+    fn candidate_generation_rejects_unknown_gap() {
         let filter = RetrievalScopeFilter {
             trusted_scopes: vec!["memory:read".to_owned()],
             principal_id: "alice".to_owned(),
@@ -441,9 +476,34 @@ mod verified_suppression_pipeline_tests {
             "legacy-index",
             IndexPartitionKind::Fts5,
             CanonicalCommitCursor::new(10),
-            0,
+            1,
             false,
         );
+
+        assert_eq!(
+            candidate_generation(&filter, &watermark, &[]),
+            Err(RuntimeSuppressionError::IndexGapUnknown)
+        );
+    }
+
+    #[test]
+    fn legacy_suppression_primitives_remain_callable() {
+        let filter = RetrievalScopeFilter {
+            trusted_scopes: vec!["memory:read".to_owned()],
+            principal_id: "alice".to_owned(),
+            required_cursor: CanonicalCommitCursor::new(10),
+        };
+        let watermark = IndexWatermark {
+            partition_id: "legacy-index".to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(10),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(10)),
+            permission_epoch: None,
+            applied_lifecycle_cursor: None,
+            index_generation: 0,
+            schema_version: None,
+            has_gap: false,
+        };
         let raw = vec![candidate("memory-live", 10)];
 
         let batch = candidate_generation(&filter, &watermark, &raw).unwrap();
