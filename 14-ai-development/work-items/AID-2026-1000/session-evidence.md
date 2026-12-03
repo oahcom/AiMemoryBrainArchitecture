@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-Post-merge backfill authoring session for `AID-2026-994`, concerning the FTS5-ERASURE documentation and implementation-comment alignment already merged in PR #2442.
+Post-merge backfill authoring session for `AID-2026-1000`, concerning the FTS5-ERASURE documentation and implementation-comment alignment already merged in PR #2442.
 
 The original PR #2442 merged with `Work Item ID: NONE` and no AID attribution. This work item records the already completed change retrospectively. It is not an attribution repair for PR #2442, and it does not claim that the original PR carried this AID.
 
@@ -76,9 +76,11 @@ Before the instruction to stop creating claim refs, the execution party created 
 
 The associated claim record bound `pull_request_number` to `2442` and `source_branch` to `fix/fts5-erasure-statement-alignment`.
 
-The repository's claim refs are create-only and non-deletable. Consequently, AID-2026-993 is occupied and cannot be reused. This was an abandoned intermediate attempt; it is not the attribution, claim, or provenance of AID-2026-994. This backfill does not delete, alter, or reuse either ref.
+The repository's claim refs are create-only and non-deletable. Consequently, AID-2026-993 is occupied and cannot be reused. This was an abandoned intermediate attempt; it is not the attribution, claim, or provenance of AID-2026-1000. This backfill does not delete, alter, or reuse either ref.
 
-The selected backfill identifier is `AID-2026-994`, following the supplied measured maxima: claim refs maximum `993`, origin/main tree maximum `987`, and open PRs in flight maximum `992`; the next identifier is `994`.
+The selected backfill identifier is `AID-2026-1000`, following the supplied measured maxima: claim refs maximum `999`, origin/main work-item tree maximum `997`, and open PRs in flight maximum `997`; `max(999, 997, 997) + 1 = 1000`.
+
+The previously selected `AID-2026-994` was occupied after this backfill's initial selection and before its PR was opened. The create-only claim ref `refs/heads/aid-claims/AID-2026-994` points to commit `c2347a02c3d6157805ac93968a23f54c4ea4d45b`, created at `2026-12-03T06:38:23Z`, with `pull_request_number: 2491` and `source_branch: fix/compile-principal-threading-v2`. Because claim refs are create-only and cannot be deleted, `AID-2026-994` is permanently occupied and cannot be used for this backfill. This work item therefore uses `AID-2026-1000`; it has no ownership or attribution relationship to the claim for PR #2491.
 
 ## Session delivery history
 
@@ -106,17 +108,17 @@ The rounds served these purposes:
 
 These receipts document delivery and response lengths. They do not establish that the corresponding PR body or work-item registration passed repository gates.
 
-`14-ai-development/work-items/AID-2026-994/prompt-v1.md` is the request text authored for this post-merge backfill. It is not the original execution prompt used for PR #2442 and must not be represented as such.
+`14-ai-development/work-items/AID-2026-1000/prompt-v1.md` is the request text authored for this post-merge backfill. It is not the original execution prompt used for PR #2442 and must not be represented as such.
 
 The committed Git blob for `prompt-v1.md` has been measured as:
-- Bytes: `5062`
-- SHA-256: `fb68a9579be799059019ef3ed89484d8e96dc2b0b4e652d4fffc0788dde35d08`
-- Git blob: `06b2b70473311e6c8c86eb5a5ce73f8d4541a665`
+- Bytes: `5067`
+- SHA-256: `829bdb83f4261bc95afc884aec59bccd3e7050c8db8580e09ed39aa5a7f8f408`
+- Git blob: `1a209fdf0cce053175cd7c29714b914530343669`
 
 The manifest records the measured SHA-256 and byte count so that its prompt snapshot fields match the referenced committed blob. `executed_prompt_provenance` remains `NOT_VERIFIED` because this file is the current backfill request text, not the original execution prompt for PR #2442. These measurements verify the identity and size of the backfill request file only; they do not establish or imply the provenance, contents, or recovery of PR #2442's original execution prompt.
 
 ## Backfill boundary
 
-This backfill does not create a claim ref for `AID-2026-994`. If a machine gate requires a claim ref, that is an Owner-side action; this record does not perform it or claim that it has been satisfied.
+This backfill does not create a claim ref for `AID-2026-1000`. If a machine gate requires a claim ref, that is an Owner-side action; this record does not perform it or claim that it has been satisfied.
 
 This work item is a retrospective record only. It does not change any content already merged by PR #2442, repair that PR's Work Item ID declaration, change code or tests, change any gate threshold, baseline, allowed set, allowlist, or exemption, change an Owner ruling, or promote the FTS5 canonical or verification status.
