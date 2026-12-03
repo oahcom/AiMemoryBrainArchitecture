@@ -178,8 +178,8 @@ mod tests {
 
     use crate::{
         evidence::{issue_commit_for_test, issue_fence_for_test, issue_fence_for_test_state},
-        DerivedIndexWatermark, IndexPartitionKind, TrustedPartitionRegistry,
-        VerifiedIndexGeneration, VerifiedReadContext, VerifiedReadError, VerifiedReadRequest,
+        IndexPartitionKind, TrustedPartitionRegistry, VerifiedIndexGeneration, VerifiedReadContext,
+        VerifiedReadError, VerifiedReadRequest,
     };
 
     use memory_authorization::forget_fence::FenceOperation;
@@ -564,24 +564,30 @@ mod tests {
             &request,
             &authority,
             &[
-                DerivedIndexWatermark {
+                memory_storage::IndexWatermark {
                     partition_id: "fts".to_owned(),
                     partition_kind: IndexPartitionKind::Fts5,
                     applied_through: CanonicalCommitCursor::new(COMMIT),
                     applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
                     permission_epoch: Some(PermissionEpoch::new(EPOCH)),
-                    verified_generation: Some(VerifiedIndexGeneration(1)),
+                    applied_lifecycle_cursor: None,
+                    index_generation: 1,
+                    schema_version: None,
                     has_gap: false,
-                },
-                DerivedIndexWatermark {
+                }
+                .into(),
+                memory_storage::IndexWatermark {
                     partition_id: "vector".to_owned(),
                     partition_kind: IndexPartitionKind::Vector,
                     applied_through: CanonicalCommitCursor::new(COMMIT),
                     applied_fence_cursor: Some(ForgetFenceCursor::new(FENCE)),
                     permission_epoch: Some(PermissionEpoch::new(EPOCH)),
-                    verified_generation: Some(VerifiedIndexGeneration(1)),
+                    applied_lifecycle_cursor: None,
+                    index_generation: 1,
+                    schema_version: None,
                     has_gap: false,
-                },
+                }
+                .into(),
             ],
             ("fts", "vector"),
             &EmptyRegistry,
