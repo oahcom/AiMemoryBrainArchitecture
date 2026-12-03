@@ -1,0 +1,143 @@
+work_item_id: AID-2026-923
+title: "Make RT-08 genuinely evaluable for memory-context region-stage ordering; record the RT-09 blocker and the RT-10 overlap"
+class: TEST
+risk: R1
+risk_rationale: >-
+  The change adds one integration test file for RT-08, deletes the RT-08
+  registered_pending row, and records this work item. It does not modify
+  memory-context production code, any [待实测校准] parameter, the RT checker,
+  the arch-gates workflow, or another lane's files. RT-09 is reported blocked
+  because the types it needs do not exist; no placeholder test is added.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "7ad8baa137553c08920d32a09b8da7295d224656"
+tracking_issue: "#2183, #2184"
+prompt_file: "14-ai-development/work-items/AID-2026-923/prompt-v1.md"
+prompt_sha256: "454f2ccf980b96aad382276699e4e1d5a0134d4b294f3ec149ea9af7a7a6ff95"
+prompt_bytes: 6145
+prompt_file_blob_sha: "9c58cf5c59e415157bcad67643773a27637a7949"
+
+scope:
+  objective: >-
+    Give RT-08 real, runnable evidence: multi-turn User/Assistant ordering must
+    survive a Region Stage change, and a stage change must upgrade only the
+    affected region instead of globally resetting unrelated regions. Determine
+    whether RT-09 and RT-10 can be written from existing types before writing
+    anything, and stop instead of inventing missing APIs.
+  in_scope:
+    - "crates/memory-context/tests/rt_08_history_ordering.rs"
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-923/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/memory-context/src/**, including classify_region, ProjectionStage and every [待实测校准] constant."
+    - "scripts/ci/check_rt_gates.py and .github/workflows/arch-gates.yml."
+    - "RT-09 implementation: no ViewId/ViewRef/ViewLifecycle/BodyRecoverable/read-back entry point exists in memory-context."
+    - "RT-10: origin/main already carries crates/memory-context/tests/rt_10_cache_policy_equivalence.rs (#2551)."
+    - "memory-storage-sqlite, memory-event-store-sqlite, bmcp-*, memory-compiler, the Port trait, the forget chain and the main working tree."
+    - "Asserting review, acceptance or CI results this session has not observed."
+
+evidence:
+  - type: local_test
+    description: "cargo test -p memory-context --test rt_08_history_ordering: 6 passed, 0 failed."
+    path: "crates/memory-context/tests/rt_08_history_ordering.rs"
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo test -p memory-context: every target passed (139 unit tests plus all integration targets, including the pre-existing RT-10 file)."
+    path: "crates/memory-context/tests"
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo clippy -p memory-context --all-targets -- -D warnings: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0."
+    verification_status: VERIFIED
+  - type: capability
+    description: >-
+      RT-09 is blocked: memory-context has ThinkingView/ThinkingWindow but no
+      thinking read-back entry point and none of the NT-04 types (ViewId,
+      ViewRef, ViewLifecycle, ReferenceResolvable, BodyRecoverable,
+      BodyAuthoritative, BodyForgotten). RegionDigest lives in agent-integration
+      and is not a memory-context dependency. Writing an isolation test here
+      would only assert that two unrelated types stay unrelated.
+    path: "crates/memory-context/src/orthogonal/thinking_view.rs"
+    verification_status: VERIFIED
+  - type: capability
+    description: >-
+      RT-10 was already delivered on origin/main by #2551 (commit 7ad8baa137),
+      whose rt_10_cache_policy_equivalence.rs has five passing cases. This work
+      item does not duplicate it and does not delete its registration because
+      that registration is already gone from origin/main.
+    path: "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs"
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-923/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-923/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-923/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "crates/memory-context/tests/rt_08_history_ordering.rs"
+    relationship: implementation
+
+session_evidence:
+  - role: test_authoring
+    issue_refs:
+      - "#2183"
+      - "#2184"
+    implementing_ai_session: "NOT_AVAILABLE"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-923/prompt-v1.md"
+    executed_prompt_sha256: "454f2ccf980b96aad382276699e4e1d5a0134d4b294f3ec149ea9af7a7a6ff95"
+    executed_prompt_bytes: 6145
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_AVAILABLE
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-923/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added the RT-08 integration test file over the real types: ConversationTurn
+    and its User/Assistant halves from memory-domain, and RegionProjection /
+    classify_region / global_stage from memory-context. Six cases assert that a
+    stage change (entity jump, promotion, demotion) leaves the per-position
+    turn order and content unchanged, that exactly one region changes, that an
+    untouched Stage3Offloaded region is not globally reset, and that region
+    identifiers keep the history mapping stable. The ordering assertion is
+    positional, and a same-contents reordering is shown to be rejected. RT-09
+    is reported blocked instead of being turned into a shell test, and RT-10 is
+    reported as already delivered by #2551. Only the RT-08 registered_pending
+    row is deleted.
+  files_changed:
+    - "crates/memory-context/tests/rt_08_history_ordering.rs"
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-923/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-923/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-923/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: cargo test -p memory-context --test rt_08_history_ordering: 6 passed."
+    - "PASS: cargo test -p memory-context: all targets passed."
+    - "PASS: cargo clippy -p memory-context --all-targets -- -D warnings: exit 0."
+    - "PASS: cargo fmt --all -- --check: exit 0."
+    - "OBSERVED: check_rt_gates.py --run still exits 5 because RT-09, RT-11 and RT-16 remain registered_pending (PATH_MISSING/NOT_RUNNABLE), as on origin/main."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side test implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
