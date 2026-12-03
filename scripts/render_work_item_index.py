@@ -53,7 +53,9 @@ from pathlib import Path
 WORK_ITEMS_DIR = Path("14-ai-development/work-items")
 INDEX_PATH = WORK_ITEMS_DIR / "INDEX.md"
 
-ROW_ID_RE = re.compile(r"^\|\s*\[\s*(AID-[0-9]{4}-[0-9]{3})\s*\]")
+ROW_ID_RE = re.compile(
+    r"^\|\s*\[\s*(AID-[0-9]{4}-[0-9]{3,4})\s*\]"
+)
 
 # Match standalone Git conflict marker lines, not marker-like text in cells.
 CONFLICT_MARKER_RE = re.compile(
@@ -155,6 +157,14 @@ def _row_id(line: str) -> str | None:
     match = ROW_ID_RE.match(line)
     return match.group(1) if match else None
 
+
+def _aid_sort_key(aid: str) -> tuple:
+    """Sort AID identifiers by numeric year and sequence."""
+    match = re.fullmatch(r"AID-([0-9]{4})-([0-9]{3,4})", aid)
+    if match is None:
+        return (1, aid)
+    return (0, int(match.group(1)), int(match.group(2)))
+
 def _scan(lines: list[str]) -> tuple[dict[str, int], int]:
     """Map each AID seen in the table to its first line, and the last row line."""
     seen: dict[str, int] = {}
@@ -166,6 +176,14 @@ def _scan(lines: list[str]) -> tuple[dict[str, int], int]:
         seen.setdefault(aid, position)
         last_row = position
     return seen, last_row
+
+
+def _aid_sort_key(aid: str) -> tuple:
+    """Sort AID identifiers by numeric year and sequence."""
+    match = re.fullmatch(r"AID-([0-9]{4})-([0-9]{3,4})", aid)
+    if match is None:
+        return (1, aid)
+    return (0, int(match.group(1)), int(match.group(2)))
 
 
 def conflict_markers(text: str) -> list[tuple[int, str]]:
@@ -210,9 +228,12 @@ def render(root: Path, prune: bool = False) -> str:
             seen, last_row = _scan(lines)
 
     missing = sorted(
-        path.parent.name
-        for path in work_items.glob("AID-*/manifest.yaml")
-        if path.parent.name not in seen
+        (
+            path.parent.name
+            for path in work_items.glob("AID-*/manifest.yaml")
+            if path.parent.name not in seen
+        ),
+        key=_aid_sort_key,
     )
     if not missing:
         return "".join(lines) if prune else text

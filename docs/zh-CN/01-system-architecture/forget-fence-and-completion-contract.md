@@ -220,7 +220,7 @@ Publication Evidence 必须绑定 WorkItemId/AttemptId、ProducerClass、来源 
 
 ### 10.4 状态
 
-D 的 Operation 语义和必需竞争结果已作为领域契约 DECIDED。E 映射、I 授权决策语义、全局 Producer Inventory 完整性，以及 Storage/Consistency 实现仍为 OPEN。已审查的任务包中没有建立 Storage/Consistency Owner，这是明确的 OPEN 所有权缺口。设计一致性测试用例已定义，但 NOT RUN。本节不关闭 INT-P0-03，也不声称端到端 Forget 已完成。
+D 的 Operation 语义和必需竞争结果已作为领域契约 DECIDED。E 映射、I 授权决策语义、全局 Producer Inventory 完整性，以及 Storage/Consistency 实现仍为 OPEN。责任角色已在本文档的 `document_metadata.steward` 中指定为 Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)，指派批准记录于 `last_verification_note`（2026-12-02）。设计一致性测试用例已定义，但 NOT RUN。本节不关闭 INT-P0-03，也不声称端到端 Forget 已完成。
 
 ## Phase 3.6 规范性补充 — 原子性边界
 

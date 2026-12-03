@@ -263,19 +263,19 @@
     ],
     "dev_edges": [
       {
-        "from": "bmcp-protocol",
+        "from": "bmcp-server",
         "to": "memory-authorization"
       },
       {
-        "from": "bmcp-protocol",
+        "from": "bmcp-server",
         "to": "memory-domain"
       },
       {
-        "from": "bmcp-protocol",
+        "from": "bmcp-server",
         "to": "memory-runtime"
       },
       {
-        "from": "bmcp-protocol",
+        "from": "bmcp-server",
         "to": "memory-storage-sqlite"
       },
       {
@@ -289,6 +289,10 @@
       {
         "from": "brain-bench",
         "to": "memory-domain"
+      },
+      {
+        "from": "brain-bench",
+        "to": "memory-storage"
       },
       {
         "from": "brain-bench",

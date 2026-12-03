@@ -16,6 +16,7 @@ enum ToolHandler {
     ProtocolDiagnostics,
     MemorySearchCandidates,
     MemoryReadVerified,
+    ValidateBmcpMessage,
     ValidateAppliedDeliveryEvidence,
     DigestAppliedDeliveryEvidence,
     ValidateUnifiedEnvelope,
@@ -69,6 +70,17 @@ const READ_VERIFIED: ToolDescriptor = ToolDescriptor {
     handler: ToolHandler::MemoryReadVerified,
 };
 
+const VALIDATE_BMCP_MESSAGE: ToolDescriptor = ToolDescriptor {
+    name: "validate_bmcp_message",
+    description: "Validate a BMCP message by its message_type discriminator.",
+    input_schema: r#"{"type":"object","properties":{"message":{"type":"object"}},"required":["message"],"additionalProperties":false}"#,
+    phase: ToolPhase::Phase1,
+    required_principal_class: None,
+    required_scope: None,
+    required_capability: None,
+    handler: ToolHandler::ValidateBmcpMessage,
+};
+
 const VALIDATE_EVIDENCE: ToolDescriptor = ToolDescriptor {
     name: "validate_applied_delivery_evidence",
     description:
@@ -107,6 +119,7 @@ const CATALOG: &[ToolDescriptor] = &[
     DIAGNOSTICS,
     SEARCH_CANDIDATES,
     READ_VERIFIED,
+    VALIDATE_BMCP_MESSAGE,
     VALIDATE_EVIDENCE,
     DIGEST_EVIDENCE,
     VALIDATE_ENVELOPE,
@@ -611,6 +624,16 @@ fn dispatch_descriptor_with_memory_port(
                 }),
             }
         }
+        ToolHandler::ValidateBmcpMessage => {
+            let arguments = payload.ok_or(ToolError::NotWired)?;
+            let message = raw_object_member(arguments, "message").ok_or_else(|| {
+                ToolError::InvalidArguments {
+                    detail: "arguments.message must be a JSON object".to_owned(),
+                }
+            })?;
+
+            validate_bmcp_message_result(message)
+        }
         ToolHandler::ValidateAppliedDeliveryEvidence => {
             let evidence = payload.ok_or(ToolError::NotWired)?;
 
@@ -693,6 +716,297 @@ fn dispatch_descriptor_with_memory_port(
     }
 }
 
+fn validate_bmcp_message_result(message: &[u8]) -> Result<ToolTextResult, ToolError> {
+    use bmcp_protocol::{DispatchError, DispatchValidationState};
+
+    match bmcp_protocol::parse_dispatch(message) {
+        Ok(dispatched) => {
+            let message_type = dispatched.message_type();
+
+            match dispatched.validation_state() {
+                DispatchValidationState::SemanticallyValidated => Ok(ToolTextResult {
+                    text: format!(
+                        "{{\"valid\":true,\"message_type\":\"{}\"}}",
+                        json_escape(message_type)
+                    ),
+                    is_error: false,
+                }),
+
+                DispatchValidationState::StructurallyParsed
+                | DispatchValidationState::RootDiscriminatorOnly => Ok(bmcp_message_error_result(
+                    Some(message_type),
+                    "MESSAGE_NOT_VALIDATED",
+                    &format!(
+                        "message_type {message_type} was parsed but not semantically validated"
+                    ),
+                )),
+            }
+        }
+
+        Err(error) => {
+            let message_type = extract_message_type(message);
+
+            let (code, detail, extracted_type) = match error {
+                DispatchError::InvalidJson(error) => (
+                    "INVALID_JSON",
+                    format!("invalid JSON: {error:?}"),
+                    message_type.as_deref(),
+                ),
+
+                DispatchError::RootNotObject => (
+                    "ROOT_NOT_OBJECT",
+                    "root value must be an object".to_owned(),
+                    message_type.as_deref(),
+                ),
+
+                DispatchError::MissingMessageType => (
+                    "MISSING_MESSAGE_TYPE",
+                    "The message_type field is missing.".to_owned(),
+                    None,
+                ),
+
+                DispatchError::MessageTypeNotString => (
+                    "MESSAGE_TYPE_NOT_STRING",
+                    "The message_type field must be a string.".to_owned(),
+                    None,
+                ),
+
+                DispatchError::UnknownMessageType(unknown) => (
+                    "UNKNOWN_MESSAGE_TYPE",
+                    format!("unknown message_type: {unknown}"),
+                    message_type.as_deref(),
+                ),
+
+                DispatchError::InvalidEvidence(error) => (
+                    "INVALID_EVIDENCE",
+                    format!("invalid evidence: {error:?}"),
+                    message_type.as_deref(),
+                ),
+
+                DispatchError::InvalidStorageReceipt(error) => (
+                    "INVALID_STORAGE_RECEIPT",
+                    format!("invalid storage receipt: {error:?}"),
+                    message_type.as_deref(),
+                ),
+
+                DispatchError::InvalidUnified1217(error) => (
+                    "INVALID_UNIFIED_1_2_17",
+                    format!("invalid unified 1.2.17 message: {error}"),
+                    message_type.as_deref(),
+                ),
+            };
+
+            Ok(bmcp_message_error_result(extracted_type, code, &detail))
+        }
+    }
+}
+
+fn extract_message_type(message: &[u8]) -> Option<String> {
+    let value = bmcp_protocol::strict_json::parse_strict(message).ok()?;
+
+    value
+        .get("message_type")
+        .and_then(|value| value.as_str())
+        .map(str::to_owned)
+}
+
+fn bmcp_message_error_result(
+    message_type: Option<&str>,
+    code: &str,
+    detail: &str,
+) -> ToolTextResult {
+    let message_type_json = match message_type {
+        Some(value) => format!("\"{}\"", json_escape(value)),
+        None => "null".to_owned(),
+    };
+
+    ToolTextResult {
+        text: format!(
+            concat!(
+                "{{\"valid\":false,",
+                "\"message_type\":{},",
+                "\"error\":{{\"code\":\"{}\",\"detail\":\"{}\"}}}}"
+            ),
+            message_type_json,
+            json_escape(code),
+            json_escape(detail)
+        ),
+        is_error: true,
+    }
+}
+
+/// Returns the raw byte slice of a direct JSON object member.
+///
+/// The input has already passed strict JSON validation. The returned slice
+/// preserves the original bytes, including duplicate keys inside the value.
+fn raw_object_member<'a>(object: &'a [u8], key: &str) -> Option<&'a [u8]> {
+    let mut position = 0;
+    skip_json_whitespace(object, &mut position);
+
+    if *object.get(position)? != b'{' {
+        return None;
+    }
+
+    position += 1;
+
+    loop {
+        skip_json_whitespace(object, &mut position);
+
+        if *object.get(position)? == b'}' {
+            return None;
+        }
+
+        let key_start = position;
+        skip_json_string(object, &mut position)?;
+        let key_end = position;
+
+        let parsed_key =
+            bmcp_protocol::strict_json::parse_strict(&object[key_start..key_end]).ok()?;
+
+        if parsed_key.as_str() == Some(key) {
+            skip_json_whitespace(object, &mut position);
+
+            if *object.get(position)? != b':' {
+                return None;
+            }
+
+            position += 1;
+            skip_json_whitespace(object, &mut position);
+
+            let value_start = position;
+            skip_json_value(object, &mut position)?;
+
+            let value_end = position;
+            let value = &object[value_start..value_end];
+
+            let parsed_value = bmcp_protocol::strict_json::parse_strict(value).ok()?;
+
+            return parsed_value.is_object().then_some(value);
+        }
+
+        skip_json_whitespace(object, &mut position);
+
+        if *object.get(position)? != b':' {
+            return None;
+        }
+
+        position += 1;
+        skip_json_whitespace(object, &mut position);
+        skip_json_value(object, &mut position)?;
+
+        skip_json_whitespace(object, &mut position);
+
+        match object.get(position)? {
+            b',' => position += 1,
+            b'}' => return None,
+            _ => return None,
+        }
+    }
+}
+
+fn skip_json_whitespace(input: &[u8], position: &mut usize) {
+    while input
+        .get(*position)
+        .is_some_and(|byte| byte.is_ascii_whitespace())
+    {
+        *position += 1;
+    }
+}
+
+fn skip_json_string(input: &[u8], position: &mut usize) -> Option<()> {
+    if *input.get(*position)? != b'"' {
+        return None;
+    }
+
+    *position += 1;
+
+    while let Some(byte) = input.get(*position) {
+        match byte {
+            b'"' => {
+                *position += 1;
+                return Some(());
+            }
+            b'\\' => {
+                *position += 1;
+                match input.get(*position)? {
+                    b'u' => {
+                        *position += 1;
+                        for _ in 0..4 {
+                            input.get(*position)?;
+                            *position += 1;
+                        }
+                    }
+                    _ => *position += 1,
+                }
+            }
+            _ => *position += 1,
+        }
+    }
+
+    None
+}
+
+fn skip_json_value(input: &[u8], position: &mut usize) -> Option<()> {
+    skip_json_whitespace(input, position);
+
+    match *input.get(*position)? {
+        b'"' => skip_json_string(input, position),
+
+        b'{' | b'[' => {
+            let opening = *input.get(*position)?;
+            let closing = if opening == b'{' { b'}' } else { b']' };
+
+            *position += 1;
+            skip_json_whitespace(input, position);
+
+            if *input.get(*position)? == closing {
+                *position += 1;
+                return Some(());
+            }
+
+            loop {
+                if opening == b'{' {
+                    skip_json_string(input, position)?;
+                    skip_json_whitespace(input, position);
+
+                    if *input.get(*position)? != b':' {
+                        return None;
+                    }
+
+                    *position += 1;
+                }
+
+                skip_json_value(input, position)?;
+                skip_json_whitespace(input, position);
+
+                match input.get(*position)? {
+                    b',' => {
+                        *position += 1;
+                        skip_json_whitespace(input, position);
+                    }
+                    byte if *byte == closing => {
+                        *position += 1;
+                        return Some(());
+                    }
+                    _ => return None,
+                }
+            }
+        }
+
+        _ => {
+            let start = *position;
+
+            while input.get(*position).is_some_and(|byte| {
+                !byte.is_ascii_whitespace() && !matches!(*byte, b',' | b']' | b'}')
+            }) {
+                *position += 1;
+            }
+
+            (*position > start).then_some(())
+        }
+    }
+}
+
 fn invalid_evidence_result(error: &impl fmt::Debug, is_error: bool) -> ToolTextResult {
     ToolTextResult {
         text: format!(
@@ -748,7 +1062,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn phase1_catalog_contains_only_the_three_frozen_tools() {
+    fn phase1_catalog_contains_the_four_frozen_tools() {
         let names = phase1_descriptors()
             .map(|descriptor| descriptor.name)
             .collect::<Vec<_>>();
@@ -758,11 +1072,13 @@ mod tests {
             vec![
                 "protocol.diagnostics",
                 "memory.search_candidates",
-                "memory.read_verified"
+                "memory.read_verified",
+                "validate_bmcp_message"
             ]
         );
 
         let json = phase1_tools_json();
+        assert!(json.contains("validate_bmcp_message"));
         assert!(!json.contains("validate_applied_delivery_evidence"));
         assert!(!json.contains("digest_applied_delivery_evidence"));
         assert!(!json.contains("validate_unified_1_2_17_envelope"));
@@ -1023,6 +1339,7 @@ mod tests {
                 "memory.search_candidates" => br#"{"query":"q"}"#.as_slice(),
                 "memory.read_verified" => br#"{"candidate_id":"candidate"}"#.as_slice(),
                 "protocol.diagnostics" => br#"{}"#.as_slice(),
+                "validate_bmcp_message" => br#"{"message":{}}"#.as_slice(),
                 other => panic!("unexpected Phase 1 descriptor: {other}"),
             };
 

@@ -28,30 +28,6 @@
   ],
   "registered_pending": [
     {
-      "path": "crates/memory-context/tests/rt_08_history_ordering.rs",
-      "reason": "Approved RT-08 acceptance test is not implemented: no multi-turn history ordering test file exists yet (#2183/#2184).",
-      "owner_track": "RT-08",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
-      "reason": "Approved RT-09 acceptance test is not implemented: no host-thinking read-back isolation test file exists yet (#2183).",
-      "owner_track": "RT-09",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs",
-      "reason": "Approved RT-10 acceptance benchmark is not implemented: no cache-policy equivalence test file exists yet (#2183/#2184).",
-      "owner_track": "RT-10",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
-      "reason": "Approved RT-11 acceptance test is not implemented: no whole-turn rotation test file exists yet (#2183/#2184).",
-      "owner_track": "RT-11",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
       "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
       "owner_track": "RT-16",
@@ -119,7 +95,7 @@
       ],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_04_evidence_construction.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -129,7 +105,8 @@
         "#2181",
         "#2185"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
       "planned_test_paths": [
@@ -160,7 +137,7 @@
       ],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs",
       "planned_test_paths": [
         "crates/memory-authorization/tests/epoch_monotonic_authorization.rs",
         "crates/memory-runtime/tests/retrieval_suppression.rs"
@@ -182,7 +159,8 @@
       "primary_issues": [
         "#2181"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
       "case_names": [
@@ -271,7 +249,8 @@
       "primary_issues": [
         "#2182"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -307,7 +286,7 @@
       ],
       "status": "Pending",
       "verification_kind": "integration_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -316,7 +295,8 @@
       "primary_issues": [
         "#2186"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
       "verification_kind": "ci_parity",
       "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"

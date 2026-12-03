@@ -1,0 +1,121 @@
+work_item_id: AID-2026-969
+title: "Re-bind the V3 ruling approval to the commit that carries its text on main"
+class: GOVERNANCE-REPAIR
+risk: R1
+risk_rationale: >-
+  One metadata line in one ADR changes: `approved_version.value` moves from a
+  commit that is not an ancestor of `main` to the ancestor commit that actually
+  carries the ruling text. No prose, no clause, no approval decision and no
+  other document changes; the checker's body comparison is unaffected.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "fee7bfbdb9e258e20f668371aba9e801c40c9798"
+prompt_file: "14-ai-development/work-items/AID-2026-969/prompt-v1.md"
+prompt_sha256: "8afcb313514a1ef5b64cee5bed175b919817dfad06424edb977ba0daaec5d314"
+prompt_file_blob_sha: "7c84478e48cec0cb577546c55ad067178d8e6827"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Clear the remaining GOV-DOC-002 document-metadata defect on `main` by
+    binding the V3 ruling's `approved_version` to the commit that carries its
+    text, after proving which of the three reported residuals still exist.
+  in_scope:
+    - "14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md"
+    - "14-ai-development/work-items/AID-2026-969/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/**"
+    - "Any other AID manifest, claim record or registry count line."
+    - "Re-applying the DM-14 or DM-02 lines that `main` already satisfies."
+  contract:
+    - "approved_version.value resolves to a commit that is an ancestor of main."
+    - "The ruling body is byte-identical to the body at that commit."
+    - "scripts/check_document_management.py --require-changed <base> exits 0."
+
+evidence:
+  - type: local_test
+    description: >-
+      `git merge-base --is-ancestor ec3472a6540c1569ca692b5652378966c5aac965
+      origin/main` exits 1; `git ls-remote origin refs/heads/pr/2381` returns
+      nothing; `git merge-base --is-ancestor
+      a8cb09165f79b89d29450dc9f158f390e8f171c0 origin/main` exits 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `git diff a8cb09165f..origin/main -- <ruling>` changes one metadata line
+      (approver) and no body line, so DM-10's body comparison stays satisfied.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `git grep -n Pending-Approval origin/main` has no hit and
+      `AID-2026-832/session-evidence.md` already reads `modification_status:
+      Modified`; the DM-02 change is already present in main.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `python -X utf8 scripts/check_document_management.py --require-changed
+      origin/main` exits 0 on the branch.
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/test_check_document_management.py exits 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check exits 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-969/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-969/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation
+    issue_refs: []
+    implementing_ai_session: "AID-2026-969 subagent session (coordinator-dispatched)"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-969/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-969/prompt-v1.md"
+    executed_prompt_sha256: "8afcb313514a1ef5b64cee5bed175b919817dfad06424edb977ba0daaec5d314"
+    executed_prompt_blob_sha: "7c84478e48cec0cb577546c55ad067178d8e6827"
+    executed_prompt_bytes: 1849
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Of the three residuals reported from `lane-gov/metadata2`, only DM-10 still
+    exists on `main`: the ruling pins `ec3472a654`, a pre-squash PR head that no
+    longer exists on `origin` and is not an ancestor of `main`, so a fresh
+    checkout cannot resolve it. The pin now names `a8cb09165f`, the main-history
+    commit that carries the same body. DM-14 and DM-02 were measured as already
+    fixed by #2496 and #2472 and were deliberately not re-applied.
+  files_changed:
+    - "14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md"
+    - "14-ai-development/work-items/AID-2026-969/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-969/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_document_management.py --require-changed origin/main exits 0."
+    - "PASS: test_check_document_management.py exits 0."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

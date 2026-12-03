@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: review-report
-  steward: "USER-PRINCIPAL-DELEGATED (delegated by account owner)"
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Draft

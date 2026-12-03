@@ -144,8 +144,14 @@ fn tools_list_exposes_only_the_phase1_tools() {
         [
             "protocol.diagnostics",
             "memory.search_candidates",
-            "memory.read_verified"
+            "memory.read_verified",
+            "validate_bmcp_message"
         ]
+    );
+
+    assert!(
+        names.contains(&"validate_bmcp_message"),
+        "the ADR-frozen BMCP message validator must be advertised"
     );
 
     for phase2_name in [

@@ -6,14 +6,23 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import subprocess
 import sys
+import tomllib
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "scripts" / "ci" / "crate_layers.json"
+CONFIG_REL = "scripts/ci/crate_layers.json"
+BASE_REF = "origin/main"
 FEATURE_SETS = ("default", "all-features")
+DEP_SECTIONS = (
+    ("normal", "dependencies"),
+    ("build", "build-dependencies"),
+    ("dev", "dev-dependencies"),
+)
 
 
 class CheckError(Exception):
@@ -28,8 +37,6 @@ def load_json(path: Path) -> Any:
 
 
 def run_metadata() -> dict[str, Any]:
-    import subprocess
-
     try:
         result = subprocess.run(
             ["cargo", "metadata", "--format-version", "1", "--no-deps"],
@@ -320,7 +327,232 @@ def compare_edges(
     )
 
 
+def git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run a read-only git command; the caller judges the exit code."""
+    return subprocess.run(
+        ["git", *args],
+        cwd=root,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+
+
+def manifest_dependency_state(
+    crate: str,
+    text: str,
+    workspace_names: set[str],
+) -> tuple[frozenset[tuple[Any, ...]], tuple[tuple[str, ...], ...]]:
+    """Normalize one manifest to comparable dependency declarations.
+
+    The identity deliberately omits `version` and `path`: bumping a version or
+    moving a path pin cannot change a layering edge or its ledger row, so
+    requiring the ledger to move with it would only create noise. `optional`,
+    `features`, `default-features`, `target`, `package` and `rename` all survive
+    because they decide whether a workspace dep is required, optional, or
+    absent from the layered graph.
+    """
+    try:
+        document = tomllib.loads(text.removeprefix("\ufeff"))
+    except tomllib.TOMLDecodeError as exc:
+        raise CheckError(f"{crate}: cannot parse Cargo.toml: {exc}") from exc
+
+    edges: set[tuple[Any, ...]] = set()
+    tables: list[tuple[str, str, dict[str, Any]]] = []
+    for kind, key in DEP_SECTIONS:
+        tables.append((kind, "", document.get(key, {})))
+        for target, entry in document.get("target", {}).items():
+            tables.append((kind, target, entry.get(key, {})))
+
+    for kind, target, dependencies in tables:
+        for alias, spec in dependencies.items():
+            spec = {"version": spec} if isinstance(spec, str) else spec
+            package = spec.get("package", alias)
+            if package not in workspace_names:
+                continue
+            edges.add(
+                (
+                    crate,
+                    kind,
+                    target,
+                    package,
+                    alias,
+                    bool(spec.get("optional", False)),
+                    bool(spec.get("default-features", True)),
+                    tuple(sorted(spec.get("features", []))),
+                )
+            )
+
+    features = tuple(
+        sorted(
+            (name, tuple(sorted(members)))
+            for name, members in document.get("features", {}).items()
+        )
+    )
+    return frozenset(edges), features
+
+
+def evaluate_unsynced_dep_change(
+    base_state: tuple[frozenset[tuple[Any, ...]], tuple[tuple[str, ...], ...]],
+    head_state: tuple[frozenset[tuple[Any, ...]], tuple[tuple[str, ...], ...]],
+    ledger_changed: bool,
+    determinable: bool = True,
+) -> str:
+    """Three-state ruling: PASS, UNSYNCED, or UNDETERMINED."""
+    if not determinable:
+        return "UNDETERMINED"
+    if base_state == head_state:
+        return "PASS"
+    return "PASS" if ledger_changed else "UNSYNCED"
+
+
+def unsynced_dep_change(
+    root: Path,
+    packages: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Compare workspace dep declarations between merge-base and HEAD.
+
+    Returns a status plus the per-crate diff so `main()` can print it. Nothing
+    here reads the working tree: the unit of comparison is the committed diff,
+    so a dirty checkout cannot vouch for a PR.
+    """
+    result: dict[str, Any] = {
+        "status": "UNDETERMINED",
+        "base": "",
+        "ledger_changed": False,
+        "changed": [],
+    }
+
+    head = git(root, "rev-parse", "HEAD")
+    base = git(root, "merge-base", "HEAD", BASE_REF)
+    if head.returncode or base.returncode or not base.stdout.strip():
+        return result
+
+    base_sha = base.stdout.strip()
+    result["base"] = base_sha
+
+    ledger = git(root, "diff", "--quiet", base_sha, "HEAD", "--", CONFIG_REL)
+    if ledger.returncode not in (0, 1):
+        return result
+    result["ledger_changed"] = ledger.returncode == 1
+
+    if base_sha == head.stdout.strip():
+        result["status"] = "PASS"
+        return result
+
+    workspace_names = set(packages)
+    changed: list[dict[str, Any]] = []
+    for crate, package in packages.items():
+        relative = (
+            Path(package["manifest_path"]).resolve().relative_to(root).as_posix()
+        )
+        head_text = git(root, "show", f"HEAD:{relative}")
+        if head_text.returncode:
+            return result
+        # A manifest absent at the base commit is a crate this PR adds.
+        base_text = git(root, "show", f"{base_sha}:{relative}")
+        base_state = manifest_dependency_state(
+            crate, base_text.stdout if not base_text.returncode else "", workspace_names
+        )
+        head_state = manifest_dependency_state(
+            crate, head_text.stdout, workspace_names
+        )
+        if base_state != head_state:
+            changed.append(
+                {
+                    "crate": crate,
+                    "removed": [
+                        f"edge={edge[1:]!r}" for edge in base_state[0] - head_state[0]
+                    ]
+                    + [
+                        f"feature={item!r}"
+                        for item in base_state[1]
+                        if item not in head_state[1]
+                    ],
+                    "added": [
+                        f"edge={edge[1:]!r}" for edge in head_state[0] - base_state[0]
+                    ]
+                    + [
+                        f"feature={item!r}"
+                        for item in head_state[1]
+                        if item not in base_state[1]
+                    ],
+                }
+            )
+
+    result["changed"] = changed
+    if not changed:
+        result["status"] = "PASS"
+    else:
+        result["status"] = "PASS" if result["ledger_changed"] else "UNSYNCED"
+    return result
+
+
+def _self_test_unsynced_dep_change() -> None:
+    workspace = {"memory-compiler", "memory-storage-sqlite", "memory-policy"}
+    base_manifest = """
+[package]
+name = "memory-compiler"
+version = "0.1.0"
+
+[dependencies]
+memory-storage-sqlite = { version = "0.1.0", optional = true }
+
+[features]
+sqlite = ["dep:memory-storage-sqlite"]
+"""
+    version_bump = base_manifest.replace('version = "0.1.0", optional', 'version = "9.9.9", optional')
+    external_only = base_manifest + '\n[dependencies.serde]\nversion = "1.0"\n'
+    added_workspace = base_manifest.replace(
+        "[features]",
+        '[dependencies.memory-policy]\nversion = "0.1.0"\n\n[features]',
+    )
+    moved_feature = base_manifest.replace(
+        'sqlite = ["dep:memory-storage-sqlite"]', 'sqlite = []'
+    )
+
+    base = manifest_dependency_state("memory-compiler", base_manifest, workspace)
+    if base != manifest_dependency_state("memory-compiler", version_bump, workspace):
+        raise CheckError("self-test failed: a version bump changed the edge identity")
+    if base != manifest_dependency_state("memory-compiler", external_only, workspace):
+        raise CheckError("self-test failed: an external dep entered the workspace edge set")
+    if base == manifest_dependency_state("memory-compiler", added_workspace, workspace):
+        raise CheckError("self-test failed: a new workspace edge was not detected")
+    if base == manifest_dependency_state("memory-compiler", moved_feature, workspace):
+        raise CheckError(
+            "self-test failed: feature ownership of an optional dep was not compared"
+        )
+
+    added = manifest_dependency_state("memory-compiler", added_workspace, workspace)
+    if evaluate_unsynced_dep_change(base, added, ledger_changed=False) != "UNSYNCED":
+        raise CheckError(
+            "self-test failed: a workspace edge change without a ledger edit must be UNSYNCED"
+        )
+    if evaluate_unsynced_dep_change(base, added, ledger_changed=True) != "PASS":
+        raise CheckError(
+            "self-test failed: a workspace edge change with a ledger edit must pass this gate"
+        )
+    if evaluate_unsynced_dep_change(base, base, ledger_changed=False) != "PASS":
+        raise CheckError("self-test failed: unchanged declarations must pass")
+    if (
+        evaluate_unsynced_dep_change(
+            base, added, ledger_changed=False, determinable=False
+        )
+        != "UNDETERMINED"
+    ):
+        raise CheckError(
+            "self-test failed: an undeterminable git state must not read as PASS"
+        )
+
+
 def self_test(config: dict[str, Any]) -> int:
+    # Pure, offline, git-free: it must run even when the live workspace has
+    # already drifted, otherwise a broken gate hides its own regressions.
+    _self_test_unsynced_dep_change()
+
     rules = expand_rules(config)
     if len(rules) != 79:
         raise CheckError(f"self-test expected 79 forbidden pairs, got {len(rules)}")
@@ -471,7 +703,8 @@ def self_test(config: dict[str, Any]) -> int:
         "DEP-UP-04 narrowed to the single V3 edge agent-integration->memory-runtime; "
         "RT-19 all-features ratchet; "
         "cycle detection; "
-        f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata)"
+        f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata; "
+        "UNSYNCED_DEP_CHANGE three-state wiring)"
     )
     return 0
 
@@ -494,6 +727,7 @@ def build_report(
     removed_optional: list[dict[str, str]],
     unexpected_dev: list[dict[str, str]],
     removed_dev: list[dict[str, str]],
+    unsynced: dict[str, Any],
 ) -> dict[str, Any]:
     return {
         "status": "FAIL" if (
@@ -505,6 +739,7 @@ def build_report(
             or removed_optional
             or unexpected_dev
             or removed_dev
+            or unsynced["status"] != "PASS"
         ) else "PASS",
         "mode": mode,
         "workspace_packages": sorted(packages),
@@ -526,6 +761,7 @@ def build_report(
         "removed_optional_edges": removed_optional,
         "unexpected_dev_edges": unexpected_dev,
         "removed_dev_edges": removed_dev,
+        "unsynced_dep_change": unsynced,
     }
 
 
@@ -554,6 +790,7 @@ def main() -> int:
         metadata = load_json(args.metadata) if args.metadata else run_metadata()
         packages, layer_by_name = package_maps(metadata, config)
         baseline = config["baseline"]
+        unsynced = unsynced_dep_change(ROOT, packages)
 
         normal_declared = dependency_edges(packages, kind="normal")
         optional_declared = [
@@ -666,6 +903,7 @@ def main() -> int:
             removed_optional=removed_optional,
             unexpected_dev=unexpected_dev,
             removed_dev=removed_dev,
+            unsynced=unsynced,
         )
 
         if args.report:
@@ -682,6 +920,38 @@ def main() -> int:
         print(f"DECLARED_OPTIONAL_EDGES: {len(optional_declared)}")
         print(f"BUILD_EDGES: {len(build_edges)}")
         print(f"FORBIDDEN_RULE_PAIRS: {len(rules)}")
+
+        print("[UNSYNCED_DEP_CHANGE]")
+        if unsynced["status"] == "UNDETERMINED":
+            print(
+                "[UNSYNCED_DEP_CHANGE] ERROR: unable to determine dependency "
+                "synchronization state."
+            )
+        elif unsynced["status"] == "UNSYNCED":
+            print(
+                "[UNSYNCED_DEP_CHANGE] FAIL: workspace dependency declarations "
+                f"changed but {CONFIG_REL} was not modified."
+            )
+            for entry in unsynced["changed"]:
+                for line in entry["removed"]:
+                    print(
+                        f"[UNSYNCED_DEP_CHANGE] REMOVED: crate={entry['crate']} {line}"
+                    )
+                for line in entry["added"]:
+                    print(
+                        f"[UNSYNCED_DEP_CHANGE] ADDED: crate={entry['crate']} {line}"
+                    )
+            print(f"[UNSYNCED_DEP_CHANGE] REQUIRED: update {CONFIG_REL} in the same diff.")
+        elif unsynced["changed"]:
+            print(
+                "[UNSYNCED_DEP_CHANGE] OK: workspace dependency declarations changed "
+                f"and {CONFIG_REL} was modified."
+            )
+        else:
+            print(
+                "[UNSYNCED_DEP_CHANGE] OK: no workspace dependency edge or feature "
+                "ownership changes; external dependency changes are out of scope."
+            )
 
         print("[DEV_AUDIT]")
         print("DEV_EDGE_SCOPE: all workspace packages, including out_of_scope")
@@ -735,6 +1005,7 @@ def main() -> int:
             violations
             or any(cycles.values())
             or baseline_drift
+            or unsynced["status"] != "PASS"
         )
         print("RESULT: FAIL" if failed else "RESULT: PASS")
         return 1 if failed else 0

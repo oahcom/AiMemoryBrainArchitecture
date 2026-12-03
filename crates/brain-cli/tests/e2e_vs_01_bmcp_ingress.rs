@@ -117,6 +117,7 @@ fn initialize_then_tools_list_exposes_exactly_the_phase1_surface() {
         "protocol.diagnostics",
         "memory.search_candidates",
         "memory.read_verified",
+        "validate_bmcp_message",
     ]
     .into_iter()
     .collect();
@@ -128,8 +129,8 @@ fn initialize_then_tools_list_exposes_exactly_the_phase1_surface() {
 
     assert_eq!(
         tools.len(),
-        3,
-        "tools/list must contain exactly three Phase 1 tools; response: {list_body}"
+        4,
+        "tools/list must contain exactly four Phase 1 tools; response: {list_body}"
     );
 }
 

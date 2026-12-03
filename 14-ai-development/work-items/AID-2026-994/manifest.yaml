@@ -1,0 +1,139 @@
+work_item_id: AID-2026-994
+title: "Post-merge backfill: record the unassigned FTS5 erasure contract alignment merged in PR #2442"
+class: DOC/GOVERNANCE
+risk: R1
+risk_rationale: >-
+  This work creates a retrospective governance record for an already merged documentation and comment-only
+  change. It does not modify the merged implementation, tests, contract documents, CI configuration, or
+  governance rules. The principal risk is inaccurate attribution or an incomplete historical record; the
+  record therefore explicitly states that PR #2442 merged without a Work Item ID and that this backfill
+  does not retroactively repair that PR's attribution or gate result.
+status: MERGED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d35d47bf53784a91292239d6aa83e6f5c42f10f6"
+prompt_file: "14-ai-development/work-items/AID-2026-994/prompt-v1.md"
+prompt_sha256: fb68a9579be799059019ef3ed89484d8e96dc2b0b4e652d4fffc0788dde35d08
+prompt_file_blob_sha: 06b2b70473311e6c8c86eb5a5ce73f8d4541a665
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Create a retrospective work-item record for the FTS5 erasure contract and implementation-comment
+    alignment already merged in PR #2442, whose merged body declared Work Item ID NONE and did not carry
+    a work-item attribution. Preserve the actual merge, gate, and intermediate claim-ref history without
+    changing or reattributing the original PR.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-994/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-994/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-994/session-evidence.md"
+    - "Retrospective recording of the already merged PR #2442 change and its measured evidence."
+    - "Disclosure that the AID-2026-993 claim refs were created during an abandoned intermediate attempt and are unrelated to this backfill."
+  out_of_scope:
+    - "No changes to code, tests, or the already merged contract document bodies."
+    - "No changes to any CI gate threshold, baseline, allowed set, allowlist, or exemption."
+    - "No changes to any Owner ruling or Owner decision."
+    - "No promotion or upgrade of the FTS5 canonical or verification status."
+    - "No retroactive rebinding or attribution repair of PR #2442."
+    - "No creation of a new claim ref for AID-2026-994."
+    - "No reuse of AID-2026-993; it is already occupied by the disclosed intermediate attempt."
+    - "No deletion, movement, or rewriting of the existing AID-2026-993 claim refs."
+    - "No claim that AID-2026-994 was the Work Item ID declared by PR #2442 when it merged."
+    - "No claim that the original PR #2442 carried or executed the prompt-v1.md created for this backfill."
+  contract:
+    - "AID-2026-994 is a retrospective backfill record for the already merged FTS5-ERASURE change; it is not the original PR #2442 attribution."
+    - "PR #2442 merged with Work Item ID NONE and no AID attribution in its merged body."
+    - "The original PR #2442 merge facts are recorded as measured: mergedAt 2026-12-03T05:39:28Z, mergedBy oahcom, headRefOid 308106e25f6cb4d3c3bbedc88013bdd343b6b8c8, baseRefOid 87924de3233a5be4db89cf4563627f9bec24a9c7, and mergeCommit c994ac5c4961c4d801002e80456ec4af96c02713."
+    - "The merge occurred while GOV-DOC-001 structural checks was FAILURE; the reported cause was an installation-level GitHub API 403 quota failure, not a defect attributed to this PR's content."
+    - "The merged change consists of three files with a total diff of +58/-36: the Chinese contract (+27/-17), the English contract (+27/-16), and forget.rs (+4/-3, comments only)."
+    - "The two AID-2026-993 refs and their shared commit are disclosed as an abandoned intermediate attempt, not as this work item's claim or attribution."
+    - "AID-2026-993 is occupied under the create-only claim-ref rule and must not be reused."
+    - "This backfill does not create a claim ref. If a machine gate requires a claim ref, that is an Owner-side action and is not performed or represented as completed by this record."
+    - "`prompt-v1.md` is the request text authored for this post-merge backfill, not the original execution prompt for PR #2442. Its committed Git blob has been measured as 5,062 bytes, SHA-256 `fb68a9579be799059019ef3ed89484d8e96dc2b0b4e652d4fffc0788dde35d08`, and Git blob `06b2b70473311e6c8c86eb5a5ce73f8d4541a665`; the manifest records these actual values. `executed_prompt_provenance` remains `NOT_VERIFIED` because this file is not the original prompt used to execute PR #2442. It must not be represented as, or used to imply possession of, that original prompt."
+    - "No gate threshold, baseline, allowed set, allowlist, exemption, Owner ruling, or FTS5 canonical status is changed by this backfill."
+
+evidence:
+  - type: repository_state
+    description: "PR #2442 is MERGED. Measured merge facts: mergedAt=2026-12-03T05:39:28Z; mergedBy=oahcom; headRefOid=308106e25f6cb4d3c3bbedc88013bdd343b6b8c8; baseRefOid=87924de3233a5be4db89cf4563627f9bec24a9c7; mergeCommit=c994ac5c4961c4d801002e80456ec4af96c02713."
+    verification_status: VERIFIED
+  - type: repository_state
+    description: "The merged PR #2442 body declared Work Item ID NONE. The body contained zero occurrences of AID-2026-089 and zero occurrences of AID; the merged change was therefore unassigned, not attributed to another AID."
+    verification_status: VERIFIED
+  - type: repository_state
+    description: "The merged PR #2442 body included the explicit explanation that the change corrected existing documentation statements against measured FTS5 erasure behavior, did not open or reuse a work item, and disclosed the known precheck and Session Evidence consequences of NONE with AI-assisted work YES."
+    verification_status: VERIFIED
+  - type: ci_result
+    description: "At the merged head, GOV-DOC-001 structural checks was FAILURE. The measured cause was an installation-level GitHub API 403 quota failure; the reported cause was unrelated to the content of this PR. The merge party merged PR #2442 despite this required check being in FAILURE."
+    verification_status: VERIFIED
+  - type: repository_diff
+    description: "The merged change contains three files and totals +58/-36: 13-engineering-decisions/architecture-freeze-v3-contract.md (+27/-17), 13-engineering-decisions/architecture-freeze-v3-contract.en.md (+27/-16), and crates/memory-storage-sqlite/src/forget.rs (+4/-3, comment-only)."
+    verification_status: VERIFIED
+  - type: repository_state
+    description: "Before the instruction to stop creating claim refs, an intermediate attempt created refs/heads/aid-claims/AID-2026-993 and refs/heads/claim-carrier/AID-2026-993, both pointing to commit eb6619395d480079c27fdaad60850cff1f55c028. The associated claim record bound pull_request_number 2442 and source_branch fix/fts5-erasure-statement-alignment. These refs belong to the abandoned intermediate attempt, not this backfill."
+    verification_status: VERIFIED
+  - type: governance_record
+    description: "Under the repository's create-only, non-deletable claim-ref rule, AID-2026-993 is already occupied and cannot be reused. The selected AID-2026-994 follows the supplied measured maxima: claim refs 993, origin/main tree 987, and open PRs in flight 992; max(993, 987, 992)+1=994."
+    verification_status: VERIFIED
+  - type: session_record
+    description: "The ChatGPT session associated with the authoring history is 6b10e067-d8e0-83ec-85c0-b9d15b9e29c4 on account acct2. The seven delivery receipts and their purposes are recorded in session-evidence.md. No original PR #2442 executed-prompt snapshot is available or asserted by this backfill."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-994/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-994/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-994/session-evidence.md"
+    relationship: evidence
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    relationship: evidence
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/src/forget.rs"
+    relationship: evidence
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "6b10e067-d8e0-83ec-85c0-b9d15b9e29c4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-994/prompt-v1.md"
+    executed_prompt_sha256: fb68a9579be799059019ef3ed89484d8e96dc2b0b4e652d4fffc0788dde35d08
+    executed_prompt_bytes: 5062
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-994/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    This work item records a post-merge backfill for PR #2442; it does not retroactively repair or change that PR's original attribution. `prompt-v1.md` is the request text authored for this backfill, not the original execution prompt for PR #2442. Its committed Git blob was measured as 5,062 bytes, SHA-256 `fb68a9579be799059019ef3ed89484d8e96dc2b0b4e652d4fffc0788dde35d08`, and Git blob `06b2b70473311e6c8c86eb5a5ce73f8d4541a665`; the manifest records the measured SHA-256 and byte count. `executed_prompt_provenance` remains `NOT_VERIFIED` because this backfill request text is not the original prompt used to execute PR #2442. Do not present it as the original execution prompt or imply that the original prompt has been recovered.
+  files_changed:
+    - "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    - "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    - "crates/memory-storage-sqlite/src/forget.rs"
+    - "14-ai-development/work-items/AID-2026-994/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-994/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-994/session-evidence.md"
+  tests:
+    - "RECORDED: PR #2442 merged at 2026-12-03T05:39:28Z as merge commit c994ac5c4961c4d801002e80456ec4af96c02713."
+    - "RECORDED: GOV-DOC-001 structural checks was FAILURE at the merged head; the measured cause was an installation-level GitHub API 403 quota failure."
+    - "RECORDED: the merged change contains three files, +58/-36; forget.rs changes are comment-only."
+    - "NOT CLAIMED: this backfill does not represent the required check as passed."
+    - "NOT CLAIMED: this backfill does not create a claim ref or retroactively bind AID-2026-994 to PR #2442."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted retrospective record authoring; coordinator supplies repository evidence and performs registration and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

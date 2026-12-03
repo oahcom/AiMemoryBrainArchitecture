@@ -47,6 +47,11 @@ const PINNED_CATALOG: &[ToolPin] = &[
         )),
         valid_arguments: r#"{"candidate_id":"c-1"}"#,
     },
+    ToolPin {
+        name: "validate_bmcp_message",
+        authority: None,
+        valid_arguments: r#"{"message":{}}"#,
+    },
 ];
 
 /// Phase 2 handlers exist in the crate but must never be listed or dispatched
@@ -153,9 +158,17 @@ fn responded(outcome: bmcp_server::RequestOutcome) -> Value {
 }
 
 fn call_unauthenticated(id: u64, name: &str, arguments: &str) -> Value {
-    let body = format!(
-        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"{name}","arguments":{arguments}}}}}"#
-    );
+    let body = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": "tools/call",
+        "params": {
+            "name": name,
+            "arguments": serde_json::from_str::<Value>(arguments)
+                .expect("arguments must be valid JSON"),
+        },
+    })
+    .to_string();
     responded(handle_request_body(body.as_bytes()))
 }
 
@@ -165,9 +178,17 @@ fn call_authenticated(
     name: &str,
     arguments: &str,
 ) -> Value {
-    let body = format!(
-        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"{name}","arguments":{arguments}}}}}"#
-    );
+    let body = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": "tools/call",
+        "params": {
+            "name": name,
+            "arguments": serde_json::from_str::<Value>(arguments)
+                .expect("arguments must be valid JSON"),
+        },
+    })
+    .to_string();
     let port = CountingMemoryPort;
     responded(
         handle_request_body_with_transport_authenticator_and_memory_port(
@@ -254,16 +275,16 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
     for pin in PINNED_CATALOG {
         // Start from a schema-valid object so the only violation is the
         // unexpected member; a missing required member would mask it.
-        let body = pin
-            .valid_arguments
-            .trim()
-            .trim_start_matches('{')
-            .trim_end_matches('}');
-        let probe = if body.trim().is_empty() {
-            r#"{"__rt18_unexpected":"probe"}"#.to_owned()
-        } else {
-            format!("{{{body},\"__rt18_unexpected\":\"probe\"}}")
-        };
+        let mut probe: Value =
+            serde_json::from_str(pin.valid_arguments).expect("pinned arguments must be valid JSON");
+        probe
+            .as_object_mut()
+            .expect("pinned arguments must be a JSON object")
+            .insert(
+                "__rt18_unexpected".to_owned(),
+                Value::String("probe".to_owned()),
+            );
+        let probe = probe.to_string();
 
         let response = call_authenticated(1801, &TestAuthenticator::full(), pin.name, &probe);
         assert_eq!(response["error"]["code"], -32602, "{}", pin.name);

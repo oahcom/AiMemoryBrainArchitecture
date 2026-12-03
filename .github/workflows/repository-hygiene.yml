@@ -373,6 +373,9 @@ jobs:
       # defect it exists to catch.
       - name: Self-check the test-reachability gate
         run: python3 scripts/ci/test_check_test_reachability.py
+      - name: Run AID work-item ID width tests
+        shell: bash
+        run: python3 -m unittest discover -s scripts/ci -p 'test_work_item_id_width.py' -v
       - name: Self-test independent scope classification ledgers
         run: python3 scripts/ci/test_scope_classification_ledgers.py
 

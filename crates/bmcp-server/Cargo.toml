@@ -10,4 +10,8 @@ bmcp-protocol = { path = "../bmcp-protocol" }
 sha2 = "0.10"
 
 [dev-dependencies]
+memory-authorization = { path = "../memory-authorization", features = ["test-fixtures"] }
+memory-domain = { path = "../memory-domain" }
+memory-runtime = { path = "../memory-runtime", features = ["test-fixtures"] }
+memory-storage-sqlite = { path = "../memory-storage-sqlite" }
 serde_json = "1"

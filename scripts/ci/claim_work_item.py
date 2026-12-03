@@ -35,7 +35,7 @@ from claim_work_item_id import UNBOUND_CLAIM_PROBLEM
 
 REGISTRY = "14-ai-development/work-items/registry/work-item-claims.yaml"
 REF = "refs/heads/work-item-claims"
-ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3}$")
+ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3,4}$")
 A_TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claim_work_item_id.py")
 A_TOOL_ENV = "AID_CLAIM_TOOL"
 PROJECTION_RETRIES = 5

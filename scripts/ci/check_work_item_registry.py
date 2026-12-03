@@ -36,7 +36,7 @@ REGISTRY_PREFIX = "00-governance/registry/"
 MANIFEST_PREFIX = "14-ai-development/work-items/"
 INVENTORY_PATH = "00-governance/registry-migration/inventory.yaml"
 
-WORK_ITEM_ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3}$")
+WORK_ITEM_ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3,4}$")
 FIX_ID_RE = re.compile(r"^FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*$")
 SHA256_RE = re.compile(r"^[a-fA-F0-9]{64}$")
 GIT_SHA_RE = re.compile(r"^[a-fA-F0-9]{40}$")

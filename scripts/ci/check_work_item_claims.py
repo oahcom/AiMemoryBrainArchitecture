@@ -59,13 +59,13 @@ try:  # run directly: python scripts/ci/check_work_item_claims.py
 except ImportError:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
 
-AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
+AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 STAGE0_IDENTIFIER_STATUS = (
     "coordinator_verified_unique_see_identifier_evidence"
 )
 MANIFEST_ROOT = "14-ai-development/work-items"
 MANIFEST_RE = re.compile(
-    rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3}})/manifest\.ya?ml$"
+    rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}})/manifest\.ya?ml$"
 )
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 EVENT_REF_PREFIX = "refs/heads/aid-claim-events/"
@@ -86,7 +86,8 @@ EVENT_REQUIRED_FIELDS = (
 )
 INDEX_PATH = "14-ai-development/work-items/INDEX.md"
 INDEX_LINK_RE = re.compile(
-    r"\[(AID-[0-9]{4}-[0-9]{3})\]\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
+    r"\[(AID-[0-9]{4}-[0-9]{3,4})\]"
+    r"\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)"
 )
 KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
 TERMINAL_STATUSES = frozenset({"MERGED", "ABANDONED", "EXPIRED"})

@@ -25,7 +25,7 @@
     },
     "work_item_id": {
       "type": "string",
-      "pattern": "^AID-[0-9]{4}-[0-9]{3}$"
+      "pattern": "^AID-[0-9]{4}-[0-9]{3,4}$"
     },
     "title": {
       "$ref": "#/$defs/stringField"
@@ -589,7 +589,7 @@
               "uniqueItems": true,
               "items": {
                 "type": "string",
-                "pattern": "^AID-[0-9]{4}-[0-9]{3}$"
+                "pattern": "^AID-[0-9]{4}-[0-9]{3,4}$"
               },
               "minItems": 1
             }
