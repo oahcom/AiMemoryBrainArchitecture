@@ -511,11 +511,19 @@ fn bench_concurrent_forget_index(c: &mut Criterion) {
 }
 
 fn bench_multi_tenant_scan(c: &mut Criterion) {
-    bench_scenario(c, "nt10/multi_tenant_scan", multi_tenant_scan);
+    bench_scenario(
+        c,
+        "nt10/multi_tenant_scan",
+        multi_tenant_scan,
+    );
 }
 
 fn bench_oversized_scope(c: &mut Criterion) {
-    bench_scenario(c, "nt10/oversized_scope", oversized_scope);
+    bench_scenario(
+        c,
+        "nt10/oversized_scope",
+        oversized_scope,
+    );
 }
 
 fn bench_long_read_transaction_wal(c: &mut Criterion) {
@@ -543,11 +551,19 @@ fn bench_t2_physical_cleanup(c: &mut Criterion) {
 }
 
 fn bench_crash_recovery(c: &mut Criterion) {
-    bench_scenario(c, "nt10/crash_recovery", crash_recovery);
+    bench_scenario(
+        c,
+        "nt10/crash_recovery",
+        crash_recovery,
+    );
 }
 
 fn bench_idempotent_retry(c: &mut Criterion) {
-    bench_scenario(c, "nt10/idempotent_retry", idempotent_retry);
+    bench_scenario(
+        c,
+        "nt10/idempotent_retry",
+        idempotent_retry,
+    );
 }
 
 criterion_group!(
