@@ -310,18 +310,24 @@ def run_mode(mode: str) -> int:
     generated_contents: dict[Path, str] = {}
     differences: list[str] = []
     created: list[str] = []
+    updated: list[str] = []
 
     for package in packages:
         for feature_set in FEATURE_SETS:
             path = snapshot_path(package["name"], feature_set)
             generated = generate_snapshot(package, feature_set, rustc_version)
 
-            if mode == "bootstrap" and path.is_file():
-                continue
-
             if mode in ("update", "bootstrap"):
-                write_snapshot(path, generated)
-                created.append(str(path.relative_to(ROOT)))
+                # Both modes reconcile every expected snapshot with the
+                # generator, so a pre-existing but wrong file is corrected
+                # instead of being silently skipped.
+                relative = str(path.relative_to(ROOT))
+                if not path.is_file():
+                    write_snapshot(path, generated)
+                    created.append(relative)
+                elif read_snapshot(path) != generated:
+                    write_snapshot(path, generated)
+                    updated.append(relative)
                 continue
 
             generated_contents[path] = generated
@@ -334,12 +340,17 @@ def run_mode(mode: str) -> int:
             lambda path: str(path.relative_to(ROOT)),
         )
 
-    if created:
-        print(f"Created {len(created)} snapshot file(s):")
-        for item in created:
-            print(f"  {item}")
-        if mode == "bootstrap":
-            print("Initial API baseline bootstrapped; no comparison was performed.")
+    if mode in ("update", "bootstrap"):
+        for label, items in (("Created", created), ("Updated", updated)):
+            if items:
+                print(f"{label} {len(items)} snapshot file(s):")
+                for item in items:
+                    print(f"  {item}")
+        print(
+            f"Public API snapshots {mode} complete: "
+            f"{len(created)} created, {len(updated)} updated, "
+            f"{len(expected_paths)} expected."
+        )
         return 0
 
     if differences:

@@ -747,9 +747,7 @@ pub fn memory_storage_sqlite::fts5::upsert_fts5_entry_in_tx(&mut memory_storage_
 pub mod memory_storage_sqlite::uow
 pub struct memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 impl memory_storage_sqlite::uow::ActiveWriteTx<'_>
-pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::begin_nested(&self) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit(self) -> core::result::Result<(), memory_storage::StorageError>
-pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::connection(&self) -> &rusqlite::Connection
 impl core::ops::drop::Drop for memory_storage_sqlite::uow::ActiveWriteTx<'_>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::drop(&mut self)
 impl<'conn> core::marker::Forget for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
