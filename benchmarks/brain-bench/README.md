@@ -29,8 +29,12 @@ They must not be counted as passing tests or successful measurements.
 
 ## 2. Run
 
-Run the existing benchmark suite:
+Run the NT-10 benchmark suite:
 
 ```bash
-cargo bench -p brain-bench --bench core
+cargo bench -p brain-bench --bench nt10
 ```
+
+The separate `core`, `concurrency`, and `nt10` targets are declared
+independently in `Cargo.toml`; use `--bench nt10` to run the nine NT-10
+scenarios documented above.
