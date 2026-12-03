@@ -243,8 +243,35 @@ impl super::SqliteMemoryStorage {
                 },
             )
             .optional()
-            .map_err(|_| AuthorityLookupError::Unavailable)?
-            .ok_or(AuthorityLookupError::Unknown)?;
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        let epoch_row = match epoch_row {
+            Some(row) => row,
+            None => {
+                let has_orphaned_grants: bool = self
+                    .connection
+                    .query_row(
+                        "
+                        SELECT EXISTS(
+                            SELECT 1
+                            FROM memory_authorization_grants
+                            WHERE principal_id = ?1
+                              AND tenant_id = ?2
+                              AND grant_domain = 'memory'
+                        )
+                        ",
+                        params![principal_id, expected_tenant_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+                return Err(if has_orphaned_grants {
+                    AuthorityLookupError::Invalid
+                } else {
+                    AuthorityLookupError::Unknown
+                });
+            }
+        };
 
         let (epoch_principal, epoch_tenant, grant_domain, epoch_value) = epoch_row;
 
@@ -502,6 +529,25 @@ mod tests {
         assert_eq!(
             storage.read_authorization_snapshot("principal-1", "tenant-1"),
             Err(AuthorityLookupError::Unknown)
+        );
+    }
+
+    #[test]
+    fn orphan_grants_without_epoch_return_invalid() {
+        let storage = storage();
+        insert_identity(
+            &storage,
+            "principal-1",
+            "tenant-1",
+            "service",
+            "active",
+            None,
+        );
+        insert_grant(&storage, "principal-1", "tenant-1", "scope-1", 7, "active");
+
+        assert_eq!(
+            storage.read_authorization_snapshot("principal-1", "tenant-1"),
+            Err(AuthorityLookupError::Invalid)
         );
     }
 
