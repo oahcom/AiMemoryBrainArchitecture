@@ -178,3 +178,6 @@ pub mod acceptance;
 pub use acceptance::{decide_acceptance, AcceptanceDecision, ExistingAcceptance};
 
 pub mod admission;
+
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;

@@ -1,7 +1,10 @@
 use agent_integration::{
     AdapterError, ApplyOutcome, ContextDeliveryAdapter, DeliveryPayload, FileContextDeliveryAdapter,
 };
-use memory_compiler::authoritative_fence::{
+#[path = "support/authoritative_fence.rs"]
+mod authoritative_fence;
+
+use authoritative_fence::{
     AuthoritativeCompilerFenceDecision, AuthoritativeCompilerFenceGate,
 };
 use memory_context::{

@@ -1,6 +1,13 @@
 //! Authoritative D/I fence adapter for compiler publication.
+//!
+//! Included by integration-test crate roots via `#[path]`; each crate uses a
+//! different subset, so unused-item warnings are expected here.
 
-use crate::{CompilerError, PublicationAuthority, PublicationProof, StagedDerivative, WorkerLease};
+#![allow(dead_code)]
+
+use memory_compiler::{
+    CompilerError, PublicationAuthority, PublicationProof, StagedDerivative, WorkerLease,
+};
 use memory_domain::ScopeRef;
 use memory_event_store_sqlite::authoritative_fence::{
     AuthoritativeFenceError, AuthoritativeFenceProjection, AuthoritativeForgetFence,

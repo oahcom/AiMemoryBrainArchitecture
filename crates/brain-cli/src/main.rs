@@ -6,8 +6,10 @@ use memory_compiler::admission::{
     rfc3339_utc_now, AdmissionLedger, DependencyRegistrationRequest, ProducerRegistrationRequest,
 };
 use memory_compiler::publication_authority::AdmissionPublicationAuthority;
+mod intent_adapter;
+
 use memory_compiler::{
-    accepted_event_from, canonical_subject_digest, ExtractionStage, Identity, IngestionStage,
+    canonical_subject_digest, ExtractionStage, Identity, IngestionStage,
     MemoryCompiler, NormalizationStage, ProducerWorkItemId, PublicationAuthority,
     PublicationDisposition, PublicationProof, StagingInput, StagingStage, WorkerLease,
     COMPILER_VERSION,
@@ -338,7 +340,7 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
     // computed its own digest and hard-coded `compile_intent_durable: true`,
     // which meant `IngestionStage::run`'s durable-intent guard could never fire
     // on the production path.
-    let accepted = accepted_event_from(request.intent)
+    let accepted = intent_adapter::accepted_event_from(request.intent)
         .map_err(|error| format!("invalid pending compile intent: {error:?}"))?;
     let normalized = {
         let ingested = IngestionStage::run(accepted.clone(), COMPILER_GENERATION)

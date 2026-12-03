@@ -164,15 +164,15 @@
       },
       {
         "from": "brain-cli",
+        "to": "memory-runtime"
+      },
+      {
+        "from": "brain-cli",
         "to": "memory-storage"
       },
       {
         "from": "brain-cli",
         "to": "memory-storage-sqlite"
-      },
-      {
-        "from": "brain-cli",
-        "to": "memory-runtime"
       },
       {
         "from": "brain-cli",
@@ -189,6 +189,10 @@
       {
         "from": "memory-compiler",
         "to": "memory-domain"
+      },
+      {
+        "from": "memory-compiler",
+        "to": "memory-event-store"
       },
       {
         "from": "memory-compiler",
@@ -247,16 +251,7 @@
         "to": "memory-storage"
       }
     ],
-    "declared_optional_edges": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store"
-      },
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite"
-      }
-    ],
+    "declared_optional_edges": [],
     "dev_edges": [
       {
         "from": "brain-bench",
@@ -284,7 +279,7 @@
       },
       {
         "from": "memory-compiler",
-        "to": "memory-compiler"
+        "to": "memory-event-store"
       },
       {
         "from": "memory-compiler",
@@ -315,16 +310,6 @@
         "to": "memory-storage-sqlite"
       }
     ],
-    "known_violations": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite",
-        "rule_id": "DEP-ADAPTER-02",
-        "feature_sets": [
-          "all-features"
-        ],
-        "reason": "RT-19 pending remediation: the optional compiler dependency on memory-event-store-sqlite is explicitly forbidden by DEP-ADAPTER-02. Ratcheted only for all-features because the current optional dependency is not activated by default. Remove this entry when RT-19 eliminates the dependency."
-      }
-    ]
+    "known_violations": []
   }
 }

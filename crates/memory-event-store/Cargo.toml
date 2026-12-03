@@ -5,6 +5,9 @@ edition = "2021"
 license = "UNLICENSED"
 publish = false
 
+[features]
+testing = []
+
 [dependencies]
 memory-domain = { path = "../memory-domain" }
 

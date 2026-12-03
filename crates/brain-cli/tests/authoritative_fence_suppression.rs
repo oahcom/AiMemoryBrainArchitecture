@@ -1,6 +1,7 @@
-#![cfg(feature = "sqlite")]
+#[path = "support/authoritative_fence.rs"]
+mod authoritative_fence;
 
-use memory_compiler::authoritative_fence::{
+use authoritative_fence::{
     AuthoritativeCompilerFenceError, AuthoritativeCompilerFenceGate,
     AuthoritativeFencePublicationAuthority,
 };
