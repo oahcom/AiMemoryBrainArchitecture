@@ -207,7 +207,7 @@ categorized_scopes:
 
   historical-archive:
     direction: minimum
-    documents: 265
+    documents: 270
     include:
       - "14-ai-development/work-items/**"
       - "13-engineering-decisions/technology-research/**"
