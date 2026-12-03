@@ -1,6 +1,8 @@
 use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeRef};
 use memory_storage::StorageError;
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::uow::SqliteUnitOfWork;
 
 /// Canonical definition lives in `memory-domain`; this path is kept as a
 /// re-export so existing callers keep the same type identity.
@@ -136,12 +138,10 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidReference);
         }
 
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let tx = SqliteUnitOfWork::begin(&mut self.connection)?;
 
         let (scope_json, memory_json): (String, String) = tx
+            .connection()
             .query_row(
                 "SELECT scope_json, memory_json FROM memories WHERE memory_id=?1",
                 [fence.memory_id.as_str()],
@@ -155,6 +155,7 @@ impl super::SqliteMemoryStorage {
 
         if fence.target_kind == CanonicalFenceTargetKind::Version {
             let exists: bool = tx
+                .connection()
                 .query_row(
                     "SELECT EXISTS(
                         SELECT 1 FROM versions
@@ -171,6 +172,7 @@ impl super::SqliteMemoryStorage {
         }
 
         let existing: Option<(i64, i64, i64, String)> = tx
+            .connection()
             .query_row(
                 "SELECT d_fence_generation, d_commit_cursor,
                         i_permission_epoch, reason_digest
@@ -190,10 +192,10 @@ impl super::SqliteMemoryStorage {
             {
                 // Re-entry, not a new fence. The purge and the T2 debt are
                 // still owed: a fence written by an older build stopped here.
-                Self::purge_fenced_artifacts_in_tx(&tx, fence)?;
-                Self::enqueue_forget_cleanup_in_tx(&tx, fence)?;
+                Self::purge_fenced_artifacts_in_tx(tx.connection(), fence)?;
+                Self::enqueue_forget_cleanup_in_tx(tx.connection(), fence)?;
 
-                let watermarks = Self::read_watermarks(&tx)?;
+                let watermarks = Self::read_watermarks(tx.connection())?;
                 tx.commit()
                     .map_err(|_| StorageError::TransactionUnavailable)?;
                 return Ok(watermarks);
@@ -201,64 +203,67 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::IdempotencyConflict);
         }
 
-        let current = Self::read_watermarks(&tx)?;
+        let current = Self::read_watermarks(tx.connection())?;
         if fence.d_fence_generation < current.max_d_fence_generation
             || fence.i_permission_epoch < current.max_i_permission_epoch
         {
             return Err(StorageError::StaleVersion);
         }
 
-        tx.execute(
-            "INSERT INTO authoritative_canonical_fences (
+        tx.connection()
+            .execute(
+                "INSERT INTO authoritative_canonical_fences (
                 target_kind, target_id, d_fence_generation,
                 d_commit_cursor, i_permission_epoch, reason_digest, recorded_at
              ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![
-                fence.target_kind.as_str(),
-                fence.target_id.as_str(),
-                fence.d_fence_generation as i64,
-                fence.d_commit_cursor as i64,
-                fence.i_permission_epoch as i64,
-                fence.reason_digest,
-                Self::recorded_at()
-            ],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+                params![
+                    fence.target_kind.as_str(),
+                    fence.target_id.as_str(),
+                    fence.d_fence_generation as i64,
+                    fence.d_commit_cursor as i64,
+                    fence.i_permission_epoch as i64,
+                    fence.reason_digest,
+                    Self::recorded_at()
+                ],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let updated = CanonicalAuthorityWatermarks {
             max_d_fence_generation: current.max_d_fence_generation.max(fence.d_fence_generation),
             max_i_permission_epoch: current.max_i_permission_epoch.max(fence.i_permission_epoch),
         };
 
-        tx.execute(
-            "UPDATE canonical_authority_watermarks
+        tx.connection()
+            .execute(
+                "UPDATE canonical_authority_watermarks
              SET max_d_fence_generation=?1,
                  max_i_permission_epoch=?2
              WHERE singleton=1",
-            params![
-                updated.max_d_fence_generation as i64,
-                updated.max_i_permission_epoch as i64
-            ],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+                params![
+                    updated.max_d_fence_generation as i64,
+                    updated.max_i_permission_epoch as i64
+                ],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
         if fence.target_kind == CanonicalFenceTargetKind::Memory {
             let mut memory: Memory = Self::decode(&memory_json)?;
             memory.lifecycle_state = MemoryLifecycle::Forgotten;
             let memory_json = Self::encode(&memory)?;
 
-            tx.execute(
-                "UPDATE memories SET memory_json=?1 WHERE memory_id=?2",
-                params![memory_json, fence.memory_id.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+            tx.connection()
+                .execute(
+                    "UPDATE memories SET memory_json=?1 WHERE memory_id=?2",
+                    params![memory_json, fence.memory_id.as_str()],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
         }
 
         // Same transaction as the fence row: index erasure plus payload
         // tombstone, then the T2 debt. Anything else is a fence without an
         // artifact purge.
-        Self::purge_fenced_artifacts_in_tx(&tx, fence)?;
-        Self::enqueue_forget_cleanup_in_tx(&tx, fence)?;
+        Self::purge_fenced_artifacts_in_tx(tx.connection(), fence)?;
+        Self::enqueue_forget_cleanup_in_tx(tx.connection(), fence)?;
 
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;

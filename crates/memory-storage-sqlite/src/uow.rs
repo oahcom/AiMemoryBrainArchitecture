@@ -22,7 +22,6 @@ use std::time::Duration;
 
 /// Default maximum number of BEGIN IMMEDIATE attempts.
 ///
-/// [待实测校准]
 pub const DEFAULT_UOW_MAX_ATTEMPTS: u32 = 3;
 
 /// Default SQLite busy timeout for each individual attempt.
@@ -30,13 +29,23 @@ pub const DEFAULT_UOW_MAX_ATTEMPTS: u32 = 3;
 /// This is deliberately smaller than SqliteMemoryStorage's normal
 /// five-second connection timeout.
 ///
-/// [待实测校准]
-pub const DEFAULT_UOW_BUSY_TIMEOUT: Duration = Duration::from_millis(10);
+pub const DEFAULT_UOW_BUSY_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// Default delay between retryable attempts.
 ///
-/// [待实测校准]
 pub const DEFAULT_UOW_RETRY_BACKOFF: Duration = Duration::from_millis(10);
+
+// Calibration evidence:
+// - concurrent_identical_idempotency_requests_replay_one_durable_receipt:
+//   the previous 50ms total budget caused legitimate concurrent idempotent
+//   writers to exhaust retries. A 500ms per-attempt timeout provides
+//   sufficient contention tolerance for millisecond-scale serialized writes.
+// - file_db_busy_timeout_bounds_wait_for_long_immediate_transaction:
+//   external long-held write locks must still exhaust the bounded retry
+//   budget and return WriteLockBusy within the 2-second upper bound.
+//
+// Total retry budget:
+//   3 * 500ms + 2 * 10ms = 1520ms.
 
 /// Bounded retry policy for acquiring a SQLite write transaction.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
