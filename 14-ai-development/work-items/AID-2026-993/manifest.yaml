@@ -1,0 +1,144 @@
+work_item_id: AID-2026-993
+title: "Align the V3 FTS5 erasure contract with the measured SQLite mechanism"
+# DOCUMENTATION is the closest registry class: the change corrects normative contract statements and an implementation comment without changing runtime behavior.
+class: DOCUMENTATION
+risk: R1
+risk_rationale: >-
+  This work aligns the Chinese and English V3 contract documents with measured SQLite FTS5 behavior and
+  corrects one inaccurate implementation comment. No executable code or test is changed. The measured
+  SQLite build rejects the FTS5 table-level secure-delete=1 command, and the Forget path does not invoke
+  the FTS5 rebuild command; the documentation correction therefore prevents the contract from asserting
+  unsupported or absent behavior. The principal residual risk is an incomplete or inaccurate description
+  of the existing implementation, not a runtime behavior change.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "308106e25f6cb4d3c3bbedc88013bdd343b6b8c8"
+prompt_file: "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+prompt_sha256: "e7af0f030ecb5e5434788d5f21ac0310dfde2e03cd1c2dbe4db37564ad6e0737"
+prompt_file_blob_sha: "20a16bbec1330842085ea248418eeffaa7a50b90"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Align the V3 normative FTS5 erasure contract and the SQLite Forget implementation comment with the
+    measured behavior of the repository's SQLite FTS5 implementation, without changing executable behavior.
+  in_scope:
+    - "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    - "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    - "crates/memory-storage-sqlite/src/forget.rs"
+    - "14-ai-development/work-items/AID-2026-993/"
+    - "scripts/ci/aid-claims/records/AID-2026-993.yaml"
+  out_of_scope:
+    - "Any executable Rust logic or test changes."
+    - "Any change to FTS5 deletion, checkpoint, VACUUM, rebuild, or canary behavior."
+    - "crates/memory-storage-sqlite/tests/sc_fts5_erasure.rs: its existing explicit-rebuild regression evidence remains unchanged."
+    - "10-storage-consistency/storage-physical-consistency-contract.md and its existing FTS5 verification status."
+    - "14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md."
+    - "Any CI gate threshold, baseline, allowlist, exemption, or governance script."
+    - "Any unrelated issue, work item, branch, or pull request."
+  contract:
+    - "The V3 Chinese and English contract documents describe the verified T1 and T2 FTS5 erasure sequence without claiming support for the rejected FTS5 table-level secure-delete=1 command."
+    - "The contract does not claim that erase_and_reindex() invokes the FTS5 rebuild command."
+    - "The implementation comment in forget.rs describes the actual erase_and_reindex() call path; this is a comment-only correction."
+    - "No executable behavior or test is changed by this work."
+    - "The existing explicit-rebuild regression evidence and the separately documented erasure-consistency test remain unchanged."
+    - "The existing FTS5 verification status in the physical consistency contract is not promoted or otherwise changed."
+    - "The AID-2026-993 work-item carrier and its live claim record are registered create-only for PR #2442; the prompt snapshot is the exact prompt actually delivered in this session."
+
+evidence:
+  - type: local_test
+    description: "Python sqlite3 probe using SQLite 3.45.1: after CREATE VIRTUAL TABLE t USING fts5(a), INSERT INTO t(t) VALUES('secure-delete=1') raises OperationalError: SQL logic error."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "The same FTS5 probe accepts INSERT INTO t(t) VALUES('rebuild'); the command is reported as ACCEPTED."
+    verification_status: VERIFIED
+  - type: code_inspection
+    description: "The original comment in crates/memory-storage-sqlite/src/forget.rs:214-219 says a 'rebuild' inside erase_and_reindex rewrites the segment index from the cleared content table. crates/memory-storage-sqlite/src/fts5.rs:158-198 shows erase_and_reindex performs per-document 'delete', checkpoint and VACUUM; fts5.rs:726-764 shows erase_and_reindex_in_tx also has no 'rebuild'. The 'rebuild' command occurs in rebuild_fts5_index_in_tx, beginning at fts5.rs:605 and appearing at line 695."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "With BASE_SHA=c98d1d9c… HEAD_SHA=308106e2… and the PR body supplied, scripts/check_bilingual_docs.py reports PASS (3 changed paths inspected), bilingual baseline: 74 frozen, 0 new gaps, exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check exits 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "scripts/check_document_management.py already reports one existing origin/main finding at c98d1d9c: ai-development/aid-2026-415/prompt-path-fail-closed -> NO_AUTHORITATIVE_SOURCE. This PR does not add that finding."
+    verification_status: VERIFIED
+  - type: code_inspection
+    description: "The existing known-gap evidence in crates/memory-storage-sqlite/tests/sc_fts5_erasure.rs at lines 192-197 (Forget followed by explicit rebuild_fts5_index and a zero-hit assertion) and lines 256-259 (separate erasure-consistency coverage note) remains unchanged."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-993/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-993/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/aid-claims/records/AID-2026-993.yaml"
+    relationship: reference
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    relationship: implementation
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/forget.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/fts5.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/tests/sc_fts5_erasure.rs"
+    relationship: evidence
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "ChatGPT session 6b10e067-d8e0-83ec-85c0-b9d15b9e29c4 (account acct2)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+    executed_prompt_sha256: "e7af0f030ecb5e5434788d5f21ac0310dfde2e03cd1c2dbe4db37564ad6e0737"
+    executed_prompt_bytes: 24285
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-993/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Aligns the Chinese and English architecture-freeze V3 contract documents with the measured SQLite
+    FTS5 erasure mechanism and corrects the inaccurate comment in forget.rs. The implementation change
+    is comment-only; no executable Rust logic or tests are changed. The work-item carrier and live claim
+    record are being registered create-only for PR #2442. The delivered prompt file was 24,659 bytes
+    with CRLF line endings; its committed prompt snapshot is 24,285 bytes with CRLF normalized to LF.
+    The committed snapshot SHA-256 is e7af0f030ecb5e5434788d5f21ac0310dfde2e03cd1c2dbe4db37564ad6e0737
+    and its Git blob SHA is 20a16bbec1330842085ea248418eeffaa7a50b90. No gate threshold, baseline,
+    allowlist, exemption, or governance script is modified.
+  files_changed:
+    - "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    - "13-engineering-decisions/architecture-freeze-v3-contract.en.md"
+    - "crates/memory-storage-sqlite/src/forget.rs"
+    - "14-ai-development/work-items/AID-2026-993/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-993/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+    - "scripts/ci/aid-claims/records/AID-2026-993.yaml"
+  tests:
+    - "PASS: SQLite 3.45.1 FTS5 probe rejects secure-delete=1 with OperationalError: SQL logic error."
+    - "PASS: SQLite 3.45.1 FTS5 probe accepts the rebuild command."
+    - "PASS: scripts/check_bilingual_docs.py reports PASS (3 changed paths inspected), 74 frozen and 0 new gaps."
+    - "PASS: cargo fmt --all -- --check exits 0."
+    - "BASELINE FINDING: scripts/check_document_management.py has the pre-existing aid-2026-415/prompt-path-fail-closed -> NO_AUTHORITATIVE_SOURCE finding on origin/main; this PR does not add it."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted contract and comment authoring; coordinator supplies the exact delivered prompt snapshot, registers the create-only carrier and claim, and performs local verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
