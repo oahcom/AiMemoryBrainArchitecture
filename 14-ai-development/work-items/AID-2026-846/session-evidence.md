@@ -54,9 +54,12 @@ anything:
    reaching the fence filter. RT-12 uses a token prefix as the MATCH query and
    keeps the full canary for the byte-level scan.
 4. Measured on this machine (Windows, debug build):
-   `forget_t1` 4.4–15.6 ms; bounded lock loss reports
-   `WriteLockBusy { attempts: 3, timeout_ms: 50 }` after 60.5 ms.
-   No constant was changed.
+   `forget_t1` 4.4–15.6 ms; bounded lock loss reported as
+   `WriteLockBusy { attempts: 1, timeout_ms: 5000 }` after 5.04 s on the merged
+   tree (`begin()` now makes a single attempt with the connection's own busy
+   timeout), and `WriteLockBusy { attempts: 3, timeout_ms: 50 }` after 60.5 ms
+   before that change. The test therefore asserts the bound and the
+   reported-budget consistency, not a constant. No constant was changed.
 
 ## Overlap check against `feat/rt-harness` (#2450 lane)
 

@@ -45,11 +45,26 @@ jobs:
 
       # The four-state classifier is the gate's whole promise, so its tests run
       # in the same required job rather than in a workflow nobody requires.
+      # One of those tests shells out to `python -m pytest` to prove a real
+      # passing test is classified PASSED, so the runner must be installed here
+      # at the version pinned in gates.yml.
+      - name: Install pytest for rt-gates self-tests
+        run: python -m pip install --quiet --disable-pip-version-check pytest==8.3.5
+
       - name: Run four-state gate tests
         run: >-
           python -m unittest discover
           -s scripts/ci
           -p "test_check_rt_gates.py" -v
+
+      # The RT contract tests are reachable only if a workflow runs them; the
+      # contract gate itself is baselined (scripts/ci/baselines/gate-wiring.txt)
+      # because its three states have not converged yet.
+      - name: Run RT contract tests
+        run: >-
+          python -m unittest discover
+          -s scripts/ci
+          -p "test_check_rt_contract.py" -v
 
       - name: Run RT-01..RT-20 gate registry
         run: >-
