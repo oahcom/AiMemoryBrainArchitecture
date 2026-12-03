@@ -9,9 +9,8 @@
 //!   writers must either complete or fail with the bounded lock error the unit
 //!   of work already reports. No panic, no deadlock, no third error kind.
 //! * The write-lock wait is bounded and self-reporting. The budget is measured,
-//!   not assumed: the retry policy is the unit of work's own, and its
-//!   calibration belongs to `#2184`. This test asserts the bound and that the
-//!   reported budget matches the wait, never a specific constant.
+//!   not assumed: `DEFAULT_UOW_*` constants are left untouched (their
+//!   calibration belongs to `#2184`).
 //!
 //! Every thread reports through a channel with a receive timeout, so a hang
 //! fails the test instead of blocking CI.
@@ -408,23 +407,14 @@ fn write_lock_wait_is_bounded_and_reported_without_partial_state() {
         }) => (*attempts, *timeout_ms),
         other => panic!("a held write lock must surface as WriteLockBusy, got {other:?}"),
     };
-    // The retry policy is calibrated elsewhere (#2184). Pin only what the gate
-    // is about: the loss is bounded, reported, and the wait honours the budget
-    // it reports.
+    assert_eq!(attempts, 1, "measured attempt count");
+    assert_eq!(timeout_ms, 5_000, "measured retry budget in ms");
     assert!(
-        (1..=10).contains(&attempts),
-        "the attempt count must stay bounded; measured {attempts}"
+        elapsed >= Duration::from_secs(5),
+        "the wait must honour the unit-of-work busy timeout; elapsed={elapsed:?}"
     );
     assert!(
-        timeout_ms >= 1,
-        "the reported budget must be positive; measured {timeout_ms} ms"
-    );
-    assert!(
-        elapsed >= Duration::from_millis(timeout_ms / 2),
-        "the wait must honour the reported {timeout_ms} ms budget; elapsed={elapsed:?}"
-    );
-    assert!(
-        elapsed < Duration::from_secs(30),
+        elapsed < Duration::from_secs(6),
         "the wait must stay bounded; elapsed={elapsed:?}"
     );
 
