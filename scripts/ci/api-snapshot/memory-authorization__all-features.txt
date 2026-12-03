@@ -1,5 +1,6 @@
 # public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=all-features
 pub mod memory_authorization
+pub use memory_authorization::PermissionEpoch
 pub mod memory_authorization::audit
 pub enum memory_authorization::audit::AuditRecordError
 pub memory_authorization::audit::AuditRecordError::InvalidScopeFingerprint
@@ -117,13 +118,13 @@ pub memory_authorization::audit::AuthorizationAuditRecord::actor_ref_id: memory_
 pub memory_authorization::audit::AuthorizationAuditRecord::allowed: bool
 pub memory_authorization::audit::AuthorizationAuditRecord::decision_id: memory_domain::OpaqueId
 pub memory_authorization::audit::AuthorizationAuditRecord::issuer_ref_id: memory_domain::OpaqueId
-pub memory_authorization::audit::AuthorizationAuditRecord::permission_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::audit::AuthorizationAuditRecord::permission_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::audit::AuthorizationAuditRecord::policy_version: memory_domain::OpaqueId
 pub memory_authorization::audit::AuthorizationAuditRecord::reason_code: memory_authorization::audit::ReasonCode
 pub memory_authorization::audit::AuthorizationAuditRecord::resource_class: &'static str
 pub memory_authorization::audit::AuthorizationAuditRecord::scope_fingerprint: alloc::string::String
 impl memory_authorization::audit::AuthorizationAuditRecord
-pub fn memory_authorization::audit::AuthorizationAuditRecord::new(memory_domain::OpaqueId, memory_domain::OpaqueId, memory_authorization::PermissionEpoch, memory_domain::OpaqueId, memory_domain::OpaqueId, memory_authorization::AuthorizationOperation, &'static str, alloc::string::String, bool, memory_authorization::audit::ReasonCode) -> core::result::Result<Self, memory_authorization::audit::AuditRecordError>
+pub fn memory_authorization::audit::AuthorizationAuditRecord::new(memory_domain::OpaqueId, memory_domain::OpaqueId, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::OpaqueId, memory_domain::OpaqueId, memory_authorization::AuthorizationOperation, &'static str, alloc::string::String, bool, memory_authorization::audit::ReasonCode) -> core::result::Result<Self, memory_authorization::audit::AuditRecordError>
 impl core::clone::Clone for memory_authorization::audit::AuthorizationAuditRecord
 pub fn memory_authorization::audit::AuthorizationAuditRecord::clone(&self) -> Self
 impl core::cmp::Eq for memory_authorization::audit::AuthorizationAuditRecord
@@ -584,8 +585,8 @@ impl<T> core::convert::From<T> for memory_authorization::DecisionCacheError
 pub fn memory_authorization::DecisionCacheError::from(T) -> T
 pub struct memory_authorization::decision_cache::AuthorizationDecisionCache
 impl memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::insert(&mut self, memory_authorization::DecisionCacheKey, memory_authorization::AuthorizationEffect, memory_authorization::PermissionEpoch, memory_authorization::CacheEntryValidity) -> core::result::Result<(), memory_authorization::DecisionCacheError>
-pub fn memory_authorization::AuthorizationDecisionCache::lookup(&self, &memory_authorization::DecisionCacheKey, memory_authorization::PermissionEpoch, &memory_authorization::Timestamp) -> core::option::Option<memory_authorization::CachedDecisionEffect>
+pub fn memory_authorization::AuthorizationDecisionCache::insert(&mut self, memory_authorization::DecisionCacheKey, memory_authorization::AuthorizationEffect, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::CacheEntryValidity) -> core::result::Result<(), memory_authorization::DecisionCacheError>
+pub fn memory_authorization::AuthorizationDecisionCache::lookup(&self, &memory_authorization::DecisionCacheKey, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp) -> core::option::Option<memory_authorization::CachedDecisionEffect>
 pub fn memory_authorization::AuthorizationDecisionCache::mark_corrupt(&mut self, &memory_authorization::DecisionCacheKey)
 pub fn memory_authorization::AuthorizationDecisionCache::new() -> Self
 impl core::default::Default for memory_authorization::AuthorizationDecisionCache
@@ -1314,9 +1315,9 @@ pub fn memory_authorization::delegation::DelegationGrantRef::from(T) -> T
 pub struct memory_authorization::delegation::DelegationGrantV2
 impl memory_authorization::delegation::DelegationGrantV2
 pub fn memory_authorization::delegation::DelegationGrantV2::as_v1(&self) -> &memory_authorization::delegation::DelegationGrant
-pub const fn memory_authorization::delegation::DelegationGrantV2::chain_epoch(&self) -> memory_authorization::PermissionEpoch
+pub const fn memory_authorization::delegation::DelegationGrantV2::chain_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 pub fn memory_authorization::delegation::DelegationGrantV2::domain(&self) -> &memory_authorization::epoch_registry::PolicyDomain
-pub fn memory_authorization::delegation::DelegationGrantV2::new(memory_authorization::delegation::DelegationGrant, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> Self
+pub fn memory_authorization::delegation::DelegationGrantV2::new(memory_authorization::delegation::DelegationGrant, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> Self
 impl core::clone::Clone for memory_authorization::delegation::DelegationGrantV2
 pub fn memory_authorization::delegation::DelegationGrantV2::clone(&self) -> Self
 impl core::cmp::Eq for memory_authorization::delegation::DelegationGrantV2
@@ -1404,7 +1405,7 @@ pub unsafe fn memory_authorization::delegation::EffectiveDelegation::clone_to_un
 impl<T> core::convert::From<T> for memory_authorization::delegation::EffectiveDelegation
 pub fn memory_authorization::delegation::EffectiveDelegation::from(T) -> T
 pub struct memory_authorization::delegation::EffectiveDelegationV2
-pub memory_authorization::delegation::EffectiveDelegationV2::chain_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::delegation::EffectiveDelegationV2::chain_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::delegation::EffectiveDelegationV2::domain: memory_authorization::epoch_registry::PolicyDomain
 pub memory_authorization::delegation::EffectiveDelegationV2::effective: memory_authorization::delegation::EffectiveDelegation
 impl core::clone::Clone for memory_authorization::delegation::EffectiveDelegationV2
@@ -1454,7 +1455,7 @@ pub enum memory_authorization::epoch_registry::CurrencyAssessment
 pub memory_authorization::epoch_registry::CurrencyAssessment::Current
 pub memory_authorization::epoch_registry::CurrencyAssessment::Indeterminate(memory_authorization::epoch_registry::EpochError)
 pub memory_authorization::epoch_registry::CurrencyAssessment::Stale
-pub memory_authorization::epoch_registry::CurrencyAssessment::Stale::current_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::epoch_registry::CurrencyAssessment::Stale::current_epoch: memory_domain::domain_value_objects::PermissionEpoch
 impl core::clone::Clone for memory_authorization::epoch_registry::CurrencyAssessment
 pub fn memory_authorization::epoch_registry::CurrencyAssessment::clone(&self) -> Self
 impl core::cmp::Eq for memory_authorization::epoch_registry::CurrencyAssessment
@@ -1543,7 +1544,7 @@ impl<T> core::convert::From<T> for memory_authorization::epoch_registry::EpochEr
 pub fn memory_authorization::epoch_registry::EpochError::from(T) -> T
 pub struct memory_authorization::epoch_registry::InvalidationEvent
 pub memory_authorization::epoch_registry::InvalidationEvent::domain: memory_authorization::epoch_registry::PolicyDomain
-pub memory_authorization::epoch_registry::InvalidationEvent::epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::epoch_registry::InvalidationEvent::epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::epoch_registry::InvalidationEvent::sequence: memory_authorization::epoch_registry::InvalidationSeq
 impl core::clone::Clone for memory_authorization::epoch_registry::InvalidationEvent
 pub fn memory_authorization::epoch_registry::InvalidationEvent::clone(&self) -> Self
@@ -1637,15 +1638,15 @@ pub fn memory_authorization::epoch_registry::InvalidationSeq::from(T) -> T
 pub struct memory_authorization::epoch_registry::PermissionEpochRegistry
 impl memory_authorization::epoch_registry::PermissionEpochRegistry
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::advance_epoch(&self, memory_authorization::epoch_registry::InvalidationEvent) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::assess_currency(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> memory_authorization::epoch_registry::CurrencyAssessment
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::authorize_at_current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> core::result::Result<memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::assess_currency(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> memory_authorization::epoch_registry::CurrencyAssessment
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::authorize_at_current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> core::result::Result<memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::high_water_mark(&self) -> u64
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::new() -> Self
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::recheck_linearization(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, memory_authorization::Timestamp) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::register_domain(&self, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::recheck_linearization(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::Timestamp) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::register_domain(&self, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::set_partition_gap(&self, &memory_authorization::epoch_registry::PolicyDomain, bool) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::epoch_registry::EpochError>
 impl core::default::Default for memory_authorization::epoch_registry::PermissionEpochRegistry
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::default() -> Self
 impl core::fmt::Debug for memory_authorization::epoch_registry::PermissionEpochRegistry
@@ -1780,7 +1781,7 @@ pub struct memory_authorization::evidence::AuthorizationEvidence
 impl memory_authorization::evidence::AuthorizationEvidence
 pub fn memory_authorization::evidence::AuthorizationEvidence::canonical_scopes(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn memory_authorization::evidence::AuthorizationEvidence::operation(&self) -> memory_authorization::AuthorizationOperation
-pub fn memory_authorization::evidence::AuthorizationEvidence::permission_epoch(&self) -> memory_authorization::PermissionEpoch
+pub fn memory_authorization::evidence::AuthorizationEvidence::permission_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 pub fn memory_authorization::evidence::AuthorizationEvidence::principal(&self) -> &memory_authorization::PrincipalRef
 pub fn memory_authorization::evidence::AuthorizationEvidence::scopes(&self) -> &[memory_domain::ScopeRef]
 pub fn memory_authorization::evidence::AuthorizationEvidence::tenant(&self) -> &memory_authorization::evidence::TenantRef
@@ -1873,7 +1874,7 @@ pub unsafe fn memory_authorization::evidence::TenantRef::clone_to_uninit(&self, 
 impl<T> core::convert::From<T> for memory_authorization::evidence::TenantRef
 pub fn memory_authorization::evidence::TenantRef::from(T) -> T
 pub fn memory_authorization::evidence::issue_authorization_evidence(&memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef]) -> core::result::Result<memory_authorization::evidence::AuthorizationEvidence, memory_authorization::evidence::AuthorizationEvidenceError>
-pub fn memory_authorization::evidence::issue_for_test(&str, &str, alloc::vec::Vec<memory_domain::ScopeRef>, memory_authorization::AuthorizationOperation, memory_authorization::PermissionEpoch) -> core::result::Result<memory_authorization::evidence::AuthorizationEvidence, memory_authorization::evidence::AuthorizationEvidenceError>
+pub fn memory_authorization::evidence::issue_for_test(&str, &str, alloc::vec::Vec<memory_domain::ScopeRef>, memory_authorization::AuthorizationOperation, memory_domain::domain_value_objects::PermissionEpoch) -> core::result::Result<memory_authorization::evidence::AuthorizationEvidence, memory_authorization::evidence::AuthorizationEvidenceError>
 pub mod memory_authorization::forget_fence
 pub enum memory_authorization::forget_fence::FenceOperation
 pub memory_authorization::forget_fence::FenceOperation::Delete
@@ -3188,7 +3189,7 @@ pub struct memory_authorization::revocation::RevocationBinding
 pub memory_authorization::revocation::RevocationBinding::event_seq: core::option::Option<memory_authorization::revocation::RevocationEventSeq>
 pub memory_authorization::revocation::RevocationBinding::id: core::option::Option<memory_domain::OpaqueId>
 pub memory_authorization::revocation::RevocationBinding::kind: core::option::Option<memory_authorization::revocation::RevocationKind>
-pub memory_authorization::revocation::RevocationBinding::permission_epoch: core::option::Option<memory_authorization::PermissionEpoch>
+pub memory_authorization::revocation::RevocationBinding::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
 pub memory_authorization::revocation::RevocationBinding::policy_domain: core::option::Option<memory_authorization::epoch_registry::PolicyDomain>
 impl memory_authorization::revocation::RevocationBinding
 pub fn memory_authorization::revocation::RevocationBinding::bind(self) -> core::result::Result<memory_authorization::revocation::RevocationHandleV2, memory_authorization::revocation::RevocationError>
@@ -3330,8 +3331,8 @@ pub fn memory_authorization::revocation::RevocationHandleV2::event_seq(&self) ->
 pub fn memory_authorization::revocation::RevocationHandleV2::id(&self) -> &memory_domain::OpaqueId
 pub fn memory_authorization::revocation::RevocationHandleV2::issuer(&self) -> &str
 pub fn memory_authorization::revocation::RevocationHandleV2::kind(&self) -> memory_authorization::revocation::RevocationKind
-pub fn memory_authorization::revocation::RevocationHandleV2::new(memory_authorization::revocation::RevocationKind, memory_domain::OpaqueId, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<Self, memory_authorization::revocation::RevocationError>
-pub fn memory_authorization::revocation::RevocationHandleV2::permission_epoch(&self) -> memory_authorization::PermissionEpoch
+pub fn memory_authorization::revocation::RevocationHandleV2::new(memory_authorization::revocation::RevocationKind, memory_domain::OpaqueId, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<Self, memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::revocation::RevocationHandleV2::permission_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 pub fn memory_authorization::revocation::RevocationHandleV2::policy_domain(&self) -> &memory_authorization::epoch_registry::PolicyDomain
 impl core::clone::Clone for memory_authorization::revocation::RevocationHandleV2
 pub fn memory_authorization::revocation::RevocationHandleV2::clone(&self) -> Self
@@ -3373,13 +3374,13 @@ pub unsafe fn memory_authorization::revocation::RevocationHandleV2::clone_to_uni
 impl<T> core::convert::From<T> for memory_authorization::revocation::RevocationHandleV2
 pub fn memory_authorization::revocation::RevocationHandleV2::from(T) -> T
 pub struct memory_authorization::revocation::RevocationSnapshot
-pub memory_authorization::revocation::RevocationSnapshot::expected_min_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::revocation::RevocationSnapshot::expected_min_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::revocation::RevocationSnapshot::has_epoch_gap: bool
 pub memory_authorization::revocation::RevocationSnapshot::is_offline: bool
-pub memory_authorization::revocation::RevocationSnapshot::observed_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::revocation::RevocationSnapshot::observed_epoch: memory_domain::domain_value_objects::PermissionEpoch
 impl memory_authorization::revocation::RevocationSnapshot
 pub fn memory_authorization::revocation::RevocationSnapshot::insert(&mut self, memory_authorization::revocation::RevocationHandle, memory_authorization::revocation::RevocationState)
-pub fn memory_authorization::revocation::RevocationSnapshot::new(memory_authorization::PermissionEpoch, memory_authorization::PermissionEpoch) -> Self
+pub fn memory_authorization::revocation::RevocationSnapshot::new(memory_domain::domain_value_objects::PermissionEpoch, memory_domain::domain_value_objects::PermissionEpoch) -> Self
 pub fn memory_authorization::revocation::RevocationSnapshot::set_epoch_gap(&mut self, bool)
 pub fn memory_authorization::revocation::RevocationSnapshot::set_offline(&mut self, bool)
 pub fn memory_authorization::revocation::RevocationSnapshot::state(&self, &memory_authorization::revocation::RevocationHandle) -> core::option::Option<memory_authorization::revocation::RevocationState>
@@ -3422,7 +3423,7 @@ pub struct memory_authorization::revocation::RevocationSnapshotV2
 impl memory_authorization::revocation::RevocationSnapshotV2
 pub fn memory_authorization::revocation::RevocationSnapshotV2::insert(&mut self, &memory_authorization::revocation::RevocationHandleV2, memory_authorization::revocation::RevocationState) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::revocation::RevocationSnapshotV2::new() -> Self
-pub fn memory_authorization::revocation::RevocationSnapshotV2::record_watermark(&mut self, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, memory_authorization::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::revocation::RevocationSnapshotV2::record_watermark(&mut self, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::revocation::RevocationSnapshotV2::set_epoch_gap(&mut self, &memory_authorization::epoch_registry::PolicyDomain, bool) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::revocation::RevocationSnapshotV2::set_offline(&mut self, bool)
 pub fn memory_authorization::revocation::RevocationSnapshotV2::set_sequence_gap(&mut self, &memory_authorization::epoch_registry::PolicyDomain, bool) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
@@ -3464,8 +3465,8 @@ impl<T> core::clone::CloneToUninit for memory_authorization::revocation::Revocat
 pub unsafe fn memory_authorization::revocation::RevocationSnapshotV2::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::revocation::RevocationSnapshotV2
 pub fn memory_authorization::revocation::RevocationSnapshotV2::from(T) -> T
-pub fn memory_authorization::revocation::evaluate_revocation(&memory_authorization::revocation::RevocationSnapshot, memory_authorization::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandle]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
-pub fn memory_authorization::revocation::evaluate_revocation_v2(&memory_authorization::revocation::RevocationSnapshotV2, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandleV2]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::revocation::evaluate_revocation(&memory_authorization::revocation::RevocationSnapshot, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandle]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::revocation::evaluate_revocation_v2(&memory_authorization::revocation::RevocationSnapshotV2, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandleV2]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
 pub mod memory_authorization::scope_binding
 pub enum memory_authorization::scope_binding::ScopeBindingError
 pub memory_authorization::scope_binding::ScopeBindingError::InvalidValue(memory_authorization::scope_binding::ScopeDimension)
@@ -4113,7 +4114,7 @@ pub enum memory_authorization::CurrencyAssessment
 pub memory_authorization::CurrencyAssessment::Current
 pub memory_authorization::CurrencyAssessment::Indeterminate(memory_authorization::epoch_registry::EpochError)
 pub memory_authorization::CurrencyAssessment::Stale
-pub memory_authorization::CurrencyAssessment::Stale::current_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::CurrencyAssessment::Stale::current_epoch: memory_domain::domain_value_objects::PermissionEpoch
 impl core::clone::Clone for memory_authorization::epoch_registry::CurrencyAssessment
 pub fn memory_authorization::epoch_registry::CurrencyAssessment::clone(&self) -> Self
 impl core::cmp::Eq for memory_authorization::epoch_registry::CurrencyAssessment
@@ -4258,8 +4259,8 @@ pub memory_authorization::DelegationValidityError::DepthPolicyInvalid
 pub memory_authorization::DelegationValidityError::DepthPolicyMissing
 pub memory_authorization::DelegationValidityError::EpochIndeterminate
 pub memory_authorization::DelegationValidityError::EpochSuperseded
-pub memory_authorization::DelegationValidityError::EpochSuperseded::chain_epoch: memory_authorization::PermissionEpoch
-pub memory_authorization::DelegationValidityError::EpochSuperseded::current_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::DelegationValidityError::EpochSuperseded::chain_epoch: memory_domain::domain_value_objects::PermissionEpoch
+pub memory_authorization::DelegationValidityError::EpochSuperseded::current_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::DelegationValidityError::Indeterminate
 pub memory_authorization::DelegationValidityError::MixedEpochChain
 pub memory_authorization::DelegationValidityError::PolicyDomainMismatch
@@ -5164,13 +5165,13 @@ pub memory_authorization::AuthorizationAuditRecord::actor_ref_id: memory_domain:
 pub memory_authorization::AuthorizationAuditRecord::allowed: bool
 pub memory_authorization::AuthorizationAuditRecord::decision_id: memory_domain::OpaqueId
 pub memory_authorization::AuthorizationAuditRecord::issuer_ref_id: memory_domain::OpaqueId
-pub memory_authorization::AuthorizationAuditRecord::permission_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::AuthorizationAuditRecord::permission_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::AuthorizationAuditRecord::policy_version: memory_domain::OpaqueId
 pub memory_authorization::AuthorizationAuditRecord::reason_code: memory_authorization::audit::ReasonCode
 pub memory_authorization::AuthorizationAuditRecord::resource_class: &'static str
 pub memory_authorization::AuthorizationAuditRecord::scope_fingerprint: alloc::string::String
 impl memory_authorization::audit::AuthorizationAuditRecord
-pub fn memory_authorization::audit::AuthorizationAuditRecord::new(memory_domain::OpaqueId, memory_domain::OpaqueId, memory_authorization::PermissionEpoch, memory_domain::OpaqueId, memory_domain::OpaqueId, memory_authorization::AuthorizationOperation, &'static str, alloc::string::String, bool, memory_authorization::audit::ReasonCode) -> core::result::Result<Self, memory_authorization::audit::AuditRecordError>
+pub fn memory_authorization::audit::AuthorizationAuditRecord::new(memory_domain::OpaqueId, memory_domain::OpaqueId, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::OpaqueId, memory_domain::OpaqueId, memory_authorization::AuthorizationOperation, &'static str, alloc::string::String, bool, memory_authorization::audit::ReasonCode) -> core::result::Result<Self, memory_authorization::audit::AuditRecordError>
 impl core::clone::Clone for memory_authorization::audit::AuthorizationAuditRecord
 pub fn memory_authorization::audit::AuthorizationAuditRecord::clone(&self) -> Self
 impl core::cmp::Eq for memory_authorization::audit::AuthorizationAuditRecord
@@ -5219,7 +5220,7 @@ pub fn memory_authorization::AuthorizationCapability::expires_at(&self) -> &memo
 pub fn memory_authorization::AuthorizationCapability::granted_scope_set(&self) -> &memory_authorization::ScopeSet
 pub fn memory_authorization::AuthorizationCapability::issued_at(&self) -> &memory_authorization::Timestamp
 pub fn memory_authorization::AuthorizationCapability::operation(&self) -> memory_authorization::AuthorizationOperation
-pub fn memory_authorization::AuthorizationCapability::permission_epoch(&self) -> memory_authorization::PermissionEpoch
+pub fn memory_authorization::AuthorizationCapability::permission_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 pub fn memory_authorization::AuthorizationCapability::policy_ref(&self) -> &memory_authorization::PolicyRef
 pub fn memory_authorization::AuthorizationCapability::principal(&self) -> &memory_authorization::PrincipalRef
 pub fn memory_authorization::AuthorizationCapability::principal_is_authenticated(&self) -> bool
@@ -5272,12 +5273,12 @@ pub memory_authorization::AuthorizationDecision::expires_at: memory_authorizatio
 pub memory_authorization::AuthorizationDecision::granted_scope_set: memory_authorization::ScopeSet
 pub memory_authorization::AuthorizationDecision::issued_at: memory_authorization::Timestamp
 pub memory_authorization::AuthorizationDecision::operation: memory_authorization::AuthorizationOperation
-pub memory_authorization::AuthorizationDecision::permission_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::AuthorizationDecision::permission_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::AuthorizationDecision::policy_ref: memory_authorization::PolicyRef
 pub memory_authorization::AuthorizationDecision::principal: memory_authorization::PrincipalRef
 pub memory_authorization::AuthorizationDecision::resource: memory_authorization::AuthorizationResourceRef
 impl memory_authorization::AuthorizationDecision
-pub fn memory_authorization::AuthorizationDecision::new(memory_authorization::AuthorizationEffect, memory_authorization::PrincipalRef, memory_authorization::AuthorizationOperation, memory_authorization::AuthorizationResourceRef, memory_authorization::ScopeSet, memory_authorization::PermissionEpoch, memory_domain::authorization::AuthorizationDecisionRef, memory_authorization::PolicyRef, memory_authorization::AuthorizationAudience, memory_authorization::Timestamp, memory_authorization::Timestamp, bool) -> core::result::Result<Self, memory_authorization::AuthorizationError>
+pub fn memory_authorization::AuthorizationDecision::new(memory_authorization::AuthorizationEffect, memory_authorization::PrincipalRef, memory_authorization::AuthorizationOperation, memory_authorization::AuthorizationResourceRef, memory_authorization::ScopeSet, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::authorization::AuthorizationDecisionRef, memory_authorization::PolicyRef, memory_authorization::AuthorizationAudience, memory_authorization::Timestamp, memory_authorization::Timestamp, bool) -> core::result::Result<Self, memory_authorization::AuthorizationError>
 impl core::clone::Clone for memory_authorization::AuthorizationDecision
 pub fn memory_authorization::AuthorizationDecision::clone(&self) -> Self
 impl core::cmp::Eq for memory_authorization::AuthorizationDecision
@@ -5319,8 +5320,8 @@ impl<T> core::convert::From<T> for memory_authorization::AuthorizationDecision
 pub fn memory_authorization::AuthorizationDecision::from(T) -> T
 pub struct memory_authorization::AuthorizationDecisionCache
 impl memory_authorization::AuthorizationDecisionCache
-pub fn memory_authorization::AuthorizationDecisionCache::insert(&mut self, memory_authorization::DecisionCacheKey, memory_authorization::AuthorizationEffect, memory_authorization::PermissionEpoch, memory_authorization::CacheEntryValidity) -> core::result::Result<(), memory_authorization::DecisionCacheError>
-pub fn memory_authorization::AuthorizationDecisionCache::lookup(&self, &memory_authorization::DecisionCacheKey, memory_authorization::PermissionEpoch, &memory_authorization::Timestamp) -> core::option::Option<memory_authorization::CachedDecisionEffect>
+pub fn memory_authorization::AuthorizationDecisionCache::insert(&mut self, memory_authorization::DecisionCacheKey, memory_authorization::AuthorizationEffect, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::CacheEntryValidity) -> core::result::Result<(), memory_authorization::DecisionCacheError>
+pub fn memory_authorization::AuthorizationDecisionCache::lookup(&self, &memory_authorization::DecisionCacheKey, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp) -> core::option::Option<memory_authorization::CachedDecisionEffect>
 pub fn memory_authorization::AuthorizationDecisionCache::mark_corrupt(&mut self, &memory_authorization::DecisionCacheKey)
 pub fn memory_authorization::AuthorizationDecisionCache::new() -> Self
 impl core::default::Default for memory_authorization::AuthorizationDecisionCache
@@ -5354,7 +5355,7 @@ pub struct memory_authorization::AuthorizationEvidence
 impl memory_authorization::evidence::AuthorizationEvidence
 pub fn memory_authorization::evidence::AuthorizationEvidence::canonical_scopes(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn memory_authorization::evidence::AuthorizationEvidence::operation(&self) -> memory_authorization::AuthorizationOperation
-pub fn memory_authorization::evidence::AuthorizationEvidence::permission_epoch(&self) -> memory_authorization::PermissionEpoch
+pub fn memory_authorization::evidence::AuthorizationEvidence::permission_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 pub fn memory_authorization::evidence::AuthorizationEvidence::principal(&self) -> &memory_authorization::PrincipalRef
 pub fn memory_authorization::evidence::AuthorizationEvidence::scopes(&self) -> &[memory_domain::ScopeRef]
 pub fn memory_authorization::evidence::AuthorizationEvidence::tenant(&self) -> &memory_authorization::evidence::TenantRef
@@ -6160,9 +6161,9 @@ pub fn memory_authorization::delegation::DelegationGrantRef::from(T) -> T
 pub struct memory_authorization::DelegationGrantV2
 impl memory_authorization::delegation::DelegationGrantV2
 pub fn memory_authorization::delegation::DelegationGrantV2::as_v1(&self) -> &memory_authorization::delegation::DelegationGrant
-pub const fn memory_authorization::delegation::DelegationGrantV2::chain_epoch(&self) -> memory_authorization::PermissionEpoch
+pub const fn memory_authorization::delegation::DelegationGrantV2::chain_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 pub fn memory_authorization::delegation::DelegationGrantV2::domain(&self) -> &memory_authorization::epoch_registry::PolicyDomain
-pub fn memory_authorization::delegation::DelegationGrantV2::new(memory_authorization::delegation::DelegationGrant, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> Self
+pub fn memory_authorization::delegation::DelegationGrantV2::new(memory_authorization::delegation::DelegationGrant, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> Self
 impl core::clone::Clone for memory_authorization::delegation::DelegationGrantV2
 pub fn memory_authorization::delegation::DelegationGrantV2::clone(&self) -> Self
 impl core::cmp::Eq for memory_authorization::delegation::DelegationGrantV2
@@ -6294,7 +6295,7 @@ pub unsafe fn memory_authorization::delegation::EffectiveDelegation::clone_to_un
 impl<T> core::convert::From<T> for memory_authorization::delegation::EffectiveDelegation
 pub fn memory_authorization::delegation::EffectiveDelegation::from(T) -> T
 pub struct memory_authorization::EffectiveDelegationV2
-pub memory_authorization::EffectiveDelegationV2::chain_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::EffectiveDelegationV2::chain_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::EffectiveDelegationV2::domain: memory_authorization::epoch_registry::PolicyDomain
 pub memory_authorization::EffectiveDelegationV2::effective: memory_authorization::delegation::EffectiveDelegation
 impl core::clone::Clone for memory_authorization::delegation::EffectiveDelegationV2
@@ -6470,7 +6471,7 @@ impl<T> core::convert::From<T> for memory_authorization::forget_fence::ForgetFen
 pub fn memory_authorization::forget_fence::ForgetFence::from(T) -> T
 pub struct memory_authorization::InvalidationEvent
 pub memory_authorization::InvalidationEvent::domain: memory_authorization::epoch_registry::PolicyDomain
-pub memory_authorization::InvalidationEvent::epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::InvalidationEvent::epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::InvalidationEvent::sequence: memory_authorization::epoch_registry::InvalidationSeq
 impl core::clone::Clone for memory_authorization::epoch_registry::InvalidationEvent
 pub fn memory_authorization::epoch_registry::InvalidationEvent::clone(&self) -> Self
@@ -6782,66 +6783,18 @@ impl<T> core::clone::CloneToUninit for memory_authorization::payload_binding::Pa
 pub unsafe fn memory_authorization::payload_binding::PayloadClaims::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_authorization::payload_binding::PayloadClaims
 pub fn memory_authorization::payload_binding::PayloadClaims::from(T) -> T
-pub struct memory_authorization::PermissionEpoch(_)
-impl memory_authorization::PermissionEpoch
-pub const fn memory_authorization::PermissionEpoch::new(u64) -> Self
-pub const fn memory_authorization::PermissionEpoch::value(self) -> u64
-impl core::clone::Clone for memory_authorization::PermissionEpoch
-pub fn memory_authorization::PermissionEpoch::clone(&self) -> Self
-impl core::cmp::Eq for memory_authorization::PermissionEpoch
-impl core::cmp::Ord for memory_authorization::PermissionEpoch
-pub fn memory_authorization::PermissionEpoch::cmp(&self, &Self) -> core::cmp::Ordering
-impl core::cmp::PartialEq for memory_authorization::PermissionEpoch
-pub fn memory_authorization::PermissionEpoch::eq(&self, &Self) -> bool
-impl core::cmp::PartialOrd for memory_authorization::PermissionEpoch
-pub fn memory_authorization::PermissionEpoch::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
-impl core::fmt::Debug for memory_authorization::PermissionEpoch
-pub fn memory_authorization::PermissionEpoch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for memory_authorization::PermissionEpoch
-impl core::marker::StructuralPartialEq for memory_authorization::PermissionEpoch
-impl core::marker::Forget for memory_authorization::PermissionEpoch
-impl core::marker::Freeze for memory_authorization::PermissionEpoch
-impl core::marker::Move for memory_authorization::PermissionEpoch
-impl core::marker::Send for memory_authorization::PermissionEpoch
-impl core::marker::Sync for memory_authorization::PermissionEpoch
-impl core::marker::Unpin for memory_authorization::PermissionEpoch
-impl core::marker::UnsafeUnpin for memory_authorization::PermissionEpoch
-impl core::panic::unwind_safe::RefUnwindSafe for memory_authorization::PermissionEpoch
-impl core::panic::unwind_safe::UnwindSafe for memory_authorization::PermissionEpoch
-impl<T, U> core::convert::Into<U> for memory_authorization::PermissionEpoch where U: core::convert::From<T>
-pub fn memory_authorization::PermissionEpoch::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_authorization::PermissionEpoch where U: core::convert::Into<T>
-pub type memory_authorization::PermissionEpoch::Error = never
-pub fn memory_authorization::PermissionEpoch::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_authorization::PermissionEpoch where U: core::convert::TryFrom<T>
-pub type memory_authorization::PermissionEpoch::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_authorization::PermissionEpoch::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_authorization::PermissionEpoch where T: core::clone::Clone
-pub type memory_authorization::PermissionEpoch::Owned = T
-pub fn memory_authorization::PermissionEpoch::clone_into(&self, &mut T)
-pub fn memory_authorization::PermissionEpoch::to_owned(&self) -> T
-impl<T> core::any::Any for memory_authorization::PermissionEpoch where T: 'static + ?core::marker::Sized
-pub fn memory_authorization::PermissionEpoch::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_authorization::PermissionEpoch where T: ?core::marker::Sized
-pub fn memory_authorization::PermissionEpoch::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_authorization::PermissionEpoch where T: ?core::marker::Sized
-pub fn memory_authorization::PermissionEpoch::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_authorization::PermissionEpoch where T: core::clone::Clone
-pub unsafe fn memory_authorization::PermissionEpoch::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_authorization::PermissionEpoch
-pub fn memory_authorization::PermissionEpoch::from(T) -> T
 pub struct memory_authorization::PermissionEpochRegistry
 impl memory_authorization::epoch_registry::PermissionEpochRegistry
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::advance_epoch(&self, memory_authorization::epoch_registry::InvalidationEvent) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::assess_currency(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> memory_authorization::epoch_registry::CurrencyAssessment
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::authorize_at_current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> core::result::Result<memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::assess_currency(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> memory_authorization::epoch_registry::CurrencyAssessment
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::authorize_at_current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> core::result::Result<memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::current_epoch(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::EpochError>
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::high_water_mark(&self) -> u64
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::new() -> Self
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::recheck_linearization(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, memory_authorization::Timestamp) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::register_domain(&self, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::recheck_linearization(&self, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::Timestamp) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::register_domain(&self, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::set_partition_gap(&self, &memory_authorization::epoch_registry::PolicyDomain, bool) -> core::result::Result<(), memory_authorization::epoch_registry::EpochError>
-pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::epoch_registry::EpochError>
+pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::epoch_registry::EpochError>
 impl core::default::Default for memory_authorization::epoch_registry::PermissionEpochRegistry
 pub fn memory_authorization::epoch_registry::PermissionEpochRegistry::default() -> Self
 impl core::fmt::Debug for memory_authorization::epoch_registry::PermissionEpochRegistry
@@ -7124,7 +7077,7 @@ pub struct memory_authorization::RevocationBinding
 pub memory_authorization::RevocationBinding::event_seq: core::option::Option<memory_authorization::revocation::RevocationEventSeq>
 pub memory_authorization::RevocationBinding::id: core::option::Option<memory_domain::OpaqueId>
 pub memory_authorization::RevocationBinding::kind: core::option::Option<memory_authorization::revocation::RevocationKind>
-pub memory_authorization::RevocationBinding::permission_epoch: core::option::Option<memory_authorization::PermissionEpoch>
+pub memory_authorization::RevocationBinding::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
 pub memory_authorization::RevocationBinding::policy_domain: core::option::Option<memory_authorization::epoch_registry::PolicyDomain>
 impl memory_authorization::revocation::RevocationBinding
 pub fn memory_authorization::revocation::RevocationBinding::bind(self) -> core::result::Result<memory_authorization::revocation::RevocationHandleV2, memory_authorization::revocation::RevocationError>
@@ -7266,8 +7219,8 @@ pub fn memory_authorization::revocation::RevocationHandleV2::event_seq(&self) ->
 pub fn memory_authorization::revocation::RevocationHandleV2::id(&self) -> &memory_domain::OpaqueId
 pub fn memory_authorization::revocation::RevocationHandleV2::issuer(&self) -> &str
 pub fn memory_authorization::revocation::RevocationHandleV2::kind(&self) -> memory_authorization::revocation::RevocationKind
-pub fn memory_authorization::revocation::RevocationHandleV2::new(memory_authorization::revocation::RevocationKind, memory_domain::OpaqueId, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<Self, memory_authorization::revocation::RevocationError>
-pub fn memory_authorization::revocation::RevocationHandleV2::permission_epoch(&self) -> memory_authorization::PermissionEpoch
+pub fn memory_authorization::revocation::RevocationHandleV2::new(memory_authorization::revocation::RevocationKind, memory_domain::OpaqueId, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<Self, memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::revocation::RevocationHandleV2::permission_epoch(&self) -> memory_domain::domain_value_objects::PermissionEpoch
 pub fn memory_authorization::revocation::RevocationHandleV2::policy_domain(&self) -> &memory_authorization::epoch_registry::PolicyDomain
 impl core::clone::Clone for memory_authorization::revocation::RevocationHandleV2
 pub fn memory_authorization::revocation::RevocationHandleV2::clone(&self) -> Self
@@ -7309,13 +7262,13 @@ pub unsafe fn memory_authorization::revocation::RevocationHandleV2::clone_to_uni
 impl<T> core::convert::From<T> for memory_authorization::revocation::RevocationHandleV2
 pub fn memory_authorization::revocation::RevocationHandleV2::from(T) -> T
 pub struct memory_authorization::RevocationSnapshot
-pub memory_authorization::RevocationSnapshot::expected_min_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::RevocationSnapshot::expected_min_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_authorization::RevocationSnapshot::has_epoch_gap: bool
 pub memory_authorization::RevocationSnapshot::is_offline: bool
-pub memory_authorization::RevocationSnapshot::observed_epoch: memory_authorization::PermissionEpoch
+pub memory_authorization::RevocationSnapshot::observed_epoch: memory_domain::domain_value_objects::PermissionEpoch
 impl memory_authorization::revocation::RevocationSnapshot
 pub fn memory_authorization::revocation::RevocationSnapshot::insert(&mut self, memory_authorization::revocation::RevocationHandle, memory_authorization::revocation::RevocationState)
-pub fn memory_authorization::revocation::RevocationSnapshot::new(memory_authorization::PermissionEpoch, memory_authorization::PermissionEpoch) -> Self
+pub fn memory_authorization::revocation::RevocationSnapshot::new(memory_domain::domain_value_objects::PermissionEpoch, memory_domain::domain_value_objects::PermissionEpoch) -> Self
 pub fn memory_authorization::revocation::RevocationSnapshot::set_epoch_gap(&mut self, bool)
 pub fn memory_authorization::revocation::RevocationSnapshot::set_offline(&mut self, bool)
 pub fn memory_authorization::revocation::RevocationSnapshot::state(&self, &memory_authorization::revocation::RevocationHandle) -> core::option::Option<memory_authorization::revocation::RevocationState>
@@ -7358,7 +7311,7 @@ pub struct memory_authorization::RevocationSnapshotV2
 impl memory_authorization::revocation::RevocationSnapshotV2
 pub fn memory_authorization::revocation::RevocationSnapshotV2::insert(&mut self, &memory_authorization::revocation::RevocationHandleV2, memory_authorization::revocation::RevocationState) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::revocation::RevocationSnapshotV2::new() -> Self
-pub fn memory_authorization::revocation::RevocationSnapshotV2::record_watermark(&mut self, memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, memory_authorization::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::revocation::RevocationSnapshotV2::record_watermark(&mut self, memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::revocation::RevocationEventSeq) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::revocation::RevocationSnapshotV2::set_epoch_gap(&mut self, &memory_authorization::epoch_registry::PolicyDomain, bool) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::revocation::RevocationSnapshotV2::set_offline(&mut self, bool)
 pub fn memory_authorization::revocation::RevocationSnapshotV2::set_sequence_gap(&mut self, &memory_authorization::epoch_registry::PolicyDomain, bool) -> core::result::Result<(), memory_authorization::revocation::RevocationError>
@@ -7697,7 +7650,7 @@ pub fn memory_authorization::UnavailableAuthorizationAuthority::authorize(&self,
 pub fn memory_authorization::UnavailableAuthorizationAuthority::current_time(&self) -> core::result::Result<memory_authorization::Timestamp, memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::decide(&self, &memory_authorization::AuthorizationRequest) -> core::result::Result<memory_authorization::AuthorizationDecision, memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::is_decision_revoked(&self, &memory_domain::authorization::AuthorizationDecisionRef) -> core::result::Result<bool, memory_authorization::AuthorizationError>
-pub fn memory_authorization::UnavailableAuthorizationAuthority::permission_epoch_high_watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::AuthorizationError>
+pub fn memory_authorization::UnavailableAuthorizationAuthority::permission_epoch_high_watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::revalidate(&self, &memory_authorization::AuthorizationCapability, &memory_authorization::AuthorizationTarget) -> core::result::Result<(), memory_authorization::AuthorizationError>
 impl core::marker::Forget for memory_authorization::UnavailableAuthorizationAuthority
 impl core::marker::Freeze for memory_authorization::UnavailableAuthorizationAuthority
@@ -7783,20 +7736,20 @@ pub fn memory_authorization::AuthorizationAuthority::authorize(&self, &memory_au
 pub fn memory_authorization::AuthorizationAuthority::current_time(&self) -> core::result::Result<memory_authorization::Timestamp, memory_authorization::AuthorizationError>
 pub fn memory_authorization::AuthorizationAuthority::decide(&self, &memory_authorization::AuthorizationRequest) -> core::result::Result<memory_authorization::AuthorizationDecision, memory_authorization::AuthorizationError>
 pub fn memory_authorization::AuthorizationAuthority::is_decision_revoked(&self, &memory_domain::authorization::AuthorizationDecisionRef) -> core::result::Result<bool, memory_authorization::AuthorizationError>
-pub fn memory_authorization::AuthorizationAuthority::permission_epoch_high_watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::AuthorizationError>
+pub fn memory_authorization::AuthorizationAuthority::permission_epoch_high_watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::AuthorizationError>
 pub fn memory_authorization::AuthorizationAuthority::revalidate(&self, &memory_authorization::AuthorizationCapability, &memory_authorization::AuthorizationTarget) -> core::result::Result<(), memory_authorization::AuthorizationError>
 impl memory_authorization::AuthorizationAuthority for memory_authorization::UnavailableAuthorizationAuthority
 pub fn memory_authorization::UnavailableAuthorizationAuthority::authorize(&self, &memory_authorization::AuthorizationRequest) -> core::result::Result<memory_authorization::VerifiedAuthorization, memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::current_time(&self) -> core::result::Result<memory_authorization::Timestamp, memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::decide(&self, &memory_authorization::AuthorizationRequest) -> core::result::Result<memory_authorization::AuthorizationDecision, memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::is_decision_revoked(&self, &memory_domain::authorization::AuthorizationDecisionRef) -> core::result::Result<bool, memory_authorization::AuthorizationError>
-pub fn memory_authorization::UnavailableAuthorizationAuthority::permission_epoch_high_watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_authorization::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::AuthorizationError>
+pub fn memory_authorization::UnavailableAuthorizationAuthority::permission_epoch_high_watermark(&self, &memory_authorization::epoch_registry::PolicyDomain) -> core::result::Result<(memory_domain::domain_value_objects::PermissionEpoch, memory_authorization::epoch_registry::InvalidationSeq), memory_authorization::AuthorizationError>
 pub fn memory_authorization::UnavailableAuthorizationAuthority::revalidate(&self, &memory_authorization::AuthorizationCapability, &memory_authorization::AuthorizationTarget) -> core::result::Result<(), memory_authorization::AuthorizationError>
 pub fn memory_authorization::enforce_obligations(&memory_authorization::ObligationSet, &memory_authorization::BoundaryAttestation) -> core::result::Result<memory_authorization::ObligationReceipt, memory_authorization::ObligationError>
-pub fn memory_authorization::evaluate_revocation(&memory_authorization::revocation::RevocationSnapshot, memory_authorization::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandle]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
-pub fn memory_authorization::evaluate_revocation_v2(&memory_authorization::revocation::RevocationSnapshotV2, &memory_authorization::epoch_registry::PolicyDomain, memory_authorization::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandleV2]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::evaluate_revocation(&memory_authorization::revocation::RevocationSnapshot, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandle]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
+pub fn memory_authorization::evaluate_revocation_v2(&memory_authorization::revocation::RevocationSnapshotV2, &memory_authorization::epoch_registry::PolicyDomain, memory_domain::domain_value_objects::PermissionEpoch, &memory_authorization::Timestamp, &memory_authorization::Timestamp, &[memory_authorization::revocation::RevocationHandleV2]) -> core::result::Result<memory_authorization::revocation::RevocationVerdict, memory_authorization::revocation::RevocationError>
 pub fn memory_authorization::issue_authorization_evidence(&memory_authorization::AuthorizationCapability, memory_authorization::evidence::TenantRef, &[memory_domain::ScopeRef]) -> core::result::Result<memory_authorization::evidence::AuthorizationEvidence, memory_authorization::evidence::AuthorizationEvidenceError>
-pub fn memory_authorization::issue_for_test(&str, &str, alloc::vec::Vec<memory_domain::ScopeRef>, memory_authorization::AuthorizationOperation, memory_authorization::PermissionEpoch) -> core::result::Result<memory_authorization::evidence::AuthorizationEvidence, memory_authorization::evidence::AuthorizationEvidenceError>
+pub fn memory_authorization::issue_for_test(&str, &str, alloc::vec::Vec<memory_domain::ScopeRef>, memory_authorization::AuthorizationOperation, memory_domain::domain_value_objects::PermissionEpoch) -> core::result::Result<memory_authorization::evidence::AuthorizationEvidence, memory_authorization::evidence::AuthorizationEvidenceError>
 pub fn memory_authorization::validate_break_glass(&memory_authorization::break_glass::BreakGlassGrant, &memory_authorization::PrincipalRef, &memory_authorization::AuthorizationOperation, &memory_authorization::AuthorizationResourceRef, &memory_authorization::AuthorizationAudience, &memory_authorization::ScopeSet, u64) -> core::result::Result<memory_authorization::break_glass::BreakGlassAuditRecord, memory_authorization::break_glass::BreakGlassError>
 pub fn memory_authorization::validate_capability(&memory_authorization::AuthorizationCapability, &memory_authorization::AuthorizationTarget, &memory_authorization::epoch_registry::PolicyDomain, &dyn memory_authorization::AuthorizationAuthority, &memory_authorization::CapabilityReplayGuard) -> core::result::Result<(), memory_authorization::AuthorizationError>
 pub fn memory_authorization::validate_delegation_chain(&memory_authorization::delegation::DelegationChain) -> core::result::Result<memory_authorization::delegation::EffectiveDelegation, memory_authorization::delegation::DelegationError>

@@ -707,5 +707,33 @@ class BaseBranchHealthTests(unittest.TestCase):
         )
 
 
+class CheckedInAllowlistTests(unittest.TestCase):
+    """The checked-in register must never exempt a required context."""
+
+    HERE = os.path.dirname(os.path.abspath(__file__))
+
+    def test_register_never_exempts_a_required_context(self) -> None:
+        entries, error = health._load_allowlist(
+            os.path.join(self.HERE, "config", "base-health-allowlist.yaml")
+        )
+        self.assertIsNone(error)
+
+        with open(
+            os.path.join(self.HERE, "config", "main-required-contexts.json"),
+            encoding="utf-8",
+        ) as handle:
+            inventory = json.load(handle)
+
+        required = {
+            context
+            for item in inventory["inventories"]
+            for context in item["contexts"]
+        }
+        contexts = [entry["context"] for entry in entries]
+
+        self.assertEqual(set(contexts) & required, set())
+        self.assertEqual(len(contexts), len(set(contexts)))
+
+
 if __name__ == "__main__":
     unittest.main()

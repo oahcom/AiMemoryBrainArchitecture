@@ -503,6 +503,7 @@ pub fn memory_store::MemoryStore<S>::read_current(&self, &memory_domain::OpaqueI
 pub fn memory_store::MemoryStore<S>::read_memory(&self, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::Memory>, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::read_revision(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_store::MemoryRevision>, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::resolve_idempotency(&self, &str, &str, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_storage::CommitReceipt>, memory_store::MemoryStoreError>
+pub fn memory_store::MemoryStore<S>::storage_mut(&mut self) -> &mut S
 pub fn memory_store::MemoryStore<S>::write_revision(&mut self, memory_store::RevisionWrite, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::CommitReceipt, memory_store::MemoryStoreError>
 impl<S> core::marker::Forget for memory_store::MemoryStore<S>
 impl<S> core::marker::Freeze for memory_store::MemoryStore<S> where S: core::marker::Freeze
