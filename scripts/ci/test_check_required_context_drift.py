@@ -176,7 +176,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         if api_get is None:
             def api_get(path):
                 api_calls.append(path)
-                return self.protection_payload(required)
+                return self.payload(required)
         else:
             original_api_get = api_get
 
@@ -255,7 +255,7 @@ class RequiredContextDriftTests(unittest.TestCase):
 
     # Original twelve regression cases.
 
-    def test_three_sources_identical(self):
+    def test_branch_summary_is_the_first_source(self):
         contexts = ["Context A", "Context B"]
         self.write_snapshot(contexts)
         self.write_declaration(contexts)
@@ -263,14 +263,14 @@ class RequiredContextDriftTests(unittest.TestCase):
         def api_get(path):
             self.assertEqual(
                 path,
-                "/repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection",
+                "/repos/oahcom/AiMemoryBrainArchitecture/branches/main",
             )
-            return self.protection_payload(contexts)
+            return self.payload(contexts)
 
         code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 0)
-        self.assertIn("source=protection", output)
+        self.assertIn("source=branch-summary", output)
         self.assertIn("REQUIRED CONTEXT DRIFT: PASS", output)
 
     def test_protection_top_level_payload_shape(self):
@@ -279,16 +279,14 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(contexts)
 
         def api_get(path):
-            self.assertEqual(
-                path,
-                "/repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection",
-            )
-            return self.protection_payload(contexts)
+            if path.endswith("/protection"):
+                return self.protection_payload(contexts)
+            raise ApiError("HTTP 403 Forbidden", status=403)
 
         code, output, _ = self.run_evaluation(api_get=api_get)
 
         self.assertEqual(code, 0)
-        self.assertIn("source=protection", output)
+        self.assertIn("source=protection-fallback", output)
         self.assertIn("REQUIRED CONTEXT DRIFT: PASS", output)
 
     def test_protection_null_required_status_checks_returns_incomplete(self):
@@ -315,7 +313,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A", "Context B"])
 
         def api_get(path):
-            return self.protection_payload(["Context A", "Context B"])
+            return self.payload(["Context A", "Context B"])
 
         code, output, _ = self.run_evaluation(api_get=api_get)
 
@@ -332,7 +330,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A", "Protection fingerprint"])
 
         def api_get(path):
-            return self.protection_payload(["Context A"])
+            return self.payload(["Context A"])
 
         code, output, _ = self.run_evaluation(api_get=api_get)
 
@@ -345,7 +343,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A", "Context B", "Context C"])
 
         def api_get(path):
-            return self.protection_payload(["Context A", "Context B"])
+            return self.payload(["Context A", "Context B"])
 
         code, output, _ = self.run_evaluation(api_get=api_get)
 
@@ -410,7 +408,7 @@ class RequiredContextDriftTests(unittest.TestCase):
                     "HTTP 403: API rate limit exceeded for installation",
                     status=403,
                 )
-            return self.protection_payload(["Context A"])
+            return self.payload(["Context A"])
 
         code, output, result = self.run_evaluation(
             api_get=api_get,
@@ -421,10 +419,13 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(len(attempts), 3)
         self.assertTrue(
-            all(path.endswith("/protection") for path in attempts)
+            all(
+                path.endswith("/branches/main")
+                for path in attempts
+            )
         )
         self.assertEqual(delays, [1.0, 4.0])
-        self.assertIn("source=protection", output)
+        self.assertIn("source=branch-summary", output)
 
     def test_429_retries_then_passes(self):
         self.write_snapshot(["Context A"])
@@ -436,7 +437,7 @@ class RequiredContextDriftTests(unittest.TestCase):
             attempts.append(path)
             if len(attempts) <= 2:
                 raise ApiError("HTTP 429 Too Many Requests", status=429)
-            return self.protection_payload(["Context A"])
+            return self.payload(["Context A"])
 
         code, output, result = self.run_evaluation(
             api_get=api_get,
@@ -446,8 +447,14 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(len(attempts), 3)
+        self.assertTrue(
+            all(
+                path.endswith("/branches/main")
+                for path in attempts
+            )
+        )
         self.assertEqual(delays, [1.0, 4.0])
-        self.assertIn("source=protection", output)
+        self.assertIn("source=branch-summary", output)
 
     def test_403_rate_limit_exhausted_and_graphql_failure_is_incomplete(self):
         self.write_snapshot(["Context A"])
@@ -475,11 +482,21 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertEqual(result["status"], "INCOMPLETE")
         self.assertEqual(len(graphql_calls), 1)
         self.assertEqual(
+            len(
+                [
+                    p
+                    for p in attempts
+                    if p.endswith("/branches/main")
+                ]
+            ),
+            4,
+        )
+        self.assertEqual(
             len([p for p in attempts if p.endswith("/protection")]),
             4,
         )
         self.assertIn(
-            "Protection endpoint, branch-summary fallback, and "
+            "Branch-summary endpoint, protection fallback, and "
             "GraphQL fallback all failed",
             output,
         )
@@ -750,7 +767,7 @@ class RequiredContextDriftTests(unittest.TestCase):
 
         def api_get(path):
             api_calls.append(path)
-            return self.protection_payload(["Context A"])
+            return self.payload(["Context A"])
 
         code, output, result = self.run_evaluation(
             api_get=api_get,
@@ -773,7 +790,7 @@ class RequiredContextDriftTests(unittest.TestCase):
             return self.declaration_text(["Context A"])
 
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
             diff_base="origin/main",
             read_ref_file=reader,
         )
@@ -792,7 +809,7 @@ class RequiredContextDriftTests(unittest.TestCase):
             return self.snapshot_text(["Context A"])
 
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
             diff_base="origin/main",
             read_ref_file=reader,
         )
@@ -827,7 +844,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(result["status"], "INCOMPLETE")
         self.assertIn(
-            "Branch-summary fallback required_status_checks "
+            "Branch-summary endpoint required_status_checks "
             "is missing, null, or not an object",
             output,
         )
@@ -864,7 +881,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(result["status"], "INCOMPLETE")
         self.assertIn(
-            "Branch-summary fallback required_status_checks "
+            "Branch-summary endpoint required_status_checks "
             "is missing, null, or not an object",
             output,
         )
@@ -901,14 +918,14 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A"])
 
         code, output, _ = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
         )
 
         self.assertEqual(code, 0)
         self.assertIn("mode=absolute", output)
         self.assertLess(
             output.index("mode=absolute"),
-            output.index("source=protection"),
+            output.index("source=branch-summary"),
         )
 
     def test_ratchet_mode_is_reported(self):
@@ -924,7 +941,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.assertIn("mode=ratchet", output)
         self.assertLess(
             output.index("mode=ratchet"),
-            output.index("source=protection"),
+            output.index("source=branch-summary"),
         )
 
     def test_ratchet_offline_combination_is_incomplete(self):
@@ -935,7 +952,7 @@ class RequiredContextDriftTests(unittest.TestCase):
 
         def api_get(path):
             api_calls.append(path)
-            return self.protection_payload(["Context A"])
+            return self.payload(["Context A"])
 
         code, output, result = self.run_evaluation(
             api_get=api_get,
@@ -977,7 +994,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A", "Context A"])
 
         code, output, _ = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
         )
 
         self.assertEqual(code, 1)
@@ -1140,7 +1157,7 @@ class RequiredContextDriftTests(unittest.TestCase):
                 )
 
                 code, output, result = self.run_evaluation(
-                    api_get=lambda path: self.protection_payload(
+                    api_get=lambda path: self.payload(
                         ["Context A"]
                     ),
                     diff_base="origin/main",
@@ -1162,7 +1179,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A"])
 
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
             require_clean=True,
         )
 
@@ -1190,7 +1207,7 @@ class RequiredContextDriftTests(unittest.TestCase):
             ["Context A"],
         )
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(
+            api_get=lambda path: self.payload(
                 ["Context A", "Context B"]
             ),
             diff_base="origin/main",
@@ -1212,7 +1229,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A", "Context B"])
 
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(
+            api_get=lambda path: self.payload(
                 ["Context A", "Context B"]
             ),
         )
@@ -1236,7 +1253,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A"])
 
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
         )
 
         self.assertEqual(code, 2)
@@ -1257,7 +1274,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A"])
 
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
         )
 
         self.assertEqual(code, 2)
@@ -1273,7 +1290,7 @@ class RequiredContextDriftTests(unittest.TestCase):
         self.write_declaration(["Context A"])
 
         code, output, result = self.run_evaluation(
-            api_get=lambda path: self.protection_payload(["Context A"]),
+            api_get=lambda path: self.payload(["Context A"]),
         )
 
         self.assertEqual(code, 2)

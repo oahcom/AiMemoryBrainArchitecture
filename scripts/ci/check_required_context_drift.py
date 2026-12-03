@@ -41,10 +41,16 @@ rate limit) is treated as a retryable transport failure, not as missing
 evidence. Retries, the backoff schedule and the GraphQL entry point live in
 the shared github_api module, which this checker and the GOV-DOC-001 input
 binder both use. Each REST observation is attempted up to four times with the
-shared 1s/4s/16s schedule. When every REST attempt fails, the branch
-protection rules are read once through GraphQL
-(repository.branchProtectionRules). INCOMPLETE is reserved for the case where
-retries and the GraphQL fallback all fail.
+shared 1s/4s/16s schedule.
+
+Platform observation order is branch summary, then the dedicated protection
+endpoint, then GraphQL. The branch-summary endpoint carries the same
+protection.required_status_checks.contexts and is the only REST source this
+workflow token can read, so asking for /protection first spent the retry
+budget on a guaranteed 403 before every run reached the readable source.
+When every REST attempt fails, the branch protection rules are read once
+through GraphQL (repository.branchProtectionRules). INCOMPLETE is reserved for
+the case where retries and the GraphQL fallback all fail.
 
 Base files are read through git show, not through GitHub or another network
 service. The read_ref_file hook allows this operation to be replaced in tests.
@@ -76,7 +82,6 @@ SNAPSHOT_PATH = "scripts/ci/config/main-required-contexts.json"
 DOC_PATH = "14-ai-development/PR-GOVERNANCE-001.md"
 BASELINE_PATH = "scripts/ci/config/required-context-drift-baseline.yaml"
 MARKER = "<!-- declared-check-contexts"
-FALLBACK_HTTP_STATUSES = {401, 403, 404}
 GRAPHQL_QUERY = """
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
@@ -231,58 +236,58 @@ def _fetch_required_contexts(
     graphql_post: Callable[[str, dict], dict],
     sleep: Callable[[float], None],
 ) -> tuple[list[str], str]:
-    """Read one platform observation, with retries and the established fallback.
+    """Read one platform observation, preferring the readable branch summary.
 
-    Rate-limit failures are retried by _get_with_retry. Every REST failure
-    falls through to the next source; only a total failure is INCOMPLETE.
+    The branch-summary endpoint exposes protection.required_status_checks to
+    the workflow token; the dedicated /protection endpoint needs administration
+    permission the workflow token does not have. Asking for the unreadable
+    endpoint first burned the whole retry budget before every run reached the
+    one request that works, which is what turned an installation-level quota
+    shortage into a red gate. Rate-limit failures are still retried per source
+    by _get_with_retry, and only total failure is INCOMPLETE.
     """
     protection_path = f"/repos/{repo}/branches/{branch}/protection"
     branch_path = f"/repos/{repo}/branches/{branch}"
     failures = []
 
-    try:
-        payload = _get_with_retry(protection_path, api_get, sleep)
-    except ApiError as exc:
-        if exc.status not in FALLBACK_HTTP_STATUSES and not github_api.is_rate_limited(
-            exc
-        ):
-            raise IncompleteError(
-                f"Protection endpoint failed: {exc}"
-            ) from exc
-        failures.append(f"protection endpoint: {exc}")
-    except IncompleteError:
-        raise
-    except Exception as exc:
-        raise IncompleteError(
-            f"Protection endpoint failed: {exc}"
-        ) from exc
-    else:
-        return (
-            _contexts_from_payload(
-                payload,
-                "Protection endpoint",
-                nested=False,
-            ),
-            "protection",
-        )
-
+    # First choice: readable with the repository workflow token.
     try:
         payload = _get_with_retry(branch_path, api_get, sleep)
     except Exception as exc:
-        failures.append(f"branch-summary fallback: {exc}")
+        failures.append(f"branch-summary endpoint: {exc}")
     else:
         try:
             return (
                 _contexts_from_payload(
                     payload,
-                    "Branch-summary fallback",
+                    "Branch-summary endpoint",
                     nested=True,
                 ),
-                "branch-summary-fallback",
+                "branch-summary",
             )
         except IncompleteError as exc:
-            failures.append(f"branch-summary fallback: {exc}")
+            failures.append(f"branch-summary endpoint: {exc}")
 
+    # Second choice: the dedicated protection endpoint, for credentials that
+    # can read it.
+    try:
+        payload = _get_with_retry(protection_path, api_get, sleep)
+    except Exception as exc:
+        failures.append(f"protection fallback: {exc}")
+    else:
+        try:
+            return (
+                _contexts_from_payload(
+                    payload,
+                    "Protection fallback",
+                    nested=False,
+                ),
+                "protection-fallback",
+            )
+        except IncompleteError as exc:
+            failures.append(f"protection fallback: {exc}")
+
+    # Third choice: GraphQL, which this workflow token cannot read either.
     try:
         contexts = _graphql_required_contexts(repo, graphql_post)
     except Exception as exc:
@@ -291,7 +296,7 @@ def _fetch_required_contexts(
         return contexts, "graphql-fallback"
 
     raise IncompleteError(
-        "Protection endpoint, branch-summary fallback, and GraphQL fallback "
+        "Branch-summary endpoint, protection fallback, and GraphQL fallback "
         "all failed: " + "; ".join(failures)
     )
 
