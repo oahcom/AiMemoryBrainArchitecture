@@ -19,6 +19,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Barrier};
 use std::time::{Duration, Instant};
 
+mod environment;
+mod stability;
+
+pub(super) use environment::{capture, EnvironmentFingerprint};
+pub(super) use stability::{assess_stability, StabilityVerdict};
+
 // -----------------------------------------------------------------------------
 // Calibration parameters
 // -----------------------------------------------------------------------------
