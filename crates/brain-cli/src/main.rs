@@ -1612,38 +1612,17 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
 }
 
 fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
-    use memory_event_store_sqlite::authoritative_fence::{
-        AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
-        D_AUTHORITY_ISSUER,
-    };
+    use memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence;
 
     let mut fence_path = None;
     let mut backup_path = None;
     let mut live_path = None;
-    let mut required_d_generation = None;
-    let mut required_i_epoch = None;
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--fence" => fence_path = args.next(),
             "--backup" => backup_path = args.next(),
             "--live" => live_path = args.next(),
-            "--required-d-generation" => {
-                required_d_generation = Some(
-                    args.next()
-                        .ok_or_else(usage)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("{error:?}"))?,
-                );
-            }
-            "--required-i-epoch" => {
-                required_i_epoch = Some(
-                    args.next()
-                        .ok_or_else(usage)?
-                        .parse::<u64>()
-                        .map_err(|error| format!("{error:?}"))?,
-                );
-            }
             _ => return Err(usage()),
         }
     }
@@ -1651,42 +1630,23 @@ fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(
     let fence_path = fence_path.ok_or_else(usage)?;
     let backup_path = backup_path.ok_or_else(usage)?;
     let live_path = live_path.ok_or_else(usage)?;
-    let required_d_fence_generation = required_d_generation.ok_or_else(usage)?;
-    let required_i_permission_epoch = required_i_epoch.ok_or_else(usage)?;
 
     let fence =
         AuthoritativeForgetFence::open(&fence_path).map_err(|error| format!("{error:?}"))?;
 
-    // The fence is per namespace, so the operator-declared D generation and I
-    // epoch are applied to every namespace that carries a projection. Storage
-    // supplies the cursor and digest it already holds; it never invents them.
-    let required_projections = fence
-        .projections()
-        .map_err(|error| format!("{error:?}"))?
-        .into_iter()
-        .map(|stored| AuthoritativeFenceProjection {
-            namespace_key: stored.namespace_key,
-            issuer: D_AUTHORITY_ISSUER.to_owned(),
-            d_fence_generation: required_d_fence_generation,
-            d_commit_cursor: stored.d_commit_cursor,
-            i_permission_epoch: required_i_permission_epoch,
-            reason_digest: stored.reason_digest,
-        })
-        .collect();
+    let gate = fence
+        .restore_gate_from_persisted_state()
+        .map_err(|error| format!("{error:?}"))?;
+
+    let namespace_count = gate.required_projections.len();
+    let target_count = gate.required_targets.len();
 
     let purged = fence
-        .restore_backup_with_gate(
-            &backup_path,
-            &live_path,
-            &AuthorityRestoreGate {
-                required_targets: Vec::new(),
-                required_projections,
-            },
-        )
+        .restore_backup_with_gate(&backup_path, &live_path, &gate)
         .map_err(|error| format!("{error:?}"))?;
 
     println!(
-        "authoritative restore applied: purged={purged} required_d_generation={required_d_fence_generation} required_i_epoch={required_i_permission_epoch}"
+        "authoritative restore applied: purged={purged} namespaces={namespace_count} targets={target_count}"
     );
 
     Ok(())
@@ -2947,7 +2907,7 @@ fn usage() -> String {
         "       Prints the fence/documents/canary/cleanup verdict and exits non-zero\n",
         "       while the cleanup task is still pending.\n",
         "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
-        "--live <path> --required-d-generation <n> --required-i-epoch <n>\n",
+        "--live <path>\n",
         "\n",
         "Compile options:\n",
         "  --input PATH\n",
