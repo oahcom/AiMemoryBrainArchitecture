@@ -101,7 +101,7 @@ documentation:
 session_evidence:
   - role: repair_authoring
     issue_refs: []
-    implementing_ai_session: "ChatGPT session 6b10e067-d8e0-83ec-85c0-b9d15b9e29c4 (account acct2)"
+    implementing_ai_session: "6b10e067-d8e0-83ec-85c0-b9d15b9e29c4"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-994/prompt-v1.md"
     executed_prompt_sha256: fb68a9579be799059019ef3ed89484d8e96dc2b0b4e652d4fffc0788dde35d08
     executed_prompt_bytes: 5062
