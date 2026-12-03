@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261203T090033Z
+work_item_id: AID-2026-981
+actor: oahcom
+created_at: '2026-12-03T09:00:33Z'
+reason: "V3 LC-07 residual: three-state gap over sealed derived watermark"
+related_pr: 2527
+claim_ref_sha: 3c7069d2a2989332c8435ad62351d1e67129c880
+issue_number: null
+source_branch: feat/runtime-gap-state
+repository: oahcom/AiMemoryBrainArchitecture
