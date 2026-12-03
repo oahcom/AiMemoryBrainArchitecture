@@ -129,7 +129,7 @@ documentation:
     relationship: implementation
   - path: "benchmarks/brain-bench/benches/nt10.rs"
     relationship: implementation
-  - path: "benchmarks/brain-bench/src/calibration/mod.rs"
+  - path: "benchmarks/brain-bench/benches/calibration/mod.rs"
     relationship: implementation
   - path: "14-ai-development/work-items/AID-2026-988/prompt-v1.md"
     relationship: reference

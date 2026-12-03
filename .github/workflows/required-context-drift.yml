@@ -36,7 +36,7 @@ jobs:
 
       - name: Check required-context drift
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN || secrets.PROTECTION_FINGERPRINT_TOKEN || secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           output_file="$(mktemp)"
@@ -69,7 +69,7 @@ jobs:
 
       - name: Check required-context drift baseline
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN || secrets.PROTECTION_FINGERPRINT_TOKEN || secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           output_file="$(mktemp)"

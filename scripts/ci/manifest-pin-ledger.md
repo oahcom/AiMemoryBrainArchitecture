@@ -124,3 +124,47 @@ correction does not exist until the pull request is merged. The rows are appende
 resulting squash commit immediately after the merge, as `previous_pin` -> `new_pin` for the
 `current` reference mode of each identity. No transition fact recorded in this section may be
 edited, reordered or removed afterwards.
+
+## Transition record: AID-2026-965 remaining prompt pins restored to committed bytes
+
+Authority: AID-2026-965 (CI-REPAIR / R1), lane `lane-gov/blobpin-ledger`.
+Scope: the prompt pins of AID-2026-707, AID-2026-822, AID-2026-406 and AID-2026-950 only.
+
+`64331fca80` (AID-2026-964, #2386) repinned seven prompt declarations to the digests of the
+prompt revisions written by `6a33dd26ae` (#2121) and `c2b0031dd0` (#2212), after `73849eef16`
+(GAP-27, #2376) had already restored both prompt snapshots to their original immutable bytes.
+`e6fa679b8e` (#2463) restored those seven declarations to the restored bytes, and no ledger row
+recorded that transition until this record. `c7487d57ad` (#2388) backfilled the AID-2026-406 and
+AID-2026-950 manifests from claim records, so six further declarations carried claim-record
+digests whose bytes were never committed; AID-2026-965 corrects those six to the committed blobs.
+
+The transition of AID-2026-707 / AID-2026-822 is recorded by AID-2026-970 and is deliberately
+not duplicated here: two rows for one transition fail the checker as a duplicate ledger record.
+The six AID-2026-406 / AID-2026-950 rows are recorded as facts in this section and are appended as
+machine rows against the squash commit of this change, because a row may only name a `repin_commit`
+that exists on the target branch; the checker rejects a pull-request-branch SHA as
+`NON_ANCESTOR_REPIN`.
+
+| manifest | field | path | reference_mode | previous_pin | new_pin | repin_commit |
+|---|---|---|---|---|---|---|
+
+Pending machine rows for AID-2026-406 and AID-2026-950 (six identities, `current` mode), each
+`previous_pin` -> `new_pin` as stated in AID-2026-965 evidence rows 8-13, to be appended with the
+squash commit of this change:
+
+- `14-ai-development/work-items/AID-2026-406/manifest.yaml` `prompt.top_level.prompt_file` sha256:
+  `e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4` ->
+  `bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19`.
+- `14-ai-development/work-items/AID-2026-406/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` sha256: same `from` -> same `to`.
+- `14-ai-development/work-items/AID-2026-406/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` bytes: `3712` -> `3447`.
+- `14-ai-development/work-items/AID-2026-950/manifest.yaml` `prompt.top_level.prompt_file` sha256:
+  `9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85` ->
+  `af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab`.
+- `14-ai-development/work-items/AID-2026-950/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` sha256: same `from` -> same `to`.
+- `14-ai-development/work-items/AID-2026-950/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` bytes: `2880` -> `2615`.
+
+No transition fact recorded in this section may be edited, reordered or removed afterwards.

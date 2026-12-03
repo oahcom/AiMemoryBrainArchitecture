@@ -120,3 +120,54 @@ Restoration and source/new blob comparisons are recorded in [AID-2026-109](../14
 - `security-and-identity-overview.md`
 
 阅读和引用规范内容时，应以对应的 Canonical 原文为准。此说明不改变 Canonical 身份、文档效力或现有镜像关系。
+
+## 实现映射
+
+以下内容按 `origin/main` 的 `b423e39850ffe3de326fb54a6ab427b8406d7f13` 实测。各行记录契约写在何处、代码入口在树中何处；存在不等于符合、不等于已获批准，也不构成运行时证据。
+
+| I 域职责 | 文档位置 | 代码入口 | 状态 |
+|---|---|---|---|
+| 全局 Forget 目标清单与完成证据 | `09-security-governance/global-forget-target-inventory-and-completion-evidence.md:58` | 仅政策文档 | DOCUMENTED |
+| Forget、保留、备份与物理擦除 | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs:423` | PRESENT（仅源码） |
+| Principal、ActorRef 与授权决策 | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs:351`、`:423`；`src/evidence.rs:197` | PRESENT（仅源码） |
+| Scope 绑定 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs:154` | PRESENT（仅源码） |
+| 撤销 | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs:136` | PRESENT（仅源码） |
+| 委派深度与有效性 | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs:169`；`src/delegation_validity.rs:109` | PRESENT（仅源码） |
+| Break-glass 义务与授权审计记录 | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-authorization/src/break_glass.rs:70`；`src/audit.rs:111` | PRESENT（仅源码） |
+| ActorRef / ScopeRef 决策输入 | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs:103`、`:225` | PRESENT（仅源码） |
+
+本域的实测汇总已存在于 `09-security-governance/security-and-identity-overview.md:193`、`:205`、`:216`、`:226`；镜像位置为 `docs/en/09-security-governance/security-and-identity-overview.md:191`、`:203`、`:214`、`:224` 与 `docs/zh-CN/09-security-governance/security-and-identity-overview.md:205`、`:217`、`:228`、`:238`。本页只指向这些表，不复制其内容。
+
+## 偏差登记
+
+| 编号 | 偏差 | 状态 | 依据 |
+|---|---|---|---|
+| DG-DEV-01 | 本页称五份恢复文档为 `normative_status: Informative`、`decision_status: Draft` 且无 `approved_version`；五份文件实测为 `decision_status: Approved`（`:8`）、存在 `approved_version`（`:11`）、`normative_status: Normative`（`:46`/`:47`） | DIVERGENT（本页表述与文件 frontmatter 不一致） | `09-security-governance/README.md:59`、`:74` |
+| DG-DEV-02 | 单调 Epoch 必须与 ActorRef / ScopeRef 共同约束授权 | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
+| DG-DEV-03 | 每次恢复（reinstatement）都必须追加新 provenance，且不得复用历史记录 | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
+
+DG-DEV-01 仅在此登记、未就地改写：本片只追加章节，不改动本页既有表述。该行记录的是实测到的矛盾，避免读者在未察觉的情况下升级任何一侧的结论。
+
+## 未实现事项
+
+| 编号 | 事项 | 状态 | 依据 |
+|---|---|---|---|
+| DG-OPEN-01 | 授权过程中单调 Epoch 的联合强制 | NOT IMPLEMENTED | `09-security-governance/security-and-identity-overview.md:216` |
+| DG-OPEN-02 | 每次 reinstatement 的新 provenance 强制 | NOT IMPLEMENTED | `09-security-governance/security-and-identity-overview.md:216` |
+| DG-OPEN-03 | 外部联邦与密钥轮换（CANDIDATE，Phase-2） | NOT A CURRENT COMMITMENT | `09-security-governance/security-and-identity-overview.md:216` |
+| DG-OPEN-04 | 五份恢复契约的实现与符合性证据 | NOT ESTABLISHED | `09-security-governance/README.md:74` |
+| DG-OPEN-05 | 指明所覆盖工件版本的精确 Owner 验收 | NOT RECORDED | `09-security-governance/README.md:74` |
+
+## 责任与所有权
+
+以下内容复述 `09-security-governance/security-and-identity-overview.md:226`（Owner Ruling 2026-12-01）；crate 所有权不代表符合性已完成。
+
+| 领域 | 责任 Owner | 依据 |
+|---|---|---|
+| 安全与身份政策；DECIDED 不变量 | Architecture Owner | Owner Ruling 2026-12-01 |
+| 授权、ActorRef / ScopeRef 与 Epoch 强制 | CRATES/memory-authorization | `crates/memory-authorization/` |
+| Provenance、claim 身份与 reinstatement 不变量 | CRATES/memory-domain | `crates/memory-domain/` |
+| Forget 与生命周期强制 | CRATES/memory-store | `crates/memory-store/` |
+| 外部联邦与密钥轮换的 Phase-2 决策 | Architecture Owner | Owner Ruling 2026-12-01 |
+
+本页只登记存在性、偏差与所有权，不宣称符合性、不宣称 Owner 验收、不宣称任何运行时测试结果。
