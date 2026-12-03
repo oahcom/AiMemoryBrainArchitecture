@@ -183,7 +183,7 @@ In particular, an index generation or index watermark must never be used as a su
 | `bmcp-protocol` | Protocol | Pure protocol/schema crate. Its permitted dependencies are `serde`, `serde_json`, and `sha2` only. It must not depend on Memory, Authorization, or Storage crates. |
 | `bmcp-server` | Composition root | Composition root with the dependencies specified by the frozen architecture. Phase 2 adds `memory-compiler`; this does not authorize Phase 1 BMCP writes. |
 | `brain-cli` | Composition root | Calls the `memory-runtime` Application Facade and wires adapters. It must not expose direct SQLite adapters as business APIs or reimplement Forget or VerifiedRead. |
-| `benchmarks/brain-bench` | Test / benchmark member | Workspace test and benchmark member. Implements the NT-10 scenarios through authorized runtime boundaries and must not bypass `memory-runtime`. |
+| `benchmarks/brain-bench` | Test / Benchmark | No normal dependencies; six dev-dependencies: `bmcp-server`, `memory-compiler`, `memory-domain`, `memory-storage`, `memory-storage-sqlite`, `memory-store`. Calibration code resides under `benches/`. `memory-runtime` is intentionally absent because benchmarks directly measure storage, store, compiler, and server components without claiming production-runtime safety. |
 
 ### 4. Single SQLite Write Coordinator (BR-01, NT-06)
 
