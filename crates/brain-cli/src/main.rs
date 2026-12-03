@@ -439,8 +439,12 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
         SqliteAdmissionLedger::open(request.admission_path)
             .map_err(|error| format!("cannot open admission ledger: {error:?}"))?,
     );
-    let authority =
-        AdmissionPublicationAuthority::new(authority_admission, &storage, work_item_id.clone());
+    let authority = AdmissionPublicationAuthority::new(
+        authority_admission,
+        &storage,
+        work_item_id.clone(),
+        producer_identity.clone(),
+    );
 
     let lease = WorkerLease {
         operation_id: Identity(format!("operation:{event_id}")),
@@ -459,6 +463,7 @@ fn run_compiler_stage(request: CompilerStageRequest<'_>) -> Result<CompilerStage
             lease.clone(),
             COMPILER_GENERATION,
             &work_item_id,
+            &producer_identity,
         )
         .map_err(|error| format!("compiler stage failed: {error:?}"))?;
     let proof = compiler

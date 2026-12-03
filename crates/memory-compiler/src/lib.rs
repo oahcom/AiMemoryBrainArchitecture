@@ -153,6 +153,7 @@ pub enum CompilerError {
     IllegalStateTransition,
     LeaseExpired,
     AdmissionLedgerFailure,
+    CrossPrincipalReplay,
     /// Canonical commit authority could not be established. Carried unchanged
     /// from the validator so the gate never sees it as a disposition.
     CanonicalCommitNotEstablished(crate::admission::CanonicalCommitValidationError),
@@ -673,6 +674,7 @@ pub(crate) fn map_admission_error(error: admission::AdmissionError) -> CompilerE
         | admission::AdmissionError::Port(
             memory_event_store::admission::AdmissionPortError::MissingRecord,
         ) => CompilerError::MissingProducerAdmission,
+        admission::AdmissionError::CrossPrincipalReplay => CompilerError::CrossPrincipalReplay,
         _ => CompilerError::AdmissionLedgerFailure,
     }
 }
@@ -704,17 +706,24 @@ where
         lease: WorkerLease,
         current_generation: u64,
         producer_work_item_id: &ProducerWorkItemId,
+        authenticated_principal: &OpaqueId,
     ) -> Result<PublishedDerivative, CompilerError> {
         let producer_receipt = self
             .admission
-            .producer_receipt(producer_work_item_id.as_opaque_id())
+            .producer_receipt(
+                producer_work_item_id.as_opaque_id(),
+                authenticated_principal,
+            )
             .map_err(map_admission_error)?;
         if producer_receipt.disposition != admission::RegistrationDisposition::Accepted {
             return Err(CompilerError::MissingProducerAdmission);
         }
         let producer_request = self
             .admission
-            .producer_request(producer_work_item_id.as_opaque_id())
+            .producer_request(
+                producer_work_item_id.as_opaque_id(),
+                authenticated_principal,
+            )
             .map_err(map_admission_error)?;
 
         let artifact_ref = OpaqueId::new(staging.derivative_id.0.clone())
@@ -1475,14 +1484,21 @@ mod tests {
             admission: store,
         };
         let result = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            )
             .unwrap();
         assert_eq!(result.disposition, PublicationDisposition::Published);
         assert_eq!(result.derivative.visibility, Visibility::Visible);
         assert_eq!(
             compiler
                 .admission
-                .producer_receipt(work_id.as_opaque_id())
+                .producer_receipt(work_id.as_opaque_id(), &oid("producer-identity"))
                 .unwrap()
                 .producer_work_item_id,
             work_id.as_opaque_id().clone()
@@ -1517,13 +1533,27 @@ mod tests {
             .unwrap();
         let work_id = ProducerWorkItemId::new(oid("work-1"));
         assert_eq!(
-            compiler.compile(event(), staging_input(pipeline().2), lease(), 1, &work_id),
+            compiler.compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            ),
             Err(CompilerError::MissingProducerAdmission)
         );
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
         register_compile_inputs(&mut compiler.admission);
         let result = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            )
             .unwrap();
         assert_eq!(result.disposition, PublicationDisposition::Published);
     }
@@ -1543,7 +1573,14 @@ mod tests {
             admission: store,
         };
         let result = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            )
             .unwrap();
         assert_eq!(result.disposition, PublicationDisposition::Suppressed);
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
@@ -1566,7 +1603,14 @@ mod tests {
             admission: store,
         };
         assert_eq!(
-            compiler.compile(event(), staging_input(pipeline().2), lease(), 1, &work_id),
+            compiler.compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &oid("producer-identity"),
+            ),
             Err(CompilerError::AdmissionLedgerFailure)
         );
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 0);
