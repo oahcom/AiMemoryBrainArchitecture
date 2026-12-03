@@ -547,5 +547,4 @@ mod tests {
             Ok(CanonicalCommitCursor::new(73))
         );
     }
-
 }
