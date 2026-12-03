@@ -1,0 +1,147 @@
+work_item_id: AID-2026-986
+title: "LC-10: introduce nominal event-time, recorded-time, and logical-commit-order types"
+class: CODE/DOMAIN
+risk: R2
+risk_rationale: >-
+  New L0 nominal time types touch the domain value-object surface consumed by
+  storage and runtime. No wire-format or migration change is authorized by this
+  registration.
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cfbab80edeeaf689a1db59b4e20344a645d21243"
+prompt_file: "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+prompt_sha256: "b507f5116f9f9a338e944c036d1e892a22ab5ce7d6c57e87c77843b4e3da4766"
+prompt_bytes: "5143"
+prompt_file_blob_sha: "8f3d68e90fad7729622a5adc0fa344dca7067435"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Register the LC-10 dispatch for three distinct nominal time domains:
+    EventTime, RecordedTime, and LogicalCommitOrder. The prompt snapshot is the
+    authoritative scope statement. This registration records dispatch only;
+    it does not assert that implementation has been completed.
+  in_scope:
+    - "crates/memory-domain/"
+    - "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-986/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any Rust implementation in this registration change."
+    - "Any event-store field or call-site migration."
+    - "Any wire-format or data migration."
+    - "Any change to existing domain value-object definitions."
+    - "Any change to PermissionEpoch."
+    - "Any redefinition of CanonicalCommitCursor."
+    - "Any Cargo dependency or Cargo.lock change."
+    - "Any checker, workflow, baseline, claim-ref, or other AID change."
+  contract:
+    - "EventTime represents the time at which a domain event occurred."
+    - "RecordedTime represents the time at which an event was recorded."
+    - "LogicalCommitOrder represents canonical logical commit ordering."
+    - "The three nominal types must not be interchangeable or implicitly convertible."
+    - "CanonicalCommitCursor is pre-existing and must not be reimplemented."
+    - "No wire-format or migration change is authorized by this registration."
+    - "Implementation remains uncompleted and requires its own implementation evidence."
+
+evidence:
+  - type: prompt_snapshot
+    description: >-
+      The authoritative LC-10 dispatch prompt is committed at
+      14-ai-development/work-items/AID-2026-986/prompt-v1.md. Its Git blob
+      identity is pinned below. The prompt specifies EventTime, RecordedTime,
+      LogicalCommitOrder, compile-fail boundaries, and the event-store
+      integration decision required from the implementer.
+    path: "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+    blob_sha: "8f3d68e90fad7729622a5adc0fa344dca7067435"
+    verification_status: VERIFIED
+  - type: claim_record
+    description: >-
+      The AID-2026-986 claim record declares status CLAIMED, pull request
+      #2433, source branch feat/domain-event-time-nominal, and target manifest
+      path 14-ai-development/work-items/AID-2026-986/manifest.yaml.
+    verification_status: VERIFIED
+  - type: pull_request
+    description: >-
+      PR #2433 was merged at commit
+      19219b24002947b4cad74c7d0761da8e35cba611. It added the prompt snapshot
+      only; it did not add a manifest or INDEX membership row.
+    verification_status: VERIFIED
+  - type: owner_registration_decision
+    description: >-
+      OWNER-DEC-2026-1203-986, dated 2026-12-03, constitutes the registration
+      decision in place of the absent Stage-0 registration readback. It assigns
+      class CODE/DOMAIN, risk R2, and the delegated sponsor, accountable owner,
+      and acceptance authority recorded above.
+    verification_status: OWNER_ASSERTED
+  - type: scope_boundary
+    description: >-
+      AID-2026-831 consolidates existing L0 type identities including
+      CanonicalCommitCursor and IndexWatermark conversion. AID-2026-986 adds
+      the three nominal time domains and treats CanonicalCommitCursor as
+      pre-existing; this registration does not duplicate AID-2026-831.
+    verification_status: OWNER_ASSERTED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: dispatch_prompt_snapshot
+    issue_refs:
+      - "#2433"
+    implementing_ai_session: "NOT_RECORDED"
+    session_evidence_ref: "session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+    executed_prompt_sha256: "b507f5116f9f9a338e944c036d1e892a22ab5ce7d6c57e87c77843b4e3da4766"
+    executed_prompt_bytes: "5143"
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    delivery_pull_request: "#2433"
+    delivery_commit: "19219b24002947b4cad74c7d0761da8e35cba611"
+    independent_review_session: NOT_RECORDED
+    note: >-
+      The prompt snapshot and its delivery through PR #2433 are the only
+      recorded session artifacts. No independent review session, reviewer
+      identity, session UUID, or token count is recorded. The session-evidence
+      reference is a schema-required locator; no session-evidence.md artifact
+      is claimed to exist in this registration change.
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Implementation is not part of OWNER-DEC-2026-1203-986 and is not asserted
+    as completed. The claimed implementation branch is
+    feat/domain-event-time-nominal. The dispatched prompt requires the
+    implementer to inspect the normative LC-10 specification and current
+    workspace before changing code, add the three nominal domain types with
+    compile-fail coverage, and make an explicit event-store integration
+    decision. No Rust implementation, event-store wiring, test execution, or
+    implementation acceptance is recorded by this registration.
+  files_changed: []
+  tests:
+    - "NOT_RUN: registration-only change; no Rust implementation is included."
+    - "NOT_RUN: cargo test -p memory-domain."
+    - "NOT_RUN: cargo test -p memory-event-store."
+    - "NOT_RUN: LC-10 compile-fail doctests."
+    - "NOT_RUN: client event-time versus canonical commit-order allocation verification."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_AVAILABLE"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
