@@ -76,10 +76,10 @@ from pathlib import Path
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
-AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
+AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 FIX_ID_RE = re.compile(r"FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\Z")
 RECORD_RE = re.compile(
-    rf"^{ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3}}|FIX-[0-9]{{4}}-[A-Z0-9-]+)/manifest\.ya?ml\Z"
+    rf"^{ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}}|FIX-[0-9]{{4}}-[A-Z0-9-]+)/manifest\.ya?ml\Z"
 )
 # Every status is a permanent reservation. A released or abandoned id is a
 # tombstone, not a free number: the lifecycle states never return an id to the

@@ -68,7 +68,7 @@ STAGE0_RECORD_TYPE = "STAGE_0_WORK_ITEM_REGISTRATION"
 APPROVED_STAGE0_IDENTIFIER_STATUS = (
     "coordinator_verified_unique_see_identifier_evidence"
 )
-WORK_ITEM_ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3}$")
+WORK_ITEM_ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3,4}$")
 FIX_ID_RE = re.compile(r"^FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*$")
 
 SCHEMA_ROOT_KEYS = {"schema_version", "required_top_level_keys", "fields"}

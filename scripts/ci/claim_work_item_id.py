@@ -37,7 +37,7 @@ import yaml
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
-AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
+AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 CANDIDATE_REF_PREFIX = "refs/heads/aid-claim-candidates/"
 RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
@@ -78,10 +78,9 @@ TREE_MANIFEST_RE = re.compile(
 # Only top-level work_item_id / aid declarations are matched here.
 # The ^ anchor is intentional: indented keys are not flat identity fields.
 DECLARED_ID_RE = re.compile(
-    r"^(?:work_item_id|aid):\s*[\"']?(AID-[0-9]{4}-[0-9]{3})[\"']?\s*$",
+    r"^(?:work_item_id|aid):\s*[\"']?(AID-[0-9]{4}-[0-9]{3,4})[\"']?\s*$",
     re.M,
 )
-
 STAGE0_RECORD_TYPE_RE = re.compile(
     r"""^record_type:\s*["']?STAGE_0_WORK_ITEM_REGISTRATION["']?\s*(?:#.*)?$""",
     re.M,
@@ -98,10 +97,9 @@ APPROVED_STAGE0_IDENTIFIER_STATUS = (
 )
 
 INDEX_ID_RE = re.compile(
-    r"\[(AID-[0-9]{4}-[0-9]{3})\]\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
+    r"\[(AID-[0-9]{4}-[0-9]{3,4})\]"
+    r"\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)"
 )
-
-
 def _yaml_plain_scalar(value: str) -> str:
     """Read the simple scalar forms used by the identity fields.
 
