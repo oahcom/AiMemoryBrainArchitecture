@@ -123,6 +123,9 @@ impl TemporaryDatabase {
     }
 }
 
+#[allow(dead_code)]
+mod verified_read_authority;
+
 #[cfg(test)]
 mod temporary_database_nonce {
     use super::*;
