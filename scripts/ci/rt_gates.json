@@ -151,6 +151,18 @@
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
+      "planned_test_paths": [
+        "crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs",
+        "crates/memory-storage-sqlite/tests/uow_atomicity.rs",
+        "crates/memory-storage-sqlite/tests/sc12_projection_fail_closed.rs"
+      ],
+      "case_names": [
+        "rt02_d_fence_advanced_in_same_tx_fails_closed",
+        "uow_atomicity_rolls_back_fence_and_index_together",
+        "uow_fts_write_path_requires_active_write_tx",
+        "rt02_stale_when_cursor_advances_without_generation_change",
+        "rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence"
+      ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -178,6 +190,23 @@
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
+      "planned_test_paths": [
+        "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
+        "crates/memory-runtime/tests/rt_05_replay_rejection.rs"
+      ],
+      "case_names": [
+        "four_domains_are_pairwise_incomparable_unaddable_and_unconvertible",
+        "no_cursor_or_epoch_is_default_constructible",
+        "no_cross_domain_max_or_min_synthesis",
+        "index_generation_is_not_a_canonical_commit_cursor",
+        "same_domain_operations_remain_available",
+        "harness_rejects_a_broken_snippet_and_accepts_a_valid_one",
+        "principal_replay_is_rejected",
+        "scope_replay_is_rejected",
+        "tenant_a_evidence_cannot_read_tenant_b_candidates",
+        "matching_fence_and_commit_cursors_do_not_short_circuit_the_scope_check",
+        "a_consistent_triple_is_accepted"
+      ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -187,6 +216,19 @@
       "status": "Pending",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs",
+      "planned_test_paths": [
+        "crates/memory-authorization/tests/epoch_monotonic_authorization.rs",
+        "crates/memory-runtime/tests/retrieval_suppression.rs"
+      ],
+      "case_names": [
+        "forward_epoch_passes",
+        "regressing_decision_epoch_is_refused",
+        "future_epoch_is_refused",
+        "same_epoch_is_idempotent",
+        "unknown_domain_is_refused",
+        "stale_permission_epoch_is_suppressed",
+        "final_handoff_rechecks_advanced_fence_epoch_and_regression"
+      ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -196,6 +238,14 @@
       "status": "Pending",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
+      "case_names": [
+        "conversion_is_pure_and_deterministic",
+        "a_reported_gap_is_carried_over_untouched",
+        "an_unreported_fence_leaves_the_generation_unknown",
+        "a_zero_generation_stays_unknown_instead_of_becoming_generation_zero",
+        "an_imbalanced_partition_is_not_silently_max_merged",
+        "exactly_one_conversion_exists_in_the_workspace"
+      ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
