@@ -93,6 +93,39 @@ impl SqliteMemoryStorage {
         .map_err(|_| StorageError::TransactionUnavailable)
     }
 
+    /// Flips one memory's canonical lifecycle to `Forgotten` on `connection`.
+    /// The caller owns the transaction; nothing is committed here.
+    pub(crate) fn fence_memory_lifecycle_in_tx(
+        connection: &Connection,
+        memory_id: &OpaqueId,
+    ) -> Result<(), StorageError> {
+        let memory_json: String = connection
+            .query_row(
+                "SELECT memory_json FROM memories WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?
+            .ok_or(StorageError::NotFoundOrNotVisible)?;
+
+        let mut memory = Self::decode::<memory_domain::Memory>(&memory_json)?;
+        if memory.lifecycle_state == MemoryLifecycle::Forgotten {
+            return Ok(());
+        }
+        memory.lifecycle_state = MemoryLifecycle::Forgotten;
+        let updated_memory_json = Self::encode(&memory)?;
+
+        connection
+            .execute(
+                "UPDATE memories SET memory_json = ?1 WHERE memory_id = ?2",
+                params![updated_memory_json, memory_id.as_str()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(())
+    }
+
     /// T1: advance D authority, invalidate indexes, and enqueue durable
     /// cleanup work in one write transaction.
     ///
@@ -119,12 +152,12 @@ impl SqliteMemoryStorage {
 
         let mut tx = self.begin_write()?;
 
-        let (scope_json, memory_json): (String, String) = tx
+        let scope_json: String = tx
             .connection()
             .query_row(
-                "SELECT scope_json, memory_json FROM memories WHERE memory_id = ?1",
+                "SELECT scope_json FROM memories WHERE memory_id = ?1",
                 params![memory_id.as_str()],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| row.get(0),
             )
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?
@@ -173,16 +206,7 @@ impl SqliteMemoryStorage {
         let sequence =
             i64::try_from(evidence.d_fence_generation).map_err(|_| StorageError::InvalidSchema)?;
 
-        let mut memory = Self::decode::<memory_domain::Memory>(&memory_json)?;
-        memory.lifecycle_state = MemoryLifecycle::Forgotten;
-        let updated_memory_json = Self::encode(&memory)?;
-
-        tx.connection()
-            .execute(
-                "UPDATE memories SET memory_json = ?1 WHERE memory_id = ?2",
-                params![updated_memory_json, memory_id.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        Self::fence_memory_lifecycle_in_tx(tx.connection(), memory_id)?;
 
         // No `canonical_forget_fences` insert: the D fence written by
         // `advance_fence_for_target` is the only authority record.
