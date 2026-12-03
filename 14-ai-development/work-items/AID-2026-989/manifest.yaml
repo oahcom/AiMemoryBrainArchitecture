@@ -1,0 +1,133 @@
+work_item_id: AID-2026-989
+title: "Resolve a claim number recorded as a pull request when binding, without relaxing any gate"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change splits one GraphQL resolution step in a read-mostly tool: the recorded claim number is resolved
+  as an Issue first and, only when that Issue is absent or that single field returns NOT_FOUND, as the pull
+  request with the same number. The resolved number must equal the recorded number, and a pull-request
+  result must be the target pull request. No gate condition is loosened: branch identity, cross-repository
+  refusal, ISSUE_NOT_LINKED_TO_PR, the closed-unmerged transfer rule and the create-only event ref are
+  untouched. The worst case of a defect here is a refused rebind, which is the behaviour that already
+  happens today.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "dc2d8c723b7154248cd232ba15e86fc62d8b3cd5"
+prompt_file: "14-ai-development/work-items/AID-2026-989/prompt-v1.md"
+prompt_sha256: "5d9add1fd6fa4d3e789e53c056c649071049d8c618581808a1a45dd4a9f9ad87"
+prompt_file_blob_sha: "d14f78f6fd3b84bd187a0cb190714753c79b79c3"
+prompt_file_bytes: 33271
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make an AID claim whose recorded number is a pull request number resolvable again, so a claim created
+    with claim_work_item_id.py claim --pull-request <N> can be rebound, while every existing binding check
+    keeps refusing what it refused before.
+  in_scope:
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/test_bind_claim_to_pull_request.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-989/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/ci/check_work_item_claims.py: the binding-transfer rule at the PR_BOUND branch is not modified; a MERGED predecessor still may not hand the binding on."
+    - "Any refs/heads/aid-claims/* ref (create-only; not modified, not deleted)."
+    - "Rebinding the nine historical gaps 575/911/918/922/937/938/948/954/975, which is a later action."
+    - "crates/** and any Rust source, test or workflow."
+  contract:
+    - "The recorded number is resolved with repository.issue(n) first."
+    - "A null Issue, or a NOT_FOUND error whose path is exactly [repository, issue], falls back to repository.pullRequest(n)."
+    - "Any other GraphQL error is raised, never treated as a fallback condition."
+    - "The resolved number must equal the recorded number."
+    - "A pull-request result must be the target pull request, otherwise the binding is refused."
+    - "A number that resolves to neither an Issue nor a pull request is refused; validation is never skipped."
+    - "The Issue path keeps its existing closingIssuesReferences check."
+
+evidence:
+  - type: local_test
+    description: "Pre-fix red: the 26 offline tests run against the unmodified HEAD version of the tool report FAILED (failures=4, errors=2), exit 1."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Post-fix green: python -m unittest scripts.ci.test_bind_claim_to_pull_request ran 26 tests, OK, exit 0."
+    verification_status: VERIFIED
+  - type: live_api
+    description: "Real GitHub API before the fix: AID-2026-963 with --issue 2187 prints 'GitHub rejected the binding query for #2363: NOT_FOUND ... Could not resolve to an Issue with the number of 2187.' and exits 2."
+    verification_status: VERIFIED
+  - type: live_api
+    description: "Real GitHub API after the fix: the same claim with --issue 2187 and --pull-request 2400 resolves the number and is refused by BRANCH_MISMATCH (exit 2) before any write."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Transfer authorization unchanged: a CLOSED, unmerged predecessor hands the binding on and the PR_BOUND event reads back related_pr == NEW; a MERGED predecessor is still refused with 'only a closed, unmerged pull request may hand the binding on'."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -m py_compile over the three changed Python files: exit 0. The repository has no Python lint entry point (no ruff/black/flake8 configuration); the Python CI gate is python -m unittest discover -s scripts/ci."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-989/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-989/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-989/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/bind_claim_to_pull_request.py"
+    relationship: implementation
+  - path: "scripts/ci/test_bind_claim_to_pull_request.py"
+    relationship: implementation
+  - path: "scripts/ci/test_claim_work_item_id.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent (CLAIM-BIND-FIX lane)"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-989/prompt-v1.md"
+    executed_prompt_sha256: "5d9add1fd6fa4d3e789e53c056c649071049d8c618581808a1a45dd4a9f9ad87"
+    executed_prompt_bytes: 33271
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-989/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Splits the claim-number resolution out of the binding facts query: the number is resolved as an Issue,
+    a null or field-specific NOT_FOUND falls back to the pull request of the same number, the resolved
+    number must equal the recorded number, and a pull-request result must be the target pull request. Adds
+    the real NOT_FOUND error shape to the test double and covers the fallback, the non-NOT_FOUND refusal,
+    the unresolvable number and the unchanged Issue path. Exact-Head CI, independent review and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/test_bind_claim_to_pull_request.py"
+    - "scripts/ci/test_claim_work_item_id.py"
+    - "14-ai-development/work-items/AID-2026-989/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-989/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-989/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: pre-fix run of the new tests against HEAD reports FAILED (failures=4, errors=2), exit 1."
+    - "PASS: scripts.ci.test_bind_claim_to_pull_request 26 tests OK, exit 0."
+    - "PASS: BindingTransferTests closed-unmerged transfer and merged-predecessor refusal, 2 tests OK, exit 0."
+    - "PASS: python -m py_compile over the three changed files, exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
