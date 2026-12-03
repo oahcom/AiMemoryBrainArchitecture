@@ -1,0 +1,170 @@
+work_item_id: AID-2026-981
+title: "feat(memory-runtime): seal derived watermark and add single audited conversion (AID-2026-981)"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >-
+  The change is confined to the internal memory-runtime crate and modifies
+  derived watermark construction, gap-state representation, and fail-closed
+  retrieval suppression. It changes five files with 341 insertions and
+  57 deletions. The primary risk is incorrect interpretation of persisted
+  watermark gap state or verified generation metadata. The implementation
+  seals all seven DerivedIndexWatermark fields, centralizes production
+  construction in one audited conversion path, preserves persisted cursors
+  that lag verified state, and rejects cursors ahead of the verified commit.
+  No write path, transaction behavior, memory-domain code, or dependencies
+  are changed. C4.5 GenerationMismatch and UnknownSchemaVersion remain
+  outside this implementation because IndexWatermark currently has neither
+  generation nor schema_version fields; those checks remain assigned to LC-06.
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution:
+  implementing_ai_session: NOT_RECORDED
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+date: "2026-12-02"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d73bd1df7e382da59aa9cf84bb28af41ca4dae6f"
+working_branch: feat/runtime-sealed-evidence
+scope:
+  objective: >-
+    Implement RT-07 of ARCH_FREEZE_2180_2186_V3, covering Frozen Decision
+    Four: Watermark Convergence (BR-02b). The repository-internal normative
+    carrier is 13-engineering-decisions/architecture-freeze-v3-contract.md,
+    specifically lines 212, 215-217, and 549. The external read-only
+    materials V3_LANE_C_evidence_cas.md §C4/§C7 and slice LC-07 are cited
+    only as external supporting basis in this objective and are not
+    repository path references.
+  in_scope:
+    - >-
+      Update crates/memory-runtime/src/lib.rs with public GapState variants
+      KnownNoGap, KnownGap, and Unknown, without Default or From<bool>
+      implementations; replace IndexWatermark.has_gap with IndexWatermark.gap_state;
+      add RuntimeSuppressionError::IndexGapUnknown; and make candidate_generation
+      fail closed for all three gap states.
+    - >-
+      Seal all seven DerivedIndexWatermark fields as private and expose
+      seven getters in verified_read.rs.
+    - >-
+      Add WatermarkConvertError and the single production construction
+      function convert_index_watermark_single_audited. All verification
+      metadata must originate from VerifiedReadAuthority and
+      TrustedPartitionRegistry. Preserve persisted cursors that lag verified
+      state and reject cursors ahead of the verified commit with
+      WatermarkAheadOfVerifiedCommit. The conversion performs no I/O.
+    - >-
+      Add the public batch entry point convert_persisted_watermarks.
+    - >-
+      Update evidence_verify.rs and the two integration-test files only
+      for test fixtures and construction changes.
+  out_of_scope:
+    - >-
+      C4.5 GenerationMismatch and UnknownSchemaVersion are not implemented:
+      crate::IndexWatermark currently has no generation or schema_version
+      fields. These checks remain for LC-06.
+    - No additional Evidence types are introduced.
+    - memory-domain is not modified.
+    - Write paths and transaction behavior are not modified.
+    - Cargo.toml is not modified and no dependencies are added.
+evidence:
+  - type: gate_execution
+    description: >-
+      The following commands all completed with exit code 0:
+      cargo test -p memory-runtime,
+      cargo test --workspace --no-fail-fast,
+      cargo clippy --workspace --all-targets -- -D warnings,
+      and cargo fmt --all -- --check.
+      The manifest schema gate reported no new failures relative to
+      pre-existing red items.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      NOT_ASSIGNED. No independent review was available when the PR was
+      opened; independent review has not been performed or recorded.
+    verification_status: NOT_VERIFIED
+documentation:
+  - path: 14-ai-development/work-items/AID-2026-981/manifest.yaml
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-981/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-981/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+  - path: 13-engineering-decisions/architecture-freeze-v3-contract.md
+    relationship: normative
+session_evidence:
+  - role: implementation_session
+    issue_refs:
+      - 2180
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-981/prompt-v1.md"
+    executed_prompt_sha256: "205fe20dc8f7e7949e7ecbe5b14b9552c19c06c0abe84c13d390f4179a566a77"
+    executed_prompt_bytes: 34048
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-981/session-evidence.md"
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Implemented the sealed derived-watermark model and the single audited
+    conversion path within memory-runtime. In lib.rs, introduced GapState
+    with KnownNoGap, KnownGap, and Unknown variants, without Default or
+    From<bool> implementations; replaced IndexWatermark.has_gap with
+    gap_state; added RuntimeSuppressionError::IndexGapUnknown; and made
+    candidate_generation fail closed across all three states.
+
+    In verified_read.rs, made all seven DerivedIndexWatermark fields private
+    and added seven getters. Added WatermarkConvertError, the sole
+    production construction function convert_index_watermark_single_audited,
+    and the public batch entry point convert_persisted_watermarks. The
+    conversion derives verification metadata exclusively from
+    VerifiedReadAuthority and TrustedPartitionRegistry, preserves persisted
+    cursors that lag verified state, rejects cursors ahead of the verified
+    commit with WatermarkAheadOfVerifiedCommit, and performs no I/O.
+    VerifiedReadError::IndexGapUnknown was also added.
+
+    evidence_verify.rs and the two integration-test files were updated only
+    for test fixtures and construction.
+
+    Three implementation deviations are recorded explicitly. First, the
+    planned #[cfg(test)] test_derived_watermark helper constructor was
+    removed, and tests now exercise the production construction path.
+    Second, because the sole conversion function is pub(crate), the public
+    convert_persisted_watermarks entry point was added to avoid dead_code.
+    Third, the construction-point count assertion uses include_str! to
+    count Ok(DerivedIndexWatermark { occurrences and asserts that neither
+    Default nor From implementations exist. No #[allow] attributes were
+    added, no tests were deleted, and no assertions were downgraded.
+  files_changed:
+    - crates/memory-runtime/src/evidence_verify.rs
+    - crates/memory-runtime/src/lib.rs
+    - crates/memory-runtime/src/verified_read.rs
+    - crates/memory-runtime/tests/retrieval_suppression.rs
+    - crates/memory-runtime/tests/verified_read_context.rs
+  tests:
+    - verified_read::tests::derived_watermark_has_one_production_construction_path
+    - verified_read::tests::unknown_gap_is_not_treated_as_no_gap
+    - verified_read::tests::watermark_conversion_preserves_all_fields_and_gap_state
+    - verified_read::tests::watermark_conversion_requires_verified_generation
+    - verified_read::tests::watermark_conversion_rejects_unverifiable_input
+    - verified_read::tests::e2e_17_partition_watermarks_must_be_complete_and_consistent
+prompt_file: "14-ai-development/work-items/AID-2026-981/prompt-v1.md"
+prompt_sha256: "205fe20dc8f7e7949e7ecbe5b14b9552c19c06c0abe84c13d390f4179a566a77"
+prompt_file_blob_sha: "092df3d7e9e0ca2b8678c013d70c9d9b9633f6e4"
+prompt_commit_trace_initial_registration: true
+tracking_issue: 2180
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

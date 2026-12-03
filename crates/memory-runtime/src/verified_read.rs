@@ -53,55 +53,217 @@ impl ResolvedPrincipal {
     }
 }
 
+/// The knowledge state of an index partition's gap status.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum GapState {
+    /// The producer reported that the partition has no gap, and its
+    /// applied commit and fence cursors are balanced.
+    KnownNoGap,
+    /// The producer reported that the partition has a gap, and its
+    /// applied commit and fence cursors are balanced.
+    KnownGap,
+    /// The producer's gap declaration cannot be trusted because its
+    /// applied commit and fence cursors are not balanced.
+    Unknown,
+}
+
+impl GapState {
+    pub(crate) fn from_watermark(watermark: &IndexWatermark) -> Self {
+        let balanced = watermark
+            .applied_fence_cursor
+            .is_some_and(|fence| watermark.applied_through.value() >= fence.value());
+
+        if !balanced {
+            Self::Unknown
+        } else if watermark.has_gap {
+            Self::KnownGap
+        } else {
+            Self::KnownNoGap
+        }
+    }
+}
+
+/// Fail-closed errors from the audited persisted-watermark conversion.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WatermarkConvertError {
+    UnknownAuthority,
+    MissingPermissionEpoch,
+    MissingFenceCursor,
+    MissingCommitCursor,
+    MissingIndexGeneration,
+    InvalidPartitionId,
+    UnregisteredPartition,
+    PartitionKindMismatch,
+    WatermarkAheadOfVerifiedCommit,
+    WatermarkAheadOfVerifiedFence,
+    DuplicatePartition,
+}
+
 /// A watermark carrying the verification state of one index partition.
 ///
 /// Unknown dimensions are `None`; they are never replaced by a zero-valued
-/// cursor or generation.
+/// cursor or generation. All fields are private so downstream callers
+/// cannot forge or mutate verified watermark state.
+///
+/// ```compile_fail
+/// use memory_runtime::{
+///     CanonicalCommitCursor, DerivedIndexWatermark, GapState,
+///     IndexPartitionKind, VerifiedIndexGeneration,
+/// };
+///
+/// let _watermark = DerivedIndexWatermark {
+///     partition_id: "fts5-primary".to_owned(),
+///     partition_kind: IndexPartitionKind::Fts5,
+///     applied_through: CanonicalCommitCursor::new(10),
+///     applied_fence_cursor: None,
+///     permission_epoch: None,
+///     verified_generation: Some(VerifiedIndexGeneration(1)),
+///     gap_state: GapState::KnownNoGap,
+/// };
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DerivedIndexWatermark {
-    pub partition_id: String,
-    pub partition_kind: IndexPartitionKind,
-    pub applied_through: CanonicalCommitCursor,
+    /// The identity of this index partition.
+    partition_id: String,
+    /// The kind of this index partition.
+    partition_kind: IndexPartitionKind,
+    /// The highest applied canonical commit cursor.
+    applied_through: CanonicalCommitCursor,
     /// Unknown when the source watermark did not report a fence cursor.
-    pub applied_fence_cursor: Option<ForgetFenceCursor>,
+    applied_fence_cursor: Option<ForgetFenceCursor>,
     /// Unknown when the source watermark did not report an epoch.
-    pub permission_epoch: Option<PermissionEpoch>,
+    permission_epoch: Option<PermissionEpoch>,
     /// Unknown is `None`. It is never `VerifiedIndexGeneration(0)`.
-    pub verified_generation: Option<VerifiedIndexGeneration>,
-    pub has_gap: bool,
+    verified_generation: Option<VerifiedIndexGeneration>,
+    /// The three-valued knowledge state of the partition gap.
+    gap_state: GapState,
 }
 
-/// The single, auditable `IndexWatermark -> DerivedIndexWatermark` mapping.
-///
-/// The conversion is pure and total, and it fails closed:
-///
-/// - `has_gap` is carried over unchanged;
-/// - an applied fence cursor *ahead* of the applied commit cursor is an
-///   imbalanced partition state, so the generation stays unknown instead of
-///   being silently max-merged;
-/// - an absent or zero generation stays unknown; nothing is synthesized.
-impl From<IndexWatermark> for DerivedIndexWatermark {
-    fn from(raw: IndexWatermark) -> Self {
-        let balanced = raw
-            .applied_fence_cursor
-            .is_some_and(|fence| raw.applied_through.value() >= fence.value());
-
-        let verified_generation = if raw.has_gap || !balanced || raw.index_generation == 0 {
-            None
-        } else {
-            Some(VerifiedIndexGeneration(raw.index_generation))
-        };
-
-        Self {
-            partition_id: raw.partition_id,
-            partition_kind: raw.partition_kind,
-            applied_through: raw.applied_through,
-            applied_fence_cursor: raw.applied_fence_cursor,
-            permission_epoch: raw.permission_epoch,
-            verified_generation,
-            has_gap: raw.has_gap,
-        }
+impl DerivedIndexWatermark {
+    /// Returns the partition identity.
+    pub fn partition_id(&self) -> &str {
+        &self.partition_id
     }
+
+    /// Returns the partition kind.
+    pub fn partition_kind(&self) -> IndexPartitionKind {
+        self.partition_kind
+    }
+
+    /// Returns the applied canonical commit cursor.
+    pub fn applied_through(&self) -> CanonicalCommitCursor {
+        self.applied_through
+    }
+
+    /// Returns the applied fence cursor, if known.
+    pub fn applied_fence_cursor(&self) -> Option<ForgetFenceCursor> {
+        self.applied_fence_cursor
+    }
+
+    /// Returns the permission epoch, if known.
+    pub fn permission_epoch(&self) -> Option<PermissionEpoch> {
+        self.permission_epoch
+    }
+
+    /// Returns the verified index generation, if known.
+    pub fn verified_generation(&self) -> Option<VerifiedIndexGeneration> {
+        self.verified_generation
+    }
+
+    /// Returns the gap knowledge state.
+    pub fn gap_state(&self) -> GapState {
+        self.gap_state
+    }
+}
+
+/// The only production constructor for a derived watermark. The partition
+/// kind and verification dimensions come from trusted registry and authority
+/// inputs; persisted cursor positions are preserved without being promoted.
+///
+/// The persisted commit cursor may lag the verified commit cursor, but it may
+/// never claim progress beyond that verified snapshot.
+pub(crate) fn convert_index_watermark_single_audited(
+    raw: IndexWatermark,
+    authority: &VerifiedReadAuthority,
+    registry: &dyn TrustedPartitionRegistry,
+) -> Result<DerivedIndexWatermark, WatermarkConvertError> {
+    if authority.knowledge != AuthorityKnowledge::Known {
+        return Err(WatermarkConvertError::UnknownAuthority);
+    }
+
+    let permission_epoch = authority
+        .permission_epoch
+        .ok_or(WatermarkConvertError::MissingPermissionEpoch)?;
+    let verified_fence = authority
+        .fence_cursor
+        .ok_or(WatermarkConvertError::MissingFenceCursor)?;
+    let verified_commit = authority
+        .commit_cursor
+        .ok_or(WatermarkConvertError::MissingCommitCursor)?;
+    let verified_generation = authority
+        .index_generation
+        .ok_or(WatermarkConvertError::MissingIndexGeneration)?;
+
+    if raw.partition_id.trim().is_empty() {
+        return Err(WatermarkConvertError::InvalidPartitionId);
+    }
+
+    let partition_kind = registry
+        .kind_for(&raw.partition_id)
+        .ok_or(WatermarkConvertError::UnregisteredPartition)?;
+    if partition_kind != raw.partition_kind {
+        return Err(WatermarkConvertError::PartitionKindMismatch);
+    }
+
+    if raw.applied_through.value() > verified_commit.value() {
+        return Err(WatermarkConvertError::WatermarkAheadOfVerifiedCommit);
+    }
+    if raw
+        .applied_fence_cursor
+        .is_some_and(|cursor| cursor.value() > verified_fence.value())
+    {
+        return Err(WatermarkConvertError::WatermarkAheadOfVerifiedFence);
+    }
+
+    let gap_state = GapState::from_watermark(&raw);
+    let permission_epoch =
+        (raw.permission_epoch == Some(permission_epoch)).then_some(permission_epoch);
+    let verified_generation = (gap_state == GapState::KnownNoGap && verified_generation.0 != 0)
+        .then_some(verified_generation);
+
+    Ok(DerivedIndexWatermark {
+        partition_id: raw.partition_id,
+        partition_kind,
+        applied_through: raw.applied_through,
+        applied_fence_cursor: raw.applied_fence_cursor,
+        permission_epoch,
+        verified_generation,
+        gap_state,
+    })
+}
+
+/// Converts a persisted batch atomically. Duplicate partition identities are
+/// rejected so a caller cannot accidentally select one competing watermark.
+pub fn convert_persisted_watermarks(
+    persisted: &[IndexWatermark],
+    authority: &VerifiedReadAuthority,
+    registry: &dyn TrustedPartitionRegistry,
+) -> Result<Vec<DerivedIndexWatermark>, WatermarkConvertError> {
+    let mut partition_ids = BTreeSet::new();
+    let mut converted = Vec::with_capacity(persisted.len());
+
+    for watermark in persisted {
+        if !partition_ids.insert(watermark.partition_id.as_str()) {
+            return Err(WatermarkConvertError::DuplicatePartition);
+        }
+        converted.push(convert_index_watermark_single_audited(
+            watermark.clone(),
+            authority,
+            registry,
+        )?);
+    }
+
+    Ok(converted)
 }
 
 /// Complete isolation identity for a verified read working set.
@@ -363,6 +525,7 @@ pub enum VerifiedReadError {
     PartitionIdMismatch,
     PartitionKindMismatch,
     IndexGap,
+    PartitionGapStateUnknown,
     PartitionPermissionEpochMismatch,
     PartitionFenceUnknown,
     PartitionFenceBehind,
@@ -591,9 +754,16 @@ impl VerifiedReadContext {
         watermark: &DerivedIndexWatermark,
         request: &VerifiedReadRequest,
     ) -> Result<(), VerifiedReadError> {
-        if watermark.has_gap {
-            return Err(VerifiedReadError::IndexGap);
+        match watermark.gap_state {
+            GapState::KnownGap => {
+                return Err(VerifiedReadError::IndexGap);
+            }
+            GapState::Unknown => {
+                return Err(VerifiedReadError::PartitionGapStateUnknown);
+            }
+            GapState::KnownNoGap => {}
         }
+
         if watermark.permission_epoch != Some(request.permission_epoch) {
             return Err(VerifiedReadError::PartitionPermissionEpochMismatch);
         }
@@ -862,16 +1032,31 @@ mod tests {
             IndexPartitionKind::Fts5 => FTS5_ID,
             IndexPartitionKind::Vector => VECTOR_ID,
         };
+        let request = request(
+            principal("alice", "tenant-a"),
+            permission_epoch,
+            fence_cursor,
+            commit_cursor,
+            generation,
+        );
+        let authority = authority(&request);
 
-        DerivedIndexWatermark {
-            partition_id: partition_id.to_owned(),
-            partition_kind: kind,
-            applied_through: CanonicalCommitCursor::new(commit_cursor),
-            applied_fence_cursor: Some(ForgetFenceCursor::new(fence_cursor)),
-            permission_epoch: Some(PermissionEpoch::new(permission_epoch)),
-            verified_generation: Some(VerifiedIndexGeneration(generation)),
-            has_gap,
-        }
+        convert_index_watermark_single_audited(
+            IndexWatermark {
+                partition_id: partition_id.to_owned(),
+                partition_kind: kind,
+                applied_through: CanonicalCommitCursor::new(commit_cursor),
+                applied_fence_cursor: Some(ForgetFenceCursor::new(fence_cursor)),
+                permission_epoch: Some(PermissionEpoch::new(permission_epoch)),
+                applied_lifecycle_cursor: None,
+                index_generation: 0,
+                schema_version: None,
+                has_gap,
+            },
+            &authority,
+            &MockPartitionRegistry::standard(),
+        )
+        .expect("trusted fixture watermark converts")
     }
 
     fn watermarks(request: &VerifiedReadRequest) -> Vec<DerivedIndexWatermark> {
@@ -926,6 +1111,196 @@ mod tests {
             forget_fence_cursor: fence_cursor.map(ForgetFenceCursor::new),
             permission_epoch: PermissionEpoch::new(permission_epoch),
         }
+    }
+
+    #[test]
+    fn audited_conversion_preserves_lagging_persisted_cursors_and_authority_metadata() {
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
+        let authority = authority(&request);
+        let raw = IndexWatermark {
+            partition_id: FTS5_ID.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(90),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(18)),
+            permission_epoch: Some(PermissionEpoch::new(7)),
+            applied_lifecycle_cursor: None,
+            index_generation: 0,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        let converted = convert_index_watermark_single_audited(
+            raw,
+            &authority,
+            &MockPartitionRegistry::standard(),
+        )
+        .unwrap();
+
+        assert_eq!(converted.applied_through(), CanonicalCommitCursor::new(90));
+        assert_eq!(
+            converted.applied_fence_cursor(),
+            Some(ForgetFenceCursor::new(18))
+        );
+        assert_eq!(converted.permission_epoch(), Some(PermissionEpoch::new(7)));
+        assert_eq!(
+            converted.verified_generation(),
+            Some(VerifiedIndexGeneration(3))
+        );
+        assert_eq!(converted.gap_state(), GapState::KnownNoGap);
+    }
+
+    #[test]
+    fn audited_conversion_rejects_watermark_ahead_of_verified_commit() {
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
+        let authority = authority(&request);
+        let raw = IndexWatermark {
+            partition_id: FTS5_ID.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(101),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: None,
+            applied_lifecycle_cursor: None,
+            index_generation: 3,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        assert_eq!(
+            convert_index_watermark_single_audited(
+                raw,
+                &authority,
+                &MockPartitionRegistry::standard(),
+            ),
+            Err(WatermarkConvertError::WatermarkAheadOfVerifiedCommit)
+        );
+    }
+
+    #[test]
+    fn audited_conversion_rejects_unregistered_and_mismatched_partitions() {
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
+        let authority = authority(&request);
+        let mut raw = IndexWatermark {
+            partition_id: "unregistered".to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: None,
+            applied_lifecycle_cursor: None,
+            index_generation: 3,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        assert_eq!(
+            convert_index_watermark_single_audited(
+                raw.clone(),
+                &authority,
+                &MockPartitionRegistry::standard(),
+            ),
+            Err(WatermarkConvertError::UnregisteredPartition)
+        );
+
+        raw.partition_id = FTS5_ID.to_owned();
+        raw.partition_kind = IndexPartitionKind::Vector;
+        assert_eq!(
+            convert_index_watermark_single_audited(
+                raw,
+                &authority,
+                &MockPartitionRegistry::standard(),
+            ),
+            Err(WatermarkConvertError::PartitionKindMismatch)
+        );
+    }
+
+    #[test]
+    fn audited_conversion_does_not_promote_a_stale_permission_epoch() {
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
+        let authority = authority(&request);
+        let mut raw = IndexWatermark {
+            partition_id: FTS5_ID.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: Some(PermissionEpoch::new(6)),
+            applied_lifecycle_cursor: None,
+            index_generation: 9,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        let converted = convert_index_watermark_single_audited(
+            raw.clone(),
+            &authority,
+            &MockPartitionRegistry::standard(),
+        )
+        .unwrap();
+        assert_eq!(converted.permission_epoch(), None);
+
+        raw.permission_epoch = None;
+        let converted = convert_index_watermark_single_audited(
+            raw,
+            &authority,
+            &MockPartitionRegistry::standard(),
+        )
+        .unwrap();
+        assert_eq!(converted.permission_epoch(), None);
+    }
+
+    #[test]
+    fn audited_conversion_requires_verified_index_generation() {
+        let authority = VerifiedReadAuthority::from_bound_evidence(
+            principal("alice", "tenant-a"),
+            scopes(&["memory:read"]),
+            PermissionEpoch::new(7),
+            ForgetFenceCursor::new(20),
+            CanonicalCommitCursor::new(100),
+        );
+        let raw = IndexWatermark {
+            partition_id: FTS5_ID.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: Some(PermissionEpoch::new(7)),
+            applied_lifecycle_cursor: None,
+            index_generation: 9,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        assert_eq!(
+            convert_index_watermark_single_audited(
+                raw,
+                &authority,
+                &MockPartitionRegistry::standard(),
+            ),
+            Err(WatermarkConvertError::MissingIndexGeneration)
+        );
+    }
+
+    #[test]
+    fn audited_batch_rejects_duplicate_partition_ids() {
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
+        let authority = authority(&request);
+        let raw = IndexWatermark {
+            partition_id: FTS5_ID.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: None,
+            applied_lifecycle_cursor: None,
+            index_generation: 3,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        assert_eq!(
+            convert_persisted_watermarks(
+                &[raw.clone(), raw],
+                &authority,
+                &MockPartitionRegistry::standard(),
+            ),
+            Err(WatermarkConvertError::DuplicatePartition)
+        );
     }
 
     #[test]
@@ -1105,6 +1480,32 @@ mod tests {
     }
 
     #[test]
+    fn unknown_gap_state_fails_closed_distinctly_from_index_gap() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+
+        let known_gap = vec![
+            watermark(IndexPartitionKind::Fts5, 1, 10, 20, 3, true),
+            watermark(IndexPartitionKind::Vector, 1, 10, 20, 3, false),
+        ];
+
+        assert_eq!(
+            verify(&current, &admitted, &known_gap),
+            Err(VerifiedReadError::IndexGap)
+        );
+
+        let unknown_gap = vec![
+            watermark(IndexPartitionKind::Fts5, 1, 40, 10, 3, false),
+            watermark(IndexPartitionKind::Vector, 1, 10, 20, 3, false),
+        ];
+
+        assert_eq!(
+            verify(&current, &admitted, &unknown_gap),
+            Err(VerifiedReadError::PartitionGapStateUnknown)
+        );
+    }
+
+    #[test]
     fn e2e_09_six_dimension_gate_rejects_each_mismatch() {
         let base = request(principal("alice", "tenant-a"), 2, 10, 20, 4);
         let indexes = watermarks(&base);
@@ -1193,7 +1594,7 @@ mod tests {
         );
 
         let mut gapped = indexes.clone();
-        gapped[0].has_gap = true;
+        gapped[0] = watermark(IndexPartitionKind::Fts5, 1, 10, 20, 3, true);
         assert_eq!(
             verify(&current, &admitted, &gapped),
             Err(VerifiedReadError::IndexGap)

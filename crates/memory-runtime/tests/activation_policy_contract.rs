@@ -30,7 +30,7 @@ fn gate() -> ActivationGateContext {
         commit_cursor_authority: CommitCursorAuthority::RequirePositive,
         active_forget_fence_cursor: ForgetFenceCursor::new(20),
         fenced_memory_ids: BTreeSet::new(),
-        verified_index_has_gap: false,
+        verified_index_gap_state: memory_runtime::GapState::KnownNoGap,
         authority_verified: true,
         require_candidate_fence_proof: true,
         now_unix_secs: 1_000,
@@ -133,7 +133,7 @@ fn index_gap_fails_closed_before_candidate_scoring() {
     let engine = engine();
     let candidate = candidate("memory-index-gap");
     let mut gate = gate();
-    gate.verified_index_has_gap = true;
+    gate.verified_index_gap_state = memory_runtime::GapState::KnownGap;
 
     let decision = engine.evaluate_candidate(&candidate, &gate);
 
@@ -467,7 +467,7 @@ fn known_empty_initial_store_rejects_index_gap() {
     gate.required_permission_epoch = PermissionEpoch::new(0);
     gate.active_forget_fence_cursor = ForgetFenceCursor::new(0);
     gate.commit_cursor_authority = CommitCursorAuthority::KnownEmptyInitialStore;
-    gate.verified_index_has_gap = true;
+    gate.verified_index_gap_state = memory_runtime::GapState::KnownGap;
     gate.require_candidate_fence_proof = false;
 
     let decision = engine.evaluate_candidate(&candidate, &gate);
