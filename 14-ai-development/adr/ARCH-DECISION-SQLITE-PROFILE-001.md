@@ -9,8 +9,8 @@ document_metadata:
       approver: "user-authorized operator (delegated by account owner)"
       decision_date: "2026-11-27"
       approved_version:
-        scheme: git
-        value: "6f597e2dd8b6e879bf7539aa16b88a39504d9c49"
+        scheme: content-hash
+        value: "7e861f2017c1d29aac45e5f1191e36c6fb67ced85773d34566344e21cf52d823"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
