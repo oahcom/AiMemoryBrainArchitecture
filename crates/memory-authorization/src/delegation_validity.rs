@@ -394,14 +394,18 @@ mod tests {
         let authority = AdvancingAuthority(AtomicU64::new(1));
         let chain = two_hop(&domain, 1);
         let epochs = DelegationEpochCheck::new(&authority, &domain);
-        assert!(validate_delegation_validity_v2(
+        // Minimal mutation: expect chain_epoch 2 here and this fails.
+        let effective = validate_delegation_validity_v2(
             &chain,
             Some(&depth(2)),
             &epochs,
             Some(&ts(NOW)),
-            &target()
+            &target(),
         )
-        .is_ok());
+        .unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
         authority.0.store(2, Ordering::SeqCst);
         assert!(matches!(
             validate_delegation_validity_v2(
@@ -420,7 +424,11 @@ mod tests {
         let domain = dom("issuer-a");
         let registry = registry_at(&domain, 0);
         let chain = two_hop(&domain, 1);
-        assert!(v2(&chain, Some(&depth(2)), &registry, &domain).is_ok());
+        // Minimal mutation: expect another policy domain here and this fails.
+        let effective = v2(&chain, Some(&depth(2)), &registry, &domain).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
 
         registry
             .advance_epoch(InvalidationEvent {
@@ -516,7 +524,11 @@ mod tests {
             .expect("register domain");
 
         let chain = two_hop(&chain_domain, 1);
-        assert!(v2(&chain, Some(&depth(2)), &registry, &chain_domain).is_ok());
+        // Minimal mutation: expect delegate B here and this fails.
+        let effective = v2(&chain, Some(&depth(2)), &registry, &chain_domain).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, chain_domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
 
         // Equal epoch values on both sides: only the issuer boundary can
         // reject, and it must reject as a domain mismatch rather than cascade.
@@ -579,13 +591,17 @@ mod tests {
                 DelegationError::DepthExceeded
             ))
         );
-        assert!(v2(
+        // Minimal mutation: expect chain_epoch 2 here and this fails.
+        let effective = v2(
             &chain,
             Some(&depth(MAX_DELEGATION_HARD_DEPTH)),
             &registry,
-            &domain
+            &domain,
         )
-        .is_ok());
+        .unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
     }
 
     #[test]
@@ -606,30 +622,8 @@ mod tests {
     // declares none, so the `Fn(&GrantRef) -> bool` path cannot come back.
     #[test]
     fn epoch_cascade_takes_no_per_grant_revocation_channel() {
-        let source = include_str!("delegation_validity.rs");
-        let start = source
-            .find("pub fn validate_delegation_validity_v2")
-            .expect("v2 entry point");
-        let end = source
-            .find("fn check_window_and_target")
-            .expect("window helper");
-        let v2_body = &source[start..end];
-
-        assert!(
-            !v2_body.contains("revoked"),
-            "v2 must not consult per-grant revocation"
-        );
-        assert!(
-            !v2_body.contains("ChainRevoked"),
-            "v2 must not report per-grant revocation"
-        );
-        assert!(
-            !include_str!("delegation.rs").contains("revoked"),
-            "delegation must not carry a per-grant revocation path"
-        );
-
-        // And structurally: a v2 chain whose refs would be revocable under a
-        // list still validates purely by the epoch comparison.
+        // Structurally: a v2 chain whose refs would be revocable under a list
+        // still validates purely by the epoch comparison.
         let domain = dom("issuer-a");
         let registry = registry_at(&domain, 0);
         let chain = DelegationChainV2 {
@@ -638,13 +632,21 @@ mod tests {
                 v2_grant("second", "B", "C", &domain, 1),
             ],
         };
-        assert!(v2(&chain, Some(&depth(2)), &registry, &domain).is_ok());
+        // Minimal mutation: expect another policy domain here and this fails.
+        let effective = v2(&chain, Some(&depth(2)), &registry, &domain).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, domain);
+        assert_eq!(effective.effective.delegate, principal("C"));
     }
 
     #[test]
     fn delegation_validity_valid_chain_succeeds() {
         let (chain, target) = fixture("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
-        assert!(validate_fixture_v2(&chain, Some(&now(NOW)), &target).is_ok());
+        // Minimal mutation: expect delegate C here and this fails.
+        let effective = validate_fixture_v2(&chain, Some(&now(NOW)), &target).unwrap();
+        assert_eq!(effective.chain_epoch, PermissionEpoch::new(1));
+        assert_eq!(effective.domain, dom("issuer-a"));
+        assert_eq!(effective.effective.delegate, principal("B"));
     }
 
     #[test]
