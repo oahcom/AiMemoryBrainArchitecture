@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261203T101108Z-1b90664e5615
+work_item_id: AID-2026-971
+actor: oahcom
+created_at: '2026-12-03T10:11:15Z'
+reason: Bind the issue-2185 claim to its implementing pull request
+related_pr: 2546
+claim_ref_sha: 412f9cf84faeeb076a6af8882994bb189b02562d
+issue_number: 2185
+source_branch: fix/2026-12-03-v3d-commit-boundary
+repository: oahcom/AiMemoryBrainArchitecture
