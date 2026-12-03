@@ -1,27 +1,13 @@
-use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeRef};
-use memory_storage::StorageError;
+use memory_domain::{Memory, MemoryLifecycle, ScopeRef};
+use memory_storage::{AuthoritativeForgetPort, StorageError};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 
 /// Canonical definition lives in `memory-domain`; this path is kept as a
 /// re-export so existing callers keep the same type identity.
 pub use memory_domain::CanonicalFenceTargetKind;
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct AuthoritativeCanonicalFence {
-    pub target_kind: CanonicalFenceTargetKind,
-    pub target_id: OpaqueId,
-    pub memory_id: OpaqueId,
-    pub d_fence_generation: u64,
-    pub d_commit_cursor: u64,
-    pub i_permission_epoch: u64,
-    pub reason_digest: String,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct CanonicalAuthorityWatermarks {
-    pub max_d_fence_generation: u64,
-    pub max_i_permission_epoch: u64,
-}
+/// Canonical definitions live in `memory-storage`; this path is kept as a
+/// re-export so existing callers keep the same type identity.
+pub use memory_storage::{AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks};
 
 impl super::SqliteMemoryStorage {
     pub fn init_authoritative_fence_schema(connection: &Connection) -> Result<(), StorageError> {
@@ -266,5 +252,16 @@ impl super::SqliteMemoryStorage {
         tx.commit()
             .map_err(|_| StorageError::TransactionUnavailable)?;
         Ok(updated)
+    }
+}
+
+impl AuthoritativeForgetPort for super::SqliteMemoryStorage {
+    fn apply_authoritative_forget_fence(
+        &mut self,
+        fence: &AuthoritativeCanonicalFence,
+        scope: &[ScopeRef],
+    ) -> Result<CanonicalAuthorityWatermarks, StorageError> {
+        // Explicitly qualified: `self.apply_..` would re-enter this trait method.
+        super::SqliteMemoryStorage::apply_authoritative_forget_fence(self, fence, scope)
     }
 }

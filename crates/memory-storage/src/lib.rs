@@ -1,7 +1,7 @@
 //! Backend-neutral storage contract for the Phase 1 canonical memory model.
 //! 仅定义 Storage Port；不包含 SQLite、网络或具体持久化实现。
 
-use memory_domain::{Memory, MemoryVersion, OpaqueId, ScopeRef};
+use memory_domain::{CanonicalFenceTargetKind, Memory, MemoryVersion, OpaqueId, ScopeRef};
 
 pub mod watermark;
 pub use watermark::*;
@@ -35,6 +35,39 @@ pub enum StorageError {
     WriteTransactionFailed {
         attempts: u32,
     },
+}
+
+/// A D-issued canonical forget fence, projected by the storage backend.
+///
+/// The generation, commit cursor and permission epoch are supplied by the
+/// authoritative issuer; a backend may not mint or re-label them.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AuthoritativeCanonicalFence {
+    pub target_kind: CanonicalFenceTargetKind,
+    pub target_id: OpaqueId,
+    pub memory_id: OpaqueId,
+    pub d_fence_generation: u64,
+    pub d_commit_cursor: u64,
+    pub i_permission_epoch: u64,
+    pub reason_digest: String,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CanonicalAuthorityWatermarks {
+    pub max_d_fence_generation: u64,
+    pub max_i_permission_epoch: u64,
+}
+
+/// Backends that can project an externally-authorized canonical forget fence.
+///
+/// Deliberately separate from `MemoryStorage`: authoritative projection is a
+/// capability, not a requirement on every backend.
+pub trait AuthoritativeForgetPort {
+    fn apply_authoritative_forget_fence(
+        &mut self,
+        fence: &AuthoritativeCanonicalFence,
+        scope: &[ScopeRef],
+    ) -> Result<CanonicalAuthorityWatermarks, StorageError>;
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]

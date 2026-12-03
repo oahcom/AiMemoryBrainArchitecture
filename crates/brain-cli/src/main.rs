@@ -1191,7 +1191,8 @@ fn run_forget(args: impl Iterator<Item = String>) -> Result<(), String> {
 }
 
 fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
-    use memory_storage_sqlite::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
+    use memory_storage::AuthoritativeCanonicalFence;
+    use memory_storage_sqlite::CanonicalFenceTargetKind;
     let mut store_path: Option<PathBuf> = None;
     let mut scope_path: Option<PathBuf> = None;
     let mut memory_id: Option<String> = None;
@@ -1286,12 +1287,28 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
         reason_digest,
     };
 
-    let mut storage = SqliteMemoryStorage::open(&store_path)
+    let storage = SqliteMemoryStorage::open(&store_path)
         .map_err(|error| format!("failed to open memory store: {error:?}"))?;
 
-    let result = storage
+    let mut store = MemoryStore::new(storage);
+
+    let result = store
         .apply_authoritative_forget_fence(&fence, &scope)
-        .map_err(|error| format!("authoritative forget failed: {error:?}"))?;
+        .map_err(|error| {
+            // The facade wraps the storage error; the operator-facing text keeps
+            // the storage wording it had before the facade existed.
+            let storage_error = match error {
+                memory_store::MemoryStoreError::Storage(error) => error,
+                memory_store::MemoryStoreError::InvalidDomain(_) => {
+                    memory_storage::StorageError::InvalidSchema
+                }
+                memory_store::MemoryStoreError::MemoryIdentityMismatch => {
+                    memory_storage::StorageError::InvalidReference
+                }
+            };
+
+            format!("authoritative forget failed: {storage_error:?}")
+        })?;
 
     println!(
         "authoritative forget applied: target={target} max_d_fence_generation={} max_i_permission_epoch={}",

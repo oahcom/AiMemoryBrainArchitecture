@@ -9,7 +9,8 @@ pub use composition::{
 };
 
 use memory_storage::{
-    ChangePage, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
+    AuthoritativeCanonicalFence, AuthoritativeForgetPort, CanonicalAuthorityWatermarks, ChangePage,
+    CommitReceipt, CommitRequest, CommitSequence, MemoryStorage, PrepareRequest,
     PreparedCommitReceipt, PublicationState, StorageError,
 };
 
@@ -229,6 +230,27 @@ impl<S: MemoryStorage> MemoryStore<S> {
         Ok(self
             .storage
             .forget_version(memory_id, version_id, reason_digest, scope)?)
+    }
+}
+
+impl<S> MemoryStore<S>
+where
+    S: MemoryStorage + AuthoritativeForgetPort,
+{
+    /// Project a fence whose D/I authority was issued outside this process.
+    ///
+    /// Unlike `forget_memory`, the generation, commit cursor and permission
+    /// epoch are never minted here: they are the caller's authoritative values
+    /// and are passed through unchanged.
+    pub fn apply_authoritative_forget_fence(
+        &mut self,
+        fence: &AuthoritativeCanonicalFence,
+        scope: &[ScopeRef],
+    ) -> Result<CanonicalAuthorityWatermarks, MemoryStoreError> {
+        validate_scope(scope)?;
+        Ok(self
+            .storage
+            .apply_authoritative_forget_fence(fence, scope)?)
     }
 }
 
@@ -1263,5 +1285,69 @@ mod tests {
 
         assert_eq!(sqlite.read_memory(&id("m1"), &[scope()]), Ok(None));
         assert_eq!(sqlite.read_current(&id("m1"), &[scope()]), Ok(None));
+    }
+
+    fn external_fence(digest: &str) -> AuthoritativeCanonicalFence {
+        AuthoritativeCanonicalFence {
+            target_kind: memory_domain::CanonicalFenceTargetKind::Memory,
+            target_id: id("m1"),
+            memory_id: id("m1"),
+            d_fence_generation: 7,
+            d_commit_cursor: 13,
+            i_permission_epoch: 11,
+            reason_digest: digest.to_owned(),
+        }
+    }
+
+    #[test]
+    fn authoritative_forget_facade_projects_external_authority() {
+        use memory_storage_sqlite::SqliteMemoryStorage;
+
+        let mut store = MemoryStore::new(SqliteMemoryStorage::in_memory().unwrap());
+        store.create_memory(memory(), &[scope()]).unwrap();
+
+        let fence = external_fence("digest");
+        let applied = store
+            .apply_authoritative_forget_fence(&fence, &[scope()])
+            .unwrap();
+
+        // The facade projects the caller's authority; it never mints its own.
+        assert_eq!(fence.d_fence_generation, 7);
+        assert_eq!(fence.d_commit_cursor, 13);
+        assert_eq!(fence.i_permission_epoch, 11);
+        assert_eq!(
+            applied,
+            CanonicalAuthorityWatermarks {
+                max_d_fence_generation: 7,
+                max_i_permission_epoch: 11,
+            }
+        );
+
+        // Replaying the same fence is idempotent.
+        assert_eq!(
+            store.apply_authoritative_forget_fence(&fence, &[scope()]),
+            Ok(applied)
+        );
+
+        // A different fence for the same target is a conflict, not an overwrite.
+        assert_eq!(
+            store.apply_authoritative_forget_fence(&external_fence("other"), &[scope()]),
+            Err(MemoryStoreError::Storage(StorageError::IdempotencyConflict))
+        );
+
+        assert_eq!(store.read_memory(&id("m1"), &[scope()]), Ok(None));
+    }
+
+    #[test]
+    fn authoritative_forget_facade_rejects_empty_scope() {
+        use memory_storage_sqlite::SqliteMemoryStorage;
+
+        let mut store = MemoryStore::new(SqliteMemoryStorage::in_memory().unwrap());
+        let empty: [ScopeRef; 0] = [];
+
+        assert!(matches!(
+            store.apply_authoritative_forget_fence(&external_fence("digest"), &empty),
+            Err(MemoryStoreError::InvalidDomain(_))
+        ));
     }
 }
