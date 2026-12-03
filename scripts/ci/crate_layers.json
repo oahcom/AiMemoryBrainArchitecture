@@ -303,7 +303,8 @@
       },
       {
         "from": "memory-compiler",
-        "to": "memory-event-store"
+        "to": "memory-event-store",
+        "reason": "V3 freeze matrix: `memory-compiler` L4 depends on `memory-domain`, `memory-context`, `memory-authorization`, `memory-store`, and `memory-event-store`. This dev-only entry activates the `features = [\"testing\"]` test-double surface of `memory-event-store`; it is absent from the default and production graphs."
       },
       {
         "from": "memory-compiler",
