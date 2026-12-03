@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 CI_DIR = Path(__file__).resolve().parent
@@ -55,6 +56,21 @@ def materialise(root: Path, registry: dict) -> None:
         target.write_text("// placeholder\n", encoding="utf-8")
 
 
+def registry_with_registrations(registry: dict, expires_on: str) -> dict:
+    """Register every gate in `registry` as approved-but-unimplemented."""
+    registry = dict(registry)
+    registry["registered_pending"] = [
+        {
+            "path": row["planned_test_path"],
+            "reason": "approved plan item, not implemented yet",
+            "owner_track": row["id"],
+            "expires_on": expires_on,
+        }
+        for row in registry["gates"]
+    ]
+    return registry
+
+
 class FourStateGateTest(unittest.TestCase):
     def test_all_twenty_missing_report_summary_and_exit(self) -> None:
         with tempfile.TemporaryDirectory() as raw_root:
@@ -70,7 +86,8 @@ class FourStateGateTest(unittest.TestCase):
         self.assertEqual(counts["passed"], 0)
         self.assertEqual(
             gate.summary_line(results),
-            "RT SUMMARY: passed=0 failed=0 not_runnable=0 path_missing=20",
+            "RT SUMMARY: passed=0 failed=0 not_runnable=0 "
+            "path_missing=20 registered_pending=0",
         )
         self.assertEqual(gate.state_exit_code(results), 5)
 
@@ -178,6 +195,111 @@ class FourStateGateTest(unittest.TestCase):
         self.assertEqual(counts["passed"], 20)
         self.assertEqual(gate.state_exit_code(results), 0)
 
+    def test_registered_pending_unexpired_exits_zero(self) -> None:
+        """An approved-but-unimplemented plan item is pending, never PASSED."""
+        registry = fixture_registry()
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            results = gate.evaluate_gates(
+                registry_with_registrations(registry, "2027-01-31"),
+                Path(raw_root),
+                scan=False,
+                today=date(2026, 12, 3),
+            )
+
+        counts = gate.state_counts(results)
+
+        self.assertEqual(counts["registered_pending"], 20)
+        self.assertEqual(counts["passed"], 0)
+        self.assertEqual(counts["path_missing"], 0)
+        self.assertEqual(gate.state_exit_code(results), 0)
+
+    def test_registered_pending_expired_exits_nonzero(self) -> None:
+        """An expired registration falls back to the real state: red again."""
+        registry = fixture_registry()
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            results = gate.evaluate_gates(
+                registry_with_registrations(registry, "2027-01-31"),
+                Path(raw_root),
+                scan=False,
+                today=date(2027, 2, 1),
+            )
+
+        counts = gate.state_counts(results)
+
+        self.assertEqual(counts["registered_pending"], 0)
+        self.assertEqual(counts["path_missing"], 20)
+        self.assertEqual(gate.state_exit_code(results), 5)
+
+    def test_unregistered_missing_gate_stays_red(self) -> None:
+        """Registration must not widen: it covers only the paths it names."""
+        registry = registry_with_registrations(fixture_registry(), "2027-01-31")
+        registry["registered_pending"].pop()
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            results = gate.evaluate_gates(
+                registry,
+                Path(raw_root),
+                scan=False,
+                today=date(2026, 12, 3),
+            )
+
+        counts = gate.state_counts(results)
+
+        self.assertEqual(counts["registered_pending"], 19)
+        self.assertEqual(counts["path_missing"], 1)
+        self.assertEqual(gate.state_exit_code(results), 5)
+
+    def test_registered_but_passed_gate_is_stale(self) -> None:
+        """A gate that now passes must lose its entry (shrink-only baseline)."""
+        registry = registry_with_registrations(fixture_registry(), "2027-01-31")
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            materialise(root, registry)
+            results = gate.evaluate_gates(
+                registry,
+                root,
+                runner=lambda planned_path, repo_root: (
+                    gate.STATE_PASSED,
+                    "recorded run exited 0",
+                ),
+                scan=False,
+                today=date(2026, 12, 3),
+            )
+
+        self.assertTrue(
+            all(result.get("stale_registration") for result in results)
+        )
+
+    def test_malformed_registration_is_a_registry_error(self) -> None:
+        registry = registry_with_registrations(fixture_registry(), "2027-01-31")
+        registry["registered_pending"][0]["owner_track"] = "RT-99"
+        registry["registered_pending"][1]["expires_on"] = "2027-13-01"
+        registry["registered_pending"][2]["path"] = "../escape.rs"
+
+        errors = gate.validate_registry(registry)
+
+        self.assertTrue(
+            any(
+                error.startswith("E_REGISTRATION_OWNER_TRACK:")
+                for error in errors
+            )
+        )
+        self.assertTrue(
+            any(
+                error.startswith("E_REGISTRATION_EXPIRY:")
+                for error in errors
+            )
+        )
+        self.assertTrue(
+            any(
+                error.startswith("E_REGISTRATION_PATH:")
+                for error in errors
+            )
+        )
+
     def test_malformed_exclusion_is_a_registry_error(self) -> None:
         registry = fixture_registry()
         registry["exclusions"] = [
@@ -255,6 +377,7 @@ class RunReportTest(unittest.TestCase):
                 "failed": 0,
                 "not_runnable": 0,
                 "path_missing": 20,
+                "registered_pending": 0,
             },
         )
         self.assertEqual(len(report["gates"]), 20)
