@@ -514,7 +514,7 @@ dependencies = [
  "memory-authorization",
  "memory-domain",
  "memory-runtime",
- "memory-storage",
+ "memory-store",
 ]
 
 [[package]]
