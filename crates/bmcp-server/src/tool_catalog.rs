@@ -171,6 +171,7 @@ pub(crate) enum ToolError {
     UnavailableInPhase,
     Unauthenticated,
     Unauthorized,
+    TenantMismatch,
     NotWired,
     InvalidArguments { detail: String },
 }
@@ -182,6 +183,7 @@ impl ToolError {
             Self::UnavailableInPhase => "UnavailableInPhase",
             Self::Unauthenticated => "Unauthenticated",
             Self::Unauthorized => "Unauthorized",
+            Self::TenantMismatch => "TenantMismatch",
             Self::NotWired => "NotWired",
             Self::InvalidArguments { .. } => "InvalidArguments",
         }
@@ -282,6 +284,11 @@ fn authorize(
     }
 
     let caller = caller.ok_or(ToolError::Unauthenticated)?;
+
+    // An absent or blank tenant binding must never authorize a read.
+    if caller.tenant_id().trim().is_empty() {
+        return Err(ToolError::TenantMismatch);
+    }
 
     if let Some(required) = descriptor.required_principal_class {
         if caller.principal_class != required {
@@ -558,18 +565,32 @@ fn dispatch_descriptor_with_memory_port(
                 detail: "argument limit is outside the supported range".to_owned(),
             })?;
 
+            let tenant_id = caller.tenant_id().to_owned();
+
             let request = crate::memory_read::SearchCandidatesRequest {
                 principal_id: caller.principal_id().to_owned(),
-                tenant_id: caller.tenant_id().to_owned(),
+                tenant_id: tenant_id.clone(),
                 query: query.to_owned(),
                 limit,
             };
 
             match port.search_candidates(request) {
-                Ok(response) => Ok(ToolTextResult {
-                    text: response.to_json(),
-                    is_error: false,
-                }),
+                Ok(response) => {
+                    // Validate every returned resource before exposing
+                    // any candidate. One mismatch rejects the entire result.
+                    if response
+                        .candidates
+                        .iter()
+                        .any(|candidate| candidate.tenant_id != tenant_id)
+                    {
+                        return Err(ToolError::TenantMismatch);
+                    }
+
+                    Ok(ToolTextResult {
+                        text: response.to_json(),
+                        is_error: false,
+                    })
+                }
                 Err(error) => Ok(ToolTextResult {
                     text: error.tool_error_text(),
                     is_error: true,
@@ -594,17 +615,26 @@ fn dispatch_descriptor_with_memory_port(
                     detail: "missing required argument: candidate_id".to_owned(),
                 })?;
 
+            let tenant_id = caller.tenant_id().to_owned();
+
             let request = crate::memory_read::ReadVerifiedRequest {
                 principal_id: caller.principal_id().to_owned(),
-                tenant_id: caller.tenant_id().to_owned(),
+                tenant_id: tenant_id.clone(),
                 candidate_id: candidate_id.to_owned(),
             };
 
             match port.read_verified(request) {
-                Ok(response) => Ok(ToolTextResult {
-                    text: response.to_json(),
-                    is_error: false,
-                }),
+                Ok(response) => {
+                    // Never expose content before verifying resource ownership.
+                    if response.tenant_id != tenant_id {
+                        return Err(ToolError::TenantMismatch);
+                    }
+
+                    Ok(ToolTextResult {
+                        text: response.to_json(),
+                        is_error: false,
+                    })
+                }
                 Err(error) => Ok(ToolTextResult {
                     text: error.tool_error_text(),
                     is_error: true,

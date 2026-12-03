@@ -1,0 +1,131 @@
+work_item_id: AID-2026-974
+title: "fix(bmcp): fail closed on cross-tenant memory search/read (RT-16)"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  Adds tenant ownership to the two memory-read response DTOs and compares it
+  with the transport-derived caller tenant before any content leaves the
+  server. A defect here could either disclose another tenant's resource
+  (fail-open) or refuse a legitimate read (fail-closed), so the change ships
+  with a fault-injection test that fails on the unfixed code. It changes two
+  public struct fields (golden snapshots regenerated in this PR), and no
+  existing validation is relaxed.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e556db4f9416b88e580931d102a886b7f9047ddf"
+tracking_issue: "#2186"
+prompt_file: "14-ai-development/work-items/AID-2026-974/prompt-v1.md"
+prompt_sha256: "2a24287f90e2dfe089b782d6a7121467508f6106668aeeaf4173827a2d4ce2e4"
+prompt_bytes: 4682
+prompt_file_blob_sha: "875d5db88223149a35dc4c556856ec71e8e92bdf"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Close RT-16: a tenant-a caller that receives a resource owned by tenant-b
+    must get a tenant-specific refusal, never the resource, and an identity
+    without a tenant binding must never be treated as unrestricted.
+  in_scope:
+    - "crates/bmcp-server/src/tool_catalog.rs"
+    - "crates/bmcp-server/src/memory_read.rs"
+    - "crates/bmcp-server/src/memory_read_tests.rs"
+    - "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs"
+    - "scripts/ci/api-snapshot/bmcp-server__default.txt"
+    - "scripts/ci/api-snapshot/bmcp-server__all-features.txt"
+    - "scripts/ci/rt_gates.json (RT-16 registered_pending reason only; status stays Pending)"
+    - "14-ai-development/work-items/AID-2026-974/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any other crate, protocol contract or storage adapter."
+    - "Relaxing or reordering the existing principal_class / scope / capability checks."
+    - "Changing any other gate row, baseline, workflow or golden snapshot."
+    - "Claiming RT-16 PASSED; the gate stays Pending until a recorded CI run proves the three cases executed."
+  contract:
+    - "A returned candidate or verified read whose tenant_id differs from the caller tenant yields ToolError::TenantMismatch, never content."
+    - "One mismatched candidate rejects the entire search response."
+    - "An empty or missing tenant binding on an identity-gated tool fails closed."
+    - "The two DTOs gain one field each; no pub fn signature changes and no dependency is added."
+
+evidence: "14-ai-development/work-items/AID-2026-974/session-evidence.md"
+
+documentation:
+  - path: "crates/bmcp-server/src/tool_catalog.rs"
+    relationship: implementation
+  - path: "crates/bmcp-server/src/memory_read.rs"
+    relationship: implementation
+  - path: "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs"
+    relationship: implementation
+  - path: "scripts/ci/rt_gates.json"
+    relationship: reference
+  - path: "scripts/ci/api-snapshot/bmcp-server__default.txt"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-974/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-974/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation
+    issue_refs:
+      - "#2186"
+    implementing_ai_session: "9router-hermes-subagent (RT-16 lane), implementation authored with a ChatGPT work session"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-974/session-evidence.md"
+    session_reference_status: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-974/prompt-v1.md"
+    executed_prompt_sha256: "2a24287f90e2dfe089b782d6a7121467508f6106668aeeaf4173827a2d4ce2e4"
+    executed_prompt_bytes: 4682
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; source: the task book dispatched to this subagent. The
+      coordinator-side original request is NOT_AVAILABLE in this session.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    `MemoryCandidateDto` and `ReadVerifiedResponse` now carry the resource's
+    authoritative owning tenant, and the two memory handlers compare it with
+    the transport-derived caller tenant before serializing anything; a
+    mismatch returns `TenantMismatch`. `authorize()` refuses an identity-gated
+    tool when the caller tenant is blank. The new RT-16 test injects a backend
+    that answers a tenant-a request with tenant-b resources and proves the
+    server refuses (this test fails on the unfixed code), that a same-tenant
+    read still returns the exact values, and that an identity without a tenant
+    never reaches dispatch.
+  files_changed:
+    - "crates/bmcp-server/src/tool_catalog.rs"
+    - "crates/bmcp-server/src/memory_read.rs"
+    - "crates/bmcp-server/src/memory_read_tests.rs"
+    - "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs"
+    - "scripts/ci/api-snapshot/bmcp-server__default.txt"
+    - "scripts/ci/api-snapshot/bmcp-server__all-features.txt"
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-974/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-974/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-974/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: cargo test -p bmcp-server -- exit 0; rt_16 3 passed, 0 failed."
+    - "PASS: cargo test --workspace --no-fail-fast -- exit 0; 144 test binaries ok, 0 failed."
+    - "PASS: cargo clippy -p bmcp-server --all-targets -- -D warnings -- exit 0."
+    - "PASS: cargo fmt --all --check -- exit 0."
+    - "PASS: python -X utf8 scripts/ci/public_api_snapshot.py --mode check -- 26 snapshots match."
+    - "MUTATION: restoring the unfixed handlers (no tenant comparison) makes the cross-tenant case fail with isError=false and the tenant-b payload present."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; review not yet recorded"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_ASSIGNED
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

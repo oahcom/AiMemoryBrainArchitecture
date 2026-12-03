@@ -35,7 +35,7 @@
     },
     {
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
-      "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
+      "reason": "RT-16 acceptance test is implemented but has no recorded CI run yet: the gate stays Pending until a run records the three executed cases (#2186).",
       "owner_track": "RT-16",
       "expires_on": "2027-01-31"
     }

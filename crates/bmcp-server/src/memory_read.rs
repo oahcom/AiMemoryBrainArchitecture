@@ -114,6 +114,14 @@ pub struct ReadVerifiedRequest {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MemoryCandidateDto {
     pub candidate_id: String,
+
+    /// Authoritative tenant ownership of this resource.
+    ///
+    /// Must be populated by the trusted adapter from the resource's
+    /// authoritative ownership record, never from the request.
+    /// Missing or mismatched ownership must fail closed.
+    pub tenant_id: String,
+
     pub provenance: ProvenanceRecordDto,
     pub trust: ContentTrustDto,
     pub taint: TaintSetDto,
@@ -130,6 +138,14 @@ pub struct SearchCandidatesResponse {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ReadVerifiedResponse {
     pub candidate_id: String,
+
+    /// Authoritative tenant ownership of the returned resource.
+    ///
+    /// Must be populated by the trusted adapter from the resource's
+    /// authoritative ownership record, never from the request.
+    /// Missing or mismatched ownership must fail closed.
+    pub tenant_id: String,
+
     pub content: String,
     pub provenance: ProvenanceRecordDto,
     pub trust: ContentTrustDto,
@@ -397,6 +413,7 @@ mod tests {
     fn content_response_contains_all_trust_fields() {
         let response = ReadVerifiedResponse {
             candidate_id: "candidate-1".to_owned(),
+            tenant_id: "test-tenant".to_owned(),
             content: "content".to_owned(),
             provenance: ProvenanceRecordDto {
                 source_subject: "source-1".to_owned(),
