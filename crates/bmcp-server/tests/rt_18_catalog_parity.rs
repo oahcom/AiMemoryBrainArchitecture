@@ -275,8 +275,8 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
     for pin in PINNED_CATALOG {
         // Start from a schema-valid object so the only violation is the
         // unexpected member; a missing required member would mask it.
-        let mut probe: Value = serde_json::from_str(pin.valid_arguments)
-            .expect("pinned arguments must be valid JSON");
+        let mut probe: Value =
+            serde_json::from_str(pin.valid_arguments).expect("pinned arguments must be valid JSON");
         probe
             .as_object_mut()
             .expect("pinned arguments must be a JSON object")
