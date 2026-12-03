@@ -362,7 +362,13 @@ impl MemoryStorage for SqliteMemoryStorage {
                     memory_json
                 ],
             )
-            .map_err(|_| StorageError::InvalidReference)?;
+            .map_err(|error| {
+                eprintln!(
+                    "[M20-DIAG] create_memory INSERT failed for {:?}: {error:?}",
+                    memory.memory_id.as_str()
+                );
+                StorageError::InvalidReference
+            })?;
         Ok(())
     }
 
