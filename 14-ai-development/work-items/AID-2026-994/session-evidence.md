@@ -26,7 +26,7 @@ Post-merge backfill authoring session for `AID-2026-994`, concerning the FTS5-ER
 
 The original PR #2442 merged with `Work Item ID: NONE` and no AID attribution. This work item records the already completed change retrospectively. It is not an attribution repair for PR #2442, and it does not claim that the original PR carried this AID.
 
-implementing_ai_session: ChatGPT session `6b10e067-d8e0-83ec-85c0-b9d15b9e29c4` (account `acct2`).
+implementing_ai_session: `6b10e067-d8e0-83ec-85c0-b9d15b9e29c4`.
 
 ## Original PR #2442 merge facts
 
