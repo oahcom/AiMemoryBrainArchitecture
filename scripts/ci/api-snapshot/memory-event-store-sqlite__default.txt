@@ -115,6 +115,8 @@ impl core::clone::Clone for memory_event_store_sqlite::authoritative_fence::Auth
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::clone(&self) -> Self
 impl core::fmt::Debug for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl memory_event_store::publication_fence::PublicationFencePort for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
+pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::fence_projection(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::publication_fence::FenceProjection>, memory_event_store::publication_fence::FenceLookupError>
 impl core::marker::Forget for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 impl core::marker::Freeze for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 impl core::marker::Move for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
@@ -561,6 +563,12 @@ pub fn memory_event_store_sqlite::PendingCompileIntent::eq(&self, &Self) -> bool
 impl core::fmt::Debug for memory_event_store_sqlite::PendingCompileIntent
 pub fn memory_event_store_sqlite::PendingCompileIntent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for memory_event_store_sqlite::PendingCompileIntent
+impl memory_event_store::compiler_input::CompileIntent for memory_event_store_sqlite::PendingCompileIntent
+pub fn memory_event_store_sqlite::PendingCompileIntent::envelope_payload_digest(&self) -> &str
+pub fn memory_event_store_sqlite::PendingCompileIntent::event_id(&self) -> &str
+pub fn memory_event_store_sqlite::PendingCompileIntent::payload_bytes(&self) -> alloc::vec::Vec<u8>
+pub fn memory_event_store_sqlite::PendingCompileIntent::receipt_id(&self) -> &str
+pub fn memory_event_store_sqlite::PendingCompileIntent::receipt_payload_digest(&self) -> &str
 impl core::marker::Forget for memory_event_store_sqlite::PendingCompileIntent
 impl core::marker::Freeze for memory_event_store_sqlite::PendingCompileIntent
 impl core::marker::Move for memory_event_store_sqlite::PendingCompileIntent

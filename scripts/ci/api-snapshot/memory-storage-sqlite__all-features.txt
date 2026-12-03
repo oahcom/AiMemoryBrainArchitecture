@@ -1088,9 +1088,69 @@ pub unsafe fn memory_storage_sqlite::identity_authority::TransportIdentity::clon
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::TransportIdentity
 pub fn memory_storage_sqlite::identity_authority::TransportIdentity::from(T) -> T
 pub mod memory_storage_sqlite::uow
+pub enum memory_storage_sqlite::uow::CommitBoundaryError
+pub memory_storage_sqlite::uow::CommitBoundaryError::ForgetFenceMismatch
+pub memory_storage_sqlite::uow::CommitBoundaryError::ForgetFenceMismatch::actual: u64
+pub memory_storage_sqlite::uow::CommitBoundaryError::ForgetFenceMismatch::expected: u64
+pub memory_storage_sqlite::uow::CommitBoundaryError::PermissionEpochMismatch
+pub memory_storage_sqlite::uow::CommitBoundaryError::PermissionEpochMismatch::actual: u64
+pub memory_storage_sqlite::uow::CommitBoundaryError::PermissionEpochMismatch::expected: u64
+pub memory_storage_sqlite::uow::CommitBoundaryError::RevisionMismatch
+pub memory_storage_sqlite::uow::CommitBoundaryError::RevisionMismatch::actual: u64
+pub memory_storage_sqlite::uow::CommitBoundaryError::RevisionMismatch::expected: u64
+pub memory_storage_sqlite::uow::CommitBoundaryError::Storage(memory_storage::StorageError)
+impl core::clone::Clone for memory_storage_sqlite::uow::CommitBoundaryError
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::cmp::PartialEq for memory_storage_sqlite::uow::CommitBoundaryError
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::eq(&self, &Self) -> bool
+impl core::convert::From<memory_storage::StorageError> for memory_storage_sqlite::uow::CommitBoundaryError
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::from(memory_storage::StorageError) -> Self
+impl core::error::Error for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::fmt::Debug for memory_storage_sqlite::uow::CommitBoundaryError
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_storage_sqlite::uow::CommitBoundaryError
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::marker::Forget for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::marker::Freeze for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::marker::Move for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::marker::Send for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::marker::Sync for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::marker::Unpin for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::uow::CommitBoundaryError
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::uow::CommitBoundaryError
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::uow::CommitBoundaryError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::uow::CommitBoundaryError where U: core::convert::From<T>
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::uow::CommitBoundaryError where U: core::convert::Into<T>
+pub type memory_storage_sqlite::uow::CommitBoundaryError::Error = never
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::uow::CommitBoundaryError where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::uow::CommitBoundaryError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::uow::CommitBoundaryError where T: core::clone::Clone
+pub type memory_storage_sqlite::uow::CommitBoundaryError::Owned = T
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_storage_sqlite::uow::CommitBoundaryError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_storage_sqlite::uow::CommitBoundaryError where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::uow::CommitBoundaryError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow::CommitBoundaryError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::uow::CommitBoundaryError where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::uow::CommitBoundaryError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::uow::CommitBoundaryError
+pub fn memory_storage_sqlite::uow::CommitBoundaryError::from(T) -> T
 pub struct memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 impl memory_storage_sqlite::uow::ActiveWriteTx<'_>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit(self) -> core::result::Result<(), memory_storage::StorageError>
+pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit_verified(self, memory_storage_sqlite::uow::CommitBoundary) -> core::result::Result<(), memory_storage_sqlite::uow::CommitBoundaryError>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::execute<P: rusqlite::params::Params>(&self, &str, P) -> rusqlite::Result<usize>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::last_insert_rowid(&self) -> i64
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::query_row<T, P, F>(&self, &str, P, F) -> rusqlite::Result<T> where P: rusqlite::params::Params, F: core::ops::function::FnOnce(&rusqlite::row::Row<'_>) -> rusqlite::Result<T>
@@ -1121,6 +1181,52 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow::ActiveWriteTx
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'conn>::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'conn>::from(T) -> T
+pub struct memory_storage_sqlite::uow::CommitBoundary
+pub memory_storage_sqlite::uow::CommitBoundary::forget_fence: u64
+pub memory_storage_sqlite::uow::CommitBoundary::memory_id: alloc::string::String
+pub memory_storage_sqlite::uow::CommitBoundary::permission_epoch: u64
+pub memory_storage_sqlite::uow::CommitBoundary::revision: u64
+impl core::clone::Clone for memory_storage_sqlite::uow::CommitBoundary
+pub fn memory_storage_sqlite::uow::CommitBoundary::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::uow::CommitBoundary
+impl core::cmp::PartialEq for memory_storage_sqlite::uow::CommitBoundary
+pub fn memory_storage_sqlite::uow::CommitBoundary::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::uow::CommitBoundary
+pub fn memory_storage_sqlite::uow::CommitBoundary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::uow::CommitBoundary
+impl core::marker::Forget for memory_storage_sqlite::uow::CommitBoundary
+impl core::marker::Freeze for memory_storage_sqlite::uow::CommitBoundary
+impl core::marker::Move for memory_storage_sqlite::uow::CommitBoundary
+impl core::marker::Send for memory_storage_sqlite::uow::CommitBoundary
+impl core::marker::Sync for memory_storage_sqlite::uow::CommitBoundary
+impl core::marker::Unpin for memory_storage_sqlite::uow::CommitBoundary
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::uow::CommitBoundary
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::uow::CommitBoundary
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::uow::CommitBoundary
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::uow::CommitBoundary where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundary::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::uow::CommitBoundary where U: core::convert::From<T>
+pub fn memory_storage_sqlite::uow::CommitBoundary::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::uow::CommitBoundary where U: core::convert::Into<T>
+pub type memory_storage_sqlite::uow::CommitBoundary::Error = never
+pub fn memory_storage_sqlite::uow::CommitBoundary::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::uow::CommitBoundary where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::uow::CommitBoundary::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::uow::CommitBoundary::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::uow::CommitBoundary where T: core::clone::Clone
+pub type memory_storage_sqlite::uow::CommitBoundary::Owned = T
+pub fn memory_storage_sqlite::uow::CommitBoundary::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::uow::CommitBoundary::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::uow::CommitBoundary where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundary::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::uow::CommitBoundary where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundary::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow::CommitBoundary where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::uow::CommitBoundary::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::uow::CommitBoundary where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::uow::CommitBoundary::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::uow::CommitBoundary
+pub fn memory_storage_sqlite::uow::CommitBoundary::from(T) -> T
 pub struct memory_storage_sqlite::uow::SqliteUnitOfWork
 impl memory_storage_sqlite::uow::SqliteUnitOfWork
 pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::begin(&mut rusqlite::Connection) -> core::result::Result<memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage::StorageError>

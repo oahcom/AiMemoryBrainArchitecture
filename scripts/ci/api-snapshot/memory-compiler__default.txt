@@ -858,6 +858,171 @@ pub fn memory_compiler::admission::barrier_meaning(memory_compiler::admission::W
 pub fn memory_compiler::admission::legal_transition(memory_compiler::admission::WorkState, memory_compiler::admission::WorkState) -> bool
 pub fn memory_compiler::admission::rfc3339_utc_now() -> alloc::string::String
 pub fn memory_compiler::admission::timestamp_unix_nanos() -> u128
+pub mod memory_compiler::authoritative_fence
+pub enum memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Allowed
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Suppressed
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Suppressed::authoritative_projection: memory_event_store::publication_fence::FenceProjection
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Suppressed::fenced_namespace_key: alloc::string::String
+impl core::clone::Clone for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::clone(&self) -> Self
+impl core::cmp::Eq for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::cmp::PartialEq for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where U: core::convert::From<T>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where U: core::convert::Into<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Error = never
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where U: core::convert::TryFrom<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where T: core::clone::Clone
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Owned = T
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::clone_into(&self, &mut T)
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where T: core::clone::Clone
+pub unsafe fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Output = T
+pub enum memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::EmptyScopeList
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::FenceStore(memory_event_store::publication_fence::FenceLookupError)
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::authoritative_d_fence_generation: u64
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::authoritative_i_permission_epoch: u64
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::observed_d_fence_generation: u64
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::observed_i_permission_epoch: u64
+impl core::convert::From<memory_event_store::publication_fence::FenceLookupError> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::from(memory_event_store::publication_fence::FenceLookupError) -> Self
+impl core::error::Error for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl core::fmt::Debug for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where U: core::convert::From<T>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where U: core::convert::Into<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::Error = never
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where U: core::convert::TryFrom<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::string::ToString for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::Output = T
+pub struct memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P: memory_event_store::publication_fence::PublicationFencePort>
+impl<P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::evaluate_scopes(&self, &[memory_domain::ScopeRef], u64, u64) -> core::result::Result<memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision, memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::from_fence(P) -> Self
+impl<P: core::clone::Clone + memory_event_store::publication_fence::PublicationFencePort> core::clone::Clone for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::clone(&self) -> Self
+impl<P: core::fmt::Debug + memory_event_store::publication_fence::PublicationFencePort> core::fmt::Debug for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<P> core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+impl<P> core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Freeze
+impl<P> core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+impl<P> core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Send
+impl<P> core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Sync
+impl<P> core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Unpin
+impl<P> core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::UnsafeUnpin
+impl<P> core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::panic::unwind_safe::RefUnwindSafe
+impl<P> core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where U: core::convert::From<T>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where U: core::convert::Into<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Error = never
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where U: core::convert::TryFrom<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: core::clone::Clone
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Owned = T
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::clone_into(&self, &mut T)
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: core::clone::Clone
+pub unsafe fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Output = T
+pub struct memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort>
+impl<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::new(A, memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>, alloc::vec::Vec<memory_domain::ScopeRef>, u64, u64) -> Self
+impl<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::PublicationAuthority for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
+impl<A, P> core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+impl<A, P> core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::marker::Freeze, P: core::marker::Freeze
+impl<A, P> core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+impl<A, P> core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where P: core::marker::Send, A: core::marker::Send
+impl<A, P> core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where P: core::marker::Sync, A: core::marker::Sync
+impl<A, P> core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where P: core::marker::Unpin, A: core::marker::Unpin
+impl<A, P> core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::marker::UnsafeUnpin, P: core::marker::UnsafeUnpin
+impl<A, P> core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::panic::unwind_safe::RefUnwindSafe, P: core::panic::unwind_safe::RefUnwindSafe
+impl<A, P> core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::panic::unwind_safe::UnwindSafe, P: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where U: core::convert::From<T>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where U: core::convert::Into<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::Error = never
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where U: core::convert::TryFrom<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::Output = T
 pub mod memory_compiler::evidence
 pub enum memory_compiler::evidence::AttachmentDecision
 pub memory_compiler::evidence::AttachmentDecision::Attach
@@ -1681,6 +1846,39 @@ pub fn memory_compiler::producer_admission::ProducerRegistrationHighWater::from(
 impl<T> typenum::type_operators::Same for memory_compiler::producer_admission::ProducerRegistrationHighWater
 pub type memory_compiler::producer_admission::ProducerRegistrationHighWater::Output = T
 pub fn memory_compiler::producer_admission::decide_producer_admission(&memory_compiler::producer_admission::ProducerAdmissionInput) -> memory_compiler::producer_admission::AdmissionVerdict
+pub mod memory_compiler::publication_authority
+pub struct memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where R: memory_event_store::admission::AdmissionLedgerPort
+impl<'a, R> memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where R: memory_event_store::admission::AdmissionLedgerPort
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::new(memory_compiler::admission::AdmissionLedger<R>, &'a dyn memory_storage::MemoryStorage, memory_compiler::ProducerWorkItemId, memory_domain::OpaqueId) -> Self
+impl<R> memory_compiler::PublicationAuthority for memory_compiler::publication_authority::AdmissionPublicationAuthority<'_, R> where R: memory_event_store::admission::AdmissionLedgerPort
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'_, R>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
+impl<'a, R> core::marker::Forget for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+impl<'a, R> core::marker::Freeze for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where R: core::marker::Freeze
+impl<'a, R> core::marker::Move for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+impl<'a, R> !core::marker::Send for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+impl<'a, R> !core::marker::Sync for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+impl<'a, R> core::marker::Unpin for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where R: core::marker::Unpin
+impl<'a, R> core::marker::UnsafeUnpin for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where R: core::marker::UnsafeUnpin
+impl<'a, R> !core::panic::unwind_safe::RefUnwindSafe for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+impl<'a, R> !core::panic::unwind_safe::UnwindSafe for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+impl<T, U> core::convert::Into<U> for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where U: core::convert::From<T>
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where U: core::convert::Into<T>
+pub type memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::Error = never
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where U: core::convert::TryFrom<T>
+pub type memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where T: ?core::marker::Sized
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R> where T: ?core::marker::Sized
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>
+pub type memory_compiler::publication_authority::AdmissionPublicationAuthority<'a, R>::Output = T
 pub enum memory_compiler::AdmissionVerdict
 pub memory_compiler::AdmissionVerdict::Invalid
 pub memory_compiler::AdmissionVerdict::Invalid::reason: &'static str
@@ -3036,5 +3234,10 @@ pub const memory_compiler::PAYLOAD_CANONICALIZATION_VERSION: &str
 pub const memory_compiler::PAYLOAD_DIGEST_ALGORITHM: &str
 pub trait memory_compiler::PublicationAuthority
 pub fn memory_compiler::PublicationAuthority::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
+impl<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::PublicationAuthority for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
+impl<R> memory_compiler::PublicationAuthority for memory_compiler::publication_authority::AdmissionPublicationAuthority<'_, R> where R: memory_event_store::admission::AdmissionLedgerPort
+pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'_, R>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
+pub fn memory_compiler::accepted_event_from(&impl memory_event_store::compiler_input::CompileIntent) -> core::result::Result<memory_compiler::AcceptedEvent, memory_compiler::CompilerError>
 pub fn memory_compiler::canonical_subject_digest(&memory_compiler::Provenance) -> core::result::Result<memory_domain::OpaqueId, memory_compiler::CompilerError>
 pub fn memory_compiler::decide_producer_admission(&memory_compiler::producer_admission::ProducerAdmissionInput) -> memory_compiler::producer_admission::AdmissionVerdict

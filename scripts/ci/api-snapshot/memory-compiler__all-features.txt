@@ -89,8 +89,6 @@ impl core::marker::Unpin for memory_compiler::admission::AttestorValidationError
 impl core::marker::UnsafeUnpin for memory_compiler::admission::AttestorValidationError
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::AttestorValidationError
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::AttestorValidationError
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::AttestorValidationError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::AttestorValidationError::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::AttestorValidationError where U: core::convert::From<T>
 pub fn memory_compiler::admission::AttestorValidationError::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::AttestorValidationError where U: core::convert::Into<T>
@@ -144,8 +142,6 @@ impl core::marker::Unpin for memory_compiler::admission::AuthorizationDecisionVa
 impl core::marker::UnsafeUnpin for memory_compiler::admission::AuthorizationDecisionValidationError
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::AuthorizationDecisionValidationError
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::AuthorizationDecisionValidationError
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::AuthorizationDecisionValidationError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::AuthorizationDecisionValidationError::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::AuthorizationDecisionValidationError where U: core::convert::From<T>
 pub fn memory_compiler::admission::AuthorizationDecisionValidationError::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::AuthorizationDecisionValidationError where U: core::convert::Into<T>
@@ -209,8 +205,6 @@ impl core::marker::Unpin for memory_compiler::admission::BarrierMeaning
 impl core::marker::UnsafeUnpin for memory_compiler::admission::BarrierMeaning
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::BarrierMeaning
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::BarrierMeaning
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::BarrierMeaning where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::BarrierMeaning::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::BarrierMeaning where U: core::convert::From<T>
 pub fn memory_compiler::admission::BarrierMeaning::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::BarrierMeaning where U: core::convert::Into<T>
@@ -268,8 +262,6 @@ impl core::marker::Unpin for memory_compiler::admission::CanonicalCommitValidati
 impl core::marker::UnsafeUnpin for memory_compiler::admission::CanonicalCommitValidationError
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::CanonicalCommitValidationError
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::CanonicalCommitValidationError
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::CanonicalCommitValidationError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::CanonicalCommitValidationError::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::CanonicalCommitValidationError where U: core::convert::From<T>
 pub fn memory_compiler::admission::CanonicalCommitValidationError::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::CanonicalCommitValidationError where U: core::convert::Into<T>
@@ -321,8 +313,6 @@ impl core::marker::Unpin for memory_compiler::admission::RegistrationDisposition
 impl core::marker::UnsafeUnpin for memory_compiler::admission::RegistrationDisposition
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::RegistrationDisposition
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::RegistrationDisposition
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::RegistrationDisposition where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::RegistrationDisposition::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::RegistrationDisposition where U: core::convert::From<T>
 pub fn memory_compiler::admission::RegistrationDisposition::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::RegistrationDisposition where U: core::convert::Into<T>
@@ -393,8 +383,6 @@ impl core::marker::Unpin for memory_compiler::admission::WorkState
 impl core::marker::UnsafeUnpin for memory_compiler::admission::WorkState
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::WorkState
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::WorkState
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::WorkState where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::WorkState::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::WorkState where U: core::convert::From<T>
 pub fn memory_compiler::admission::WorkState::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::WorkState where U: core::convert::Into<T>
@@ -506,8 +494,6 @@ impl core::marker::Unpin for memory_compiler::admission::DependencyRegistrationR
 impl core::marker::UnsafeUnpin for memory_compiler::admission::DependencyRegistrationReceipt
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::DependencyRegistrationReceipt
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::DependencyRegistrationReceipt
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::DependencyRegistrationReceipt where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::DependencyRegistrationReceipt::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::DependencyRegistrationReceipt where U: core::convert::From<T>
 pub fn memory_compiler::admission::DependencyRegistrationReceipt::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::DependencyRegistrationReceipt where U: core::convert::Into<T>
@@ -567,8 +553,6 @@ impl core::marker::Unpin for memory_compiler::admission::DependencyRegistrationR
 impl core::marker::UnsafeUnpin for memory_compiler::admission::DependencyRegistrationRequest
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::DependencyRegistrationRequest
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::DependencyRegistrationRequest
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::DependencyRegistrationRequest where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::DependencyRegistrationRequest::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::DependencyRegistrationRequest where U: core::convert::From<T>
 pub fn memory_compiler::admission::DependencyRegistrationRequest::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::DependencyRegistrationRequest where U: core::convert::Into<T>
@@ -615,8 +599,6 @@ impl core::marker::Unpin for memory_compiler::admission::FenceInstallReceipt
 impl core::marker::UnsafeUnpin for memory_compiler::admission::FenceInstallReceipt
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::FenceInstallReceipt
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::FenceInstallReceipt
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::FenceInstallReceipt where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::FenceInstallReceipt::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::FenceInstallReceipt where U: core::convert::From<T>
 pub fn memory_compiler::admission::FenceInstallReceipt::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::FenceInstallReceipt where U: core::convert::Into<T>
@@ -668,8 +650,6 @@ impl core::marker::Unpin for memory_compiler::admission::ProducerRegistrationRec
 impl core::marker::UnsafeUnpin for memory_compiler::admission::ProducerRegistrationReceipt
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::ProducerRegistrationReceipt
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::ProducerRegistrationReceipt
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::ProducerRegistrationReceipt where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::ProducerRegistrationReceipt::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::ProducerRegistrationReceipt where U: core::convert::From<T>
 pub fn memory_compiler::admission::ProducerRegistrationReceipt::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::ProducerRegistrationReceipt where U: core::convert::Into<T>
@@ -732,8 +712,6 @@ impl core::marker::Unpin for memory_compiler::admission::ProducerRegistrationReq
 impl core::marker::UnsafeUnpin for memory_compiler::admission::ProducerRegistrationRequest
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::ProducerRegistrationRequest
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::ProducerRegistrationRequest
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::ProducerRegistrationRequest where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::ProducerRegistrationRequest::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::ProducerRegistrationRequest where U: core::convert::From<T>
 pub fn memory_compiler::admission::ProducerRegistrationRequest::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::ProducerRegistrationRequest where U: core::convert::Into<T>
@@ -794,8 +772,6 @@ impl core::marker::Unpin for memory_compiler::admission::PublicationGateRequest
 impl core::marker::UnsafeUnpin for memory_compiler::admission::PublicationGateRequest
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::PublicationGateRequest
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::PublicationGateRequest
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::PublicationGateRequest where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::PublicationGateRequest::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::PublicationGateRequest where U: core::convert::From<T>
 pub fn memory_compiler::admission::PublicationGateRequest::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::PublicationGateRequest where U: core::convert::Into<T>
@@ -853,8 +829,6 @@ impl core::marker::Unpin for memory_compiler::admission::PublicationReceipt
 impl core::marker::UnsafeUnpin for memory_compiler::admission::PublicationReceipt
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::admission::PublicationReceipt
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::admission::PublicationReceipt
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::admission::PublicationReceipt where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::admission::PublicationReceipt::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::admission::PublicationReceipt where U: core::convert::From<T>
 pub fn memory_compiler::admission::PublicationReceipt::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::admission::PublicationReceipt where U: core::convert::Into<T>
@@ -888,7 +862,7 @@ pub mod memory_compiler::authoritative_fence
 pub enum memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Allowed
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Suppressed
-pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Suppressed::authoritative_projection: memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Suppressed::authoritative_projection: memory_event_store::publication_fence::FenceProjection
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Suppressed::fenced_namespace_key: alloc::string::String
 impl core::clone::Clone for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
 pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::clone(&self) -> Self
@@ -907,8 +881,6 @@ impl core::marker::Unpin for memory_compiler::authoritative_fence::Authoritative
 impl core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where U: core::convert::From<T>
 pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision where U: core::convert::Into<T>
@@ -935,14 +907,14 @@ impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::
 pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision::Output = T
 pub enum memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::EmptyScopeList
-pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::FenceStore(memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError)
+pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::FenceStore(memory_event_store::publication_fence::FenceLookupError)
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::authoritative_d_fence_generation: u64
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::authoritative_i_permission_epoch: u64
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::observed_d_fence_generation: u64
 pub memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::StaleObservedWatermark::observed_i_permission_epoch: u64
-impl core::convert::From<memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::from(memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError) -> Self
+impl core::convert::From<memory_event_store::publication_fence::FenceLookupError> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::from(memory_event_store::publication_fence::FenceLookupError) -> Self
 impl core::error::Error for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
 pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
 impl core::fmt::Debug for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
@@ -956,8 +928,8 @@ impl core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeC
 impl core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
 impl core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
 impl core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
-impl !core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
-impl !core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
+impl core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
 impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where U: core::convert::From<T>
 pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError where U: core::convert::Into<T>
@@ -978,80 +950,79 @@ impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::Authori
 pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::from(T) -> T
 impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError
 pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError::Output = T
-pub struct memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::evaluate_scopes(&self, &[memory_domain::ScopeRef], u64, u64) -> core::result::Result<memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision, memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError>
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::from_fence(memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence) -> Self
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError>
-impl core::clone::Clone for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::clone(&self) -> Self
-impl core::fmt::Debug for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where U: core::convert::From<T>
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where U: core::convert::Into<T>
-pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::Error = never
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where U: core::convert::TryFrom<T>
-pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where T: core::clone::Clone
-pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::Owned = T
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::clone_into(&self, &mut T)
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::to_owned(&self) -> T
-impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where T: 'static + ?core::marker::Sized
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where T: ?core::marker::Sized
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where T: ?core::marker::Sized
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate where T: core::clone::Clone
-pub unsafe fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::from(T) -> T
-impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate
-pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate::Output = T
-pub struct memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A: memory_compiler::PublicationAuthority>
-impl<A: memory_compiler::PublicationAuthority> memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::new(A, memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate, alloc::vec::Vec<memory_domain::ScopeRef>, u64, u64) -> Self
-impl<A: memory_compiler::PublicationAuthority> memory_compiler::PublicationAuthority for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
-impl<A> core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>
-impl<A> core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where A: core::marker::Freeze
-impl<A> core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>
-impl<A> core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where A: core::marker::Send
-impl<A> core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where A: core::marker::Sync
-impl<A> core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where A: core::marker::Unpin
-impl<A> core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where A: core::marker::UnsafeUnpin
-impl<A> core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where A: core::panic::unwind_safe::RefUnwindSafe
-impl<A> core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where A: core::panic::unwind_safe::UnwindSafe
-impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where U: core::convert::From<T>
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where U: core::convert::Into<T>
-pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::Error = never
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where U: core::convert::TryFrom<T>
-pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where T: 'static + ?core::marker::Sized
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where T: ?core::marker::Sized
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A> where T: ?core::marker::Sized
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::borrow_mut(&mut self) -> &mut T
-impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::from(T) -> T
-impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>
-pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::Output = T
+pub struct memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P: memory_event_store::publication_fence::PublicationFencePort>
+impl<P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::evaluate_scopes(&self, &[memory_domain::ScopeRef], u64, u64) -> core::result::Result<memory_compiler::authoritative_fence::AuthoritativeCompilerFenceDecision, memory_compiler::authoritative_fence::AuthoritativeCompilerFenceError>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::from_fence(P) -> Self
+impl<P: core::clone::Clone + memory_event_store::publication_fence::PublicationFencePort> core::clone::Clone for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::clone(&self) -> Self
+impl<P: core::fmt::Debug + memory_event_store::publication_fence::PublicationFencePort> core::fmt::Debug for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<P> core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+impl<P> core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Freeze
+impl<P> core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+impl<P> core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Send
+impl<P> core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Sync
+impl<P> core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::Unpin
+impl<P> core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::marker::UnsafeUnpin
+impl<P> core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::panic::unwind_safe::RefUnwindSafe
+impl<P> core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where P: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where U: core::convert::From<T>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where U: core::convert::Into<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Error = never
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where U: core::convert::TryFrom<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: core::clone::Clone
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Owned = T
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::clone_into(&self, &mut T)
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::to_owned(&self) -> T
+impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P> where T: core::clone::Clone
+pub unsafe fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>
+pub type memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>::Output = T
+pub struct memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort>
+impl<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::new(A, memory_compiler::authoritative_fence::AuthoritativeCompilerFenceGate<P>, alloc::vec::Vec<memory_domain::ScopeRef>, u64, u64) -> Self
+impl<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::PublicationAuthority for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
+impl<A, P> core::marker::Forget for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+impl<A, P> core::marker::Freeze for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::marker::Freeze, P: core::marker::Freeze
+impl<A, P> core::marker::Move for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+impl<A, P> core::marker::Send for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where P: core::marker::Send, A: core::marker::Send
+impl<A, P> core::marker::Sync for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where P: core::marker::Sync, A: core::marker::Sync
+impl<A, P> core::marker::Unpin for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where P: core::marker::Unpin, A: core::marker::Unpin
+impl<A, P> core::marker::UnsafeUnpin for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::marker::UnsafeUnpin, P: core::marker::UnsafeUnpin
+impl<A, P> core::panic::unwind_safe::RefUnwindSafe for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::panic::unwind_safe::RefUnwindSafe, P: core::panic::unwind_safe::RefUnwindSafe
+impl<A, P> core::panic::unwind_safe::UnwindSafe for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where A: core::panic::unwind_safe::UnwindSafe, P: core::panic::unwind_safe::UnwindSafe
+impl<T, U> core::convert::Into<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where U: core::convert::From<T>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where U: core::convert::Into<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::Error = never
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where U: core::convert::TryFrom<T>
+pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where T: 'static + ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P> where T: ?core::marker::Sized
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub type memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::Output = T
 pub mod memory_compiler::evidence
 pub enum memory_compiler::evidence::AttachmentDecision
 pub memory_compiler::evidence::AttachmentDecision::Attach
@@ -1076,8 +1047,6 @@ impl core::marker::Unpin for memory_compiler::evidence::AttachmentDecision
 impl core::marker::UnsafeUnpin for memory_compiler::evidence::AttachmentDecision
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::evidence::AttachmentDecision
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::evidence::AttachmentDecision
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::evidence::AttachmentDecision where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::evidence::AttachmentDecision::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::evidence::AttachmentDecision where U: core::convert::From<T>
 pub fn memory_compiler::evidence::AttachmentDecision::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::evidence::AttachmentDecision where U: core::convert::Into<T>
@@ -1123,8 +1092,6 @@ impl core::marker::Unpin for memory_compiler::evidence::EvidenceRejection
 impl core::marker::UnsafeUnpin for memory_compiler::evidence::EvidenceRejection
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::evidence::EvidenceRejection
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::evidence::EvidenceRejection
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::evidence::EvidenceRejection where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::evidence::EvidenceRejection::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::evidence::EvidenceRejection where U: core::convert::From<T>
 pub fn memory_compiler::evidence::EvidenceRejection::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::evidence::EvidenceRejection where U: core::convert::Into<T>
@@ -1170,8 +1137,6 @@ impl core::marker::Unpin for memory_compiler::evidence::RegistrationOutcome
 impl core::marker::UnsafeUnpin for memory_compiler::evidence::RegistrationOutcome
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::evidence::RegistrationOutcome
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::evidence::RegistrationOutcome
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::evidence::RegistrationOutcome where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::evidence::RegistrationOutcome::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::evidence::RegistrationOutcome where U: core::convert::From<T>
 pub fn memory_compiler::evidence::RegistrationOutcome::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::evidence::RegistrationOutcome where U: core::convert::Into<T>
@@ -1216,8 +1181,6 @@ impl core::marker::Unpin for memory_compiler::evidence::EvidenceEntry
 impl core::marker::UnsafeUnpin for memory_compiler::evidence::EvidenceEntry
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::evidence::EvidenceEntry
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::evidence::EvidenceEntry
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::evidence::EvidenceEntry where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::evidence::EvidenceEntry::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::evidence::EvidenceEntry where U: core::convert::From<T>
 pub fn memory_compiler::evidence::EvidenceEntry::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::evidence::EvidenceEntry where U: core::convert::Into<T>
@@ -1319,8 +1282,6 @@ impl core::marker::Unpin for memory_compiler::pipeline::PipelineError
 impl core::marker::UnsafeUnpin for memory_compiler::pipeline::PipelineError
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::pipeline::PipelineError
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::pipeline::PipelineError
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::pipeline::PipelineError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::pipeline::PipelineError::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::pipeline::PipelineError where U: core::convert::From<T>
 pub fn memory_compiler::pipeline::PipelineError::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::pipeline::PipelineError where U: core::convert::Into<T>
@@ -1375,8 +1336,6 @@ impl core::marker::Unpin for memory_compiler::pipeline::CompilableCandidate
 impl core::marker::UnsafeUnpin for memory_compiler::pipeline::CompilableCandidate
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::pipeline::CompilableCandidate
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::pipeline::CompilableCandidate
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::pipeline::CompilableCandidate where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::pipeline::CompilableCandidate::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::pipeline::CompilableCandidate where U: core::convert::From<T>
 pub fn memory_compiler::pipeline::CompilableCandidate::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::pipeline::CompilableCandidate where U: core::convert::Into<T>
@@ -1426,8 +1385,6 @@ impl core::marker::Unpin for memory_compiler::pipeline::DroppedDuplicate
 impl core::marker::UnsafeUnpin for memory_compiler::pipeline::DroppedDuplicate
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::pipeline::DroppedDuplicate
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::pipeline::DroppedDuplicate
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::pipeline::DroppedDuplicate where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::pipeline::DroppedDuplicate::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::pipeline::DroppedDuplicate where U: core::convert::From<T>
 pub fn memory_compiler::pipeline::DroppedDuplicate::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::pipeline::DroppedDuplicate where U: core::convert::Into<T>
@@ -1477,8 +1434,6 @@ impl core::marker::Unpin for memory_compiler::pipeline::InvalidatedCandidate
 impl core::marker::UnsafeUnpin for memory_compiler::pipeline::InvalidatedCandidate
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::pipeline::InvalidatedCandidate
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::pipeline::InvalidatedCandidate
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::pipeline::InvalidatedCandidate where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::pipeline::InvalidatedCandidate::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::pipeline::InvalidatedCandidate where U: core::convert::From<T>
 pub fn memory_compiler::pipeline::InvalidatedCandidate::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::pipeline::InvalidatedCandidate where U: core::convert::Into<T>
@@ -1531,8 +1486,6 @@ impl core::marker::Unpin for memory_compiler::pipeline::PipelineOutcome
 impl core::marker::UnsafeUnpin for memory_compiler::pipeline::PipelineOutcome
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::pipeline::PipelineOutcome
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::pipeline::PipelineOutcome
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::pipeline::PipelineOutcome where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::pipeline::PipelineOutcome::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::pipeline::PipelineOutcome where U: core::convert::From<T>
 pub fn memory_compiler::pipeline::PipelineOutcome::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::pipeline::PipelineOutcome where U: core::convert::Into<T>
@@ -1583,8 +1536,6 @@ impl core::marker::Unpin for memory_compiler::pipeline::TrimOutcome
 impl core::marker::UnsafeUnpin for memory_compiler::pipeline::TrimOutcome
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::pipeline::TrimOutcome
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::pipeline::TrimOutcome
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::pipeline::TrimOutcome where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::pipeline::TrimOutcome::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::pipeline::TrimOutcome where U: core::convert::From<T>
 pub fn memory_compiler::pipeline::TrimOutcome::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::pipeline::TrimOutcome where U: core::convert::Into<T>
@@ -1638,8 +1589,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::AdmissionVerdi
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::AdmissionVerdict
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::AdmissionVerdict
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::AdmissionVerdict
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::AdmissionVerdict where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::AdmissionVerdict::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::AdmissionVerdict where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::AdmissionVerdict::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::AdmissionVerdict where U: core::convert::Into<T>
@@ -1686,8 +1635,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::SignatureStatu
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::SignatureStatus
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::SignatureStatus
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::SignatureStatus
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::SignatureStatus where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::SignatureStatus::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::SignatureStatus where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::SignatureStatus::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::SignatureStatus where U: core::convert::Into<T>
@@ -1734,8 +1681,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::WriteOrderStat
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::WriteOrderStatus
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::WriteOrderStatus
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::WriteOrderStatus
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::WriteOrderStatus where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::WriteOrderStatus::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::WriteOrderStatus where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::WriteOrderStatus::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::WriteOrderStatus where U: core::convert::Into<T>
@@ -1787,8 +1732,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::ProducerAdmiss
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::ProducerAdmissionInput
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::ProducerAdmissionInput
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::ProducerAdmissionInput
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::ProducerAdmissionInput where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::ProducerAdmissionInput::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::ProducerAdmissionInput where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::ProducerAdmissionInput::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::ProducerAdmissionInput where U: core::convert::Into<T>
@@ -1835,8 +1778,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::ProducerRegist
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::ProducerRegistration
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::ProducerRegistration
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::ProducerRegistration
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::ProducerRegistration where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::ProducerRegistration::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::ProducerRegistration where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::ProducerRegistration::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::ProducerRegistration where U: core::convert::Into<T>
@@ -1880,8 +1821,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::ProducerRegist
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::ProducerRegistrationHighWater
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::ProducerRegistrationHighWater
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::ProducerRegistrationHighWater
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::ProducerRegistrationHighWater where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::ProducerRegistrationHighWater::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::ProducerRegistrationHighWater where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::ProducerRegistrationHighWater::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::ProducerRegistrationHighWater where U: core::convert::Into<T>
@@ -1963,8 +1902,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::AdmissionVerdi
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::AdmissionVerdict
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::AdmissionVerdict
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::AdmissionVerdict
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::AdmissionVerdict where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::AdmissionVerdict::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::AdmissionVerdict where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::AdmissionVerdict::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::AdmissionVerdict where U: core::convert::Into<T>
@@ -2030,8 +1967,6 @@ impl core::marker::Unpin for memory_compiler::CompilerError
 impl core::marker::UnsafeUnpin for memory_compiler::CompilerError
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::CompilerError
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::CompilerError
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::CompilerError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::CompilerError::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::CompilerError where U: core::convert::From<T>
 pub fn memory_compiler::CompilerError::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::CompilerError where U: core::convert::Into<T>
@@ -2090,8 +2025,6 @@ impl core::marker::Unpin for memory_compiler::ExecutionState
 impl core::marker::UnsafeUnpin for memory_compiler::ExecutionState
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::ExecutionState
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::ExecutionState
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::ExecutionState where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::ExecutionState::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::ExecutionState where U: core::convert::From<T>
 pub fn memory_compiler::ExecutionState::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::ExecutionState where U: core::convert::Into<T>
@@ -2138,8 +2071,6 @@ impl core::marker::Unpin for memory_compiler::PublicationDisposition
 impl core::marker::UnsafeUnpin for memory_compiler::PublicationDisposition
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::PublicationDisposition
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::PublicationDisposition
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::PublicationDisposition where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::PublicationDisposition::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::PublicationDisposition where U: core::convert::From<T>
 pub fn memory_compiler::PublicationDisposition::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::PublicationDisposition where U: core::convert::Into<T>
@@ -2186,8 +2117,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::SignatureStatu
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::SignatureStatus
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::SignatureStatus
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::SignatureStatus
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::SignatureStatus where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::SignatureStatus::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::SignatureStatus where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::SignatureStatus::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::SignatureStatus where U: core::convert::Into<T>
@@ -2235,8 +2164,6 @@ impl core::marker::Unpin for memory_compiler::StageName
 impl core::marker::UnsafeUnpin for memory_compiler::StageName
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::StageName
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::StageName
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::StageName where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::StageName::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::StageName where U: core::convert::From<T>
 pub fn memory_compiler::StageName::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::StageName where U: core::convert::Into<T>
@@ -2281,8 +2208,6 @@ impl core::marker::Unpin for memory_compiler::Visibility
 impl core::marker::UnsafeUnpin for memory_compiler::Visibility
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::Visibility
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::Visibility
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::Visibility where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::Visibility::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::Visibility where U: core::convert::From<T>
 pub fn memory_compiler::Visibility::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::Visibility where U: core::convert::Into<T>
@@ -2329,8 +2254,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::WriteOrderStat
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::WriteOrderStatus
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::WriteOrderStatus
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::WriteOrderStatus
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::WriteOrderStatus where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::WriteOrderStatus::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::WriteOrderStatus where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::WriteOrderStatus::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::WriteOrderStatus where U: core::convert::Into<T>
@@ -2378,8 +2301,6 @@ impl core::marker::Unpin for memory_compiler::AcceptedEvent
 impl core::marker::UnsafeUnpin for memory_compiler::AcceptedEvent
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::AcceptedEvent
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::AcceptedEvent
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::AcceptedEvent where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::AcceptedEvent::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::AcceptedEvent where U: core::convert::From<T>
 pub fn memory_compiler::AcceptedEvent::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::AcceptedEvent where U: core::convert::Into<T>
@@ -2425,8 +2346,6 @@ impl core::marker::Unpin for memory_compiler::ExtractionIR
 impl core::marker::UnsafeUnpin for memory_compiler::ExtractionIR
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::ExtractionIR
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::ExtractionIR
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::ExtractionIR where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::ExtractionIR::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::ExtractionIR where U: core::convert::From<T>
 pub fn memory_compiler::ExtractionIR::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::ExtractionIR where U: core::convert::Into<T>
@@ -2505,8 +2424,6 @@ impl core::marker::Unpin for memory_compiler::Identity
 impl core::marker::UnsafeUnpin for memory_compiler::Identity
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::Identity
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::Identity
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::Identity where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::Identity::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::Identity where U: core::convert::From<T>
 pub fn memory_compiler::Identity::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::Identity where U: core::convert::Into<T>
@@ -2554,8 +2471,6 @@ impl core::marker::Unpin for memory_compiler::IngestedEvent
 impl core::marker::UnsafeUnpin for memory_compiler::IngestedEvent
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::IngestedEvent
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::IngestedEvent
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::IngestedEvent where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::IngestedEvent::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::IngestedEvent where U: core::convert::From<T>
 pub fn memory_compiler::IngestedEvent::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::IngestedEvent where U: core::convert::Into<T>
@@ -2694,8 +2609,6 @@ impl core::marker::Unpin for memory_compiler::NormalizedIR
 impl core::marker::UnsafeUnpin for memory_compiler::NormalizedIR
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::NormalizedIR
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::NormalizedIR
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::NormalizedIR where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::NormalizedIR::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::NormalizedIR where U: core::convert::From<T>
 pub fn memory_compiler::NormalizedIR::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::NormalizedIR where U: core::convert::Into<T>
@@ -2747,8 +2660,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::ProducerAdmiss
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::ProducerAdmissionInput
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::ProducerAdmissionInput
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::ProducerAdmissionInput
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::ProducerAdmissionInput where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::ProducerAdmissionInput::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::ProducerAdmissionInput where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::ProducerAdmissionInput::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::ProducerAdmissionInput where U: core::convert::Into<T>
@@ -2795,8 +2706,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::ProducerRegist
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::ProducerRegistration
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::ProducerRegistration
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::ProducerRegistration
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::ProducerRegistration where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::ProducerRegistration::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::ProducerRegistration where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::ProducerRegistration::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::ProducerRegistration where U: core::convert::Into<T>
@@ -2840,8 +2749,6 @@ impl core::marker::Unpin for memory_compiler::producer_admission::ProducerRegist
 impl core::marker::UnsafeUnpin for memory_compiler::producer_admission::ProducerRegistrationHighWater
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::producer_admission::ProducerRegistrationHighWater
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::producer_admission::ProducerRegistrationHighWater
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::producer_admission::ProducerRegistrationHighWater where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::producer_admission::ProducerRegistrationHighWater::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::producer_admission::ProducerRegistrationHighWater where U: core::convert::From<T>
 pub fn memory_compiler::producer_admission::ProducerRegistrationHighWater::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::producer_admission::ProducerRegistrationHighWater where U: core::convert::Into<T>
@@ -2893,8 +2800,6 @@ impl core::marker::Unpin for memory_compiler::ProducerWorkItemId
 impl core::marker::UnsafeUnpin for memory_compiler::ProducerWorkItemId
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::ProducerWorkItemId
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::ProducerWorkItemId
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::ProducerWorkItemId where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::ProducerWorkItemId::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::ProducerWorkItemId where U: core::convert::From<T>
 pub fn memory_compiler::ProducerWorkItemId::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::ProducerWorkItemId where U: core::convert::Into<T>
@@ -2947,8 +2852,6 @@ impl core::marker::Unpin for memory_compiler::Provenance
 impl core::marker::UnsafeUnpin for memory_compiler::Provenance
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::Provenance
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::Provenance
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::Provenance where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::Provenance::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::Provenance where U: core::convert::From<T>
 pub fn memory_compiler::Provenance::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::Provenance where U: core::convert::Into<T>
@@ -3029,8 +2932,6 @@ impl core::marker::Unpin for memory_compiler::PublicationProof
 impl core::marker::UnsafeUnpin for memory_compiler::PublicationProof
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::PublicationProof
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::PublicationProof
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::PublicationProof where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::PublicationProof::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::PublicationProof where U: core::convert::From<T>
 pub fn memory_compiler::PublicationProof::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::PublicationProof where U: core::convert::Into<T>
@@ -3075,8 +2976,6 @@ impl core::marker::Unpin for memory_compiler::PublishedDerivative
 impl core::marker::UnsafeUnpin for memory_compiler::PublishedDerivative
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::PublishedDerivative
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::PublishedDerivative
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::PublishedDerivative where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::PublishedDerivative::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::PublishedDerivative where U: core::convert::From<T>
 pub fn memory_compiler::PublishedDerivative::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::PublishedDerivative where U: core::convert::Into<T>
@@ -3132,8 +3031,6 @@ impl core::marker::Unpin for memory_compiler::StageExecution
 impl core::marker::UnsafeUnpin for memory_compiler::StageExecution
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::StageExecution
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::StageExecution
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::StageExecution where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::StageExecution::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::StageExecution where U: core::convert::From<T>
 pub fn memory_compiler::StageExecution::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::StageExecution where U: core::convert::Into<T>
@@ -3184,8 +3081,6 @@ impl core::marker::Unpin for memory_compiler::StagedDerivative
 impl core::marker::UnsafeUnpin for memory_compiler::StagedDerivative
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::StagedDerivative
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::StagedDerivative
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::StagedDerivative where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::StagedDerivative::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::StagedDerivative where U: core::convert::From<T>
 pub fn memory_compiler::StagedDerivative::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::StagedDerivative where U: core::convert::Into<T>
@@ -3235,8 +3130,6 @@ impl core::marker::Unpin for memory_compiler::StagingInput
 impl core::marker::UnsafeUnpin for memory_compiler::StagingInput
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::StagingInput
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::StagingInput
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::StagingInput where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::StagingInput::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::StagingInput where U: core::convert::From<T>
 pub fn memory_compiler::StagingInput::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::StagingInput where U: core::convert::Into<T>
@@ -3312,8 +3205,6 @@ impl core::marker::Unpin for memory_compiler::WorkerLease
 impl core::marker::UnsafeUnpin for memory_compiler::WorkerLease
 impl core::panic::unwind_safe::RefUnwindSafe for memory_compiler::WorkerLease
 impl core::panic::unwind_safe::UnwindSafe for memory_compiler::WorkerLease
-impl<Q, K> hashbrown::Equivalent<K> for memory_compiler::WorkerLease where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_compiler::WorkerLease::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for memory_compiler::WorkerLease where U: core::convert::From<T>
 pub fn memory_compiler::WorkerLease::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for memory_compiler::WorkerLease where U: core::convert::Into<T>
@@ -3343,10 +3234,10 @@ pub const memory_compiler::PAYLOAD_CANONICALIZATION_VERSION: &str
 pub const memory_compiler::PAYLOAD_DIGEST_ALGORITHM: &str
 pub trait memory_compiler::PublicationAuthority
 pub fn memory_compiler::PublicationAuthority::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
-impl<A: memory_compiler::PublicationAuthority> memory_compiler::PublicationAuthority for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>
-pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
+impl<A: memory_compiler::PublicationAuthority, P: memory_event_store::publication_fence::PublicationFencePort> memory_compiler::PublicationAuthority for memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>
+pub fn memory_compiler::authoritative_fence::AuthoritativeFencePublicationAuthority<A, P>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
 impl<R> memory_compiler::PublicationAuthority for memory_compiler::publication_authority::AdmissionPublicationAuthority<'_, R> where R: memory_event_store::admission::AdmissionLedgerPort
 pub fn memory_compiler::publication_authority::AdmissionPublicationAuthority<'_, R>::obtain_proof(&mut self, &memory_compiler::StagedDerivative, &memory_compiler::WorkerLease) -> core::result::Result<memory_compiler::PublicationProof, memory_compiler::CompilerError>
-pub fn memory_compiler::accepted_event_from(&memory_event_store_sqlite::PendingCompileIntent) -> core::result::Result<memory_compiler::AcceptedEvent, memory_compiler::CompilerError>
+pub fn memory_compiler::accepted_event_from(&impl memory_event_store::compiler_input::CompileIntent) -> core::result::Result<memory_compiler::AcceptedEvent, memory_compiler::CompilerError>
 pub fn memory_compiler::canonical_subject_digest(&memory_compiler::Provenance) -> core::result::Result<memory_domain::OpaqueId, memory_compiler::CompilerError>
 pub fn memory_compiler::decide_producer_admission(&memory_compiler::producer_admission::ProducerAdmissionInput) -> memory_compiler::producer_admission::AdmissionVerdict
