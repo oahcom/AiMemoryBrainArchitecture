@@ -16,6 +16,7 @@ rusqlite = "0.43.0"
 [dependencies]
 agent-integration = { path = "../agent-integration" }
 memory-domain = { path = "../memory-domain" }
+memory-authorization = { path = "../memory-authorization" }
 memory-runtime = { path = "../memory-runtime" }
 memory-storage = { path = "../memory-storage" }
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }

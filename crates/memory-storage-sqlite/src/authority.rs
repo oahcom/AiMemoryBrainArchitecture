@@ -304,6 +304,10 @@ impl DAuthorityPort for SqliteDAuthority {
             });
         }
 
+        // LEGACY (MAX+1), kept on purpose: this mints a D value locally from
+        // the watermark instead of taking a D-issued one. Deletion condition is
+        // in the PR body: remove only once a D signing channel supplies
+        // `d_fence_generation` out of band.
         let current = crate::SqliteMemoryStorage::read_watermarks(connection)?;
         let generation = current
             .max_d_fence_generation
