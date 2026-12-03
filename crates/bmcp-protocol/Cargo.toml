@@ -12,3 +12,12 @@ path = "src/lib.rs"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+
+# Test-only: RT-04/06 exercise evidence types owned by the runtime and
+# authorization crates, and RT-17 pins the domain taint algebra. Dev-deps keep
+# the L1 crate graph unchanged: the layering gate counts normal/build edges.
+[dev-dependencies]
+memory-domain = { path = "../memory-domain" }
+memory-authorization = { path = "../memory-authorization", features = ["test-fixtures"] }
+memory-runtime = { path = "../memory-runtime", features = ["test-fixtures"] }
+memory-storage-sqlite = { path = "../memory-storage-sqlite" }

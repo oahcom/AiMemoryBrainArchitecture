@@ -192,6 +192,10 @@
       },
       {
         "from": "memory-compiler",
+        "to": "memory-event-store"
+      },
+      {
+        "from": "memory-compiler",
         "to": "memory-storage"
       },
       {
@@ -209,6 +213,10 @@
       {
         "from": "memory-event-store-sqlite",
         "to": "memory-event-store"
+      },
+      {
+        "from": "memory-event-store-sqlite",
+        "to": "memory-storage-sqlite"
       },
       {
         "from": "memory-runtime",
@@ -250,10 +258,6 @@
     "declared_optional_edges": [
       {
         "from": "memory-compiler",
-        "to": "memory-event-store"
-      },
-      {
-        "from": "memory-compiler",
         "to": "memory-event-store-sqlite"
       }
     ],
@@ -293,10 +297,6 @@
       {
         "from": "memory-event-store-sqlite",
         "to": "memory-storage"
-      },
-      {
-        "from": "memory-event-store-sqlite",
-        "to": "memory-storage-sqlite"
       },
       {
         "from": "memory-runtime",

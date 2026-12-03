@@ -18,6 +18,10 @@
 //! legacy S2 -> Stage1Compressed,
 //! legacy S3 -> Stage0Full.
 //!
+//! This mapping is a serialized-input compatibility window only, kept as the
+//! frozen V3 contract requires. No Rust constant aliases S0-S3, so no
+//! source-level name can be misread as the canonical stage of the same index.
+//!
 //! ProjectionThresholds remain experimental parameters. Their default
 //! values are kept at 3 and 2 until local replay evaluation establishes
 //! suitable values.
@@ -36,9 +40,14 @@ use std::fmt;
 /// - `Stage3Offloaded`: offloaded content, excluded from the active prompt
 ///   but not deleted.
 ///
-/// The associated constants `S0` through `S3` preserve source compatibility
-/// with the previous enum variant names. Their meanings follow the legacy
-/// inverse mapping.
+/// The legacy `S0`-`S3` variant names are gone from the Rust API. Only the
+/// serialized names remain accepted, through the inverse decode mapping
+/// documented at the module level.
+///
+/// ```compile_fail,E0599
+/// // Expected compiler error: E0599 (no associated item named `S0`).
+/// let stage = memory_context::orthogonal::memory_projection::ProjectionStage::S0;
+/// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum ProjectionStage {
     /// Original, full-detail content (S0).
@@ -52,25 +61,6 @@ pub enum ProjectionStage {
 }
 
 impl ProjectionStage {
-    /// Legacy S0 compatibility constant.
-    ///
-    /// Legacy S0 represented the least detailed projection and therefore
-    /// maps to the new Stage3Offloaded semantic.
-    #[allow(non_upper_case_globals)]
-    pub const S0: Self = Self::Stage3Offloaded;
-
-    /// Legacy S1 compatibility constant.
-    #[allow(non_upper_case_globals)]
-    pub const S1: Self = Self::Stage2Pointer;
-
-    /// Legacy S2 compatibility constant.
-    #[allow(non_upper_case_globals)]
-    pub const S2: Self = Self::Stage1Compressed;
-
-    /// Legacy S3 compatibility constant.
-    #[allow(non_upper_case_globals)]
-    pub const S3: Self = Self::Stage0Full;
-
     /// Moves one step toward a more complete representation.
     ///
     /// Stage0Full is the upper saturation boundary.
