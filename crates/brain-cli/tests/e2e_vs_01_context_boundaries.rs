@@ -46,6 +46,7 @@ fn candidate(rendered: &str) -> ContextCandidate {
         source_refs: vec![source.clone()],
         evidence_refs: vec![source],
         epistemic_qualifiers: vec![],
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

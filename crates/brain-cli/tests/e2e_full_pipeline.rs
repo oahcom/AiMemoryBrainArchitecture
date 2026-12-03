@@ -190,6 +190,7 @@ fn candidate_from_store(
         evidence_refs: claim.evidence_refs.clone(),
         epistemic_qualifiers: claim.qualifiers.clone(),
         content_hash: current.content_digest.clone(),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

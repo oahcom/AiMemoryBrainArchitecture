@@ -129,6 +129,7 @@ fn change_set_validate_rejects_edit_entry_with_wrong_content_hash() {
         epistemic_qualifiers: vec![],
         content_hash: content_hash_for("different rendered content"),
         rendered_bytes: "actual rendered content".len(),
+        taint: memory_domain::TaintSet::clean(),
     };
 
     let change_set = ChangeSet {

@@ -141,6 +141,7 @@ fn compile(
                 evidence_refs: claim.evidence_refs.clone(),
                 epistemic_qualifiers: vec![],
                 content_hash: current.content_digest.clone(),
+                taint: memory_domain::TaintSet::clean(),
             })
         })
         .collect();

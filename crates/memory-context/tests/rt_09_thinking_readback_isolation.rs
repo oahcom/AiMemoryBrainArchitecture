@@ -49,6 +49,7 @@ fn candidate(n: usize, scope: &ScopeRef) -> ContextCandidate {
         source_refs: vec![oid(&format!("source-{n}"))],
         evidence_refs: vec![],
         epistemic_qualifiers: vec![],
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

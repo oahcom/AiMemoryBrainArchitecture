@@ -95,6 +95,7 @@ fn payload(version: u64) -> DeliveryPayload {
             evidence_refs: vec![],
             epistemic_qualifiers: vec![],
             content_hash: format!("hash-{version}"),
+            taint: memory_domain::TaintSet::clean(),
         }],
     )
     .expect("build valid snapshot");

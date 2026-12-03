@@ -67,8 +67,10 @@ dependencies = [
 name = "bmcp-server"
 version = "0.1.0"
 dependencies = [
+ "agent-integration",
  "bmcp-protocol",
  "memory-authorization",
+ "memory-context",
  "memory-domain",
  "memory-runtime",
  "memory-storage",

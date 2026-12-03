@@ -84,6 +84,7 @@ fn snapshot() -> memory_context::ContextSnapshot {
         evidence_refs: vec![id("evidence-1")],
         epistemic_qualifiers: vec![],
         content_hash: "sha256:test-content".into(),
+        taint: memory_domain::TaintSet::clean(),
     };
     build_context(
         context_identity(),
