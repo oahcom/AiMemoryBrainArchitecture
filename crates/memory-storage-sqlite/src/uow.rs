@@ -284,7 +284,7 @@ struct CommitExpectations {
 /// ```
 pub struct ActiveWriteTx<'conn> {
     connection: &'conn Connection,
-    committed: bool,
+    pub(crate) committed: bool,
     expectations: CommitExpectations,
 }
 
@@ -486,15 +486,32 @@ impl ActiveWriteTx<'_> {
         self.connection.last_insert_rowid()
     }
 
+    /// Rolls back a refused commit.
+    ///
+    /// A failed explicit rollback leaves the guard armed so Drop can retry.
+    pub(crate) fn rollback_refused_commit<F>(
+        &mut self,
+        refusal: UowCommitError,
+        rollback: F,
+    ) -> Result<(), UowCommitError>
+    where
+        F: FnOnce(&Connection) -> rusqlite::Result<()>,
+    {
+        rollback(self.connection)
+            .map_err(|_| UowCommitError::Storage(StorageError::TransactionUnavailable))?;
+
+        self.committed = true;
+        Err(refusal)
+    }
+
     /// The single commit point of the unit of work.
     ///
     /// Declared PermissionEpoch, ForgetFence, and Revision expectations are
     /// re-verified at the commit boundary. 在提交边界复验，失败即整体回滚。
     pub fn commit(mut self) -> Result<(), UowCommitError> {
         if let Err(error) = self.verify_commit_boundary() {
-            let _ = self.connection.execute_batch("ROLLBACK");
-            self.committed = true;
-            return Err(error);
+            return self
+                .rollback_refused_commit(error, |connection| connection.execute_batch("ROLLBACK"));
         }
 
         self.connection
@@ -606,6 +623,7 @@ mod active_write_tx_guard_tests {
         let tx = ActiveWriteTx {
             connection: &connection,
             committed: false,
+            expectations: CommitExpectations::default(),
         };
 
         for sql in [

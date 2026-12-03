@@ -9,7 +9,7 @@ use memory_domain::{
 use memory_storage::StorageError;
 use rusqlite::{params, Connection, OptionalExtension};
 
-use crate::uow::SqliteUnitOfWork;
+use crate::uow::{SqliteUnitOfWork, UowCommitError};
 
 /// Errors returned by the authoritative conflict and supersession store.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -56,6 +56,12 @@ impl From<rusqlite::Error> for ConflictStoreError {
 impl From<StorageError> for ConflictStoreError {
     fn from(error: StorageError) -> Self {
         Self::Sqlite(format!("{error:?}"))
+    }
+}
+
+impl From<UowCommitError> for ConflictStoreError {
+    fn from(error: UowCommitError) -> Self {
+        StorageError::from(error).into()
     }
 }
 

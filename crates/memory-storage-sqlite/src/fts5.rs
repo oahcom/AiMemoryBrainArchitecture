@@ -163,7 +163,7 @@ impl SqliteMemoryStorage {
     ) -> Result<(), StorageError> {
         let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
         advance_fts5_watermark_with_authority_in_tx(&mut tx, watermark, authority)?;
-        tx.commit()
+        Ok(tx.commit()?)
     }
 
     pub fn fts5_watermark(

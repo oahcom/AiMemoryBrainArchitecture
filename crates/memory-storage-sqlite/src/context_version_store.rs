@@ -9,7 +9,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::{fmt, path::Path, time::Duration};
 
-use crate::uow::SqliteUnitOfWork;
+use crate::uow::{SqliteUnitOfWork, UowCommitError};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ContextVersionStoreError {
@@ -57,6 +57,12 @@ impl From<rusqlite::Error> for ContextVersionStoreError {
 impl From<StorageError> for ContextVersionStoreError {
     fn from(value: StorageError) -> Self {
         Self::Sqlite(format!("{value:?}"))
+    }
+}
+
+impl From<UowCommitError> for ContextVersionStoreError {
+    fn from(error: UowCommitError) -> Self {
+        StorageError::from(error).into()
     }
 }
 

@@ -208,3 +208,179 @@ fn matching_authority_expectations_allow_commit_and_preserve_data() {
         .expect("read committed watermarks");
     assert_eq!(watermarks, (0, 0));
 }
+
+#[test]
+fn rollback_failure_is_propagated_and_drop_retries_rollback() {
+    let (path, mut store) = storage("rollback");
+    let mut tx = store.begin_write().expect("begin unit of work");
+
+    authority_schema(&tx);
+    insert_memory(&tx, "m-rollback");
+
+    let result = tx.rollback_refused_commit(
+        UowCommitError::PermissionEpochMismatch {
+            expected: 0,
+            actual: 1,
+        },
+        |_| Err(rusqlite::Error::InvalidQuery),
+    );
+
+    assert!(
+        matches!(result, Err(UowCommitError::Storage(_))),
+        "failed explicit rollback must propagate a storage error"
+    );
+
+    assert!(
+        !tx.committed,
+        "failed explicit rollback must leave Drop retry enabled"
+    );
+
+    drop(tx);
+
+    let connection = Connection::open(&path).expect("open verification connection");
+
+    let autocommit: bool = connection.is_autocommit();
+    assert!(
+        autocommit,
+        "Drop must retry rollback after explicit rollback failure"
+    );
+
+    assert_eq!(
+        scalar(
+            &path,
+            "SELECT COUNT(*) FROM memories WHERE memory_id=?1",
+            "m-rollback"
+        ),
+        0
+    );
+}
+
+#[test]
+fn concurrent_mismatches_are_reported_one_dimension_at_a_time() {
+    // All three dimensions differ. PermissionEpoch must be reported first.
+    let (path, mut store) = storage("triple-epoch");
+
+    let mut tx = store.begin_write().expect("begin unit of work");
+    authority_schema(&tx);
+    insert_memory(&tx, "m-triple-epoch");
+    insert_version(&tx, "m-triple-epoch", 1);
+
+    tx.connection()
+        .execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_i_permission_epoch=1,
+                 max_d_fence_generation=4
+             WHERE singleton=1",
+            [],
+        )
+        .expect("advance both authority watermarks");
+
+    tx.expect_permission_epoch(0);
+    tx.expect_forget_fence_generation(0);
+    tx.expect_revision("m-triple-epoch", 0);
+
+    assert!(
+        matches!(
+            tx.commit(),
+            Err(UowCommitError::PermissionEpochMismatch {
+                expected: 0,
+                actual: 1
+            })
+        ),
+        "PermissionEpoch must be reported first"
+    );
+
+    assert_eq!(
+        scalar(
+            &path,
+            "SELECT COUNT(*) FROM memories WHERE memory_id=?1",
+            "m-triple-epoch"
+        ),
+        0
+    );
+
+    // PermissionEpoch matches; ForgetFence must be reported next.
+    let (path, mut store) = storage("triple-fence");
+
+    let mut tx = store.begin_write().expect("begin unit of work");
+    authority_schema(&tx);
+    insert_memory(&tx, "m-triple-fence");
+    insert_version(&tx, "m-triple-fence", 1);
+
+    tx.connection()
+        .execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_i_permission_epoch=1,
+                 max_d_fence_generation=4
+             WHERE singleton=1",
+            [],
+        )
+        .expect("advance both authority watermarks");
+
+    tx.expect_permission_epoch(1);
+    tx.expect_forget_fence_generation(0);
+    tx.expect_revision("m-triple-fence", 0);
+
+    assert!(
+        matches!(
+            tx.commit(),
+            Err(UowCommitError::ForgetFenceMismatch {
+                expected: 0,
+                actual: 4
+            })
+        ),
+        "ForgetFence must be reported after PermissionEpoch matches"
+    );
+
+    assert_eq!(
+        scalar(
+            &path,
+            "SELECT COUNT(*) FROM memories WHERE memory_id=?1",
+            "m-triple-fence"
+        ),
+        0
+    );
+
+    // Both authority watermarks match; Revision must be reported last.
+    let (path, mut store) = storage("triple-revision");
+
+    let mut tx = store.begin_write().expect("begin unit of work");
+    authority_schema(&tx);
+    insert_memory(&tx, "m-triple-revision");
+    insert_version(&tx, "m-triple-revision", 1);
+
+    tx.connection()
+        .execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_i_permission_epoch=1,
+                 max_d_fence_generation=4
+             WHERE singleton=1",
+            [],
+        )
+        .expect("advance both authority watermarks");
+
+    tx.expect_permission_epoch(1);
+    tx.expect_forget_fence_generation(4);
+    tx.expect_revision("m-triple-revision", 0);
+
+    assert!(
+        matches!(
+            tx.commit(),
+            Err(UowCommitError::RevisionMismatch {
+                ref memory_id,
+                expected: 0,
+                actual: 1
+            }) if memory_id == "m-triple-revision"
+        ),
+        "Revision must be reported after both authority watermarks match"
+    );
+
+    assert_eq!(
+        scalar(
+            &path,
+            "SELECT COUNT(*) FROM memories WHERE memory_id=?1",
+            "m-triple-revision"
+        ),
+        0
+    );
+}
