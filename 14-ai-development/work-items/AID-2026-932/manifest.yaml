@@ -64,6 +64,8 @@ documentation:
     relationship: evidence
   - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
     relationship: reference
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    relationship: reference
   - path: "crates/memory-runtime/src/forget_fence_activation.rs"
     relationship: implementation
 

@@ -6,20 +6,23 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      approver: USER-PRINCIPAL-DELEGATED
+      decision_date: "2026-12-03"
       approved_version:
         scheme: content-hash
-        value: "2e1ec23789727ae50107dd713ed8bdb5024f76d8e58cd9132e855888eb3edcad"
+        value: "4bc5e1891bed49886e0667978c374a217aa2d31e9ac36bcd534dcb5579fb7ef9"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
+      evidence_reference:
+        - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
+      revocation: null
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -67,3 +70,78 @@ E 拥有来源接收/编译编排、Candidate 生成、Stage Lineage、Retry/Rep
 CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/ExtractionIR；不得签发 ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef，也不得根据 Confidence 推断 Fact。D 拥有 Canonical Identity/Revision/Currentness/Lifecycle 和 D ForgetFence；I 拥有 Authorization/PermissionEpoch、Attestor Authorization、Retention 和 Global Forget Policy/Completion。精确 B/D/I/H/Storage Consumer Contract、Transaction 和 Compatibility Evidence 仍为 OPEN。未授权 Schema、DDL、Public API、Wire 或 Runtime Freeze。
 
 **源文件/镜像状态：**本文是根目录 Canonical / Informative 阅读指南 `04-memory-compiler/README.md` 的 Non-Canonical 简体中文镜像；英文文件是其 Non-Canonical 配对语言镜像。R53 已针对阅读指南范围 supersede Issue #564 comment 7074302216 中相反的分类；该历史评论保持不变。规范规格各自拥有独立的根目录规范源文件。
+
+## 实现映射
+
+| 实现位置 | 证据 | 状态 |
+|---|---|---|
+| `04-memory-compiler/README.md` | E — Memory Compiler 模块的 Canonical / Informative 阅读指南。 | ASSET PRESENT |
+| `docs/en/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical 英文语言镜像。 | ASSET PRESENT |
+| `docs/zh-CN/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical 简体中文语言镜像。 | ASSET PRESENT |
+| `crates/memory-compiler/src/lib.rs` | 定义编译器核心类型与契约，包括 `StageName`、`StageExecution`、`IngestedEvent`、`ExtractionIR`、`NormalizedIR`、`StagingInput`、`StagedDerivative`、`PublishedDerivative`、`PublicationDisposition`、`WorkerLease`、`PublicationProof`、`PublicationGate`、`MemoryCompiler`、`Provenance` 和 `Identity`；同时提供 `canonical_subject_digest` 和 `accepted_event_from`。 | ASSET PRESENT |
+| `crates/memory-compiler/src/admission.rs` | 实现 WorkItem / Attempt / Lease 准入状态机以及 Retry / Replay 决策。 | ASSET PRESENT |
+| `crates/memory-compiler/src/pipeline.rs` | 实现 `deduplicate`、`invalidate_superseded`、`trim_to_budget` 和 `run_minimal_pipeline` 等参考流水线操作。 | ASSET PRESENT |
+| `crates/memory-compiler/src/producer_admission.rs` | 实现 producer 侧准入决策 `decide_producer_admission`。 | ASSET PRESENT |
+| `crates/memory-compiler/src/publication_authority.rs` | 实现 `PublicationAuthority` 及发布门检查。 | ASSET PRESENT |
+| `crates/memory-compiler/src/authoritative_fence.rs` | 实现由权威 Forget Fence 执行的 producer 侧抑制。 | ASSET PRESENT |
+| `crates/memory-compiler/src/evidence.rs` | 实现 Evidence 记录和 scope 校验。 | ASSET PRESENT |
+| `crates/memory-compiler/tests/minimal_pipeline.rs` | 包含 22 个覆盖最小参考流水线的测试。 | ASSET PRESENT |
+| `crates/memory-compiler/tests/feature_matrix.rs` | 包含 10 个测试，其中包括 `all_five_stages_run_end_to_end_without_an_admission_ledger` 和 `a_stale_generation_is_suppressed_and_never_reaches_visible`。 | ASSET PRESENT |
+| `crates/memory-compiler/tests/evidence.rs` | 包含 40 个覆盖 Evidence 行为的测试。 | ASSET PRESENT |
+| `crates/memory-compiler/tests/authorization_authority.rs` | 包含 7 个覆盖授权权威行为的测试。 | ASSET PRESENT |
+| `crates/memory-compiler/tests/authoritative_fence_suppression.rs` | 包含 15 个覆盖权威 Fence 抑制行为的测试。 | ASSET PRESENT |
+| `crates/memory-compiler/tests/event_store_digest_compat.rs` | 包含 2 个覆盖 event-store digest 兼容性的测试。 | ASSET PRESENT |
+| `04-memory-compiler/compiler-overview.md` | 记录编译器概览及其架构范围。 | DOCUMENTED |
+| `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` | 记录 accepted receipt 和幂等性要求。 | DOCUMENTED |
+| `04-memory-compiler/compiler-state-and-producer-admission.md` | 记录编译器状态和 producer 准入契约。 | DOCUMENTED |
+| `04-memory-compiler/extraction-and-normalization.md` | 记录提取与规范化要求。 | DOCUMENTED |
+| `04-memory-compiler/consolidation-and-conflict-resolution.md` | 记录 consolidation 和冲突解决要求；尚未确立对应实现。 | DOCUMENTED |
+| `04-memory-compiler/forget-fence-and-derived-registration.md` | 记录 Forget Fence 和派生注册要求。 | DOCUMENTED |
+| `04-memory-compiler/module-baseline-and-redlines.md` | 记录模块基线和架构红线。 | DOCUMENTED |
+| `04-memory-compiler/` phase-3.x 验收文档 | 提供 phase-3.x 验收文档；这些文档不能证明生产集成或 Runtime 验收已经完成。 | DOCUMENTED |
+| `docs/en/04-memory-compiler/compiler-stage-contract.md` | 英文阶段契约文档仅存在于语言镜像中；根目录 `04-memory-compiler/` 下不存在对应的 canonical 源文件。 | DOCUMENTED |
+| `docs/zh-CN/04-memory-compiler/compiler-stage-contract.md` | 简体中文阶段契约文档仅存在于语言镜像中；根目录 `04-memory-compiler/` 下不存在对应的 canonical 源文件。 | DOCUMENTED |
+| `docs/governance/translation-status.md` | 记录 8 份核心规范中有 7 份已完成双语配对，Forget Fence and Derived Registration 仍为 IN PROGRESS。 | DOCUMENTED |
+| Runtime acceptance matrix | Runtime 验收矩阵仍处于计划阶段，尚未确立完整的验收证据。 | NOT ESTABLISHED |
+| Production integration | 尚未确立参考编译器 crate 的生产集成证据。 | NOT ESTABLISHED |
+| Schema / DDL / public API / wire / Runtime freeze authorization | 尚未确立将这些接口认定为已冻结或已批准接口的授权。 | NOT ESTABLISHED |
+
+## 偏差登记
+
+| ID | 要求 | 证据 | 状态 |
+|---|---|---|---|
+| E-DEV-01 | 每个已文档化的编译阶段都必须具有可识别的实现，或者明确登记实现缺口。 | `04-memory-compiler/consolidation-and-conflict-resolution.md` 规定了 consolidation 和冲突解决，但 crate 中没有对应的 consolidation 阶段实现；源码检索 `consolidat` 命中数为零。 | NOT ESTABLISHED |
+| E-DEV-02 | 五阶段参考流水线与准入账本必须具有集成式端到端验证路径。 | `crates/memory-compiler/tests/feature_matrix.rs` 明确包含 `all_five_stages_run_end_to_end_without_an_admission_ledger`；测试尚未证明五阶段流水线与准入账本能够联动运行。 | NOT ESTABLISHED |
+| E-DEV-03 | Schema、DDL、public API、wire 契约和 Runtime 接口，在获得明确授权前不得被视为已授权或已冻结。 | 尚未确立相应授权。Runtime 验收矩阵仍处于计划阶段，Rust 参考 crate 测试不能证明生产集成。 | NOT ESTABLISHED |
+| E-DEV-04 | 在跨 Owner 消费者契约建立之前，全局 Forget 完成语义必须继续由 I 所有，而 E 的责任仅限于 producer 侧抑制。 | `crates/memory-compiler/src/authoritative_fence.rs` 实现了 producer 侧抑制。涉及 B/D/I/H/Storage 的跨 Owner 消费者契约仍为 OPEN。 | NOT ESTABLISHED |
+| E-DEV-05 | 根级 canonical 文档必须包含根阅读指南所链接的每份阶段契约的源文档。 | `compiler-stage-contract.md` 存在于 `docs/en/04-memory-compiler/` 和 `docs/zh-CN/04-memory-compiler/`，但 `04-memory-compiler/` 下不存在对应根源文件。根 README 目前直接链接英文镜像。 | NOT ESTABLISHED |
+| E-DEV-06 | 在认定翻译状态完成之前，8 份核心规范必须全部完成双语配对。 | `docs/governance/translation-status.md` 记录 8 份规范中有 7 份完成配对；Forget Fence and Derived Registration 仍为 IN PROGRESS。 | DOCUMENTED |
+| E-DEV-07 | Runtime 验收和生产集成声明必须由各自的验收证据支持，不得从参考 crate 测试推断得出。 | 现有 Rust 参考 crate 测试仅能证明 crate 级行为。Runtime 验收矩阵仍处于计划阶段，生产集成证据缺失。 | NOT ESTABLISHED |
+
+## 未实现事项
+
+| ID | 事项 | 关闭条件 |
+|---|---|---|
+| E-OPEN-01 | `crates/memory-compiler` 中缺少 consolidation 和冲突解决阶段实现。 | 按照 `04-memory-compiler/consolidation-and-conflict-resolution.md` 实现 consolidation 和冲突解决行为，并提供对应的验证证据。 |
+| E-OPEN-02 | 缺少五阶段流水线与准入账本集成运行的端到端测试。 | 增加同时运行全部五个阶段与准入账本的端到端验证路径，并证明二者的集成行为。 |
+| E-OPEN-03 | 缺少经过授权的 schema / DDL / public API / wire / Runtime freeze 决策。 | 对每个适用接口取得明确授权，并记录其范围、所有权和冻结契约。 |
+| E-OPEN-04 | 缺少 Runtime 验收矩阵完成证据。 | 完成计划中的 Runtime 验收矩阵，并记录可验证的验收结果。 |
+| E-OPEN-05 | 缺少编译器参考 crate 的生产集成证据。 | 建立并记录生产集成，提供证据证明集成行为满足适用的验收要求。 |
+| E-OPEN-06 | 缺少涉及 B/D/I/H/Storage 的跨 Owner Forget 消费者契约。 | 建立并批准消费者侧契约、所有权边界和验证证据；继续保持 I 对全局 Forget 完成语义的所有权，以及 E 对 producer 侧抑制的所有权。 |
+| E-OPEN-07 | 缺少 canonical 根源文件 `04-memory-compiler/compiler-stage-contract.md`。 | 创建根级 canonical 源文件，协调其英文和简体中文镜像，并更新根阅读指南，使其引用 canonical 源文件。 |
+| E-OPEN-08 | 8 份核心规范尚未全部完成双语配对。 | 完成 Forget Fence and Derived Registration 的双语配对，并更新 `docs/governance/translation-status.md`，反映经过验证的完成状态。 |
+| E-OPEN-09 | E 模块及其跨模块责任边界缺少人类 Owner 指派。 | 为每一条责任行取得明确的人类 Owner 指派，并将指派记录在权威所有权文档中。 |
+
+## 责任与所有权
+
+| 责任 | 角色 | 人员指派 |
+|---|---|---|
+| Memory Compiler 所消费的上游架构要求和输入契约边界。 | A — Architecture | NEEDS-HUMAN |
+| 准入与 Brain 侧契约边界，包括准入决策与编译器执行之间的交互。 | B — Domain Model | NEEDS-HUMAN |
+| D 侧派生数据及其消费者契约边界，负责编译器产出派生数据的相关责任。 | D — Memory Brain | NEEDS-HUMAN |
+| 编译器流水线、提取与规范化、准入状态机、producer 准入、发布权威、Evidence 记录以及 producer 侧 Forget Fence 抑制。 | E — Compiler | NEEDS-HUMAN |
+| Memory Compiler 所产出派生数据在 Context/ContextVersion 侧的消费边界。 | G — Context | NEEDS-HUMAN |
+| 派生记忆与 Forget 相关行为在 BMCP wire/protocol 侧的契约边界。 | H — BMCP | NEEDS-HUMAN |
+| 全局 Forget 完成语义及权威 Forget 所有权；E 不拥有全局完成语义。 | I — Security Governance | NEEDS-HUMAN |
+| 编译器消费者所需的持久化契约、存储集成及跨 Owner 存储行为。 | Storage — Storage/Consistency | NEEDS-HUMAN |
+| 跨 Owner 一致性、生命周期协调，以及涵盖准入、发布、Forget 和存储的整体一致性保证。 | Storage — Storage/Consistency | NEEDS-HUMAN |

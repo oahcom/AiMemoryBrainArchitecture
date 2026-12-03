@@ -313,37 +313,47 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 
 **T1（Online Forget Completion — ms target）**
 
-T1 是在线 Forget 完成阶段，必须在单一事务中原子执行以下操作：
+T1 是在线 Forget 完成阶段，必须在单一写事务中原子执行以下操作：
 
 1. 更新 D Fence。
-2. 更新 Storage Fence Projection。
-3. 执行 Index invalidation。
-4. 持久化 enqueue cleanup task。
-5. 执行 `COMMIT`。
+2. 将 Memory 生命周期状态更新为 Forgotten。
+3. 更新 Storage Fence Projection。
+4. 执行向量索引失效。
+5. 对 external-content FTS5 使用准确的 original rowid 和 indexed column values 执行逐文档 `'delete'`。
+6. 持久化 payload tombstone。
+7. 持久化 enqueue cleanup task。
+8. 执行 `COMMIT`。
 
 `COMMIT` 之后，所有后续读取和写入必须立即 fail-closed。
 
-T1 **MUST NOT** 等待以下操作完成：
+T1 **MUST NOT** 等待以下物理维护操作完成：
 
 - `VACUUM`
 - WAL checkpoint `TRUNCATE`
 - global connection close
 
+T1 中的 FTS5 逐文档 `'delete'` 属于同一写事务中的索引失效操作，不代表 T1 执行了物理文件压实或完整物理回收。
+
 **T2（Offline Maintenance-Window Purge — async SLA）**
 
-T2 是独立的、持久化的离线维护工作阶段，由独立 durable worker 执行以下操作：
+T2 是独立于 T1 的离线物理清理入口。它要求相应的 T1 Forget Fence 已经提交；没有该 Fence 时必须 fail-closed。
 
-1. 对 external-content FTS5 执行 `'delete'`，必须使用准确的 original rowid 和 indexed column values。
-2. 执行 `'rebuild'`，但 **ONLY after canonical Forget state committed**。
-3. 执行 `PRAGMA secure_delete=ON`。
-4. 设置并验证 FTS5 `'secure-delete'=1`，要求运行时检查 `SQLite >= 3.42.0`。
-5. 执行 WAL checkpoint。
-6. 执行 `VACUUM`，绝不得在 active transaction 内执行。
-7. 执行 pool 和 handle maintenance。
-8. 清理 backup 和 snapshot。
-9. 执行 Canary byte-scan zero-hit proof。
+当前实现按以下顺序执行：
 
-长时间运行的 reader 阻塞 T2 时，必须触发 retry/alert，不得回滚 T1。
+1. 执行 `PRAGMA secure_delete=ON`，使 SQLite 普通表（包括 FTS5 shadow tables）的删除和释放空间操作使用 secure-delete 机制。
+2. 调用 `erase_and_reindex()`，在独立写事务中对已 Forgotten 或 fenced memory 的 external-content FTS5 文档执行逐文档 `'delete'`，使用准确的 original rowid 和 indexed column values，然后提交该事务。
+3. 持久化 payload tombstone。
+4. 执行 WAL checkpoint `TRUNCATE`。
+5. 执行 `VACUUM`。`VACUUM` 只能在活动事务之外执行。
+6. 再次执行 WAL checkpoint `TRUNCATE`。
+7. 将对应 cleanup task 标记为 `done`。
+8. 执行 Canary byte-scan zero-hit proof。
+
+当前 SQLite 构建不支持 FTS5 表级 `'secure-delete=1'` 选项，因此不得将 `PRAGMA secure_delete=ON` 描述为该 FTS5 表级选项的替代配置，也不得声称已经设置或验证 FTS5 `'secure-delete'=1`。
+
+当前 `erase_and_reindex()` 的实现执行逐文档 `'delete'`、事务提交、WAL checkpoint 和 `VACUUM`，不执行 FTS5 `'rebuild'`。不得将 `'rebuild'` 描述为当前 T2 的实际执行步骤。
+
+长时间运行的 reader 阻塞 T2 时，不得因此回滚已经提交的 T1。物理维护的重试和告警应由相应的维护调度机制负责。
 
 T1 与 T2 必须保持独立的完成条件、执行窗口和 SLA，不得将 T2 物理清理完成作为 T1 Forget 生效的前置条件。
 
@@ -432,16 +442,25 @@ Canonical ordering 固定为：
 7. tests。
 8. 显式 legacy serde decode mapping。
 
-Legacy serde decode mapping 必须严格为：
+Legacy serde decode mapping 必须严格为（按历史枚举方向：`S0` 为最完整投影，`S3` 为最离载）：
 
 | 旧版本状态 | 新版本状态 |
 |---|---|
-| `old S0` | `Stage3Offloaded` |
-| `old S1` | `Stage2Pointer` |
-| `old S2` | `Stage1Compressed` |
-| `old S3` | `Stage0Full` |
+| `old S0` | `Stage0Full` |
+| `old S1` | `Stage1Compressed` |
+| `old S2` | `Stage2Pointer` |
+| `old S3` | `Stage3Offloaded` |
 
 不得颠倒上述映射，也不得以当前 enum 顺序代替历史数据兼容映射。
+
+> **更正（2026-12-03）**：本表早期版本把 `old S0` 映射到 `Stage3Offloaded`，与历史枚举
+> （`07-agent-integration/context-staging-and-cache-policy.md` §2：`S0 = Full content`，100% tokens；
+> `S3 = Absent from active context`，0%）方向相反。现按历史语义更正，属历史规范错误更正，
+> 不是新增决策，也不改变 `Stage0Full..Stage3Offloaded` 的 canonical 顺序。
+> 仓库内数据审计见 LANE-AUDIT-S0（`REPO_SCOPE_ZERO_HIT`：3298 跟踪文件 / 583 结构化数据 /
+> 0 个真实数据库文件 / 正向控制 72 命中）。生产库、Event Store payload、Snapshot、备份与离线
+> 导入包不可达、未审计，不能据此断言生产侧零命中。若存在按反向解码写入的数据，需单独的
+> 迁移方案处理，本更正不含数据迁移。
 
 ### 冻结决策二：局部化 `new_entity_or_symbol_jump`
 
@@ -1191,10 +1210,13 @@ Legacy mapping：
 
 | Legacy Value | New Value |
 |---|---|
-| `old S0` | `Stage3Offloaded` |
-| `old S1` | `Stage2Pointer` |
-| `old S2` | `Stage1Compressed` |
-| `old S3` | `Stage0Full` |
+| `old S0` | `Stage0Full` |
+| `old S1` | `Stage1Compressed` |
+| `old S2` | `Stage2Pointer` |
+| `old S3` | `Stage3Offloaded` |
+
+> **更正（2026-12-03）**：早期版本此处为反向映射（`old S0 -> Stage3Offloaded`），与历史枚举
+> `S0 = Full content` 相反。已按历史语义更正；理由、数据审计范围与未覆盖项见 §3.4 的更正说明。
 
 `new_entity_or_symbol_jump` 只能升级受影响的 Region，不得全局重置其他 Regions。
 

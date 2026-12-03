@@ -1,0 +1,541 @@
+#!/usr/bin/env python3
+"""
+RT-01..RT-20 three-state executable contract harness.
+
+Evidence policy:
+- PASS requires a statically registered command, successful execution,
+  an observed expected output marker, and complete gate coverage.
+- FAIL means an executed assertion command returned an unexpected exit
+  code, or otherwise demonstrated a failed assertion.
+- UNVERIFIED means evidence is missing, incomplete, excluded, timed out,
+  unavailable, or cannot establish that assertions actually ran.
+- File existence, symbol existence, registry metadata, test names, and
+  legacy status fields never constitute PASS evidence.
+- Numeric values marked [待实测校准] must never become assertions.
+
+Exit codes:
+    0: every registered gate is PASS.
+    1: at least one gate is FAIL. FAIL takes priority over UNVERIFIED.
+    2: no FAIL, but at least one gate is UNVERIFIED.
+    3: registry cannot be read, parsed, or validated.
+
+Commands are read only from the static JSON registry. No shell is used.
+The default execution mode is serial to avoid Cargo target-directory and
+SQLite integration-test resource contention.
+"""
+
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+
+EXIT_PASS = 0
+EXIT_FAIL = 1
+EXIT_UNVERIFIED = 2
+EXIT_REGISTRY_ERROR = 3
+
+TAIL_LINES = 12
+
+VALID_ID = re.compile(r"^RT-(0[1-9]|1[0-9]|20)$")
+
+SCHEMA_VERSION = 1
+
+_PRINT_LOCK = threading.Lock()
+
+
+class RegistryError(Exception):
+    """Invalid or unreadable registry."""
+
+
+def _require(condition, message):
+    if not condition:
+        raise RegistryError(message)
+
+
+def load_registry(path):
+    """Read and strictly validate the static registry."""
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            registry = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise RegistryError("cannot read registry: {}".format(exc))
+
+    _require(isinstance(registry, dict), "registry root must be an object")
+    _require(
+        registry.get("schema_version") == SCHEMA_VERSION,
+        "unsupported schema_version",
+    )
+
+    exclusions = registry.get("exclusions")
+    gates = registry.get("gates")
+
+    _require(isinstance(exclusions, list), "exclusions must be an array")
+    _require(isinstance(gates, list), "gates must be an array")
+    _require(len(gates) == 20, "registry must contain exactly 20 gates")
+
+    exclusion_paths = set()
+
+    for item in exclusions:
+        _require(isinstance(item, dict), "exclusion must be an object")
+        _require(
+            isinstance(item.get("path"), str) and item["path"],
+            "exclusion.path must be a non-empty string",
+        )
+        _require(
+            isinstance(item.get("reason"), str) and item["reason"],
+            "exclusion.reason must be a non-empty string",
+        )
+        exclusion_paths.add(_normalise_path(item["path"]))
+
+    seen = set()
+
+    required_strings = (
+        "id",
+        "assertion",
+        "criterion",
+        "cwd",
+        "on_missing_path",
+    )
+
+    for gate in gates:
+        _require(isinstance(gate, dict), "gate must be an object")
+
+        for field in required_strings:
+            _require(
+                isinstance(gate.get(field), str) and gate[field].strip(),
+                "{} must be a non-empty string".format(field),
+            )
+
+        gate_id = gate["id"]
+        _require(bool(VALID_ID.fullmatch(gate_id)), "invalid gate id")
+        _require(gate_id not in seen, "duplicate gate id: " + gate_id)
+        seen.add(gate_id)
+
+        _require(
+            gate["cwd"] == "repo_root",
+            gate_id + ": cwd must be repo_root",
+        )
+        _require(
+            gate["on_missing_path"] == "UNVERIFIED",
+            gate_id + ": on_missing_path must be UNVERIFIED",
+        )
+
+        command = gate.get("command")
+        _require(
+            isinstance(command, list)
+            and all(isinstance(arg, str) and arg for arg in command),
+            gate_id + ": command must be an argv array",
+        )
+
+        required_paths = gate.get("required_paths")
+        _require(
+            isinstance(required_paths, list)
+            and all(isinstance(p, str) and p for p in required_paths),
+            gate_id + ": required_paths must be an array of strings",
+        )
+
+        expected = gate.get("expected")
+        _require(isinstance(expected, dict), gate_id + ": expected missing")
+        _require(
+            isinstance(expected.get("exit_code"), int),
+            gate_id + ": expected.exit_code must be an integer",
+        )
+        _require(
+            expected["exit_code"] == 0,
+            gate_id + ": successful exit code must be zero",
+        )
+        _require(
+            isinstance(expected.get("stdout_regex"), str)
+            and expected["stdout_regex"],
+            gate_id + ": expected.stdout_regex missing",
+        )
+
+        try:
+            re.compile(expected["stdout_regex"])
+        except re.error as exc:
+            raise RegistryError(
+                gate_id + ": invalid stdout_regex: {}".format(exc)
+            )
+
+        _require(
+            isinstance(gate.get("unverified_reason"), str),
+            gate_id + ": unverified_reason must be a string",
+        )
+
+        _require(
+            isinstance(gate.get("coverage_complete"), bool),
+            gate_id + ": coverage_complete must be boolean",
+        )
+
+        if gate["coverage_complete"]:
+            _require(
+                bool(command),
+                gate_id + ": complete gate must have a command",
+            )
+
+        _require(
+            "[待实测校准]" not in gate["criterion"],
+            gate_id + ": calibrated numeric dependency in criterion",
+        )
+
+        _require(
+            "[待实测校准]" not in expected["stdout_regex"],
+            gate_id + ": calibrated numeric dependency in assertion",
+        )
+
+    expected_ids = {
+        "RT-{:02d}".format(number)
+        for number in range(1, 21)
+    }
+    _require(seen == expected_ids, "registry gate IDs are incomplete")
+
+    return registry
+
+
+def _normalise_path(value):
+    return os.path.normcase(
+        os.path.normpath(str(value).replace("/", os.sep))
+    )
+
+
+def _path_is_excluded(value, exclusions):
+    candidate = _normalise_path(value)
+
+    for exclusion in exclusions:
+        excluded = _normalise_path(exclusion["path"])
+
+        if candidate == excluded:
+            return True
+
+        if candidate.endswith(os.sep + excluded):
+            return True
+
+    return False
+
+
+def _is_executable_available(executable):
+    if os.path.dirname(executable):
+        return Path(executable).is_file()
+
+    return shutil.which(executable) is not None
+
+
+def _missing_toolchain(output):
+    patterns = (
+        r"rustc.*not found",
+        r"could not execute process.*rustc",
+        r"no default toolchain configured",
+        r"toolchain .* is not installed",
+        r"rustup could not choose a version of cargo",
+        r"python.*no module named pytest",
+        r"no module named pytest",
+    )
+    return any(
+        re.search(pattern, output, re.IGNORECASE)
+        for pattern in patterns
+    )
+
+
+def _tail(output, count=TAIL_LINES):
+    lines = output.splitlines()
+    return "\n".join(lines[-count:])
+
+
+def _unverified(gate, reason, **extra):
+    result = {
+        "id": gate["id"],
+        "state": "UNVERIFIED",
+        "reason": reason,
+    }
+    result.update(extra)
+    return result
+
+
+def _fail(gate, reason, command, cwd, returncode, output):
+    return {
+        "id": gate["id"],
+        "state": "FAIL",
+        "reason": reason,
+        "command": command,
+        "cwd": str(cwd),
+        "returncode": returncode,
+        "tail": _tail(output),
+    }
+
+
+def evaluate_gate(gate, repo_root, exclusions, timeout):
+    """
+    Execute one statically registered gate.
+
+    An incomplete gate can demonstrate a failure, but cannot become PASS.
+    """
+    root = Path(repo_root).resolve()
+    command = gate["command"]
+
+    if not command:
+        return _unverified(
+            gate,
+            gate["unverified_reason"] or "no executable command registered",
+        )
+
+    for value in command:
+        if _path_is_excluded(value, exclusions):
+            return _unverified(
+                gate,
+                "command references an excluded path: " + value,
+            )
+
+    for value in gate["required_paths"]:
+        if _path_is_excluded(value, exclusions):
+            return _unverified(
+                gate,
+                "required path is excluded: " + value,
+            )
+
+        candidate = root / value
+
+        if not candidate.is_file():
+            return _unverified(
+                gate,
+                "required file is missing: " + value,
+            )
+
+    executable = command[0]
+
+    if not _is_executable_available(executable):
+        return _unverified(
+            gate,
+            "command executable is unavailable: " + executable,
+        )
+
+    cwd = root
+
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=str(cwd),
+            shell=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except FileNotFoundError:
+        return _unverified(
+            gate,
+            "command executable disappeared before execution",
+        )
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+
+        return _unverified(
+            gate,
+            "command timed out after {} seconds".format(timeout),
+            command=command,
+            cwd=str(cwd),
+            tail=_tail(output),
+        )
+    except OSError as exc:
+        return _unverified(
+            gate,
+            "execution environment unavailable: {}".format(exc),
+        )
+
+    output = completed.stdout or ""
+
+    if _missing_toolchain(output):
+        return _unverified(
+            gate,
+            "required language toolchain or test runner is unavailable",
+            command=command,
+            cwd=str(cwd),
+            returncode=completed.returncode,
+            tail=_tail(output),
+        )
+
+    expected_code = gate["expected"]["exit_code"]
+
+    if completed.returncode != expected_code:
+        return _fail(
+            gate,
+            "unexpected process exit code",
+            command,
+            cwd,
+            completed.returncode,
+            output,
+        )
+
+    marker = gate["expected"]["stdout_regex"]
+
+    if not re.search(marker, output, re.MULTILINE):
+        return _unverified(
+            gate,
+            "expected assertion output marker was not observed",
+            command=command,
+            cwd=str(cwd),
+            returncode=completed.returncode,
+            tail=_tail(output),
+        )
+
+    if not gate["coverage_complete"]:
+        return _unverified(
+            gate,
+            gate["unverified_reason"],
+            command=command,
+            cwd=str(cwd),
+            returncode=completed.returncode,
+            tail=_tail(output),
+        )
+
+    return {
+        "id": gate["id"],
+        "state": "PASS",
+        "reason": "exit code and assertion output marker observed",
+        "command": command,
+    }
+
+
+def _format_result(result):
+    state = result["state"]
+    reason = result["reason"]
+
+    line = "{} | {:10s} | {}".format(
+        result["id"],
+        state,
+        reason,
+    )
+
+    if state == "FAIL":
+        line += "\n  cwd: {}".format(result["cwd"])
+        line += "\n  command: {}".format(
+            shlex.join(result["command"])
+        )
+        line += "\n  exit: {}".format(result["returncode"])
+        line += "\n  last {} output lines:\n{}".format(
+            TAIL_LINES,
+            result.get("tail", ""),
+        )
+
+    return line
+
+
+def execute_registry(registry, repo_root, timeout=900, jobs=1):
+    gates = registry["gates"]
+    exclusions = registry["exclusions"]
+
+    if jobs == 1:
+        results = [
+            evaluate_gate(gate, repo_root, exclusions, timeout)
+            for gate in gates
+        ]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=jobs
+        ) as executor:
+            futures = [
+                executor.submit(
+                    evaluate_gate,
+                    gate,
+                    repo_root,
+                    exclusions,
+                    timeout,
+                )
+                for gate in gates
+            ]
+            results = [future.result() for future in futures]
+
+    results.sort(key=lambda item: item["id"])
+
+    counts = {
+        "PASS": 0,
+        "FAIL": 0,
+        "UNVERIFIED": 0,
+    }
+
+    for result in results:
+        counts[result["state"]] += 1
+        print(_format_result(result))
+
+    print(
+        "RT CONTRACT SUMMARY: pass={} fail={} unverified={}".format(
+            counts["PASS"],
+            counts["FAIL"],
+            counts["UNVERIFIED"],
+        )
+    )
+
+    if counts["FAIL"]:
+        return EXIT_FAIL, counts
+
+    if counts["UNVERIFIED"]:
+        return EXIT_UNVERIFIED, counts
+
+    return EXIT_PASS, counts
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Execute the RT-01..RT-20 three-state contract harness."
+    )
+    parser.add_argument(
+        "--registry",
+        default=str(
+            Path(__file__).resolve().with_name("rt_contract.json")
+        ),
+        help="Static JSON registry path.",
+    )
+    parser.add_argument(
+        "--repo-root",
+        default=str(Path(__file__).resolve().parents[2]),
+        help="Repository root.",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=900,
+        help="Per-gate process timeout in seconds.",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="Concurrent gate processes; default 1.",
+    )
+
+    args = parser.parse_args(argv)
+
+    if args.timeout <= 0 or args.jobs <= 0:
+        print("REGISTRY ERROR: timeout and jobs must be positive")
+        return EXIT_REGISTRY_ERROR
+
+    try:
+        registry = load_registry(args.registry)
+    except RegistryError as exc:
+        print("REGISTRY ERROR: {}".format(exc))
+        return EXIT_REGISTRY_ERROR
+
+    code, _ = execute_registry(
+        registry,
+        args.repo_root,
+        timeout=args.timeout,
+        jobs=args.jobs,
+    )
+
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

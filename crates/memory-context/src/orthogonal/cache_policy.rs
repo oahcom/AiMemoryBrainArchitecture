@@ -149,9 +149,14 @@ pub struct OrthogonalConfig {
     /// [待实测校准]
     pub cooldown_steps: u32,
 
-    /// Configurable S0-S3 classification thresholds.
+    /// Configurable projection stage classification thresholds.
     /// [待实测校准]
-    pub s0_s3_thresholds: ProjectionThresholds,
+    ///
+    /// Serialized as `stage_thresholds`. The retired field name
+    /// `s0_s3_thresholds` is still accepted on deserialization only; it is
+    /// never written back.
+    #[serde(alias = "s0_s3_thresholds")]
+    pub stage_thresholds: ProjectionThresholds,
 
     /// Provider-facing cache policy.
     /// Default: Balanced.
@@ -172,12 +177,12 @@ impl OrthogonalConfig {
     pub fn new(
         thinking_window_k: usize,
         cooldown_steps: u32,
-        s0_s3_thresholds: ProjectionThresholds,
+        stage_thresholds: ProjectionThresholds,
     ) -> Self {
         Self {
             thinking_window_k,
             cooldown_steps,
-            s0_s3_thresholds,
+            stage_thresholds,
             cache_policy: CachePolicy::default(),
             tool_loop_policy: ToolLoopPolicy::Enabled { cooldown_steps },
         }
@@ -270,7 +275,7 @@ mod tests {
 
         assert_eq!(config.thinking_window_k, 3);
         assert_eq!(config.cooldown_steps, 3);
-        assert_eq!(config.s0_s3_thresholds, thresholds);
+        assert_eq!(config.stage_thresholds, thresholds);
         assert_eq!(config.cache_policy, CachePolicy::Balanced);
 
         match config.tool_loop_policy {
@@ -291,7 +296,7 @@ mod tests {
 
         assert_eq!(config.thinking_window_k, 9);
         assert_eq!(config.cooldown_steps, 6);
-        assert_eq!(config.s0_s3_thresholds, thresholds);
+        assert_eq!(config.stage_thresholds, thresholds);
         assert_eq!(
             config.tool_loop_policy,
             ToolLoopPolicy::Enabled { cooldown_steps: 6 }
@@ -315,5 +320,28 @@ mod tests {
             serde_json::from_str(&serialized).expect("deserialization must succeed");
 
         assert_eq!(restored, config);
+    }
+
+    #[test]
+    fn legacy_threshold_field_name_is_accepted_on_deserialization_only() {
+        let legacy = concat!(
+            r#"{"thinking_window_k":3,"cooldown_steps":3,"s0_s3_thresholds":"#,
+            r#"{"promote_after_steps":3,"demote_at_disagreements":2},"#,
+            r#""cache_policy":"Balanced","tool_loop_policy":{"Enabled":{"cooldown_steps":3}}}"#,
+        );
+
+        let config: OrthogonalConfig =
+            serde_json::from_str(legacy).expect("legacy field name must decode");
+        let thresholds = ProjectionThresholds {
+            promote_after_steps: 3,
+            demote_at_disagreements: 2,
+        };
+
+        assert_eq!(config.stage_thresholds, thresholds);
+
+        let serialized = serde_json::to_string(&config).expect("serialization must succeed");
+
+        assert!(serialized.contains("\"stage_thresholds\""));
+        assert!(!serialized.contains("s0_s3_thresholds"));
     }
 }

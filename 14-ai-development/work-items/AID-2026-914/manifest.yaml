@@ -63,6 +63,8 @@ documentation:
     relationship: evidence
   - path: "04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.md"
     relationship: reference
+  - path: "04-memory-compiler/phase-3.8.7-e-1.2.17-producer-registration-highwater-convergence.zh-CN.md"
+    relationship: reference
   - path: "crates/memory-compiler/src/producer_admission.rs"
     relationship: implementation
 
