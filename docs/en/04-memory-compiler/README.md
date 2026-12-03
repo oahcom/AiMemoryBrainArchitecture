@@ -13,13 +13,13 @@ document_metadata:
         value: "06e66a08bca13210af704ee6c113553beff619e9da4ed259784ae60dcb53e43d"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -67,3 +67,78 @@ E owns source ingestion/compilation orchestration, candidate generation, stage l
 CANDIDATE descriptions are not approved schemas. E emits neutral CandidateProposition/ExtractionIR only; it does not mint ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef or infer Fact from confidence. D owns canonical identity/revision/currentness/lifecycle and D ForgetFence; I owns authorization/PermissionEpoch, attestor authorization, retention and global Forget policy/completion. Exact B/D/I/H/Storage consumer contracts and transaction/compatibility evidence remain OPEN. No schema, DDL, public API, wire or Runtime freeze is authorized.
 
 **Source/mirror status:** this is the Non-Canonical English mirror of the Canonical / Informative root reading guide `04-memory-compiler/README.md`; the ZH-CN file is its Non-Canonical sibling language mirror. R53 superseded the contrary reading-guide classification in Issue #564 comment 7074302216; that historical comment remains unchanged. The normative specifications have separate canonical root sources.
+
+## Implementation Mapping
+
+| Implementation location | Evidence | Status |
+|---|---|---|
+| `04-memory-compiler/README.md` | Canonical / Informative reading guide for the E — Memory Compiler module. | ASSET PRESENT |
+| `docs/en/04-memory-compiler/README.md` | Non-Canonical English language mirror of the root reading guide. | ASSET PRESENT |
+| `docs/zh-CN/04-memory-compiler/README.md` | Non-Canonical Simplified Chinese language mirror of the root reading guide. | ASSET PRESENT |
+| `crates/memory-compiler/src/lib.rs` | Defines the compiler's core types and contracts, including `StageName`, `StageExecution`, `IngestedEvent`, `ExtractionIR`, `NormalizedIR`, `StagingInput`, `StagedDerivative`, `PublishedDerivative`, `PublicationDisposition`, `WorkerLease`, `PublicationProof`, `PublicationGate`, `MemoryCompiler`, `Provenance`, and `Identity`; also provides `canonical_subject_digest` and `accepted_event_from`. | ASSET PRESENT |
+| `crates/memory-compiler/src/admission.rs` | Implements the WorkItem / Attempt / Lease admission state machine and Retry / Replay decisions. | ASSET PRESENT |
+| `crates/memory-compiler/src/pipeline.rs` | Implements `deduplicate`, `invalidate_superseded`, `trim_to_budget`, and `run_minimal_pipeline` as the reference pipeline operations. | ASSET PRESENT |
+| `crates/memory-compiler/src/producer_admission.rs` | Implements `decide_producer_admission` for producer-side admission decisions. | ASSET PRESENT |
+| `crates/memory-compiler/src/publication_authority.rs` | Implements `PublicationAuthority` and publication-gate checks. | ASSET PRESENT |
+| `crates/memory-compiler/src/authoritative_fence.rs` | Implements producer-side suppression by the authoritative Forget Fence. | ASSET PRESENT |
+| `crates/memory-compiler/src/evidence.rs` | Implements Evidence recording and scope validation. | ASSET PRESENT |
+| `crates/memory-compiler/tests/minimal_pipeline.rs` | Contains 22 tests covering the minimal reference pipeline. | ASSET PRESENT |
+| `crates/memory-compiler/tests/feature_matrix.rs` | Contains 10 tests, including `all_five_stages_run_end_to_end_without_an_admission_ledger` and `a_stale_generation_is_suppressed_and_never_reaches_visible`. | ASSET PRESENT |
+| `crates/memory-compiler/tests/evidence.rs` | Contains 40 tests covering Evidence behavior. | ASSET PRESENT |
+| `crates/memory-compiler/tests/authorization_authority.rs` | Contains 7 tests covering authorization authority behavior. | ASSET PRESENT |
+| `crates/memory-compiler/tests/authoritative_fence_suppression.rs` | Contains 15 tests covering authoritative fence suppression. | ASSET PRESENT |
+| `crates/memory-compiler/tests/event_store_digest_compat.rs` | Contains 2 tests covering event-store digest compatibility. | ASSET PRESENT |
+| `04-memory-compiler/compiler-overview.md` | Documents the compiler overview and its architectural scope. | DOCUMENTED |
+| `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` | Documents accepted receipts and idempotency requirements. | DOCUMENTED |
+| `04-memory-compiler/compiler-state-and-producer-admission.md` | Documents compiler state and producer admission contracts. | DOCUMENTED |
+| `04-memory-compiler/extraction-and-normalization.md` | Documents extraction and normalization requirements. | DOCUMENTED |
+| `04-memory-compiler/consolidation-and-conflict-resolution.md` | Documents the consolidation and conflict-resolution requirements; a corresponding implementation has not been established. | DOCUMENTED |
+| `04-memory-compiler/forget-fence-and-derived-registration.md` | Documents Forget Fence and derived-registration requirements. | DOCUMENTED |
+| `04-memory-compiler/module-baseline-and-redlines.md` | Documents the module baseline and architectural redlines. | DOCUMENTED |
+| `04-memory-compiler/` phase-3.x acceptance documents | Provides phase-3.x acceptance documentation; these documents do not establish production integration or Runtime acceptance completion. | DOCUMENTED |
+| `docs/en/04-memory-compiler/compiler-stage-contract.md` | English stage-contract document exists only in the language mirror; no corresponding root canonical source file exists. | DOCUMENTED |
+| `docs/zh-CN/04-memory-compiler/compiler-stage-contract.md` | Simplified Chinese stage-contract document exists only in the language mirror; no corresponding root canonical source file exists. | DOCUMENTED |
+| `docs/governance/translation-status.md` | Records that 7 of 8 core specifications have bilingual pairs and Forget Fence and Derived Registration remains IN PROGRESS. | DOCUMENTED |
+| Runtime acceptance matrix | A Runtime acceptance matrix is planned, but its completed acceptance evidence has not been established. | NOT ESTABLISHED |
+| Production integration | No production integration evidence has been established for the reference compiler crate. | NOT ESTABLISHED |
+| Schema / DDL / public API / wire / Runtime freeze authorization | No authorization establishing these as frozen or approved interfaces has been established. | NOT ESTABLISHED |
+
+## Deviation Register
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| E-DEV-01 | Every documented compiler stage must have an identifiable implementation or an explicitly recorded implementation gap. | `04-memory-compiler/consolidation-and-conflict-resolution.md` specifies consolidation and conflict resolution, but the crate contains no consolidation-stage implementation; source search for `consolidat` returns zero matches. | NOT ESTABLISHED |
+| E-DEV-02 | The five-stage reference pipeline and the admission ledger must have an integrated end-to-end verification path. | `crates/memory-compiler/tests/feature_matrix.rs` explicitly identifies `all_five_stages_run_end_to_end_without_an_admission_ledger`; the five-stage pipeline and admission ledger have not been demonstrated together in the tests. | NOT ESTABLISHED |
+| E-DEV-03 | Schema, DDL, public API, wire contracts, and Runtime interfaces must not be treated as authorized or frozen without explicit authorization. | No corresponding authorization has been established. The Runtime acceptance matrix remains planned, and Rust reference-crate tests do not establish production integration. | NOT ESTABLISHED |
+| E-DEV-04 | Global Forget completion semantics must remain owned by I, while E is limited to producer-side suppression until cross-owner consumer contracts are established. | `crates/memory-compiler/src/authoritative_fence.rs` implements producer-side suppression. The cross-owner consumer contract involving B/D/I/H/Storage remains OPEN. | NOT ESTABLISHED |
+| E-DEV-05 | The canonical root documentation must contain the source document for every stage contract linked by the root reading guide. | `compiler-stage-contract.md` exists in `docs/en/04-memory-compiler/` and `docs/zh-CN/04-memory-compiler/`, but no corresponding root source exists under `04-memory-compiler/`. The root README links directly to the English mirror. | NOT ESTABLISHED |
+| E-DEV-06 | All eight core specifications must have completed bilingual pairing before translation status is considered complete. | `docs/governance/translation-status.md` records 7 of 8 specifications paired; Forget Fence and Derived Registration remains IN PROGRESS. | DOCUMENTED |
+| E-DEV-07 | Runtime acceptance and production integration claims must be supported by their respective acceptance evidence rather than inferred from reference-crate tests. | Existing Rust reference-crate tests establish crate-level behavior only. The Runtime acceptance matrix remains planned, and production integration evidence is absent. | NOT ESTABLISHED |
+
+## Unimplemented Items
+
+| ID | Item | Closure condition |
+|---|---|---|
+| E-OPEN-01 | Consolidation and conflict-resolution stage implementation is absent from `crates/memory-compiler`. | Implement the consolidation and conflict-resolution behavior specified in `04-memory-compiler/consolidation-and-conflict-resolution.md`, with corresponding verification evidence. |
+| E-OPEN-02 | An integrated five-stage pipeline and admission-ledger end-to-end test is absent. | Add an end-to-end verification path that runs all five stages together with the admission ledger and demonstrates their integrated behavior. |
+| E-OPEN-03 | Authorized schema / DDL / public API / wire / Runtime freeze decisions are absent. | Obtain explicit authorization for each applicable interface and record its scope, ownership, and frozen contract. |
+| E-OPEN-04 | Runtime acceptance matrix completion evidence is absent. | Complete the planned Runtime acceptance matrix and record verifiable acceptance results. |
+| E-OPEN-05 | Production integration evidence for the compiler reference crate is absent. | Establish and document production integration, including evidence that the integrated behavior satisfies the applicable acceptance requirements. |
+| E-OPEN-06 | Cross-owner Forget consumer contracts involving B/D/I/H/Storage are absent. | Establish and approve the consumer-side contracts, ownership boundaries, and verification evidence; preserve I ownership of global Forget completion semantics and E ownership of producer-side suppression. |
+| E-OPEN-07 | The canonical root source file `04-memory-compiler/compiler-stage-contract.md` is absent. | Create the root canonical source, reconcile its English and Simplified Chinese mirrors, and update the root reading guide to reference the canonical source. |
+| E-OPEN-08 | Complete bilingual pairing of all eight core specifications is absent. | Complete the Forget Fence and Derived Registration translation pair and update `docs/governance/translation-status.md` to reflect the verified completion state. |
+| E-OPEN-09 | Human ownership assignments for the E module and its cross-module responsibility boundaries are absent. | Obtain explicit human Owner assignments for every responsibility row and record the assignments in the authoritative ownership documentation. |
+
+## Responsibility and Ownership
+
+| Responsibility | Role | Human assignment |
+|---|---|---|
+| Upstream architectural requirements and input-contract boundary consumed by the Memory Compiler. | A — Architecture | NEEDS-HUMAN |
+| Admission and Brain-side contract boundary, including the interaction between admission decisions and compiler execution. | B — Domain Model | NEEDS-HUMAN |
+| D-side derivation and consumer-contract boundary for compiler-produced derivatives. | D — Memory Brain | NEEDS-HUMAN |
+| Compiler pipeline, extraction and normalization, admission state machine, producer admission, publication authority, Evidence recording, and producer-side Forget Fence suppression. | E — Compiler | NEEDS-HUMAN |
+| Context/ContextVersion-side consumption boundary for derivatives produced by the Memory Compiler. | G — Context | NEEDS-HUMAN |
+| BMCP wire/protocol contract boundary for derived-memory and Forget-related behavior. | H — BMCP | NEEDS-HUMAN |
+| Global Forget completion semantics and authoritative Forget ownership; E does not own global completion. | I — Security Governance | NEEDS-HUMAN |
+| Persistence contract, storage integration, and cross-owner storage behavior required by compiler consumers. | Storage — Storage/Consistency | NEEDS-HUMAN |
+| Cross-owner consistency, lifecycle coordination, and consistency guarantees spanning admission, publication, Forget, and storage. | Storage — Storage/Consistency | NEEDS-HUMAN |
