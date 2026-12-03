@@ -334,7 +334,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | CORE_CODE(crates) 代码覆盖率至少达到 60% | 未提供覆盖率测量或符合要求的结果 | Architecture Owner | MO-2 |
 | Pillar B E2E-VS-01 纵向切片 | 存在专用测试，但尚未证明完整的里程碑验收 | CRATES/B | MO-3 |
 | BMCP 1.2.17 最终 Schema、Crate 与一致性验证 | 已存在统一信封验证和一致性测试；尚未证明最终里程碑验收 | CRATES/BMCP | MO-4 |
-| 十份入口文档中的四个实现章节 | 尚无证据证明十份入口文档全部完成 | ARCH_DOC | MO-5 |
+| 十份入口文档中的四个实现章节 | 已按 OWNER-RULING-governance-freeze-correction-2026-12-03.md 定义的 10 篇设计规格根核实为 4/4 齐全（证据：各模块入口文档的四要素章节） | ARCH_DOC | MO-5 |
 | 将治理工作缩减至最多一个 META_GOV PR | 未提供 PR 数量或治理精简的证据 | META_GOV | MO-6 |
 
 ## Responsible Owner
