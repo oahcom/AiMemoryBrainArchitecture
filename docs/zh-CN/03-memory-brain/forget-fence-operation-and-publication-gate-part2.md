@@ -90,7 +90,7 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 | PermissionEpoch/Revocation Policy | OPEN / I-owned | I 定义当前 Decision 语义和查询 |
 | Authenticated ProducerIdentity / ActorRef / ScopeRef | OPEN / I-H-B-owned | I/H/B 对齐身份和类型化引用；D 消费已验证引用 |
 | Producer Class 全局完整性 | OPEN / I + A + 模块 Owner | 将 D Local Registry 与 I Global Producer/Recipient Inventory 对齐 |
-| Storage Transaction/CAS/Lock/Consistency | OPEN — OWNER UNASSIGNED | Architecture/Engineering 指定责任 Owner；D 不得自我批准 |
+| Storage Transaction/CAS/Lock/Consistency | Storage & Persistence Owner — 已指定（设计接口 DECIDED；实现/符合性 OPEN） | Storage & Persistence Owner 负责；D 不得自我批准 |
 | E Operation/API Mapping 和 Terminal Evidence | OPEN / E + D | E 将 Compiler State 映射到语义；D 定义 Receipt 语义 |
 | H/F/G Producer/Consumer Enforcement | OPEN / H/F/G | 各 Owner 提供自己的符合性证据；D 不修改其文件 |
 | Global Forget、Exceptions、Backup/External Copies、Physical Erasure | OPEN / I-owned | I 决定 Policy 和 Global Proof |

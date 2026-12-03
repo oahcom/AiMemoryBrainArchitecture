@@ -202,7 +202,7 @@ All rows below are required conformance scenarios. Evidence names are required a
 | Global inventory and completion | D provides canonical barrier result only | E supplies producer evidence | Storage supplies backup/restore evidence | OPEN / I |
 | Physical erasure / external copies | Not D-owned | Not E-owned | Execution evidence required where applicable | OPEN / I + target owners |
 
-**CR-P1-01 MUST remain OPEN.** D's semantic definition does not prove the database transaction, deployed storage behavior, permission freshness protocol, or cross-module conformance. It cannot be closed until E and Storage jointly confirm the implementable interface and the required conformance evidence exists. I's authorization decision and global inventory remain separately owned.
+**CR-P1-01: Design interface joint confirmation = CLOSED; implementation and fault-injection testing = OPEN.** E and the Storage & Persistence Owner jointly confirm the implementable interface. This design-level closure does not prove database transaction correctness, deployed storage behavior, permission freshness, or cross-module conformance. Implementation closure requires corresponding conformance evidence and successful fault-injection tests.
 
 ## 8. Baseline and evidence boundary
 

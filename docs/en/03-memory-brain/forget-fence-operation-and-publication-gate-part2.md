@@ -60,7 +60,7 @@ A Storage/Consistency owner must be explicitly assigned before implementation ap
 
 Evidence required: isolation/consistency model; transaction participants; linearization point; idempotency/uniqueness constraints; failure injection before/after each durable write; crash recovery; concurrent register/fence/publish tests; replica/read consistency; backup/restore fence reapplication; proof stale tokens cannot publish after newer fence. D does not select or certify a specific database, lock manager or distributed transaction product.
 
-**OPEN: no formally named Storage/Consistency Owner or implementation evidence was found in the reviewed contract set.**
+**Storage & Persistence Owner is formally designated. Implementation evidence remains OPEN pending required conformance verification.**
 
 ## 9. Fault/Race Conformance Matrix — design expectations, NOT RUN
 
@@ -90,7 +90,7 @@ Additional mandatory variants: partial dependency receipts; same key/different d
 | PermissionEpoch/revocation policy | OPEN / I-owned | I defines current decision semantics and lookup |
 | Authenticated ProducerIdentity / ActorRef / ScopeRef | OPEN / I-H-B-owned | I/H/B align identity and typed refs; D consumes verified refs |
 | Producer class global completeness | OPEN / I + A + module owners | Reconcile D local registry with I global producer/recipient inventory |
-| Storage transaction/CAS/lock/consistency | OPEN — OWNER UNASSIGNED | Architecture/Engineering names accountable owner; no D self-approval |
+| Storage transaction/CAS/lock/consistency | Storage & Persistence Owner — DESIGNATED (design interface DECIDED; impl/conformance OPEN) | Storage & Persistence Owner accountable; no D self-approval |
 | E operation/API mapping and terminal evidence | OPEN / E + D | E maps compiler states to semantics; D defines receipt semantics |
 | H/F/G producer/consumer enforcement | OPEN / H/F/G | Each owner supplies its own conformance; D does not edit their files |
 | Global Forget, exceptions, backup/external copies, physical erasure | OPEN / I-owned | I decides policy and global proof |

@@ -202,7 +202,7 @@ D 拒绝任何允许以下行为的实现：
 | Global Inventory 和 Completion | D 只提供 Canonical Barrier Result | E 提供 Producer Evidence | Storage 提供 Backup/Restore Evidence | I OPEN |
 | Physical Erasure / External Copies | 不属于 D | 不属于 E | 适用时需要执行证据 | I + Target Owner OPEN |
 
-**CR-P1-01 MUST 保持 OPEN。** D 的语义定义不能证明 Database Transaction、已部署 Storage 行为、Permission Freshness Protocol 或跨模块符合性。只有 E 和 Storage 联合确认可实现接口，并且必需 Conformance Evidence 存在后，才可以关闭。I 的授权决策和全局 Inventory 仍由 I 单独负责。
+**CR-P1-01：设计接口联合确认 = CLOSED；实现与故障注入测试 = OPEN。** E 与 Storage & Persistence Owner 联合确认可实现接口。该设计层关闭不证明数据库事务正确性、已部署存储行为、权限新鲜度或跨模块符合性；实现关闭仍需对应符合性证据与故障注入测试通过。
 
 ## 8. 基线与证据边界
 
