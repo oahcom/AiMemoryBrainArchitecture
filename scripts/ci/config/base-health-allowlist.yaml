@@ -41,6 +41,11 @@
 #   run, the gate stays silent. The durable fix is in the checker (treat
 #   "context absent from this observation" as not-stale), not in this file.
 #
+# 2026-12-03 (AID-2026-998): the "Test reachability" entry is deleted, not
+# reworded. The platform now requires that context, and exempting a required
+# context would exempt the gate itself; it is also green on every main commit
+# observed after #2436 (0aac829172), so the entry was stale by its own rule.
+#
 # Register owner: M20-BASE-HEALTH, tracking issue #2180.
 # Registered against main at bc0ff0a74212597ac9037fb7cf763df027a98ff5
 # (2026-12-03, feat(rt): make the V3 RT-01..RT-20 contract executable (#2450)).
