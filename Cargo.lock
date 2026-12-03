@@ -103,6 +103,7 @@ dependencies = [
  "memory-storage",
  "memory-storage-sqlite",
  "memory-store",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
