@@ -39,6 +39,15 @@ pub enum StorageError {
     WriteTransactionFailed {
         attempts: u32,
     },
+
+    /// A WAL TRUNCATE checkpoint could not complete because active readers
+    /// or other SQLite connections prevented checkpoint progress.
+    ///
+    /// `busy` is the non-zero busy status returned by
+    /// `PRAGMA wal_checkpoint(TRUNCATE)`.
+    WalCheckpointBusy {
+        busy: i64,
+    },
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Eq, PartialEq)]

@@ -1,0 +1,196 @@
+work_item_id: AID-2026-997
+title: "Share one default brain.sqlite between the brain-cli memory and event adapters"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  The change modifies default database path selection in brain-cli and
+  SQLite preflight classification in memory-storage-sqlite. It preserves
+  explicit caller-owned paths, the existing event persistence contract,
+  and the L1 StorageError port. Regression tests cover the shared default
+  database and a database held by another writer. The primary failure
+  modes are incorrect database selection, accidental persistence of the
+  temporary database, or incorrect classification of SQLite open failures.
+  No port contract or Owner acceptance rule is changed.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "77d679e8fd8db49494c2d59581a1e4ac9ff8224f"
+prompt_file: "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+prompt_sha256: "57b788fbc427f2109c1690fb94fa7272ccaafea1330392d9e100ea08aa519797"
+prompt_file_blob_sha: "1e2f76a9c42140ea02356c70f126e7e29a93856d"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the default brain-cli memory and event adapters share one
+    per-run temporary brain.sqlite database, while preserving explicit
+    caller-owned paths, the event persistence contract, and precise
+    SQLite database-open failure classification.
+  in_scope:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/sqlite_preflight.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/path_preflight.rs"
+    - "14-ai-development/work-items/AID-2026-997/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-997/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing the L1 StorageError port."
+    - "Copying explicitly supplied database paths into the unnamed adapter."
+    - "Changing the 2026-11-22 Owner decision on accepted persistent compilation artifacts."
+    - "Persisting the default per-run temporary memory database."
+    - "Changing event acceptance semantics."
+    - "Changing unrelated CLI commands or adapter contracts."
+    - "Claiming exact-Head CI, independent review, or Owner acceptance."
+  contract:
+    - "When neither --store nor --event-store is supplied, both adapters share one brain.sqlite in a per-run temporary directory."
+    - "The default database is removed when the run exits."
+    - "Explicitly supplied paths remain caller-owned and are not copied into the unnamed adapter's side."
+    - "An explicitly reused event-store path retains its existing create_memory behavior when the first run has already written the memory."
+    - "The 2026-11-22 Owner decision remains in force: the accepted persistent compilation artifact is the accepted event, not the memory database."
+    - "SQLite path failures are classified before either adapter opens the database."
+    - "Failure classification uses SQLite result codes, not port-level flattened errors."
+    - "Unwritable parent directories, non-database files, databases locked by another writer, and SQLITE_READONLY have independent error variants."
+    - "SQLite-specific classification resides in memory-storage-sqlite, which already owns rusqlite."
+    - "The L1 StorageError port remains unchanged."
+    - "A default run leaves exactly one *.sqlite in its temporary directory while both adapters hold the database."
+    - "A database held by another writer is named in CLI stderr."
+
+evidence:
+  - type: local_test
+    description: >-
+      cargo test -p brain-cli --offline: exit 0. The final test binary,
+      tests/sqlite_preflight.rs, reports test result: ok. 1 passed,
+      including a_database_held_by_another_writer_is_named_in_the_error.
+      Other suites in the same run also pass, including
+      forget_excludes_from_context (2 passed), forget_is_reachable
+      (3 passed), and ma_job_terminal_event (4 passed).
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      cargo test -p memory-storage-sqlite --offline: exit 0.
+      The vector_index_* test suite reports 15 passed and the doc-test
+      suite reports 1 passed.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      cargo clippy -p brain-cli --all-targets --offline -- -D warnings:
+      exit 0; Finished dev profile, with no warnings.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      cargo fmt --all -- --check: exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      python scripts/ci/check_crate_layering.py --mode ratchet:
+      exit 0; RESULT: PASS; REMOVED_DEV_EDGES: 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      python -X utf8 scripts/ci/check_work_item_manifest_schema.py
+      --tree HEAD --baseline
+      "14-ai-development/reports/work-item-manifest-ac4-baseline.json":
+      exit 0; regressions: 0. The origin/main baseline also reports
+      regressions: 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      python -X utf8 scripts/ci/check_work_item_documentation_links.py
+      --root . --tree HEAD --all:
+      exit 0; violations=36. origin/main also reports 36 violations.
+      No increase over baseline is reported.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Prompt snapshot measured: SHA-256
+      57b788fbc427f2109c1690fb94fa7272ccaafea1330392d9e100ea08aa519797,
+      3917 bytes, Git blob
+      1e2f76a9c42140ea02356c70f126e7e29a93856d.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Coordinator reports that the branch was rebased onto origin/main
+      77d679e8fd8db49494c2d59581a1e4ac9ff8224f. The usage() conflict was
+      resolved by taking main's rewritten structured usage() output, which
+      separates the Commands: and Compile options: sections, and adding only
+      the sentence "Without it both adapters share one temporary brain.sqlite,
+      which is removed on exit." under the --event-store entry.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "crates/brain-cli/src/main.rs"
+    relationship: implementation
+  - path: "crates/brain-cli/tests/sqlite_preflight.rs"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/src/lib.rs"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/src/path_preflight.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-997/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-997/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+    executed_prompt_sha256: "57b788fbc427f2109c1690fb94fa7272ccaafea1330392d9e100ea08aa519797"
+    executed_prompt_bytes: 3917
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-997/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Implements shared default brain.sqlite selection for the memory and
+    event adapters, retaining per-run temporary lifecycle and explicit
+    path ownership. Adds SQLite result-code-based path preflight
+    classification in memory-storage-sqlite without changing the L1
+    StorageError port. Adds CLI regression coverage for the shared
+    database and the diagnostic for a database held by another writer.
+    The branch has been rebased onto origin/main and local offline
+    verification has completed successfully. Exact-Head CI, independent
+    review, and Owner acceptance are not asserted.
+  files_changed:
+    - "crates/brain-cli/src/main.rs"
+    - "crates/brain-cli/tests/sqlite_preflight.rs"
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "crates/memory-storage-sqlite/src/path_preflight.rs"
+    - "14-ai-development/work-items/AID-2026-997/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-997/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: cargo test -p brain-cli --offline; exit 0."
+    - "PASS: cargo test -p memory-storage-sqlite --offline; exit 0."
+    - "PASS: cargo clippy -p brain-cli --all-targets --offline -- -D warnings; exit 0."
+    - "PASS: cargo fmt --all -- --check; exit 0."
+    - "PASS: python scripts/ci/check_crate_layering.py --mode ratchet; exit 0; RESULT: PASS; REMOVED_DEV_EDGES: 0."
+    - "PASS: python -X utf8 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline \"14-ai-development/reports/work-item-manifest-ac4-baseline.json\"; exit 0; regressions: 0."
+    - "PASS: python -X utf8 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --all; exit 0; violations=36, equal to origin/main baseline."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

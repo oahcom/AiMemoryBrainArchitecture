@@ -1,0 +1,111 @@
+work_item_id: FIX-2026-FENCE-ALLOWLIST
+title: "Fail closed on stale Fence/Cursor issuance allowlist entries"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change tightens the existing Fence/Cursor CI gate so an allowlist entry that no longer matches
+  any detected occurrence is reported as stale and fails the gate. It does not add production
+  allowlist entries or alter Rust issuance behavior. The change is limited to the gate script and
+  its tests.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "bc0ff0a74212597ac9037fb7cf763df027a98ff5"
+prompt_file: "14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/prompt-v1.md"
+prompt_sha256: "23023e1446c6b26ff0551f1b40dee4d3379c693699602f826f84826d0dcaee53"
+prompt_file_blob_sha: "0554c9acda4c297bbae34195443f126c1374a4ab"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the Fence/Cursor issuance allowlist fail closed when an entry is stale, so obsolete
+    exceptions cannot silently remain as blind spots for future issuance regressions.
+  in_scope:
+    - "scripts/ci/check_fence_issuer.py"
+    - "scripts/ci/test_check_fence_issuer.py"
+    - "14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/"
+  out_of_scope:
+    - "Changing main-required-contexts.json."
+    - "Adding new CLI parameters or environment-based configuration."
+    - "Changing Rust source or issuance behavior."
+  contract:
+    - "The production ALLOWLIST remains empty."
+    - "Every configured allowlist entry must match its expected occurrence count; an entry with zero matches is stale and fails the gate."
+    - "Stale allowlist entries and unregistered issuance findings are reported in parallel and cause exit code 1."
+    - "Configuration errors remain distinct and cause exit code 2."
+    - "tracked_by is optional; when present it must be a non-empty string."
+    - "Existing detector shapes and self-tests are preserved."
+
+evidence:
+  - type: local_test
+    description: "python -m pytest -q scripts/ci/test_check_fence_issuer.py: 14 passed in 0.92s."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/check_fence_issuer.py: Fence/Cursor gate PASSED; scanned 212 Rust files; 0 allowlist occurrence(s) applied; 0 stale allowlist entry(ies); exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo test --workspace --all-targets --no-fail-fast: exit 0; 130 suites all ok; 1953 passed, 0 failed, 3 ignored. An earlier full run had two unrelated timing/concurrency failures; the affected targets passed separately and the subsequent full rerun passed."
+    verification_status: VERIFIED
+  - type: mutation_test
+    description: "Five-stage mutation verification: clean baseline passes; adding an unregistered issuance probe fails; removing the probe restores pass; adding a never-matching allowlist entry fails as stale; removing that entry restores pass."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/check_fence_issuer.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_fence_issuer.py"
+    relationship: implementation
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: 6b10ff25-1ae4-83ee-a668-8d7e1ea86a80
+    executed_prompt_snapshot_file: "14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/prompt-v1.md"
+    executed_prompt_sha256: "23023e1446c6b26ff0551f1b40dee4d3379c693699602f826f84826d0dcaee53"
+    executed_prompt_bytes: 25872
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The Fence/Cursor gate now detects allowlist entries that match zero occurrences and reports
+    them as stale, alongside any unregistered issuance findings. Stale entries and unregistered
+    findings fail with exit code 1; invalid configuration remains exit code 2. The production
+    allowlist remains empty, optional tracked_by values are validated when present, and existing
+    detector shapes and self-tests are retained. No Rust code, CLI parameters, or required-context
+    configuration were changed.
+  files_changed:
+    - "scripts/ci/check_fence_issuer.py"
+    - "scripts/ci/test_check_fence_issuer.py"
+  tests:
+    - "PASS: python -m pytest -q scripts/ci/test_check_fence_issuer.py — 14 passed."
+    - "PASS: python -X utf8 scripts/ci/check_fence_issuer.py — clean baseline, exit 0."
+    - "PASS: cargo fmt --all -- --check — exit 0."
+    - "PASS: cargo test --workspace --all-targets --no-fail-fast — 1953 passed, 0 failed, 3 ignored."
+    - "PASS: five-stage mutation verification confirms unregistered issuance and stale allowlist entries fail closed."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

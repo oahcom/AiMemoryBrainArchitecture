@@ -1,0 +1,104 @@
+work_item_id: AID-2026-870
+title: "fix(ci): delete the RT baseline entries whose gates now pass"
+class: GATE/TEST
+risk: R1
+risk_rationale: >-
+  Data-only registry edit. Six `registered_pending` entries whose gates already
+  PASSED are removed from `scripts/ci/rt_gates.json`; no gate row, no exclusion
+  and no other entry changes. No production code, no test, no workflow and no
+  checker logic is touched. The worst case of a defect is a red registry check,
+  which is exactly the signal the ratchet is supposed to give.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "54ccce5eb27220adb2de821f19fd1afc27a2b4ea"
+tracking_issue: "NONE"
+prompt_file: "14-ai-development/work-items/AID-2026-870/prompt-v1.md"
+prompt_sha256: "79f8b600613187848540e303978f7e296314195119821f0d965fce2d0940c01f"
+prompt_bytes: 4797
+prompt_file_blob_sha: "0d11ffddee6cd0a56d21a06025fd9ae32899388a"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Remove the `registered_pending` entries that have become false statements
+    because their RT gate now really PASSES, so the RT registry check stops
+    reporting `E_BASELINE_STALE` for work that is already implemented.
+  in_scope:
+    - "scripts/ci/rt_gates.json (registered_pending entries only)"
+    - "14-ai-development/work-items/AID-2026-870/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/**: no Rust source, test or manifest is touched."
+    - "scripts/ci/check_rt_gates.py: owned by another lane changing exit-code semantics."
+    - "scripts/ci/arch-gates.yml: not touched."
+    - "scripts/ci/rt_gates.json: the 20 gate rows and the exclusions block stay byte-identical."
+    - "Any claim that an unimplemented RT gate is now implemented."
+  contract:
+    - "An entry is deleted only when the checker's own --run report says its state is PASSED."
+    - "The six deleted entries are RT-02, RT-05, RT-07, RT-15, RT-19 and RT-20; RT-02 was found by measurement, not by the task book's list."
+    - "The remaining 11 registered_pending entries are unchanged, byte for byte."
+    - "The JSON file still parses with json.load(encoding='utf-8')."
+
+evidence: "14-ai-development/work-items/AID-2026-870/session-evidence.md"
+
+documentation:
+  - path: "scripts/ci/rt_gates.json"
+    relationship: implementation
+  - path: "scripts/ci/check_rt_gates.py"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-870/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-870/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: registry_cleanup
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-870/session-evidence.md"
+    session_reference_status: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-870/prompt-v1.md"
+    executed_prompt_sha256: "79f8b600613187848540e303978f7e296314195119821f0d965fce2d0940c01f"
+    executed_prompt_bytes: 4797
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; source: the task book dispatched to this subagent. The
+      coordinator-side original request is NOT_AVAILABLE in this session.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Deletes the six stale `registered_pending` entries (RT-02, RT-05, RT-07,
+    RT-15, RT-19, RT-20) from `scripts/ci/rt_gates.json` after a cold `--run`
+    proved each gate PASSED. `registered_pending` drops from 17 to 11 entries;
+    no other byte of the file changes.
+  files_changed:
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-870/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-870/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-870/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -X utf8 scripts/ci/check_rt_gates.py --run --report rt-gates-report.json -- passed=9 failed=0 not_runnable=0 path_missing=0 registered_pending=11, no E_BASELINE_STALE, exit=0."
+    - "PASS: python -X utf8 scripts/ci/check_rt_gates.py --self-test -- SELF-TEST OK."
+    - "PASS: python -X utf8 -m pytest scripts/ci/test_check_rt_gates.py -q -- 25 passed."
+    - "PRE-EXISTING RED: python -X utf8 scripts/ci/check_test_reachability.py -- names scripts/ci/check_rt_contract.py and scripts/ci/test_check_rt_contract.py, untouched by this registry-only change."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side registry cleanup"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -9,6 +9,7 @@ publish = false
 bmcp-server = { path = "../../crates/bmcp-server" }
 memory-compiler = { path = "../../crates/memory-compiler" }
 memory-domain = { path = "../../crates/memory-domain" }
+memory-storage = { path = "../../crates/memory-storage" }
 memory-storage-sqlite = { path = "../../crates/memory-storage-sqlite" }
 memory-store = { path = "../../crates/memory-store" }
 criterion = "0.5"
@@ -19,4 +20,8 @@ harness = false
 
 [[bench]]
 name = "concurrency"
+harness = false
+
+[[bench]]
+name = "nt10"
 harness = false

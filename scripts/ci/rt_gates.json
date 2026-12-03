@@ -6,43 +6,27 @@
       "path": "crates/bmcp-server/tests/rt_scenarios.rs",
       "reason": "This file's rt_01..rt_17 are bmcp-server readiness scenario tests in a different namespace. They are not V3 Red-Team acceptance evidence for RT-01..RT-17, even when their names match: matching names must not be read as gate evidence by the RT checker, an audit report or an acceptance record.",
       "not_evidence_for": [
-        "RT-01", "RT-02", "RT-03", "RT-04", "RT-05", "RT-06",
-        "RT-07", "RT-08", "RT-09", "RT-10", "RT-11", "RT-12",
-        "RT-13", "RT-14", "RT-15", "RT-16", "RT-17"
+        "RT-01",
+        "RT-02",
+        "RT-03",
+        "RT-04",
+        "RT-05",
+        "RT-06",
+        "RT-07",
+        "RT-08",
+        "RT-09",
+        "RT-10",
+        "RT-11",
+        "RT-12",
+        "RT-13",
+        "RT-14",
+        "RT-15",
+        "RT-16",
+        "RT-17"
       ]
     }
   ],
   "registered_pending": [
-    {
-      "path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
-      "reason": "Approved RT-01 acceptance test is not implemented: no single-UoW fence/storage/7-port test file exists yet (#2180/#2181/#2182).",
-      "owner_track": "RT-01",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
-      "reason": "Approved RT-02 acceptance test is not implemented: no FTS-authority-gated write test file exists yet (#2181/#2182).",
-      "owner_track": "RT-02",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs",
-      "reason": "Approved RT-03 acceptance test is not implemented: no concurrent forget/read/index split-brain fault injection exists yet (#2181/#2182/#2185).",
-      "owner_track": "RT-03",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
-      "reason": "RT-05 is only partly implemented: the file proves the four cursor/epoch domains are type-incomparable, but not the storage-level cross-principal/tenant/scope replay rejection, and no acceptance run is recorded (#2181/#2185).",
-      "owner_track": "RT-05",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
-      "reason": "RT-07 is not yet accepted: the conversion test exists but this gate records no run for it, so the single auditable IndexWatermark -> DerivedIndexWatermark conversion is unproven here (#2181).",
-      "owner_track": "RT-07",
-      "expires_on": "2027-01-31"
-    },
     {
       "path": "crates/memory-context/tests/rt_08_history_ordering.rs",
       "reason": "Approved RT-08 acceptance test is not implemented: no multi-turn history ordering test file exists yet (#2183/#2184).",
@@ -68,51 +52,9 @@
       "expires_on": "2027-01-31"
     },
     {
-      "path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
-      "reason": "Approved RT-12 acceptance test is not implemented: no online-forget (T1) test file exists yet (#2182/#2184).",
-      "owner_track": "RT-12",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
-      "reason": "Approved RT-13 acceptance test is not implemented: no maintenance/reader contention (T2) test file exists yet (#2182).",
-      "owner_track": "RT-13",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
-      "reason": "Approved RT-14 acceptance test is not implemented: no WAL/SHM/journal/backup purge audit test file exists yet (#2182).",
-      "owner_track": "RT-14",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/bmcp-server/tests/rt_15_transport_identity.rs",
-      "reason": "Approved RT-15 acceptance test is not implemented: no transport-identity test file exists yet (#2186).",
-      "owner_track": "RT-15",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
       "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
       "owner_track": "RT-16",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
-      "reason": "Approved RT-18 acceptance test is not implemented: no schema/dispatch/authz catalog parity test file exists yet (#2186).",
-      "owner_track": "RT-18",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "scripts/ci/test_rt_19_crate_layering.py",
-      "reason": "RT-19 is only partly implemented: this file is a ratchet over the remaining explicit layering bans, not proof that memory-compiler dropped rusqlite and default=[sqlite], so no acceptance run is recorded (#2180).",
-      "owner_track": "RT-19",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "scripts/ci/test_rt_20_crate_graph.py",
-      "reason": "RT-20 is only partly implemented: this file covers the dependency-graph half, not the concurrent stress half, so no acceptance run is recorded (#2180/#2184/#2186).",
-      "owner_track": "RT-20",
       "expires_on": "2027-01-31"
     }
   ],
@@ -120,17 +62,25 @@
     {
       "id": "RT-01",
       "title": "D Fence + Storage Projection + 7 Ports in single UoW; no 2nd conn / nested tx / full rollback proof",
-      "primary_issues": ["#2180", "#2181", "#2182"],
-      "status": "Pending",
+      "primary_issues": [
+        "#2180",
+        "#2181",
+        "#2182"
+      ],
+      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
+      "evidence_log_path": "scripts/ci/rt-evidence/rt-01-single-uow.log",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-02",
       "title": "FTS writes gated by current D Authority; no local projection self-decision",
-      "primary_issues": ["#2181", "#2182"],
-      "status": "Pending",
+      "primary_issues": [
+        "#2181",
+        "#2182"
+      ],
+      "status": "Passed",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
       "planned_test_paths": [
@@ -145,12 +95,17 @@
         "rt02_stale_when_cursor_advances_without_generation_change",
         "rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence"
       ],
+      "evidence_log_path": "scripts/ci/rt-evidence/rt-02-planned-targets.log",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-03",
       "title": "Concurrent Forget/Read/Index fails closed with zero split-brain",
-      "primary_issues": ["#2181", "#2182", "#2185"],
+      "primary_issues": [
+        "#2181",
+        "#2182",
+        "#2185"
+      ],
       "status": "Pending",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs",
@@ -159,16 +114,21 @@
     {
       "id": "RT-04",
       "title": "Evidence structs reject `serde` deserialization & unchecked construction",
-      "primary_issues": ["#2181"],
+      "primary_issues": [
+        "#2181"
+      ],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_04_evidence_construction.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-05",
       "title": "Four cursor/epoch domains isolated; cross-principal/tenant/scope replay rejected",
-      "primary_issues": ["#2181", "#2185"],
+      "primary_issues": [
+        "#2181",
+        "#2185"
+      ],
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
@@ -194,10 +154,13 @@
     {
       "id": "RT-06",
       "title": "PermissionEpoch advance invalidates stale Evidence",
-      "primary_issues": ["#2181", "#2185"],
+      "primary_issues": [
+        "#2181",
+        "#2185"
+      ],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs",
       "planned_test_paths": [
         "crates/memory-authorization/tests/epoch_monotonic_authorization.rs",
         "crates/memory-runtime/tests/retrieval_suppression.rs"
@@ -216,7 +179,9 @@
     {
       "id": "RT-07",
       "title": "`IndexWatermark -> DerivedIndexWatermark` single auditable conversion preserving gaps/unknowns",
-      "primary_issues": ["#2181"],
+      "primary_issues": [
+        "#2181"
+      ],
       "status": "Pending",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
@@ -233,7 +198,10 @@
     {
       "id": "RT-08",
       "title": "Multi-turn User/Assistant history ordering intact across Region Stage changes",
-      "primary_issues": ["#2183", "#2184"],
+      "primary_issues": [
+        "#2183",
+        "#2184"
+      ],
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-context/tests/rt_08_history_ordering.rs",
@@ -242,7 +210,9 @@
     {
       "id": "RT-09",
       "title": "Host Thinking Read-Back isolated from historical Assistant text; digest invalidation sound",
-      "primary_issues": ["#2183"],
+      "primary_issues": [
+        "#2183"
+      ],
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
@@ -251,7 +221,10 @@
     {
       "id": "RT-10",
       "title": "`High-Cache` / `Balanced` / `Low-Cache` satisfy 5 semantic-equivalence invariants",
-      "primary_issues": ["#2183", "#2184"],
+      "primary_issues": [
+        "#2183",
+        "#2184"
+      ],
       "status": "Pending",
       "verification_kind": "benchmark",
       "planned_test_path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs",
@@ -260,7 +233,10 @@
     {
       "id": "RT-11",
       "title": "`High-Cache` tail rotation rotates whole `ConversationTurn`s preserving `ToolCall`/`ToolResult`",
-      "primary_issues": ["#2183", "#2184"],
+      "primary_issues": [
+        "#2183",
+        "#2184"
+      ],
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
@@ -269,7 +245,10 @@
     {
       "id": "RT-12",
       "title": "T1 online Forget completes without waiting for `VACUUM` or global connection close",
-      "primary_issues": ["#2182", "#2184"],
+      "primary_issues": [
+        "#2182",
+        "#2184"
+      ],
       "status": "Pending",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
@@ -278,7 +257,9 @@
     {
       "id": "RT-13",
       "title": "T2 maintenance retries cleanly when blocked by long-running readers",
-      "primary_issues": ["#2182"],
+      "primary_issues": [
+        "#2182"
+      ],
       "status": "Pending",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
@@ -287,7 +268,9 @@
     {
       "id": "RT-14",
       "title": "WAL / SHM / Journal / Backup purge state independently auditable",
-      "primary_issues": ["#2182"],
+      "primary_issues": [
+        "#2182"
+      ],
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
@@ -296,7 +279,9 @@
     {
       "id": "RT-15",
       "title": "BMCP rejects/ignores untrusted `params.principal_id`; uses `TransportContext` identity",
-      "primary_issues": ["#2186"],
+      "primary_issues": [
+        "#2186"
+      ],
       "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/bmcp-server/tests/rt_15_transport_identity.rs",
@@ -305,7 +290,9 @@
     {
       "id": "RT-16",
       "title": "Unauthorized principal blocked from cross-tenant search/read (fail-closed)",
-      "primary_issues": ["#2186"],
+      "primary_issues": [
+        "#2186"
+      ],
       "status": "Pending",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
@@ -314,16 +301,21 @@
     {
       "id": "RT-17",
       "title": "`Untrusted` Taint persists across Search, Read, Compression, Projection",
-      "primary_issues": ["#2184", "#2186"],
+      "primary_issues": [
+        "#2184",
+        "#2186"
+      ],
       "status": "Pending",
       "verification_kind": "integration_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
       "id": "RT-18",
       "title": "BMCP `Schema<->Dispatch<->Authz`, `OutputSchema<->Return`, and unknown-tool deny CI parity",
-      "primary_issues": ["#2186"],
+      "primary_issues": [
+        "#2186"
+      ],
       "status": "Pending",
       "verification_kind": "ci_parity",
       "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
@@ -332,7 +324,9 @@
     {
       "id": "RT-19",
       "title": "`memory-compiler` removes `rusqlite` & `default = [\"sqlite\"]`",
-      "primary_issues": ["#2180"],
+      "primary_issues": [
+        "#2180"
+      ],
       "status": "Pending",
       "verification_kind": "ci_parity",
       "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
@@ -341,7 +335,11 @@
     {
       "id": "RT-20",
       "title": "Full 14-crate (+ `brain-bench`) dependency graph & concurrent stress checks pass CI",
-      "primary_issues": ["#2180", "#2184", "#2186"],
+      "primary_issues": [
+        "#2180",
+        "#2184",
+        "#2186"
+      ],
       "status": "Pending",
       "verification_kind": "benchmark",
       "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",

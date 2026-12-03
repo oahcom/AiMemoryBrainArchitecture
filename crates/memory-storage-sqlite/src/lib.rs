@@ -2,12 +2,16 @@
 //! 这是第一个具体持久化适配器；事务边界仍严格受 Storage Trait 约束。
 
 pub mod authority;
+pub mod canonical_commit_authority;
 pub mod conflict_store;
 pub mod context_version_store;
 pub mod forget;
 pub mod fts5;
 pub mod identity_authority;
+mod path_preflight;
 pub mod uow;
+
+pub use path_preflight::{preflight_database_path, SqliteDatabasePathError};
 pub mod vector_index;
 
 #[cfg(test)]
@@ -49,6 +53,18 @@ fn enable_wal(connection: &Connection) -> rusqlite::Result<()> {
     }
 }
 
+fn verify_secure_delete(connection: &Connection) -> Result<(), StorageError> {
+    let enabled = connection
+        .query_row("PRAGMA secure_delete", [], |row| row.get::<_, i64>(0))
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    if enabled == 1 {
+        Ok(())
+    } else {
+        Err(StorageError::TransactionUnavailable)
+    }
+}
+
 pub struct SqliteMemoryStorage {
     connection: Connection,
     /// `None` for `in_memory()`. T2's byte-level canary needs real files.
@@ -68,9 +84,11 @@ impl SqliteMemoryStorage {
             .execute_batch(
                 "PRAGMA synchronous = FULL;
              PRAGMA foreign_keys = ON;
-             PRAGMA busy_timeout = 5000;",
+             PRAGMA busy_timeout = 5000;
+             PRAGMA secure_delete = ON;",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
+        verify_secure_delete(&connection)?;
         let store = Self {
             connection,
             db_path: Some(path),
@@ -89,9 +107,11 @@ impl SqliteMemoryStorage {
             .execute_batch(
                 "PRAGMA synchronous = FULL;
              PRAGMA foreign_keys = ON;
-             PRAGMA busy_timeout = 5000;",
+             PRAGMA busy_timeout = 5000;
+             PRAGMA secure_delete = ON;",
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
+        verify_secure_delete(&connection)?;
         let store = Self {
             connection,
             db_path: None,
@@ -4418,6 +4438,29 @@ mod tests {
         assert_eq!(stored_sequence, sequence);
 
         drop(reopened);
+        remove_db_files(&path);
+    }
+
+    #[test]
+    fn open_and_in_memory_enforce_secure_delete_on() {
+        let mem = SqliteMemoryStorage::in_memory().unwrap();
+        let mem_enabled: i64 = mem
+            .connection
+            .query_row("PRAGMA secure_delete", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(mem_enabled, 1);
+        verify_secure_delete(&mem.connection).unwrap();
+
+        let path = temp_db_path("secure_delete_on");
+        let file_store = SqliteMemoryStorage::open(&path).unwrap();
+        let file_enabled: i64 = file_store
+            .connection
+            .query_row("PRAGMA secure_delete", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(file_enabled, 1);
+        verify_secure_delete(&file_store.connection).unwrap();
+
+        drop(file_store);
         remove_db_files(&path);
     }
 }

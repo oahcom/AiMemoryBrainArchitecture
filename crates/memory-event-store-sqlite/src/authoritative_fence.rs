@@ -688,6 +688,27 @@ impl AuthoritativeForgetFence {
             }
         }
 
+        // SC-13 completeness check: a non-empty gate MUST cover every live
+        // D-issued namespace projection and target fence in `tx`; otherwise
+        // fail closed before staging or touching `live`.
+        let mut proj_stmt =
+            tx.prepare("SELECT namespace_key FROM authoritative_forget_projections")?;
+        let live_namespaces: Vec<String> = proj_stmt
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<Result<_, _>>()?;
+        drop(proj_stmt);
+        for live_ns in &live_namespaces {
+            if !gate
+                .required_projections
+                .iter()
+                .any(|req| &req.namespace_key == live_ns)
+            {
+                return Err(AuthoritativeFenceError::StaleProjection(
+                    "restore gate does not cover every live D-fenced namespace",
+                ));
+            }
+        }
+
         // Restore purges the namespaces this gate vouches for; a namespace the
         // caller did not require is not silently purged by a restore.
         let namespaces: Vec<String> = gate
@@ -710,6 +731,18 @@ impl AuthoritativeForgetFence {
             })?
             .collect::<Result<_, _>>()?;
         drop(stmt);
+
+        for (target_kind, target_id, namespace_key) in &target_fences {
+            if !gate.required_targets.iter().any(|req| {
+                req.target_kind.as_str() == target_kind
+                    && &req.target_id == target_id
+                    && &req.namespace_key == namespace_key
+            }) {
+                return Err(AuthoritativeFenceError::StaleProjection(
+                    "restore gate does not cover every live D-fenced target",
+                ));
+            }
+        }
 
         let memory_target_fences: Vec<(String, String)> = target_fences
             .into_iter()
@@ -1446,5 +1479,104 @@ mod tests {
         let _ = fs::remove_file(fence_path);
         let _ = fs::remove_file(backup);
         let _ = fs::remove_file(live);
+    }
+
+    #[test]
+    fn sc13_restore_rejects_partial_namespace_gate_without_modifying_live() {
+        let fence_path = temp("sc13-partial-ns-fence");
+        let backup = temp("sc13-partial-ns-backup");
+        let live = temp("sc13-partial-ns-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        store.apply_projection(&projection("ns-a", 1, 1)).unwrap();
+        store.apply_projection(&projection("ns-b", 1, 1)).unwrap();
+
+        let backup_conn = Connection::open(&backup).unwrap();
+        backup_conn
+            .execute_batch(
+                "CREATE TABLE accepted_events (event_row INTEGER PRIMARY KEY, scope_json TEXT NOT NULL);",
+            )
+            .unwrap();
+        backup_conn
+            .execute(
+                r#"INSERT INTO accepted_events(event_row, scope_json) VALUES (1, '[{"namespace_key":"ns-a"}]')"#,
+                [],
+            )
+            .unwrap();
+        drop(backup_conn);
+
+        std::fs::write(&live, b"live-before-sentinel").unwrap();
+
+        let result = store.restore_backup_with_gate(
+            &backup,
+            &live,
+            &restore_gate(vec![projection("ns-b", 1, 1)]),
+        );
+        assert!(matches!(
+            result,
+            Err(AuthoritativeFenceError::StaleProjection(_))
+        ));
+        assert_eq!(std::fs::read(&live).unwrap(), b"live-before-sentinel");
+
+        let _ = std::fs::remove_file(&fence_path);
+        let _ = std::fs::remove_file(&backup);
+        let _ = std::fs::remove_file(&live);
+    }
+
+    #[test]
+    fn sc13_restore_rejects_partial_target_gate_without_modifying_live() {
+        let fence_path = temp("sc13-partial-target-fence");
+        let backup = temp("sc13-partial-target-backup");
+        let live = temp("sc13-partial-target-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        store
+            .apply_target_projection(&target_projection(
+                CanonicalFenceTargetKind::Memory,
+                "memory-a",
+                "ns-shared",
+                1,
+                1,
+                "digest-memory-a",
+            ))
+            .unwrap();
+        store
+            .apply_target_projection(&target_projection(
+                CanonicalFenceTargetKind::Memory,
+                "memory-b",
+                "ns-shared",
+                1,
+                1,
+                "digest-memory-b",
+            ))
+            .unwrap();
+
+        std::fs::write(&backup, b"backup-sentinel").unwrap();
+        std::fs::write(&live, b"live-target-sentinel").unwrap();
+
+        let result = store.restore_backup_with_gate(
+            &backup,
+            &live,
+            &AuthorityRestoreGate {
+                required_projections: Vec::new(),
+                required_targets: vec![target_projection(
+                    CanonicalFenceTargetKind::Memory,
+                    "memory-b",
+                    "ns-shared",
+                    1,
+                    1,
+                    "digest-memory-b",
+                )],
+            },
+        );
+        assert!(matches!(
+            result,
+            Err(AuthoritativeFenceError::StaleProjection(_))
+        ));
+        assert_eq!(std::fs::read(&live).unwrap(), b"live-target-sentinel");
+
+        let _ = std::fs::remove_file(&fence_path);
+        let _ = std::fs::remove_file(&backup);
+        let _ = std::fs::remove_file(&live);
     }
 }

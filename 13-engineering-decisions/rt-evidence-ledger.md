@@ -36,21 +36,112 @@ document_metadata:
 | `NO-TEST-EXISTS` | 没有任何测试覆盖 |
 | `PENDING` | 有测试但未跑 / 跑不了（写明原因） |
 
-**机器台账未同步。** `scripts/ci/rt_gates.json` 中 `RT-01`–`RT-20` 仍全部为 `Pending`；
-`python scripts/ci/check_rt_gates.py` 在本次基线（退出码 4）输出：
+### 1.1 保鲜规则（防腐烂）
+
+台账是快照，不是持续事实。下面三条是让它在没人盯着的时候也能被判定为过期的硬规则。
+
+1. **每条 `Last verified` 必须等于一个具体 commit sha**，不接受 `main`、`HEAD`、日期、「最近」这类非 sha 值。
+2. **任何触及 `crates/memory-*`、`crates/brain-cli`、`scripts/ci/rt_*` 的 PR，只要它改到的实现被本文件的某一行引用，
+   该 PR 必须在同一个 PR 内刷新那一行**（证据 + `Last verified`）。没刷新就视为台账过期，由评审拒收，而不是等下一次同步。
+3. **过期判定**：某行的 `Last verified` sha 之后，若触及相关路径的提交数已 ≥ N（建议 N=10），该行即判定过期，
+   即使没人改过它引用的具体符号。N 与路径集合写在检查方式里，随规则一起改。
+
+**可执行检查方式 A —— 一条命令列出所有「可能过期」的行**（把 `N` 换成阈值）：
+
+```powershell
+# 取台账里最小的 Last verified sha 作为锚，数它之后触及相关路径的提交数
+$anchor = (Select-String -Path 13-engineering-decisions/rt-evidence-ledger.md -Pattern 'Last verified.*`([0-9a-f]{7,40})`' -AllMatches |
+           ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)[0]
+$n = (git rev-list --count "$anchor..origin/main" -- crates/memory-* crates/brain-cli scripts/ci/rt_* scripts/ci/check_rt_gates.py)
+"anchor=$anchor  commits_since=$n  threshold=10  stale=$($n -ge 10)"
+```
+
+**可执行检查方式 B —— 可被 CI 调用的脚本骨架**（放进 `scripts/ci/` 后由 workflow 调用；本文件不代建该文件）：
+
+```python
+# scripts/ci/check_rt_ledger_freshness.py  (骨架)
+import re, subprocess, sys, pathlib
+
+LEDGER = pathlib.Path("13-engineering-decisions/rt-evidence-ledger.md")
+PATHS = ["crates/memory-domain", "crates/memory-context", "crates/memory-runtime",
+         "crates/memory-storage-sqlite", "crates/memory-event-store-sqlite",
+         "crates/memory-compiler", "crates/brain-cli", "crates/bmcp-protocol",
+         "crates/bmcp-server", "scripts/ci/rt_gates.json", "scripts/ci/rt_contract.json"]
+THRESHOLD = 10
+
+text = LEDGER.read_text(encoding="utf-8")
+shas = sorted(set(re.findall(r"Last verified.*?`([0-9a-f]{7,40})`", text)))
+bad = [s for s in shas if int(subprocess.check_output(
+    ["git", "rev-list", "--count", f"{s}..origin/main", "--", *PATHS], text=True).strip()) >= THRESHOLD]
+for s in bad:
+    print(f"::error::RT ledger anchor {s} is behind >= {THRESHOLD} commits touching referenced paths")
+sys.exit(1 if bad else 0)
+```
+
+两条检查都只读 git 历史与台账正文，不改任何实现；触发时输出的是「该刷新哪一行」，不是「门禁通过与否」。
+
+**机器台账状态已更新。** 在此前取证基线 `d35d47bf53784a91292239d6aa83e6f5c42f10f6` 上，`scripts/ci/rt_gates.json` 中 `RT-01`–`RT-20` 曾全部为 `Pending`；当时 `python scripts/ci/check_rt_gates.py`（退出码 4）的历史输出为：
 
 ```
 RT SUMMARY: passed=0 failed=0 not_runnable=5 path_missing=15
 RT gate evaluation: NOT READY (path_missing=15 not_runnable=5); no RT gate has a recorded passing run.
 ```
 
-本文件不修改该 JSON，也不声称任何门禁已通过。**只有 `RT-07` 与 `RT-15` 被判为 `PROVEN`，且都附实跑输出。**
+在当前基线 `f913cd67c75c5f8b811ac41867babe23a85771ee` 上重新核验，`RT-01`、`RT-02` 已为 `Passed`，其余 18 个 gate 仍为 `Pending`。`python -X utf8 scripts/ci/check_rt_gates.py`（退出码 4）的当前输出为：
+
+```
+RT SUMMARY: passed=0 failed=0 not_runnable=12 path_missing=8 registered_pending=8
+RT gate evaluation: NOT READY (passed=0 failed=0 not_runnable=12 path_missing=8 registered_pending=8); a gate counts as PASSED only after a recorded run exited 0, and a registration never counts as one.
+```
+
+本文件不修改该 JSON。机器台账中的 `Passed` 状态不等同于本文件对架构证据的 `PROVEN` 判定。**只有 `RT-07` 与 `RT-15` 被判为 `PROVEN`，且都附实跑输出。**
 
 ## 2. 取证环境
 
-- 基线：`origin/main` = `bb8a3b048203e3dcd8f42738b4916204f027760e`（2026-12-03 11:40:40 +0800，`test(brain-cli): pin --recall-partition refusal and zero-candidate return (#2419)`）
-- 取证工作树：`origin/main` 的独立 worktree，未改动 `crates/`、V3 契约正文与检查器
+### 2.1 本次同步（当前事实，基线 `d35d47bf`）
+
+- 基线：`origin/main` = `d35d47bf53784a91292239d6aa83e6f5c42f10f6`（2026-12-03 14:20:06 +0800，`ci(gates): wire the work-item ID availability preflight into the registry job (#2479)`）
+- 工作树：`%TEMP%\opencode\ledsync`，`origin/main` 的独立 worktree；未改动 `crates/`、V3 契约正文、`scripts/ci/` 检查器
 - 工具链：`cargo 1.100.0`、`gcc 16.2.0 (MinGW-W64 x86_64-ucrt-posix-seh)`、`CC=gcc`
+- 本次只重跑**台账直接引用**的定向用例，以及被 `#2431`（RT-02 配置化）与 `#2474`（RT-01 写路径收敛）触及的用例；未重跑全套 crate（磁盘余量不足，见 §2.1 末行）。
+
+```
+cargo test -p brain-cli nt05_                                -> 4 passed  (nt05_config_overrides_merge_by_priority / nt05_zero_budget_is_rejected /
+                                                                             nt05_invalid_external_config_fails_closed / nt05_embedded_defaults_are_available)
+cargo test -p brain-cli bounded_lexical                       -> 3 passed
+cargo test -p memory-storage-sqlite --test rt02_single_uow_fence -> 1 passed (rt02_d_fence_advanced_in_same_tx_fails_closed)
+cargo test -p memory-storage-sqlite --test uow_atomicity      -> 6 passed
+cargo test -p memory-storage-sqlite --test forget_t1_t2       -> 7 passed
+cargo test -p memory-runtime --test rt_07_watermark_conversion   -> 6 passed
+cargo test -p memory-runtime --test rt_05_replay_rejection       -> 5 passed
+cargo test -p memory-domain --test rt_05_cursor_epoch_isolation  -> 6 passed
+cargo test -p bmcp-server --test rt_15_transport_identity        -> 2 passed
+cargo test -p bmcp-protocol --test rt_17_untrusted_taint_propagation -> 5 passed
+python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q -> 8 passed in 0.73s
+python -X utf8 -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.18s
+```
+
+静态取证（同一基线）：
+
+```
+git grep -o "transaction_with_behavior" HEAD -- crates/ | wc -l   -> 14
+git grep -c "transaction_with_behavior" HEAD -- crates/           -> 7 files; memory-storage-sqlite/src/lib.rs = 4
+git grep -o "begin_nested" HEAD -- crates/ | wc -l                -> 0
+git grep -c "search_fts5" HEAD -- crates/brain-cli/               -> 0 (no match)
+git grep -n "DEFAULT_RECALL_MAX" HEAD -- crates/                  -> only 4 provenance comments in recall-limits.defaults.conf
+python -X utf8 -c "…rt_gates.json…"                               -> [historical snapshot at d35d47bf53784a91292239d6aa83e6f5c42f10f6] every gate status == Pending
+python -X utf8 -c "…rt_gates.json…"                               -> [current snapshot at f913cd67c75c5f8b811ac41867babe23a85771ee] RT-01=Passed, RT-02=Passed, RT-03..RT-20=Pending
+```
+
+**未重跑全套 crate 的原因**：取证机上磁盘余量一度只剩 5 GB，`cargo test -p memory-storage-sqlite` 直接失败于
+`os error 112`（磁盘空间不足）。清理本车道自己的 `target/` 后改为共享 `CARGO_TARGET_DIR`，只跑定向用例。
+因此**本文件不给出当前基线的 crate 级总计数**，避免用旧总数冒充新事实。
+
+### 2.2 首次取证（历史记录，基线 `bb8a3b04`，已被 §2.1 取代）
+
+以下数字反映 `#2455` 合并时的状态，**不得作为当前事实引用**，仅用于说明这次同步改了什么：
+
+- 基线：`origin/main` = `bb8a3b048203e3dcd8f42738b4916204f027760e`（2026-12-03 11:40:40 +0800，`test(brain-cli): pin --recall-partition refusal and zero-candidate return (#2419)`）
 - 实跑命令与输出（全部 `exit=0`）：
 
 ```
@@ -68,10 +159,15 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 合计 1215 个测试通过、0 失败、3 个显式 `ignored`（SC-16、SC-17 与 bmcp-server 一项，均带原因）。
 
-**取证期间发现并修正的既有缺陷**：`origin/main` 上 `python -m pytest scripts/ci/test_rt_19_crate_layering.py` 本是**红的**
+**`#2455` 当时修掉的既有缺陷**：`origin/main` 上 `python -m pytest scripts/ci/test_rt_19_crate_layering.py` 本是**红的**
 （`registered edges no longer exist: [('memory-compiler','rusqlite')]`），原因是 `#2410` 已在 `memory-compiler/Cargo.toml` 删除 `rusqlite`，
-但 `scripts/ci/rt19_pending_removal.json` 仍登记该边。本变更删除这条失效基线项，测试恢复 8 passed。
-该测试未被任何 workflow 引用，因此 main 的红灯未在 CI 暴露。
+但 `scripts/ci/rt19_pending_removal.json` 仍登记该边。`#2455` 删除这条失效基线项，测试恢复 8 passed。
+该测试在 `#2455` 编写台账时已经被 workflow 引用，并非未接入 CI。`.github/workflows/arch-gates.yml` 中名为 `Run RT-19 and RT-20 graph tests` 的 step 早在 `#2342`（commit `774653cdcf`，2026-12-02 23:06:39 +0800，`test(ci): make RT-19 and RT-20 (graph half) genuinely evaluable (AID-2026-803)`）就已加入，并通过 `RT19_BASE_SHA` 环境变量传入 PR base SHA、merge-group base SHA 或 `github.event.before`。该 step 执行：
+
+- `python3 -m unittest discover -s scripts/ci -p "test_rt_19_*.py" -v`
+- `python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v`
+
+因此，原先关于「该测试未被任何 workflow 引用」的陈述不成立。至于 `#2455` 之前 main 上的红灯为何没有在 CI 暴露，本文件不给结论；现有实测证据不足以确定原因。
 
 ## 3. 逐条定级
 
@@ -82,17 +178,17 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 | 子要求（V3 原文片段） | 证据 | 判定 |
 |---|---|---|
 | D Fence + Storage Projection 在同一 UoW 内 | `crates/memory-storage-sqlite/tests/uow_atomicity.rs` `uow_atomicity_rolls_back_fence_and_index_together` 实跑 ok | 满足（单测试） |
-| 7 Ports in single UoW | `scripts/ci/rt_gates.json` 的 `planned_test_path` = `crates/memory-storage-sqlite/tests/rt_01_single_uow.rs`，文件不存在；`check_rt_gates.py` 报 `PATH_MISSING` | `NO-EVIDENCE` |
+| 7 Ports in single UoW | `scripts/ci/rt_gates.json` 的 `planned_test_path` = `crates/memory-storage-sqlite/tests/rt_01_single_uow.rs`，文件仍不存在（`PATH_MISSING`）；`#2474` 新增 `crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs` `rt02_d_fence_advanced_in_same_tx_fails_closed`（1 passed），证明 FTS 写跑在调用方单一 `ActiveWriteTx` 内并由 `DAuthorityPort` 门控 | 部分（只覆盖 FTS 一条写路径，非七 Port 全覆盖） |
 | `no 2nd conn` | 无测试断言连接数 | `NO-EVIDENCE` |
-| `nested tx` | `git grep -c "begin_nested" origin/main -- crates/` → 0 命中 | 部分（API 面已收敛，但无「不嵌套」断言） |
-| `no … commit independently` | `git grep -o "transaction_with_behavior" origin/main -- crates/` → **19** 处 / 8 文件（`memory-event-store-sqlite/src/{admission_ledger.rs 1, authoritative_fence.rs 3, lib.rs 1, payload.rs 1}`、`memory-storage-sqlite/src/{authoritative_fence.rs 1, conflict_store.rs 3, context_version_store.rs 1, lib.rs 8}`）；含 tests/benches 时为 30 处 | 未满足（生产代码仍自开 19 个 `BEGIN IMMEDIATE`） |
+| `nested tx` | `git grep -o "begin_nested" HEAD -- crates/` → 0 命中 | 部分（API 面已收敛，但无「不嵌套」断言） |
+| `no … commit independently` | `git grep -o "transaction_with_behavior" HEAD -- crates/` → **14** 处 / 7 文件（`memory-event-store-sqlite/src/{admission_ledger.rs 1, authoritative_fence.rs 3, payload.rs 1}`、`memory-storage-sqlite/src/{authoritative_fence.rs 1, conflict_store.rs 3, context_version_store.rs 1, lib.rs 4}`）；`memory-event-store-sqlite/src/lib.rs` 已归零 | 未满足（生产代码仍自开 14 个 `BEGIN IMMEDIATE`） |
 | `full rollback proof` | 同 `uow_atomicity_rolls_back_fence_and_index_together` 只覆盖 fence+index；无全表回滚用例 | 部分 |
 | Lock-timeout / Busy-retry | `uow_begin_retries_and_succeeds_after_lock_release`、`uow_begin_returns_lock_busy_after_retry_exhaustion`、`uow_begin_does_not_retry_non_busy_sqlite_errors` 实跑 ok | 满足（UoW 层） |
 | WAL initialization / Migration write-lock | 无对应测试文件或断言 | `NO-EVIDENCE` |
 
-**Gap**: 7 Ports 的单 UoW 用例仍不存在；生产代码仍有 19 处自开事务（`memory-storage-sqlite/src/lib.rs` 独占 8 处），且无测试断言「不嵌套 / 不独立提交 / 不开第二连接」；WAL 初始化与迁移写锁无验证。此前记录的 28 处已降至 19 处（`memory-compiler/src/admission.rs` 的 8 处已消失）。
+**Gap**: 七 Port 的单 UoW 用例仍不存在（`rt_01_single_uow.rs` 缺失），`#2474` 只把 FTS 一条写路径纳入调用方事务；生产代码仍有 14 处自开事务（`memory-storage-sqlite/src/lib.rs` 独占 4 处），且无测试断言「不嵌套 / 不独立提交 / 不开第二连接」；WAL 初始化与迁移写锁无验证。计数轨迹：28（`bb8a3b04` 之前）→ 19（`bb8a3b04`）→ **14（`d35d47bf`）**。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-02 — `FTS writes gated by current D Authority; no local projection self-decision`
 
@@ -104,13 +200,13 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 | no local projection self-decision | `git grep -c "search_fts5" origin/main -- crates/brain-cli/` → 0；`git grep -c "fts5" origin/main -- crates/brain-cli/src/` → 0 | 满足（静态 0 命中） |
 | ALL production search paths MUST use Lexical Fallback（§5.3.5） | 同上静态 0 命中；`crates/memory-storage-sqlite/tests/forget_t1_t2.rs` `default_retrieval_is_the_bounded_fail_closed_lexical_fallback` 实跑 ok | 满足 |
 | FTS5 must never participate in admission decisions | 静态 0 命中；无断言 | 部分 |
-| Bounded: max scan bytes / versions / tokens / candidates / execution time | `crates/brain-cli/src/main.rs:57-61` 五个常量 `DEFAULT_RECALL_MAX_SCAN_BYTES`/`_VERSIONS`/`_TOKENS`/`_CANDIDATES`/`DEFAULT_RECALL_TIMEOUT_MS`，均带 `// [待实测校准]`；CLI 覆盖 `main.rs:573-577`；结构体默认 `main.rs:1430-1434` | 部分：五项均为**代码字面量**，非配置驱动、未校准 |
-| 触发预算后的确定性截断 | `bounded_lexical_scan_truncates_on_max_versions`、`bounded_lexical_truncation_reaches_the_gate_as_an_index_gap`、`bounded_lexical_order_is_deterministic` 实跑 ok（3 passed） | 部分：只验 `max_versions`，其余四项无专项用例 |
+| Bounded: max scan bytes / versions / tokens / candidates / execution time | `#2431` 已配置化：`crates/brain-cli/src/main.rs:56` `const NT05_DEFAULTS: &str = include_str!("../recall-limits.defaults.conf");`；`load_recall_configuration`（`main.rs:1629`）按 **CLI > env > 文件 > 嵌入默认** 合并；env 键 `BRAIN_RECALL_MAX_SCAN_BYTES`/`_VERSIONS`/`_TOKENS`/`_CANDIDATES`/`BRAIN_RECALL_TIMEOUT_MS`（`main.rs:1571-1576`）；默认值文件 `crates/brain-cli/recall-limits.defaults.conf`（`max_scan_bytes=8388608`、`max_versions=10000`、`max_tokens=32`、`max_candidates=256`、`timeout_ms=100`）；`nt05_config_overrides_merge_by_priority`/`nt05_zero_budget_is_rejected`/`nt05_invalid_external_config_fails_closed`/`nt05_embedded_defaults_are_available` 实跑 ok（4 passed），零新依赖 | 部分：**配置化已完成，五值仍未实测校准**（`.conf` 自述 `Calibration status: [待实测校准]`，且注明「values are migrated from origin/main c98d1d9c63 … historical engineering starting points, not measured production capacity limits」） |
+| 触发预算后的确定性截断 | `bounded_lexical_scan_truncates_on_max_versions`、`bounded_lexical_truncation_reaches_the_gate_as_an_index_gap`、`bounded_lexical_order_is_deterministic` 实跑 ok（3 passed） | 部分：只验 `max_versions`，`max_scan_bytes`/`max_tokens`/`max_candidates`/`timeout` 无专项截断用例 |
 | 返回前重新校验 authority snapshot | `legacy_version_forget_is_detected_by_cli_authority_snapshot_and_revalidation` 实跑 ok | 满足 |
 
-**Gap**: 五个预算仍是带 `[待实测校准]` 的代码字面量，只在运行时被 CLI 参数覆盖，默认值未校准；只有 `max_versions` 有截断用例；「FTS5 不得参与准入决策」只有静态 0 命中。
+**Gap**: 配置化已完成（CLI > env > 文件 > 嵌入默认，零新依赖），五个预算不再硬编码在代码里；但**五值仍未实测校准**——`.conf` 里的数字是从 `c98d1d9c63` 迁移过来的历史起点，文件自己写明 `[待实测校准]` 且不是实测产能上限；`max_versions` 之外四项仍无专项截断用例；「FTS5 不得参与准入决策」只有静态 0 命中。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-03 — `Concurrent Forget/Read/Index fails closed with zero split-brain`
 
@@ -125,7 +221,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 只有 Forget/Read 两方一致性用例；没有 Forget/Read/Index 三方并发、没有 fail-closed 断言、没有 split-brain 判定。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-04 — `Evidence structs reject `serde` deserialization & unchecked construction`
 
@@ -139,7 +235,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在，且全仓测试目录对三个 Evidence 类型零引用；该门禁没有任何测试覆盖。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-05 — `Four cursor/epoch domains isolated; cross-principal/tenant/scope replay rejected`
 
@@ -154,7 +250,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 四个 domain 的不可互换已被编译期 harness 固定；「跨 principal/tenant/scope 重放必须被拒」没有任何用例。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-06 — `PermissionEpoch advance invalidates stale Evidence`
 
@@ -166,7 +262,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在，`bmcp-protocol` 测试目录对 `PermissionEpoch` 零引用；无任何覆盖。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-07 — `IndexWatermark -> DerivedIndexWatermark` single auditable conversion preserving gaps/unknowns
 
@@ -184,7 +280,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 无功能缺口。限定：本判定只覆盖「纯函数 + 唯一转换定义 + gap/unknown 保真」，不覆盖持久化审计日志形态。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-08 — `Multi-turn User/Assistant history ordering intact across Region Stage changes`
 
@@ -197,7 +293,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在；测试目录对 Region Stage 枚举零引用。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-09 — `Host Thinking Read-Back isolated from historical Assistant text; digest invalidation sound`
 
@@ -210,7 +306,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在；`thinking` 与 `RegionDigest` 在测试目录均零引用。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-10 — `High-Cache` / `Balanced` / `Low-Cache` satisfy 5 semantic-equivalence invariants
 
@@ -222,7 +318,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在；CachePolicy 类型在测试目录零引用，5 条不变量无一条有断言。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-11 — `High-Cache` tail rotation rotates whole `ConversationTurn`s preserving `ToolCall`/`ToolResult`
 
@@ -235,7 +331,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在；`ConversationTurn` 在测试目录零引用。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-12 — `T1 online Forget completes without waiting for `VACUUM` or global connection close`
 
@@ -253,7 +349,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 「不等待 global connection close」只由「连接未关即返回」隐式体现，没有并发长连接/长读者的显式断言。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-13 — `T2 maintenance retries cleanly when blocked by long-running readers`
 
@@ -266,7 +362,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在；现有 retry 用例只覆盖 UoW 的 `BEGIN IMMEDIATE` 锁竞争，不覆盖 T2 维护任务被长读者阻塞后的重试。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-14 — `WAL / SHM / Journal / Backup purge state independently auditable`
 
@@ -281,7 +377,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 只有 DB/WAL/SHM 的 canary 回收用例；Journal 与 Backup 无覆盖，且不存在可独立审计的 purge state 断言。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-15 — `BMCP rejects/ignores untrusted `params.principal_id`; uses `TransportContext` identity`
 
@@ -298,7 +394,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 无功能缺口。限定：V3 正文用的类型名是 `TransportContext` / `CallerAuthenticator` / `AuthenticatedCaller`，实现中对应 `TransportAuthenticator` / `AuthenticatedTransportIdentity`；本条按语义判定为满足。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-16 — `Unauthorized principal blocked from cross-tenant search/read (fail-closed)`
 
@@ -311,7 +407,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 计划测试文件不存在，`bmcp-server` 的 src 与 tests 均无 cross-tenant 字样；无任何覆盖。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-17 — `Untrusted` Taint persists across Search, Read, Compression, Projection
 
@@ -329,7 +425,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 只覆盖协议信封的编码/解码保真；Search、Read、Compression、Projection 四段的传播链路无任何用例。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-18 — `BMCP `Schema<->Dispatch<->Authz`, `OutputSchema<->Return`, and unknown-tool deny CI parity`
 
@@ -344,13 +440,15 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 存在 schema drift / inventory parity 测试，但 `Dispatch<->Authz`、`OutputSchema<->Return` 与 unknown-tool deny 三项没有对应用例，计划测试文件也不存在。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-19 — `memory-compiler` removes `rusqlite` & `default = ["sqlite"]`
 
 **Status**: `PARTIAL`
 
-实跑：`python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.27s`
+历史实跑记录：`python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.27s`；该次运行的独立 commit SHA 未在原记录中注明，不将其作为当前基线结果。
+
+当前基线 `f913cd67c75c5f8b811ac41867babe23a85771ee` 实跑：`python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.50s`，exit 0。
 
 | 子要求（V3 原文片段） | 证据 | 判定 |
 |---|---|---|
@@ -359,11 +457,11 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 | removes `memory-event-store-sqlite` | 同文件仍有 `memory-event-store-sqlite = { path = "...", optional = true }`；`sqlite` feature 含 `dep:memory-event-store-sqlite` | 未满足 |
 | Moves the eight `AdmissionStore` DDL to `memory-event-store-sqlite` | `crates/memory-compiler/src/admission.rs` 中 `CREATE TABLE` 0 命中；8 张准入表由 `memory-event-store-sqlite/src/` 承载 | 满足 |
 | retaining `final_publication_gate` through Ports | `crates/memory-event-store/src/admission.rs` `AdmissionLedgerPort` / `AdmissionTx`；`memory-event-store-sqlite/src/admission_ledger.rs` 实现 | 满足 |
-| 门禁测试是否证明「已移除」 | 本变更删除 `rt19_pending_removal.json` 中失效的 `memory-compiler -> rusqlite` 条目后，`8 passed`；剩余基线仅 `memory-compiler -> memory-event-store-sqlite` | 部分（rusqlite 侧已可核验，另一条仍待移除） |
+| 门禁测试是否证明「已移除」 | `#2455` 已删除 `rt19_pending_removal.json` 中失效的 `memory-compiler -> rusqlite` 条目；另有一条此前记录 `python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.73s`（原记录未注明独立 commit sha，不作为当前基线结果）；当前基线 `f913cd67c75c5f8b811ac41867babe23a85771ee` 实跑同一条命令 → `8 passed in 0.50s`，exit 0；剩余基线仅 `memory-compiler -> memory-event-store-sqlite` | 部分（rusqlite 侧已可核验，另一条仍待移除） |
 
 **Gap**: `memory-event-store-sqlite` 仍是 `memory-compiler` 的可选直接依赖；`rusqlite` 已移除且基线已对齐。门禁测试仍只是待移除基线上的 `head ⊆ base` 棘轮。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ### RT-20 — `Full 14-crate (+ `brain-bench`) dependency graph & concurrent stress checks pass CI`
 
@@ -379,14 +477,14 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Gap**: 图与 14+1 成员已由测试固定、`DEP-UP-04` 单边例外已落地；并发压力半场（并发 Forget/Read/Index、多租户扫描、超大 scope、长读者 WAL 增长、T1/T2 时延、崩溃恢复、幂等重试）无任何 CI 证据，`brain-bench` 未接入 CI。
 
-**Last verified**: `bb8a3b048203e3dcd8f42738b4916204f027760e` @ 2026-12-03
+**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
 
 ## 4. 汇总
 
 | 门禁 | 此前 | 现在 | 依据 |
 |---|---|---|---|
-| `RT-01` | `Pending`（无证据） | `PARTIAL` | 单 UoW 回滚 + busy-retry 有用例；7 Ports 单 UoW 无测试；19 处自开事务未消除（`begin_nested` 已 0） |
-| `RT-02` | `Pending`（无证据） | `PARTIAL` | 生产路径无 FTS5 + D Authority 写门控、截断、确定性、authority 复验有用例；五预算为未校准字面量且仅 `max_versions` 被测 |
+| `RT-01` | `Pending`（无证据） | `PARTIAL` | 单 UoW 回滚 + busy-retry 有用例；`#2474` 把 FTS 一条写路径并入调用方事务；七 Port 单 UoW 无测试；14 处自开事务未消除（`begin_nested` 已 0） |
+| `RT-02` | `Pending`（无证据） | `PARTIAL` | 生产路径无 FTS5 + D Authority 写门控、截断、确定性、authority 复验有用例；`#2431` 已完成配置化（CLI > env > 文件 > 嵌入默认），五值仍未实测校准，四项无专项截断用例 |
 | `RT-03` | `Pending`（无证据） | `PARTIAL` | 仅 Forget/Read 两方并发一致；无 Index、无 fail-closed、无 split-brain 断言 |
 | `RT-04` | `Pending`（无证据） | `NO-TEST-EXISTS` | 计划文件不存在，三个 Evidence 类型在测试目录零引用 |
 | `RT-05` | `Pending`（无证据） | `PARTIAL` | 四 domain 不可互换已由编译期 harness 固定；跨 principal/tenant/scope 重放无用例 |

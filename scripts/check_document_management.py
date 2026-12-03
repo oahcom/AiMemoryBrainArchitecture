@@ -115,7 +115,12 @@ SCHEMA_VERSION = "3"
 # 3 adds `evidence_exemptions:` (see EVIDENCE_* below). Bumping the version is
 # deliberate: a reader that does not know the category must refuse the registry
 # rather than read a v3 file as if it were v2 and keep demanding metadata.
-REGISTRY_VERSION = "3"
+#
+# 4 made a scope's `documents:` count directional, and 5 removes the count from
+# `categorized_scopes:` entirely: a scope now pins the exact member paths in
+# `baseline:`. Reusing 4 would let a v4 reader (which expects `documents` and a
+# `direction`) interpret a v5 file as if it still carried a bound it could check.
+REGISTRY_VERSION = "5"
 # Build and VCS state: present in some working copies, absent in others.
 # Declaring them would make the registry describe a machine, not the repo.
 STRUCTURAL_EXCEPTIONS = {".git", "target", ".pytest_cache", "__pycache__"}
@@ -125,10 +130,16 @@ SCOPE_REGISTRY = "00-governance/document-scope-registry.yaml"
 # documents that will never carry a metadata block. It is NOT an exemption and
 # NOT a second kind of metadata: `classified` still means "has a parseable
 # document_metadata block", and scope membership never moves a file into it.
-# The count per scope is checked against the disk exactly like backlog.documents,
-# so a scope cannot become a place to put documents nobody looked at.
+# What a scope pins is its *membership*, not a count (DM-14). A count is a fact
+# about a set that only grows: every new document under `include` invalidates
+# it, so the number is stale the moment it is written and the only repair is a
+# human retyping it. `documents: 259` was 261 one commit later and 264 the next
+# day. The pinned path list fails the same way once and then names which paths
+# moved, which is the difference between a red light and a diagnosable one.
+# `--pin` re-generates the lists from the measured set, in the same spirit as
+# the DM-15b steward census.
 CATEGORIZED_KEY = "categorized_scopes"
-SCOPE_FIELDS = {"documents", "include", "exclude", "reason", "reason_zh"}
+SCOPE_FIELDS = {"baseline", "include", "exclude", "reason", "reason_zh"}
 
 # Issue #481. Governed documents may record their status as a body list item
 # (`- Status:`) instead of front-matter, and DM-02's closed enumeration then
@@ -2622,6 +2633,16 @@ def categorized_scopes(root: Path) -> dict[str, dict]:
     return node if isinstance(node, dict) else {}
 
 
+def scope_baseline(node: dict) -> list[str] | None:
+    """One scope's pinned membership, or None when it is not a path list."""
+    value = node.get("baseline")
+    if not isinstance(value, list) or any(
+        not isinstance(item, str) for item in value
+    ):
+        return None
+    return value
+
+
 def check_categorized_scopes(
     root: Path, unclassified: list[str],
 ) -> tuple[dict[str, list[str]], list[str]]:
@@ -2632,6 +2653,13 @@ def check_categorized_scopes(
     governed set, never claim a classified document, and never claim a bilingual
     mirror: mirrors stay governed (DM-14) and stay uncategorized, which is what
     keeps 89 mirror documents visible as debt rather than filed away.
+
+    Membership is compared set-for-set against the `baseline` list, never as a
+    count. The count was the drift source: it is one integer over a set that
+    only grows, so a new document under `include` silently invalidates it and
+    the repair is a human editing a number nobody can check. The pinned list
+    still fails when the tree moves -- that is the point -- but it fails by
+    naming the paths that entered and left, so the red light says what to do.
     """
     errors: list[str] = []
     scopes = categorized_scopes(root)
@@ -2650,11 +2678,12 @@ def check_categorized_scopes(
                     f"DM-14 {where}: unknown key {key!r} (allowed: "
                     f"{', '.join(sorted(SCOPE_FIELDS))})"
                 )
-        declared = _count(node.get("documents"))
-        if declared is None:
+        recorded = scope_baseline(node)
+        if recorded is None:
             errors.append(
-                f"DM-14 {where} must declare `documents` as a non-negative "
-                f"integer, got {node.get('documents')!r}"
+                f"DM-14 {where} must declare `baseline` as a list of pinned "
+                f"paths, got {node.get('baseline')!r}; regenerate it with "
+                f"`--pin`"
             )
         include = node.get("include")
         exclude = node.get("exclude")
@@ -2686,7 +2715,8 @@ def check_categorized_scopes(
             if said:
                 errors.append(
                     f"DM-14 {where} {field} restates a document count {said}; "
-                    f"`documents:` is the only place a count may be stated"
+                    f"a scope declares no count, so the prose cannot disagree "
+                    f"with one"
                 )
         hits = [
             rel for rel in unclassified
@@ -2706,12 +2736,89 @@ def check_categorized_scopes(
             else:
                 owner[rel] = name
         matched[name] = hits
-        if declared is not None and declared != len(hits):
+        if recorded is None:
+            continue
+        if len(recorded) != len(set(recorded)):
+            errors.append(f"DM-14 {where} baseline pins the same path twice")
+        added = sorted(set(hits) - set(recorded))
+        gone = sorted(set(recorded) - set(hits))
+        if added or gone:
+            # Both halves are spelled out. "4 documents appeared" is not a
+            # finding anyone can act on; the names are the finding.
             errors.append(
-                f"DM-14 {where} declares {declared} documents but {len(hits)} "
-                f"unclassified governed documents match; update the registry"
+                f"DM-14 {where} baseline is stale: {len(added)} document(s) "
+                f"now match ({', '.join(added) or 'none'}); {len(gone)} pinned "
+                f"path(s) no longer match ({', '.join(gone) or 'none'}). "
+                f"Re-pin the membership in this change with `--pin`."
             )
     return matched, errors
+
+
+_BASELINE_HEAD = re.compile(r"^    baseline:\s*(?:\[\])?\s*$")
+_BASELINE_ITEM = re.compile(r"^      - ")
+
+
+def pin_categorized_scopes(root: Path, matched: dict[str, list[str]]) -> int:
+    """Rewrite each measured scope's pinned membership (DM-14).
+
+    Surgical and line based: the registry is a commented document, so the
+    `baseline:` block of a measured scope is replaced where it lives and every
+    other byte -- comments, reasons, the other scopes -- is left alone. Returns
+    how many scopes were rewritten.
+    """
+    path = root / SCOPE_REGISTRY
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    try:
+        head = next(
+            index for index, line in enumerate(lines)
+            if line.rstrip() == f"{CATEGORIZED_KEY}:"
+        )
+    except StopIteration:
+        return 0
+    end = next(
+        (
+            index for index in range(head + 1, len(lines))
+            if lines[index] and not lines[index].startswith((" ", "#"))
+        ),
+        len(lines),
+    )
+    headers = [
+        (index, lines[index].strip()[:-1])
+        for index in range(head + 1, end)
+        if re.fullmatch(r"  [A-Za-z0-9_-]+:\s*", lines[index])
+    ]
+    rewritten = 0
+    for index, name in reversed(headers):
+        if name not in matched:
+            continue
+        stop = next(
+            (other for other, _ in headers if other > index), end
+        )
+        kept: list[str] = []
+        skipping = False
+        for line in lines[index + 1:stop]:
+            if _BASELINE_HEAD.match(line):
+                skipping = True
+                continue
+            if skipping and _BASELINE_ITEM.match(line):
+                continue
+            skipping = False
+            kept.append(line)
+        block = ["    baseline:"] + [
+            f'      - "{rel}"' for rel in sorted(matched[name])
+        ]
+        if kept and kept[0].strip():
+            block.append("")
+        lines[index + 1:stop] = block + kept
+        rewritten += 1
+    if rewritten:
+        path.write_text(
+            "\n".join(lines) + ("\n" if text.endswith("\n") else ""),
+            encoding="utf-8",
+            newline="",
+        )
+    return rewritten
 
 
 def changed_paths(root: Path, ref: str) -> tuple[set[str], set[str]]:
@@ -2865,7 +2972,11 @@ def main() -> int:
     )
     parser.add_argument("--list-missing", action="store_true")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--pin", default=None)
+    parser.add_argument(
+        "--pin", nargs="?", const="HEAD", default=None,
+        help="without --list-missing: re-pin the DM-14 scope membership from "
+             "the measured set; with --list-missing --json: the provenance ref",
+    )
     args = parser.parse_args()
     if args.json and not args.list_missing:
         parser.error("--json requires --list-missing")
@@ -3036,6 +3147,21 @@ def main() -> int:
     # `governed`, and `--strict` still demands real metadata for every one of
     # them, so the scope cannot be used to claim a document is done.
     categorized, categorized_errors = check_categorized_scopes(root, unclassified)
+    if args.pin and not args.list_missing:
+        # The stale baseline is what `--pin` is here to repair, so its own two
+        # findings cannot block the repair. Every other DM-14 finding stands:
+        # pinning must never launder a mirror claim or a double claim.
+        categorized_errors = [
+            error for error in categorized_errors
+            if "baseline is stale" not in error
+            and "must declare `baseline`" not in error
+        ]
+        pinned = pin_categorized_scopes(root, categorized)
+        print(
+            f"DM-14 re-pinned {pinned} scope(s) from "
+            f"{sum(len(hits) for hits in categorized.values())} "
+            f"categorized document(s)"
+        )
     errors.extend(categorized_errors)
     categorized_paths = {rel for hits in categorized.values() for rel in hits}
     unclassified = [rel for rel in unclassified if rel not in categorized_paths]

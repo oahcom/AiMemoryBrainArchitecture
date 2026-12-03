@@ -1,7 +1,9 @@
 
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 SCRIPT_PATH = Path(__file__).resolve().with_name("check_bilingual_docs.py")
@@ -34,6 +36,47 @@ class OutsideRootMarkdownTests(unittest.TestCase):
             outside_root_additions(changed, self.roots),
             ["reviews/new-review.md"],
         )
+
+    def test_registered_benchmark_readme_is_excluded_by_exact_path(self):
+        path = "benchmarks/brain-bench/README.md"
+        changed = {path: "A"}
+
+        self.assertEqual(
+            outside_root_additions(changed, self.roots),
+            [],
+        )
+        # It remains outside the normative roots and is not pairing-checked;
+        # only this exact path has the registered GOV-DOC-002 exclusion.
+        self.assertEqual(
+            outside_root_markdown_paths(changed, self.roots),
+            [path],
+        )
+        self.assertTrue(MODULE._has_registered_outside_root_exclusion(path))
+
+    def test_registered_exclusion_requires_document_scope_registry_entry(self):
+        path = "benchmarks/brain-bench/README.md"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            governance = root / "00-governance"
+            governance.mkdir()
+            registry = governance / "document-scope-registry.yaml"
+            registry.write_text(
+                "# fixture\n"
+                "excluded:\n"
+                "  benchmarks:\n"
+                "    kind: not-documentation\n",
+                encoding="utf-8",
+            )
+            with patch.object(MODULE, "ROOT", root):
+                self.assertTrue(MODULE._has_registered_outside_root_exclusion(path))
+
+            registry.write_text(
+                "governed:\n"
+                "  - benchmarks\n",
+                encoding="utf-8",
+            )
+            with patch.object(MODULE, "ROOT", root):
+                self.assertFalse(MODULE._has_registered_outside_root_exclusion(path))
 
     def test_modified_markdown_outside_roots_is_not_an_addition(self):
         changed = {
