@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dev-dependencies]
 bmcp-server = { path = "../bmcp-server" }
+rusqlite = "0.43.0"
 
 [dependencies]
 agent-integration = { path = "../agent-integration" }

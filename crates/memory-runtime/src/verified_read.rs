@@ -375,6 +375,8 @@ pub enum VerifiedReadError {
     CandidateBeyondFenceCursor,
     CandidateFenceBehind,
     CandidateMissingFenceCursor,
+    CandidateMissingTenant,
+    CandidateTenantMismatch,
 }
 
 /// A read context admitted by all six authority dimensions and both partitions.
@@ -622,6 +624,15 @@ impl VerifiedReadContext {
         let mut admitted = Vec::with_capacity(candidates.len());
 
         for candidate in candidates {
+            // Tenant binding is checked first and fails closed: a candidate
+            // whose authoritative tenant is missing or differs from the
+            // verified principal's tenant is never admitted.
+            if candidate.tenant_id.trim().is_empty() {
+                return Err(VerifiedReadError::CandidateMissingTenant);
+            }
+            if candidate.tenant_id != key.principal.tenant_id {
+                return Err(VerifiedReadError::CandidateTenantMismatch);
+            }
             if candidate.canonical_cursor.value() > key.commit_cursor.value() {
                 return Err(VerifiedReadError::CandidateBeyondCommitCursor);
             }
@@ -910,6 +921,7 @@ mod tests {
             memory_id: memory_id.to_owned(),
             version_id: version_id.to_owned(),
             scope_id: scope_id.to_owned(),
+            tenant_id: "tenant-a".to_owned(),
             canonical_cursor: CanonicalCommitCursor::new(canonical_cursor),
             forget_fence_cursor: fence_cursor.map(ForgetFenceCursor::new),
             permission_epoch: PermissionEpoch::new(permission_epoch),
@@ -1332,6 +1344,115 @@ mod tests {
             },
         );
         assert_eq!(ok, Ok(42));
+    }
+
+    #[test]
+    fn rt16_same_tenant_candidate_is_admitted() {
+        // Positive control: proves the tenant gate does not reject valid reads.
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let context = verify(&current, &authority(&current), &watermarks(&current)).unwrap();
+        let candidate = candidate("m1", "v1", "memory:read", 20, Some(10), 1);
+
+        assert_eq!(
+            context.admit_candidates(std::slice::from_ref(&candidate)),
+            Ok(vec![candidate])
+        );
+    }
+
+    #[test]
+    fn rt16_cross_tenant_search_read_denied() {
+        // Authenticated principal alice@tenant-a must not retrieve a candidate
+        // owned by tenant-b. Every non-tenant dimension matches, so only the
+        // tenant binding can reject it.
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+        let indexes = watermarks(&current);
+        let foreign = CandidateRecord {
+            tenant_id: "tenant-b".to_owned(),
+            ..candidate("m-foreign", "v-foreign", "memory:read", 20, Some(10), 1)
+        };
+
+        let context = verify(&current, &admitted, &indexes).unwrap();
+        assert_eq!(
+            context.admit_candidates(std::slice::from_ref(&foreign)),
+            Err(VerifiedReadError::CandidateTenantMismatch),
+            "RT16_CROSS_TENANT_SEARCH_READ_DENIED"
+        );
+
+        // The public search/read entry point must fail closed too, returning no
+        // candidates at all rather than a partial or empty success.
+        assert_eq!(
+            verified_read_candidates(
+                &current,
+                &admitted,
+                &indexes,
+                (FTS5_ID, VECTOR_ID),
+                &MockPartitionRegistry::standard(),
+                std::slice::from_ref(&foreign),
+            ),
+            Err(VerifiedReadError::CandidateTenantMismatch),
+            "RT16_CROSS_TENANT_SEARCH_READ_DENIED"
+        );
+    }
+
+    #[test]
+    fn rt16_candidate_missing_tenant_denied() {
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let context = verify(&current, &authority(&current), &watermarks(&current)).unwrap();
+        let no_tenant = CandidateRecord {
+            tenant_id: String::new(),
+            ..candidate("m1", "v1", "memory:read", 20, Some(10), 1)
+        };
+
+        assert_eq!(
+            context.admit_candidates(std::slice::from_ref(&no_tenant)),
+            Err(VerifiedReadError::CandidateMissingTenant),
+            "RT16_CROSS_TENANT_SEARCH_READ_DENIED"
+        );
+    }
+
+    #[test]
+    fn rt16_cross_tenant_candidate_denial_has_no_side_effects() {
+        use crate::{
+            verified_suppression_pipeline, SuppressionAuthorityState, SuppressionCheckpoint,
+            VerifiedSuppressionError,
+        };
+
+        let current = request(principal("alice", "tenant-a"), 1, 10, 20, 3);
+        let admitted = authority(&current);
+        let indexes = watermarks(&current);
+        let foreign = CandidateRecord {
+            tenant_id: "tenant-b".to_owned(),
+            ..candidate("m-foreign", "v-foreign", "memory:read", 20, Some(10), 1)
+        };
+        let mut checkpoint = SuppressionCheckpoint::default();
+        let original = checkpoint.clone();
+        let final_authority = SuppressionAuthorityState::Current {
+            active_fence_cursor: ForgetFenceCursor::new(10),
+            fenced_memory_ids: Vec::new(),
+            current_permission_epoch: PermissionEpoch::new(1),
+        };
+
+        let result = verified_suppression_pipeline(
+            &current,
+            &admitted,
+            &indexes,
+            (FTS5_ID, VECTOR_ID),
+            &MockPartitionRegistry::standard(),
+            std::slice::from_ref(&foreign),
+            &mut checkpoint,
+            &final_authority,
+        );
+
+        assert_eq!(
+            result,
+            Err(VerifiedSuppressionError::VerifiedRead(
+                VerifiedReadError::CandidateTenantMismatch
+            ))
+        );
+        // No write and no returned data: the checkpoint is untouched and the
+        // pipeline produced no candidate vector.
+        assert_eq!(checkpoint, original);
     }
 }
 

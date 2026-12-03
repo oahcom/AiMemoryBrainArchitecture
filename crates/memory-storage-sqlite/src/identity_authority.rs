@@ -552,6 +552,25 @@ mod tests {
     }
 
     #[test]
+    fn revoked_orphan_grants_without_epoch_return_invalid() {
+        let storage = storage();
+        insert_identity(
+            &storage,
+            "principal-1",
+            "tenant-1",
+            "service",
+            "active",
+            None,
+        );
+        insert_grant(&storage, "principal-1", "tenant-1", "scope-1", 7, "revoked");
+
+        assert_eq!(
+            storage.read_authorization_snapshot("principal-1", "tenant-1"),
+            Err(AuthorityLookupError::Invalid)
+        );
+    }
+
+    #[test]
     fn epoch_zero_or_negative_returns_invalid() {
         let storage = storage();
         insert_identity(

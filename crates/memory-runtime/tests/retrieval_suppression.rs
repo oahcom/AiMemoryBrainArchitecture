@@ -5,6 +5,7 @@ fn candidate(memory: &str, version: &str, scope: &str, epoch: u64) -> CandidateR
         memory_id: memory.into(),
         version_id: version.into(),
         scope_id: scope.into(),
+        tenant_id: "tenant-a".into(),
         canonical_cursor: CanonicalCommitCursor::new(10),
         forget_fence_cursor: None,
         permission_epoch: PermissionEpoch::new(epoch),

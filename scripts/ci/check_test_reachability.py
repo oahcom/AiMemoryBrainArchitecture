@@ -48,6 +48,11 @@ BASELINE = Path("scripts") / "ci" / "baselines" / "gate-wiring.txt"
 # `discover` root and `run:` commands invisible.
 WORKFLOW_GLOBS = ("*.yml", "*.yaml")
 
+PYTHON_RE = re.compile(r"^(?:python(?:3(?:\.\d+)?)?(?:\.exe)?|py)$")
+MAIN_GUARD_RE = re.compile(r"if\s+__name__\s*==\s*['\"]__main__['\"]")
+TESTCASE_RE = re.compile(r"^\s*class\s+\w+\s*\(.*\bTestCase\b", re.M)
+PYTEST_FUNC_RE = re.compile(r"^def test_", re.M)
+
 DISCOVER_RE = re.compile(
     r"\bdiscover\b"
     r"\s+-s\s+(?P<root>'[^']*'|\"[^\"]*\"|[^\s;&|]+)"
@@ -257,6 +262,59 @@ def gate_wiring(gates, workflows, root):
     return wired
 
 
+def collectability_calls(workflows):
+    """[(kind, path token)] for `python X.py` and `python -m unittest X.py`.
+
+    The same structural reading of `run:` tokens gate_wiring uses: no YAML
+    parse, no shell, nothing executed.
+    """
+    calls = []
+    for workflow in workflows:
+        for block in run_blocks(workflow.read_text(encoding="utf-8")):
+            for line in block.splitlines():
+                tokens = [t for t in (tok.strip("'\"") for tok in SHELL_SPLIT_RE.split(line)) if t]
+                for index, token in enumerate(tokens):
+                    if not PYTHON_RE.match(token):
+                        continue
+                    rest = tokens[index + 1:]
+                    while rest and rest[0].startswith("-") and rest[0] != "-m":
+                        rest = rest[1:]
+                    if rest[:2] == ["-m", "unittest"]:
+                        calls.extend(
+                            ("ZERO_COLLECTION", arg)
+                            for arg in rest[2:]
+                            if arg.endswith(".py") and not arg.startswith("-")
+                        )
+                    elif rest and rest[0].endswith(".py"):
+                        calls.append(("MISSING_ENTRYPOINT", rest[0]))
+    return calls
+
+
+def execution_collectability(workflows, tests, root):
+    """Rule C (advisory): test files whose interpreter call collects zero tests.
+
+    `python X.py` collects nothing without a `__main__` guard or
+    `unittest.main()`; `python -m unittest X.py` collects nothing when X has no
+    TestCase subclass and only pytest-style `def test_` functions. `-m pytest`
+    is never reported, and neither is a plain script: a non-test file runs its
+    module body by design, so it is not a collection question.
+    """
+    known = {test.resolve() for test in tests}
+    findings = []
+    for kind, raw in collectability_calls(workflows):
+        path = (root / unquote(raw)).resolve()
+        if path not in known:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if kind == "MISSING_ENTRYPOINT":
+            if MAIN_GUARD_RE.search(text) or "unittest.main(" in text:
+                continue
+        elif TESTCASE_RE.search(text) or not PYTEST_FUNC_RE.search(text):
+            continue
+        findings.append((kind, path.relative_to(root).as_posix()))
+    return sorted(set(findings))
+
+
 def read_baseline(root):
     path = root / BASELINE
     if not path.is_file():
@@ -311,6 +369,7 @@ def main(argv):
         unwired = sorted(path for path, ok in wired.items() if not ok)
         new_unwired = [path for path in unwired if path not in baseline]
         stale = sorted(baseline - set(unwired))
+        collectability = execution_collectability(workflows, tests, root)
     except (OSError, UnicodeError) as exc:
         print("::error::Test reachability could not be checked: %s" % exc, file=sys.stderr)
         return 2
@@ -344,6 +403,19 @@ def main(argv):
             file=sys.stderr,
         )
         failed = True
+
+    # Rule C is advisory: it prints, and it never touches the exit code.
+    for kind, path in collectability:
+        print("::warning::Execution collectability (%s): %s" % (kind, path),
+              file=sys.stderr)
+    if collectability:
+        missing = sum(1 for named, _ in collectability if named == "MISSING_ENTRYPOINT")
+        print(
+            "::warning::Execution collectability: %d call site(s) collect zero tests "
+            "(MISSING_ENTRYPOINT=%d, ZERO_COLLECTION=%d)"
+            % (len(collectability), missing, len(collectability) - missing),
+            file=sys.stderr,
+        )
 
     if failed:
         return 1

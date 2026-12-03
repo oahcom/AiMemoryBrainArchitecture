@@ -11,6 +11,20 @@
 # scripts/governance/status_migration/check_status_gates.py
 #   Exits 2 bare: "the following arguments are required: paths". No
 #   status-migration path set is declared for it to receive.
+# scripts/ci/check_rt_contract.py
+#   Three states have not converged: measured pass=2 / fail=0 / unverified=18,
+#   so it exits 2 (UNVERIFIED). Exit 2 is a real unverified state, not PASS, and
+#   there is no tolerant switch. Wire it as a blocking step and delete this line
+#   only once the 18 RT contracts are implemented and verified.
 
 scripts/check_policy_inheritance.py
 scripts/governance/status_migration/check_status_gates.py
+scripts/ci/check_rt_contract.py
+# scripts/ci/audit_closed_pr_content.py
+#   Operator tool, not a CI gate: it needs a token with pull-request read, a
+#   clone that fetched every refs/pull/<N>/head, and (with --rescue) push
+#   access. CI has none of the three, so it runs from the supervisor lane on
+#   the schedule CLOSED_PR_AUDIT_RUNBOOK.md defines. Its verdicts are consumed
+#   as a report, not as a required context.
+scripts/ci/audit_closed_pr_content.py
+

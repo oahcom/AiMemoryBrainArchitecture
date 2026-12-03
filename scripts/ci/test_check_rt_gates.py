@@ -207,8 +207,12 @@ class FourStateGateTest(unittest.TestCase):
         self.assertEqual(counts["passed"], 20)
         self.assertEqual(gate.state_exit_code(results), 0)
 
-    def test_registered_pending_unexpired_exits_zero(self) -> None:
-        """An approved-but-unimplemented plan item is pending, never PASSED."""
+    def test_registered_pending_unexpired_exits_nonzero(self) -> None:
+        """A registration labels a gate; it never turns an absent file green.
+
+        AID-2026-860: twenty registered-but-absent plan items must still print
+        `path_missing=20` next to `registered_pending=20` and exit 5.
+        """
         registry = fixture_registry()
 
         with tempfile.TemporaryDirectory() as raw_root:
@@ -223,8 +227,80 @@ class FourStateGateTest(unittest.TestCase):
 
         self.assertEqual(counts["registered_pending"], 20)
         self.assertEqual(counts["passed"], 0)
-        self.assertEqual(counts["path_missing"], 0)
-        self.assertEqual(gate.state_exit_code(results), 0)
+        self.assertEqual(counts["path_missing"], 20)
+        self.assertEqual(gate.state_exit_code(results), 5)
+        self.assertEqual(
+            gate.summary_line(results),
+            "RT SUMMARY: passed=0 failed=0 not_runnable=0 "
+            "path_missing=20 registered_pending=20",
+        )
+        for result in results:
+            self.assertEqual(result["state"], gate.STATE_REGISTERED_PENDING)
+            self.assertEqual(result["pending_state"], gate.STATE_PATH_MISSING)
+
+    def test_registered_pending_over_existing_file_is_not_runnable(self) -> None:
+        """An existing-but-unrun registered path is NOT_RUNNABLE, still red."""
+        registry = fixture_registry()
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            materialise(root, registry)
+            results = gate.evaluate_gates(
+                registry_with_registrations(registry, "2027-01-31"),
+                root,
+                scan=False,
+                today=date(2026, 12, 3),
+            )
+
+        counts = gate.state_counts(results)
+
+        self.assertEqual(counts["registered_pending"], 20)
+        self.assertEqual(counts["not_runnable"], 20)
+        self.assertEqual(counts["passed"], 0)
+        self.assertEqual(gate.state_exit_code(results), 4)
+        self.assertEqual(
+            gate.summary_line(results),
+            "RT SUMMARY: passed=0 failed=0 not_runnable=20 "
+            "path_missing=0 registered_pending=20",
+        )
+
+    def test_registered_pending_does_not_hide_a_real_pass(self) -> None:
+        """A recorded PASSED run is counted as passed next to a baseline."""
+        registry = fixture_registry()
+        registry["gates"][0]["planned_test_path"] = "fixture_tests/rt_01_ok.py"
+
+        def runner(planned_path: str, repo_root: Path) -> tuple[str, str]:
+            return (gate.STATE_PASSED, "recorded run exited 0")
+
+        baseline = registry_with_registrations(registry, "2027-01-31")
+        baseline["registered_pending"] = [
+            entry
+            for entry in baseline["registered_pending"]
+            if entry["path"] != registry["gates"][0]["planned_test_path"]
+        ]
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            target = root / registry["gates"][0]["planned_test_path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("def test_ok():\n    assert True\n", "utf-8")
+
+            results = gate.evaluate_gates(
+                baseline,
+                root,
+                runner=runner,
+                scan=False,
+                today=date(2026, 12, 3),
+            )
+
+        counts = gate.state_counts(results)
+
+        self.assertEqual(counts["passed"], 1)
+        self.assertEqual(results[0]["state"], gate.STATE_PASSED)
+        self.assertEqual(counts["registered_pending"], 19)
+        self.assertEqual(counts["path_missing"], 19)
+        self.assertEqual(gate.state_exit_code(results), 5)
+        self.assertIn("passed=1", gate.summary_line(results))
 
     def test_registered_pending_expired_exits_nonzero(self) -> None:
         """An expired registration falls back to the real state: red again."""
@@ -243,6 +319,9 @@ class FourStateGateTest(unittest.TestCase):
         self.assertEqual(counts["registered_pending"], 0)
         self.assertEqual(counts["path_missing"], 20)
         self.assertEqual(gate.state_exit_code(results), 5)
+        for result in results:
+            self.assertIn("registration expired", result["detail"])
+            self.assertNotIn("pending_state", result)
 
     def test_unregistered_missing_gate_stays_red(self) -> None:
         """Registration must not widen: it covers only the paths it names."""
@@ -260,7 +339,7 @@ class FourStateGateTest(unittest.TestCase):
         counts = gate.state_counts(results)
 
         self.assertEqual(counts["registered_pending"], 19)
-        self.assertEqual(counts["path_missing"], 1)
+        self.assertEqual(counts["path_missing"], 20)
         self.assertEqual(gate.state_exit_code(results), 5)
 
     def test_registered_but_passed_gate_is_stale(self) -> None:
@@ -484,6 +563,57 @@ class RunReportTest(unittest.TestCase):
         self.assertEqual(first["exit_code"], 0)
         self.assertIn("pytest", first["command"])
         self.assertGreaterEqual(first["duration_ms"], 0)
+
+    def test_run_keeps_a_real_pass_beside_a_registered_baseline(self) -> None:
+        """`--run`: a passing gate is PASSED; the baseline stays red, not green.
+
+        AID-2026-860: 19 registered-but-absent gates must not hide the one
+        gate that really ran, and must not turn the exit code green.
+        """
+        registry = fixture_registry()
+        registry["gates"][0]["planned_test_path"] = "fixture_tests/rt_01_ok.py"
+
+        baseline = registry_with_registrations(registry, "2027-01-31")
+        baseline["registered_pending"] = [
+            entry
+            for entry in baseline["registered_pending"]
+            if entry["path"] != registry["gates"][0]["planned_test_path"]
+        ]
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            target = root / registry["gates"][0]["planned_test_path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "def test_rt_01_ok():\n    assert True\n",
+                encoding="utf-8",
+            )
+
+            report_path = root / "rt-gates-report.json"
+            code = self.run_main(
+                [
+                    "--file",
+                    str(self.registry_file(root, baseline)),
+                    "--repo-root",
+                    str(root),
+                    "--run",
+                    "--report",
+                    str(report_path),
+                ]
+            )
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(code, 5)
+        self.assertEqual(report["summary"]["passed"], 1)
+        self.assertEqual(report["summary"]["registered_pending"], 19)
+        self.assertEqual(report["summary"]["path_missing"], 19)
+        self.assertEqual(report["gates"][0]["state"], gate.STATE_PASSED)
+        self.assertTrue(
+            all(
+                row["state"] == gate.STATE_REGISTERED_PENDING
+                for row in report["gates"][1:]
+            )
+        )
 
     def test_real_failing_test_is_failed_and_exits_three(self) -> None:
         registry = fixture_registry()

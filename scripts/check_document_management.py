@@ -115,7 +115,12 @@ SCHEMA_VERSION = "3"
 # 3 adds `evidence_exemptions:` (see EVIDENCE_* below). Bumping the version is
 # deliberate: a reader that does not know the category must refuse the registry
 # rather than read a v3 file as if it were v2 and keep demanding metadata.
-REGISTRY_VERSION = "3"
+#
+# 4 makes a `categorized_scopes` count directional (see SCOPE_DIRECTIONS below):
+# the same `documents:` number is a floor for a closed archive and a ceiling for
+# a shrinking backlog. Equality was the wrong reading in both directions, so a
+# v3 file must not be read as if it already said which one it meant.
+REGISTRY_VERSION = "4"
 # Build and VCS state: present in some working copies, absent in others.
 # Declaring them would make the registry describe a machine, not the repo.
 STRUCTURAL_EXCEPTIONS = {".git", "target", ".pytest_cache", "__pycache__"}
@@ -125,10 +130,15 @@ SCOPE_REGISTRY = "00-governance/document-scope-registry.yaml"
 # documents that will never carry a metadata block. It is NOT an exemption and
 # NOT a second kind of metadata: `classified` still means "has a parseable
 # document_metadata block", and scope membership never moves a file into it.
-# The count per scope is checked against the disk exactly like backlog.documents,
-# so a scope cannot become a place to put documents nobody looked at.
+# The count per scope is directional, not an equality: `minimum` scopes are
+# archives that only grow, so the number is the floor a document may never fall
+# below; `maximum` scopes are backlogs that shrink as documents get metadata, so
+# the number is the ceiling the unclassified remainder may never exceed. Equality
+# made every new work item a violation of an archive that is supposed to grow,
+# which is a number no pull request can keep true.
 CATEGORIZED_KEY = "categorized_scopes"
-SCOPE_FIELDS = {"documents", "include", "exclude", "reason", "reason_zh"}
+SCOPE_DIRECTIONS = ("minimum", "maximum")
+SCOPE_FIELDS = {"documents", "direction", "include", "exclude", "reason", "reason_zh"}
 
 # Issue #481. Governed documents may record their status as a body list item
 # (`- Status:`) instead of front-matter, and DM-02's closed enumeration then
@@ -2632,6 +2642,12 @@ def check_categorized_scopes(
     governed set, never claim a classified document, and never claim a bilingual
     mirror: mirrors stay governed (DM-14) and stay uncategorized, which is what
     keeps 89 mirror documents visible as debt rather than filed away.
+
+    The declared count is a one-sided bound, not an equality: `minimum` fails
+    only when the scope shrinks below its floor, `maximum` only when the
+    unclassified remainder exceeds its ceiling. Growth of an archive and
+    shrinkage of a backlog are the normal outcome of ordinary work, so neither
+    is a violation.
     """
     errors: list[str] = []
     scopes = categorized_scopes(root)
@@ -2650,6 +2666,16 @@ def check_categorized_scopes(
                     f"DM-14 {where}: unknown key {key!r} (allowed: "
                     f"{', '.join(sorted(SCOPE_FIELDS))})"
                 )
+        # Direction defaults to `minimum`, which is what a scope without one
+        # meant before v4: an archive whose documents may not disappear. It is
+        # not a compatibility fallback for "equality" -- equality is gone.
+        direction = node.get("direction", SCOPE_DIRECTIONS[0])
+        if direction not in SCOPE_DIRECTIONS:
+            errors.append(
+                f"DM-14 {where} has invalid direction {direction!r}; expected "
+                f"{' or '.join(repr(d) for d in SCOPE_DIRECTIONS)}"
+            )
+            continue
         declared = _count(node.get("documents"))
         if declared is None:
             errors.append(
@@ -2706,10 +2732,28 @@ def check_categorized_scopes(
             else:
                 owner[rel] = name
         matched[name] = hits
-        if declared is not None and declared != len(hits):
+        if declared is None:
+            continue
+        actual = len(hits)
+        # One number, two meanings, chosen by the scope's own lifecycle:
+        # an archive may grow past its floor, a backlog may shrink below its
+        # ceiling, and neither may cross it the other way without this registry
+        # being edited in the same pull request.
+        if direction == "minimum" and actual < declared:
             errors.append(
-                f"DM-14 {where} declares {declared} documents but {len(hits)} "
-                f"unclassified governed documents match; update the registry"
+                f"DM-14 {where} declares a minimum of {declared} documents but "
+                f"only {actual} unclassified governed documents match; the "
+                f"registered scope has shrunk below its pinned baseline. If this "
+                f"reduction is intentional, document the disposition and lower "
+                f"`documents` to {actual} in this PR."
+            )
+        elif direction == "maximum" and actual > declared:
+            errors.append(
+                f"DM-14 {where} declares a maximum of {declared} unclassified "
+                f"documents but {actual} match; the unclassified backlog exceeds "
+                f"its registered ceiling. Classify the excess documents or "
+                f"explicitly raise `documents` in this PR with a documented "
+                f"reason."
             )
     return matched, errors
 

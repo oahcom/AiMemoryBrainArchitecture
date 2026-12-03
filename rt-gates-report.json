@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "commit_sha": "54ccce5eb27220adb2de821f19fd1afc27a2b4ea",
+  "generated_at": "2026-12-03T07:10:01Z",
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "not_runnable": 0,
+    "path_missing": 0,
+    "registered_pending": 11
+  },
+  "exit_code": 0,
+  "gates": [
+    {
+      "id": "RT-01",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-02",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-storage-sqlite\\Cargo.toml' --test rt02_single_uow_fence -- --include-ignored && cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-storage-sqlite\\Cargo.toml' --test uow_atomicity -- --include-ignored && cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-storage-sqlite\\Cargo.toml' --test sc12_projection_fail_closed -- --include-ignored",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 26733
+    },
+    {
+      "id": "RT-03",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-04",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\bmcp-protocol\\Cargo.toml' --test rt_04_evidence_construction -- --include-ignored",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 7125
+    },
+    {
+      "id": "RT-05",
+      "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-domain\\Cargo.toml' --test rt_05_cursor_epoch_isolation -- --include-ignored && cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-runtime\\Cargo.toml' --test rt_05_replay_rejection -- --include-ignored",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 6499
+    },
+    {
+      "id": "RT-06",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-authorization\\Cargo.toml' --test epoch_monotonic_authorization -- --include-ignored && cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-runtime\\Cargo.toml' --test retrieval_suppression -- --include-ignored",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 4703
+    },
+    {
+      "id": "RT-07",
+      "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\memory-runtime\\Cargo.toml' --test rt_07_watermark_conversion -- --include-ignored",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 1343
+    },
+    {
+      "id": "RT-08",
+      "planned_test_path": "crates/memory-context/tests/rt_08_history_ordering.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-09",
+      "planned_test_path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-10",
+      "planned_test_path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-11",
+      "planned_test_path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-12",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-13",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-14",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-15",
+      "planned_test_path": "crates/bmcp-server/tests/rt_15_transport_identity.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\bmcp-server\\Cargo.toml' --test rt_15_transport_identity -- --include-ignored",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 2125
+    },
+    {
+      "id": "RT-16",
+      "planned_test_path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-17",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\crates\\bmcp-protocol\\Cargo.toml' --test rt_17_untrusted_taint_propagation -- --include-ignored",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 1421
+    },
+    {
+      "id": "RT-18",
+      "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-19",
+      "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
+      "command": "'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python312\\python.exe' -X utf8 -m pytest 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\scripts\\ci\\test_rt_19_crate_layering.py' -q",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 953
+    },
+    {
+      "id": "RT-20",
+      "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
+      "command": "'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python312\\python.exe' -X utf8 -m pytest 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\dstale\\scripts\\ci\\test_rt_20_crate_graph.py' -q",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 703
+    }
+  ]
+}
