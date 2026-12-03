@@ -1,12 +1,12 @@
 //! RT-07: persisted watermarks are converted only through verified authority.
 
 use memory_runtime::{
-    AuthorityPortResult, AuthorizationAuthority, AuthorizationSnapshot,
-    CanonicalCommitAuthority, CanonicalCommitCursor, convert_persisted_watermarks,
-    ForgetFenceAuthority, ForgetFenceCursor, IdentityResolver, IndexPartitionKind,
-    IndexWatermark, PermissionEpoch, ResolvedPrincipal, TrustedPartitionRegistry,
-    VerifiedIndexAuthority, VerifiedIndexGeneration, VerifiedReadAuthority,
-    VerifiedReadAuthorityFactory, VerifiedReadRequest, WatermarkConvertError,
+    convert_persisted_watermarks, AuthorityPortResult, AuthorizationAuthority,
+    AuthorizationSnapshot, CanonicalCommitAuthority, CanonicalCommitCursor, ForgetFenceAuthority,
+    ForgetFenceCursor, IdentityResolver, IndexPartitionKind, IndexWatermark, PermissionEpoch,
+    ResolvedPrincipal, TrustedPartitionRegistry, VerifiedIndexAuthority, VerifiedIndexGeneration,
+    VerifiedReadAuthority, VerifiedReadAuthorityFactory, VerifiedReadRequest,
+    WatermarkConvertError,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -115,11 +115,7 @@ fn raw(applied: u64, fence: Option<u64>, gap: bool, generation: u64) -> IndexWat
 fn convert(
     source: &[IndexWatermark],
 ) -> Result<Vec<memory_runtime::DerivedIndexWatermark>, WatermarkConvertError> {
-    convert_persisted_watermarks(
-        source,
-        &authority(),
-        &Registry,
-    )
+    convert_persisted_watermarks(source, &authority(), &Registry)
 }
 
 #[test]
@@ -164,11 +160,11 @@ fn an_unreported_fence_leaves_gap_and_generation_unknown() {
 fn an_imbalanced_partition_is_not_silently_max_merged() {
     let converted = convert(&[raw(10, Some(40), false, 9)]).unwrap();
 
-    assert_eq!(converted[0].applied_through(), CanonicalCommitCursor::new(10));
     assert_eq!(
-        converted[0].gap_state(),
-        memory_runtime::GapState::Unknown
+        converted[0].applied_through(),
+        CanonicalCommitCursor::new(10)
     );
+    assert_eq!(converted[0].gap_state(), memory_runtime::GapState::Unknown);
     assert_eq!(converted[0].verified_generation(), None);
 }
 
