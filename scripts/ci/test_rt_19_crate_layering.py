@@ -150,27 +150,31 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
                         unexpected.append(f"{source} -> {target} [{rule_id}] {feature_set}")
         self.assertEqual(unexpected, [], "unexempted reverse layer edges")
 
-    def test_all_features_really_activates_feature_gated_dependencies(self):
-        """Prove the graph came from --all-features, not from default features."""
-        features = self.manifest.get("features", {})
-        self.assertEqual(features.get("default"), [], "compiler default features changed")
-        self.assertNotIn(
-            "sqlite",
-            features.get("default", []),
-            "the sqlite feature must stay non-default for this proof",
+    def test_compiler_declares_no_banned_dependency_or_feature(self):
+        """The removal is physical: no optional entry and no `sqlite` feature."""
+        self.assertEqual(
+            self.manifest.get("features", {}),
+            {},
+            "the compiler must not carry feature switches after RT-19",
         )
         optional = {
             name
             for name, dependency in self.manifest.get("dependencies", {}).items()
             if isinstance(dependency, dict) and dependency.get("optional", False)
         }
-        self.assertTrue(optional, "the compiler declares no optional dependency")
-        for name in sorted(optional):
-            self.assertRegex(
+        self.assertEqual(
+            optional, set(), "the compiler must declare no optional dependency"
+        )
+        for name in V3_BANNED_TARGETS:
+            self.assertNotIn(
+                name,
+                self.manifest.get("dependencies", {}),
+                f"{name} must not appear in the compiler manifest at all",
+            )
+            self.assertNotRegex(
                 self.all_features_tree,
                 rf"(?m)(?:^|\s){re.escape(name)} v",
-                f"{name} is optional but missing from --all-features: the graph "
-                "was not resolved with all features",
+                f"{name} must not resolve into the compiler dependency tree",
             )
 
     def test_actual_banned_edges_equal_the_registered_baseline(self):

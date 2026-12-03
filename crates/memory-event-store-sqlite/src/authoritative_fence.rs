@@ -938,6 +938,32 @@ impl AuthoritativeForgetFence {
     }
 }
 
+impl memory_event_store::publication_fence::PublicationFencePort for AuthoritativeForgetFence {
+    fn fence_projection(
+        &self,
+        namespace_key: &str,
+    ) -> Result<
+        Option<memory_event_store::publication_fence::FenceProjection>,
+        memory_event_store::publication_fence::FenceLookupError,
+    > {
+        AuthoritativeForgetFence::projection_for(self, namespace_key)
+            .map(|projection| {
+                projection.map(|projection| {
+                    memory_event_store::publication_fence::FenceProjection {
+                        d_fence_generation: projection.d_fence_generation,
+                        i_permission_epoch: projection.i_permission_epoch,
+                    }
+                })
+            })
+            .map_err(|error| match error {
+                AuthoritativeFenceError::InvalidProjection(_) => {
+                    memory_event_store::publication_fence::FenceLookupError::Corrupt
+                }
+                _ => memory_event_store::publication_fence::FenceLookupError::Unavailable,
+            })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
