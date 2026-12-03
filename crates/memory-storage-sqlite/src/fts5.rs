@@ -717,9 +717,7 @@ pub fn rebuild_fts5_index_in_tx(
 /// error, so a truncate that did not happen still returns `Ok`. A caller that
 /// claims the WAL was truncated has to look at that status: a stubborn reader
 /// leaves `busy = 1` and the reclaim did not occur.
-fn checkpoint_truncate(
-    connection: &Connection,
-) -> Result<WalCheckpointCounters, StorageError> {
+fn checkpoint_truncate(connection: &Connection) -> Result<WalCheckpointCounters, StorageError> {
     let result = connection
         .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
             Ok((
