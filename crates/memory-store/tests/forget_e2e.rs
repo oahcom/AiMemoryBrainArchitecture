@@ -4,7 +4,9 @@ use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::StorageError;
-use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+};
 use memory_store::{MemoryStore, MemoryStoreError, RevisionWrite};
 
 fn id(value: &str) -> OpaqueId {
@@ -130,8 +132,20 @@ fn forgetting_one_memory_leaves_its_sibling_in_the_same_scope_readable() {
     }
 
     store
-        .forget_memory(&id("memory-forgotten"), "sha256:forget-one", scope_slice)
-        .expect("forget one memory");
+        .storage_mut()
+        .apply_authoritative_forget_fence(
+            &AuthoritativeCanonicalFence {
+                target_kind: CanonicalFenceTargetKind::Memory,
+                target_id: id("memory-forgotten"),
+                memory_id: id("memory-forgotten"),
+                d_fence_generation: 1,
+                d_commit_cursor: 1,
+                i_permission_epoch: 1,
+                reason_digest: "sha256:forget-one".into(),
+            },
+            scope_slice,
+        )
+        .expect("apply authoritative memory fence");
 
     assert_eq!(
         store.read_current(&id("memory-forgotten"), scope_slice),
@@ -177,13 +191,20 @@ fn forget_version_fences_only_that_version_and_the_sibling_version_stays_readabl
     );
 
     store
-        .forget_version(
-            &id("memory-versions"),
-            &id("version-1"),
-            "sha256:forget-version-1",
+        .storage_mut()
+        .apply_authoritative_forget_fence(
+            &AuthoritativeCanonicalFence {
+                target_kind: CanonicalFenceTargetKind::Version,
+                target_id: id("version-1"),
+                memory_id: id("memory-versions"),
+                d_fence_generation: 1,
+                d_commit_cursor: 1,
+                i_permission_epoch: 1,
+                reason_digest: "sha256:forget-version-1".into(),
+            },
             scope_slice,
         )
-        .expect("forget one version");
+        .expect("apply authoritative version fence");
 
     // The fenced version is unreadable (read_version_row excludes Version fences).
     assert_eq!(

@@ -67,15 +67,16 @@ impl SqliteMemoryStorage {
         .map_err(|_| StorageError::TransactionUnavailable)
     }
 
-    /// T1: advance D authority, project the legacy storage fence, invalidate
-    /// indexes, and enqueue durable cleanup work in one write transaction.
+    /// T1: advance D authority, invalidate indexes, and enqueue durable
+    /// cleanup work in one write transaction.
     ///
-    /// D authority values are derived exclusively from D authority state.
-    /// The legacy fence sequence is used only by legacy projection tables
-    /// and must never be promoted into a D authority value.
+    /// D authority issues the fence; Storage only projects the value it
+    /// returned. No local sequence is minted and no legacy sequence is
+    /// re-labelled as a D value. The legacy `canonical_forget_fences`
+    /// projection is neither read nor written on this path.
     ///
-    /// Fails closed when canonical D authority watermarks are unavailable.
-    /// No changes become visible unless the entire transaction commits.
+    /// Fails closed when the D authority singleton is absent: the whole
+    /// transaction rolls back.
     ///
     /// Deliberately performs no physical reclaim work.
     pub fn forget_t1(
@@ -105,10 +106,12 @@ impl SqliteMemoryStorage {
 
         Self::scope_allowed(&scope_json, scope)?;
 
-        if let Some(sequence) = tx
+        // Idempotent short-circuit reads the D authority table only. A legacy
+        // `canonical_forget_fences` row may not answer this question.
+        if let Some(generation) = tx
             .connection()
             .query_row(
-                "SELECT fence_sequence FROM canonical_forget_fences
+                "SELECT d_fence_generation FROM authoritative_canonical_fences
                  WHERE target_kind = 'Memory' AND target_id = ?1",
                 params![memory_id.as_str()],
                 |row| row.get::<_, i64>(0),
@@ -117,7 +120,7 @@ impl SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?
         {
             tx.commit()?;
-            return Ok(sequence);
+            return Ok(generation);
         }
 
         // D authority issues the fence; Storage only projects the value it
@@ -146,20 +149,8 @@ impl SqliteMemoryStorage {
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        tx.connection()
-            .execute(
-                "INSERT INTO canonical_forget_fences
-                    (target_kind, target_id, fence_sequence, reason_digest, recorded_at)
-                 VALUES ('Memory', ?1, ?2, ?3, ?4)",
-                params![
-                    memory_id.as_str(),
-                    sequence,
-                    reason_digest,
-                    Self::recorded_at()
-                ],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
+        // No `canonical_forget_fences` insert: the D fence written by
+        // `advance_fence_for_target` is the only authority record.
         Self::invalidate_vector_index(tx.connection(), memory_id.as_str())?;
 
         // Same transaction: logical index erasure + payload tombstone. Physical
@@ -203,7 +194,7 @@ impl SqliteMemoryStorage {
             .connection
             .query_row(
                 "SELECT EXISTS(
-                     SELECT 1 FROM canonical_forget_fences
+                     SELECT 1 FROM authoritative_canonical_fences
                      WHERE target_kind = 'Memory' AND target_id = ?1
                  )",
                 params![memory_id.as_str()],

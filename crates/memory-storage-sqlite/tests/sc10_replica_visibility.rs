@@ -2,7 +2,10 @@ use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind,
 use memory_storage::{
     CommitRequest, MemoryStorage, PrepareRequest, PublicationState, StorageError,
 };
-use memory_storage_sqlite::{AppliedPosition, ReplicaServingDecision, SqliteMemoryStorage};
+use memory_storage_sqlite::{
+    AppliedPosition, AuthoritativeCanonicalFence, CanonicalFenceTargetKind, ReplicaServingDecision,
+    SqliteMemoryStorage,
+};
 use rusqlite::Connection;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -329,9 +332,24 @@ fn read_your_writes_never_resurrects_a_forgotten_memory() {
     let mut store = create_store();
     commit(&mut store, "v1", 1, None);
 
+    let fence = AuthoritativeCanonicalFence {
+        target_kind: CanonicalFenceTargetKind::Memory,
+        target_id: id("m1"),
+        memory_id: id("m1"),
+        d_fence_generation: 1,
+        d_commit_cursor: 1,
+        i_permission_epoch: 1,
+        reason_digest: "sha256:test-d".into(),
+    };
     store
-        .forget_memory(&id("m1"), "forget-reason", &[scope()])
+        .apply_authoritative_forget_fence(&fence, &[scope()])
         .unwrap();
+    assert_eq!(
+        store
+            .forget_memory(&id("m1"), "forget-reason", &[scope()])
+            .unwrap(),
+        1
+    );
 
     assert!(store.read_current(&id("m1"), &[scope()]).unwrap().is_none());
     assert!(store.read_memory(&id("m1"), &[scope()]).unwrap().is_none());

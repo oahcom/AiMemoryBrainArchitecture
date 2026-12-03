@@ -111,7 +111,7 @@ fn compile(directory: &TestDirectory, store: Option<&Path>) -> Output {
 
 fn forget(store: &Path, scope_path: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_brain"))
-        .arg("forget")
+        .arg("forget-authoritative")
         .arg("--store")
         .arg(store)
         .arg("--scope")
@@ -120,8 +120,14 @@ fn forget(store: &Path, scope_path: &Path) -> Output {
         .arg(MEMORY_ID)
         .arg("--forget-reason")
         .arg("sha256:compile-store-test")
+        .arg("--d-fence-generation")
+        .arg("1")
+        .arg("--d-commit-cursor")
+        .arg("1")
+        .arg("--i-permission-epoch")
+        .arg("1")
         .output()
-        .expect("execute brain forget")
+        .expect("execute brain forget-authoritative")
 }
 
 fn read_revision(store_path: &Path) -> Option<MemoryVersion> {
@@ -191,8 +197,10 @@ fn compile_store_is_opened_by_a_separate_forget_process() {
         String::from_utf8_lossy(&forget_output.stderr)
     );
     assert!(
-        stdout.contains("forget applied: target=Memory memory=memory-demo-001 fence_sequence="),
-        "the second process must confirm the memory it read:\n{stdout}"
+        stdout.contains(
+            "authoritative forget applied: target=Memory max_d_fence_generation=1 max_i_permission_epoch=1"
+        ),
+        "the second process must confirm the authoritative forget:\n{stdout}"
     );
 
     // And the fence the second process wrote governs the compiled memory: the

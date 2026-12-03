@@ -21,15 +21,18 @@ fn temp(name: &str) -> PathBuf {
         std::process::id()
     ))
 }
+
 fn schema(path: &Path) {
     let db = Connection::open(path).unwrap();
     db.execute_batch(
         "PRAGMA foreign_keys=ON;
          CREATE TABLE accepted_events(event_row INTEGER PRIMARY KEY,scope_json TEXT NOT NULL,idempotency_key TEXT NOT NULL);
          CREATE TABLE event_payloads(event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,payload_bytes BLOB NOT NULL);
-         CREATE TABLE compile_outbox(event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,intent_kind TEXT NOT NULL);"
-    ).unwrap();
+         CREATE TABLE compile_outbox(event_row INTEGER PRIMARY KEY REFERENCES accepted_events(event_row) ON DELETE RESTRICT,intent_kind TEXT NOT NULL);",
+    )
+    .unwrap();
 }
+
 fn event(db: &Connection, key: &str, namespace: &str) {
     let scope =
         serde_json::json!([{"scope_id":"scope-id","scope_kind":"User","namespace_key":namespace}])
@@ -48,6 +51,7 @@ fn event(db: &Connection, key: &str, namespace: &str) {
     db.execute("INSERT INTO compile_outbox VALUES(?1,'compile')", [id])
         .unwrap();
 }
+
 fn fixture() -> (PathBuf, PathBuf, PathBuf, ForgetFence) {
     let root = temp("fixture");
     fs::create_dir_all(&root).unwrap();
@@ -64,20 +68,7 @@ fn fixture() -> (PathBuf, PathBuf, PathBuf, ForgetFence) {
     let fence = ForgetFence::open(&fence_path).unwrap();
     (live, backup, fence_path, fence)
 }
-fn seed_fence(path: &Path, namespace: &str, seq: i64) {
-    let db = Connection::open(path).unwrap();
-    db.execute(
-        "INSERT INTO forget_fence(namespace_key,fence_seq,reason_digest,recorded_at)
-         VALUES(?1,?2,'sha256:test','test')",
-        params![namespace, seq],
-    )
-    .unwrap();
-    db.execute(
-        "UPDATE fence_meta SET next_seq=?1 WHERE singleton=1",
-        [seq + 1],
-    )
-    .unwrap();
-}
+
 fn counts(path: &Path) -> (i64, i64, i64) {
     let db = Connection::open(path).unwrap();
     (
@@ -90,9 +81,20 @@ fn counts(path: &Path) -> (i64, i64, i64) {
     )
 }
 
+fn assert_restore_rejected_without_change(fence: &ForgetFence, backup: &Path, live: &Path) {
+    let error = fence.restore_backup(backup, live).unwrap_err();
+    assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
+    assert_eq!(
+        counts(live),
+        (2, 2, 2),
+        "a rejected legacy restore must leave the live database unchanged"
+    );
+}
+
 #[test]
 fn restore_anti_resurrection_and_preserves_other_scope() {
-    let (live, backup, fence_path, fence) = fixture();
+    let (live, backup, _, fence) = fixture();
+
     let error = fence
         .record_forget("user:alice", "sha256:forget")
         .unwrap_err();
@@ -100,56 +102,49 @@ fn restore_anti_resurrection_and_preserves_other_scope() {
     assert!(error
         .to_string()
         .contains("local Fence sequence issuance is disabled"));
-    seed_fence(&fence_path, "user:alice", 1);
-    assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
-    assert_eq!(counts(&live), (1, 1, 1));
-    let db = Connection::open(&live).unwrap();
-    assert_eq!(
-        db.query_row("SELECT idempotency_key FROM accepted_events", [], |r| {
-            r.get::<_, String>(0)
-        })
-        .unwrap(),
-        "bob"
-    );
-    assert_eq!(
-        db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))
-            .unwrap(),
-        "ok"
-    );
+
+    assert_restore_rejected_without_change(&fence, &backup, &live);
 }
 
 #[test]
 fn missing_or_corrupt_fence_fails_closed() {
     let (live, backup, fence_path, _) = fixture();
+
     let missing = ForgetFence::open_existing(temp("missing.sqlite"));
     assert!(matches!(missing, Err(ForgetFenceError::InvalidFence(_))));
+
     let corrupt_path = temp("corrupt.sqlite");
     Connection::open(&corrupt_path).unwrap().close().unwrap();
     assert!(ForgetFence::open_existing(&corrupt_path).is_err());
+
     assert_eq!(counts(&live), (2, 2, 2));
+
     let valid = ForgetFence::open_existing(&fence_path).unwrap();
-    assert!(valid.restore_backup(&backup, &live).is_ok());
+    assert!(matches!(
+        valid.restore_backup(&backup, &live),
+        Err(ForgetFenceError::InvalidFence(_))
+    ));
+    assert_eq!(counts(&live), (2, 2, 2));
 }
 
 #[test]
 fn malformed_scope_refuses_activation_without_partial_change() {
     let (live, backup, _, fence) = fixture();
+
     let db = Connection::open(&backup).unwrap();
     db.execute(
         "UPDATE accepted_events SET scope_json='not-json' WHERE idempotency_key='alice'",
         [],
     )
     .unwrap();
-    assert!(matches!(
-        fence.restore_backup(&backup, &live),
-        Err(ForgetFenceError::InvalidScope(_))
-    ));
-    assert_eq!(counts(&live), (2, 2, 2));
+
+    assert_restore_rejected_without_change(&fence, &backup, &live);
 }
 
 #[test]
 fn crash_after_fence_commit_is_retried_without_resurrection() {
-    let (live, backup, fence_path, fence) = fixture();
+    let (live, backup, _, fence) = fixture();
+
     let error = fence
         .record_forget("user:alice", "sha256:forget")
         .unwrap_err();
@@ -157,10 +152,9 @@ fn crash_after_fence_commit_is_retried_without_resurrection() {
     assert!(error
         .to_string()
         .contains("local Fence sequence issuance is disabled"));
-    seed_fence(&fence_path, "user:alice", 1);
+
     assert_eq!(counts(&live), (2, 2, 2)); // crash before live purge
-    assert_eq!(fence.restore_backup(&backup, &live).unwrap(), 1);
-    assert_eq!(counts(&live), (1, 1, 1));
+    assert_restore_rejected_without_change(&fence, &backup, &live);
 }
 
 #[test]

@@ -1,15 +1,17 @@
-//! ForgetFence against a database that `SqliteEventStore::open` actually created.
+//! AuthoritativeForgetFence against a database that `SqliteEventStore::open`
+//! actually created.
 //!
-//! `tests/forget_fence.rs` builds its fixture schema by hand (3 columns per table),
-//! so it never exercises the production 8-column `accepted_events` with its UNIQUE
-//! constraint, `event_payloads.verified_digest`, or `compile_outbox.created_at`.
-//! `ForgetFence::validate_schema` only checks table names, so drift between the two
-//! schemas is invisible there. This test drives the real adapter end to end and
-//! asserts the schema is byte-identical before and after a fence restore.
+//! This exercises the production 8-column `accepted_events` schema, including
+//! its UNIQUE constraint, `event_payloads.verified_digest`, and
+//! `compile_outbox.created_at`. The restore gate must preserve that schema.
 
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
 use memory_event_store::{EventClassification, EventEnvelope};
-use memory_event_store_sqlite::forget_fence::{ForgetFence, ForgetFenceError};
+#[cfg(unix)]
+use memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError;
+use memory_event_store_sqlite::authoritative_fence::{
+    AuthoritativeFenceProjection, AuthoritativeForgetFence, AuthorityRestoreGate,
+};
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
@@ -67,7 +69,26 @@ fn envelope(producer: &str, key: &str, namespace: &str, bytes: &[u8]) -> EventEn
     }
 }
 
-/// Schema text of the three tables the fence touches, as SQLite recorded it.
+fn restore_gate(fence_path: &Path) -> (AuthoritativeForgetFence, AuthorityRestoreGate) {
+    let fence = AuthoritativeForgetFence::open(fence_path).unwrap();
+    let projection = AuthoritativeFenceProjection {
+        namespace_key: "user:alice".into(),
+        issuer: "D".into(),
+        d_fence_generation: 1,
+        d_commit_cursor: 1,
+        i_permission_epoch: 1,
+        reason_digest: "sha256:forget-alice".into(),
+    };
+    fence.apply_projection(&projection).unwrap();
+
+    let gate = AuthorityRestoreGate {
+        required_projections: vec![projection],
+        required_targets: vec![],
+    };
+    (fence, gate)
+}
+
+/// Schema text of the three tables the restore touches, as SQLite recorded it.
 fn schema_of(path: &Path) -> Vec<(String, String)> {
     let db = Connection::open(path).unwrap();
     let mut stmt = db
@@ -167,28 +188,12 @@ fn fence_restore_purges_one_scope_from_a_store_built_database() {
     // 2. Snapshot the real database file.
     fs::copy(&live, &backup).unwrap();
 
-    // 3. Fence one namespace only, then restore the snapshot through the fence.
-    let fence = ForgetFence::open(&fence_path).unwrap();
-    let error = fence
-        .record_forget("user:alice", "sha256:forget-alice")
-        .unwrap_err();
-    assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
-    assert!(error
-        .to_string()
-        .contains("local Fence sequence issuance is disabled"));
-    {
-        let db = Connection::open(&fence_path).unwrap();
-        db.execute(
-            "INSERT INTO forget_fence(namespace_key,fence_seq,reason_digest,recorded_at)
-             VALUES('user:alice',1,'sha256:test','test')",
-            [],
-        )
-        .unwrap();
-        db.execute("UPDATE fence_meta SET next_seq=2 WHERE singleton=1", [])
-            .unwrap();
-    }
+    // 3. Apply the D-issued namespace projection, then restore through its gate.
+    let (fence, gate) = restore_gate(&fence_path);
     assert_eq!(
-        fence.restore_backup(&backup, &live).unwrap(),
+        fence
+            .restore_backup_with_gate(&backup, &live, &gate)
+            .unwrap(),
         2,
         "both alice rows must be purged"
     );
@@ -215,11 +220,11 @@ fn fence_restore_purges_one_scope_from_a_store_built_database() {
         .unwrap();
     assert_eq!(check, "ok");
 
-    // 6. No schema drift: the fence must not have reshaped the tables it edited.
+    // 6. No schema drift: the restore must not have reshaped the tables it edited.
     assert_eq!(
         schema_of(&live),
         schema_before,
-        "fence restore changed the production schema"
+        "authoritative restore changed the production schema"
     );
 
     // 7. The restored database is still writable through the real adapter.
@@ -233,6 +238,7 @@ fn fence_restore_purges_one_scope_from_a_store_built_database() {
     assert_eq!(rows(&live, "compile_outbox"), 3);
 
     drop(reopened);
+    drop(fence);
     for path in [&live, &backup, &fence_path] {
         cleanup(path);
     }
@@ -241,12 +247,11 @@ fn fence_restore_purges_one_scope_from_a_store_built_database() {
 /// Executable record of a WAL hazard in the restore path.
 ///
 /// `SqliteEventStore` runs in WAL mode, so a live database's committed rows sit in
-/// the `-wal` sidecar, not the main file. `ForgetFence::restore_backup` stages its
-/// input with `fs::copy(backup, stage)`, which copies ONE file. A backup taken from a
-/// live store is therefore a table-less database. The fence fails closed on it
-/// (`validate_schema` -> `MissingSchema`) instead of activating a silently empty
-/// store, which is the correct direction — but it means the operator's backup step
-/// must checkpoint first. This test pins both halves of that contract.
+/// the `-wal` sidecar, not the main file. The restore stages its input with
+/// `fs::copy(backup, stage)`, which copies ONE file. A backup taken from a live
+/// store is therefore a table-less database. The authoritative restore must fail
+/// closed with `MissingSchema` instead of activating a silently empty store.
+/// Checkpointing first makes the single-file copy complete.
 #[test]
 fn live_wal_copy_fails_closed_until_checkpointed() {
     let live = temp("wal-live");
@@ -269,10 +274,10 @@ fn live_wal_copy_fails_closed_until_checkpointed() {
             &[scope("user:bob")],
         )
         .unwrap();
+
     // The store is deliberately NOT dropped: committed rows are still in -wal.
     // That premise is POSIX-only. Windows refuses to replace a database file while
-    // a store still holds it open (Os error 32 on activation), so the active-WAL
-    // half below is gated to unix and Windows releases the handle instead.
+    // a store still holds it open, so the active-WAL half below is gated to unix.
     #[cfg(unix)]
     let wal_sidecar = PathBuf::from(format!("{}-wal", live.display()));
     #[cfg(unix)]
@@ -281,38 +286,26 @@ fn live_wal_copy_fails_closed_until_checkpointed() {
         "expected a -wal sidecar while the store is open"
     );
 
-    // Copy only the main database file, exactly as restore_backup's staging step would.
+    // Copy only the main database file, exactly as the restore staging step does.
     #[cfg(unix)]
     fs::copy(&live, &backup).unwrap();
 
-    let fence = ForgetFence::open(&fence_path).unwrap();
-    let error = fence
-        .record_forget("user:alice", "sha256:forget-alice")
-        .unwrap_err();
-    assert!(matches!(error, ForgetFenceError::InvalidFence(_)));
-    assert!(error
-        .to_string()
-        .contains("local Fence sequence issuance is disabled"));
-    {
-        let db = Connection::open(&fence_path).unwrap();
-        db.execute(
-            "INSERT INTO forget_fence(namespace_key,fence_seq,reason_digest,recorded_at)
-             VALUES('user:alice',1,'sha256:test','test')",
-            [],
-        )
-        .unwrap();
-        db.execute("UPDATE fence_meta SET next_seq=2 WHERE singleton=1", [])
-            .unwrap();
-    }
+    let (fence, gate) = restore_gate(&fence_path);
 
     // Fail closed on the un-checkpointed copy, with the typed schema error.
     #[cfg(unix)]
-    let error = fence.restore_backup(&backup, &live).unwrap_err();
+    let error = fence
+        .restore_backup_with_gate(&backup, &live, &gate)
+        .unwrap_err();
     #[cfg(unix)]
     assert!(
-        matches!(error, ForgetFenceError::MissingSchema("accepted_events")),
+        matches!(
+            error,
+            AuthoritativeFenceError::MissingSchema("accepted_events")
+        ),
         "expected MissingSchema(accepted_events), got {error:?}"
     );
+
     // A refused activation must leave the live database untouched.
     #[cfg(unix)]
     assert_eq!(
@@ -321,7 +314,7 @@ fn live_wal_copy_fails_closed_until_checkpointed() {
         "failed restore must not modify live data"
     );
 
-    // Windows releases the handle here so the checkpoint copy and the activation
+    // Windows releases the handle here so the checkpoint copy and activation
     // that follows can proceed; the un-checkpointed-copy half stays POSIX-only.
     #[cfg(windows)]
     drop(store);
@@ -337,11 +330,17 @@ fn live_wal_copy_fails_closed_until_checkpointed() {
     );
     fs::copy(&live, &checkpointed).unwrap();
 
-    assert_eq!(fence.restore_backup(&checkpointed, &live).unwrap(), 1);
+    assert_eq!(
+        fence
+            .restore_backup_with_gate(&checkpointed, &live, &gate)
+            .unwrap(),
+        1
+    );
     assert_eq!(namespaces(&live), vec!["user:bob".to_string()]);
 
     #[cfg(unix)]
     drop(store);
+    drop(fence);
     for path in [&live, &backup, &checkpointed, &fence_path] {
         cleanup(path);
     }

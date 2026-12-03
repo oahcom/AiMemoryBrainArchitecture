@@ -1,7 +1,9 @@
 use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::MemoryStorage;
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
-use memory_storage_sqlite::SqliteMemoryStorage;
+use memory_storage_sqlite::{
+    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -154,13 +156,28 @@ fn scenario(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     // 2. Forget all three memories. T1 erases the index entries inside the same
     //    transaction, so the probe must stop matching immediately.
     for memory_id in &forgotten_ids {
+        let fence = AuthoritativeCanonicalFence {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: memory_id.clone(),
+            memory_id: memory_id.clone(),
+            d_fence_generation: 1,
+            d_commit_cursor: 1,
+            i_permission_epoch: 1,
+            reason_digest: "sha256:test-d".into(),
+        };
         store
-            .forget_memory(
-                memory_id,
-                "fts5-erasure-test-reason",
-                std::slice::from_ref(&scope),
-            )
-            .expect("forget memory");
+            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&scope))
+            .unwrap();
+        assert_eq!(
+            store
+                .forget_memory(
+                    memory_id,
+                    "fts5-erasure-test-reason",
+                    std::slice::from_ref(&scope),
+                )
+                .expect("forget memory"),
+            1
+        );
     }
 
     let logical_result = store
