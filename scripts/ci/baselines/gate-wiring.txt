@@ -19,4 +19,3 @@
 
 scripts/check_policy_inheritance.py
 scripts/governance/status_migration/check_status_gates.py
-scripts/ci/check_rt_contract.py

@@ -467,7 +467,18 @@ mod active_write_tx_guard_tests {
             committed: false,
         };
 
-        for sql in ["COMMIT", "ROLLBACK", "/* bypass */ COMMIT"] {
+        for sql in [
+            "COMMIT",
+            "ROLLBACK",
+            "/* bypass */ COMMIT",
+            "-- comment\nROLLBACK",
+            "BEGIN IMMEDIATE",
+            "SAVEPOINT s1",
+            "RELEASE s1",
+            "PRAGMA user_version = 1",
+            "ATTACH DATABASE ':memory:' AS extra",
+            "SELECT 1; COMMIT",
+        ] {
             assert!(matches!(
                 tx.execute(sql, []),
                 Err(rusqlite::Error::InvalidQuery)
@@ -479,6 +490,23 @@ mod active_write_tx_guard_tests {
                 1
             );
         }
+
+        for sql in ["COMMIT", "SELECT 1; ROLLBACK"] {
+            assert!(matches!(
+                tx.query_row(sql, [], |row| row.get::<_, i64>(0)),
+                Err(rusqlite::Error::InvalidQuery)
+            ));
+            assert!(!connection.is_autocommit());
+        }
+
+        assert_eq!(
+            tx.query_row("SELECT 'COMMIT; ROLLBACK'", [], |row| {
+                row.get::<_, String>(0)
+            })
+            .unwrap(),
+            "COMMIT; ROLLBACK"
+        );
+        assert!(!connection.is_autocommit());
 
         drop(tx);
         assert!(connection.is_autocommit());
