@@ -237,7 +237,7 @@ pub(crate) fn convert_index_watermark_single_audited(
         partition_kind,
         applied_through: raw.applied_through,
         applied_fence_cursor: raw.applied_fence_cursor,
-        permission_epoch: Some(permission_epoch),
+        permission_epoch,
         verified_generation,
         gap_state,
     })
