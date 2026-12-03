@@ -273,7 +273,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | CORE_CODE(crates) coverage threshold of at least 60% | No coverage measurement or qualifying result is supplied | Architecture Owner | MO-2 |
 | Pillar B E2E-VS-01 vertical slice | A dedicated test exists, but complete milestone acceptance is not established | CRATES/B | MO-3 |
 | BMCP 1.2.17 final schema, crate and conformance | Unified envelope validation and conformance tests exist; final milestone acceptance is not established | CRATES/BMCP | MO-4 |
-| Four-section implementation documentation across ten entry documents | Completion across all ten documents is not evidenced | ARCH_DOC | MO-5 |
+| Four-section implementation documentation across ten entry documents | Verified complete at 4/4 across the 10 design-specification roots defined by OWNER-RULING-governance-freeze-correction-2026-12-03.md (evidence: four required sections in each module entry document) | ARCH_DOC | MO-5 |
 | Governance reduction to at most one META_GOV PR | No PR-count or governance-reduction evidence is supplied | META_GOV | MO-6 |
 
 ## Responsible Owner
