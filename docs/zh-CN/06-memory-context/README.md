@@ -13,7 +13,7 @@ document_metadata:
         value: "761163b89d75df5b6d33469f940b269ca4b2bb9761009c75e504fef0ca3f54c9"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Publication status: candidate architecture and historical review evidence）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：5e669ea1346f0bc6286ebc383e07a699fe3d108e。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
