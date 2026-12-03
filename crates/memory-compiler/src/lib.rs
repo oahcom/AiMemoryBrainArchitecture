@@ -1276,11 +1276,26 @@ mod tests {
             },
             admission: store,
         };
+        let principal = oid("producer-identity");
         let first = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &principal,
+            )
             .unwrap();
         let replay = compiler
-            .compile(event(), staging_input(pipeline().2), lease(), 1, &work_id)
+            .compile(
+                event(),
+                staging_input(pipeline().2),
+                lease(),
+                1,
+                &work_id,
+                &principal,
+            )
             .unwrap();
         assert_eq!(first, replay);
         assert_eq!(compiler.admission.publication_receipt_count().unwrap(), 1);
