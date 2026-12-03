@@ -1,0 +1,452 @@
+//! RT-03 — `Concurrent Forget/Read/Index rebuild`.
+//!
+//! Real threads, real connections, one database file:
+//!
+//! * A forget (T1) racing a reader must never expose the target once T1 has
+//!   returned. Reads either see the pre-forget value or are denied; a
+//!   half-forgotten value (visible row with stripped payload) is a failure.
+//! * An index rebuild racing a forget must not resurrect the target, and both
+//!   writers must either complete or fail with the bounded lock error the unit
+//!   of work already reports. No panic, no deadlock, no third error kind.
+//! * The write-lock wait is bounded and self-reporting. The budget is measured,
+//!   not assumed: `DEFAULT_UOW_*` constants are left untouched (their
+//!   calibration belongs to `#2184`).
+//!
+//! Every thread reports through a channel with a receive timeout, so a hang
+//! fails the test instead of blocking CI.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use memory_domain::{
+    Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
+};
+use memory_storage::{CommitRequest, MemoryStorage, StorageError};
+use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
+use memory_storage_sqlite::SqliteMemoryStorage;
+use rusqlite::Connection;
+
+const VICTIM: &str = "rt03-victim";
+const TOKEN: &str = "rt03victimtoken";
+const THREAD_DEADLINE: Duration = Duration::from_secs(60);
+
+struct Fixture {
+    path: std::path::PathBuf,
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        for suffix in ["", "-wal", "-shm"] {
+            let mut name = self.path.as_os_str().to_os_string();
+            name.push(suffix);
+            let _ = std::fs::remove_file(std::path::PathBuf::from(name));
+        }
+    }
+}
+
+fn fixture(label: &str) -> Fixture {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "rt03-{label}-{}-{nonce}.sqlite",
+        std::process::id()
+    ));
+    Fixture { path }
+}
+
+fn id(value: &str) -> OpaqueId {
+    OpaqueId::new(value).unwrap()
+}
+
+fn scope() -> ScopeRef {
+    ScopeRef {
+        scope_id: id("s1"),
+        scope_kind: ScopeKind::User,
+        namespace_key: "user:s1".into(),
+    }
+}
+
+fn request(query: &str) -> Fts5SearchRequest {
+    Fts5SearchRequest {
+        partition_id: "partition-rt03".into(),
+        query: query.to_owned(),
+        limit: 50,
+        consistency: Fts5ConsistencyMode::NonStrict,
+    }
+}
+
+fn seed(store: &mut SqliteMemoryStorage, memory_id: &str, token: &str) {
+    let memory_id = id(memory_id);
+    let version_id = id(&format!("{}-v1", memory_id.as_str()));
+    let scopes = [scope()];
+
+    store
+        .create_memory(
+            Memory {
+                memory_id: memory_id.clone(),
+                memory_kind: "knowledge".into(),
+                scope_refs: scopes.to_vec(),
+                current_version_id: None,
+                lifecycle_state: MemoryLifecycle::Active,
+                retention_class: "default".into(),
+                sensitivity: "normal".into(),
+                created_at: "now".into(),
+                updated_at: "now".into(),
+            },
+            &scopes,
+        )
+        .expect("create memory");
+
+    store
+        .commit_version(
+            CommitRequest {
+                memory_id: memory_id.clone(),
+                expected_current_version: None,
+                new_version: MemoryVersion {
+                    memory_version_id: version_id.clone(),
+                    memory_id: memory_id.clone(),
+                    version_number: 1,
+                    parent_version_id: None,
+                    created_at: "now".into(),
+                    author_kind: "test".into(),
+                    change_reason: "test".into(),
+                    claims: vec![Claim {
+                        claim_id: id(&format!("claim-{}", version_id.as_str())),
+                        subject_ref: id("subject-1"),
+                        predicate: "notes".into(),
+                        object_value: token.to_owned(),
+                        polarity: "positive".into(),
+                        epistemic_status: EpistemicStatus::Observed,
+                        confidence: None,
+                        temporal_ref: None,
+                        asserted_at: "now".into(),
+                        scope_refs: scopes.to_vec(),
+                        qualifiers: vec![],
+                        evidence_refs: vec![],
+                    }],
+                    entity_refs: vec![],
+                    relation_refs: vec![],
+                    source_refs: vec![],
+                    provenance_refs: vec![],
+                    content_digest: format!("digest-{}", version_id.as_str()),
+                    schema_version: "1".into(),
+                },
+                idempotency_key: format!("{}-op1", memory_id.as_str()),
+                request_digest: format!("{}-d1", memory_id.as_str()),
+            },
+            &scopes,
+        )
+        .expect("commit version");
+
+    store
+        .upsert_fts5_entry(memory_id.as_str(), version_id.as_str(), token, &scopes)
+        .expect("index fts5 entry");
+}
+
+fn seeded(fx: &Fixture, label: &str) -> SqliteMemoryStorage {
+    let mut store = SqliteMemoryStorage::open(&fx.path).expect("open seed store");
+    seed(&mut store, VICTIM, TOKEN);
+    for index in 0..8 {
+        seed(
+            &mut store,
+            &format!("rt03-filler-{index}"),
+            &format!("rt03fillertoken{index}"),
+        );
+    }
+    eprintln!("{label}: seeded 9 memories");
+    store
+}
+
+#[derive(Debug, Default)]
+struct ReadReport {
+    attempts: usize,
+    /// Reads that observed the target before the forget commit: proves the
+    /// reader was actually watching it.
+    pre_forget_hits: usize,
+    /// Reads that began after T1 returned yet still observed the target.
+    post_forget_leaks: usize,
+    /// A visible row whose payload had already been stripped.
+    half_states: usize,
+    errors: Vec<String>,
+}
+
+fn recv_or_fail<T>(rx: &Receiver<T>, what: &str) -> T {
+    rx.recv_timeout(THREAD_DEADLINE)
+        .unwrap_or_else(|error| panic!("{what} did not report within {THREAD_DEADLINE:?}: {error}"))
+}
+
+#[test]
+fn concurrent_reader_never_observes_the_target_after_t1_returns() {
+    let fx = fixture("read-race");
+    let _seed = seeded(&fx, "read-race");
+
+    let published = Arc::new(AtomicBool::new(false));
+    let done = Arc::new(AtomicBool::new(false));
+
+    let (read_tx, read_rx) = mpsc::channel();
+    let reader_store = SqliteMemoryStorage::open(&fx.path).expect("open reader store");
+    let reader = {
+        let published = Arc::clone(&published);
+        let done = Arc::clone(&done);
+        std::thread::spawn(move || {
+            let store = reader_store;
+            let scopes = [scope()];
+            let victim = id(VICTIM);
+            let mut report = ReadReport::default();
+
+            while !done.load(Ordering::Acquire) {
+                let started_after_publish = published.load(Ordering::Acquire);
+                report.attempts += 1;
+
+                match store.search_fts5(&request(TOKEN), &scopes) {
+                    Ok(response) => {
+                        let leaked = response.hits.iter().any(|hit| hit.memory_id == VICTIM);
+                        if started_after_publish && leaked {
+                            report.post_forget_leaks += 1;
+                        }
+                        if !started_after_publish && leaked {
+                            report.pre_forget_hits += 1;
+                        }
+                        if response.hits.iter().any(|hit| hit.content_text.is_empty()) {
+                            report.half_states += 1;
+                        }
+                    }
+                    Err(error) => report.errors.push(format!("search_fts5: {error:?}")),
+                }
+
+                match store.read_current(&victim, &scopes) {
+                    Ok(Some(version)) => {
+                        if started_after_publish {
+                            report.post_forget_leaks += 1;
+                        } else {
+                            report.pre_forget_hits += 1;
+                        }
+                        if version.claims.is_empty() {
+                            report.half_states += 1;
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(error) => report.errors.push(format!("read_current: {error:?}")),
+                }
+            }
+
+            let _ = read_tx.send(report);
+        })
+    };
+
+    let (write_tx, write_rx) = mpsc::channel();
+    let writer_store = SqliteMemoryStorage::open(&fx.path).expect("open writer store");
+    let writer = {
+        let published = Arc::clone(&published);
+        let done = Arc::clone(&done);
+        std::thread::spawn(move || {
+            let mut store = writer_store;
+            // Let the reader warm up so the race is observed, not merely spawned.
+            std::thread::sleep(Duration::from_millis(10));
+            let started = Instant::now();
+            let outcome = store.forget_t1(&id(VICTIM), "rt03-reason", &[scope()]);
+            let elapsed = started.elapsed();
+            published.store(true, Ordering::Release);
+            // Keep the reader racing for a few more reads after the commit.
+            std::thread::sleep(Duration::from_millis(20));
+            done.store(true, Ordering::Release);
+            let _ = write_tx.send((outcome, elapsed));
+        })
+    };
+
+    let (outcome, elapsed) = recv_or_fail(&write_rx, "forget_t1");
+    let report = recv_or_fail(&read_rx, "reader");
+
+    writer.join().expect("writer thread must not panic");
+    reader.join().expect("reader thread must not panic");
+
+    assert_eq!(
+        outcome.as_ref().map(|sequence| *sequence),
+        Ok(1),
+        "T1 must commit while a reader is active; got {outcome:?}"
+    );
+    eprintln!("read-race: forget_t1 took {elapsed:?}");
+    eprintln!("read-race: report={report:?}");
+
+    assert!(
+        report.attempts > 0,
+        "the reader must actually run: {report:?}"
+    );
+    assert!(
+        report.pre_forget_hits > 0,
+        "the reader must have observed the target before the commit, otherwise the \
+         post-forget assertion is vacuous: {report:?}"
+    );
+    assert_eq!(
+        report.post_forget_leaks, 0,
+        "a read that began after T1 returned observed the forgotten target: {report:?}"
+    );
+    assert_eq!(
+        report.half_states, 0,
+        "a reader observed a half-forgotten value: {report:?}"
+    );
+    assert!(
+        report.errors.is_empty(),
+        "reads must not fail while a forget commits: {report:?}"
+    );
+}
+
+#[test]
+fn index_rebuild_racing_a_forget_never_resurrects_the_target() {
+    let fx = fixture("rebuild-race");
+    let _seed = seeded(&fx, "rebuild-race");
+
+    let (forget_tx, forget_rx) = mpsc::channel();
+    let forget_store = SqliteMemoryStorage::open(&fx.path).expect("open forget store");
+    let forget = std::thread::spawn(move || {
+        let mut store = forget_store;
+        let _ = forget_tx.send(store.forget_t1(&id(VICTIM), "rt03-reason", &[scope()]));
+    });
+
+    let (rebuild_tx, rebuild_rx) = mpsc::channel();
+    let rebuild_store = SqliteMemoryStorage::open(&fx.path).expect("open rebuild store");
+    let rebuild = std::thread::spawn(move || {
+        let mut store = rebuild_store;
+        let mut outcomes = Vec::new();
+        for _ in 0..5 {
+            outcomes.push(store.rebuild_fts5_index("partition-rt03", 1, 1));
+        }
+        let _ = rebuild_tx.send(outcomes);
+    });
+
+    let forget_outcome = recv_or_fail(&forget_rx, "forget_t1");
+    let rebuild_outcomes = recv_or_fail(&rebuild_rx, "rebuild_fts5_index");
+
+    forget.join().expect("forget thread must not panic");
+    rebuild.join().expect("rebuild thread must not panic");
+
+    eprintln!("rebuild-race: forget={forget_outcome:?} rebuild={rebuild_outcomes:?}");
+
+    match &forget_outcome {
+        Ok(sequence) => assert_eq!(*sequence, 1),
+        Err(StorageError::WriteLockBusy {
+            attempts,
+            timeout_ms,
+        }) => {
+            // A bounded lock loss is a determinate rejection, not a split brain.
+            assert_eq!(*attempts, 3, "the unit of work must exhaust its attempts");
+            assert_eq!(*timeout_ms, 50, "the reported budget must match the policy");
+            // Retry once the rebuild thread is gone: the forget must still land.
+            let mut store = SqliteMemoryStorage::open(&fx.path).expect("open retry store");
+            assert_eq!(
+                store.forget_t1(&id(VICTIM), "rt03-reason", &[scope()]),
+                Ok(1),
+                "a bounded lock rejection must be retryable"
+            );
+        }
+        Err(error) => panic!("forget_t1 returned an unexpected error: {error:?}"),
+    }
+
+    for outcome in &rebuild_outcomes {
+        match outcome {
+            Ok(()) => {}
+            Err(StorageError::WriteLockBusy { .. }) => {}
+            Err(error) => panic!("rebuild returned an unexpected error: {error:?}"),
+        }
+    }
+
+    // Final state must be fully forgotten, however the race interleaved.
+    let store = SqliteMemoryStorage::open(&fx.path).expect("open final store");
+    let scopes = [scope()];
+    assert!(
+        store
+            .search_fts5(&request(TOKEN), &scopes)
+            .expect("final search")
+            .hits
+            .is_empty(),
+        "a rebuild must never resurrect a fenced target"
+    );
+    assert_eq!(store.read_memory(&id(VICTIM), &scopes), Ok(None));
+    assert_eq!(store.read_current(&id(VICTIM), &scopes), Ok(None));
+
+    let conn = Connection::open(&fx.path).expect("open final raw connection");
+    let documents: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM fts5_documents WHERE memory_id = ?1",
+            [VICTIM],
+            |row| row.get(0),
+        )
+        .expect("count fts5 documents");
+    assert_eq!(documents, 0, "no index row may survive for the target");
+}
+
+#[test]
+fn write_lock_wait_is_bounded_and_reported_without_partial_state() {
+    let fx = fixture("lock-budget");
+    let mut store = seeded(&fx, "lock-budget");
+
+    let holder = Connection::open(&fx.path).expect("open lock holder");
+    holder
+        .busy_timeout(Duration::from_secs(5))
+        .expect("set busy timeout");
+    holder
+        .execute_batch("BEGIN IMMEDIATE")
+        .expect("take the write lock");
+
+    let started = Instant::now();
+    let outcome = store.forget_t1(&id(VICTIM), "rt03-reason", &[scope()]);
+    let elapsed = started.elapsed();
+
+    holder.execute_batch("ROLLBACK").expect("release the lock");
+
+    eprintln!("lock-budget: outcome={outcome:?} elapsed={elapsed:?}");
+
+    let (attempts, timeout_ms) = match &outcome {
+        Err(StorageError::WriteLockBusy {
+            attempts,
+            timeout_ms,
+        }) => (*attempts, *timeout_ms),
+        other => panic!("a held write lock must surface as WriteLockBusy, got {other:?}"),
+    };
+    assert_eq!(attempts, 3, "measured attempt count");
+    assert_eq!(timeout_ms, 50, "measured retry budget in ms");
+    assert!(
+        elapsed >= Duration::from_millis(40),
+        "the wait must honour the per-attempt busy timeout; elapsed={elapsed:?}"
+    );
+    assert!(
+        elapsed < Duration::from_secs(5),
+        "the wait must stay bounded; elapsed={elapsed:?}"
+    );
+
+    // A rejected T1 must leave nothing behind.
+    let scopes = [scope()];
+    assert!(store.read_memory(&id(VICTIM), &scopes).unwrap().is_some());
+    assert!(
+        store
+            .search_fts5(&request(TOKEN), &scopes)
+            .expect("search after rejection")
+            .hits
+            .len()
+            == 1
+    );
+    assert!(store.pending_forget_cleanup().unwrap().is_empty());
+    {
+        let conn = Connection::open(&fx.path).expect("open verification connection");
+        let fences: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM authoritative_canonical_fences WHERE target_id = ?1",
+                [VICTIM],
+                |row| row.get(0),
+            )
+            .expect("count fences");
+        assert_eq!(fences, 0, "a rejected T1 must not write a D fence");
+    }
+
+    // With the lock free the same call lands immediately.
+    let retried = store.forget_t1(&id(VICTIM), "rt03-reason", &[scope()]);
+    assert_eq!(
+        retried,
+        Ok(1),
+        "the same call must succeed once the lock is free"
+    );
+}
