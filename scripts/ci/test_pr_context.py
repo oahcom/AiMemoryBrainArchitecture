@@ -7,11 +7,14 @@ All GitHub API interactions are replaced with an injected fetcher.
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import pr_context
@@ -420,6 +423,183 @@ class PrContextTests(unittest.TestCase):
 
         with self.assertRaises(pr_context.PrContextError):
             pr_context.resolve_context(live_pr=True)
+
+
+class PushContextTests(unittest.TestCase):
+    """push events: changed set from before/after, and no PR body at all."""
+
+    def setUp(self) -> None:
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tempdir.name)
+        self.event_path = self.root / "event.json"
+        self.env_file = self.root / "github_env.txt"
+
+        self.git("init", "-q")
+        self.git("config", "user.email", "push@example.invalid")
+        self.git("config", "user.name", "push-test")
+        self.git("config", "commit.gpgsign", "false")
+
+        self.base = self.commit("seed.txt", "seed\n", "seed")
+
+        self.environment = mock.patch.dict(
+            os.environ,
+            {
+                "GITHUB_EVENT_PATH": str(self.event_path),
+                "GITHUB_EVENT_NAME": "push",
+                "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                # clear=True drops PATH, and the fixture needs git to build
+                # its commits.
+                "PATH": os.environ.get("PATH", ""),
+                "SystemRoot": os.environ.get("SystemRoot", ""),
+            },
+            clear=True,
+        )
+        self.environment.start()
+
+        self.root_patch = mock.patch.object(
+            pr_context,
+            "REPO_ROOT",
+            self.root,
+        )
+        self.root_patch.start()
+
+    def tearDown(self) -> None:
+        self.root_patch.stop()
+        self.environment.stop()
+        self.tempdir.cleanup()
+
+    def git(self, *args: str) -> str:
+        result = subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            check=True,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        return result.stdout.strip()
+
+    def commit(self, path: str, content: str, message: str) -> str:
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8", newline="\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def write_payload(self, payload: dict) -> None:
+        self.event_path.write_text(
+            json.dumps(payload),
+            encoding="utf-8",
+        )
+
+    def test_push_resolves_changed_paths_and_has_no_body(self) -> None:
+        head = self.commit(
+            "00-governance/policy.md",
+            "# policy\n",
+            "add policy",
+        )
+        self.commit("seed.txt", "seed changed\n", "touch seed")
+
+        self.write_payload({"before": self.base, "after": self.git("rev-parse", "HEAD")})
+
+        push = pr_context.resolve_push_context(
+            json.loads(self.event_path.read_text(encoding="utf-8"))
+        )
+        self.assertEqual(
+            push["changed_paths"],
+            ["00-governance/policy.md", "seed.txt"],
+        )
+        self.assertIsNone(push["pr_body"])
+
+        result = pr_context.resolve_context()
+        self.assertEqual(result["PR_BODY"], "")
+        self.assertEqual(result["BASE_SHA"], self.base)
+        self.assertEqual(result["HEAD_SHA"], self.git("rev-parse", "HEAD"))
+        self.assertEqual(len(result["changed_paths"]), 2)
+        self.assertNotIn("PR_NUMBER", result)
+
+        # The env file carries no invented PR_NUMBER for a push.
+        os.environ["GITHUB_ENV"] = str(self.env_file)
+        self.assertEqual(pr_context.main(["--github-env"]), 0)
+        written = self.env_file.read_text(encoding="utf-8")
+        self.assertIn("PR_BODY=\n", written)
+        self.assertNotIn("PR_NUMBER=", written)
+        self.assertTrue(head)
+
+    def test_push_branch_creation_degrades_to_after_parent(self) -> None:
+        self.commit(
+            "00-governance/policy.md",
+            "# policy\n",
+            "add policy",
+        )
+        head = self.git("rev-parse", "HEAD")
+
+        self.write_payload({"before": pr_context.ZERO_SHA, "after": head})
+
+        result = pr_context.resolve_context()
+
+        self.assertEqual(result["BASE_SHA"], self.base)
+        self.assertEqual(result["HEAD_SHA"], head)
+        self.assertEqual(
+            result["changed_paths"],
+            ["00-governance/policy.md"],
+        )
+
+    def test_push_without_body_fails_closed_on_normative_change(self) -> None:
+        self.commit(
+            "00-governance/policy.md",
+            "# policy\n",
+            "add policy",
+        )
+        self.write_payload(
+            {
+                "before": self.base,
+                "after": self.git("rev-parse", "HEAD"),
+            }
+        )
+
+        # A stray PR_BODY is not trusted on push: the event cannot carry one.
+        os.environ["PR_BODY"] = "BILINGUAL-MANIFEST: COMPLETE"
+
+        result = pr_context.resolve_context()
+
+        self.assertEqual(result["PR_BODY"], "")
+
+        # The real gate judges that empty body: normative change + no COMPLETE
+        # manifest + no approved exception is a failure, not a skip.
+        spec = importlib.util.spec_from_file_location(
+            "check_bilingual_docs_for_push_mode",
+            Path(__file__).resolve().parents[1] / "check_bilingual_docs.py",
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+
+        complete, exception = gate.manifest_status(result["PR_BODY"])
+        self.assertFalse(complete)
+        self.assertFalse(exception)
+
+        errors = gate.declaration_errors(
+            set(result["changed_paths"]),
+            complete,
+            exception,
+        )
+        self.assertTrue(errors)
+        self.assertIn("BILINGUAL-MANIFEST: COMPLETE", errors[0])
+
+    def test_unknown_event_type_still_fails_closed(self) -> None:
+        os.environ["GITHUB_EVENT_NAME"] = "workflow_dispatch"
+        self.write_payload({})
+
+        with self.assertRaises(pr_context.PrContextError):
+            pr_context.resolve_context()
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            self.assertEqual(pr_context.main(["--json"]), 2)
+
+        self.assertIn("unsupported GitHub event type", stderr.getvalue())
 
 
 if __name__ == "__main__":

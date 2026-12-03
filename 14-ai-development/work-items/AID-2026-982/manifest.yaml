@@ -1,0 +1,133 @@
+work_item_id: AID-2026-982
+title: "Give GOV-DOC-001 a real push event mode in pr_context without weakening the bodyless verdict"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change adds one event branch to a context resolver, one refactor that extracts an existing gate rule
+  into two callable functions, four regression tests over throwaway fixture repositories, and its own
+  work-item record. No gate condition is loosened and no exemption is added: on push the resolver returns
+  an empty PR body, which makes every body-dependent exemption absent. The worst case of a defect here is a
+  spurious red on a main push, or a push mode that degrades to a wider diff than intended.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "b5f6f02df8239ba3d110b636f9412ddccb52ef5a"
+prompt_file: "14-ai-development/work-items/AID-2026-982/prompt-v1.md"
+prompt_sha256: "5678ffbfd94796bb893eb6454b751a13c794bd724b79c812db9c569bd4e15d14"
+prompt_file_blob_sha: "083e0666f047ca79f576b7eaf5724f19715ae6ed"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the GOV-DOC-001 structural job judge a main push instead of failing on an unsupported event, and
+    keep the verdict strict where the event carries no pull-request body.
+  in_scope:
+    - "scripts/ci/pr_context.py"
+    - "scripts/ci/test_pr_context.py"
+    - "scripts/check_bilingual_docs.py"
+    - "14-ai-development/work-items/AID-2026-982/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - ".github/workflows/bilingual-docs.yml: the push trigger already exists from #2375."
+    - "scripts/ci/baselines/** and scripts/bilingual-baseline.txt."
+    - "crates/** and any Rust source or test."
+    - "Any other workflow, job name, required context or gate threshold."
+    - "Any pull request other than lane-ci/push-mode."
+  contract:
+    - "pull_request and merge_group keep their existing resolution paths unchanged."
+    - "push derives its changed set from before/after, degrades to after^..after for a branch creation, then to HEAD~1..HEAD, and fails closed when no range is readable."
+    - "push never resolves a PR body: PR_BODY is empty and an environment PR_BODY is ignored."
+    - "An unknown event name still raises PrContextError."
+    - "The bilingual declaration rule is unchanged; it is only named so the bodyless verdict can be tested."
+
+evidence:
+  - type: local_test
+    description: "Pre-fix reproduction: the committed (origin/main) pr_context.py run with GITHUB_EVENT_NAME=push prints 'unsupported GitHub event type' and exits 2."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Post-fix: python -X utf8 scripts/ci/test_pr_context.py ran 13 tests, OK, exit 0 (9 pre-existing plus 4 push-mode cases)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "push + normal before/after returns the changed path list and pr_body=None; the GITHUB_ENV file carries PR_BODY empty and no invented PR_NUMBER."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "push + all-zero before degrades to after^ and reports the parent range without raising."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "push + no PR_BODY + a 00-governance Markdown change: the gate's own manifest_status('') and declaration_errors() report a failure that names BILINGUAL-MANIFEST: COMPLETE."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Unknown event name: resolve_context raises and the CLI exits 2 with 'unsupported GitHub event type'."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/check_bilingual_docs.py over this branch's BASE_SHA...HEAD_SHA range: exit 0, gate PASS."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0 (no Rust source touched)."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-982/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-982/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-982/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/pr_context.py"
+    relationship: implementation
+  - path: "scripts/ci/test_pr_context.py"
+    relationship: implementation
+  - path: "scripts/check_bilingual_docs.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-982/prompt-v1.md"
+    executed_prompt_sha256: "5678ffbfd94796bb893eb6454b751a13c794bd724b79c812db9c569bd4e15d14"
+    executed_prompt_bytes: 3092
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-982/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds a push branch to pr_context.resolve_context() backed by resolve_push_context(), which derives the
+    changed set from the payload's before/after commits with after^ and HEAD~1 fallbacks, forces an empty
+    PR body, and omits PR_NUMBER. Extracts the bilingual declaration rule from the gate's main() into
+    manifest_status() and declaration_errors() with no change in behaviour, and adds four push-mode tests.
+    Exact-Head CI, independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "scripts/ci/pr_context.py"
+    - "scripts/ci/test_pr_context.py"
+    - "scripts/check_bilingual_docs.py"
+    - "14-ai-development/work-items/AID-2026-982/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-982/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-982/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: pre-fix push event exits 2 with 'unsupported GitHub event type'."
+    - "PASS: scripts/ci/test_pr_context.py 13 tests OK."
+    - "PASS: scripts/check_bilingual_docs.py exit 0 on this branch's range."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
