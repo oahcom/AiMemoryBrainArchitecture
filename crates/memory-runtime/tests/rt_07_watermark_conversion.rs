@@ -2,7 +2,7 @@
 //! conversion that preserves gaps and never fabricates a verified generation.
 
 use memory_runtime::{
-    CanonicalCommitCursor, DerivedIndexWatermark, ForgetFenceCursor, IndexPartitionKind,
+    CanonicalCommitCursor, DerivedIndexWatermark, ForgetFenceCursor, GapState, IndexPartitionKind,
     IndexWatermark, PermissionEpoch, VerifiedIndexGeneration,
 };
 use std::path::{Path, PathBuf};
@@ -30,25 +30,32 @@ fn conversion_is_pure_and_deterministic() {
     let second = DerivedIndexWatermark::from(source);
 
     assert_eq!(first, second);
-    assert_eq!(first.partition_id, "fts5-primary");
-    assert_eq!(first.applied_through, CanonicalCommitCursor::new(120));
-    assert_eq!(first.applied_fence_cursor, Some(ForgetFenceCursor::new(40)));
-    assert_eq!(first.permission_epoch, Some(PermissionEpoch::new(7)));
-    assert_eq!(first.verified_generation, Some(VerifiedIndexGeneration(9)));
-    assert!(!first.has_gap);
+    assert_eq!(first.partition_id(), "fts5-primary");
+    assert_eq!(first.applied_through(), CanonicalCommitCursor::new(120));
+    assert_eq!(
+        first.applied_fence_cursor(),
+        Some(ForgetFenceCursor::new(40))
+    );
+    assert_eq!(first.permission_epoch(), Some(PermissionEpoch::new(7)));
+    assert_eq!(
+        first.verified_generation(),
+        Some(VerifiedIndexGeneration(9))
+    );
+    assert_eq!(first.gap_state(), GapState::KnownNoGap);
 }
 
 #[test]
 fn a_reported_gap_is_carried_over_untouched() {
     let converted = DerivedIndexWatermark::from(raw(120, 40, true, 9));
 
-    assert!(converted.has_gap);
+    assert_eq!(converted.gap_state(), GapState::KnownGap);
     assert_eq!(
-        converted.verified_generation, None,
+        converted.verified_generation(),
+        None,
         "a gapped partition has no verified generation"
     );
     assert_ne!(
-        converted.verified_generation,
+        converted.verified_generation(),
         Some(VerifiedIndexGeneration(0)),
         "unknown must never be materialised as generation zero"
     );
@@ -62,18 +69,18 @@ fn an_unreported_fence_leaves_the_generation_unknown() {
 
     let converted = DerivedIndexWatermark::from(source);
 
-    assert_eq!(converted.applied_fence_cursor, None);
-    assert_eq!(converted.permission_epoch, None);
-    assert_eq!(converted.verified_generation, None);
+    assert_eq!(converted.applied_fence_cursor(), None);
+    assert_eq!(converted.permission_epoch(), None);
+    assert_eq!(converted.verified_generation(), None);
 }
 
 #[test]
 fn a_zero_generation_stays_unknown_instead_of_becoming_generation_zero() {
     let converted = DerivedIndexWatermark::from(raw(120, 40, false, 0));
 
-    assert_eq!(converted.verified_generation, None);
+    assert_eq!(converted.verified_generation(), None);
     assert_ne!(
-        converted.verified_generation,
+        converted.verified_generation(),
         Some(VerifiedIndexGeneration(0))
     );
 }
@@ -83,17 +90,19 @@ fn an_imbalanced_partition_is_not_silently_max_merged() {
     // applied_through (10) is behind the applied fence cursor (40).
     let converted = DerivedIndexWatermark::from(raw(10, 40, false, 9));
 
-    assert_eq!(converted.applied_through, CanonicalCommitCursor::new(10));
+    assert_eq!(converted.applied_through(), CanonicalCommitCursor::new(10));
     assert_eq!(
-        converted.applied_fence_cursor,
+        converted.applied_fence_cursor(),
         Some(ForgetFenceCursor::new(40))
     );
-    assert!(
-        !converted.has_gap,
-        "the gap flag reports the producer's statement, not our inference"
+    assert_eq!(
+        converted.gap_state(),
+        GapState::Unknown,
+        "an imbalanced partition cannot establish a trustworthy gap declaration"
     );
     assert_eq!(
-        converted.verified_generation, None,
+        converted.verified_generation(),
+        None,
         "imbalance must surface as unknown, never as a max() of the two cursors"
     );
 }
