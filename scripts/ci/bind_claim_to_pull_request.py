@@ -24,10 +24,6 @@ EVENT_PREFIX = "refs/heads/aid-claim-events/"
 RECORD_PATH = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 EVENT_PATH = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 
-# One query answers both questions the binding has to settle against live
-# GitHub state: which branch the pull request is really from, and whether the
-# issue is really attached to it. $issue is nullable so a claim that records no
-# issue number still runs the branch check.
 BINDING_FACTS_WITH_ISSUE_QUERY = """
 query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
   repository(owner: $owner, name: $name) {
@@ -51,6 +47,14 @@ query BindingFacts($owner: String!, $name: String!, $pr: Int!) {
       isCrossRepository
       closingIssuesReferences(first: 100) { nodes { number } }
     }
+  }
+}
+"""
+
+CLAIM_PULL_REQUEST_QUERY = """
+query ClaimPullRequest($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) { number }
   }
 }
 """
@@ -96,46 +100,114 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def pull_request_facts(api: GitHub, repository: str, pull_request: int,
-                       issue_number: int | None) -> tuple[str, set[int], bool]:
-    """Read the live head branch and closing-issue links of the target PR.
-
-    Anything other than a complete, unambiguous answer is refused: an unread
-    pull request is never treated as a matching one.
-    """
-    owner, _, name = repository.partition("/")
-    if not owner or not name or "/" in name:
-        raise ApiError(f"repository {repository!r} is not owner/name")
-    if issue_number is not None:
-        query = BINDING_FACTS_WITH_ISSUE_QUERY
-        variables = {
-            "owner": owner,
-            "name": name,
-            "pr": pull_request,
-            "issue": issue_number,
-        }
-    else:
-        query = BINDING_FACTS_WITHOUT_ISSUE_QUERY
-        variables = {"owner": owner, "name": name, "pr": pull_request}
-
+def _graphql_repository(api: GitHub, query: str, variables: dict,
+                        description: str) -> dict:
     status, payload = api.call("POST", "/graphql", {
         "query": query,
         "variables": variables,
     })
     if status != 200 or not isinstance(payload, dict):
-        raise ApiError(
-            f"cannot read pull request #{pull_request} in {repository}: HTTP {status}"
-        )
+        raise ApiError(f"cannot read {description}: HTTP {status}")
     if payload.get("errors"):
-        raise ApiError(
-            f"GitHub rejected the binding query for #{pull_request}: "
-            f"{payload['errors']}"
-        )
+        raise ApiError(f"GitHub rejected {description}: {payload['errors']}")
     data = payload.get("data")
     repository_node = data.get("repository") if isinstance(data, dict) else None
     if not isinstance(repository_node, dict):
-        raise ApiError(f"repository {repository} is unreadable")
-    pull = repository_node.get("pullRequest")
+        raise ApiError(f"repository {api.repository} is unreadable")
+    return repository_node
+
+
+def _claim_number_is_not_found(errors) -> bool:
+    """Only a NOT_FOUND error specifically on repository.issue permits fallback."""
+    return (
+        isinstance(errors, list)
+        and bool(errors)
+        and all(
+            isinstance(error, dict)
+            and error.get("type") == "NOT_FOUND"
+            and error.get("path") == ["repository", "issue"]
+            for error in errors
+        )
+    )
+
+
+def pull_request_facts(api: GitHub, repository: str, pull_request: int,
+                       issue_number: int | None) -> tuple[str, set[int], str | None]:
+    """Read target PR facts and resolve the claim number as Issue or PR.
+
+    The claim number is first resolved through repository.issue. A null result,
+    or a field-specific NOT_FOUND, falls back to repository.pullRequest.
+    """
+    owner, _, name = repository.partition("/")
+    if not owner or not name or "/" in name:
+        raise ApiError(f"repository {repository!r} is not owner/name")
+
+    variables = {"owner": owner, "name": name, "pr": pull_request}
+    if issue_number is not None:
+        variables["issue"] = issue_number
+        status, payload = api.call("POST", "/graphql", {
+            "query": BINDING_FACTS_WITH_ISSUE_QUERY,
+            "variables": variables,
+        })
+        if status != 200 or not isinstance(payload, dict):
+            raise ApiError(
+                f"cannot read pull request #{pull_request} in {repository}: "
+                f"HTTP {status}"
+            )
+        errors = payload.get("errors")
+        if errors and not _claim_number_is_not_found(errors):
+            raise ApiError(
+                f"GitHub rejected the binding query for #{pull_request}: {errors}"
+            )
+        data = payload.get("data")
+        repository_node = (
+            data.get("repository") if isinstance(data, dict) else None
+        )
+        if not isinstance(repository_node, dict):
+            raise ApiError(f"repository {repository} is unreadable")
+        resolved_issue = (
+            repository_node.get("issue") if not errors else None
+        )
+        if isinstance(resolved_issue, dict):
+            resolved_number = resolved_issue.get("number")
+            if resolved_number != issue_number:
+                raise ApiError(
+                    f"resolved Issue number {resolved_number!r} does not match "
+                    f"claim issue_number {issue_number}"
+                )
+            resolved_kind = "issue"
+        else:
+            fallback = _graphql_repository(
+                api,
+                CLAIM_PULL_REQUEST_QUERY,
+                {"owner": owner, "name": name, "number": issue_number},
+                f"claim pull request #{issue_number}",
+            )
+            resolved_pull = fallback.get("pullRequest")
+            if not isinstance(resolved_pull, dict):
+                raise ApiError(
+                    f"claim number #{issue_number} in {repository} is neither "
+                    "an Issue nor a pull request"
+                )
+            resolved_number = resolved_pull.get("number")
+            if resolved_number != issue_number:
+                raise ApiError(
+                    f"resolved pull request number {resolved_number!r} does "
+                    f"not match claim issue_number {issue_number}"
+                )
+            resolved_kind = "pull_request"
+
+        pull = repository_node.get("pullRequest")
+    else:
+        repository_node = _graphql_repository(
+            api,
+            BINDING_FACTS_WITHOUT_ISSUE_QUERY,
+            variables,
+            f"pull request #{pull_request}",
+        )
+        pull = repository_node.get("pullRequest")
+        resolved_kind = None
+
     if not isinstance(pull, dict):
         raise ApiError(f"pull request #{pull_request} does not exist in {repository}")
     if pull.get("isCrossRepository") is not False:
@@ -158,12 +230,7 @@ def pull_request_facts(api: GitHub, repository: str, pull_request: int,
         and isinstance(node.get("number"), int)
         and not isinstance(node.get("number"), bool)
     }
-    issue_exists = (
-        repository_node.get("issue") is not None
-        if issue_number is not None
-        else False
-    )
-    return head, linked, issue_exists
+    return head, linked, resolved_kind
 
 
 def bind(api: GitHub, *, work_item_id: str, pull_request: int,
@@ -221,9 +288,6 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
     if not isinstance(record, dict) or record.get("work_item_id") != work_item_id:
         raise ApiError("claim record work_item_id does not match requested ID")
 
-    # The binding may only confirm what the claim already records. It can never
-    # widen it: an issue the claim does not carry cannot be attached here, and
-    # a claim that records an issue must be bound to that same issue.
     claim = record.get("claim") if isinstance(record.get("claim"), dict) else {}
     claim_issue = claim.get("issue_number")
     claim_branch = claim.get("source_branch")
@@ -249,7 +313,6 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
             "not match it"
         )
 
-    # Actor is derived from the API-authenticated identity, never caller input.
     status, identity = api.call("GET", "/user")
     if (
         status != 200
@@ -262,28 +325,24 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
         )
     actor = identity["login"]
 
-    # Live GitHub state decides the two negative checks. The pull request must
-    # really come from the claim's branch, and the issue must really be one of
-    # its closing references. A branch name that merely equals the claim's is
-    # not identity proof (protocol R4): it can only veto, never authorize.
-    head_branch, linked_issues, issue_exists = pull_request_facts(
-        api, api.repository, pull_request, issue_number
+    head_branch, linked_issues, resolved_kind = pull_request_facts(
+        api, api.repository, pull_request, claim_issue
     )
     if head_branch != claim_branch:
         raise ApiError(
             f"BRANCH_MISMATCH: pull request #{pull_request} head is "
             f"{head_branch!r}, claim source_branch is {claim_branch!r}"
         )
-    if issue_number is not None:
-        if not issue_exists:
-            raise ApiError(
-                f"issue #{issue_number} does not exist in {api.repository}"
-            )
-        if issue_number not in linked_issues:
-            raise ApiError(
-                f"ISSUE_NOT_LINKED_TO_PR: issue #{issue_number} is not a closing "
-                f"issue reference of pull request #{pull_request}"
-            )
+    if resolved_kind == "pull_request" and claim_issue != pull_request:
+        raise ApiError(
+            f"claim records pull request #{claim_issue}, which is not target "
+            f"pull request #{pull_request}"
+        )
+    if resolved_kind == "issue" and claim_issue not in linked_issues:
+        raise ApiError(
+            f"ISSUE_NOT_LINKED_TO_PR: issue #{claim_issue} is not a closing "
+            f"issue reference of pull request #{pull_request}"
+        )
 
     event_path = EVENT_PATH.format(work_item_id=work_item_id, event_id=event_id)
     event_ref = EVENT_PREFIX + work_item_id + "/" + event_id
@@ -297,7 +356,7 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
         "reason": reason,
         "related_pr": pull_request,
         "claim_ref_sha": claim_sha,
-        "issue_number": issue_number,
+        "issue_number": claim_issue,
         "source_branch": claim_branch,
         "repository": api.repository,
     }
@@ -330,7 +389,7 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
     return {"result": "PR_BOUND", "work_item_id": work_item_id,
             "pull_request": pull_request, "claim_ref": claim_ref,
             "claim_ref_sha": claim_sha, "event_ref": event_ref,
-            "event_sha": event_sha, "issue_number": issue_number,
+            "event_sha": event_sha, "issue_number": claim_issue,
             "source_branch": claim_branch, "event": event}
 
 

@@ -16,10 +16,7 @@ impl TestMemoryPort {
                     candidate_id: "candidate-1".to_owned(),
                     provenance: provenance(),
                     trust: ContentTrustDto::Unverified,
-                    taint: TaintSetDto {
-                        untrusted_source: true,
-                        derived_from_untrusted: false,
-                    },
+                    taint: TaintSetDto::from_bits(true, false),
                 }],
             }),
             read_result: Ok(ReadVerifiedResponse {
@@ -27,10 +24,7 @@ impl TestMemoryPort {
                 content: "test content".to_owned(),
                 provenance: provenance(),
                 trust: ContentTrustDto::Unverified,
-                taint: TaintSetDto {
-                    untrusted_source: true,
-                    derived_from_untrusted: false,
-                },
+                taint: TaintSetDto::from_bits(true, false),
             }),
             observed_search: std::sync::Mutex::new(None),
             observed_read: std::sync::Mutex::new(None),

@@ -6,7 +6,7 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "USER-PRINCIPAL-DELEGATED (Architecture Owner Convergence)"
+      approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
         scheme: content-hash

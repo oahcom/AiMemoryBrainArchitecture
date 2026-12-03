@@ -6,22 +6,23 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-02"
+      approver: USER-PRINCIPAL-DELEGATED
+      decision_date: "2026-12-03"
       approved_version:
         scheme: content-hash
-        value: "5e4f3a3934209a882681cd258a159c8a426f48ec0683d45f396aba9019c12cf7"
+        value: "a12f525426264b25a0e3023f9dcd588df66543b0bae073b00e7b17241d6e26e1"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Modified
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
@@ -224,3 +225,113 @@ Applied Attestation is not a Forget ACK. H's SUPPRESSED, LOCAL_BUFFER_CLEARED, L
 - Forget/revocation tombstones block old Context snapshots, deltas, pending ChangeSets and deliveries before cleanup; historical immutable versions are audit-only.
 - Offline Adapter state remains Pending/Unknown; reconnect must authenticate, refresh I PermissionEpoch and D fence, reconcile G target/delivery state and discard stale materialization before reuse.
 - No G status asserts physical erasure or model comprehension/use.
+
+## 12. Implementation mapping
+
+The measured data source for this section is the corresponding `Implementation mapping` section of `context-implementation-coverage.md`, which is the authoritative record of implementation coverage and deviations. This entry architecture document remains the sole entry point; the coverage document is its subordinate implementation-coverage and deviation record. This section provides architecture-level mapping and references only.
+
+The following table maps the architecture requirements to the measured implementation entry points. Statuses retain the coverage document's definitions and do not imply production completion.
+
+| Architecture area | Spec concern | Crate(s) | Entry point | Status |
+|---|---|---|---|---|
+| §2 Three-layer architecture | Identity and context identity | memory-context | `ContextIdentity`, `ContextBudget`, `ContextTier`, `ContextSnapshot`, `validate_snapshot` | IMPLEMENTED (reference behavior only) |
+| §2 Three-layer architecture | Delivery lifecycle | memory-context | `src/delivery_lifecycle.rs`: `DeliveryLifecycle`, ACK consumption, `DeliveryLifecycleReport` | IMPLEMENTED (lifecycle reference behavior) |
+| §2 Three-layer architecture | Delivery attempt ledger and retry chain | memory-context | `src/delivery_ledger.rs`: `DeliveryId`, `DeliveryAttemptId`, retry chain | PARTIAL (no durable T2 state) |
+| §2 Three-layer architecture | Applied ledger and application evidence | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §3 Context identity and Scope | Identity and context identity | memory-context | `ContextIdentity`, `ContextBudget`, `ContextTier`, `ContextSnapshot`, `validate_snapshot` | IMPLEMENTED (reference behavior only) |
+| §4 Priority tiers | Candidate selection and budget enforcement | memory-context | `ContextCandidate`, `select_within_budget`, `SelectionCoverage`, `SelectionBudgetUsage`, `SelectionOutcome`, `build_context` | IMPLEMENTED (reference behavior only) |
+| §4 Priority tiers | Budget vector and independent dimensions | memory-context | `src/budget.rs`: `BudgetVector`, `BudgetUsage`, `BudgetVectorError` | IMPLEMENTED (six additional dimensions) |
+| §4 Priority tiers | Sufficiency assessment and reporting | memory-context | `assess_sufficiency`, `SufficiencyAssessment`, `src/sufficiency_report.rs`: `SufficiencyReport`, `DimensionCoverage` | IMPLEMENTED (reference behavior only) |
+| §6 Safety invariants | Identity and context identity | memory-context | `ContextIdentity`, `ContextBudget`, `ContextTier`, `ContextSnapshot`, `validate_snapshot` | IMPLEMENTED (reference behavior only) |
+| §6 Safety invariants | Applied ledger and application evidence | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §7 Independent state machines | Delivery lifecycle | memory-context | `src/delivery_lifecycle.rs`: `DeliveryLifecycle`, ACK consumption, `DeliveryLifecycleReport` | IMPLEMENTED (lifecycle reference behavior) |
+| §7 Independent state machines | Delivery attempt ledger and retry chain | memory-context | `src/delivery_ledger.rs`: `DeliveryId`, `DeliveryAttemptId`, retry chain | PARTIAL (no durable T2 state) |
+| §7 Independent state machines | Versioning, commit and rollback planning | memory-context | `ContextVersion`, `ContextHead`, `CanonicalWatermark`, `commit_change_set`, `snapshot_hash`, `plan_rollback`, `supersede_version` | PARTIAL (no persistent atomic commit or restore reconciliation) |
+| §7 Independent state machines | Reconciliation and authoritative state recovery | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| §8 Forget and revocation | Tombstones and removal semantics | memory-context | `TombstoneKind`, `ContextTombstone`, `EntryExpiry`, `ExpiryPolicy` | IMPLEMENTED (reference behavior only) |
+| §8 Forget and revocation | Applied ledger and application evidence | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §8 Forget and revocation | Reconciliation and authoritative state recovery | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| §9 Cross-module contract | Change-set editing and validation | memory-context | `ChangeSet`, `ChangeSetOperation`, `apply_change_set`, `ChangeSetId` | IMPLEMENTED (in-memory behavior) |
+| §9 Cross-module contract | Versioning, commit and rollback planning | memory-context | `ContextVersion`, `ContextHead`, `CanonicalWatermark`, `commit_change_set`, `snapshot_hash`, `plan_rollback`, `supersede_version` | PARTIAL (no persistent atomic commit or restore reconciliation) |
+| §9 Cross-module contract | Delivery lifecycle | memory-context | `src/delivery_lifecycle.rs`: `DeliveryLifecycle`, ACK consumption, `DeliveryLifecycleReport` | IMPLEMENTED (lifecycle reference behavior) |
+| §9 Cross-module contract | Applied ledger and application evidence | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §11.2/11.3 Producers and evidence | Producer admission and publication ordering | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| §11.2/11.3 Producers and evidence | Delivery attempt ledger and retry chain | memory-context | `src/delivery_ledger.rs`: `DeliveryId`, `DeliveryAttemptId`, retry chain | PARTIAL (no durable T2 state) |
+| §11.2/11.3 Producers and evidence | Applied ledger and application evidence | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §11.2/11.3 Producers and evidence | Observability and budget sufficiency | memory-context | `src/observability.rs`: `BudgetSufficiencyReport`, `build_budget_sufficiency_report`, `summarize_delivery_lifecycle` | IMPLEMENTED (reporting behavior only) |
+
+`UNMAPPED` and `NOT IMPLEMENTED` are retained as measured outcomes. An existing reference-model entry point does not establish a Rust implementation, an Adapter application guarantee, persistent evidence, or an authoritative reconciliation mechanism.
+
+## 13. Deviations
+
+The measured data source for this section is the corresponding `Deviations` section of `context-implementation-coverage.md`, which is the authoritative record of implementation coverage and deviations. This entry architecture document remains the sole entry point; the coverage document is its subordinate implementation-coverage and deviation record. This section summarizes the measured deviations without upgrading unverified evidence.
+
+The measured deviation classification is:
+
+| Deviation class | Count |
+|---|---:|
+| NONE | 3 |
+| PARTIAL | 6 |
+| DIVERGENT | 0 |
+| **Total** | **9** |
+
+The six PARTIAL deviations are:
+
+| Spec statement | Observed implementation | Missing dimension or evidence boundary | Basis |
+|---|---|---|---|
+| Identity-dependent operations must fail closed when environmental identity dependencies are unavailable. | Context identity types exist, but environmental identity fail-closed enforcement is not established. | Environmental identity dependency enforcement. | NOT VERIFIED |
+| Memory content must not become instructions or tool authorization. | Context construction and delivery preparation exist; the required instruction and authorization boundary is not established. | Instruction isolation and tool-authorization enforcement. | NOT VERIFIED |
+| Delivery lifecycle and retry attempts must be independently represented. | Five lifecycle states, ACK consumption, and a retry-chain ledger exist. | Durable T2 delivery-attempt state. | `crates/memory-context/tests/delivery_lifecycle.rs`; `crates/memory-context/tests/delivery_attempt_ledger.rs` |
+| Applied evidence must represent actual adapter application and remain recoverable. | Python `GAppliedLedger` provides eight Applied reference cases. | Rust T3 Adapter application and T4 recoverable saga. | `06-memory-context/reference-model/g_applied_ledger.py`; `06-memory-context/reference-model/test_g_applied_ledger.py` |
+| Versioning and commits must preserve canonical state and support recovery. | Versioning, commit, rollback planning, and stale-base rejection exist. | Persistent T1 submission and restore reconciliation. | `crates/memory-context/tests/e2e_negative_paths.rs`: `stale_base_is_rejected_without_changing_snapshot` |
+| Producers and publication must follow authoritative admission and ordering gates. | Typed admission and producer/dependency registration are not established. | Typed admission, producer/dependency registration, and authoritative publication ordering. | NOT VERIFIED |
+
+The three NONE deviations are limited to the following verified reference behaviors:
+
+| Spec statement | Observed implementation | Basis |
+|---|---|---|
+| Budget dimensions must be independently enforced during candidate selection. | Independent budget dimensions and hard-constraint exclusion have reference tests. | `crates/memory-context/tests/budget_vector.rs`: `dimensions_are_independent_so_satisfying_one_does_not_mask_another_overflow`; `hard_constraint_violation_excludes_candidate_before_ranking` |
+| Sufficiency and coverage reports must preserve independent dimensions and omissions. | Structured sufficiency reports and budget observability are implemented and tested. | `crates/memory-context/tests/sufficiency_report.rs`: `the_report_carries_all_four_section_9_4_field_groups` |
+| Change-set editing must preserve validation and tombstone visibility. | Change-set application and tombstone reconciliation behavior have reference tests. | `crates/memory-context/tests/e2e_negative_paths.rs`: `remove_tombstone_is_visible_to_later_reconcile` |
+
+`NOT VERIFIED` means that the stated evidence boundary has not been established. It must not be interpreted as a verified pass. NONE applies only to the specific reference behavior and test evidence identified above; it does not establish end-to-end production compliance.
+
+## 14. Unimplemented items
+
+The measured data source for this section is the corresponding `Unimplemented items` section of `context-implementation-coverage.md`, which is the authoritative record of implementation coverage and deviations. This entry architecture document remains the sole entry point; the coverage document is its subordinate implementation-coverage and deviation record. The following ten items reproduce the measured unimplemented-item register without adding or removing entries.
+
+The Round 7 measurement is:
+
+**77-row map = 25 NOT IMPLEMENTED / 43 PARTIAL / 9 IMPLEMENTED.**
+
+Requirement Graph, candidate optimizer, Compact, fidelity validator and overflow planner remain NOT IMPLEMENTED.
+
+| Item | Owner of the gap | Blocking milestone |
+|---|---|---|
+| Environmental identity fail-closed enforcement | CRATES/Context | MO-1 |
+| Memory-content instruction and tool-authorization isolation | CRATES/AgentIntegration | MO-1 |
+| Compaction, fidelity validator, Requirement Graph and Overflow Planner | CRATES/Compiler | MO-2 |
+| Persistent T1 commit and durable storage | CRATES/Storage | MO-1 |
+| T2 delivery-attempt durability and T3 adapter application | CRATES/Runtime | MO-2 |
+| T4 recoverable saga and authoritative reconciliation triggers | CRATES/Runtime | MO-2 |
+| Typed cursor, producer admission and dependency registration | CRATES/BMCP | MO-3 |
+| Protected publication ordering, current-use guard and COC JF-10 bridge | Architecture Owner | MO-4 |
+| PreparedParticipant/GID join and restore reconciliation | CRATES/Context | MO-4 |
+| Durable audit and machine-readable Applied record | CRATES/Context | MO-4 |
+
+These items identify the measured responsibility boundaries and blocking milestones. Their presence does not imply that the corresponding behavior is partially implemented unless the implementation mapping or deviation register explicitly records PARTIAL.
+
+## 15. Responsible Owner
+
+The measured data source for this section is the corresponding `Responsible Owner` section of `context-implementation-coverage.md`, which is the authoritative record of implementation coverage and deviations. This entry architecture document remains the sole entry point; the coverage document is its subordinate implementation-coverage and deviation record. Ownership is reproduced according to the recorded Owner Ruling.
+
+| Area | Responsible Owner | Evidence of ownership |
+|---|---|---|
+| Context implementation and context-specific reference behavior | CRATES/Context | Owner Ruling 2026-12-01; `crates/memory-context/` |
+| Runtime delivery, adapter application and Applied evidence | CRATES/Runtime | Owner Ruling 2026-12-01; `crates/agent-integration/` |
+| Storage and persistence implementation | CRATES/Storage | Owner Ruling 2026-12-01; `crates/memory-store/` |
+| Architecture-level cross-owner decisions and gates | Architecture Owner | Owner Ruling 2026-12-01; `crates/agent-integration/`; `crates/memory-store/` |
+| Reference-model ownership and implementation-boundary accountability | CRATES/Context | Owner Ruling 2026-12-01; `06-memory-context/reference-model/` |
+| Entry-document governance and bilingual documentation gates | ARCH_DOC; META_GOV | Owner Ruling 2026-12-01; `scripts/check_bilingual_docs.py` |
+
+Entry-document governance and bilingual documentation gates for this document are owned by ARCH_DOC and META_GOV. The coverage document records this ownership explicitly; no additional Owner category is introduced.

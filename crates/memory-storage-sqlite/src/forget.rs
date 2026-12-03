@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
 use crate::fts5::{Fts5SearchCompleteness, Fts5SearchHit, Fts5SearchRequest, Fts5SearchResponse};
+use crate::uow::ActiveWriteTx;
 use crate::SqliteMemoryStorage;
 use memory_domain::{MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
 use memory_storage::StorageError;
@@ -48,17 +49,18 @@ pub struct ForgetCleanupTask {
 /// What T2 actually achieved.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ForgetT2Outcome {
+    pub fence_sequence: i64,
     pub erased_documents: usize,
-
     /// WAL frames present when the final TRUNCATE checkpoint completed.
     pub wal_log_frames: i64,
-
     /// WAL frames checkpointed by the final TRUNCATE checkpoint.
     pub checkpointed_frames: i64,
-
     /// Occurrences of the canary across `<db>`, `<db>-wal` and `<db>-shm`.
     /// Zero is the only passing value.
     pub canary_hits: usize,
+    /// `"done"` only when the purge ran and the canary verified; `"pending"`
+    /// otherwise, which is also the durable `forget_cleanup_tasks.state`.
+    pub cleanup_state: &'static str,
 }
 
 /// Validates the result returned by `PRAGMA wal_checkpoint(TRUNCATE)`.
@@ -143,6 +145,15 @@ impl SqliteMemoryStorage {
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?
         {
+            // Re-entry, not a new forget: no fence is minted and no authority
+            // is advanced. The purge and the cleanup debt are still owed,
+            // because a fence written by an older build — or applied out of
+            // band — never discharged them, and skipping them here would leave
+            // that plaintext unreachable forever.
+            Self::project_forgotten_lifecycle(tx.connection(), memory_id, &memory_json)?;
+            Self::purge_artifacts_in_tx(&mut tx, memory_id)?;
+            Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id.as_str(), generation)?;
+
             tx.commit()?;
             return Ok(generation);
         }
@@ -179,27 +190,9 @@ impl SqliteMemoryStorage {
 
         // Same transaction: logical index erasure + payload tombstone. Physical
         // reclaim (checkpoint/VACUUM) stays in T2.
-        crate::fts5::erase_and_reindex_in_tx(
-            &mut tx,
-            &SqliteDAuthority,
-            std::slice::from_ref(memory_id),
-        )?;
-        Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)?;
+        Self::purge_artifacts_in_tx(&mut tx, memory_id)?;
 
-        tx.connection()
-            .execute(
-                "INSERT INTO forget_cleanup_tasks (memory_id, fence_sequence, requested_at, state)
-                 VALUES (?1, ?2, ?3, 'pending')
-                 ON CONFLICT(memory_id) DO UPDATE SET
-                     fence_sequence = MAX(forget_cleanup_tasks.fence_sequence, excluded.fence_sequence),
-                     requested_at = excluded.requested_at,
-                     state = CASE
-                         WHEN forget_cleanup_tasks.state = 'done' THEN 'done'
-                         ELSE 'pending'
-                     END",
-                params![memory_id.as_str(), sequence, Self::recorded_at()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id.as_str(), sequence)?;
 
         tx.commit()?;
         Ok(sequence)
@@ -210,27 +203,45 @@ impl SqliteMemoryStorage {
     /// `canary` is the exact byte string that must not survive anywhere in the
     /// database files. Pass the forgotten claim text.
     ///
-    /// Fails with [`StorageError::WalCheckpointBusy`] when a reader blocks the
-    /// `wal_checkpoint(TRUNCATE)`. The cleanup task stays `pending` in that
-    /// case, so the whole call can simply be retried once the reader is gone.
+    /// The task is marked `done` only after the canary verified. A failed
+    /// maintenance step or a surviving canary leaves it `pending`, so a retry
+    /// is always safe and the debt is never silently discharged (RT-13).
     pub fn forget_t2(
         &mut self,
         memory_id: &OpaqueId,
         canary: &[u8],
     ) -> Result<ForgetT2Outcome, StorageError> {
-        let fenced: bool = self
+        if canary.is_empty() {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let sequence: Option<i64> = self
+            .connection
+            .query_row(
+                "SELECT d_fence_generation FROM authoritative_canonical_fences
+                 WHERE target_kind = 'Memory' AND target_id = ?1",
+                params![memory_id.as_str()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let Some(fence_sequence) = sequence else {
+            return Err(StorageError::InvalidReference);
+        };
+
+        let queued: bool = self
             .connection
             .query_row(
                 "SELECT EXISTS(
-                     SELECT 1 FROM authoritative_canonical_fences
-                     WHERE target_kind = 'Memory' AND target_id = ?1
+                     SELECT 1 FROM forget_cleanup_tasks WHERE memory_id = ?1
                  )",
                 params![memory_id.as_str()],
                 |row| row.get(0),
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        if !fenced {
+        if !queued {
             return Err(StorageError::InvalidReference);
         }
 
@@ -242,45 +253,61 @@ impl SqliteMemoryStorage {
         // FTS5 exposes no table-level `secure-delete` switch in this SQLite
         // build (`INSERT ... VALUES('secure-delete=1')` fails with a SQL logic
         // error). The shadow tables are ordinary tables, so `PRAGMA
-        // secure_delete` is what zeroes them; the `'rebuild'` inside
-        // `erase_and_reindex` then rewrites the segment index from the emptied
-        // content table.
+        // secure_delete` applies SQLite secure deletion to them. The
+        // `erase_and_reindex` path performs per-document FTS5 `'delete'`,
+        // commits the deletion transaction, checkpoints the WAL, and runs
+        // `VACUUM`; it does not execute FTS5 `'rebuild'`.
+        //
+        // Overwritten content must be zeroed, not merely unlinked.
         self.connection
             .execute_batch("PRAGMA secure_delete = ON;")
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        let erased_documents = self.erase_and_reindex(std::slice::from_ref(memory_id))?;
-
+        // One maintenance sequence, in this order: payload purge, then
+        // `erase_and_reindex` — which owns checkpoint(TRUNCATE) -> VACUUM ->
+        // checkpoint(TRUNCATE), and nothing here repeats it — then the canary,
+        // and only then the done mark. Marking done first is how a T2 reports
+        // success while the bytes are still on disk.
         self.tombstone_payload(memory_id)?;
-
-        let (wal_log_frames, checkpointed_frames) = self
-            .connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)
-            .and_then(crate::forget::validate_wal_checkpoint)?;
-
-        // A blocked checkpoint must never mark the cleanup task as done.
-        // The update is reachable only after a successful TRUNCATE.
-        self.connection
-            .execute(
-                "UPDATE forget_cleanup_tasks SET state = 'done' WHERE memory_id = ?1",
-                params![memory_id.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let (erased_documents, wal_log_frames, checkpointed_frames) =
+            self.erase_and_reindex_with_wal_stats(std::slice::from_ref(memory_id))?;
 
         let canary_hits = self.canary_hits(canary)?;
 
+        if canary_hits > 0 {
+            return Ok(ForgetT2Outcome {
+                fence_sequence,
+                erased_documents,
+                wal_log_frames,
+                checkpointed_frames,
+                canary_hits,
+                cleanup_state: "pending",
+            });
+        }
+
+        let completed =
+            Self::complete_cleanup_task(&self.connection, memory_id.as_str(), fence_sequence)?;
+
+        if !completed {
+            // T1 may have advanced the fence while this T2 was reclaiming.
+            // The conditional update leaves that newer cleanup debt pending.
+            return Ok(ForgetT2Outcome {
+                fence_sequence,
+                erased_documents,
+                wal_log_frames,
+                checkpointed_frames,
+                canary_hits,
+                cleanup_state: "pending",
+            });
+        }
+
         Ok(ForgetT2Outcome {
+            fence_sequence,
             erased_documents,
             wal_log_frames,
             checkpointed_frames,
             canary_hits,
+            cleanup_state: "done",
         })
     }
 
@@ -477,6 +504,90 @@ impl SqliteMemoryStorage {
         Ok(())
     }
 
+    /// Projects `lifecycle = Forgotten`. Idempotent by construction: it mints
+    /// no fence and advances no authority, so it is also what repairs a fence
+    /// that was written without a projection.
+    fn project_forgotten_lifecycle(
+        connection: &Connection,
+        memory_id: &OpaqueId,
+        memory_json: &str,
+    ) -> Result<(), StorageError> {
+        let mut memory = Self::decode::<memory_domain::Memory>(memory_json)?;
+        memory.lifecycle_state = MemoryLifecycle::Forgotten;
+        let updated = Self::encode(&memory)?;
+
+        connection
+            .execute(
+                "UPDATE memories SET memory_json = ?1 WHERE memory_id = ?2",
+                params![updated, memory_id.as_str()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(())
+    }
+
+    /// The T1 artifact purge on the caller's transaction: logical index erasure
+    /// plus payload tombstone. Physical reclaim (checkpoint/VACUUM) stays in T2.
+    fn purge_artifacts_in_tx(
+        tx: &mut ActiveWriteTx<'_>,
+        memory_id: &OpaqueId,
+    ) -> Result<(), StorageError> {
+        crate::fts5::erase_and_reindex_in_tx(
+            tx,
+            &SqliteDAuthority,
+            std::slice::from_ref(memory_id),
+        )?;
+        Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)
+    }
+
+    /// Durable T1 cleanup debt: the only thing T2 consumes. The sequence never
+    /// regresses, and a task already `done` stays `done` unless a newer fence
+    /// re-opens it.
+    pub(crate) fn enqueue_cleanup_task_in_tx(
+        connection: &Connection,
+        memory_id: &str,
+        sequence: i64,
+    ) -> Result<(), StorageError> {
+        connection
+            .execute(
+                "INSERT INTO forget_cleanup_tasks (memory_id, fence_sequence, requested_at, state)
+                 VALUES (?1, ?2, ?3, 'pending')
+                 ON CONFLICT(memory_id) DO UPDATE SET
+                     fence_sequence = MAX(forget_cleanup_tasks.fence_sequence, excluded.fence_sequence),
+                     requested_at = excluded.requested_at,
+                     state = CASE
+                         WHEN excluded.fence_sequence > forget_cleanup_tasks.fence_sequence THEN 'pending'
+                         WHEN forget_cleanup_tasks.state = 'done' THEN 'done'
+                         ELSE 'pending'
+                     END",
+                params![memory_id, sequence, Self::recorded_at()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(())
+    }
+
+    /// Completes only the cleanup debt for the fence generation T2 processed.
+    /// Repeating completion for that generation is idempotent; a newer T1
+    /// generation must remain pending if it races with T2.
+    fn complete_cleanup_task(
+        connection: &Connection,
+        memory_id: &str,
+        fence_sequence: i64,
+    ) -> Result<bool, StorageError> {
+        let changed = connection
+            .execute(
+                "UPDATE forget_cleanup_tasks
+                 SET state = 'done'
+                 WHERE memory_id = ?1
+                   AND fence_sequence = ?2",
+                params![memory_id, fence_sequence],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(changed == 1)
+    }
+
     /// Strips payload from the storage projection so nothing readable is left
     /// behind. Rows and foreign keys stay intact; only content goes.
     ///
@@ -564,4 +675,85 @@ fn count_occurrences(haystack: &[u8], needle: &[u8]) -> usize {
         .windows(needle.len())
         .filter(|window| *window == needle)
         .count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cleanup_connection() -> Connection {
+        let connection = Connection::open_in_memory().expect("open in-memory database");
+        SqliteMemoryStorage::init_forget_cleanup_schema(&connection)
+            .expect("initialize cleanup schema");
+        connection
+    }
+
+    fn cleanup_task(connection: &Connection, memory_id: &str) -> (i64, String) {
+        connection
+            .query_row(
+                "SELECT fence_sequence, state
+                 FROM forget_cleanup_tasks
+                 WHERE memory_id = ?1",
+                params![memory_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("read cleanup task")
+    }
+
+    #[test]
+    fn newer_fence_sequence_reopens_completed_cleanup_task_and_same_sequence_stays_done() {
+        let connection = cleanup_connection();
+        let memory_id = "memory-cleanup-reopen";
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 7)
+            .expect("enqueue initial cleanup task");
+        assert!(
+            SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 7)
+                .expect("complete initial cleanup task")
+        );
+        assert_eq!(cleanup_task(&connection, memory_id), (7, "done".into()));
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 7)
+            .expect("re-enqueue same sequence");
+        assert_eq!(cleanup_task(&connection, memory_id), (7, "done".into()));
+        assert!(
+            SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 7)
+                .expect("repeat completion for the same generation"),
+            "same-generation completion must be idempotent"
+        );
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 6)
+            .expect("re-enqueue older sequence");
+        assert_eq!(cleanup_task(&connection, memory_id), (7, "done".into()));
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 8)
+            .expect("enqueue newer fence sequence");
+        assert_eq!(cleanup_task(&connection, memory_id), (8, "pending".into()));
+    }
+
+    #[test]
+    fn stale_t2_completion_does_not_mark_newer_fence_task_done() {
+        let connection = cleanup_connection();
+        let memory_id = "memory-cleanup-stale-t2";
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 11)
+            .expect("enqueue initial cleanup task");
+
+        // A newer T1 commits while the older T2 is doing physical reclaim.
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 12)
+            .expect("enqueue newer fence task");
+
+        assert!(
+            !SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 11)
+                .expect("attempt stale T2 completion"),
+            "a stale T2 must not complete a newer fence task"
+        );
+        assert_eq!(cleanup_task(&connection, memory_id), (12, "pending".into()));
+
+        assert!(
+            SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 12)
+                .expect("complete current fence task")
+        );
+        assert_eq!(cleanup_task(&connection, memory_id), (12, "done".into()));
+    }
 }

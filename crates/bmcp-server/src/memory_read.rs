@@ -44,11 +44,48 @@ pub enum ContentTrustDto {
     Rejected,
 }
 
-/// Protocol-neutral representation of `memory_domain::TaintSet`.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+/// Protocol-neutral representation of taint state.
+///
+/// Missing taint evidence must never become a clean value through a default
+/// constructor. Callers must explicitly provide both bits.
+///
+/// ```compile_fail
+/// use bmcp_server::memory_read::TaintSetDto;
+///
+/// let _ = TaintSetDto::default();
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TaintSetDto {
-    pub untrusted_source: bool,
-    pub derived_from_untrusted: bool,
+    untrusted_source: bool,
+    derived_from_untrusted: bool,
+}
+
+impl TaintSetDto {
+    /// Constructs a DTO from an explicit taint declaration.
+    ///
+    /// `false, false` is an explicit clean declaration. The trusted adapter
+    /// constructing it is responsible for establishing that declaration.
+    pub const fn from_bits(untrusted_source: bool, derived_from_untrusted: bool) -> Self {
+        Self {
+            untrusted_source,
+            derived_from_untrusted,
+        }
+    }
+
+    pub const fn untrusted_source(self) -> bool {
+        self.untrusted_source
+    }
+
+    pub const fn derived_from_untrusted(self) -> bool {
+        self.derived_from_untrusted
+    }
+
+    pub(crate) fn to_json(self) -> String {
+        format!(
+            "{{\"untrusted_source\":{},\"derived_from_untrusted\":{}}}",
+            self.untrusted_source, self.derived_from_untrusted
+        )
+    }
 }
 
 /// Identity-bound candidate search request.
@@ -249,15 +286,6 @@ impl ContentTrustDto {
     }
 }
 
-impl TaintSetDto {
-    pub(crate) fn to_json(self) -> String {
-        format!(
-            "{{\"untrusted_source\":{},\"derived_from_untrusted\":{}}}",
-            self.untrusted_source, self.derived_from_untrusted
-        )
-    }
-}
-
 impl MemoryCandidateDto {
     pub(crate) fn to_json(&self) -> String {
         format!(
@@ -338,15 +366,31 @@ mod tests {
 
     #[test]
     fn taint_dto_preserves_both_bits() {
-        let taint = TaintSetDto {
-            untrusted_source: true,
-            derived_from_untrusted: true,
-        };
+        let taint = TaintSetDto::from_bits(true, true);
+
+        assert!(taint.untrusted_source());
+        assert!(taint.derived_from_untrusted());
 
         assert_eq!(
             taint.to_json(),
             "{\"untrusted_source\":true,\"derived_from_untrusted\":true}"
         );
+    }
+
+    #[test]
+    fn taint_dto_requires_explicit_bits() {
+        let tainted = TaintSetDto::from_bits(true, false);
+        assert!(tainted.untrusted_source());
+        assert!(!tainted.derived_from_untrusted());
+
+        let derived = TaintSetDto::from_bits(false, true);
+        assert!(!derived.untrusted_source());
+        assert!(derived.derived_from_untrusted());
+
+        // Clean is possible only through an explicit declaration.
+        let explicitly_clean = TaintSetDto::from_bits(false, false);
+        assert!(!explicitly_clean.untrusted_source());
+        assert!(!explicitly_clean.derived_from_untrusted());
     }
 
     #[test]
@@ -363,7 +407,7 @@ mod tests {
                 binding_id: "candidate-1".to_owned(),
             },
             trust: ContentTrustDto::Trusted,
-            taint: TaintSetDto::default(),
+            taint: TaintSetDto::from_bits(false, false),
         };
 
         let json = response.to_json();

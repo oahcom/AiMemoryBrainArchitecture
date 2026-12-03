@@ -1011,7 +1011,7 @@ impl<T> serde_core::de::DeserializeOwned for memory_context::orthogonal::cache_p
 pub struct memory_context::orthogonal::cache_policy::OrthogonalConfig
 pub memory_context::orthogonal::cache_policy::OrthogonalConfig::cache_policy: memory_context::orthogonal::cache_policy::CachePolicy
 pub memory_context::orthogonal::cache_policy::OrthogonalConfig::cooldown_steps: u32
-pub memory_context::orthogonal::cache_policy::OrthogonalConfig::s0_s3_thresholds: memory_context::orthogonal::memory_projection::ProjectionThresholds
+pub memory_context::orthogonal::cache_policy::OrthogonalConfig::stage_thresholds: memory_context::orthogonal::memory_projection::ProjectionThresholds
 pub memory_context::orthogonal::cache_policy::OrthogonalConfig::thinking_window_k: usize
 pub memory_context::orthogonal::cache_policy::OrthogonalConfig::tool_loop_policy: memory_context::orthogonal::cache_policy::ToolLoopPolicy
 impl memory_context::orthogonal::cache_policy::OrthogonalConfig
@@ -1218,10 +1218,6 @@ pub memory_context::orthogonal::memory_projection::ProjectionStage::Stage1Compre
 pub memory_context::orthogonal::memory_projection::ProjectionStage::Stage2Pointer
 pub memory_context::orthogonal::memory_projection::ProjectionStage::Stage3Offloaded
 impl memory_context::orthogonal::memory_projection::ProjectionStage
-pub const memory_context::orthogonal::memory_projection::ProjectionStage::S0: Self
-pub const memory_context::orthogonal::memory_projection::ProjectionStage::S1: Self
-pub const memory_context::orthogonal::memory_projection::ProjectionStage::S2: Self
-pub const memory_context::orthogonal::memory_projection::ProjectionStage::S3: Self
 pub fn memory_context::orthogonal::memory_projection::ProjectionStage::demote(self) -> Self
 pub fn memory_context::orthogonal::memory_projection::ProjectionStage::promote(self) -> Self
 impl core::clone::Clone for memory_context::orthogonal::memory_projection::ProjectionStage
@@ -1521,7 +1517,10 @@ pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::clone(&self
 impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ThinkingViewError
 impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::ThinkingViewError
 pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_context::orthogonal::thinking_view::ThinkingViewError
 impl core::fmt::Debug for memory_context::orthogonal::thinking_view::ThinkingViewError
+pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_context::orthogonal::thinking_view::ThinkingViewError
 pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for memory_context::orthogonal::thinking_view::ThinkingViewError
 impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::ThinkingViewError
@@ -1546,6 +1545,8 @@ impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::Th
 pub type memory_context::orthogonal::thinking_view::ThinkingViewError::Owned = T
 pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::clone_into(&self, &mut T)
 pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_context::orthogonal::thinking_view::ThinkingViewError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::to_string(&self) -> alloc::string::String
 impl<T> core::any::Any for memory_context::orthogonal::thinking_view::ThinkingViewError where T: 'static + ?core::marker::Sized
 pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::type_id(&self) -> core::any::TypeId
 impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::ThinkingViewError where T: ?core::marker::Sized
@@ -1557,11 +1558,11 @@ pub unsafe fn memory_context::orthogonal::thinking_view::ThinkingViewError::clon
 impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ThinkingViewError
 pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::from(T) -> T
 pub struct memory_context::orthogonal::thinking_view::ThinkingView
-pub memory_context::orthogonal::thinking_view::ThinkingView::recoverable_ref: memory_context::orthogonal::thinking_view::RecoverableRef
-pub memory_context::orthogonal::thinking_view::ThinkingView::retention: memory_context::orthogonal::thinking_view::RetentionPolicy
-pub memory_context::orthogonal::thinking_view::ThinkingView::summary: alloc::string::String
 impl memory_context::orthogonal::thinking_view::ThinkingView
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::new(alloc::string::String, memory_context::orthogonal::thinking_view::RecoverableRef, memory_context::orthogonal::thinking_view::RetentionPolicy) -> core::result::Result<Self, memory_context::orthogonal::thinking_view::ThinkingViewError>
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::recoverable_ref(&self) -> &memory_context::orthogonal::thinking_view::RecoverableRef
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::retention(&self) -> &memory_context::orthogonal::thinking_view::RetentionPolicy
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::summary(&self) -> &str
 impl core::clone::Clone for memory_context::orthogonal::thinking_view::ThinkingView
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::clone(&self) -> Self
 impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ThinkingView
@@ -1573,7 +1574,7 @@ impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_
 impl serde_core::ser::Serialize for memory_context::orthogonal::thinking_view::ThinkingView
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for memory_context::orthogonal::thinking_view::ThinkingView
-pub fn memory_context::orthogonal::thinking_view::ThinkingView::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::deserialize<D>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error> where D: serde_core::de::Deserializer<'de>
 impl core::marker::Forget for memory_context::orthogonal::thinking_view::ThinkingView
 impl core::marker::Freeze for memory_context::orthogonal::thinking_view::ThinkingView
 impl core::marker::Move for memory_context::orthogonal::thinking_view::ThinkingView
