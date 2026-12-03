@@ -214,9 +214,10 @@ impl SqliteMemoryStorage {
         // FTS5 exposes no table-level `secure-delete` switch in this SQLite
         // build (`INSERT ... VALUES('secure-delete=1')` fails with a SQL logic
         // error). The shadow tables are ordinary tables, so `PRAGMA
-        // secure_delete` is what zeroes them; the `'rebuild'` inside
-        // `erase_and_reindex` then rewrites the segment index from the emptied
-        // content table.
+        // secure_delete` applies SQLite secure deletion to them. The
+        // `erase_and_reindex` path performs per-document FTS5 `'delete'`,
+        // commits the deletion transaction, checkpoints the WAL, and runs
+        // `VACUUM`; it does not execute FTS5 `'rebuild'`.
         self.connection
             .execute_batch("PRAGMA secure_delete = ON;")
             .map_err(|_| StorageError::TransactionUnavailable)?;
