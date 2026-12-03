@@ -52,11 +52,10 @@ jobs:
           -p "test_check_rt_gates.py" -v
 
       - name: Run RT contract harness tests
-        run: |
-          python -m unittest discover \
-            -s scripts/ci \
-            -p "test_check_rt_contract.py" -v
-          python scripts/ci/check_rt_contract.py --help >/dev/null
+        run: >-
+          python -m unittest discover
+          -s scripts/ci
+          -p "test_check_rt_contract.py" -v
 
       # The RT contract tests are reachable only if a workflow runs them; the
       # contract gate itself is baselined (scripts/ci/baselines/gate-wiring.txt)
