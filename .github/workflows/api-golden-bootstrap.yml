@@ -1,8 +1,10 @@
 name: API Golden Bootstrap
 
-# This workflow only generates API golden snapshots and uploads them as an artifact.
+# This workflow forcibly regenerates all API golden snapshots from the selected
+# source ref and uploads them as an artifact. Existing snapshots are overwritten,
+# so it also repairs drift, not just missing files.
 # It does not commit or submit changes. Persisting generated snapshots is handled
-# by a manually created PR or an explicitly enabled PR-creation job.
+# by the api-golden-refresh workflow or a manually created PR.
 #
 # The validation heredoc uses GitHub Actions' default bash -e shell.
 # YAML block-scalar indentation is stripped by YAML parsing, so the Python
@@ -12,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Git ref to generate snapshots from"
+        description: "Git ref to regenerate all snapshots from"
         required: true
         default: main
         type: string
@@ -55,7 +57,7 @@ jobs:
       - name: Run snapshot checker self-tests
         run: python3 scripts/ci/public_api_snapshot.py --self-test
 
-      - name: Bootstrap missing API snapshots
+      - name: Force-regenerate all API golden snapshots
         run: python3 scripts/ci/public_api_snapshot.py --mode bootstrap
 
       - name: Validate snapshot count and provenance headers

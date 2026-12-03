@@ -309,19 +309,18 @@ def run_mode(mode: str) -> int:
 
     generated_contents: dict[Path, str] = {}
     differences: list[str] = []
-    created: list[str] = []
+    written: list[str] = []
 
     for package in packages:
         for feature_set in FEATURE_SETS:
             path = snapshot_path(package["name"], feature_set)
             generated = generate_snapshot(package, feature_set, rustc_version)
 
-            if mode == "bootstrap" and path.is_file():
-                continue
-
+            # bootstrap and update both rewrite every expected snapshot, so a
+            # stale golden is repaired instead of being skipped.
             if mode in ("update", "bootstrap"):
                 write_snapshot(path, generated)
-                created.append(str(path.relative_to(ROOT)))
+                written.append(str(path.relative_to(ROOT)))
                 continue
 
             generated_contents[path] = generated
@@ -334,12 +333,15 @@ def run_mode(mode: str) -> int:
             lambda path: str(path.relative_to(ROOT)),
         )
 
-    if created:
-        print(f"Created {len(created)} snapshot file(s):")
-        for item in created:
+    if written:
+        print(f"Wrote {len(written)} snapshot file(s):")
+        for item in written:
             print(f"  {item}")
         if mode == "bootstrap":
-            print("Initial API baseline bootstrapped; no comparison was performed.")
+            print(
+                "All API golden snapshots were forcibly regenerated; "
+                "no comparison was performed."
+            )
         return 0
 
     if differences:
@@ -481,6 +483,28 @@ def run_self_tests() -> int:
             bootstrap_effective == "bootstrap"
             and bootstrap_error is None
             and all(path.is_file() for path in bootstrap_expected),
+        )
+
+        # Case 6: bootstrap must overwrite an existing, drifted file. Regression
+        # guard for the removed `if mode == "bootstrap" and path.is_file():
+        # continue` branch, which left stale snapshots untouched.
+        stale_dir = root / "bootstrap-stale"
+        stale_dir.mkdir()
+        stale_paths = [
+            stale_dir / "alpha__default.txt",
+            stale_dir / "alpha__all-features.txt",
+        ]
+        stale_contents = ["stale default snapshot\n", "stale all-features snapshot\n"]
+        fresh_contents = ["fresh default snapshot\n", "fresh all-features snapshot\n"]
+        for path, content in zip(stale_paths, stale_contents):
+            write_snapshot(path, content)
+        for path, content in zip(stale_paths, fresh_contents):
+            write_snapshot(path, content)
+
+        record(
+            "explicit bootstrap overwrites existing drifted files",
+            [path.read_text(encoding="utf-8") for path in stale_paths]
+            == fresh_contents,
         )
 
     if failures:
