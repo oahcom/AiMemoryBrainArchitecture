@@ -103,3 +103,8 @@ pointing at this file; RT-19 / RT-20 carry `evidence_run_url` pointing at run
 the remaining twelve gates stay `Pending`. The flip is a pointer to the record
 only: the checker's PASSED state still comes from a live run
 (`check_rt_gates.py --run`), never from the registry's `status` string.
+
+The same run also graded RT-08, RT-09 and RT-16 as PASSED, so their three
+`registered_pending` entries became stale baseline debt
+(`E_BASELINE_STALE`). They are deleted here, which is the shrink-only remedy the
+checker documents; their `status` strings are untouched.
