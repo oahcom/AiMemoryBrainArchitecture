@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261203T110728Z-ef9a7eac847e
+work_item_id: AID-2026-965
+actor: oahcom
+created_at: '2026-12-03T11:07:57Z'
+reason: 'Rebind from the closed PR #2520 to the re-opened lane PR #2587 after the
+  former merged without the pin correction.'
+related_pr: 2587
+claim_ref_sha: 144bbb14f0b89b8eda88c5bea474c26c6bf7d1ba
+issue_number: null
+source_branch: lane-gov/blobpin-ledger
+repository: oahcom/AiMemoryBrainArchitecture
