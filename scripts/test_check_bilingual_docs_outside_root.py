@@ -61,17 +61,17 @@ class OutsideRootMarkdownTests(unittest.TestCase):
             governance.mkdir()
             registry = governance / "document-scope-registry.yaml"
             registry.write_text(
-                "excluded:\\n"
-                "  benchmarks:\\n"
-                "    kind: not-documentation\\n",
+                "excluded:\n"
+                "  benchmarks:\n"
+                "    kind: not-documentation\n",
                 encoding="utf-8",
             )
             with patch.object(MODULE, "ROOT", root):
                 self.assertTrue(MODULE._has_registered_outside_root_exclusion(path))
 
             registry.write_text(
-                "governed:\\n"
-                "  - benchmarks\\n",
+                "governed:\n"
+                "  - benchmarks\n",
                 encoding="utf-8",
             )
             with patch.object(MODULE, "ROOT", root):
