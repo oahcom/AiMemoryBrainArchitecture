@@ -1,0 +1,139 @@
+work_item_id: AID-2026-860
+title: "fix(ci): REGISTERED_PENDING must not turn an unimplemented RT baseline green"
+class: GATE/CI/TEST
+risk: R2
+risk_rationale: >-
+  The change makes a required check stricter: `rt-gates` on `main` goes from exit 0 to exit 4/5
+  because twenty registered-but-unimplemented RT gates stop counting as a green baseline. That is
+  the intended effect of Owner ruling Q1 = A. The blast radius is one checker and its test file:
+  no crate code, no registry content, no workflow, no required-context definition and no baseline
+  entry is edited, so the only behaviour that changes is that a registration no longer zeroes the
+  `path_missing` / `not_runnable` counters nor the exit code.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "77d679e8fd8db49494c2d59581a1e4ac9ff8224f"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2026-860/prompt-v1.md"
+prompt_sha256: "193422fe1a31fcd5a56ddbe1fb27c894342a6baf74535681b74436b28861c0aa"
+prompt_bytes: 5683
+prompt_file_blob_sha: "828f4d8873439aa27680d4b7d8d89b155ceba89e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make `REGISTERED_PENDING` an annotation instead of a state that replaces the truth: a
+    registered-but-absent `planned_test_path` must still be counted as `path_missing` and must still
+    exit non-zero, and a registered-but-unrun existing path must still be counted as `not_runnable`
+    and exit non-zero. The five counters must always be printed together so no counter is silently
+    zeroed by another one.
+  in_scope:
+    - "scripts/ci/check_rt_gates.py"
+    - "scripts/ci/test_check_rt_gates.py"
+    - "14-ai-development/work-items/AID-2026-860/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/ci/rt_gates.json -- the `registered_pending` block keeps its paths, reasons, owner tracks, expiry dates and count byte for byte, and the twenty gate rows are untouched."
+    - ".github/workflows/arch-gates.yml -- no workflow, required context or branch protection change."
+    - "crates/** -- no RT test is implemented by this item."
+    - "Any other lane's test file, work item or claim."
+    - "Merging, force-pushing or rewriting a claim record."
+  contract:
+    - >-
+      A gate registered in `registered_pending` whose `planned_test_path` is absent is still counted
+      in `path_missing` and the report still exits 5.
+    - >-
+      A gate registered in `registered_pending` whose `planned_test_path` exists but was not run is
+      still counted in `not_runnable` and the report still exits 4.
+    - >-
+      `REGISTERED_PENDING` never counts as PASSED and never changes the exit code by itself.
+    - >-
+      The `RT SUMMARY` line and the `RT gate evaluation:` line both print passed, failed,
+      not_runnable, path_missing and registered_pending.
+    - >-
+      An expired registration keeps the existing semantics (falls back to the real state), and a
+      registered gate that now PASSES is still a stale-entry error.
+
+evidence:
+  - type: local_test
+    description: "Before: `python -X utf8 scripts/ci/check_rt_gates.py` printed `RT SUMMARY: passed=0 failed=0 not_runnable=0 path_missing=0 registered_pending=20` and exited 0 on the base commit, i.e. twenty unaccepted gates read green and `path_missing` was zeroed."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "After: the same command prints `RT SUMMARY: passed=0 failed=0 not_runnable=6 path_missing=14 registered_pending=20` and exits 4 -- `path_missing` is back to its true value and the required check is red."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "`python -X utf8 scripts/ci/check_rt_gates.py --self-test` prints SELF-TEST OK."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "`python -X utf8 -m pytest scripts/ci/test_check_rt_gates.py -q`: 21 passed."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "`python -X utf8 scripts/ci/check_test_reachability.py` still exits 1 on the same two pre-existing unwired test files it names on the base commit (test_check_rt_contract.py, test_check_work_item_id_available.py); this item adds no new file and is wired through arch-gates.yml already."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "NOT_CLAIMED: exact-head GitHub Actions results, independent review and Owner acceptance are not asserted."
+    verification_status: NOT_VERIFIED
+
+documentation:
+  - path: "scripts/ci/check_rt_gates.py"
+    relationship: implementation
+  - path: "scripts/ci/test_check_rt_gates.py"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-860/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-860/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    implementing_ai_session: "AID-2026-860 subagent session (coordinator-dispatched), Windows PowerShell"
+    issue_refs: []
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-860/session-evidence.md"
+    session_reference_status: RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-860/prompt-v1.md"
+    executed_prompt_sha256: "193422fe1a31fcd5a56ddbe1fb27c894342a6baf74535681b74436b28861c0aa"
+    executed_prompt_bytes: 5683
+    executed_prompt_provenance: >-
+      RECORDED_SNAPSHOT; the snapshot is the task book dispatched to this subagent, copied verbatim.
+      The upstream Owner ruling lives outside this repository and is NOT_AVAILABLE here.
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    `apply_registration` now records the state a registration annotates in `pending_state` before
+    relabelling the row as `REGISTERED_PENDING`; `state_counts` counts the label and the
+    underlying state, so `path_missing` and `not_runnable` keep their true values and
+    `state_exit_code` keeps returning 5 or 4 for a registered gate. The evaluation line prints all
+    five counters in both the PASS and NOT READY forms, and the unreachable "PENDING BASELINE"
+    green-by-registration branch is gone. The registry's `registered_pending` block is untouched.
+  files_changed:
+    - "scripts/ci/check_rt_gates.py"
+    - "scripts/ci/test_check_rt_gates.py"
+    - "14-ai-development/work-items/AID-2026-860/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-860/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-860/prompt-v1.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_rt_gates.py --self-test -> SELF-TEST OK."
+    - "PASS: pytest scripts/ci/test_check_rt_gates.py -q -> 21 passed (4 cases added, 2 rewritten)."
+    - "EXPECTED RED BY DESIGN: check_rt_gates.py -> passed=0 ... path_missing=14 registered_pending=20, exit 4."
+    - "UNCHANGED PRE-EXISTING RED: check_test_reachability.py -> 2 of 138 test files unwired, exit 1, same two files as the base commit."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
