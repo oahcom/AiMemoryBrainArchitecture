@@ -1487,26 +1487,31 @@ def read_manifest_findings(
 
 
 def run_legacy(args: argparse.Namespace) -> int:
-    try:
-        tree_paths = git_tree_paths(args.root, args.tree)
-    except GitOutputDecodeError as exc:
-        print(
-            "ERROR: git output decode failed: "
-            f"stream={exc.stream} encoding=utf-8 offset={exc.error.start}",
-            file=sys.stderr,
-        )
-        return 2
-    except (OSError, GitCommandError) as exc:
-        print(f"ERROR: cannot enumerate git tree {args.tree}: {exc}", file=sys.stderr)
-        return 2
-
     if args.workspace:
+        tree_paths = [
+            path.relative_to(args.root).as_posix()
+            for path in sorted(args.root.rglob("*"))
+            if path.is_file() and ".git" not in path.relative_to(args.root).parts
+        ]
         selected_paths = [
             path.relative_to(args.root).as_posix()
             for path in sorted(args.root.glob(GLOB))
         ]
         scope = args.root / GLOB
     else:
+        try:
+            tree_paths = git_tree_paths(args.root, args.tree)
+        except GitOutputDecodeError as exc:
+            print(
+                "ERROR: git output decode failed: "
+                f"stream={exc.stream} encoding=utf-8 offset={exc.error.start}",
+                file=sys.stderr,
+            )
+            return 2
+        except (OSError, GitCommandError) as exc:
+            print(f"ERROR: cannot enumerate git tree {args.tree}: {exc}", file=sys.stderr)
+            return 2
+
         selected_paths = discover_manifest_paths(tree_paths)
         scope = args.tree
     if not selected_paths:
