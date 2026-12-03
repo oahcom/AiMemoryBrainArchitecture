@@ -18,7 +18,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-03"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "c98d1d9c63552e52811d9914355da7bbc89bb664"
+base_commit_sha: "dd1f3fdbdc5b9a64f1e46173d3658b872929d00b"
 tracking_issue: "NONE"
 
 scope:
@@ -120,15 +120,22 @@ implementation:
       PASS (local): python -X utf8 -m pytest scripts/ci/test_check_rt_gates.py -q -- 13 passed.
     - >-
       EXPECTED RED BY DESIGN: python -X utf8 scripts/ci/check_rt_gates.py --run --report
-      rt-gates-report.json prints "RT SUMMARY: passed=5 failed=0 not_runnable=0
-      path_missing=15" and exits 5. Five RT gates really execute and really pass on this
-      tree; fifteen planned_test_path values are absent and no state was relaxed to change
-      that.
+      rt-gates-report.json prints "RT SUMMARY: passed=5 failed=1 not_runnable=0
+      path_missing=14" and exits 3. Five RT gates really execute and really pass on this
+      tree; fourteen planned_test_path values are absent and no state was relaxed to change
+      that. Measured in a detached worktree at c35fc4c79a, because the shared working
+      directory holds another session's uncommitted RT-04 draft.
     - >-
-      KNOWN PRE-EXISTING RED, not from this change: python -X utf8
-      scripts/ci/check_test_reachability.py exits 1 on origin/main at c98d1d9c63 already,
-      naming scripts/ci/test_check_fence_issuer.py as executed by no workflow. The count is
-      1 of 136 both before and after, so this change adds no unreachable test.
+      KNOWN PRE-EXISTING RED 1, not from this change: RT-19 FAILED --
+      python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q fails on
+      origin/main at 9c644277f0 too (1 failed, 7 passed), asserting "registered edges no
+      longer exist: [('memory-compiler', 'rusqlite')]". No crate and no layering checker is
+      touched here.
+    - >-
+      KNOWN PRE-EXISTING RED 2, not from this change: python -X utf8
+      scripts/ci/check_test_reachability.py exits 1 with 1 of 137 test files and 1
+      gate-shaped script unwired, both named check_work_item_id_available, which main got
+      from #2422. This PR adds no test file (cases are appended to an already-wired file).
     - >-
       NOT_RECORDED: exact-head GitHub Actions results, independent review and Owner acceptance.
 

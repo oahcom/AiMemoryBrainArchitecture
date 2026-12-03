@@ -41,15 +41,18 @@ run: python scripts/ci/check_rt_gates.py        # 没有 --run
 
 于是存在一个**不可达的绿**：即使 RT-01..RT-20 二十条测试全部写完、全部通过，CI 只会得到 `not_runnable=20` → exit 4 → `rt-gates` 永远红。门禁没有任何合法路径通向 `PASSED`，因此它不是在报告事实，而是在报告"CI 从不运行测试"这个配置缺陷。
 
-实测（base tree，改动前，`origin/main` c98d1d9c63）：
+实测（base tree，改动前，`origin/main` c98d1d9c63，正是 CI 调用它的方式——不带 `--run`）：
 
 ```text
 $ python -X utf8 scripts/ci/check_rt_gates.py
 ...
-RT SUMMARY: passed=0 failed=0 not_runnable=0 path_missing=15
+RT SUMMARY: passed=0 failed=0 not_runnable=5 path_missing=15
+
+RT gate evaluation: NOT READY (path_missing=15 not_runnable=5); no RT gate has a recorded passing run.
+EXIT=4
 ```
 
-注意：即使不带 `--run`，由于 RT-05/RT-07/RT-17 的 Rust 测试文件与 RT-19/RT-20 的 Python 测试文件**在当前树已存在**，它们也不是 `path_missing`，而是 `not_runnable`；不改 CI 就永远停在红。
+RT-05/RT-07/RT-17 的 Rust 测试文件与 RT-19/RT-20 的 Python 测试文件**在该树已存在**，所以它们是 `not_runnable` 而不是 `path_missing`；但 `not_runnable` 同样不是 `PASSED`。也就是说：**这五条测试即使全部真绿，只要 CI 不给 `--run`，结果就永远停在 `not_runnable` 与 exit 4。**
 
 ## 4. What changed
 
@@ -105,73 +108,42 @@ RT SUMMARY: passed=0 failed=0 not_runnable=0 path_missing=15
 
 ## 7. Verification (real output)
 
+以下输出在**干净 worktree**（`git worktree add --detach <tmp> c35fc4c79a`）中取得，因为共享工作目录里存在其它会话未提交的 RT-04 草稿文件，会污染 `path_missing` 计数。所有命令与 CI 一致。
+
 ```text
 $ python -X utf8 scripts/ci/check_rt_gates.py --self-test
 SELF-TEST OK
 
 $ python -X utf8 -m pytest scripts/ci/test_check_rt_gates.py -q
 .............                                                            [100%]
-13 passed in 2.33s
+13 passed in 9.76s
 
 $ python -X utf8 scripts/ci/check_rt_gates.py --run --report rt-gates-report.json
-ID      STATE          KIND              PLANNED_TEST_PATH
-RT-01   PATH_MISSING   integration_test  crates/memory-storage-sqlite/tests/rt_01_single_uow.rs
-        note: planned_test_path does not exist
-RT-02   PATH_MISSING   integration_test  crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs
-        note: planned_test_path does not exist
-RT-03   PATH_MISSING   fault_injection   crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs
-        note: planned_test_path does not exist
-RT-04   PATH_MISSING   unit_test         crates/bmcp-protocol/tests/rt_04_evidence_construction.rs
-        note: planned_test_path does not exist
 RT-05   PASSED         integration_test  crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs
-        note: recorded run exited 0
-RT-06   PATH_MISSING   unit_test         crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs
-        note: planned_test_path does not exist
 RT-07   PASSED         unit_test         crates/memory-runtime/tests/rt_07_watermark_conversion.rs
-        note: recorded run exited 0
-RT-08   PATH_MISSING   integration_test  crates/memory-context/tests/rt_08_history_ordering.rs
-        note: planned_test_path does not exist
-RT-09   PATH_MISSING   integration_test  crates/memory-context/tests/rt_09_thinking_readback_isolation.rs
-        note: planned_test_path does not exist
-RT-10   PATH_MISSING   benchmark         crates/memory-context/tests/rt_10_cache_policy_equivalence.rs
-        note: planned_test_path does not exist
-RT-11   PATH_MISSING   integration_test  crates/memory-context/tests/rt_11_conversation_turn_rotation.rs
-        note: planned_test_path does not exist
-RT-12   PATH_MISSING   fault_injection   crates/memory-storage-sqlite/tests/rt_12_online_forget.rs
-        note: planned_test_path does not exist
-RT-13   PATH_MISSING   fault_injection   crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs
-        note: planned_test_path does not exist
-RT-14   PATH_MISSING   integration_test  crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs
-        note: planned_test_path does not exist
-RT-15   PATH_MISSING   integration_test  crates/bmcp-server/tests/rt_15_transport_identity.rs
-        note: planned_test_path does not exist
-RT-16   PATH_MISSING   fault_injection   crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs
-        note: planned_test_path does not exist
+RT-15   PASSED         integration_test  crates/bmcp-server/tests/rt_15_transport_identity.rs
 RT-17   PASSED         integration_test  crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs
-        note: recorded run exited 0
-RT-18   PATH_MISSING   ci_parity         crates/bmcp-server/tests/rt_18_catalog_parity.rs
-        note: planned_test_path does not exist
-RT-19   PASSED         ci_parity         scripts/ci/test_rt_19_crate_layering.py
-        note: recorded run exited 0
+RT-19   FAILED         ci_parity         scripts/ci/test_rt_19_crate_layering.py
 RT-20   PASSED         benchmark         scripts/ci/test_rt_20_crate_graph.py
-        note: recorded run exited 0
-
-RT SUMMARY: passed=5 failed=0 not_runnable=0 path_missing=15
-EXIT=5
+RT SUMMARY: passed=5 failed=1 not_runnable=0 path_missing=14
+RT gate evaluation: NOT READY (path_missing=14 not_runnable=0); no RT gate has a recorded passing run.
+EXIT=3
 ```
+
+（上表只列非 `PATH_MISSING` 行；其余 14 行均为 `PATH_MISSING`。）
 
 ```json
 {
   "schema_version": 1,
-  "commit_sha": "c98d1d9c63552e52811d9914355da7bbc89bb664",
-  "generated_at": "2026-12-03T03:25:37Z",
+  "commit_sha": "c35fc4c79ab37f4e48267002fc34c092887d575f",
+  "generated_at": "2026-12-03T04:18:35Z",
   "summary": {
     "passed": 5,
-    "failed": 0,
+    "failed": 1,
     "not_runnable": 0,
-    "path_missing": 15
+    "path_missing": 14
   },
-  "exit_code": 5,
+  "exit_code": 3,
   "gates": [
     {
       "id": "RT-01",
@@ -187,12 +159,17 @@ EXIT=5
 
 ```text
 $ python -X utf8 scripts/ci/check_test_reachability.py
-::error::Test reachability: 1 of 136 test files are executed by no workflow. Wire them, or the next one arrives silently.
-scripts/ci/test_check_fence_issuer.py
+::error::Test reachability: 1 of 137 test files are executed by no workflow. Wire them, or the next one arrives silently.
+::error::Gate wiring: 1 gate-shaped script(s) are executed by no workflow and are not in scripts/ci/baselines/gate-wiring.txt. Wire them, or the next one arrives silently (#925).
+scripts/test_check_work_item_id_available.py
+scripts/ci/check_work_item_id_available.py
 EXIT=1
 ```
 
-`check_test_reachability.py` 的 exit 1 是**既有红**，不是本改动造成的：在 `origin/main` c98d1d9c63 上（`git stash -u` 后实测）同样报 `1 of 136`、同一个文件。本改动没有新增测试文件，只在一个已被工作流调用的测试文件里追加用例，计数前后都是 `1 of 136`。
+两处红都是**既有红**，由 `origin/main` 上已合并的 `#2422`（`check_work_item_id_available.py`）带进来，与本改动无关：本 PR 没有新增测试文件，只在已被工作流调用的 `scripts/ci/test_check_rt_gates.py` 里追加用例；`origin/main:scripts/ci/baselines/gate-wiring.txt` 里也没有 `work_item_id_available` 条目（实测 grep 无结果）。在 `cfbab80e` 之前的 base 上该检查曾是 136/136 全绿，是 `#2422` 之后变成 1/137。
+
+`RT-19` 的 `FAILED` 同样是既有红：`python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` 在 `origin/main`（9c644277f0）的独立 worktree 上同样 `1 failed, 7 passed`，断言为 `registered edges no longer exist: [('memory-compiler', 'rusqlite')]`。本 PR 不碰 `crates/`，也不碰 `check_crate_layering.py`。
+
 
 ## 8. Six new test cases
 
@@ -207,6 +184,6 @@ EXIT=1
 
 ## 9. Not claimed
 
-- 未实现任何 RT 测试。当前十五个 `planned_test_path` 仍然 `PATH_MISSING`，因此 `rt-gates` 在本 PR 上仍然是红的——红的原因是测试还不存在，而不是"CI 不跑测试"。
+- 未实现任何 RT 测试。当前十四个 `planned_test_path` 仍然 `PATH_MISSING`，`RT-19` 还是既有 FAILED，因此 `rt-gates` 在本 PR 上仍然是红的——红的原因是测试还不存在，而不是"CI 不跑测试"。
 - 未改动 `scripts/ci/rt_gates.json` 的任何 gate 行、未改任何退出码语义、未放宽任何一态。
 - 未声称 exact-head GitHub Actions 结果、独立评审或 Owner 接受。
