@@ -26,6 +26,9 @@ pub mod rotation;
 pub mod wire;
 
 pub use cache_breakpoint::{CacheBreakpoint, CacheBreakpointError, ContentDigest};
+// The three turn/tool contracts are owned by `memory-domain`; the adapter only
+// consumes them, so they are re-exported instead of redefined.
+pub use memory_domain::conversation::{ConversationTurn, ToolCall, ToolResult};
 pub use history::ConversationHistory;
 pub use host_state::{HostStateError, HostStateReadBack, HostStateVisibility};
 pub use policy::{render_conversation, RenderedConversation};
