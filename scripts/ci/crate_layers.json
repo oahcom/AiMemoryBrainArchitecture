@@ -164,15 +164,15 @@
       },
       {
         "from": "brain-cli",
+        "to": "memory-runtime"
+      },
+      {
+        "from": "brain-cli",
         "to": "memory-storage"
       },
       {
         "from": "brain-cli",
         "to": "memory-storage-sqlite"
-      },
-      {
-        "from": "brain-cli",
-        "to": "memory-runtime"
       },
       {
         "from": "brain-cli",
@@ -193,6 +193,10 @@
       {
         "from": "memory-compiler",
         "to": "memory-event-store"
+      },
+      {
+        "from": "memory-compiler",
+        "to": "memory-store"
       },
       {
         "from": "memory-context",
