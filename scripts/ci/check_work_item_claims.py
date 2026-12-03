@@ -14,6 +14,14 @@ Verdicts (p76 section 4), never merged into one vague "duplicate":
                               permanent tombstone (MERGED/ABANDONED/EXPIRED), so
                               it never authorises a new use
   CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
+  QUARANTINED        exit 1  the claim ref carries an attestations/<AID>.yaml with
+                              status: QUARANTINED and no records/<AID>.yaml. The id
+                              is permanently reserved and never authorises a new
+                              use; this verdict exists so a quarantined id is
+                              distinguishable from an absent record, countable, and
+                              reportable. It is not a weaker CLAIM_INVALID: it
+                              fails exactly the same way, and only adds the reason
+                              and the quarantine timestamp to the message.
   CLAIM_UNVERIFIED   exit 1  the id is already on the base tree and the claim names
                               no pull request whose merge state can be read, so
                               history cannot be told apart from a new grab
@@ -23,6 +31,12 @@ Verdicts (p76 section 4), never merged into one vague "duplicate":
                               no (or more than one) manifest, the directory and the
                               declared id differ, or the target path is wrong
   INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
+
+NOT_APPLICABLE exit 0 means the run had nothing to check (``checked=0`` and no
+historical claim), for example a ``mode=changed`` run whose diff touches no
+work-item manifest. It is reported under its own name so that "nothing was
+checked" is never printed as PASS: a green PASS with ``checked=0`` is the
+signature of a gate that verified nothing.
 
 A 404, a network error or an API permission error is never interpreted as
 "unclaimed": only a complete listing may produce UNCLAIMED_ID.
@@ -70,10 +84,15 @@ MANIFEST_RE = re.compile(
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 EVENT_REF_PREFIX = "refs/heads/aid-claim-events/"
 RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
+# A quarantined id has no record: quarantine replaces the unused record with an
+# attestation inside the claim commit. Reading only records/ therefore renders
+# "quarantined" and "never claimed" identical, which is what this path fixes.
+ATTESTATION_PATH_TEMPLATE = "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
 EVENT_PATH_TEMPLATE = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 PR_BOUND = "PR_BOUND"
 CLAIM_RELEASED = "CLAIM_RELEASED"
+QUARANTINED = "QUARANTINED"
 EVENT_TYPES = frozenset({"RENEWED", PR_BOUND, CLAIM_RELEASED, "ABANDONED", "EXPIRED"})
 EVENT_REQUIRED_FIELDS = (
     "work_item_id",
@@ -544,6 +563,55 @@ def read_record(sha: str, work_item_id: str) -> tuple[dict | None, str]:
     return data, ""
 
 
+def read_quarantine(sha: str, work_item_id: str) -> dict | None:
+    """The quarantine attestation this claim commit carries, when it carries one.
+
+    Quarantine is the deliberate third state: the claim ref exists, the record
+    was replaced by an attestation, and the id stays permanently reserved. It is
+    read here only to name the verdict; it never widens what may merge.
+    """
+    path = ATTESTATION_PATH_TEMPLATE.format(work_item_id=work_item_id)
+    result = try_git("show", f"{sha}:{path}")
+    if result is None or result.returncode:
+        return None
+    try:
+        data = yaml.safe_load(result.stdout)
+    except yaml.YAMLError:
+        return None
+    if not isinstance(data, dict) or data.get("status") != QUARANTINED:
+        return None
+    return data
+
+
+def unreadable_claim(work_item_id: str, ref_sha: str, reason: str) -> tuple[str, bool]:
+    """The violation for a claim ref with no usable record, and whether it is a quarantine.
+
+    Both outcomes are exit 1. The only difference is the verdict name and the
+    evidence the message carries: a quarantined id reports its reason code and
+    quarantine timestamp instead of the generic "no readable record".
+    """
+    attestation = read_quarantine(ref_sha, work_item_id)
+    prefix = (
+        f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}"
+    )
+    if attestation is None:
+        return f"CLAIM_INVALID {work_item_id} {prefix}: {reason}", False
+    detail = attestation.get("attestation")
+    detail = detail if isinstance(detail, dict) else {}
+    code = detail.get("reason") or attestation.get("reason") or "UNSPECIFIED"
+    quarantined_at = (
+        detail.get("quarantined_at")
+        or attestation.get("quarantined_at")
+        or "UNKNOWN"
+    )
+    return (
+        f"QUARANTINED {work_item_id} {prefix}: status=QUARANTINED reason={code} "
+        f"quarantined_at={quarantined_at}; the id is permanently reserved and "
+        "never authorises a new use",
+        True,
+    )
+
+
 def validate_record(
     record: dict,
     *,
@@ -875,6 +943,7 @@ def _check(
     violations: list[str] = []
     checked = 0
     historical = 0
+    quarantined = 0
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -909,10 +978,11 @@ def _check(
             # pull request that touches the same work item.
             record, reason = read_record(ref_sha, work_item_id)
             if record is None:
-                violations.append(
-                    f"CLAIM_INVALID {work_item_id} "
-                    f"ref={CLAIM_REF_PREFIX}{work_item_id} commit={ref_sha}: {reason}"
+                message, is_quarantined = unreadable_claim(
+                    work_item_id, ref_sha, reason
                 )
+                quarantined += is_quarantined
+                violations.append(message)
                 continue
             claim = record.get("claim")
             try:
@@ -954,10 +1024,11 @@ def _check(
             continue
         record, reason = read_record(ref_sha, work_item_id)
         if record is None:
-            violations.append(
-                f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
-                f"commit={ref_sha}: {reason}"
+            message, is_quarantined = unreadable_claim(
+                work_item_id, ref_sha, reason
             )
+            quarantined += is_quarantined
+            violations.append(message)
             continue
         canonical_path = f"{MANIFEST_ROOT}/{work_item_id}/manifest.yaml"
         target = record.get("target")
@@ -1038,10 +1109,11 @@ def _check(
                 continue
             record, reason = read_record(ref_sha, work_item_id)
             if record is None:
-                violations.append(
-                    f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
-                    f"commit={ref_sha}: {reason}"
+                message, is_quarantined = unreadable_claim(
+                    work_item_id, ref_sha, reason
                 )
+                quarantined += is_quarantined
+                violations.append(message)
                 continue
             problems = validate_record(
                 record, work_item_id=work_item_id, ref_sha=ref_sha, pull_request=None
@@ -1054,14 +1126,16 @@ def _check(
         for work_item_id in sorted(set(claims) - set(head_ids)):
             record, reason = read_record(claims[work_item_id], work_item_id)
             if record is None:
-                violations.append(
-                    f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
-                    f"commit={claims[work_item_id]}: {reason}"
+                message, is_quarantined = unreadable_claim(
+                    work_item_id, claims[work_item_id], reason
                 )
+                quarantined += is_quarantined
+                violations.append(message)
 
     summary = (
         f"base={base} head={head} claim_refs={len(claims)} "
-        f"checked={checked} historical={historical} violations={len(violations)} "
+        f"checked={checked} historical={historical} quarantined={quarantined} "
+        f"violations={len(violations)} "
         f"mode={'verify-all' if verify_all else 'changed'}"
     )
     if violations:
@@ -1071,6 +1145,12 @@ def _check(
         return 1
     if historical:
         print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
+    if checked == 0 and historical == 0:
+        # Nothing was verified. "PASS (checked=0)" reads as a green gate while
+        # having examined nothing, so the empty run gets its own verdict. The
+        # exit code stays 0: this is an absence of subject matter, not a failure.
+        print(f"WORK ITEM ID CLAIM: NOT_APPLICABLE (checked=0) ({summary})")
+        return 0
     print(f"WORK ITEM ID CLAIM: PASS ({summary})")
     return 0
 
