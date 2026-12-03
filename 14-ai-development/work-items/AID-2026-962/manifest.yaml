@@ -55,9 +55,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-962/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-388/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-802/manifest.yaml"
+  - path: "scripts/ci/check_work_item_documentation_links.py"
     relationship: implementation
 
 session_evidence:

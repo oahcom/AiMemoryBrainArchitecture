@@ -44,9 +44,7 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-563/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-543/prompt-v1.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-543/manifest.yaml"
+  - path: "ARCHITECTURE_ROADMAP.md"
     relationship: reference
 
 session_evidence:
