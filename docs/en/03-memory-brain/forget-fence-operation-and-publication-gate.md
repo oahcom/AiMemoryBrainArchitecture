@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Source body matches source blob; design-stage contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
+      last_verification_note: "Source body matches source blob; Storage & Persistence Owner designation is traced to `01-system-architecture/forget-fence-and-completion-contract.md` (`document_metadata.steward`, assignment approved 2026-12-02); CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
