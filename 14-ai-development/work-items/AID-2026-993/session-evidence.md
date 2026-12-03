@@ -8,7 +8,7 @@
   (SHA-256 `684a6ae57b24da1d483851171d4c71b545bef39e1680dbe089607b91792fe072`, 2614 bytes).
 - Prompt provenance: `NOT_VERIFIED`. The snapshot is the task text this session received; no
   independent dispatch-time capture exists.
-- Session reference status: `RECORDED` (this file).
+- Session reference status: `NOT_RECORDED` (no parseable session identifier is available).
 
 ## Reproduction
 
