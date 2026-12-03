@@ -321,6 +321,14 @@ jobs:
         run: python -m unittest scripts.ci.test_check_work_item_registry -v
       - name: Validate the registry in the candidate tree
         run: python scripts/ci/check_work_item_registry.py --tree HEAD
+      # The ID availability preflight (#2422) is a read-only probe that an author
+      # runs before writing a manifest. Its own tests live in scripts/, and the
+      # script is only exercised end to end when something invokes it: AID-9999-999
+      # is unclaimed by construction, so AVAILABLE (exit 0) is the correct verdict.
+      - name: Self-check the work-item ID availability preflight
+        run: python -m unittest scripts.test_check_work_item_id_available -v
+      - name: Smoke the work-item ID availability preflight on an unclaimed ID
+        run: python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
 
   prompt-commit-trace:
     name: Prompt-to-commit trace (ratchet)
