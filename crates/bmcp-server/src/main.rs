@@ -13,6 +13,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut bind = "127.0.0.1:0".to_owned();
     let mut max_concurrency = None;
     let mut request_deadline_ms = None;
+    let mut principal_id = None;
+    let mut tenant_id = None;
 
     let mut args = env::args().skip(1);
 
@@ -31,10 +33,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     .ok_or("--request-deadline-ms requires an integer")?;
                 request_deadline_ms = Some(value.parse::<u64>()?);
             }
+            "--principal-id" => {
+                principal_id = Some(
+                    args.next()
+                        .ok_or("--principal-id requires an ID")?,
+                );
+            }
+            "--tenant-id" => {
+                tenant_id = Some(
+                    args.next()
+                        .ok_or("--tenant-id requires an ID")?,
+                );
+            }
             "--help" | "-h" => {
                 println!(
                     "Usage: bmcp-server [--bind ADDRESS] \
-                     [--max-concurrency N] [--request-deadline-ms MS]"
+                     [--max-concurrency N] [--request-deadline-ms MS] \
+                     [--principal-id ID] [--tenant-id ID]"
                 );
                 return Ok(());
             }
@@ -42,6 +57,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 return Err(format!("unknown argument: {other}").into());
             }
         }
+    }
+
+    // These values configure the trusted process-launch identity. They are
+    // never obtained from JSON-RPC request parameters.
+    if let Some(value) = principal_id {
+        env::set_var("BMCP_PRINCIPAL_ID", value);
+    }
+
+    if let Some(value) = tenant_id {
+        env::set_var("BMCP_TENANT_ID", value);
+    }
+
+    if env::var("BMCP_TOOLS_LIST_HASH_ENFORCE")
+        .map(|value| value == "1")
+        .unwrap_or(false)
+    {
+        eprintln!(
+            "bmcp-server: BMCP_TOOLS_LIST_HASH_ENFORCE is obsolete; the single tool catalog is authoritative"
+        );
     }
 
     let mut config = ServerConfig::new(bind);
@@ -54,15 +88,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         config = config.with_request_deadline_ms(value);
     }
 
-    // Only the exact value "1" enables the catalog integrity policy.
-    let enforce_tools_list_hash = env::var("BMCP_TOOLS_LIST_HASH_ENFORCE")
-        .map(|value| value == "1")
-        .unwrap_or(false);
-
     // Do not print readiness until start() has successfully bound the socket
     // and started the accept loop.
-    let server =
-        RunningServer::start_with_tools_list_hash_enforcement(config, enforce_tools_list_hash)?;
+    let server = RunningServer::start(config)?;
     println!("listening on {}", server.local_addr());
 
     // Keep the server alive until the process receives termination.

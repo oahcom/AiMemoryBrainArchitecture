@@ -91,13 +91,17 @@ fn tool_payload(response: &Value) -> Value {
 fn tools_list_exposes_validate_and_digest() {
     let body = responded(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}"#);
 
+    assert!(body.contains("\"name\":\"protocol_diagnostics\""));
+    assert!(body.contains("\"name\":\"memory.search_candidates\""));
+    assert!(body.contains("\"name\":\"memory.read_verified\""));
     assert!(body.contains("\"name\":\"validate_applied_delivery_evidence\""));
     assert!(body.contains("\"name\":\"digest_applied_delivery_evidence\""));
+    assert!(body.contains("\"name\":\"validate_unified_1_2_17_envelope\""));
     assert!(body.contains("\"inputSchema\":{\"type\":\"object\",\"properties\":{\"evidence\":{\"type\":\"object\"}},\"required\":[\"evidence\"]}"));
     assert_eq!(
         body.matches("\"name\":\"").count(),
-        3,
-        "tools/list should describe exactly three tools: {body}"
+        6,
+        "tools/list should describe exactly six tools: {body}"
     );
 }
 

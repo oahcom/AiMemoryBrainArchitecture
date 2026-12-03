@@ -140,6 +140,9 @@ fn tools_list_exposes_the_evidence_tools_and_the_unified_envelope_validator() {
     assert_eq!(
         names,
         [
+            "protocol_diagnostics",
+            "memory.search_candidates",
+            "memory.read_verified",
             "validate_applied_delivery_evidence",
             "digest_applied_delivery_evidence",
             "validate_unified_1_2_17_envelope"
