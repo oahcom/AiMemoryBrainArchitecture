@@ -307,6 +307,57 @@ def known_violation_map(config: dict[str, Any]) -> dict[tuple[str, str, str], se
         known[key] = set(item.get("feature_sets", []))
     return known
 
+def unscoped_declarations(config: dict[str, Any]) -> dict[str, set[str]]:
+    """Return the explicitly declared normal targets of each out-of-scope package."""
+    declared: dict[str, set[str]] = {}
+
+    for name, entry in config.get("out_of_scope", {}).items():
+        if not isinstance(entry, dict):
+            continue
+        for item in entry.get("declared_normal_edges", []):
+            target = item.get("to")
+            if not isinstance(target, str) or not target.strip():
+                raise CheckError(
+                    f"out-of-scope dependency entry in {name} must name a 'to' package"
+                )
+            if not str(item.get("reason", "")).strip():
+                raise CheckError(
+                    f"out-of-scope dependency {name}->{target} must carry a reason"
+                )
+            declared.setdefault(name, set()).add(target)
+
+    return declared
+
+
+def validate_unscoped_declarations(
+    declared: dict[str, set[str]],
+    present_normal: set[tuple[str, str]],
+) -> None:
+    """Every declared out-of-scope dependency must exist in the workspace."""
+    for source, targets in sorted(declared.items()):
+        for target in sorted(targets):
+            if (source, target) not in present_normal:
+                raise CheckError(
+                    f"out-of-scope dependency {source}->{target} is declared in "
+                    "crate_layers.json but the workspace does not depend on it"
+                )
+
+
+def is_undeclared_unscoped_edge(
+    source: str,
+    target: str,
+    kind: str,
+    out_of_scope: Any,
+    layer_by_name: dict[str, str],
+    declared: dict[str, set[str]],
+) -> bool:
+    """True when an out-of-scope package depends on a layered crate undeclared."""
+    if source not in out_of_scope or target not in layer_by_name:
+        return False
+    if kind == "normal" and target in declared.get(source, set()):
+        return False
+    return True
+
 
 def compare_edges(
     current: set[tuple[str, str]],
@@ -401,6 +452,130 @@ def self_test(config: dict[str, Any]) -> int:
             "self-test failed: RT-19 compiler adapter prohibition must be DEP-ADAPTER-02"
         )
 
+    # Out-of-scope declarations: parse, reason required, target required.
+    synthetic_unscoped = copy.deepcopy(config)
+    synthetic_unscoped["out_of_scope"]["self-test-bench"] = {
+        "reason": "self-test only",
+        "declared_normal_edges": [
+            {"to": "memory-domain", "reason": "self-test: declared out-of-scope edge"}
+        ],
+    }
+    if unscoped_declarations(synthetic_unscoped).get("self-test-bench") != {
+        "memory-domain"
+    }:
+        raise CheckError(
+            "self-test failed: declared out-of-scope dependencies must be parsed"
+        )
+
+    synthetic_unscoped["out_of_scope"]["self-test-bench"]["declared_normal_edges"] = [
+        {"to": "memory-domain"}
+    ]
+    try:
+        unscoped_declarations(synthetic_unscoped)
+    except CheckError:
+        pass
+    else:
+        raise CheckError(
+            "self-test failed: an out-of-scope dependency without a reason must be "
+            "rejected"
+        )
+
+    for malformed in (
+        {"reason": "self-test: no target named"},
+        {"to": "   ", "reason": "self-test: blank target"},
+    ):
+        synthetic_unscoped["out_of_scope"]["self-test-bench"][
+            "declared_normal_edges"
+        ] = [malformed]
+        try:
+            unscoped_declarations(synthetic_unscoped)
+        except CheckError:
+            pass
+        else:
+            raise CheckError(
+                "self-test failed: an out-of-scope dependency without a 'to' must be "
+                "rejected"
+            )
+
+    # The safety valve: only declared targets of the right kind are exempt.
+    out_of_scope_fixture = {"self-test-bench": {"reason": "self-test only"}}
+    layer_fixture = {"memory-domain": "L0", "memory-store": "L3"}
+    declared_fixture = {"self-test-bench": {"memory-domain"}}
+
+    if is_undeclared_unscoped_edge(
+        "self-test-bench",
+        "memory-domain",
+        "normal",
+        out_of_scope_fixture,
+        layer_fixture,
+        declared_fixture,
+    ):
+        raise CheckError(
+            "self-test failed: a declared out-of-scope normal edge must be allowed"
+        )
+    for kind in ("build", "dev"):
+        if not is_undeclared_unscoped_edge(
+            "self-test-bench",
+            "memory-domain",
+            kind,
+            out_of_scope_fixture,
+            layer_fixture,
+            declared_fixture,
+        ):
+            raise CheckError(
+                f"self-test failed: a declared out-of-scope {kind} edge must stay a "
+                "UNSCOPED_EDGE violation"
+            )
+    if not is_undeclared_unscoped_edge(
+        "self-test-bench",
+        "memory-store",
+        "normal",
+        out_of_scope_fixture,
+        layer_fixture,
+        declared_fixture,
+    ):
+        raise CheckError(
+            "self-test failed: an UNDECLARED out-of-scope normal edge must stay a "
+            "UNSCOPED_EDGE violation"
+        )
+    if not is_undeclared_unscoped_edge(
+        "self-test-bench",
+        "memory-store",
+        "normal",
+        out_of_scope_fixture,
+        layer_fixture,
+        {},
+    ):
+        raise CheckError(
+            "self-test failed: an out-of-scope edge with no declaration at all must "
+            "stay a UNSCOPED_EDGE violation"
+        )
+    if is_undeclared_unscoped_edge(
+        "memory-store",
+        "memory-domain",
+        "normal",
+        out_of_scope_fixture,
+        layer_fixture,
+        declared_fixture,
+    ):
+        raise CheckError(
+            "self-test failed: a layered source must not be treated as out-of-scope"
+        )
+
+    # A declaration that the workspace does not actually have must fail loudly.
+    try:
+        validate_unscoped_declarations(declared_fixture, set())
+    except CheckError:
+        pass
+    else:
+        raise CheckError(
+            "self-test failed: a declared out-of-scope dependency missing from the "
+            "workspace must be rejected"
+        )
+    validate_unscoped_declarations(
+        declared_fixture, {("self-test-bench", "memory-domain")}
+    )
+
     fixture_nodes = {"a", "b", "c"}
     acyclic = [
         {"from": "a", "to": "b"},
@@ -470,6 +645,9 @@ def self_test(config: dict[str, Any]) -> int:
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
         "DEP-UP-04 narrowed to the single V3 edge agent-integration->memory-runtime; "
         "RT-19 all-features ratchet; "
+        "out-of-scope declarations require a 'to' and a reason; "
+        "only declared normal out-of-scope targets are exempt; "
+        "declared out-of-scope dependencies missing from the workspace are rejected; "
         "cycle detection; "
         f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata)"
     )
@@ -584,9 +762,13 @@ def main() -> int:
 
         forbidden = {(source, target): rule_id for source, target, rule_id in rules}
         known = known_violation_map(config)
+        unscoped_declared = unscoped_declarations(config)
         violations: list[dict[str, str]] = []
         cycles: dict[str, list[str]] = {}
         active_edges: dict[str, list[dict[str, Any]]] = {}
+
+        present_normal = edge_pairs(required_declared) | current_optional
+        validate_unscoped_declarations(unscoped_declared, present_normal)
 
         for feature_set in FEATURE_SETS:
             active_normal = dependency_edges(
@@ -605,7 +787,14 @@ def main() -> int:
             for edge in combined:
                 source = edge["from"]
                 target = edge["to"]
-                if source in config.get("out_of_scope", {}) and target in layer_by_name:
+                if is_undeclared_unscoped_edge(
+                    source,
+                    target,
+                    edge["kind"],
+                    config.get("out_of_scope", {}),
+                    layer_by_name,
+                    unscoped_declared,
+                ):
                     violations.append(
                         {
                             "from": source,

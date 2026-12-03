@@ -30,7 +30,25 @@
   },
   "out_of_scope": {
     "brain-bench": {
-      "reason": "Benchmark-only workspace package; excluded from architecture layering and public API snapshots."
+      "reason": "Benchmark-only workspace package; excluded from architecture layering and public API snapshots.",
+      "declared_normal_edges": [
+        {
+          "to": "memory-domain",
+          "reason": "V3 L202 (zh) / L186 (en): brain-bench is a test/benchmark member that must build NT-10 fixtures from domain value objects. Measurement-only use. V3 L632 (zh) / L519 (en) makes the NT-10 concurrent stress scenarios mandatory calibration inputs. OD-01 (V3 L106 zh) leaves the brain-bench dependency row governance pending."
+        },
+        {
+          "to": "memory-storage",
+          "reason": "V3 L202 (zh) / L186 (en): NT-10.2 concurrent Forget+Index must match the storage port error contract (StorageError::Forgotten). Measurement-only use. V3 L632 (zh) / L519 (en) makes NT-10 scenarios mandatory calibration inputs. OD-01 (V3 L106 zh) leaves the brain-bench dependency row governance pending."
+        },
+        {
+          "to": "memory-storage-sqlite",
+          "reason": "V3 L202 (zh) / L186 (en): NT-10 needs real SQLite storage handles, FTS5 indexing and WAL fixtures to measure behaviour. Measurement-only use. V3 L632 (zh) / L519 (en) makes NT-10 scenarios mandatory calibration inputs. OD-01 (V3 L106 zh) leaves the brain-bench dependency row governance pending."
+        },
+        {
+          "to": "memory-store",
+          "reason": "V3 L202 (zh) / L186 (en): NT-10 drives the MemoryStore facade (create/write/read/forget) to measure latency and isolation. Measurement-only use; no production-safety claim is made. V3 L632 (zh) / L519 (en) makes NT-10 scenarios mandatory calibration inputs. OD-01 (V3 L106 zh) leaves the brain-bench dependency row governance pending."
+        }
+      ]
     }
   },
   "rules": [
@@ -137,6 +155,26 @@
       {
         "from": "bmcp-server",
         "to": "bmcp-protocol"
+      },
+      {
+        "from": "brain-bench",
+        "to": "memory-domain",
+        "reason": "V3 L202 (zh) / L186 (en): test/benchmark member builds NT-10 fixtures from domain value objects (measurement only). V3 L632 (zh) / L519 (en): NT-10 concurrent stress scenarios are mandatory calibration inputs. OD-01 (V3 L106 zh): brain-bench dependency row governance pending."
+      },
+      {
+        "from": "brain-bench",
+        "to": "memory-storage",
+        "reason": "V3 L202 (zh) / L186 (en): NT-10.2 matches the storage port error contract (StorageError::Forgotten); measurement only. V3 L632 (zh) / L519 (en): mandatory NT-10 calibration input. OD-01 (V3 L106 zh): brain-bench dependency row governance pending."
+      },
+      {
+        "from": "brain-bench",
+        "to": "memory-storage-sqlite",
+        "reason": "V3 L202 (zh) / L186 (en): NT-10 needs real SQLite handles, FTS5 indexing and WAL fixtures to measure behaviour; measurement only. V3 L632 (zh) / L519 (en): mandatory NT-10 calibration input. OD-01 (V3 L106 zh): brain-bench dependency row governance pending."
+      },
+      {
+        "from": "brain-bench",
+        "to": "memory-store",
+        "reason": "V3 L202 (zh) / L186 (en): NT-10 drives the MemoryStore facade to measure latency and isolation; measurement only, no production-safety claim. V3 L632 (zh) / L519 (en): mandatory NT-10 calibration input. OD-01 (V3 L106 zh): brain-bench dependency row governance pending."
       },
       {
         "from": "brain-cli",
@@ -285,18 +323,6 @@
       {
         "from": "brain-bench",
         "to": "memory-compiler"
-      },
-      {
-        "from": "brain-bench",
-        "to": "memory-domain"
-      },
-      {
-        "from": "brain-bench",
-        "to": "memory-storage-sqlite"
-      },
-      {
-        "from": "brain-bench",
-        "to": "memory-store"
       },
       {
         "from": "brain-cli",
