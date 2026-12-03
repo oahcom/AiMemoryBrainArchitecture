@@ -1,0 +1,125 @@
+work_item_id: AID-2026-993
+title: "Restore the AID-2026-707 and AID-2026-822 prompt pins to their committed bytes and record the transition facts"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change edits work-item records and the append-only pin ledger only. Seven prompt pins that
+  were rewritten by #2386 to digests of a superseded prompt revision are recomputed from the
+  committed blobs, and the transition facts are documented in scripts/ci/manifest-pin-ledger.md.
+  No checker, workflow, baseline, crate or prompt body is modified: both prompt snapshots keep the
+  bytes GAP-27 restored.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "77d679e8fd8db49494c2d59581a1e4ac9ff8224f"
+tracking_issue: "subagent lane lane-gov/blobpin-ledger; no issue"
+prompt_file: "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+prompt_sha256: "684a6ae57b24da1d483851171d4c71b545bef39e1680dbe089607b91792fe072"
+prompt_bytes: 2614
+prompt_file_blob_sha: "73a44a51c0baed2cc36859876b069bcec57a9ac2"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Clear the manifest blob-pin debt that blocks the Repository hygiene hard gate: every prompt pin
+    of AID-2026-707 and AID-2026-822 must equal the digest and byte count of the committed prompt
+    blob, and the pin transitions that #2386 introduced must be recorded as facts rather than left
+    unexplained.
+  in_scope:
+    - "14-ai-development/work-items/AID-2026-707/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-822/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-993/"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/manifest-pin-ledger.md"
+  out_of_scope:
+    - "crates/**, including any test file the repointed declarations name."
+    - "scripts/ci/check_manifest_blob_pins.py and its self-tests."
+    - "scripts/ci/baselines/manifest-blob-pins.txt: no finding is added to a baseline or allowlist."
+    - "The prompt bodies of AID-2026-707 and AID-2026-822, which GAP-27 restored and which stay byte-identical."
+    - "Asserting review, acceptance or CI results that this session has not observed."
+  contract:
+    - "A prompt pin MUST equal the SHA-256 and byte count of the committed blob, never a working tree."
+    - "A pin transition MUST be recorded with its real commit; the checker rejects a repin SHA that is not on the target branch."
+    - "No existing ledger transition fact may be edited, reordered or removed."
+    - "No finding may be suppressed through a baseline or an allowlist entry."
+
+evidence:
+  - type: local_test
+    description: "check_manifest_blob_pins.py --commit HEAD --diff-base origin/main: exit 0 after the pin correction."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_repository_hygiene.py: exit 0, no manifest blob-pin finding remains."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "scripts/ci/test_check_manifest_blob_pins.py: PASS."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-993/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-993/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-993/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/ci/manifest-pin-ledger.md"
+    relationship: normative
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+    executed_prompt_sha256: "684a6ae57b24da1d483851171d4c71b545bef39e1680dbe089607b91792fe072"
+    executed_prompt_bytes: 2614
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-993/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Reproduces the blob-pin failure and identifies each affected identity with its real history.
+    The declared digests belong to the prompt revisions written by 6a33dd26ae (AID-2026-707) and
+    c2b0031dd0 (AID-2026-822); 73849eef16 (GAP-27) restored both prompt snapshots to their original
+    immutable bytes and 64331fca80 (#2386) then repinned the manifests to the superseded digests, so
+    the pins stopped describing any committed blob. The correction recomputes all seven pins from the
+    committed blobs and records the transition facts in the append-only ledger. Exact-Head CI,
+    independent review and Owner acceptance are not asserted here.
+  files_changed:
+    - "14-ai-development/work-items/AID-2026-707/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-822/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-993/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-993/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-993/evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/manifest-pin-ledger.md"
+  tests:
+    - "PASS: check_manifest_blob_pins.py --commit HEAD --diff-base origin/main: exit 0."
+    - "PASS: check_repository_hygiene.py: exit 0."
+    - "PASS: test_check_manifest_blob_pins.py."
+    - "PASS: cargo fmt --all -- --check."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
