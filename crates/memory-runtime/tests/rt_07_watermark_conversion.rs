@@ -103,7 +103,7 @@ fn raw(applied: u64, fence: Option<u64>, gap: bool, generation: u64) -> IndexWat
         partition_kind: IndexPartitionKind::Fts5,
         applied_through: CanonicalCommitCursor::new(applied),
         applied_fence_cursor: fence.map(ForgetFenceCursor::new),
-        permission_epoch: None,
+        permission_epoch: Some(PermissionEpoch::new(7)),
         applied_lifecycle_cursor: None,
         index_generation: generation,
         schema_version: None,
