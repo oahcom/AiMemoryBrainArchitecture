@@ -5,11 +5,30 @@ use serde::{Deserialize, Serialize};
 /// One tool invocation requested by the assistant.
 ///
 /// Fields are private so a caller cannot rewrite `call_id` after construction.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ToolCall {
     call_id: String,
     tool_name: String,
     arguments: serde_json::Value,
+}
+
+#[derive(Deserialize)]
+struct ToolCallRepr {
+    call_id: String,
+    tool_name: String,
+    arguments: serde_json::Value,
+}
+
+impl<'de> Deserialize<'de> for ToolCall {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let repr = ToolCallRepr::deserialize(deserializer)?;
+
+        ToolCall::new(repr.call_id, repr.tool_name, repr.arguments)
+            .map_err(|error| serde::de::Error::custom(format!("{error:?}")))
+    }
 }
 
 impl ToolCall {
@@ -19,11 +38,11 @@ impl ToolCall {
         tool_name: String,
         arguments: serde_json::Value,
     ) -> Result<Self, ToolExchangeError> {
-        if call_id.is_empty() {
+        if call_id.trim().is_empty() {
             return Err(ToolExchangeError::EmptyCallId);
         }
 
-        if tool_name.is_empty() {
+        if tool_name.trim().is_empty() {
             return Err(ToolExchangeError::EmptyToolName);
         }
 
@@ -51,10 +70,28 @@ impl ToolCall {
 }
 
 /// One tool result returned for a [`ToolCall`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ToolResult {
     call_id: String,
     output: serde_json::Value,
+}
+
+#[derive(Deserialize)]
+struct ToolResultRepr {
+    call_id: String,
+    output: serde_json::Value,
+}
+
+impl<'de> Deserialize<'de> for ToolResult {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let repr = ToolResultRepr::deserialize(deserializer)?;
+
+        ToolResult::new(repr.call_id, repr.output)
+            .map_err(|error| serde::de::Error::custom(format!("{error:?}")))
+    }
 }
 
 impl ToolResult {
