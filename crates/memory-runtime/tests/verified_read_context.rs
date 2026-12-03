@@ -38,13 +38,15 @@ fn public_candidate_generation_filters_untrusted_scopes_and_requires_fresh_index
         principal_id: "alice".to_owned(),
         required_cursor: CanonicalCommitCursor::new(10),
     };
-    let watermark = IndexWatermark::new(
+    let mut watermark = IndexWatermark::new(
         "fts5-primary",
         IndexPartitionKind::Fts5,
         CanonicalCommitCursor::new(10),
         0,
         false,
     );
+    watermark.applied_fence_cursor = Some(ForgetFenceCursor::new(10));
+    watermark.permission_epoch = Some(PermissionEpoch::new(2));
     let candidates = vec![
         candidate("memory:read", 10),
         candidate("memory:private", 10),
@@ -72,17 +74,40 @@ fn public_candidate_generation_fails_closed_on_index_gap() {
         principal_id: "alice".to_owned(),
         required_cursor: CanonicalCommitCursor::new(10),
     };
-    let watermark = IndexWatermark::new(
+    let mut watermark = IndexWatermark::new(
         "fts5-primary",
         IndexPartitionKind::Fts5,
         CanonicalCommitCursor::new(10),
         0,
         true,
     );
+    watermark.applied_fence_cursor = Some(ForgetFenceCursor::new(10));
+    watermark.permission_epoch = Some(PermissionEpoch::new(2));
 
     assert_eq!(
         candidate_generation(&filter, &watermark, &[candidate("memory:read", 10)]),
         Err(RuntimeSuppressionError::IndexGap)
+    );
+}
+
+#[test]
+fn public_candidate_generation_reports_unknown_gap_state_when_fence_is_missing() {
+    let filter = RetrievalScopeFilter {
+        trusted_scopes: vec!["memory:read".to_owned()],
+        principal_id: "alice".to_owned(),
+        required_cursor: CanonicalCommitCursor::new(10),
+    };
+    let unknown = IndexWatermark::new(
+        "fts5-primary",
+        IndexPartitionKind::Fts5,
+        CanonicalCommitCursor::new(10),
+        0,
+        false,
+    );
+
+    assert_eq!(
+        candidate_generation(&filter, &unknown, &[candidate("memory:read", 10)]),
+        Err(RuntimeSuppressionError::IndexGapUnknown)
     );
 }
 
