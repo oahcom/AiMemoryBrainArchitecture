@@ -391,8 +391,17 @@ class CarrierRulesTest(unittest.TestCase):
             path, _, number = str(item["path_line"]).rpartition(":")
             lines = (repo_root / path).read_text(encoding="utf-8").splitlines()
             quoted = norm(str(item["quote"]).strip())[:40]
+            line_no = int(number)
             self.assertTrue(
-                norm(lines[int(number) - 1]).startswith(quoted),
+                bool(quoted),
+                f"{path}:{number} has an empty quote; re-pin the citation",
+            )
+            self.assertTrue(
+                1 <= line_no <= len(lines),
+                f"{path}:{number} is outside the document line range 1..{len(lines)}",
+            )
+            self.assertTrue(
+                norm(lines[line_no - 1]).startswith(quoted),
                 f"{path}:{number} no longer begins its quote; re-pin the citation",
             )
             checked += 1
