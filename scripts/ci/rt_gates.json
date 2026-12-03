@@ -32,21 +32,9 @@
       "expires_on": "2027-01-31"
     },
     {
-      "path": "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs",
-      "reason": "Approved RT-04 acceptance test is not implemented: no evidence-construction rejection test file exists yet (#2181).",
-      "owner_track": "RT-04",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
       "reason": "RT-05 is only partly implemented: the file proves the four cursor/epoch domains are type-incomparable, but not the storage-level cross-principal/tenant/scope replay rejection, and no acceptance run is recorded (#2181/#2185).",
       "owner_track": "RT-05",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs",
-      "reason": "Approved RT-06 acceptance test is not implemented: no permission-epoch invalidation test file exists yet (#2181/#2185).",
-      "owner_track": "RT-06",
       "expires_on": "2027-01-31"
     },
     {
@@ -107,12 +95,6 @@
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
       "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
       "owner_track": "RT-16",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs",
-      "reason": "RT-17 is only partly implemented: this file covers protocol-envelope taint preservation, not propagation across Search/Read/Compression/Projection, so no acceptance run is recorded (#2184/#2186).",
-      "owner_track": "RT-17",
       "expires_on": "2027-01-31"
     },
     {
