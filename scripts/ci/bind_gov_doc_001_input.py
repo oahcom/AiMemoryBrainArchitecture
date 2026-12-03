@@ -53,6 +53,9 @@ query($owner: String!, $name: String!, $number: Int!) {
 }
 """
 
+# Only this exact installation throttle may downgrade the binding to a warning.
+INSTALLATION_RATE_LIMIT_MESSAGE = "api rate limit exceeded for installation"
+
 
 class BindingError(Exception):
     """Raised when the gate input cannot be bound to its Check Run."""
@@ -60,6 +63,10 @@ class BindingError(Exception):
 
 class RateLimitExhausted(BindingError):
     """Raised when quota exhaustion, not a real binding defect, stopped the bind."""
+
+
+class BindingEnvironmentUnavailable(BindingError):
+    """Check Run discovery is throttled, so the binding cannot be attempted."""
 
 
 class BodyChanged(BindingError):
@@ -233,6 +240,15 @@ def queue_digest_from_file(path: Path) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def is_check_runs_discovery_request(repository: str, method: str, path: str) -> bool:
+    """Limit environmental classification to the Check Runs discovery call."""
+    return (
+        method == "GET"
+        and path.startswith(f"/repos/{repository}/commits/")
+        and "/check-runs?" in path
+    )
+
+
 class GitHubAPI:
     def __init__(self, token: str, repository: str, api_url: str):
         if not token or not repository or "/" not in repository:
@@ -340,6 +356,19 @@ class GitHubAPI:
                 on_retry=log_retry,
             )
         except github_api.RateLimitError as exc:
+            status = getattr(exc, "status", None)
+            detail = str(exc).lower()
+            # An exhausted installation throttle on Check Runs discovery is an
+            # environment fault, not a gate verdict. Every other quota failure,
+            # including a permission 403, stays fatal.
+            if is_check_runs_discovery_request(self.repository, method, path) and (
+                status == 429
+                or (status == 403 and INSTALLATION_RATE_LIMIT_MESSAGE in detail)
+            ):
+                raise BindingEnvironmentUnavailable(
+                    f"Check Runs discovery unavailable after HTTP {status} "
+                    f"retry exhaustion: {exc}"
+                ) from exc
             raise RateLimitExhausted(
                 f"quota exhausted, not a binding defect: {exc}"
             ) from exc
@@ -580,6 +609,43 @@ def verify_summary_marker(
     raise last_error or BindingError("Check Run output.summary could not be verified")
 
 
+def report_environment_degradation(exc: BindingEnvironmentUnavailable) -> None:
+    """Record an auditable warning without claiming the binding succeeded."""
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        raise BindingError(
+            "GITHUB_STEP_SUMMARY is unavailable; "
+            "cannot audit the Check Run binding environment failure"
+        )
+
+    summary = (
+        "## GOV-DOC-001 input binding: environment unavailable\n\n"
+        "**Status:** NOT BOUND — Check Runs discovery was rate-limited.\n\n"
+        "**Content validation:** independently continued and must pass.\n\n"
+        "**Reason:**\n\n"
+        "```text\n"
+        + str(exc).replace("```", "'''")
+        + "\n```\n"
+    )
+
+    try:
+        with open(summary_path, "a", encoding="utf-8") as stream:
+            stream.write(summary)
+            stream.write("\n")
+    except OSError as write_error:
+        raise BindingError(
+            "cannot write GOV-DOC-001 environment failure summary: "
+            f"{write_error}"
+        ) from write_error
+
+    print(
+        "::warning::GOV-DOC-001 input binding was not completed because "
+        "Check Runs discovery was rate-limited. Independent content/input "
+        "validation continues. " + str(exc),
+        file=sys.stderr,
+    )
+
+
 def capture() -> int:
     event_name = os.environ.get("GITHUB_EVENT_NAME", "")
     path = snapshot_path()
@@ -680,28 +746,38 @@ def finalize(api: GitHubAPI) -> int:
         if current_candidate_sha != head_sha:
             raise BindingError("merge-group candidate SHA differs from captured input")
 
-    check_run_id, old_summary = api.find_current_check_run(
-        head_sha,
-        run_id,
-        run_attempt,
-        check_name,
-    )
+    # Binding is best-effort only for a confirmed installation/secondary rate
+    # limit on Check Runs discovery. Identity and content verification below
+    # stay mandatory, so a real failure still fails.
+    binding_unavailable: BindingEnvironmentUnavailable | None = None
 
-    existing_digest = marker_digest(old_summary)
-    if existing_digest is not None and existing_digest != expected_digest:
-        raise BindingError("existing Check Run input digest differs from captured gate input")
+    try:
+        check_run_id, old_summary = api.find_current_check_run(
+            head_sha,
+            run_id,
+            run_attempt,
+            check_name,
+        )
 
-    marker = MARKER + " " + expected_digest
-    if existing_digest is None:
-        new_summary = old_summary.rstrip()
-        new_summary = (new_summary + "\n\n" if new_summary else "") + marker
-    else:
-        new_summary = old_summary
+        existing_digest = marker_digest(old_summary)
+        if existing_digest is not None and existing_digest != expected_digest:
+            raise BindingError("existing Check Run input digest differs from captured gate input")
 
-    api.patch_check_run_summary(check_run_id, new_summary)
+        marker = MARKER + " " + expected_digest
+        if existing_digest is None:
+            new_summary = old_summary.rstrip()
+            new_summary = (new_summary + "\n\n" if new_summary else "") + marker
+        else:
+            new_summary = old_summary
 
-    verify_summary_marker(api, check_run_id, expected_digest)
+        api.patch_check_run_summary(check_run_id, new_summary)
 
+        verify_summary_marker(api, check_run_id, expected_digest)
+
+    except BindingEnvironmentUnavailable as exc:
+        binding_unavailable = exc
+
+    # Deliberately outside the handler above: a changed body still yields rc=3.
     if event_name == "pull_request":
         live_body = api.get_pull_body(pr_number)
         live_digest = body_digest(live_body)
@@ -728,6 +804,12 @@ def finalize(api: GitHubAPI) -> int:
             raise BodyChanged(
                 "merge-group queue or member PR body changed after input capture"
             )
+
+    if binding_unavailable is not None:
+        report_environment_degradation(binding_unavailable)
+        print("GOV_DOC_001_INPUT_VALIDATED_BINDING_UNAVAILABLE")
+        print("AI-GATE-INPUT-SHA256: " + expected_digest)
+        return 0
 
     print("GOV_DOC_001_INPUT_BOUND")
     print("AI-GATE-INPUT-SHA256: " + expected_digest)

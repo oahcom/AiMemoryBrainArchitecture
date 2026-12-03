@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
 import os
+import sys
 import tempfile
 import unittest
 import urllib.error
@@ -828,6 +830,127 @@ class CaptureTests(unittest.TestCase):
         ):
             with self.assertRaises(binding.BindingError):
                 binding.capture()
+
+
+class MainExitCodeTests(unittest.TestCase):
+    """`main()` exit codes separate environment faults from gate verdicts."""
+
+    BODY = "body used by gate"
+    SHA = "a" * 40
+
+    def run_finalize(self, tempdir, urlopen, api=None):
+        snapshot = {
+            "event_name": "pull_request",
+            "body_sha256": hashlib.sha256(self.BODY.encode("utf-8")).hexdigest(),
+            "head_sha": self.SHA,
+            "pr_number": 1728,
+            "check_run_name": binding.CHECK_RUN_NAME,
+        }
+        (Path(tempdir) / "gov-doc-001-input.json").write_text(
+            json.dumps(snapshot),
+            encoding="utf-8",
+        )
+        env = {
+            "RUNNER_TEMP": tempdir,
+            "GITHUB_STEP_SUMMARY": str(Path(tempdir) / "step-summary.md"),
+            "GITHUB_TOKEN": "test-token",
+            "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_RUN_ID": "987654",
+            "GITHUB_RUN_ATTEMPT": "1",
+        }
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with patch.dict(os.environ, env, clear=True):
+            with patch.object(sys, "argv", ["bind_gov_doc_001_input.py", "finalize"]):
+                with patch.object(binding.urllib.request, "urlopen", side_effect=urlopen):
+                    with patch.object(binding.time, "sleep"):
+                        with contextlib.redirect_stdout(stdout):
+                            with contextlib.redirect_stderr(stderr):
+                                if api is None:
+                                    rc = binding.main()
+                                else:
+                                    with patch.object(binding, "GitHubAPI", return_value=api):
+                                        rc = binding.main()
+
+        return rc, stdout.getvalue(), stderr.getvalue()
+
+    def test_installation_403_does_not_fail_the_required_check(self):
+        calls = []
+
+        def fake_urlopen(request, timeout=30):
+            calls.append(request.full_url)
+
+            if "/check-runs?" in request.full_url:
+                raise urllib.error.HTTPError(
+                    request.full_url,
+                    403,
+                    "Forbidden",
+                    Message(),
+                    io.BytesIO(b'{"message":"API rate limit exceeded for installation"}'),
+                )
+
+            if request.full_url.endswith("/graphql"):
+                return FakeHTTPResponse(
+                    json.dumps(
+                        {
+                            "data": {
+                                "repository": {"pullRequest": {"body": self.BODY}}
+                            }
+                        }
+                    ).encode("utf-8")
+                )
+
+            raise AssertionError(f"unexpected request: {request.full_url}")
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            rc, stdout, stderr = self.run_finalize(tempdir, fake_urlopen)
+            summary = (Path(tempdir) / "step-summary.md").read_text(encoding="utf-8")
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            sum("/check-runs?" in url for url in calls),
+            binding.HTTP_MAX_RETRIES + 1,
+        )
+        self.assertTrue(any(url.endswith("/graphql") for url in calls))
+        self.assertIn("GOV_DOC_001_INPUT_VALIDATED_BINDING_UNAVAILABLE", stdout)
+        self.assertNotIn("GOV_DOC_001_INPUT_BOUND", stdout)
+        self.assertIn("::warning::", stderr)
+        self.assertIn("NOT BOUND", summary)
+        self.assertIn("installation", summary)
+
+    def test_generic_check_runs_403_stays_fatal(self):
+        def fake_urlopen(request, timeout=30):
+            if "/check-runs?" in request.full_url:
+                raise urllib.error.HTTPError(
+                    request.full_url,
+                    403,
+                    "Forbidden",
+                    Message(),
+                    io.BytesIO(b'{"message":"Resource not accessible by integration"}'),
+                )
+
+            raise AssertionError(f"unexpected request: {request.full_url}")
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            rc, stdout, _ = self.run_finalize(tempdir, fake_urlopen)
+
+        self.assertEqual(rc, 2)
+        self.assertNotIn("GOV_DOC_001_INPUT_BOUND", stdout)
+
+    def test_changed_body_after_capture_still_exits_3(self):
+        api = FakeGitHubAPI(live_body="changed after capture")
+
+        def no_network(request, timeout=30):
+            raise AssertionError(f"unexpected request: {request.full_url}")
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            rc, stdout, stderr = self.run_finalize(tempdir, no_network, api=api)
+
+        self.assertEqual(rc, 3)
+        self.assertIn("PR body changed", stderr)
+        self.assertNotIn("GOV_DOC_001_INPUT_BOUND", stdout)
 
 
 if __name__ == "__main__":
