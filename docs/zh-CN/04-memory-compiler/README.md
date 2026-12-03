@@ -67,3 +67,39 @@ E 拥有来源接收/编译编排、Candidate 生成、Stage Lineage、Retry/Rep
 CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/ExtractionIR；不得签发 ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef，也不得根据 Confidence 推断 Fact。D 拥有 Canonical Identity/Revision/Currentness/Lifecycle 和 D ForgetFence；I 拥有 Authorization/PermissionEpoch、Attestor Authorization、Retention 和 Global Forget Policy/Completion。精确 B/D/I/H/Storage Consumer Contract、Transaction 和 Compatibility Evidence 仍为 OPEN。未授权 Schema、DDL、Public API、Wire 或 Runtime Freeze。
 
 **源文件/镜像状态：**本文是根目录 Canonical / Informative 阅读指南 `04-memory-compiler/README.md` 的 Non-Canonical 简体中文镜像；英文文件是其 Non-Canonical 配对语言镜像。R53 已针对阅读指南范围 supersede Issue #564 comment 7074302216 中相反的分类；该历史评论保持不变。规范规格各自拥有独立的根目录规范源文件。
+
+## 实现映射
+
+| 阅读指南职责 | 规范来源 | 实现位置 | 状态 |
+|---|---|---|---|
+| Compiler 阅读入口 | 本 README | 文档资产 | DOCUMENTED |
+| E 流水线规格 | `compiler-overview.md` | 见 04b 映射 | DOCUMENTED |
+| 其余核心源规格 | 已列出的源文档 | 尚未建立逐项实现映射 | UNKNOWN |
+| Brain 语义输入 | Memory Brain 规范源 | UNKNOWN | UNKNOWN |
+| Runtime 消费者边界 | Runtime 规范源 | UNKNOWN | UNKNOWN |
+
+本 README 是导航与权威边界文档，不会独立实现 Compiler 流水线。
+
+## 偏差登记
+
+| ID | 差异 | 状态 |
+|---|---|---|
+| MC-GUIDE-DEV-01 | 阅读指南完整性与实际实现覆盖之间的差异 | NOT ESTABLISHED |
+| MC-GUIDE-DEV-02 | 其余核心源规格与可执行实现之间的差异 | NOT ESTABLISHED |
+
+## 未实现项
+
+| ID | 项目 | 状态 | 关闭条件 |
+|---|---|---|---|
+| MC-GUIDE-OPEN-01 | 其余源规格 | 参见尚待双语化的核心源规范 | 逐文档核验 |
+| MC-GUIDE-OPEN-02 | 交叉引用完整性 | UNKNOWN | 核验全部链接与权威引用 |
+| MC-GUIDE-OPEN-03 | 已索引规格的实现覆盖 | UNKNOWN | 04b 与各源文档的证据 |
+
+## 责任与归属
+
+| 职责 | 建议角色 Owner | 人员指派 |
+|---|---|---|
+| Compiler 阅读指南权威性 | E — Memory Compiler | NEEDS-HUMAN |
+| Brain 语义源协调 | D — Memory Brain | NEEDS-HUMAN |
+| 架构一致性 | A — Architecture | NEEDS-HUMAN |
+| 领域契约协调 | B — Domain Model | NEEDS-HUMAN |

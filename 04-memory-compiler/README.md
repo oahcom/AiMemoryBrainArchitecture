@@ -69,3 +69,39 @@ E owns source ingestion/compilation orchestration, candidate generation, stage l
 CANDIDATE descriptions are not approved schemas. E emits neutral CandidateProposition/ExtractionIR only; it does not mint ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef or infer Fact from confidence. D owns canonical identity/revision/currentness/lifecycle and D ForgetFence; I owns authorization/PermissionEpoch, attestor authorization, retention and global Forget policy/completion. Exact B/D/I/H/Storage consumer contracts and transaction/compatibility evidence remain OPEN. No schema, DDL, public API, wire or Runtime freeze is authorized.
 
 **Source/mirror status:** this root reading guide is the sole Canonical document for the `memory-compiler/reading-guide` scope and remains Informative. The EN and ZH-CN files under `docs/en` and `docs/zh-CN` are Non-Canonical language mirrors. R53 superseded the contrary reading-guide classification in Issue #564 comment 7074302216; that historical comment remains unchanged. The normative Compiler Overview and Extraction/Normalization specifications have separate canonical root sources.
+
+## Implementation Mapping
+
+| Reading-guide responsibility | Canonical source | Implementation location | Status |
+|---|---|---|---|
+| Compiler reading entry | This README | Documentation asset | DOCUMENTED |
+| E pipeline specification | `compiler-overview.md` | See 04b mapping | DOCUMENTED |
+| Remaining core source specifications | Listed source documents | Individual implementation mapping not established | UNKNOWN |
+| Brain semantic inputs | Memory Brain canonical sources | UNKNOWN | UNKNOWN |
+| Runtime consumer boundary | Runtime canonical sources | UNKNOWN | UNKNOWN |
+
+This README is a navigation and authority document. It does not independently implement the compiler pipeline.
+
+## Deviation Register
+
+| ID | Difference | Status |
+|---|---|---|
+| MC-GUIDE-DEV-01 | Reading-guide completeness versus actual implementation coverage | NOT ESTABLISHED |
+| MC-GUIDE-DEV-02 | Remaining core source specifications versus executable implementation | NOT ESTABLISHED |
+
+## Unimplemented Items
+
+| ID | Item | Status | Closure condition |
+|---|---|---|---|
+| MC-GUIDE-OPEN-01 | Remaining source specifications | Refer to Remaining core source specifications | Per-document verification |
+| MC-GUIDE-OPEN-02 | Cross-reference completeness | UNKNOWN | All links and authority references verified |
+| MC-GUIDE-OPEN-03 | Implementation coverage of indexed specifications | UNKNOWN | 04b and individual source evidence |
+
+## Responsibility and Ownership
+
+| Responsibility | Proposed role Owner | Human assignment |
+|---|---|---|
+| Compiler reading-guide authority | E — Memory Compiler | NEEDS-HUMAN |
+| Brain semantic source coordination | D — Memory Brain | NEEDS-HUMAN |
+| Architecture consistency | A — Architecture | NEEDS-HUMAN |
+| Domain-contract coordination | B — Domain Model | NEEDS-HUMAN |
