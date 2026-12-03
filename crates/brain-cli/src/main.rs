@@ -33,6 +33,7 @@ use memory_storage::PrepareRequest;
 #[cfg(test)]
 use memory_storage_sqlite::AuthoritativeCanonicalFence;
 use memory_storage_sqlite::CanonicalFenceTargetKind as StorageCanonicalFenceTargetKind;
+use memory_storage_sqlite::forget::ForgetGrant;
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
@@ -48,6 +49,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
+
+/// Scope a persisted grant must carry before `brain forget` will fence
+/// anything. Forget is deliberately not implied by `memory:write`.
+const FORGET_SCOPE: &str = "memory:forget";
 
 /// Embedded NT-05 defaults.
 ///
@@ -1411,9 +1416,135 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     Ok(())
 }
 
-fn run_forget(args: impl Iterator<Item = String>) -> Result<(), String> {
-    let _ = args;
-    Err("local fence issuance is disabled: use `brain forget-authoritative --store <path> --scope <scope.json> --forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>`".to_owned())
+/// `brain forget` — the grant-authorized production forget path.
+///
+/// Authority is the persisted transport identity + authorization epoch +
+/// `memory:forget` grant, i.e. the same three tables the verified-read
+/// authority reads. The grant is resolved here and then re-read *inside* the
+/// forget write transaction by `forget_t1_authorized`, so a revocation or an
+/// epoch bump that lands between the two reads aborts the forget instead of
+/// racing it. No D-authoritative value is accepted from the operator.
+fn run_forget(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut store_path: Option<PathBuf> = None;
+    let mut scope_path: Option<PathBuf> = None;
+    let mut principal_id: Option<String> = None;
+    let mut tenant_id: Option<String> = None;
+    let mut nonce: Option<String> = None;
+    let mut memory_id: Option<String> = None;
+    let mut forget_reason: Option<String> = None;
+
+    while let Some(arg) = args.next() {
+        let value = || format!("missing value for {arg}");
+
+        match arg.as_str() {
+            "--store" => {
+                store_path = Some(PathBuf::from(args.next().ok_or_else(value)?));
+            }
+            "--scope" => {
+                scope_path = Some(PathBuf::from(args.next().ok_or_else(value)?));
+            }
+            "--principal" => {
+                principal_id = Some(args.next().ok_or_else(value)?);
+            }
+            "--tenant" => {
+                tenant_id = Some(args.next().ok_or_else(value)?);
+            }
+            "--nonce" => {
+                nonce = Some(args.next().ok_or_else(value)?);
+            }
+            "--forget" => {
+                memory_id = Some(args.next().ok_or_else(value)?);
+            }
+            "--forget-reason" => {
+                forget_reason = Some(args.next().ok_or_else(value)?);
+            }
+            "--forget-version" => {
+                return Err(
+                    "--forget-version is not part of the authorized forget path: \
+                     the RT-01 closure is memory-level"
+                        .to_owned(),
+                );
+            }
+            "--d-fence-generation" | "--d-commit-cursor" | "--i-permission-epoch" => {
+                return Err(format!(
+                    "U-05 §3.1 violation: operator-supplied D-authoritative values are rejected; \
+                     the authorized forget path reads its own epoch. Rejected argument: {arg}"
+                ));
+            }
+            _ => return Err(usage()),
+        }
+    }
+
+    let store_path = store_path.ok_or_else(usage)?;
+    let scope_path = scope_path.ok_or_else(usage)?;
+    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
+    let principal_id = principal_id
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| "--principal must be non-empty".to_owned())?;
+    let tenant_id = tenant_id
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| "--tenant must be non-empty".to_owned())?;
+    let nonce = nonce
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| "--nonce must be non-empty".to_owned())?;
+    let reason_digest = forget_reason
+        .filter(|reason| !reason.trim().is_empty())
+        .ok_or_else(|| "--forget-reason must be non-empty".to_owned())?;
+
+    let scope_bytes = fs::read(&scope_path).map_err(|error| {
+        format!(
+            "cannot read forget scope {}: {error}",
+            scope_path.display()
+        )
+    })?;
+    let scopes: Vec<ScopeRef> = serde_json::from_slice(&scope_bytes)
+        .map_err(|error| format!("invalid forget scope file: {error}"))?;
+
+    let mut storage = SqliteMemoryStorage::open(&store_path)
+        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
+
+    // Pre-check for a clear denial before a transaction opens. This is not the
+    // authority: `forget_t1_authorized` re-reads the same rows in its own
+    // write transaction and is what actually decides.
+    let snapshot = storage
+        .read_authorization_snapshot(&principal_id, &tenant_id)
+        .map_err(|error| format!("forget authorization unavailable: {error:?}"))?;
+
+    if !snapshot
+        .scopes
+        .iter()
+        .any(|grant| grant.scope_id == FORGET_SCOPE)
+    {
+        return Err(format!(
+            "forget denied: principal {principal_id} has no {FORGET_SCOPE} grant"
+        ));
+    }
+
+    let expected_epoch = i64::try_from(snapshot.epoch)
+        .map_err(|_| "authorization epoch does not fit in i64".to_owned())?;
+
+    let sequence = storage
+        .forget_t1_authorized(
+            &memory_id,
+            &reason_digest,
+            &scopes,
+            &ForgetGrant {
+                principal_id: &principal_id,
+                tenant_id: &tenant_id,
+                required_scope: FORGET_SCOPE,
+                expected_epoch,
+                nonce: &nonce,
+            },
+        )
+        .map_err(|error| format!("forget failed: {error:?}"))?;
+
+    println!("forget:");
+    println!("  memory_id: {}", memory_id.as_str());
+    println!("  fence_generation: {sequence}");
+    println!("  authority: {FORGET_SCOPE} grant at epoch {expected_epoch}");
+    println!("  nonce: {nonce}");
+
+    Ok(())
 }
 
 /// The T2 consumer `forget_cleanup_tasks` never had: physical reclaim plus the
@@ -2853,7 +2984,12 @@ fn usage() -> String {
         "  restore-authoritative\n",
         "      Execute an authoritative restore operation.\n",
         "\n",
-        "usage: brain forget is disabled; use forget-authoritative instead.\n",
+        "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
+        "--principal <id> --tenant <id> --nonce <token> --forget <memory_id> ",
+        "--forget-reason <digest>\n",
+        "       Requires an active memory:forget grant for the principal. The grant is\n",
+        "       re-read inside the forget transaction, so a revocation in between aborts.\n",
+        "       U-05 §3.1: operator-supplied D authority values are rejected.\n",
         "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
         "       U-05 §3.1: operator-supplied D authority values are rejected; a D signing\n",

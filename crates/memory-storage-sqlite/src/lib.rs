@@ -15,6 +15,8 @@ pub use path_preflight::{preflight_database_path, SqliteDatabasePathError};
 pub mod vector_index;
 
 #[cfg(test)]
+mod forget_authorization_tests;
+#[cfg(test)]
 mod forget_wiring_tests;
 
 use memory_domain::{

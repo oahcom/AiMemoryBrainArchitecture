@@ -295,6 +295,15 @@ impl DAuthorityPort for SqliteDAuthority {
             });
         }
 
+        // LEGACY / NON-TRUSTED GENERATION (MAX+1).
+        //
+        // This counter is not a D-authority signature and must not be described
+        // as one: it is a local monotonic increment. Forget reaches it through
+        // the authorized CLI path (`brain forget --principal ... --nonce ...`),
+        // which requires a persisted `memory:forget` grant, but the generation
+        // itself is still minted here. Kept until the grant-authorized path has
+        // shipped green and a real issuance channel can supply the generation;
+        // then this branch and its watermark update are deleted.
         let current = crate::SqliteMemoryStorage::read_watermarks(connection)?;
         let generation = current
             .max_d_fence_generation

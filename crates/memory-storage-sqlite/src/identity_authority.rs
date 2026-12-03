@@ -353,6 +353,77 @@ impl super::SqliteMemoryStorage {
             scopes,
         })
     }
+
+    /// Re-reads the identity, epoch and grant inside the caller's write
+    /// transaction.
+    ///
+    /// `expected_epoch` is the epoch the caller observed when it resolved the
+    /// snapshot. A grant revoked in between, an epoch advanced in between, or a
+    /// deleted grant row all fail closed, so the caller never holds a decision
+    /// the database no longer supports. This is a CAS on the persisted epoch,
+    /// not a second optimistic read.
+    pub(crate) fn require_scope_in_tx(
+        connection: &rusqlite::Connection,
+        principal_id: &str,
+        tenant_id: &str,
+        required_scope: &str,
+        expected_epoch: i64,
+    ) -> Result<(), AuthorityLookupError> {
+        if !validate_non_empty(principal_id)
+            || !validate_non_empty(tenant_id)
+            || !validate_non_empty(required_scope)
+            || expected_epoch < 1
+        {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        let row = connection
+            .query_row(
+                "
+                SELECT i.status, e.epoch, g.epoch, g.status
+                FROM memory_transport_identities i
+                JOIN memory_authorization_epochs e
+                  ON e.principal_id = i.principal_id
+                 AND e.tenant_id = i.tenant_id
+                 AND e.grant_domain = 'memory'
+                JOIN memory_authorization_grants g
+                  ON g.principal_id = i.principal_id
+                 AND g.tenant_id = i.tenant_id
+                 AND g.grant_domain = 'memory'
+                WHERE i.principal_id = ?1
+                  AND i.tenant_id = ?2
+                  AND g.scope_id = ?3
+                ",
+                params![principal_id, tenant_id, required_scope],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, String>(3)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|_| AuthorityLookupError::Unavailable)?
+            .ok_or(AuthorityLookupError::Unknown)?;
+
+        let (identity_status, epoch, grant_epoch, grant_status) = row;
+
+        if parse_identity_status(&identity_status)? != IdentityStatus::Active {
+            return Err(AuthorityLookupError::Unknown);
+        }
+
+        if epoch != expected_epoch || grant_epoch != epoch {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        if grant_status != "active" {
+            return Err(AuthorityLookupError::Unknown);
+        }
+
+        Ok(())
+    }
 }
 
 #[cfg(test)]

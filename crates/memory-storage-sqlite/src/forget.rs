@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
 use crate::fts5::{Fts5SearchCompleteness, Fts5SearchHit, Fts5SearchRequest, Fts5SearchResponse};
+use crate::identity_authority::AuthorityLookupError;
 use crate::uow::ActiveWriteTx;
 use crate::SqliteMemoryStorage;
 use memory_domain::{MemoryLifecycle, MemoryVersion, OpaqueId, ScopeRef};
@@ -80,6 +81,25 @@ pub(crate) fn validate_wal_checkpoint(result: (i64, i64, i64)) -> Result<(i64, i
     Ok((log_frames, checkpointed_frames))
 }
 
+/// Authorization evidence a forget caller must present.
+///
+/// The CLI resolves this from `memory_transport_identities`,
+/// `memory_authorization_epochs` and `memory_authorization_grants` and passes
+/// the epoch it observed. Storage re-reads the same rows inside the forget
+/// write transaction, so a grant revoked or an epoch advanced after the CLI
+/// looked still aborts the forget: the check and the write cannot be split.
+#[derive(Clone, Copy, Debug)]
+pub struct ForgetGrant<'a> {
+    pub principal_id: &'a str,
+    pub tenant_id: &'a str,
+    /// Scope the grant must carry, e.g. `memory:forget`.
+    pub required_scope: &'a str,
+    /// Epoch the caller observed; a mismatch fails closed.
+    pub expected_epoch: i64,
+    /// Caller-supplied replay token, unique per forget request.
+    pub nonce: &'a str,
+}
+
 impl SqliteMemoryStorage {
     pub fn init_forget_cleanup_schema(conn: &Connection) -> Result<(), StorageError> {
         conn.execute_batch(
@@ -118,7 +138,19 @@ impl SqliteMemoryStorage {
         }
 
         let mut tx = self.begin_write()?;
+        let sequence = Self::forget_t1_in_tx(&mut tx, memory_id, reason_digest, scope)?;
+        tx.commit()?;
+        Ok(sequence)
+    }
 
+    /// T1 body. The caller owns the transaction, so the authorized entry point
+    /// can put the grant check and the fence in the same atomic boundary.
+    pub(crate) fn forget_t1_in_tx(
+        tx: &mut ActiveWriteTx<'_>,
+        memory_id: &OpaqueId,
+        reason_digest: &str,
+        scope: &[ScopeRef],
+    ) -> Result<i64, StorageError> {
         let (scope_json, memory_json): (String, String) = tx
             .connection()
             .query_row(
@@ -151,10 +183,9 @@ impl SqliteMemoryStorage {
             // band — never discharged them, and skipping them here would leave
             // that plaintext unreachable forever.
             Self::project_forgotten_lifecycle(tx.connection(), memory_id, &memory_json)?;
-            Self::purge_artifacts_in_tx(&mut tx, memory_id)?;
+            Self::purge_artifacts_in_tx(tx, memory_id)?;
             Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id.as_str(), generation)?;
 
-            tx.commit()?;
             return Ok(generation);
         }
 
@@ -190,12 +221,96 @@ impl SqliteMemoryStorage {
 
         // Same transaction: logical index erasure + payload tombstone. Physical
         // reclaim (checkpoint/VACUUM) stays in T2.
-        Self::purge_artifacts_in_tx(&mut tx, memory_id)?;
+        Self::purge_artifacts_in_tx(tx, memory_id)?;
 
         Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id.as_str(), sequence)?;
 
+        Ok(sequence)
+    }
+
+    /// Authorized T1: the grant re-read and the fence share one transaction.
+    ///
+    /// Replay is guarded by the `idempotency` primary key under the
+    /// `forget:<nonce>` namespace, so a second call with the same nonce rolls
+    /// the whole transaction back instead of forgetting twice.
+    pub fn forget_t1_authorized(
+        &mut self,
+        memory_id: &OpaqueId,
+        reason_digest: &str,
+        scope: &[ScopeRef],
+        grant: &ForgetGrant<'_>,
+    ) -> Result<i64, StorageError> {
+        Self::validate_scope_set(scope)?;
+
+        if reason_digest.is_empty() {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let mut tx = self.begin_authorized_forget(grant)?;
+        let sequence = Self::forget_t1_in_tx(&mut tx, memory_id, reason_digest, scope)?;
+        Self::consume_forget_nonce(tx.connection(), memory_id.as_str(), grant)?;
         tx.commit()?;
         Ok(sequence)
+    }
+
+
+    /// Opens the write transaction every authorized forget runs in: the grant
+    /// is re-read before any row is touched, inside the same transaction that
+    /// later commits the fence.
+    fn begin_authorized_forget(
+        &mut self,
+        grant: &ForgetGrant<'_>,
+    ) -> Result<ActiveWriteTx<'_>, StorageError> {
+        if grant.nonce.trim().is_empty() {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let tx = self.begin_write()?;
+
+        Self::require_scope_in_tx(
+            tx.connection(),
+            grant.principal_id,
+            grant.tenant_id,
+            grant.required_scope,
+            grant.expected_epoch,
+        )
+        .map_err(|error| match error {
+            AuthorityLookupError::Unavailable => StorageError::TransactionUnavailable,
+            AuthorityLookupError::Unknown | AuthorityLookupError::Invalid => {
+                StorageError::PermissionDenied
+            }
+        })?;
+
+        Ok(tx)
+    }
+
+    /// Records the nonce in the fence's transaction. A replay collides on the
+    /// `idempotency` primary key and aborts the whole forget.
+    fn consume_forget_nonce(
+        connection: &Connection,
+        memory_id: &str,
+        grant: &ForgetGrant<'_>,
+    ) -> Result<(), StorageError> {
+        connection
+            .execute(
+                "INSERT INTO idempotency (idempotency_key, memory_id, request_digest, receipt_json)
+                 VALUES (?1, ?2, ?3, '{}')",
+                params![
+                    format!("forget:{}", grant.nonce),
+                    memory_id,
+                    grant.required_scope
+                ],
+            )
+            .map_err(|error| match error {
+                rusqlite::Error::SqliteFailure(failure, _)
+                    if failure.code == rusqlite::ErrorCode::ConstraintViolation =>
+                {
+                    StorageError::IdempotencyConflict
+                }
+                _ => StorageError::TransactionUnavailable,
+            })?;
+
+        Ok(())
     }
 
     /// T2: physical reclaim. Requires a prior T1 for the same memory.
