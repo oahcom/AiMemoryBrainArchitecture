@@ -1,21 +1,109 @@
-//! RT-07: `IndexWatermark -> DerivedIndexWatermark` is one pure, auditable
-//! conversion that preserves gaps and never fabricates a verified generation.
+//! RT-07: persisted watermarks are converted only through verified authority.
 
 use memory_runtime::{
-    CanonicalCommitCursor, DerivedIndexWatermark, ForgetFenceCursor, GapState, IndexPartitionKind,
-    IndexWatermark, PermissionEpoch, VerifiedIndexGeneration,
+    convert_persisted_watermarks, AuthorityPortResult, AuthorizationAuthority,
+    AuthorizationSnapshot, CanonicalCommitAuthority, CanonicalCommitCursor, ForgetFenceAuthority,
+    ForgetFenceCursor, IdentityResolver, IndexPartitionKind, IndexWatermark, PermissionEpoch,
+    ResolvedPrincipal, TrustedPartitionRegistry, VerifiedIndexAuthority, VerifiedIndexGeneration,
+    VerifiedReadAuthority, VerifiedReadAuthorityFactory, VerifiedReadRequest, WatermarkConvertError,
 };
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-const CONVERSION: &str = "impl From<IndexWatermark> for DerivedIndexWatermark";
+const CONVERSION: &str = "pub(crate) fn convert_index_watermark_single_audited(";
 
-fn raw(applied: u64, fence: u64, gap: bool, generation: u64) -> IndexWatermark {
+struct AuthorityPorts;
+
+impl IdentityResolver for AuthorityPorts {
+    fn resolve(&self, presented: &ResolvedPrincipal) -> AuthorityPortResult<ResolvedPrincipal> {
+        Ok(presented.clone())
+    }
+}
+
+impl AuthorizationAuthority for AuthorityPorts {
+    fn authorization_for(
+        &self,
+        _principal: &ResolvedPrincipal,
+    ) -> AuthorityPortResult<AuthorizationSnapshot> {
+        Ok(AuthorizationSnapshot {
+            scopes: BTreeSet::from(["memory:read".to_owned()]),
+            permission_epoch: PermissionEpoch::new(7),
+        })
+    }
+}
+
+impl ForgetFenceAuthority for AuthorityPorts {
+    fn current_fence(
+        &self,
+        _principal: &ResolvedPrincipal,
+    ) -> AuthorityPortResult<ForgetFenceCursor> {
+        Ok(ForgetFenceCursor::new(40))
+    }
+}
+
+impl CanonicalCommitAuthority for AuthorityPorts {
+    fn current_commit(
+        &self,
+        _principal: &ResolvedPrincipal,
+    ) -> AuthorityPortResult<CanonicalCommitCursor> {
+        Ok(CanonicalCommitCursor::new(120))
+    }
+}
+
+impl VerifiedIndexAuthority for AuthorityPorts {
+    fn verified_generation(
+        &self,
+        _principal: &ResolvedPrincipal,
+        _permission_epoch: PermissionEpoch,
+        _fence_cursor: ForgetFenceCursor,
+        _commit_cursor: CanonicalCommitCursor,
+    ) -> AuthorityPortResult<VerifiedIndexGeneration> {
+        Ok(VerifiedIndexGeneration(9))
+    }
+}
+
+struct Registry;
+
+impl TrustedPartitionRegistry for Registry {
+    fn kind_for(&self, partition_id: &str) -> Option<IndexPartitionKind> {
+        match partition_id {
+            "fts5-primary" => Some(IndexPartitionKind::Fts5),
+            "vector-primary" => Some(IndexPartitionKind::Vector),
+            _ => None,
+        }
+    }
+}
+
+fn request() -> VerifiedReadRequest {
+    VerifiedReadRequest::new(
+        ResolvedPrincipal::new("alice", "tenant-a").expect("valid principal"),
+        BTreeSet::from(["memory:read".to_owned()]),
+        PermissionEpoch::new(7),
+        ForgetFenceCursor::new(40),
+        CanonicalCommitCursor::new(120),
+        VerifiedIndexGeneration(9),
+    )
+}
+
+fn authority() -> VerifiedReadAuthority {
+    VerifiedReadAuthorityFactory::new(
+        &AuthorityPorts,
+        &AuthorityPorts,
+        &AuthorityPorts,
+        &AuthorityPorts,
+        &AuthorityPorts,
+    )
+    .build(&request())
+    .expect("all authority ports provide a complete snapshot")
+}
+
+fn raw(applied: u64, fence: Option<u64>, gap: bool, generation: u64) -> IndexWatermark {
     IndexWatermark {
         partition_id: "fts5-primary".to_owned(),
         partition_kind: IndexPartitionKind::Fts5,
         applied_through: CanonicalCommitCursor::new(applied),
-        applied_fence_cursor: Some(ForgetFenceCursor::new(fence)),
-        permission_epoch: Some(PermissionEpoch::new(7)),
+        applied_fence_cursor: fence.map(ForgetFenceCursor::new),
+        permission_epoch: None,
         applied_lifecycle_cursor: None,
         index_generation: generation,
         schema_version: None,
@@ -23,92 +111,91 @@ fn raw(applied: u64, fence: u64, gap: bool, generation: u64) -> IndexWatermark {
     }
 }
 
+fn convert(source: &[IndexWatermark]) -> Result<Vec<memory_runtime::DerivedIndexWatermark>, WatermarkConvertError> {
+    convert_persisted_watermarks(source, &authority(), &Registry)
+}
+
 #[test]
-fn conversion_is_pure_and_deterministic() {
-    let source = raw(120, 40, false, 9);
-    let first = DerivedIndexWatermark::from(source.clone());
-    let second = DerivedIndexWatermark::from(source);
+fn conversion_is_deterministic_and_uses_authoritative_metadata() {
+    let source = [raw(120, Some(40), false, 0)];
+    let first = convert(&source).unwrap();
+    let second = convert(&source).unwrap();
 
     assert_eq!(first, second);
-    assert_eq!(first.partition_id(), "fts5-primary");
-    assert_eq!(first.applied_through(), CanonicalCommitCursor::new(120));
+    assert_eq!(first[0].partition_id(), "fts5-primary");
+    assert_eq!(first[0].applied_through(), CanonicalCommitCursor::new(120));
     assert_eq!(
-        first.applied_fence_cursor(),
+        first[0].applied_fence_cursor(),
         Some(ForgetFenceCursor::new(40))
     );
-    assert_eq!(first.permission_epoch(), Some(PermissionEpoch::new(7)));
+    assert_eq!(first[0].permission_epoch(), Some(PermissionEpoch::new(7)));
     assert_eq!(
-        first.verified_generation(),
+        first[0].verified_generation(),
         Some(VerifiedIndexGeneration(9))
     );
-    assert_eq!(first.gap_state(), GapState::KnownNoGap);
+    assert_eq!(first[0].gap_state(), memory_runtime::GapState::KnownNoGap);
 }
 
 #[test]
-fn a_reported_gap_is_carried_over_untouched() {
-    let converted = DerivedIndexWatermark::from(raw(120, 40, true, 9));
+fn a_reported_gap_is_preserved_and_has_no_verified_generation() {
+    let converted = convert(&[raw(120, Some(40), true, 9)]).unwrap();
 
-    assert_eq!(converted.gap_state(), GapState::KnownGap);
-    assert_eq!(
-        converted.verified_generation(),
-        None,
-        "a gapped partition has no verified generation"
-    );
-    assert_ne!(
-        converted.verified_generation(),
-        Some(VerifiedIndexGeneration(0)),
-        "unknown must never be materialised as generation zero"
-    );
+    assert_eq!(converted[0].gap_state(), memory_runtime::GapState::KnownGap);
+    assert_eq!(converted[0].verified_generation(), None);
 }
 
 #[test]
-fn an_unreported_fence_leaves_the_generation_unknown() {
-    let mut source = raw(120, 40, false, 9);
-    source.applied_fence_cursor = None;
-    source.permission_epoch = None;
+fn an_unreported_fence_leaves_gap_and_generation_unknown() {
+    let converted = convert(&[raw(120, None, false, 9)]).unwrap();
 
-    let converted = DerivedIndexWatermark::from(source);
-
-    assert_eq!(converted.applied_fence_cursor(), None);
-    assert_eq!(converted.permission_epoch(), None);
-    assert_eq!(converted.verified_generation(), None);
-}
-
-#[test]
-fn a_zero_generation_stays_unknown_instead_of_becoming_generation_zero() {
-    let converted = DerivedIndexWatermark::from(raw(120, 40, false, 0));
-
-    assert_eq!(converted.verified_generation(), None);
-    assert_ne!(
-        converted.verified_generation(),
-        Some(VerifiedIndexGeneration(0))
-    );
+    assert_eq!(converted[0].applied_fence_cursor(), None);
+    assert_eq!(converted[0].gap_state(), memory_runtime::GapState::Unknown);
+    assert_eq!(converted[0].verified_generation(), None);
 }
 
 #[test]
 fn an_imbalanced_partition_is_not_silently_max_merged() {
-    // applied_through (10) is behind the applied fence cursor (40).
-    let converted = DerivedIndexWatermark::from(raw(10, 40, false, 9));
+    let converted = convert(&[raw(10, Some(40), false, 9)]).unwrap();
 
-    assert_eq!(converted.applied_through(), CanonicalCommitCursor::new(10));
+    assert_eq!(converted[0].applied_through(), CanonicalCommitCursor::new(10));
     assert_eq!(
-        converted.applied_fence_cursor(),
-        Some(ForgetFenceCursor::new(40))
+        converted[0].gap_state(),
+        memory_runtime::GapState::Unknown
     );
+    assert_eq!(converted[0].verified_generation(), None);
+}
+
+#[test]
+fn persisted_commit_ahead_of_verified_commit_is_rejected() {
     assert_eq!(
-        converted.gap_state(),
-        GapState::Unknown,
-        "an imbalanced partition cannot establish a trustworthy gap declaration"
-    );
-    assert_eq!(
-        converted.verified_generation(),
-        None,
-        "imbalance must surface as unknown, never as a max() of the two cursors"
+        convert(&[raw(121, Some(40), false, 9)]),
+        Err(WatermarkConvertError::WatermarkAheadOfVerifiedCommit)
     );
 }
 
 #[test]
-fn exactly_one_conversion_exists_in_the_workspace() {
+fn unregistered_partition_is_rejected() {
+    let mut source = raw(120, Some(40), false, 9);
+    source.partition_id = "unregistered".to_owned();
+
+    assert_eq!(
+        convert(&[source]),
+        Err(WatermarkConvertError::UnregisteredPartition)
+    );
+}
+
+#[test]
+fn duplicate_partition_ids_are_rejected_as_a_batch() {
+    let source = [raw(120, Some(40), false, 9), raw(120, Some(40), false, 9)];
+
+    assert_eq!(
+        convert(&source),
+        Err(WatermarkConvertError::DuplicatePartition)
+    );
+}
+
+#[test]
+fn exactly_one_audited_conversion_exists_in_the_workspace() {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates");
     let mut hits: Vec<PathBuf> = Vec::new();
     let mut stack = vec![crates];
@@ -140,9 +227,5 @@ fn exactly_one_conversion_exists_in_the_workspace() {
         .map(|path| std::fs::canonicalize(path).expect("canonical hit path"))
         .collect();
 
-    assert_eq!(
-        observed,
-        vec![expected],
-        "the conversion must have exactly one definition"
-    );
+    assert_eq!(observed, vec![expected]);
 }
