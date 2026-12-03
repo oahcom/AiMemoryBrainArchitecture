@@ -182,12 +182,14 @@ def check_with_authority(
     *,
     a_records: dict | None = None,
     a_claims: dict | None = None,
+    a_problems: list[str] | None = None,
     claims: list | None = None,
     maintenance_authorized: bool = False,
 ) -> tuple[int, str]:
     """Run the authoritative gate with deterministic allocation evidence."""
     a_records = a_records or {}
     a_claims = a_claims or {}
+    a_problems = a_problems or []
     claims = claims or []
     output = io.StringIO()
 
@@ -219,7 +221,7 @@ def check_with_authority(
             ),
             unittest.mock.patch.object(
                 checker, "read_aid_claim_records",
-                return_value=(a_records, []),
+                return_value=(a_records, a_problems),
             ),
         ):
             result = checker.check(

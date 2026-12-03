@@ -71,6 +71,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/adr/ADR-RUN-001-durable-store-and-transaction-boundaries.md"
     relationship: reference
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    relationship: reference
 
 session_evidence:
   - role: implementation_authoring

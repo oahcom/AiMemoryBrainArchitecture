@@ -1129,6 +1129,13 @@ def check(
                 match = re.match(r"CLAIM_EVENT_INVALID (AID-[0-9]{4}-[0-9]{3})/", problem)
                 if match:
                     event_problems_by_id.setdefault(match.group(1), []).append(problem)
+            # A claim record problem is scoped the same way: only the AID whose
+            # allocation evidence this candidate actually needs can red it.
+            a_problems_by_id: dict[str, list[str]] = {}
+            for problem in a_problems:
+                match = re.match(r"CLAIM_INVALID (AID-[0-9]{4}-[0-9]{3}) ", problem)
+                if match:
+                    a_problems_by_id.setdefault(match.group(1), []).append(problem)
         else:
             claims, registry_source = load_claims(base, head, registry)
     except DuplicateClaims as exc:
@@ -1279,8 +1286,8 @@ def check(
     if registry_ref:
         ledger_by_id = {claim["work_item_id"]: claim for claim in claims}
         historical: list[str] = []
-        violations.extend(a_problems)
         for work_item_id in sorted(introduced):
+            violations.extend(a_problems_by_id.get(work_item_id, []))
             in_a = work_item_id in a_claims
             in_b = work_item_id in ledger_by_id
             in_d = work_item_id in base_map
@@ -1311,7 +1318,16 @@ def check(
                 reservation = reservation if isinstance(reservation, dict) else {}
                 record = a_records.get(work_item_id)
                 if record is None:
-                    continue  # already reported by a_problems
+                    if (
+                        reservation.get("ref")
+                        == f"{aid_claims_prefix}{work_item_id}"
+                    ):
+                        violations.append(
+                            f"A_B_PROJECTION_UNVERIFIABLE {work_item_id}: "
+                            "the B row projects the A claim ref, but the "
+                            "authoritative A record is invalid or unreadable"
+                        )
+                    continue  # the A claim problem was reported above
                 # A row is a projection only when it says it projects the A ref.
                 # Historical rows point at the ledger itself; they are permanent
                 # reservations, not projections, and their original evidence is
