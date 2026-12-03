@@ -6,6 +6,8 @@
 //! - They are not production defaults or approved SLA values.
 //! - Unsupported scenarios must remain explicitly unsupported.
 
+#![allow(dead_code)]
+
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 
 use memory_storage_sqlite::SqliteMemoryStorage;

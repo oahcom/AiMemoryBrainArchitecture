@@ -593,12 +593,9 @@ mod tests {
                 has_gap: false,
             },
         ];
-        let converted = crate::convert_persisted_watermarks(
-            &persisted,
-            &conversion_authority,
-            &EmptyRegistry,
-        )
-        .expect("test authority and registry convert persisted watermarks");
+        let converted =
+            crate::convert_persisted_watermarks(&persisted, &conversion_authority, &EmptyRegistry)
+                .expect("test authority and registry convert persisted watermarks");
 
         let result = VerifiedReadContext::verify_with_partitions(
             &request,

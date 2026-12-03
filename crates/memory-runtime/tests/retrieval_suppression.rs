@@ -21,13 +21,15 @@ fn filter() -> RetrievalScopeFilter {
 }
 
 fn watermark(gap: bool, cursor: u64) -> IndexWatermark {
-    IndexWatermark::new(
+    let mut watermark = IndexWatermark::new(
         "partition-1",
         IndexPartitionKind::Fts5,
         CanonicalCommitCursor::new(cursor),
         0,
         gap,
-    )
+    );
+    watermark.applied_fence_cursor = Some(ForgetFenceCursor::new(0));
+    watermark
 }
 
 fn authority(fence: u64, fenced: &[&str], epoch: u64) -> SuppressionAuthorityState {

@@ -81,15 +81,21 @@ sys.exit(1 if bad else 0)
 
 Both checks read only git history and the ledger body; they change no implementation and report *which row to refresh*, not whether a gate passed.
 
-**The machine ledger is out of sync.** In `scripts/ci/rt_gates.json`, `RT-01`–`RT-20` are still all `Pending`;
-`python scripts/ci/check_rt_gates.py` at this baseline (exit code 4) prints:
+**The machine ledger status has been updated.** At the earlier evidence baseline `d35d47bf53784a91292239d6aa83e6f5c42f10f6`, all `RT-01`–`RT-20` entries in `scripts/ci/rt_gates.json` were `Pending`; the historical output of `python scripts/ci/check_rt_gates.py` (exit code 4) was:
 
 ```
 RT SUMMARY: passed=0 failed=0 not_runnable=5 path_missing=15
 RT gate evaluation: NOT READY (path_missing=15 not_runnable=5); no RT gate has a recorded passing run.
 ```
 
-This file does not modify that JSON and does not claim any gate passed. **Only `RT-07` and `RT-15` are `PROVEN`, and both quote real test output.**
+On the current baseline `f913cd67c75c5f8b811ac41867babe23a85771ee`, re-verification shows that `RT-01` and `RT-02` are now `Passed`, while the remaining 18 gates are still `Pending`. The current output of `python -X utf8 scripts/ci/check_rt_gates.py` (exit code 4) is:
+
+```
+RT SUMMARY: passed=0 failed=0 not_runnable=12 path_missing=8 registered_pending=8
+RT gate evaluation: NOT READY (passed=0 failed=0 not_runnable=12 path_missing=8 registered_pending=8); a gate counts as PASSED only after a recorded run exited 0, and a registration never counts as one.
+```
+
+This file does not modify that JSON. A machine-ledger `Passed` status is not equivalent to this document's architectural-evidence classification of `PROVEN`. **Only `RT-07` and `RT-15` are classified as `PROVEN`, and both include real test output.**
 
 ## 2. Evidence environment
 
@@ -124,7 +130,8 @@ git grep -c "transaction_with_behavior" HEAD -- crates/           -> 7 files; me
 git grep -o "begin_nested" HEAD -- crates/ | wc -l                -> 0
 git grep -c "search_fts5" HEAD -- crates/brain-cli/               -> 0 (no match)
 git grep -n "DEFAULT_RECALL_MAX" HEAD -- crates/                  -> only 4 provenance comments in recall-limits.defaults.conf
-python -X utf8 -c "…rt_gates.json…"                               -> every gate status == Pending
+python -X utf8 -c "…rt_gates.json…"                               -> [historical snapshot at d35d47bf53784a91292239d6aa83e6f5c42f10f6] every gate status == Pending
+python -X utf8 -c "…rt_gates.json…"                               -> [current snapshot at f913cd67c75c5f8b811ac41867babe23a85771ee] RT-01=Passed, RT-02=Passed, RT-03..RT-20=Pending
 ```
 
 **Why the full suites were not re-run**: free space on the evidence machine dropped to 5 GB and
@@ -159,8 +166,12 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 `python -m pytest scripts/ci/test_rt_19_crate_layering.py` was **red**
 (`registered edges no longer exist: [('memory-compiler','rusqlite')]`) because `#2410` had already removed `rusqlite`
 from `memory-compiler/Cargo.toml` while `scripts/ci/rt19_pending_removal.json` still registered that edge. `#2455`
-dropped the stale baseline entry and the test went back to 8 passed. No workflow references that test, so main's red
-light was never surfaced by CI.
+dropped the stale baseline entry and the test went back to 8 passed. The test was already referenced by a workflow when the ledger entry for `#2455` was written; it was not absent from CI integration. The step named `Run RT-19 and RT-20 graph tests` in `.github/workflows/arch-gates.yml` had already been added in `#2342` (commit `774653cdcf`, 2026-12-02 23:06:39 +0800, `test(ci): make RT-19 and RT-20 (graph half) genuinely evaluable (AID-2026-803)`). It passes the PR base SHA, merge-group base SHA, or `github.event.before` through the `RT19_BASE_SHA` environment variable. The step runs:
+
+- `python3 -m unittest discover -s scripts/ci -p "test_rt_19_*.py" -v`
+- `python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v`
+
+Therefore, the original statement that no workflow referenced this test was already incorrect when written. This document makes no conclusion about why the red light on `main` before `#2455` was not surfaced by CI; the available measured evidence does not establish the cause.
 
 ## 3. Gate-by-gate verdicts
 
@@ -439,7 +450,9 @@ Run: `cargo test -p bmcp-protocol --test rt_17_untrusted_taint_propagation` → 
 
 **Status**: `PARTIAL`
 
-Run: `python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.27s`
+Historical test run: `python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.27s`; the original record does not identify the individual commit SHA for this run, so it is not treated as the current-baseline result.
+
+Current-baseline run at `f913cd67c75c5f8b811ac41867babe23a85771ee`: `python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.50s`, exit 0.
 
 | Sub-requirement (V3 text fragment) | Evidence | Verdict |
 |---|---|---|
@@ -448,7 +461,7 @@ Run: `python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed
 | removes `memory-event-store-sqlite` | The same file still has `memory-event-store-sqlite = { path = "...", optional = true }`; the `sqlite` feature lists `dep:memory-event-store-sqlite` | Not met |
 | Moves the eight `AdmissionStore` DDL to `memory-event-store-sqlite` | `CREATE TABLE` in `crates/memory-compiler/src/admission.rs` → 0 hits; the 8 admission tables live in `memory-event-store-sqlite/src/` | Met |
 | retaining `final_publication_gate` through Ports | `AdmissionLedgerPort` / `AdmissionTx` in `crates/memory-event-store/src/admission.rs`; implemented by `memory-event-store-sqlite/src/admission_ledger.rs` | Met |
-| Does the gate test prove "removed" | `#2455` already dropped the stale `memory-compiler -> rusqlite` entry; re-running `python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` here gives `8 passed in 0.73s`; the only remaining baseline edge is `memory-compiler -> memory-event-store-sqlite` | Partial (the rusqlite side is checkable; the other edge is still pending removal) |
+| Does the gate test prove "removed" | `#2455` already dropped the stale `memory-compiler -> rusqlite` entry; another earlier record of `python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.73s` exists (the original record does not identify its own commit sha, so it is not treated as the current-baseline result); on the current baseline `f913cd67c75c5f8b811ac41867babe23a85771ee` the same command gives `8 passed in 0.50s`, exit 0; the only remaining baseline edge is `memory-compiler -> memory-event-store-sqlite` | Partial (the rusqlite side is checkable; the other edge is still pending removal) |
 
 **Gap**: `memory-event-store-sqlite` remains an optional direct dependency of `memory-compiler`; `rusqlite` is removed and the baseline is aligned. The gate test is still a `head ⊆ base` ratchet over the pending-removal baseline.
 

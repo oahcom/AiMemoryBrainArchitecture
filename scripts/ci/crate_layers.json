@@ -292,6 +292,10 @@
       },
       {
         "from": "brain-bench",
+        "to": "memory-storage"
+      },
+      {
+        "from": "brain-bench",
         "to": "memory-storage-sqlite"
       },
       {

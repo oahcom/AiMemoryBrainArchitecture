@@ -325,12 +325,8 @@ mod verified_suppression_pipeline_tests {
             },
         ];
 
-        convert_persisted_watermarks(
-            &raw,
-            &authority,
-            &TestPartitionRegistry::new(),
-        )
-        .expect("trusted fixture watermarks convert")
+        convert_persisted_watermarks(&raw, &authority, &TestPartitionRegistry::new())
+            .expect("trusted fixture watermarks convert")
     }
 
     fn candidate(memory_id: &str, cursor: u64) -> CandidateRecord {

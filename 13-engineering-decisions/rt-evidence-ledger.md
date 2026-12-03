@@ -80,15 +80,21 @@ sys.exit(1 if bad else 0)
 
 两条检查都只读 git 历史与台账正文，不改任何实现；触发时输出的是「该刷新哪一行」，不是「门禁通过与否」。
 
-**机器台账未同步。** `scripts/ci/rt_gates.json` 中 `RT-01`–`RT-20` 仍全部为 `Pending`；
-`python scripts/ci/check_rt_gates.py` 在本次基线（退出码 4）输出：
+**机器台账状态已更新。** 在此前取证基线 `d35d47bf53784a91292239d6aa83e6f5c42f10f6` 上，`scripts/ci/rt_gates.json` 中 `RT-01`–`RT-20` 曾全部为 `Pending`；当时 `python scripts/ci/check_rt_gates.py`（退出码 4）的历史输出为：
 
 ```
 RT SUMMARY: passed=0 failed=0 not_runnable=5 path_missing=15
 RT gate evaluation: NOT READY (path_missing=15 not_runnable=5); no RT gate has a recorded passing run.
 ```
 
-本文件不修改该 JSON，也不声称任何门禁已通过。**只有 `RT-07` 与 `RT-15` 被判为 `PROVEN`，且都附实跑输出。**
+在当前基线 `f913cd67c75c5f8b811ac41867babe23a85771ee` 上重新核验，`RT-01`、`RT-02` 已为 `Passed`，其余 18 个 gate 仍为 `Pending`。`python -X utf8 scripts/ci/check_rt_gates.py`（退出码 4）的当前输出为：
+
+```
+RT SUMMARY: passed=0 failed=0 not_runnable=12 path_missing=8 registered_pending=8
+RT gate evaluation: NOT READY (passed=0 failed=0 not_runnable=12 path_missing=8 registered_pending=8); a gate counts as PASSED only after a recorded run exited 0, and a registration never counts as one.
+```
+
+本文件不修改该 JSON。机器台账中的 `Passed` 状态不等同于本文件对架构证据的 `PROVEN` 判定。**只有 `RT-07` 与 `RT-15` 被判为 `PROVEN`，且都附实跑输出。**
 
 ## 2. 取证环境
 
@@ -123,7 +129,8 @@ git grep -c "transaction_with_behavior" HEAD -- crates/           -> 7 files; me
 git grep -o "begin_nested" HEAD -- crates/ | wc -l                -> 0
 git grep -c "search_fts5" HEAD -- crates/brain-cli/               -> 0 (no match)
 git grep -n "DEFAULT_RECALL_MAX" HEAD -- crates/                  -> only 4 provenance comments in recall-limits.defaults.conf
-python -X utf8 -c "…rt_gates.json…"                               -> every gate status == Pending
+python -X utf8 -c "…rt_gates.json…"                               -> [historical snapshot at d35d47bf53784a91292239d6aa83e6f5c42f10f6] every gate status == Pending
+python -X utf8 -c "…rt_gates.json…"                               -> [current snapshot at f913cd67c75c5f8b811ac41867babe23a85771ee] RT-01=Passed, RT-02=Passed, RT-03..RT-20=Pending
 ```
 
 **未重跑全套 crate 的原因**：取证机上磁盘余量一度只剩 5 GB，`cargo test -p memory-storage-sqlite` 直接失败于
@@ -155,7 +162,12 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 **`#2455` 当时修掉的既有缺陷**：`origin/main` 上 `python -m pytest scripts/ci/test_rt_19_crate_layering.py` 本是**红的**
 （`registered edges no longer exist: [('memory-compiler','rusqlite')]`），原因是 `#2410` 已在 `memory-compiler/Cargo.toml` 删除 `rusqlite`，
 但 `scripts/ci/rt19_pending_removal.json` 仍登记该边。`#2455` 删除这条失效基线项，测试恢复 8 passed。
-该测试未被任何 workflow 引用，因此 main 的红灯未在 CI 暴露。
+该测试在 `#2455` 编写台账时已经被 workflow 引用，并非未接入 CI。`.github/workflows/arch-gates.yml` 中名为 `Run RT-19 and RT-20 graph tests` 的 step 早在 `#2342`（commit `774653cdcf`，2026-12-02 23:06:39 +0800，`test(ci): make RT-19 and RT-20 (graph half) genuinely evaluable (AID-2026-803)`）就已加入，并通过 `RT19_BASE_SHA` 环境变量传入 PR base SHA、merge-group base SHA 或 `github.event.before`。该 step 执行：
+
+- `python3 -m unittest discover -s scripts/ci -p "test_rt_19_*.py" -v`
+- `python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v`
+
+因此，原先关于「该测试未被任何 workflow 引用」的陈述不成立。至于 `#2455` 之前 main 上的红灯为何没有在 CI 暴露，本文件不给结论；现有实测证据不足以确定原因。
 
 ## 3. 逐条定级
 
@@ -434,7 +446,9 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 **Status**: `PARTIAL`
 
-实跑：`python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.27s`
+历史实跑记录：`python -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.27s`；该次运行的独立 commit SHA 未在原记录中注明，不将其作为当前基线结果。
+
+当前基线 `f913cd67c75c5f8b811ac41867babe23a85771ee` 实跑：`python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.50s`，exit 0。
 
 | 子要求（V3 原文片段） | 证据 | 判定 |
 |---|---|---|
@@ -443,7 +457,7 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 | removes `memory-event-store-sqlite` | 同文件仍有 `memory-event-store-sqlite = { path = "...", optional = true }`；`sqlite` feature 含 `dep:memory-event-store-sqlite` | 未满足 |
 | Moves the eight `AdmissionStore` DDL to `memory-event-store-sqlite` | `crates/memory-compiler/src/admission.rs` 中 `CREATE TABLE` 0 命中；8 张准入表由 `memory-event-store-sqlite/src/` 承载 | 满足 |
 | retaining `final_publication_gate` through Ports | `crates/memory-event-store/src/admission.rs` `AdmissionLedgerPort` / `AdmissionTx`；`memory-event-store-sqlite/src/admission_ledger.rs` 实现 | 满足 |
-| 门禁测试是否证明「已移除」 | `#2455` 已删除 `rt19_pending_removal.json` 中失效的 `memory-compiler -> rusqlite` 条目；本次重跑 `python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.73s`，剩余基线仅 `memory-compiler -> memory-event-store-sqlite` | 部分（rusqlite 侧已可核验，另一条仍待移除） |
+| 门禁测试是否证明「已移除」 | `#2455` 已删除 `rt19_pending_removal.json` 中失效的 `memory-compiler -> rusqlite` 条目；另有一条此前记录 `python -X utf8 -m pytest scripts/ci/test_rt_19_crate_layering.py -q` → `8 passed in 0.73s`（原记录未注明独立 commit sha，不作为当前基线结果）；当前基线 `f913cd67c75c5f8b811ac41867babe23a85771ee` 实跑同一条命令 → `8 passed in 0.50s`，exit 0；剩余基线仅 `memory-compiler -> memory-event-store-sqlite` | 部分（rusqlite 侧已可核验，另一条仍待移除） |
 
 **Gap**: `memory-event-store-sqlite` 仍是 `memory-compiler` 的可选直接依赖；`rusqlite` 已移除且基线已对齐。门禁测试仍只是待移除基线上的 `head ⊆ base` 棘轮。
 

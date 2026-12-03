@@ -10,7 +10,7 @@
 //! The classification is deliberately conservative on Windows: an ACL denial
 //! and a read-only volume both surface as `PermissionDenied` / `SQLITE_CANTOPEN`
 //! and are reported as [`SqliteDatabasePathError::FilesystemWriteDenied`].
-//! [`SqliteDatabasePathError::ReadOnlyFilesystem`] is only reported when SQLite
+//! [`SqliteDatabasePathError::ReadOnlyDatabase`] is only reported when SQLite
 //! itself answers `SQLITE_READONLY`, which proves the database refused a write
 //! but not that the whole volume is read-only.
 
@@ -36,7 +36,7 @@ pub enum SqliteDatabasePathError {
     /// Another connection holds the write lock.
     WriteLockBusy { path: PathBuf },
     /// SQLite refused a write with `SQLITE_READONLY`.
-    ReadOnlyFilesystem { path: PathBuf },
+    ReadOnlyDatabase { path: PathBuf },
     /// The filesystem denied the write and the exact cause is not provable.
     FilesystemWriteDenied { path: PathBuf },
     /// Anything else, with the originating message kept verbatim.
@@ -63,9 +63,9 @@ impl std::fmt::Display for SqliteDatabasePathError {
                 "SQLite database is locked by another writer: {}",
                 path.display()
             ),
-            Self::ReadOnlyFilesystem { path } => write!(
+            Self::ReadOnlyDatabase { path } => write!(
                 formatter,
-                "SQLite database is on a read-only filesystem: {}",
+                "SQLite database rejected a write operation (read-only): {}",
                 path.display()
             ),
             Self::FilesystemWriteDenied { path } => write!(
@@ -149,7 +149,7 @@ fn classify(path: &Path, error: &SqliteError) -> SqliteDatabasePathError {
                 path: path.to_path_buf(),
             }
         }
-        ErrorCode::ReadOnly => SqliteDatabasePathError::ReadOnlyFilesystem {
+        ErrorCode::ReadOnly => SqliteDatabasePathError::ReadOnlyDatabase {
             path: path.to_path_buf(),
         },
         ErrorCode::CannotOpen | ErrorCode::PermissionDenied => {
@@ -307,5 +307,25 @@ mod tests {
             "a missing parent is neither a lock nor a format problem: {outcome:?}"
         );
         assert!(!directory.0.join("absent").exists());
+    }
+
+    #[test]
+    fn sqlite_readonly_maps_to_readonly_database_without_claiming_filesystem() {
+        let path = Path::new("brain.sqlite");
+        let err = SqliteError::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_READONLY),
+            None,
+        );
+        let mapped = classify(path, &err);
+        assert_eq!(
+            mapped,
+            SqliteDatabasePathError::ReadOnlyDatabase {
+                path: path.to_path_buf()
+            }
+        );
+        assert_eq!(
+            mapped.to_string(),
+            "SQLite database rejected a write operation (read-only): brain.sqlite"
+        );
     }
 }

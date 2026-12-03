@@ -137,9 +137,7 @@ impl TrustedPartitionRegistry for TestPartitionRegistry {
     }
 }
 
-fn matching_watermarks(
-    authority: &VerifiedReadAuthority,
-) -> Vec<DerivedIndexWatermark> {
+fn matching_watermarks(authority: &VerifiedReadAuthority) -> Vec<DerivedIndexWatermark> {
     let persisted = [
         memory_runtime::IndexWatermark {
             partition_id: "fts5-main".to_owned(),
@@ -165,12 +163,8 @@ fn matching_watermarks(
         },
     ];
 
-    memory_runtime::convert_persisted_watermarks(
-        &persisted,
-        authority,
-        &TestPartitionRegistry,
-    )
-    .expect("trusted authority and registry convert persisted watermarks")
+    memory_runtime::convert_persisted_watermarks(&persisted, authority, &TestPartitionRegistry)
+        .expect("trusted authority and registry convert persisted watermarks")
 }
 #[test]
 fn test_only_in_memory_authority_builds_a_complete_matching_snapshot() {
@@ -266,7 +260,7 @@ fn every_dimension_mismatch_between_request_and_authority_is_rejected() {
             VerifiedReadContext::verify_with_partitions(
                 mismatched_request,
                 &authority,
-                &matching_watermarks(),
+                &matching_watermarks(&authority),
                 ("fts5-main", "vector-main"),
                 &TestPartitionRegistry,
             )

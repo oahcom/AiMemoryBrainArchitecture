@@ -1,0 +1,122 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
+# Session role / use case
+
+Post-merge backfill authoring session for `AID-2026-994`, concerning the FTS5-ERASURE documentation and implementation-comment alignment already merged in PR #2442.
+
+The original PR #2442 merged with `Work Item ID: NONE` and no AID attribution. This work item records the already completed change retrospectively. It is not an attribution repair for PR #2442, and it does not claim that the original PR carried this AID.
+
+implementing_ai_session: `6b10e067-d8e0-83ec-85c0-b9d15b9e29c4`.
+
+## Original PR #2442 merge facts
+
+The following facts were measured for PR #2442:
+
+- State: `MERGED`
+- `mergedAt`: `2026-12-03T05:39:28Z`
+- `mergedBy`: `oahcom`
+- `headRefOid`: `308106e25f6cb4d3c3bbedc88013bdd343b6b8c8`
+- `baseRefOid`: `87924de3233a5be4db89cf4563627f9bec24a9c7`
+- Merge commit: `c994ac5c4961c4d801002e80456ec4af96c02713`
+
+The merged PR body contained the following Work Item ID section:
+
+```markdown
+## Work Item ID
+
+NONE
+```
+
+It then explained that the change corrected existing documentation statements against the measured FTS5 erasure mechanism, did not open a new work item, and did not reuse another work item's ID. The body had zero occurrences of `AID-2026-089` and zero occurrences of `AID`. The merged state was therefore unassigned, not attributed to another AID.
+
+## Required check result at merge
+
+At the merged head, `GOV-DOC-001 structural checks` was `FAILURE`.
+
+The measured cause was an installation-level GitHub API 403 quota failure. This was reported as unrelated to the content of PR #2442. The merge party nevertheless merged the PR while this required check was in `FAILURE`.
+
+This record preserves the failure state. It does not describe the check as passed, infer a successful rerun, or claim that this backfill repairs the original merge's check result.
+
+## Merged change inventory
+
+The merged change contained three files with a total diff of `+58/-36`:
+
+- `13-engineering-decisions/architecture-freeze-v3-contract.md`: `+27/-17`
+- `13-engineering-decisions/architecture-freeze-v3-contract.en.md`: `+27/-16`
+- `crates/memory-storage-sqlite/src/forget.rs`: `+4/-3`, comment-only
+
+The two contract documents aligned the FTS5 erasure statements with the measured SQLite mechanism. The `forget.rs` edit corrected an implementation comment. No executable behavior or tests were changed in this merged change.
+
+## Abandoned AID-2026-993 intermediate attempt
+
+Before the instruction to stop creating claim refs, the execution party created two remote refs for an intermediate attempt:
+
+- `refs/heads/aid-claims/AID-2026-993` → `eb6619395d480079c27fdaad60850cff1f55c028`
+- `refs/heads/claim-carrier/AID-2026-993` → the same commit, `eb6619395d480079c27fdaad60850cff1f55c028`
+
+The associated claim record bound `pull_request_number` to `2442` and `source_branch` to `fix/fts5-erasure-statement-alignment`.
+
+The repository's claim refs are create-only and non-deletable. Consequently, AID-2026-993 is occupied and cannot be reused. This was an abandoned intermediate attempt; it is not the attribution, claim, or provenance of AID-2026-994. This backfill does not delete, alter, or reuse either ref.
+
+The selected backfill identifier is `AID-2026-994`, following the supplied measured maxima: claim refs maximum `993`, origin/main tree maximum `987`, and open PRs in flight maximum `992`; the next identifier is `994`.
+
+## Session delivery history
+
+The authoring history belongs to ChatGPT session `6b10e067-d8e0-83ec-85c0-b9d15b9e29c4`, account `acct2`.
+
+The following delivery receipts are reproduced verbatim:
+
+- `SEND fts5-erasure-prompt.md -> 200 respLen=18568630 in 121s`
+- `SEND fts5-erasure-prbody-fix.md -> 200 respLen=1567321 in 30s`
+- `SEND fts5-erasure-prbody-v3.md -> 200 respLen=1038943 in 20s`
+- `SEND fts5-erasure-prbody-v4.md -> 200 respLen=3981363 in 28s`
+- `SEND fts5-erasure-wi-none.md -> 200 respLen=60313 in 8s`
+- `SEND fts5-erasure-aid991.md -> 200 respLen=5361657 in 68s`
+- `SEND fts5-erasure-aid991-fix.md -> 200 respLen=217377 in 12s`
+
+The rounds served these purposes:
+
+1. `fts5-erasure-prompt.md`: initial FTS5-ERASURE task prompt, establishing the contract-versus-measured-mechanism alignment task and the supplied repository facts.
+2. `fts5-erasure-prbody-fix.md`: first PR-body correction round.
+3. `fts5-erasure-prbody-v3.md`: subsequent PR-body revision incorporating the measured mechanical precheck requirements.
+4. `fts5-erasure-prbody-v4.md`: further PR-body revision after the preceding correction round.
+5. `fts5-erasure-wi-none.md`: attempted PR-body correction using `NONE`, later superseded when the measured precheck and Session Evidence validator behavior was reported.
+6. `fts5-erasure-aid991.md`: attempted creation of a new work-item carrier for PR #2442 using AID-2026-991.
+7. `fts5-erasure-aid991-fix.md`: correction round for that carrier attempt after the prompt snapshot's committed-blob byte count and hashes were measured.
+
+These receipts document delivery and response lengths. They do not establish that the corresponding PR body or work-item registration passed repository gates.
+
+`14-ai-development/work-items/AID-2026-994/prompt-v1.md` is the request text authored for this post-merge backfill. It is not the original execution prompt used for PR #2442 and must not be represented as such.
+
+The committed Git blob for `prompt-v1.md` has been measured as:
+- Bytes: `5062`
+- SHA-256: `fb68a9579be799059019ef3ed89484d8e96dc2b0b4e652d4fffc0788dde35d08`
+- Git blob: `06b2b70473311e6c8c86eb5a5ce73f8d4541a665`
+
+The manifest records the measured SHA-256 and byte count so that its prompt snapshot fields match the referenced committed blob. `executed_prompt_provenance` remains `NOT_VERIFIED` because this file is the current backfill request text, not the original execution prompt for PR #2442. These measurements verify the identity and size of the backfill request file only; they do not establish or imply the provenance, contents, or recovery of PR #2442's original execution prompt.
+
+## Backfill boundary
+
+This backfill does not create a claim ref for `AID-2026-994`. If a machine gate requires a claim ref, that is an Owner-side action; this record does not perform it or claim that it has been satisfied.
+
+This work item is a retrospective record only. It does not change any content already merged by PR #2442, repair that PR's Work Item ID declaration, change code or tests, change any gate threshold, baseline, allowed set, allowlist, or exemption, change an Owner ruling, or promote the FTS5 canonical or verification status.

@@ -45,6 +45,10 @@ fn public_candidate_generation_filters_untrusted_scopes_and_requires_fresh_index
         0,
         false,
     );
+    let watermark = IndexWatermark {
+        applied_fence_cursor: Some(ForgetFenceCursor::new(0)),
+        ..watermark
+    };
     let candidates = vec![
         candidate("memory:read", 10),
         candidate("memory:private", 10),
@@ -79,6 +83,10 @@ fn public_candidate_generation_fails_closed_on_index_gap() {
         0,
         true,
     );
+    let watermark = IndexWatermark {
+        applied_fence_cursor: Some(ForgetFenceCursor::new(0)),
+        ..watermark
+    };
 
     assert_eq!(
         candidate_generation(&filter, &watermark, &[candidate("memory:read", 10)]),
