@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-
 SCRIPT = Path(__file__).with_name("check_fence_issuer.py")
 sys.path.insert(0, str(SCRIPT.parent))
 
+import check_fence_issuer  # noqa: E402
 from check_fence_issuer import detect_shapes, self_test  # noqa: E402
 
 
@@ -275,3 +275,86 @@ def test_self_test_checks_rust_wrapped_sql() -> None:
 @pytest.fixture
 def isolated_root(tmp_path: Path) -> Path:
     return tmp_path
+
+
+def test_stale_allowlist_entry_fails_in_process(
+    isolated_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    relative = "crates/example/src/lib.rs"
+
+    write_fixture(
+        isolated_root,
+        relative,
+        """
+fn read_watermark() {
+    let sql = "SELECT COALESCE(MAX(fence_sequence), 0) FROM fences";
+}
+""",
+    )
+
+    monkeypatch.setattr(
+        check_fence_issuer,
+        "ALLOWLIST",
+        (
+            {
+                "file": relative,
+                "shape": "max_plus_one_fence",
+                "expected_count": 2,
+                "reason": "Regression test for stale allowlist detection",
+            },
+        ),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            str(SCRIPT),
+            "--root",
+            str(isolated_root),
+        ],
+    )
+
+    result = check_fence_issuer.main()
+    output = capsys.readouterr()
+
+    assert result == 1
+    assert "stale allowlist entry" in output.out
+    assert "expected 2, found 0" in output.out
+    assert "1 stale allowlist entry(ies) must be deleted" in output.out
+
+
+def test_empty_allowlist_and_no_issuance_passes_in_process(
+    isolated_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write_fixture(
+        isolated_root,
+        "crates/example/src/lib.rs",
+        """
+fn read_watermark() {
+    let sql = "SELECT COALESCE(MAX(fence_sequence), 0) FROM fences";
+}
+""",
+    )
+
+    monkeypatch.setattr(check_fence_issuer, "ALLOWLIST", ())
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            str(SCRIPT),
+            "--root",
+            str(isolated_root),
+        ],
+    )
+
+    result = check_fence_issuer.main()
+    output = capsys.readouterr()
+
+    assert result == 0
+    assert "PASSED" in output.out
+    assert "0 allowlist occurrence(s) applied" in output.out
+    assert "0 stale allowlist entry(ies)" in output.out
