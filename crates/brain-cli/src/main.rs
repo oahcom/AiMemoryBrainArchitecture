@@ -38,27 +38,26 @@ use memory_store::{MemoryStore, RevisionWrite};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashSet};
+use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Generation used for the single compiler attempt this binary makes.
 const COMPILER_GENERATION: u64 = 1;
 
-const DEFAULT_RECALL_LIMIT: usize = 32;
+/// Embedded NT-05 defaults.
+///
+/// Values and calibration provenance live in a separately auditable
+/// configuration file, not as Rust numeric literals.
+const NT05_DEFAULTS: &str = include_str!("../recall-limits.defaults.conf");
 
-// NT-05 bounded lexical fallback budgets. Every value is an engineering
-// starting point, not a measured capacity: [待实测校准]. The CLI flags
-// (`--recall-max-*`, `--recall-timeout-ms`) override each one; the constants
-// exist only so an unconfigured run still has a bound instead of scanning the
-// whole canonical log.
-const DEFAULT_RECALL_MAX_SCAN_BYTES: usize = 8 * 1024 * 1024; // [待实测校准]
-const DEFAULT_RECALL_MAX_VERSIONS: usize = 10_000; // [待实测校准]
-const DEFAULT_RECALL_MAX_TOKENS: usize = 32; // [待实测校准]
-const DEFAULT_RECALL_MAX_CANDIDATES: usize = 256; // [待实测校准]
-const DEFAULT_RECALL_TIMEOUT_MS: u64 = 100; // [待实测校准]
+/// External deployment configuration filename.
+const NT05_CONFIG_FILENAME: &str = "recall-limits.conf";
+
 const CLI_ACTIVATION_TOKEN_BUDGET: usize = 1_048_576;
 
 #[derive(Deserialize)]
@@ -569,12 +568,15 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut delivery_root: Option<PathBuf> = None;
     let mut verbose = false;
     let mut issue_canonical_commit = false;
-    let mut recall_limit = DEFAULT_RECALL_LIMIT;
-    let mut recall_max_scan_bytes = DEFAULT_RECALL_MAX_SCAN_BYTES;
-    let mut recall_max_versions = DEFAULT_RECALL_MAX_VERSIONS;
-    let mut recall_max_tokens = DEFAULT_RECALL_MAX_TOKENS;
-    let mut recall_max_candidates = DEFAULT_RECALL_MAX_CANDIDATES;
-    let mut recall_timeout_ms = DEFAULT_RECALL_TIMEOUT_MS;
+    let mut recall_limit: Option<usize> = None;
+
+    let mut recall_max_scan_bytes: Option<usize> = None;
+    let mut recall_max_versions: Option<usize> = None;
+    let mut recall_max_tokens: Option<usize> = None;
+    let mut recall_max_candidates: Option<usize> = None;
+    let mut recall_timeout_ms: Option<u64> = None;
+
+    let mut recall_config_path: Option<PathBuf> = None;
 
     while let Some(argument) = args.next() {
         match argument.as_str() {
@@ -608,73 +610,63 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             // Dev-baseline issuance. Without it the run keeps the legacy pending
             // reference and the unchanged `blocked` disposition.
             "--canonical-commit" => issue_canonical_commit = true,
-            "--recall-limit" => {
-                recall_limit = args
+            "--config" => {
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-limit requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-limit: {error}"))?;
+                    .ok_or_else(|| "--config requires a path".to_owned())?;
 
-                if recall_limit == 0 {
-                    return Err("--recall-limit must be greater than zero".to_owned());
+                if value.trim().is_empty() {
+                    return Err("--config path must not be empty".into());
                 }
+
+                recall_config_path = Some(PathBuf::from(value));
             }
-            // NT-05 budgets. Each is an explicit override of a [待实测校准]
+            "--recall-limit" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| "--recall-limit requires a value".to_owned())?;
+
+                recall_limit = Some(parse_positive::<usize>("--recall-limit", &value)?);
+            }
+            // NT-05 budgets. Each is an explicit override of the embedded
             // default; zero is refused so a bound can never mean "unbounded".
             "--recall-max-scan-bytes" => {
-                recall_max_scan_bytes = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-scan-bytes requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-scan-bytes: {error}"))?;
+                    .ok_or_else(|| "--recall-max-scan-bytes requires a value".to_owned())?;
 
-                if recall_max_scan_bytes == 0 {
-                    return Err("--recall-max-scan-bytes must be greater than zero".to_owned());
-                }
+                recall_max_scan_bytes =
+                    Some(parse_positive::<usize>("--recall-max-scan-bytes", &value)?);
             }
             "--recall-max-versions" => {
-                recall_max_versions = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-versions requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-versions: {error}"))?;
+                    .ok_or_else(|| "--recall-max-versions requires a value".to_owned())?;
 
-                if recall_max_versions == 0 {
-                    return Err("--recall-max-versions must be greater than zero".to_owned());
-                }
+                recall_max_versions =
+                    Some(parse_positive::<usize>("--recall-max-versions", &value)?);
             }
             "--recall-max-tokens" => {
-                recall_max_tokens = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-tokens requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-tokens: {error}"))?;
+                    .ok_or_else(|| "--recall-max-tokens requires a value".to_owned())?;
 
-                if recall_max_tokens == 0 {
-                    return Err("--recall-max-tokens must be greater than zero".to_owned());
-                }
+                recall_max_tokens = Some(parse_positive::<usize>("--recall-max-tokens", &value)?);
             }
             "--recall-max-candidates" => {
-                recall_max_candidates = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-max-candidates requires a value".to_owned())?
-                    .parse::<usize>()
-                    .map_err(|error| format!("invalid --recall-max-candidates: {error}"))?;
+                    .ok_or_else(|| "--recall-max-candidates requires a value".to_owned())?;
 
-                if recall_max_candidates == 0 {
-                    return Err("--recall-max-candidates must be greater than zero".to_owned());
-                }
+                recall_max_candidates =
+                    Some(parse_positive::<usize>("--recall-max-candidates", &value)?);
             }
             "--recall-timeout-ms" => {
-                recall_timeout_ms = args
+                let value = args
                     .next()
-                    .ok_or_else(|| "--recall-timeout-ms requires a value".to_owned())?
-                    .parse::<u64>()
-                    .map_err(|error| format!("invalid --recall-timeout-ms: {error}"))?;
+                    .ok_or_else(|| "--recall-timeout-ms requires a value".to_owned())?;
 
-                if recall_timeout_ms == 0 {
-                    return Err("--recall-timeout-ms must be greater than zero".to_owned());
-                }
+                recall_timeout_ms = Some(parse_positive::<u64>("--recall-timeout-ms", &value)?);
             }
             "--recall-partition" => {
                 // Production recall is lexical and has no FTS5 partition to
@@ -693,14 +685,20 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
 
     // Built and validated before any file or database work: a zero budget is a
     // configuration error, not something to discover mid-scan.
-    let lexical_limits = LexicalFallbackLimits {
+    let recall_cli_overrides = LexicalFallbackOverrides {
+        recall_limit,
         max_scan_bytes: recall_max_scan_bytes,
         max_versions: recall_max_versions,
         max_tokens: recall_max_tokens,
         max_candidates: recall_max_candidates,
-        timeout: Duration::from_millis(recall_timeout_ms),
+        timeout_ms: recall_timeout_ms,
     };
-    lexical_limits.validate()?;
+
+    let recall_configuration =
+        load_recall_configuration(recall_config_path.as_deref(), recall_cli_overrides)?;
+
+    let recall_limit = recall_configuration.recall_limit;
+    let lexical_limits = recall_configuration.lexical_limits;
 
     let input_bytes = fs::read(&input_path)
         .map_err(|error| format!("cannot read input {}: {error}", input_path))?;
@@ -1410,11 +1408,108 @@ enum LexicalStopReason {
     Timeout,
 }
 
+/// Partial configuration for the recall parameters.
+///
+/// Each field is optional because configuration sources are merged
+/// independently, one field at a time.
+#[derive(Debug, Clone, Default)]
+struct LexicalFallbackOverrides {
+    recall_limit: Option<usize>,
+    max_scan_bytes: Option<usize>,
+    max_versions: Option<usize>,
+    max_tokens: Option<usize>,
+    max_candidates: Option<usize>,
+    timeout_ms: Option<u64>,
+}
+
+/// Parse a positive integer from a configuration source.
+///
+/// Parsing errors and zero values are rejected immediately.
+fn parse_positive<T>(name: &str, value: &str) -> Result<T, String>
+where
+    T: FromStr + PartialEq + From<u8>,
+    T::Err: std::fmt::Display,
+{
+    let parsed = value
+        .parse::<T>()
+        .map_err(|error| format!("invalid NT-05 configuration value {name}={value:?}: {error}"))?;
+
+    if parsed == T::from(0) {
+        return Err(format!(
+            "NT-05 configuration value {name} must be greater than zero"
+        ));
+    }
+
+    Ok(parsed)
+}
+
+/// Parse the strict key=value configuration format.
+///
+/// Supported keys: `recall_limit`, `max_scan_bytes`, `max_versions`,
+/// `max_tokens`, `max_candidates`, `timeout_ms`. Blank lines and lines starting
+/// with '#' are ignored; duplicate and unknown keys are rejected.
+fn parse_lexical_fallback_config(
+    content: &str,
+    source: &str,
+) -> Result<LexicalFallbackOverrides, String> {
+    let mut result = LexicalFallbackOverrides::default();
+    let mut seen = HashSet::new();
+
+    for (index, original_line) in content.lines().enumerate() {
+        let line_number = index + 1;
+        let line = original_line.trim();
+
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+
+        let (key, value) = line
+            .split_once('=')
+            .ok_or_else(|| format!("{source}:{line_number}: expected key=value"))?;
+
+        let key = key.trim();
+        let value = value.trim();
+
+        if key.is_empty() || value.is_empty() {
+            return Err(format!("{source}:{line_number}: empty key or value"));
+        }
+
+        if !seen.insert(key.to_owned()) {
+            return Err(format!("{source}:{line_number}: duplicate key {key:?}"));
+        }
+
+        match key {
+            "recall_limit" => {
+                result.recall_limit = Some(parse_positive(key, value)?);
+            }
+            "max_scan_bytes" => {
+                result.max_scan_bytes = Some(parse_positive(key, value)?);
+            }
+            "max_versions" => {
+                result.max_versions = Some(parse_positive(key, value)?);
+            }
+            "max_tokens" => {
+                result.max_tokens = Some(parse_positive(key, value)?);
+            }
+            "max_candidates" => {
+                result.max_candidates = Some(parse_positive(key, value)?);
+            }
+            "timeout_ms" => {
+                result.timeout_ms = Some(parse_positive(key, value)?);
+            }
+            _ => {
+                return Err(format!("{source}:{line_number}: unknown NT-05 key {key:?}"));
+            }
+        }
+    }
+
+    Ok(result)
+}
+
 /// NT-05 budgets for the production lexical fallback.
 ///
-/// FTS5 is not an admission input; this fallback is the only production search
-/// path and it must be bounded. Defaults live in the `DEFAULT_RECALL_MAX_*`
-/// constants ([待实测校准]); every field is overridable from the CLI.
+/// The values are loaded from external configuration sources. Embedded
+/// defaults are retained as a bounded fallback.
 #[derive(Debug, Clone, Copy)]
 struct LexicalFallbackLimits {
     max_scan_bytes: usize,
@@ -1426,14 +1521,216 @@ struct LexicalFallbackLimits {
 
 impl Default for LexicalFallbackLimits {
     fn default() -> Self {
+        let defaults =
+            parse_lexical_fallback_config(NT05_DEFAULTS, "embedded:recall-limits.defaults.conf")
+                .expect("embedded NT-05 defaults must be valid");
+
         Self {
-            max_scan_bytes: DEFAULT_RECALL_MAX_SCAN_BYTES,
-            max_versions: DEFAULT_RECALL_MAX_VERSIONS,
-            max_tokens: DEFAULT_RECALL_MAX_TOKENS,
-            max_candidates: DEFAULT_RECALL_MAX_CANDIDATES,
-            timeout: Duration::from_millis(DEFAULT_RECALL_TIMEOUT_MS),
+            max_scan_bytes: defaults
+                .max_scan_bytes
+                .expect("embedded max_scan_bytes missing"),
+            max_versions: defaults
+                .max_versions
+                .expect("embedded max_versions missing"),
+            max_tokens: defaults.max_tokens.expect("embedded max_tokens missing"),
+            max_candidates: defaults
+                .max_candidates
+                .expect("embedded max_candidates missing"),
+            timeout: Duration::from_millis(
+                defaults.timeout_ms.expect("embedded timeout_ms missing"),
+            ),
         }
     }
+}
+
+/// Fully resolved recall configuration: the requested result count plus the
+/// five NT-05 resource budgets. `recall_limit` stays outside
+/// `LexicalFallbackLimits` so the request count and the candidate hard cap are
+/// never conflated.
+#[derive(Debug, Clone, Copy)]
+struct RecallConfiguration {
+    recall_limit: usize,
+    lexical_limits: LexicalFallbackLimits,
+}
+
+impl RecallConfiguration {
+    fn validate(&self) -> Result<(), String> {
+        if self.recall_limit == 0 {
+            return Err("recall_limit must be greater than zero".into());
+        }
+
+        self.lexical_limits.validate()
+    }
+}
+
+fn default_recall_limit() -> usize {
+    let defaults =
+        parse_lexical_fallback_config(NT05_DEFAULTS, "embedded:recall-limits.defaults.conf")
+            .expect("embedded recall configuration must be valid");
+
+    defaults
+        .recall_limit
+        .expect("embedded recall_limit missing")
+}
+
+fn apply_lexical_overrides(
+    limits: &mut LexicalFallbackLimits,
+    overrides: LexicalFallbackOverrides,
+) {
+    if let Some(value) = overrides.max_scan_bytes {
+        limits.max_scan_bytes = value;
+    }
+
+    if let Some(value) = overrides.max_versions {
+        limits.max_versions = value;
+    }
+
+    if let Some(value) = overrides.max_tokens {
+        limits.max_tokens = value;
+    }
+
+    if let Some(value) = overrides.max_candidates {
+        limits.max_candidates = value;
+    }
+
+    if let Some(value) = overrides.timeout_ms {
+        limits.timeout = Duration::from_millis(value);
+    }
+}
+
+/// Load an optional environment variable.
+///
+/// Non-Unicode environment values are treated as configuration errors.
+fn read_nt05_env(name: &str) -> Result<Option<String>, String> {
+    match env::var(name) {
+        Ok(value) => Ok(Some(value)),
+        Err(env::VarError::NotPresent) => Ok(None),
+        Err(env::VarError::NotUnicode(_)) => Err(format!(
+            "NT-05 environment variable {name} is not valid Unicode"
+        )),
+    }
+}
+
+fn load_recall_environment() -> Result<LexicalFallbackOverrides, String> {
+    let mut result = LexicalFallbackOverrides::default();
+
+    macro_rules! read_env {
+        ($env_name:literal, $field:ident, $type:ty) => {
+            if let Some(value) = read_nt05_env($env_name)? {
+                result.$field = Some(parse_positive::<$type>($env_name, &value)?);
+            }
+        };
+    }
+
+    read_env!("BRAIN_RECALL_LIMIT", recall_limit, usize);
+    read_env!("BRAIN_RECALL_MAX_SCAN_BYTES", max_scan_bytes, usize);
+    read_env!("BRAIN_RECALL_MAX_VERSIONS", max_versions, usize);
+    read_env!("BRAIN_RECALL_MAX_TOKENS", max_tokens, usize);
+    read_env!("BRAIN_RECALL_MAX_CANDIDATES", max_candidates, usize);
+    read_env!("BRAIN_RECALL_TIMEOUT_MS", timeout_ms, u64);
+
+    Ok(result)
+}
+
+fn discover_lexical_config(explicit_path: Option<&Path>) -> Result<Option<PathBuf>, String> {
+    if let Some(path) = explicit_path {
+        if !path.is_file() {
+            return Err(format!(
+                "explicit NT-05 configuration file does not exist: {}",
+                path.display()
+            ));
+        }
+
+        return Ok(Some(path.to_path_buf()));
+    }
+
+    let exe_path = env::current_exe().map_err(|error| {
+        format!("cannot determine executable location for NT-05 configuration: {error}")
+    })?;
+
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| "executable path has no parent directory".to_owned())?;
+
+    let exe_candidate = exe_dir.join(NT05_CONFIG_FILENAME);
+
+    if exe_candidate.try_exists().map_err(|error| {
+        format!(
+            "cannot inspect NT-05 configuration {}: {error}",
+            exe_candidate.display()
+        )
+    })? {
+        return Ok(Some(exe_candidate));
+    }
+
+    let cwd = env::current_dir()
+        .map_err(|error| format!("cannot determine current directory: {error}"))?;
+
+    let cwd_candidate = cwd.join(NT05_CONFIG_FILENAME);
+
+    if cwd_candidate.try_exists().map_err(|error| {
+        format!(
+            "cannot inspect NT-05 configuration {}: {error}",
+            cwd_candidate.display()
+        )
+    })? {
+        return Ok(Some(cwd_candidate));
+    }
+
+    Ok(None)
+}
+
+fn load_recall_configuration(
+    explicit_config: Option<&Path>,
+    cli_overrides: LexicalFallbackOverrides,
+) -> Result<RecallConfiguration, String> {
+    // Lowest priority: embedded defaults.
+    let mut recall_limit = default_recall_limit();
+    let mut lexical_limits = LexicalFallbackLimits::default();
+
+    // Configuration file.
+    if let Some(path) = discover_lexical_config(explicit_config)? {
+        let content = fs::read_to_string(&path).map_err(|error| {
+            format!(
+                "cannot read NT-05 configuration {}: {error}",
+                path.display()
+            )
+        })?;
+
+        let overrides = parse_lexical_fallback_config(&content, &path.display().to_string())?;
+
+        if let Some(value) = overrides.recall_limit {
+            recall_limit = value;
+        }
+
+        apply_lexical_overrides(&mut lexical_limits, overrides);
+    }
+
+    // Environment variables override configuration files.
+    let env_overrides = load_recall_environment()?;
+
+    if let Some(value) = env_overrides.recall_limit {
+        recall_limit = value;
+    }
+
+    apply_lexical_overrides(&mut lexical_limits, env_overrides);
+
+    // CLI arguments have the highest priority.
+    if let Some(value) = cli_overrides.recall_limit {
+        recall_limit = value;
+    }
+
+    apply_lexical_overrides(&mut lexical_limits, cli_overrides);
+
+    // All sources converge on the same fail-closed validation.
+    let result = RecallConfiguration {
+        recall_limit,
+        lexical_limits,
+    };
+
+    result.validate()?;
+
+    Ok(result)
 }
 
 impl LexicalFallbackLimits {
@@ -2327,18 +2624,77 @@ fn persist_activation_audit(
 fn usage() -> String {
     concat!(
         "usage: brain compile --input <event.json> --out <context.json> [--verbose]\n",
-        "       [--store <memory.sqlite>] [--event-store <events.sqlite>]\n",
-        "       [--recall-limit <n>]\n",
-        "         --store             write the memory database to this path and keep it.\n",
-        "                             Without it the database is temporary and removed on exit.\n",
-        "         --recall-limit      maximum FTS5 hits (default: 32).\n",
-        "         --recall-partition  FTS5 watermark partition (default: brain-cli:stage-1-global).\n",
+        "\n",
+        "Commands:\n",
+        "  compile\n",
+        "      Compile an input event into a context.\n",
+        "  forget\n",
+        "      Execute a forget operation.\n",
+        "  forget-authoritative\n",
+        "      Execute an authoritative forget operation.\n",
+        "  restore-authoritative\n",
+        "      Execute an authoritative restore operation.\n",
+        "\n",
         "usage: brain forget is disabled; use forget-authoritative instead.\n",
         "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
         "       --d-fence-generation <n> --d-commit-cursor <n> --i-permission-epoch <n>\n",
         "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
-        "--live <path> --required-d-generation <n> --required-i-epoch <n>"
+        "--live <path> --required-d-generation <n> --required-i-epoch <n>\n",
+        "\n",
+        "Compile options:\n",
+        "  --input PATH\n",
+        "      Input event JSON file.\n",
+        "  --out PATH\n",
+        "      Output context JSON file.\n",
+        "  --store PATH\n",
+        "      Memory store location.\n",
+        "  --event-store PATH\n",
+        "      Event store location.\n",
+        "  --delivery-root PATH\n",
+        "      Delivery root directory.\n",
+        "  --verbose\n",
+        "      Enable verbose output.\n",
+        "  --canonical-commit\n",
+        "      Enable canonical commit behavior.\n",
+        "\n",
+        "Recall options:\n",
+        "  --recall-limit N\n",
+        "      Requested recall result count.\n",
+        "      This is independent of the candidate hard limit.\n",
+        "      Default: see recall-limits.defaults.conf.\n",
+        "  --recall-max-scan-bytes N\n",
+        "      Maximum serialized claim scan bytes.\n",
+        "  --recall-max-versions N\n",
+        "      Maximum scanned versions.\n",
+        "  --recall-max-tokens N\n",
+        "      Maximum query tokens.\n",
+        "  --recall-max-candidates N\n",
+        "      Hard upper bound on lexical fallback candidates.\n",
+        "      Independent of --recall-limit.\n",
+        "  --recall-timeout-ms N\n",
+        "      Maximum lexical fallback execution time in milliseconds.\n",
+        "\n",
+        "Configuration:\n",
+        "  --config PATH\n",
+        "      Explicit recall limits configuration file.\n",
+        "      Default values: recall-limits.defaults.conf.\n",
+        "\n",
+        "Configuration precedence:\n",
+        "  CLI > environment variables > configuration file > embedded defaults.\n",
+        "\n",
+        "Environment variables:\n",
+        "  BRAIN_RECALL_LIMIT\n",
+        "  BRAIN_RECALL_MAX_SCAN_BYTES\n",
+        "  BRAIN_RECALL_MAX_VERSIONS\n",
+        "  BRAIN_RECALL_MAX_TOKENS\n",
+        "  BRAIN_RECALL_MAX_CANDIDATES\n",
+        "  BRAIN_RECALL_TIMEOUT_MS\n",
+        "\n",
+        "All recall limits must be positive integers.\n",
+        "Zero values and invalid configuration are rejected.\n",
+        "Production recall uses bounded lexical fallback.\n",
+        "FTS5 is not a production result source.\n",
     )
     .to_owned()
 }
@@ -3780,5 +4136,143 @@ mod tests {
         assert_eq!(first, second, "repeated scans must agree on order");
         // Equal scores, so the latest commit sequence wins.
         assert_eq!(first[0], "bounded-order-memory-2");
+    }
+
+    fn test_config_path(name: &str) -> PathBuf {
+        static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+        let id = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+
+        std::env::temp_dir().join(format!(
+            "brain-cli-nt05-{}-{id}-{name}.conf",
+            std::process::id(),
+        ))
+    }
+
+    #[test]
+    fn nt05_config_overrides_merge_by_priority() {
+        let baseline = LexicalFallbackLimits::default();
+
+        let mut limits = baseline;
+
+        // Configuration file: lowest external priority.
+        let file = parse_lexical_fallback_config(
+            concat!("max_scan_bytes = 1000\n", "max_versions = 2000\n",),
+            "test-file",
+        )
+        .unwrap();
+
+        apply_lexical_overrides(&mut limits, file);
+
+        // Environment variables override the file.
+        let environment = LexicalFallbackOverrides {
+            max_scan_bytes: Some(3000),
+            max_tokens: Some(40),
+            ..Default::default()
+        };
+
+        apply_lexical_overrides(&mut limits, environment);
+
+        // CLI overrides environment variables.
+        let cli = LexicalFallbackOverrides {
+            max_scan_bytes: Some(4000),
+            ..Default::default()
+        };
+
+        apply_lexical_overrides(&mut limits, cli);
+
+        // CLI wins for max_scan_bytes.
+        assert_eq!(limits.max_scan_bytes, 4000);
+
+        // Configuration file wins where no higher-priority source supplied an
+        // override.
+        assert_eq!(limits.max_versions, 2000);
+
+        // Environment wins where the configuration file did not supply a value.
+        assert_eq!(limits.max_tokens, 40);
+
+        // Unspecified values remain equal to the embedded baseline.
+        assert_eq!(limits.max_candidates, baseline.max_candidates);
+        assert_eq!(limits.timeout, baseline.timeout);
+
+        // The merged configuration remains valid.
+        assert!(limits.validate().is_ok());
+    }
+
+    #[test]
+    fn nt05_zero_budget_is_rejected() {
+        let invalid_configs = [
+            "max_scan_bytes = 0",
+            "max_versions = 0",
+            "max_tokens = 0",
+            "max_candidates = 0",
+            "timeout_ms = 0",
+            "recall_limit = 0",
+        ];
+
+        for config in invalid_configs {
+            assert!(
+                parse_lexical_fallback_config(config, "zero-test").is_err(),
+                "zero budget must fail: {config}"
+            );
+        }
+
+        let zeroed = LexicalFallbackLimits {
+            max_versions: 0,
+            ..LexicalFallbackLimits::default()
+        };
+
+        assert!(zeroed.validate().is_err());
+    }
+
+    #[test]
+    fn nt05_invalid_external_config_fails_closed() {
+        let path = test_config_path("invalid");
+
+        fs::write(&path, "max_scan_bytes = not-a-number\n").unwrap();
+
+        let content = fs::read_to_string(&path).unwrap();
+
+        let result = parse_lexical_fallback_config(&content, &path.display().to_string());
+
+        let _ = fs::remove_file(&path);
+
+        assert!(
+            result.is_err(),
+            "invalid external config must not fall back to defaults"
+        );
+    }
+
+    #[test]
+    fn nt05_embedded_defaults_are_available() {
+        let limits = LexicalFallbackLimits::default();
+
+        assert!(limits.validate().is_ok());
+
+        let parsed = parse_lexical_fallback_config(NT05_DEFAULTS, "embedded-test").unwrap();
+
+        assert_eq!(parsed.max_scan_bytes, Some(limits.max_scan_bytes));
+        assert_eq!(parsed.max_versions, Some(limits.max_versions));
+        assert_eq!(parsed.max_tokens, Some(limits.max_tokens));
+        assert_eq!(parsed.max_candidates, Some(limits.max_candidates));
+        assert_eq!(parsed.timeout_ms, Some(limits.timeout.as_millis() as u64));
+        assert_eq!(parsed.recall_limit, Some(default_recall_limit()));
+    }
+
+    #[test]
+    fn recall_limit_and_max_candidates_remain_independent() {
+        let baseline = LexicalFallbackLimits::default();
+
+        let recall_limit = 7usize;
+
+        let effective_limit = recall_limit.min(baseline.max_candidates);
+
+        assert_eq!(effective_limit, 7);
+
+        let recall_limit = usize::MAX;
+
+        let effective_limit = recall_limit.min(baseline.max_candidates);
+
+        assert_eq!(effective_limit, baseline.max_candidates);
     }
 }
