@@ -451,7 +451,7 @@ impl CompilerStageOutcome {
         let blocking = false_flags.first().copied().unwrap_or("none");
         match self.disposition {
             PublicationDisposition::Published => {
-                "compiler stage published: all eight publication flags are true".to_owned()
+                "compiler stage published: all six boolean publication flags are true".to_owned()
             }
             PublicationDisposition::Blocked => format!(
                 "compiler stage blocked: publication not authorized; blocking flag: {blocking}; false flags: [{}]",
@@ -468,8 +468,8 @@ impl CompilerStageOutcome {
     }
 }
 
-/// The eight proof flags in the order `PublicationGate` evaluates them, so the
-/// first `false` entry is exactly the flag that produced the disposition.
+/// The six boolean proof flags in the order `PublicationGate` evaluates them,
+/// so the first `false` entry is exactly the flag that produced the disposition.
 fn false_flags(proof: &PublicationProof) -> Vec<&'static str> {
     [
         ("producer_admitted", proof.producer_admitted),
@@ -3188,6 +3188,46 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
+    #[test]
+    fn compiler_stage_notice_reports_six_boolean_flags_and_first_blocker() {
+        let published_proof = PublicationProof {
+            publication_id: Identity("x".into()),
+            generation: 1,
+            producer_admitted: true,
+            dependency_closure_complete: true,
+            canonical_commit_confirmed: true,
+            storage_prepared_hidden: true,
+            publication_participant_admitted: true,
+            protected_visibility_authorized: true,
+        };
+        let published = CompilerStageOutcome {
+            disposition: PublicationDisposition::Published,
+            proof: published_proof,
+        };
+
+        assert_eq!(
+            published.notice(),
+            "compiler stage published: all six boolean publication flags are true"
+        );
+
+        let blocked = CompilerStageOutcome {
+            disposition: PublicationDisposition::Blocked,
+            proof: PublicationProof {
+                publication_id: Identity("x".into()),
+                generation: 1,
+                producer_admitted: true,
+                dependency_closure_complete: true,
+                canonical_commit_confirmed: false,
+                storage_prepared_hidden: true,
+                publication_participant_admitted: true,
+                protected_visibility_authorized: true,
+            },
+        };
+
+        assert!(blocked
+            .notice()
+            .contains("blocking flag: canonical_commit_confirmed"));
+    }
     #[test]
     fn sha256_output_is_stable() {
         assert_eq!(
