@@ -32,7 +32,7 @@ impl super::SqliteMemoryStorage {
                     target_id TEXT NOT NULL,
                     d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0),
                     d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor >= 0),
-                    i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0),
+                    i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch >= 0),
                     reason_digest TEXT NOT NULL,
                     recorded_at TEXT NOT NULL,
                     PRIMARY KEY (target_kind, target_id)

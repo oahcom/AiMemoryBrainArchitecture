@@ -13,6 +13,12 @@ use memory_domain::OpaqueId;
 use memory_storage::StorageError;
 use rusqlite::{params, Connection, OptionalExtension};
 
+/// The first established I permission epoch.
+///
+/// A watermark below this value means no permission epoch has been
+/// established yet: it is not an epoch and must not be raised here.
+pub const INITIAL_PERMISSION_EPOCH: u64 = 1;
+
 /// A Fence advance request that carries no authoritative numbers.
 ///
 /// The caller names the target and the reason; `SqliteDAuthority` mints the
@@ -300,7 +306,10 @@ impl DAuthorityPort for SqliteDAuthority {
             .max_d_fence_generation
             .checked_add(1)
             .ok_or(StorageError::InvalidSchema)?;
-        let epoch = current.max_i_permission_epoch.max(1);
+        // The epoch is taken from the I authority watermark verbatim. A zero
+        // watermark means no permission epoch is established yet; the fence
+        // records that fact instead of raising the value to a default.
+        let epoch = current.max_i_permission_epoch;
 
         connection
             .execute(

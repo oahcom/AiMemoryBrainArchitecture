@@ -11,6 +11,7 @@ use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority, INITIAL_PERMISSION_EPOCH};
 use memory_storage_sqlite::SqliteMemoryStorage;
 use rusqlite::Connection;
 
@@ -358,3 +359,114 @@ fn commit_sequence_collision_rolls_back_everything() {
         "the cursor allocation must roll back with the work"
     );
 }
+
+/// Cursor zero means "no canonical commit yet": a fence recorded at zero is a
+/// valid row but is never served as an issued cursor.
+#[test]
+fn zero_cursor_fence_is_never_an_issued_cursor() {
+    let mut fx = fixture("zero-cursor");
+    fx.store.create_memory(memory("m1"), &[scope()]).unwrap();
+
+    // Forgetting before any commit records the fence at cursor zero.
+    fx.store
+        .forget_memory(&id("m1"), "reason-zero", &[scope()])
+        .unwrap();
+
+    let reader = fx.reader();
+    let stored: i64 = reader
+        .query_row(
+            "SELECT d_commit_cursor FROM authoritative_canonical_fences
+             WHERE target_kind = 'Memory' AND target_id = 'm1'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(stored, 0, "the fixture must persist a zero-cursor fence");
+
+    assert_eq!(
+        SqliteDAuthority.read_canonical_commit_cursor(&reader).unwrap(),
+        0,
+        "a zero-cursor fence must be treated as absent, not as issued"
+    );
+    assert_eq!(
+        fx.store.max_canonical_commit_cursor().unwrap(),
+        0,
+        "the public authority read must agree"
+    );
+
+    // A later real commit + fence is not shadowed by the zero-cursor row.
+    fx.store.create_memory(memory("m2"), &[scope()]).unwrap();
+    commit(&mut fx.store, "m2", "v2", 1, None).unwrap();
+    fx.store
+        .forget_memory(&id("m2"), "reason-zero-2", &[scope()])
+        .unwrap();
+    let reader = fx.reader();
+    assert_eq!(
+        SqliteDAuthority.read_canonical_commit_cursor(&reader).unwrap(),
+        1,
+        "the positive fence cursor must win over the zero-cursor row"
+    );
+
+    // The projection gate refuses to serve a projection claiming cursor zero.
+    let error = fx
+        .store
+        .rebuild_projection_from_authority("zero-projection", 0, 1, "digest", &[scope()])
+        .unwrap_err();
+    assert_eq!(
+        error,
+        StorageError::StaleVersion,
+        "cursor zero must never be accepted as an issued authority value"
+    );
+}
+
+/// A fence below the initial I permission epoch fails closed; it is never
+/// raised with `max(watermark, 1)`.
+#[test]
+fn fence_below_initial_permission_epoch_fails_closed() {
+    assert_eq!(INITIAL_PERMISSION_EPOCH, 1);
+
+    let mut fx = fixture("epoch-floor");
+    fx.store.create_memory(memory("m1"), &[scope()]).unwrap();
+    commit(&mut fx.store, "m1", "v1", 1, None).unwrap();
+
+    fx.reader()
+        .execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_i_permission_epoch = 0 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+
+    let error = fx
+        .store
+        .forget_memory(&id("m1"), "reason-epoch", &[scope()])
+        .unwrap_err();
+    assert_eq!(error, StorageError::InvalidSchema);
+
+    let reader = fx.reader();
+    assert_eq!(
+        count(&reader, "SELECT COUNT(*) FROM canonical_forget_fences"),
+        0,
+        "a rejected fence must not be projected"
+    );
+    assert_eq!(
+        count(&reader, "SELECT COUNT(*) FROM authoritative_canonical_fences"),
+        0,
+        "a rejected fence must not be recorded as authority"
+    );
+
+    // Raising the watermark back to the named floor makes the same call work.
+    reader
+        .execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_i_permission_epoch = 1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    let sequence = fx
+        .store
+        .forget_memory(&id("m1"), "reason-epoch", &[scope()])
+        .unwrap();
+    assert_eq!(sequence, 1);
+}
+
