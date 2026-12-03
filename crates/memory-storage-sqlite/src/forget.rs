@@ -540,7 +540,8 @@ impl SqliteMemoryStorage {
     }
 
     /// Completes only the cleanup debt for the fence generation T2 processed.
-    /// A newer T1 generation must remain pending if it races with T2.
+    /// Repeating completion for that generation is idempotent; a newer T1
+    /// generation must remain pending if it races with T2.
     fn complete_cleanup_task(
         connection: &Connection,
         memory_id: &str,
@@ -551,8 +552,7 @@ impl SqliteMemoryStorage {
                 "UPDATE forget_cleanup_tasks
                  SET state = 'done'
                  WHERE memory_id = ?1
-                   AND fence_sequence = ?2
-                   AND state = 'pending'",
+                   AND fence_sequence = ?2",
                 params![memory_id, fence_sequence],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -688,6 +688,11 @@ mod tests {
         SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 7)
             .expect("re-enqueue same sequence");
         assert_eq!(cleanup_task(&connection, memory_id), (7, "done".into()));
+        assert!(
+            SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 7)
+                .expect("repeat completion for the same generation"),
+            "same-generation completion must be idempotent"
+        );
 
         SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 6)
             .expect("re-enqueue older sequence");
