@@ -1,0 +1,166 @@
+work_item_id: AID-2026-991
+title: "Install the pinned pytest runner in the rt-gates job and let its registry run against real history"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  Three changes, all inside the `rt-gates` job or its registry data: one
+  `pip install` at the version `gates.yml` already pins, `fetch-depth: 0` on the
+  job's checkout so RT-19's base-branch parity read can resolve, and the removal
+  of five `registered_pending` entries whose planned tests now pass. The last one
+  is the shrink the checker itself demands (a stale entry is an error), so it can
+  only narrow the baseline, never widen it. No assertion, no checker source, no
+  exit-code semantic, no `continue-on-error` and no other job changes.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ceebbf6cc4b5ee79150389f7f00b3dafa31bc367"
+prompt_file: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+prompt_sha256: "177777a494995ae9c693d4687c5ba45c8ce8de4904bf169d11a323b103a8a13d"
+prompt_file_blob_sha: "4951c9ce499dc2aacc0f6f442aa0dccf7681dc47"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the required `rt-gates` check green on `main`, reporting every red the
+    job actually produces rather than only the first one, after proving that no
+    open pull request covers the same gap.
+  in_scope:
+    - ".github/workflows/arch-gates.yml"
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-991/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any assertion, test case or expected verdict."
+    - "Changing scripts/ci/check_rt_gates.py or any other checker source."
+    - "Adding continue-on-error, `|| true`, or any step that hides a failure."
+    - "Registering any gate as pending, or widening the pending baseline."
+    - "Changing any other job, workflow, required context or branch protection."
+    - "Touching any other branch or pull request."
+  contract:
+    - "The pytest version equals the version pinned in .github/workflows/gates.yml (8.3.5)."
+    - "The install step runs after `Set up Python` and before `Run four-state gate tests`."
+    - "The job checks out full history so RT-19's `git show origin/main:<path>` read can resolve."
+    - "Only `registered_pending` entries whose planned test now PASSES are deleted; none is added."
+    - "`check_rt_gates.py --run` exits 0 locally: passed=6 failed=0 not_runnable=0 path_missing=0 registered_pending=14."
+
+evidence:
+  - type: local_test
+    description: >-
+      Deduplication: all nine open pull requests were inspected file-by-file;
+      none touches .github/workflows/arch-gates.yml or scripts/ci/rt_gates.json.
+      #2450 (feat/rt-harness) had already merged; #2445 and #2455 do not exist.
+    verification_status: VERIFIED
+  - type: ci_log
+    description: >-
+      main ceebbf6cc4, run 47044409539, job rt-gates: failure with
+      `AssertionError: 'FAILED' != 'PASSED'` in test_real_passing_test_is_passed,
+      18 tests, 1 failure.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Clean venv (Python 3.12.3) without pytest:
+      `python -X utf8 scripts\\ci\\test_check_rt_gates.py` exits 1 with
+      `AssertionError: 'FAILED' != 'PASSED'` and `FAILED (failures=1)`.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Same venv after `pip install pytest==8.3.5`: `Ran 18 tests in 4.006s` and
+      `OK`, exit 0.
+    verification_status: VERIFIED
+  - type: ci_log
+    description: >-
+      PR #2483 head 00bd30470a, job rt-gates: the four-state tests are now OK
+      (18 tests), and the next step exposed two further reds that the first
+      failure had been hiding — `RT-19 FAILED ci_parity` on an exit-1 run of
+      scripts/ci/test_rt_19_crate_layering.py, and five E_BASELINE_STALE errors
+      for RT-05/07/15/17/20, whose planned tests now pass after #2450.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      RT-19 cause: scripts/ci/test_rt_19_crate_layering.py reads the base
+      branch with `git show origin/main:<path>`; in the rt-gates job the default
+      shallow checkout has no such ref, while the crate-layering job, which runs
+      the same file with `fetch-depth: 0`, does not fail on it. `fetch-depth: 0`
+      was added to the rt-gates checkout only.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `python -X utf8 scripts/ci/check_rt_gates.py --run` with full history:
+      `RT SUMMARY: passed=6 failed=0 not_runnable=0 path_missing=0
+      registered_pending=14`, `exit=0`, with no E_BASELINE_STALE error left.
+    verification_status: VERIFIED
+  - type: local_test
+    description: "yaml.safe_load of the edited workflow succeeds; the rt-gates step list contains the pytest step in the intended position."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-991/session-evidence.md"
+    relationship: evidence
+  - path: ".github/workflows/arch-gates.yml"
+    relationship: implementation
+  - path: "scripts/ci/rt_gates.json"
+    relationship: implementation
+  - path: ".github/workflows/gates.yml"
+    relationship: reference
+
+session_evidence:
+  - role: implementation
+    issue_refs:
+      - "#2449"
+    implementing_ai_session: "AID-2026-991 subagent session (coordinator-dispatched)"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-991/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+    executed_prompt_sha256: "177777a494995ae9c693d4687c5ba45c8ce8de4904bf169d11a323b103a8a13d"
+    executed_prompt_blob_sha: "4951c9ce499dc2aacc0f6f442aa0dccf7681dc47"
+    executed_prompt_bytes: 2746
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The named red was reproduced locally and matched the CI log exactly. Fixing
+    it, however, only made the job reach the next step, which was still red for
+    two independent reasons that the first failure had been masking: RT-19 could
+    not read the base branch from a shallow checkout, and five entries of
+    AID-2026-984's pending baseline had become stale because #2450 landed the
+    harness they were waiting for. All three reds live inside the `rt-gates` job
+    and its registry data, so all three are repaired here rather than leaving the
+    stated goal unmet: the runner is installed at the pinned version, the job
+    checks out full history, and the five now-passing entries are deleted, which
+    is the shrink-only direction the checker demands. No assertion, checker,
+    exit code, `continue-on-error` or other job is touched. Exact-Head CI,
+    independent review and Owner acceptance are not asserted here.
+  files_changed:
+    - ".github/workflows/arch-gates.yml"
+    - "scripts/ci/rt_gates.json"
+    - "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-991/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: clean venv without pytest reproduces `AssertionError: 'FAILED' != 'PASSED'`, exit 1."
+    - "PASS: same venv with pytest==8.3.5 runs 18 tests OK, exit 0."
+    - "PASS: check_rt_gates.py --run exits 0 with passed=6 failed=0 registered_pending=14 and no stale entry."
+    - "PASS: the edited workflow parses and the new step sits before the four-state tests."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
