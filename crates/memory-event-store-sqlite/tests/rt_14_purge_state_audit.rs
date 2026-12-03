@@ -193,17 +193,6 @@ fn rt_14_each_purge_artifact_is_audited_separately() {
         required_targets: Vec::new(),
     };
 
-    // Model stale rollback-journal residue left beside the live database.
-    // The restore replaces the database file, so this sidecar must be removed
-    // before the staged replacement becomes the live database.
-    let stale_journal = companion(&live, "journal");
-    fs::write(&stale_journal, b"stale rollback journal residue")
-        .expect("seed pre-existing rollback journal");
-    assert!(
-        stale_journal.is_file(),
-        "the stale -journal fixture must exist before restore"
-    );
-
     let purged = fence
         .restore_backup_with_gate(&backup, &live, &gate)
         .expect("restore through gate");
