@@ -18,8 +18,8 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "87924de3233a5be4db89cf4563627f9bec24a9c7"
 prompt_file: "14-ai-development/work-items/AID-2026-995/prompt-v1.md"
-prompt_sha256: "35c170a42d9641b46176f261d6533cad8e2d78e980a387eea0df2c2fc1f9d130"
-prompt_file_blob_sha: "4a1aa7cb5d4e66c03c5ec65ab5de897783ef57fc"
+prompt_sha256: "5fe1a889a4b6f5ac0e9f3f3b7e156b0ce534b2a5b866c15ee26c41128baff94a"
+prompt_file_blob_sha: "e9a4fe9c393a9a1f057bc6ccbd829de66a97a236"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -97,8 +97,8 @@ session_evidence:
     issue_refs: [2182]
     implementing_ai_session: "9router-hermes-subagent (RT-13 lane)"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-995/prompt-v1.md"
-    executed_prompt_sha256: "35c170a42d9641b46176f261d6533cad8e2d78e980a387eea0df2c2fc1f9d130"
-    executed_prompt_bytes: 3237
+    executed_prompt_sha256: "5fe1a889a4b6f5ac0e9f3f3b7e156b0ce534b2a5b866c15ee26c41128baff94a"
+    executed_prompt_bytes: 4389
     executed_prompt_provenance: RECORDED_SNAPSHOT
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-995/session-evidence.md"
