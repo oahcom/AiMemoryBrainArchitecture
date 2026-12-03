@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Tests for the repository hygiene and new-file admission gates."""
 
 import os

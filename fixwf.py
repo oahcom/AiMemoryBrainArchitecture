@@ -1,4 +1,4 @@
-﻿import io
+import io
 p=".github/workflows/required-context-drift.yml"
 t=io.open(p,encoding="utf-8").read()
 old="          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}"
