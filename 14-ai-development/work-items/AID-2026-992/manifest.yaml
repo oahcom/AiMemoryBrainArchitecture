@@ -1,4 +1,4 @@
-work_item_id: AID-2026-990
+work_item_id: AID-2026-992
 title: "Prune the stale RT-19 pending-removal edge so the RT-19 ratchet stops reporting a registered edge that no longer exists"
 class: CI-REPAIR
 risk: R1
@@ -19,7 +19,7 @@ date: "2026-12-03"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "87924de3233a5be4db89cf4563627f9bec24a9c7"
-prompt_file: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
 prompt_sha256: "fd18f3fccbf18d23344ff6a3e921a0e70ca4d22667f96e6f76f078f418e8791b"
 prompt_file_blob_sha: "1c29bb56a8f803282b1941893adfdfd2f8a5d535"
 prompt_commit_trace_initial_registration: true
@@ -32,7 +32,7 @@ scope:
     different change.
   in_scope:
     - "scripts/ci/rt19_pending_removal.json"
-    - "14-ai-development/work-items/AID-2026-990/"
+    - "14-ai-development/work-items/AID-2026-992/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Changing any file under crates/**."
@@ -61,9 +61,9 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
     relationship: evidence
   - path: "scripts/ci/rt19_pending_removal.json"
     relationship: implementation
@@ -72,8 +72,8 @@ session_evidence:
   - role: implementation
     issue_refs:
       - "#2180"
-    implementing_ai_session: "AID-2026-990 subagent session (coordinator-dispatched)"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+    implementing_ai_session: "AID-2026-992 subagent session (coordinator-dispatched)"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
 
 implementation:
   status: IN_PROGRESS
@@ -87,8 +87,8 @@ implementation:
     the follow-up change. Exact-Head CI, independent review and Owner acceptance are not asserted.
   files_changed:
     - "scripts/ci/rt19_pending_removal.json"
-    - "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-992/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: test_rt_19_crate_layering, 8 tests OK, exit 0."
