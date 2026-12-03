@@ -2,6 +2,10 @@
   "index_version": 2,
   "marker": "<!-- GENERATED FILE: DO NOT EDIT. Regenerate with: python scripts/supersession_index.py --write -->",
   "superseded_by": {
+    "14-ai-development/adr/OWNER-RULING-governance-subtraction-freeze-2026-12-03.md": [
+      "14-ai-development/adr/OWNER-RULING-governance-freeze-correction-2026-12-03.en.md",
+      "14-ai-development/adr/OWNER-RULING-governance-freeze-correction-2026-12-03.md"
+    ],
     "14-ai-development/work-items/AID-2026-260/scope-confirmation.md": [
       "14-ai-development/work-items/AID-2026-284/scope-confirmation.md"
     ],
