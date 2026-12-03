@@ -240,8 +240,8 @@ excluded:
 
   benchmarks:
     kind: not-documentation
-    reason: "Benchmark harness notes and result logs; measurements, not decisions."
-    reason_zh: "基准测试框架说明与结果日志；属于测量数据，不是决策。"
+    reason: "Benchmark harness source, package README usage instructions, measurement notes and result logs. They describe offline experiment mechanics and observations, not architecture contracts or decisions."
+    reason_zh: "基准测试框架源码、包 README 使用说明、测量注记与结果日志。它们描述离线实验机制和观测结果，而非架构契约或决策。"
 
   crates:
     kind: not-documentation
