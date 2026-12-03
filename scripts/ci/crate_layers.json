@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "layer_map_version": 1,
-  "rules_version": 4,
+  "rules_version": 5,
   "layers": {
     "L0": [
       "memory-domain"
@@ -87,7 +87,7 @@
         {
           "from": "agent-integration",
           "to": "memory-runtime",
-          "reason": "V3 `#2180` freeze decision three requires agent-integration to depend on memory-runtime. This single edge is permitted by ruling; every other L3 -> L4 edge stays forbidden."
+          "reason": "V3 #2180 freeze decision three requires agent-integration to depend on memory-runtime. This single edge is permitted by ruling; every other L3 -> L4 edge stays forbidden."
         }
       ]
     },
@@ -122,6 +122,140 @@
       "from": "memory-compiler",
       "to": "memory-event-store-sqlite",
       "reason": "RT-19: memory-compiler must not depend on the concrete SQLite event-store adapter; compiler business gates must use capability Ports, and the dependency must be eliminated."
+    },
+    {
+      "id": "DEP-ALLOW-01",
+      "kind": "allowlist",
+      "source": "memory-domain",
+      "allowed_targets": [],
+      "reason": "V3 freeze decision three: memory-domain has no workspace-crate dependencies."
+    },
+    {
+      "id": "DEP-ALLOW-02",
+      "kind": "allowlist",
+      "source": "memory-storage",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 freeze decision three: memory-storage depends only on memory-domain, the unique IndexWatermark owner."
+    },
+    {
+      "id": "DEP-ALLOW-03",
+      "kind": "allowlist",
+      "source": "memory-event-store",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 freeze decision three: memory-event-store depends only on memory-domain; its seven capability Ports remain orthogonal."
+    },
+    {
+      "id": "DEP-ALLOW-04",
+      "kind": "allowlist",
+      "source": "memory-authorization",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 freeze decision three: memory-authorization depends only on memory-domain and does not own D Fence persistence."
+    },
+    {
+      "id": "DEP-ALLOW-05",
+      "kind": "allowlist",
+      "source": "memory-context",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 freeze decision three: memory-context has exactly one listed dependency, memory-domain."
+    },
+    {
+      "id": "DEP-ALLOW-06",
+      "kind": "allowlist",
+      "source": "memory-storage-sqlite",
+      "allowed_targets": [
+        "memory-storage",
+        "memory-domain"
+      ],
+      "reason": "V3 freeze decision three: memory-storage-sqlite depends on memory-storage and memory-domain."
+    },
+    {
+      "id": "DEP-ALLOW-07",
+      "kind": "allowlist",
+      "source": "memory-event-store-sqlite",
+      "allowed_targets": [
+        "memory-event-store",
+        "memory-storage-sqlite",
+        "memory-domain"
+      ],
+      "reason": "V3 freeze decision three: memory-event-store-sqlite depends on its seven Ports, the shared SQLite unit-of-work infrastructure, and memory-domain."
+    },
+    {
+      "id": "DEP-ALLOW-08",
+      "kind": "allowlist",
+      "source": "memory-store",
+      "allowed_targets": [
+        "memory-storage",
+        "memory-event-store",
+        "memory-domain"
+      ],
+      "reason": "V3 freeze decision three: memory-store is the Port composition facade and depends on memory-storage, memory-event-store, and memory-domain."
+    },
+    {
+      "id": "DEP-ALLOW-09",
+      "kind": "allowlist",
+      "source": "memory-runtime",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-authorization",
+        "memory-store"
+      ],
+      "reason": "V3 freeze decision three: memory-runtime depends on memory-domain, memory-authorization, and memory-store; memory-storage is deliberately not in this list."
+    },
+    {
+      "id": "DEP-ALLOW-10",
+      "kind": "allowlist",
+      "source": "memory-compiler",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-context",
+        "memory-authorization",
+        "memory-store",
+        "memory-event-store"
+      ],
+      "reason": "V3 freeze decision three: memory-compiler depends on memory-domain, memory-context, memory-authorization, memory-store, and memory-event-store; memory-storage and both SQLite adapters are deliberately excluded."
+    },
+    {
+      "id": "DEP-ALLOW-11",
+      "kind": "allowlist",
+      "source": "agent-integration",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-runtime",
+        "memory-context"
+      ],
+      "reason": "V3 freeze decision three explicitly lists memory-domain and memory-runtime; its and/or validated memory-context boundary wording is conservatively interpreted as permitting memory-context as the additional boundary, not other crates."
+    },
+    {
+      "id": "DEP-ALLOW-12",
+      "kind": "allowlist",
+      "source": "bmcp-protocol",
+      "allowed_targets": [],
+      "reason": "V3 freeze decision three defines bmcp-protocol as a pure schema/protocol crate limited to serde, serde_json, and sha2; none is a workspace crate, so no workspace dependency is allowed."
+    },
+    {
+      "id": "DEP-ALLOW-13",
+      "kind": "allowlist",
+      "source": "bmcp-server",
+      "allowed_targets": [
+        "bmcp-protocol",
+        "memory-domain",
+        "memory-authorization",
+        "memory-storage",
+        "memory-event-store",
+        "memory-storage-sqlite",
+        "memory-event-store-sqlite",
+        "memory-store",
+        "memory-runtime"
+      ],
+      "reason": "V3 freeze decision three enumerates the bmcp-server composition-root dependencies explicitly; memory-compiler is not allowed because the listed Phase 2 addition is not part of the frozen current dependency set."
     }
   ],
   "baseline": {
@@ -315,16 +449,6 @@
         "to": "memory-storage-sqlite"
       }
     ],
-    "known_violations": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite",
-        "rule_id": "DEP-ADAPTER-02",
-        "feature_sets": [
-          "all-features"
-        ],
-        "reason": "RT-19 pending remediation: the optional compiler dependency on memory-event-store-sqlite is explicitly forbidden by DEP-ADAPTER-02. Ratcheted only for all-features because the current optional dependency is not activated by default. Remove this entry when RT-19 eliminates the dependency."
-      }
-    ]
+    "known_violations": []
   }
 }
