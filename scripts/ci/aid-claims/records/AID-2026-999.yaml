@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-999
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2507
+  source_branch: lane-ci/layering-reach
+  created_at: "2026-12-03T07:13:11Z"
+  expires_at: "2026-12-17T07:13:11Z"
+  nonce: "9aa85e23ede39142b6b44aec80a6d489"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-999/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-999
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
