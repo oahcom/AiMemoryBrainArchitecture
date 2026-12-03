@@ -966,10 +966,11 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             Some(&collection.commit_cursors),
             &identity,
             &authority,
-            // A budgeted scan that stopped early is an index gap, not a
-            // failure: the gate must see it so a partial set never passes as a
-            // complete one.
-            !collection.complete,
+            if collection.complete {
+                memory_runtime::verified_read::GapState::KnownNoGap
+            } else {
+                memory_runtime::verified_read::GapState::Unknown
+            },
         )?;
 
     let mut audit_name = std::ffi::OsString::from(&output_path);
@@ -2310,14 +2311,14 @@ fn gate_candidates_with_activation_policy(
     candidates: &[ContextCandidate],
     identity: &ContextIdentity,
     authority: &CliAuthoritySnapshot,
-    verified_index_has_gap: bool,
+    verified_index_gap_state: memory_runtime::verified_read::GapState,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
     gate_candidates_with_activation_policy_and_cursors(
         candidates,
         None,
         identity,
         authority,
-        verified_index_has_gap,
+        verified_index_gap_state,
     )
 }
 
@@ -2326,7 +2327,7 @@ fn gate_candidates_with_activation_policy_and_cursors(
     candidate_commit_cursors: Option<&[u64]>,
     identity: &ContextIdentity,
     authority: &CliAuthoritySnapshot,
-    verified_index_has_gap: bool,
+    verified_index_gap_state: memory_runtime::verified_read::GapState,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
     if identity.scope_refs.is_empty() {
         return Err("activation policy requires at least one identity scope".to_owned());
@@ -2373,7 +2374,7 @@ fn gate_candidates_with_activation_policy_and_cursors(
         commit_cursor_authority: CommitCursorAuthority::RequirePositive,
         active_forget_fence_cursor: ForgetFenceCursor::new(authority.active_forget_fence_cursor),
         fenced_memory_ids: authority.fenced_memory_ids.clone(),
-        verified_index_has_gap,
+        verified_index_gap_state,
         authority_verified: authority.authority_verified,
         require_candidate_fence_proof: true,
         now_unix_secs,
@@ -2762,7 +2763,7 @@ mod tests {
             commit_cursor_authority: CommitCursorAuthority::RequirePositive,
             active_forget_fence_cursor: ForgetFenceCursor::new(20),
             fenced_memory_ids: BTreeSet::new(),
-            verified_index_has_gap: false,
+            verified_index_gap_state: memory_runtime::verified_read::GapState::KnownNoGap,
             authority_verified: true,
             require_candidate_fence_proof: true,
             now_unix_secs: now,
@@ -3208,7 +3209,7 @@ mod tests {
         };
 
         let result =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false);
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap);
 
         assert!(
             result.is_err(),
@@ -3237,7 +3238,7 @@ mod tests {
         };
 
         let error =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
                 .unwrap_err();
 
         assert_eq!(
@@ -3282,7 +3283,7 @@ mod tests {
             .contains("namespace-fenced-memory"));
 
         let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
                 .unwrap();
         assert!(retained.is_empty());
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
@@ -3377,7 +3378,7 @@ mod tests {
         };
 
         let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
                 .unwrap();
         assert!(retained.is_empty());
         assert_eq!(audit.len(), 1);
@@ -3402,7 +3403,7 @@ mod tests {
         };
 
         let (_, records) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
                 .unwrap();
 
         assert_eq!(records.len(), 1);
@@ -3528,7 +3529,7 @@ mod tests {
         assert!(authority.fenced_memory_ids.contains(&memory_id));
 
         let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
                 .unwrap();
 
         assert!(retained.is_empty());
@@ -3588,7 +3589,7 @@ mod tests {
             std::slice::from_ref(&candidate),
             &identity,
             &authority,
-            false,
+            memory_runtime::verified_read::GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3661,7 +3662,7 @@ mod tests {
             Some(&collection.commit_cursors),
             &identity,
             &authority,
-            false,
+            memory_runtime::verified_read::GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3689,7 +3690,7 @@ mod tests {
                 fenced_memory_ids: fenced,
                 authority_verified: true,
             },
-            false,
+            memory_runtime::verified_read::GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3720,7 +3721,7 @@ mod tests {
                 fenced_memory_ids: BTreeSet::new(),
                 authority_verified: true,
             },
-            true,
+            memory_runtime::verified_read::GapState::KnownGap,
         )
         .unwrap();
 
@@ -3750,7 +3751,7 @@ mod tests {
                 fenced_memory_ids: BTreeSet::new(),
                 authority_verified: false,
             },
-            false,
+            memory_runtime::verified_read::GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3829,7 +3830,7 @@ mod tests {
             std::slice::from_ref(&candidate),
             &identity,
             &authority,
-            false,
+            memory_runtime::verified_read::GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3861,7 +3862,7 @@ mod tests {
             std::slice::from_ref(&candidate),
             &identity,
             &authority,
-            false,
+            memory_runtime::verified_read::GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3892,7 +3893,7 @@ mod tests {
         };
 
         let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
+            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
                 .unwrap();
 
         assert!(retained.is_empty());
@@ -3915,8 +3916,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &gate, false).unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &gate,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
@@ -4007,7 +4013,11 @@ mod tests {
             Some(&collection.commit_cursors),
             &identity,
             &authority,
-            !collection.complete,
+            if collection.complete {
+                memory_runtime::verified_read::GapState::KnownNoGap
+            } else {
+                memory_runtime::verified_read::GapState::Unknown
+            },
         )
         .unwrap();
 
@@ -4016,6 +4026,12 @@ mod tests {
             "a truncated scan must not be admitted as complete"
         );
         assert_eq!(audit.len(), collection.candidates.len());
+        assert!(audit.iter().all(|record| {
+            record.outcome == ActivationOutcome::Exclude
+                && record.reason_codes.contains(
+                    &memory_runtime::activation_policy::ActivationReasonCode::IndexGapStateUnknown,
+                )
+        }));
     }
 
     /// Same inputs must produce the same order: score desc, commit sequence
