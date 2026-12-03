@@ -48,6 +48,7 @@ name = "brain-cli"
 version = "0.1.0"
 dependencies = [
  "agent-integration",
+ "bmcp-server",
  "memory-compiler",
  "memory-context",
  "memory-domain",
