@@ -407,14 +407,14 @@ fn write_lock_wait_is_bounded_and_reported_without_partial_state() {
         }) => (*attempts, *timeout_ms),
         other => panic!("a held write lock must surface as WriteLockBusy, got {other:?}"),
     };
-    assert_eq!(attempts, 3, "measured attempt count");
-    assert_eq!(timeout_ms, 50, "measured retry budget in ms");
+    assert_eq!(attempts, 1, "measured attempt count");
+    assert_eq!(timeout_ms, 5_000, "measured retry budget in ms");
     assert!(
-        elapsed >= Duration::from_millis(40),
-        "the wait must honour the per-attempt busy timeout; elapsed={elapsed:?}"
+        elapsed >= Duration::from_secs(5),
+        "the wait must honour the unit-of-work busy timeout; elapsed={elapsed:?}"
     );
     assert!(
-        elapsed < Duration::from_secs(5),
+        elapsed < Duration::from_secs(6),
         "the wait must stay bounded; elapsed={elapsed:?}"
     );
 
