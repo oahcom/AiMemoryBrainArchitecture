@@ -73,7 +73,7 @@ dependencies = [
  "memory-runtime",
  "memory-storage",
  "memory-storage-sqlite",
- "rusqlite",
+ "memory-store",
  "serde_json",
  "sha2",
 ]
@@ -530,7 +530,6 @@ dependencies = [
 name = "memory-storage-sqlite"
 version = "0.1.0"
 dependencies = [
- "memory-authorization",
  "memory-domain",
  "memory-event-store",
  "memory-storage",
