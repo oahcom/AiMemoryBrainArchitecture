@@ -712,9 +712,13 @@ fn sc_09_blocked_immediate_transaction_fails_without_partial_write() {
         &[scope()],
     );
 
+    // The single-write coordinator surfaces bounded lock contention precisely.
     assert_eq!(
         result,
-        Err(StorageError::TransactionUnavailable),
+        Err(StorageError::WriteLockBusy {
+            attempts: 3,
+            timeout_ms: 50
+        }),
         "busy immediate transaction must fail as unavailable"
     );
 

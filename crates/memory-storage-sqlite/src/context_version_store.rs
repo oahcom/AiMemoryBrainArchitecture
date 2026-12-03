@@ -4,7 +4,9 @@ use memory_domain::{
     ActorRef, ClaimRevisionRef, ConflictSetId, DomainError, FactRevisionRef, OpaqueId, ScopeRef,
     TimeValue,
 };
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::uow::SqliteUnitOfWork;
 use serde::{Deserialize, Serialize};
 use std::{fmt, path::Path, time::Duration};
 
@@ -245,11 +247,10 @@ impl SqliteContextVersionStore {
         let canonical_cursor = to_sqlite_integer(version.canonical_commit_cursor)?;
         let forget_cursor = to_sqlite_integer(version.forget_fence_cursor)?;
 
-        let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = SqliteUnitOfWork::begin(&mut self.connection)
+            .map_err(|error| ContextVersionStoreError::Sqlite(format!("{error:?}")))?;
 
-        let exists: bool = tx.query_row(
+        let exists: bool = tx.connection().query_row(
             "SELECT EXISTS(SELECT 1 FROM context_versions WHERE context_version_id = ?1)",
             params![version.context_version_id.as_str()],
             |row| row.get(0),
@@ -258,11 +259,11 @@ impl SqliteContextVersionStore {
             return Err(ContextVersionStoreError::AlreadyExists);
         }
 
-        ensure_pinned_truth_not_forgotten(&tx, &version.pinned_truths)?;
+        ensure_pinned_truth_not_forgotten(tx.connection(), &version.pinned_truths)?;
 
         match version.sequence {
             1 => {
-                let prior_exists: bool = tx.query_row(
+                let prior_exists: bool = tx.connection().query_row(
                     "SELECT EXISTS(SELECT 1 FROM context_versions WHERE context_id = ?1)",
                     params![version.context_id.as_str()],
                     |row| row.get(0),
@@ -277,6 +278,7 @@ impl SqliteContextVersionStore {
                     .as_ref()
                     .ok_or(ContextVersionStoreError::InvalidParentChain)?;
                 let parent = tx
+                    .connection()
                     .query_row(
                         "SELECT context_version_id, context_id, sequence, parent_version_id, version_json
                          FROM context_versions
@@ -329,7 +331,7 @@ impl SqliteContextVersionStore {
 
         let version_json = serde_json::to_string(version)
             .map_err(|error| ContextVersionStoreError::Sqlite(error.to_string()))?;
-        tx.execute(
+        tx.connection().execute(
             "INSERT INTO context_versions
                (context_version_id, context_id, sequence, parent_version_id, version_json)
              VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -341,7 +343,8 @@ impl SqliteContextVersionStore {
                 version_json
             ],
         )?;
-        tx.commit()?;
+        tx.commit()
+            .map_err(|error| ContextVersionStoreError::Sqlite(format!("{error:?}")))?;
         Ok(())
     }
 
