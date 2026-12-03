@@ -28,6 +28,7 @@ from check_document_management import (  # noqa: E402
     GOVERNED_FILES,
     NO_AUTHORITATIVE_SOURCE,
     ParseError,
+    REGISTRY_VERSION,
     body_hash,
     check_document,
     governed_files,
@@ -80,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 404 executed and skipped test cases.
-EXPECTED_AGGREGATE = 415
+EXPECTED_AGGREGATE = 418
 
 
 def doc(body: str) -> str:
@@ -723,7 +724,7 @@ def registry_text(
         files = GOVERNED_FILES
     if backlog is None:
         backlog = {"docs": 1}
-    lines = ['registry_version: "5"', "", "governed:"]
+    lines = [f'registry_version: "{REGISTRY_VERSION}"', "", "governed:"]
     lines += [f"  - {name}" for name in governed]
     lines += ["", "governed_files:"]
     lines += [f"  - {rel}" for rel in files]
@@ -742,8 +743,17 @@ def registry_text(
         for name, node in scopes.items():
             lines.append(f"  {name}:")
             lines.append("    baseline:")
-            for value in node["baseline"]:
-                lines.append(f'      - "{value}"')
+            baseline = node["baseline"]
+            if isinstance(baseline, dict):
+                lines.append(
+                    f'      predicate: "{baseline["predicate"]}"'
+                )
+                lines.append(
+                    f'      version: "{baseline["version"]}"'
+                )
+            else:
+                for value in baseline:
+                    lines.append(f'      - "{value}"')
             for key in ("include", "exclude"):
                 values = node.get(key) or []
                 if not values:
@@ -1519,9 +1529,11 @@ def test_prose_only_work_item_status_is_counted_not_blocking() -> None:
         _git(root, "init", "-q")
         _git(root, "config", "user.email", "gate@example.invalid")
         _git(root, "config", "user.name", "gate")
-        work = root / "14-ai-development" / "work-items"
-        work.mkdir(parents=True, exist_ok=True)
-        work_item = work / "AID-X.md"
+        # Deliberately outside the historical-archive roots: this case is about
+        # the prose-only census, and a work-item file is a frozen archive record
+        # that DM-14 now refuses to see deleted. The census is path-agnostic.
+        work = root / "00-governance"
+        work_item = work / "prose-only-status.md"
         work_item.write_text(
             "# AID-X\n\n- Status: PROPOSED — pending owner adoption\n", encoding="utf-8"
         )
@@ -2927,6 +2939,106 @@ def run_scope_registry() -> None:
         )
 
 
+def run_historical_archive_predicate() -> None:
+    """DM-14: the archive scope is a rule, and content stays frozen.
+
+    Three separate questions, because a predicate baseline answers only the
+    first: does a new record enter the scope without a re-pin; does editing an
+    existing record still fail; is an unimplemented predicate version refused
+    even when the membership would be identical.
+    """
+    print("historical-archive predicate")
+    import check_document_management as gate
+
+    def fixture() -> dict:
+        return {
+            "baseline": {
+                "predicate": "historical-archive",
+                "version": "1",
+            },
+            "include": list(gate.HISTORICAL_ARCHIVE_INCLUDE),
+            "exclude": [],
+            "reason": "Immutable historical records; their body records events.",
+            "reason_zh": "不可变历史记录；正文记录发生过的事实。",
+        }
+
+    # P1: a new work-item directory must not stale the predicate baseline.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        scopes = {"historical-archive": fixture()}
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(ENFORCED_ROOTS, scopes=scopes), encoding="utf-8"
+        )
+        new_dir = root / "14-ai-development/work-items/AID-NEW"
+        new_dir.mkdir(parents=True)
+        (new_dir / "evidence.md").write_text(
+            "# Historical evidence\n", encoding="utf-8"
+        )
+        unclassified = [
+            path.relative_to(root).as_posix()
+            for path in gate.collect_governed(root)[0]
+            if path.is_file()
+            and gate.read_metadata(path.read_text(encoding="utf-8")) is None
+        ]
+        matched, errors = gate.check_categorized_scopes(root, unclassified)
+        record(
+            "DM14-P1 new work-item directory does not stale predicate baseline",
+            not errors
+            and "14-ai-development/work-items/AID-NEW/evidence.md"
+            in matched["historical-archive"],
+            f"  errors: {errors}",
+        )
+
+    # P2: modifying an existing record is still a content violation.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        _git(root, "init", "-q")
+        _git(root, "config", "user.email", "gate@example.invalid")
+        _git(root, "config", "user.name", "gate")
+        scopes = {"historical-archive": fixture()}
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(ENFORCED_ROOTS, scopes=scopes), encoding="utf-8"
+        )
+        target = root / "14-ai-development/work-items/AID-FROZEN/evidence.md"
+        target.parent.mkdir(parents=True)
+        target.write_text("# Original evidence\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "seed historical record")
+        base = _git(root, "rev-parse", "HEAD")
+        target.write_text(
+            "# Original evidence\nModified historical content\n",
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "modify frozen evidence")
+        errors = gate.historical_archive_change_errors(root, base)
+        record(
+            "DM14-P2 modifying frozen historical evidence still fails",
+            any(
+                "DM-14 historical-archive content is frozen" in error
+                and "AID-FROZEN/evidence.md" in error
+                for error in errors
+            ),
+            f"  errors: {errors}",
+        )
+
+    # P3: an unimplemented version is refused, unchanged membership or not.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        scopes = {"historical-archive": fixture()}
+        scopes["historical-archive"]["baseline"]["version"] = "2"
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(ENFORCED_ROOTS, scopes=scopes), encoding="utf-8"
+        )
+        _, errors = gate.check_categorized_scopes(root, [])
+        record(
+            "DM14-P3 unsupported predicate version fails even when membership "
+            "is unchanged",
+            any("unsupported predicate version" in error for error in errors),
+            f"  errors: {errors}",
+        )
+
+
 def run_kind_contract() -> None:
     """P0-01: the schema's declared kind must be enforced, not merely published.
 
@@ -4134,9 +4246,10 @@ def run_registry_version() -> None:
         root = _repo(tmp)
         reg = root / "00-governance" / "document-scope-registry.yaml"
         text = reg.read_text(encoding="utf-8")
+        stamped = f'registry_version: "{REGISTRY_VERSION}"'
         record("T65 fixture registry declares a version",
-               'registry_version: "5"' in text)
-        reg.write_text(text.replace('registry_version: "5"',
+               stamped in text)
+        reg.write_text(text.replace(stamped,
                                     'registry_version: "1"', 1), encoding="utf-8")
         errors = gate.check_scope_registry(root)
         record("T65 a registry version the gate does not implement is an error",
@@ -5250,7 +5363,7 @@ def _gate_lines(root: Path, *extra: str) -> list[str]:
 
 def _write_registry(root: Path, body: str) -> None:
     (root / "00-governance" / "document-scope-registry.yaml").write_text(
-        'registry_version: "5"\n' + body, encoding="utf-8"
+        f'registry_version: "{REGISTRY_VERSION}"\n' + body, encoding="utf-8"
     )
 
 
@@ -6166,6 +6279,7 @@ def main() -> int:
         run_body_hash_equivalence,
         run_bilingual_closure,
         run_scope_registry,
+        run_historical_archive_predicate,
         run_kind_contract,
         run_restored_guards,
         run_golden_corpus,
