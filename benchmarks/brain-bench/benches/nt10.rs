@@ -13,7 +13,9 @@ use memory_domain::OpaqueId;
 use memory_storage::StorageError;
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
 
-use brain_bench::calibration::{
+mod calibration;
+
+use calibration::{
     benchmark_scope, measure, measure_operation, next_id, scope_for_tenant, tenant_scopes,
     write_fixture, ScenarioOutcome, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST,
     HUGE_SCOPE_COUNT, TENANT_COUNT,
@@ -112,7 +114,7 @@ fn concurrent_forget_read() -> ScenarioOutcome {
 }
 
 fn brain_bench_barrier() -> std::sync::Arc<std::sync::Barrier> {
-    brain_bench::calibration::concurrency_barrier()
+    calibration::concurrency_barrier()
 }
 
 // -----------------------------------------------------------------------------

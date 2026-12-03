@@ -79,8 +79,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 419 executed and skipped test cases.
-EXPECTED_AGGREGATE = 419
+# Aggregate contract: 404 executed and skipped test cases.
+EXPECTED_AGGREGATE = 415
 
 
 def doc(body: str) -> str:
@@ -723,7 +723,7 @@ def registry_text(
         files = GOVERNED_FILES
     if backlog is None:
         backlog = {"docs": 1}
-    lines = ['registry_version: "4"', "", "governed:"]
+    lines = ['registry_version: "5"', "", "governed:"]
     lines += [f"  - {name}" for name in governed]
     lines += ["", "governed_files:"]
     lines += [f"  - {rel}" for rel in files]
@@ -741,9 +741,9 @@ def registry_text(
         lines += ["categorized_scopes:", ""]
         for name, node in scopes.items():
             lines.append(f"  {name}:")
-            if "direction" in node:
-                lines.append(f"    direction: {node['direction']}")
-            lines.append(f"    documents: {node['documents']}")
+            lines.append("    baseline:")
+            for value in node["baseline"]:
+                lines.append(f'      - "{value}"')
             for key in ("include", "exclude"):
                 values = node.get(key) or []
                 if not values:
@@ -2746,12 +2746,6 @@ def run_scope_registry() -> None:
     # reads, or a reason that restates the number. All of them must be red for
     # their own reason -- asserting the exit code alone would stay green if the
     # diagnostic moved to an unrelated rule.
-    #
-    # The count is directional since registry v4: `minimum` scopes may grow
-    # (a new work item's evidence is the normal case) and `maximum` scopes may
-    # shrink (a document getting metadata is the governance goal). Equality in
-    # either direction was the defect: it made ordinary work a violation, so the
-    # number had to be chased by every pull request and never caught a real one.
     def archived(root: Path, count: int = 2) -> None:
         directory = root / "00-governance" / "archived"
         directory.mkdir(exist_ok=True)
@@ -2761,9 +2755,9 @@ def run_scope_registry() -> None:
                 encoding="utf-8",
             )
 
-    def scope(documents: int, **overrides) -> dict:
+    def scope(baseline: list[str], **overrides) -> dict:
         node = {
-            "documents": documents,
+            "baseline": list(baseline),
             "include": ["00-governance/archived/**"],
             "exclude": [],
             "reason": "immutable historical record",
@@ -2772,12 +2766,14 @@ def run_scope_registry() -> None:
         node.update(overrides)
         return {"archive": node}
 
+    two = ["00-governance/archived/record-0.md", "00-governance/archived/record-1.md"]
+
     with tempfile.TemporaryDirectory() as tmp:
         root = _repo(tmp)
         archived(root)
         registry_path = root / "00-governance" / "document-scope-registry.yaml"
         registry_path.write_text(
-            registry_text(governed, scopes=scope(2)), encoding="utf-8"
+            registry_text(governed, scopes=scope(two)), encoding="utf-8"
         )
         code, output = capture_gate(root)
         # 2 fixture documents + 2 archived records: categorized takes them out
@@ -2794,13 +2790,6 @@ def run_scope_registry() -> None:
             "categorized archive: 2 document(s)" in output,
             f"  output {output!r}",
         )
-        # C1b2: `documents:` is a floor here, so a scope that grew is not a
-        # violation and nobody has to edit the number.
-        record(
-            "C1b2 a minimum scope that grew past its floor passes untouched",
-            "DM-14" not in output,
-            f"  output {output!r}",
-        )
         # The bucket is not a waiver: strict still requires real metadata.
         expect_gate(
             "C1c --strict still demands metadata for categorized documents",
@@ -2811,83 +2800,20 @@ def run_scope_registry() -> None:
         root = _repo(tmp)
         archived(root)
         (root / "00-governance" / "document-scope-registry.yaml").write_text(
-            registry_text(governed, scopes=scope(3)), encoding="utf-8"
+            registry_text(governed, scopes=scope([two[0]])), encoding="utf-8"
         )
         expect_gate(
-            "C1d a minimum scope that shrank below its floor fails",
+            "C1d a baseline that is one path behind the disk fails and names it",
             root, 1,
-            msg="DM-14 categorized_scopes 'archive' declares a minimum of 3 "
-                "documents but only 2 unclassified governed documents match",
-        )
-
-    # C1d2: the same numbers with `maximum` are not a violation: a backlog is
-    # allowed to be below its ceiling, that is what clearing it looks like.
-    with tempfile.TemporaryDirectory() as tmp:
-        root = _repo(tmp)
-        archived(root)
-        (root / "00-governance" / "document-scope-registry.yaml").write_text(
-            registry_text(
-                governed, scopes=scope(3, direction="maximum"),
-            ),
-            encoding="utf-8",
-        )
-        expect_gate(
-            "C1d2 a maximum scope below its ceiling passes", root, 0,
+            msg="DM-14 categorized_scopes 'archive' baseline is stale: 1 "
+                "document(s) now match (00-governance/archived/record-1.md)",
         )
 
     with tempfile.TemporaryDirectory() as tmp:
         root = _repo(tmp)
         archived(root)
         (root / "00-governance" / "document-scope-registry.yaml").write_text(
-            registry_text(
-                governed, scopes=scope(1, direction="maximum"),
-            ),
-            encoding="utf-8",
-        )
-        expect_gate(
-            "C1d3 a maximum scope above its ceiling fails",
-            root, 1,
-            msg="DM-14 categorized_scopes 'archive' declares a maximum of 1 "
-                "unclassified documents but 2 match",
-        )
-
-    # C1d4: a scope that states no direction means `minimum`, not equality --
-    # and it says so by failing when the disk is below the number, not by
-    # accepting both sides.
-    with tempfile.TemporaryDirectory() as tmp:
-        root = _repo(tmp)
-        archived(root)
-        (root / "00-governance" / "document-scope-registry.yaml").write_text(
-            registry_text(governed, scopes=scope(3)), encoding="utf-8"
-        )
-        node = scope(3)["archive"]
-        record("C1d4 the default scope direction is minimum", "direction" not in node)
-        expect_gate(
-            "C1d5 an undeclared direction is enforced as minimum",
-            root, 1,
-            msg="DM-14 categorized_scopes 'archive' declares a minimum of 3",
-        )
-
-    with tempfile.TemporaryDirectory() as tmp:
-        root = _repo(tmp)
-        archived(root)
-        (root / "00-governance" / "document-scope-registry.yaml").write_text(
-            registry_text(
-                governed, scopes=scope(2, direction="exact"),
-            ),
-            encoding="utf-8",
-        )
-        expect_gate(
-            "C1d6 an unknown direction is refused, not guessed",
-            root, 1,
-            msg="DM-14 categorized_scopes 'archive' has invalid direction 'exact'",
-        )
-
-    with tempfile.TemporaryDirectory() as tmp:
-        root = _repo(tmp)
-        archived(root)
-        (root / "00-governance" / "document-scope-registry.yaml").write_text(
-            registry_text(governed, scopes=scope(0, include=["docs/en/**"])),
+            registry_text(governed, scopes=scope([], include=["docs/en/**"])),
             encoding="utf-8",
         )
         expect_gate(
@@ -2900,9 +2826,9 @@ def run_scope_registry() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = _repo(tmp)
         archived(root)
-        scopes = scope(2)
+        scopes = scope(two)
         scopes["everything"] = {
-            "documents": 2,
+            "baseline": list(two),
             "include": ["00-governance/**"],
             "exclude": [],
             "reason": "second claim",
@@ -2917,22 +2843,13 @@ def run_scope_registry() -> None:
             msg="DM-14 00-governance/archived/record-0.md is claimed by both "
                 "'archive' and 'everything'",
         )
-        # C1f2: both scopes declare exactly what they match, so the overlap
-        # cannot be explained away as a count mismatch. Ownership is enforced
-        # by the owners map, independent of either direction.
-        code, output = capture_gate(root)
-        record(
-            "C1f2 duplicate ownership fails even when every count is satisfied",
-            code == 1 and "declares a" not in output,
-            f"  exit {code}, output {output!r}",
-        )
 
     with tempfile.TemporaryDirectory() as tmp:
         root = _repo(tmp)
         archived(root)
         (root / "00-governance" / "document-scope-registry.yaml").write_text(
-            registry_text(governed, scopes=scope(2)).replace(
-                "    documents: 2", "    documents: 2\n    owner: nobody", 1,
+            registry_text(governed, scopes=scope(two)).replace(
+                "  archive:\n", "  archive:\n    owner: nobody\n", 1,
             ),
             encoding="utf-8",
         )
@@ -2947,7 +2864,7 @@ def run_scope_registry() -> None:
         archived(root)
         (root / "00-governance" / "document-scope-registry.yaml").write_text(
             registry_text(
-                governed, scopes=scope(2, reason="2 documents archived"),
+                governed, scopes=scope(two, reason="2 documents archived"),
             ),
             encoding="utf-8",
         )
@@ -2955,6 +2872,58 @@ def run_scope_registry() -> None:
             "C1h a scope reason may not restate the count",
             root, 1,
             msg="DM-14 categorized_scopes 'archive' reason restates a document count",
+        )
+
+    # C1i/C1j are the two directions of the same mutation. A baseline that
+    # cannot be wrong in either direction is not a baseline: it would be a
+    # constant. Both assert the *path*, because "1 document differs" is not a
+    # finding anyone can act on.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(governed, scopes=scope([two[0]])), encoding="utf-8"
+        )
+        expect_gate(
+            "C1i dropping a pinned path reports it as newly matched",
+            root, 1,
+            msg="DM-14 categorized_scopes 'archive' baseline is stale: 1 "
+                "document(s) now match "
+                "(00-governance/archived/record-1.md); 0 pinned path(s) no "
+                "longer match",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        (root / "00-governance" / "document-scope-registry.yaml").write_text(
+            registry_text(
+                governed, scopes=scope(two + ["00-governance/archived/gone.md"]),
+            ),
+            encoding="utf-8",
+        )
+        expect_gate(
+            "C1j pinning a path that does not exist reports it as gone",
+            root, 1,
+            msg="DM-14 categorized_scopes 'archive' baseline is stale: 0 "
+                "document(s) now match (none); 1 pinned path(s) no longer "
+                "match (00-governance/archived/gone.md)",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _repo(tmp)
+        archived(root)
+        registry = root / "00-governance" / "document-scope-registry.yaml"
+        registry.write_text(
+            registry_text(governed, scopes=scope([two[0]])), encoding="utf-8"
+        )
+        capture_gate(root, "--pin")
+        code, output = capture_gate(root)
+        record(
+            "C1k --pin re-pins the membership, and the next run is clean",
+            code == 0 and "DM-14" not in output
+            and "immutable historical record" in registry.read_text(encoding="utf-8"),
+            f"  exit {code}, output {output!r}",
         )
 
 
@@ -4166,8 +4135,8 @@ def run_registry_version() -> None:
         reg = root / "00-governance" / "document-scope-registry.yaml"
         text = reg.read_text(encoding="utf-8")
         record("T65 fixture registry declares a version",
-               'registry_version: "4"' in text)
-        reg.write_text(text.replace('registry_version: "4"',
+               'registry_version: "5"' in text)
+        reg.write_text(text.replace('registry_version: "5"',
                                     'registry_version: "1"', 1), encoding="utf-8")
         errors = gate.check_scope_registry(root)
         record("T65 a registry version the gate does not implement is an error",
@@ -5281,7 +5250,7 @@ def _gate_lines(root: Path, *extra: str) -> list[str]:
 
 def _write_registry(root: Path, body: str) -> None:
     (root / "00-governance" / "document-scope-registry.yaml").write_text(
-        'registry_version: "4"\n' + body, encoding="utf-8"
+        'registry_version: "5"\n' + body, encoding="utf-8"
     )
 
 

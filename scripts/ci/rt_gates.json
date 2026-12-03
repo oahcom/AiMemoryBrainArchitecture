@@ -40,18 +40,6 @@
       "expires_on": "2027-01-31"
     },
     {
-      "path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs",
-      "reason": "Approved RT-10 acceptance benchmark is not implemented: no cache-policy equivalence test file exists yet (#2183/#2184).",
-      "owner_track": "RT-10",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
-      "reason": "Approved RT-11 acceptance test is not implemented: no whole-turn rotation test file exists yet (#2183/#2184).",
-      "owner_track": "RT-11",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
       "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
       "owner_track": "RT-16",

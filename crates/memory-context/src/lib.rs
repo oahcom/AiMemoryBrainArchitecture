@@ -105,9 +105,8 @@ impl ContextCandidate {
         if self.rendered_content.trim().is_empty() {
             return Err(ContextError::EmptyField("rendered_content"));
         }
-        if self.content_hash.trim().is_empty() {
-            return Err(ContextError::EmptyField("content_hash"));
-        }
+        // The caller-provided hash is untrusted metadata. The materialized
+        // ContextEntry derives its authoritative hash from rendered_content.
         if self.source_refs.is_empty() {
             return Err(ContextError::MissingLineage);
         }
@@ -677,13 +676,22 @@ pub fn validate_snapshot(snapshot: &ContextSnapshot) -> Result<(), ContextError>
             recorded: snapshot.rendered_bytes,
         });
     }
-    if snapshot
-        .entries
-        .iter()
-        .any(|entry| entry.rendered_content.trim().is_empty())
-    {
-        return Err(ContextError::EmptyField("rendered_content"));
+
+    for entry in &snapshot.entries {
+        if entry.rendered_content.trim().is_empty() {
+            return Err(ContextError::EmptyField("rendered_content"));
+        }
+
+        let actual_hash = content_hash_for(&entry.rendered_content);
+        if entry.content_hash != actual_hash {
+            return Err(ContextError::ContentHashMismatch {
+                entry_id: entry.entry_id.clone(),
+                declared: entry.content_hash.clone(),
+                actual: actual_hash,
+            });
+        }
     }
+
     Ok(())
 }
 
@@ -1521,12 +1529,62 @@ pub fn select_within_budget(
     })
 }
 
-pub fn build_context(
+/// One dropped candidate and the remaining budget gap associated with it.
+///
+/// `required_bytes` is the candidate's complete rendered UTF-8 byte length.
+/// `available_bytes` and `available_entries` describe the remaining capacity
+/// after selection. `missing_bytes` and `missing_entries` report the
+/// corresponding positive shortfall for `BudgetInsufficient`; they are zero
+/// for `ZeroMarginalGain`.
+///
+/// This makes budget omissions inspectable alongside the exact drop reason,
+/// as required by context-budget-and-sufficiency.md:79 and :120.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ContextOmission {
+    pub entry_id: OpaqueId,
+    pub reason: SelectionDropReason,
+    pub required_entries: usize,
+    pub available_entries: usize,
+    pub required_bytes: usize,
+    pub available_bytes: usize,
+    pub missing_entries: usize,
+    pub missing_bytes: usize,
+}
+
+/// Snapshot construction result with the selection evidence retained.
+///
+/// `dropped`, `omissions`, `coverage`, and `budget_usage` are populated only
+/// when the input exceeded an entry-count or rendered-byte budget and
+/// `select_within_budget` was run. When no selection was necessary, the
+/// vectors are empty and the coverage and usage counters are zero. Callers
+/// can use these fields to report exact omissions and uncovered requirements,
+/// consistent with context-budget-and-sufficiency.md:79 and :120.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ContextBuildOutcome {
+    pub snapshot: ContextSnapshot,
+    pub dropped: Vec<DroppedCandidate>,
+    pub omissions: Vec<ContextOmission>,
+    pub coverage: SelectionCoverage,
+    pub budget_usage: SelectionBudgetUsage,
+}
+
+/// Builds a snapshot while retaining the deterministic selector's omissions.
+///
+/// Unlike `build_context`, this entry point returns the selection evidence:
+/// dropped entry IDs and reasons, per-omission byte/entry gaps, uncovered
+/// coverage units, and actual budget usage. Over-budget input is still
+/// reduced by `select_within_budget`; it is not rejected merely for exceeding
+/// a budget. If no complete candidate can fit, the existing
+/// `ContextError::ByteBudgetExceeded` is returned.
+///
+/// The omission and uncovered-unit data supports the exact-gap reporting
+/// contract in context-budget-and-sufficiency.md:79 and :120.
+pub fn build_context_with_selection(
     identity: ContextIdentity,
     context_version: u64,
     budget: ContextBudget,
-    mut candidates: Vec<ContextCandidate>,
-) -> Result<ContextSnapshot, ContextError> {
+    candidates: Vec<ContextCandidate>,
+) -> Result<ContextBuildOutcome, ContextError> {
     identity.validate()?;
     budget.validate()?;
     if context_version == 0 {
@@ -1549,12 +1607,97 @@ pub fn build_context(
         }
     }
 
-    // A candidate set larger than the entry budget is reduced, not refused.
-    // `select_within_budget` is the crate's own selector and the helper
-    // `brain-cli` already calls, so delegating here makes both entry points
-    // choose the same subset for the same input.
-    if candidates.len() > budget.max_entries {
-        candidates = select_within_budget(&identity, &budget, candidates)?.selected;
+    // A candidate set exceeding either budget dimension is reduced by the
+    // same deterministic selector.
+    let total_rendered_bytes = candidates.iter().try_fold(0usize, |total, candidate| {
+        total.checked_add(candidate.rendered_content.len())
+    });
+
+    let exceeds_byte_budget = total_rendered_bytes
+        .map(|bytes| bytes > budget.max_rendered_bytes)
+        .unwrap_or(true);
+
+    let minimum_candidate_bytes = candidates
+        .iter()
+        .map(|candidate| candidate.rendered_content.len())
+        .min();
+
+    let must_select = candidates.len() > budget.max_entries || exceeds_byte_budget;
+
+    let (mut candidates, dropped, omissions, coverage, budget_usage) = if must_select {
+        let outcome = select_within_budget(&identity, &budget, candidates)?;
+        let available_bytes = budget
+            .max_rendered_bytes
+            .saturating_sub(outcome.budget_usage.rendered_bytes);
+        let available_entries = budget
+            .max_entries
+            .saturating_sub(outcome.budget_usage.entries);
+
+        let omissions = outcome
+            .dropped
+            .iter()
+            .map(|dropped| {
+                let required_bytes = dropped.candidate.rendered_content.len();
+                let is_budget_drop = dropped.reason == SelectionDropReason::BudgetInsufficient;
+
+                ContextOmission {
+                    entry_id: dropped.candidate.entry_id.clone(),
+                    reason: dropped.reason,
+                    required_entries: 1,
+                    available_entries,
+                    required_bytes,
+                    available_bytes,
+                    missing_entries: if is_budget_drop && available_entries == 0 {
+                        1
+                    } else {
+                        0
+                    },
+                    missing_bytes: if is_budget_drop {
+                        required_bytes.saturating_sub(available_bytes)
+                    } else {
+                        0
+                    },
+                }
+            })
+            .collect();
+
+        (
+            outcome.selected,
+            outcome.dropped,
+            omissions,
+            outcome.coverage,
+            outcome.budget_usage,
+        )
+    } else {
+        (
+            candidates,
+            Vec::new(),
+            Vec::new(),
+            SelectionCoverage {
+                total_units: 0,
+                covered_units: 0,
+                uncovered_units: 0,
+            },
+            SelectionBudgetUsage {
+                entries: 0,
+                rendered_bytes: 0,
+            },
+        )
+    };
+
+    // An empty selection is a byte-budget failure only when no complete
+    // candidate can fit. An empty selection caused by zero marginal coverage
+    // remains a valid empty selection.
+    if candidates.is_empty()
+        && exceeds_byte_budget
+        && minimum_candidate_bytes
+            .map(|bytes| bytes > budget.max_rendered_bytes)
+            .unwrap_or(false)
+    {
+        return Err(ContextError::ByteBudgetExceeded {
+            actual: minimum_candidate_bytes.expect("minimum was checked above"),
+            limit: budget.max_rendered_bytes,
+        });
     }
 
     candidates.sort_by(|left, right| {
@@ -1575,12 +1718,16 @@ pub fn build_context(
                     actual: usize::MAX,
                     limit: budget.max_rendered_bytes,
                 })?;
+
         if rendered_bytes > budget.max_rendered_bytes {
             return Err(ContextError::ByteBudgetExceeded {
                 actual: rendered_bytes,
                 limit: budget.max_rendered_bytes,
             });
         }
+
+        let content_hash = content_hash_for(&candidate.rendered_content);
+
         entries.push(ContextEntry {
             entry_id: candidate.entry_id,
             memory_id: candidate.memory_id,
@@ -1592,7 +1739,7 @@ pub fn build_context(
             source_refs: candidate.source_refs,
             evidence_refs: candidate.evidence_refs,
             epistemic_qualifiers: candidate.epistemic_qualifiers,
-            content_hash: candidate.content_hash,
+            content_hash,
             rendered_bytes: bytes,
         });
     }
@@ -1605,14 +1752,38 @@ pub fn build_context(
         rendered_bytes
     );
 
-    Ok(ContextSnapshot {
+    let snapshot = ContextSnapshot {
         identity,
         context_version,
         entries,
         tombstones: Vec::new(),
         operation_records: Vec::new(),
         rendered_bytes,
+    };
+
+    Ok(ContextBuildOutcome {
+        snapshot,
+        dropped,
+        omissions,
+        coverage,
+        budget_usage,
     })
+}
+
+/// Builds a snapshot using deterministic budget selection when necessary.
+///
+/// This compatibility entry point preserves the original signature and
+/// snapshot-only return value. Call `build_context_with_selection` when the
+/// caller must report dropped candidates, budget gaps, or uncovered coverage
+/// units, as required by context-budget-and-sufficiency.md:79 and :120.
+pub fn build_context(
+    identity: ContextIdentity,
+    context_version: u64,
+    budget: ContextBudget,
+    candidates: Vec<ContextCandidate>,
+) -> Result<ContextSnapshot, ContextError> {
+    build_context_with_selection(identity, context_version, budget, candidates)
+        .map(|outcome| outcome.snapshot)
 }
 
 pub fn prepare_delivery_intent(
@@ -2686,7 +2857,7 @@ mod tests {
     }
 
     #[test]
-    fn byte_budget_error_reports_accumulated_rendered_bytes() {
+    fn byte_budget_error_reports_smallest_unfit_candidate() {
         let result = build_context(
             identity(),
             1,
@@ -2695,12 +2866,13 @@ mod tests {
                 max_rendered_bytes: 4,
             },
             vec![
-                candidate("a", ContextTier::P0, 1, "ab"),
-                candidate("b", ContextTier::P1, 1, "cde"),
+                candidate("a", ContextTier::P0, 1, "abcde"),
+                candidate("b", ContextTier::P1, 1, "fghij"),
             ],
         );
+
         assert_eq!(
-            result.unwrap_err(),
+            result.expect_err("no complete candidate fits the byte budget"),
             ContextError::ByteBudgetExceeded {
                 actual: 5,
                 limit: 4
@@ -4523,7 +4695,8 @@ mod pr433_tests {
             budget(),
             vec![candidate("a", ContextTier::P0, 1, "before")],
         )
-        .unwrap();
+        .expect("initial snapshot must be valid");
+
         let mut other = old.clone();
         other.identity.context_id = id("other-context");
         other.context_version = 11;
@@ -4531,15 +4704,18 @@ mod pr433_tests {
             delta(&old, &other),
             Err(ContextError::ContextIdentityMismatch)
         );
+
         let mut regressed = old.clone();
         regressed.context_version = 9;
         assert_eq!(
             delta(&old, &regressed),
             Err(ContextError::ContextVersionRegression { from: 10, to: 9 })
         );
+
         let mut reused = old.clone();
         reused.entries[0].rendered_content = "changed".into();
         reused.entries[0].rendered_bytes = 7;
+        reused.entries[0].content_hash = content_hash_for("changed");
         reused.rendered_bytes = 7;
         assert_eq!(
             delta(&old, &reused),
