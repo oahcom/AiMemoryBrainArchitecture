@@ -1,3 +1,47 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-03"
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# AID-2026-989 Resolve a claim number recorded as a pull request when binding
+
 你是一名资深 Python 维护者，负责给一个 CI 工具出**最小修复**。仓库：oahcom/AiMemoryBrainArchitecture（Windows 开发机，Python 3.12，无网络假设：测试全部离线，用 FakeApi 桩）。你只产出代码，不产出解释性长文。
 
 # 背景事实（已实测，不必重新论证）

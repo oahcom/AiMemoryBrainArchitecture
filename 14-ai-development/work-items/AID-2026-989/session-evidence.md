@@ -1,23 +1,43 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: ai-development
   role: work-record
-  steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
       decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
     evidence_verification:
       verification_status: Unverified
+      last_verified_date: "2026-12-03"
+      last_verification_note: null
     usage_status: Active
     modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    normative_status: Informative
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
     canonical_conflict_status: None
-  bilingual_counterpart:
-    source: null
-    en: null
-    zh-CN: null
+    canonical_conflict_resolution: null
+    normative_status: Informative
 ---
 
 # Session role / use case
