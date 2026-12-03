@@ -1,7 +1,9 @@
 
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 SCRIPT_PATH = Path(__file__).resolve().with_name("check_bilingual_docs.py")
@@ -50,6 +52,30 @@ class OutsideRootMarkdownTests(unittest.TestCase):
             [path],
         )
         self.assertTrue(MODULE._has_registered_outside_root_exclusion(path))
+
+    def test_registered_exclusion_requires_document_scope_registry_entry(self):
+        path = "benchmarks/brain-bench/README.md"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            governance = root / "00-governance"
+            governance.mkdir()
+            registry = governance / "document-scope-registry.yaml"
+            registry.write_text(
+                "excluded:\\n"
+                "  benchmarks:\\n"
+                "    kind: not-documentation\\n",
+                encoding="utf-8",
+            )
+            with patch.object(MODULE, "ROOT", root):
+                self.assertTrue(MODULE._has_registered_outside_root_exclusion(path))
+
+            registry.write_text(
+                "governed:\\n"
+                "  - benchmarks\\n",
+                encoding="utf-8",
+            )
+            with patch.object(MODULE, "ROOT", root):
+                self.assertFalse(MODULE._has_registered_outside_root_exclusion(path))
 
     def test_modified_markdown_outside_roots_is_not_an_addition(self):
         changed = {
