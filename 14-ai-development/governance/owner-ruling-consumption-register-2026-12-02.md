@@ -150,6 +150,37 @@ document_metadata:
   - 这不主张本契约已被独立评审或已被所有者追认。
   - 这不主张本契约的任何条款已被完整实现。
 
+## 6. V3 Phase 1 Owner 批准裁决
+
+- decision_stem:
+  `OWNER-RULING-2026-12-02-V3-APPROVED`
+
+- applied_scope:
+  - 本裁决确认 BMCP Unified 1.2.17 作为 Phase 1 协议基线的 Owner 批准状态。
+  - 仅消费其明确的 Phase 1 基线批准及对应证据来源边界。
+  - 不将该批准扩展为当前 schema 版本批准、完整符合性认证或 release 授权。
+
+- applied_result:
+  仓库中的
+  `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`
+  保存了 V3 Owner ruling 的来源指纹、批准范围和证据边界。
+  本登记明确记录该 ruling 的 Phase 1 基线批准状态，
+  并将其与后续独立符合性验证及实现验收区分。
+  该记录不声称整个 BMCP Unified 实现已经完成，
+  也不声称任何未验证的运行时行为已经通过验收。
+
+- evidence:
+  - `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`
+  - `ARCHITECTURE_ROADMAP.md`
+  - `08-bmcp-protocol/protocol-index.md`
+
+- not_covered:
+  - 不主张 BMCP 1.2.17 之外的 schema 版本已经获批。
+  - 不主张完整递归 JSON Schema 运行时校验已经实现。
+  - 不主张所有协议符合性声明均已独立验证。
+  - 不主张任何 release 已因此获准发布。
+  - 不主张 V3 ruling 的全部内容均已实现。
+
 ## 登记表限制
 
-以上五条记录的是有限消费事实及其证据位置。它们不改变任何被引用 ADR 的批准状态、生命周期状态、steward 或权威级别。在并无记录之处，它们不创设所有者批准、独立评审或验收证据。
+以上六条记录的是有限消费事实及其证据位置。它们不改变任何被引用 ADR 的批准状态、生命周期状态、steward 或权威级别。在并无记录之处，它们不创设所有者批准、独立评审或验收证据。
