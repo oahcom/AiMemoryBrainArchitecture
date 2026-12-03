@@ -35,6 +35,22 @@ class OutsideRootMarkdownTests(unittest.TestCase):
             ["reviews/new-review.md"],
         )
 
+    def test_registered_benchmark_readme_is_excluded_by_exact_path(self):
+        path = "benchmarks/brain-bench/README.md"
+        changed = {path: "A"}
+
+        self.assertEqual(
+            outside_root_additions(changed, self.roots),
+            [],
+        )
+        # It remains outside the normative roots and is not pairing-checked;
+        # only this exact path has the registered GOV-DOC-002 exclusion.
+        self.assertEqual(
+            outside_root_markdown_paths(changed, self.roots),
+            [path],
+        )
+        self.assertTrue(MODULE._has_registered_outside_root_exclusion(path))
+
     def test_modified_markdown_outside_roots_is_not_an_addition(self):
         changed = {
             "reviews/existing-review.md": "M",
