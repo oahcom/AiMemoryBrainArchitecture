@@ -1,0 +1,129 @@
+work_item_id: AID-2026-997
+title: "Delete the six stale RT pending-baseline entries that keep rt-gates red on main"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  Two changes: the six `registered_pending` entries whose planned tests now pass
+  are deleted from `scripts/ci/rt_gates.json`, and the `rt-gates` checkout gets
+  full history so RT-19's base-branch read can resolve on a pull request head.
+  The deletion is the shrink-only direction the checker itself demands; nothing
+  is registered. No assertion, no checker source, no exit-code semantic, no
+  `continue-on-error` and no other job changes.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "39267548002595d9d48c8b7cf4592b86513d0de5"
+prompt_file: "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+prompt_sha256: "7b83cd6d9eb17178c72d9397cf46f439e8c3086339bdb18c83f279a82ae4858c"
+prompt_file_blob_sha: "98ff26c298a57b7cc356c79f15312c65ee464390"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Clear the last red on the required `rt-gates` check after #2483: the six
+    baseline entries that #2450 made stale, plus the shallow-checkout false red
+    that made RT-19 fail on pull request heads while passing on main.
+  in_scope:
+    - "scripts/ci/rt_gates.json"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-997/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any assertion, test case or expected verdict."
+    - "Changing scripts/ci/check_rt_gates.py or any other checker source."
+    - "Registering any gate as pending, or widening the pending baseline."
+    - "Adding continue-on-error, `|| true`, or any step that hides a failure."
+    - "Changing any other job, workflow, required context or branch protection."
+    - "Touching any other branch or pull request."
+  contract:
+    - "Exactly RT-02, RT-05, RT-07, RT-15, RT-19 and RT-20 leave registered_pending; no entry is added."
+    - "The remaining 11 entries keep their path, reason, owner_track and expires_on unchanged."
+    - "The rt-gates checkout uses fetch-depth: 0 so RT-19 reads the base branch the same way on a PR as on main."
+    - "check_rt_gates.py --run exits 0 with passed=9 failed=0 registered_pending=11 and no E_BASELINE_STALE."
+
+evidence:
+  - type: ci_log
+    description: >-
+      #2483 merged as b2c6667ab5 with only the pytest install. main ca5d965a91,
+      run 47053100228, job 144069809685: four-state tests OK, gate red with
+      passed=9 failed=0 registered_pending=11 and six E_BASELINE_STALE errors.
+    verification_status: VERIFIED
+  - type: ci_log
+    description: >-
+      #2483 head 00bd30470a, job 144054835854: after the pytest fix, RT-19 was
+      reported FAILED ci_parity while the same file passes on main, because the
+      rt-gates checkout was shallow and `git show origin/main:<path>` failed.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `python -X utf8 scripts/ci/check_rt_gates.py --run` after the change:
+      `RT SUMMARY: passed=9 failed=0 not_runnable=0 path_missing=0
+      registered_pending=11`, no E_BASELINE_STALE, exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: "yaml.safe_load of the edited workflow succeeds; jobs and the rt-gates step list are unchanged apart from the checkout input."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-997/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/rt_gates.json"
+    relationship: implementation
+  - path: ".github/workflows/arch-gates.yml"
+    relationship: implementation
+
+session_evidence:
+  - role: implementation
+    issue_refs:
+      - "#2449"
+    implementing_ai_session: "AID-2026-997 subagent session (coordinator-dispatched)"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-997/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+    executed_prompt_sha256: "7b83cd6d9eb17178c72d9397cf46f439e8c3086339bdb18c83f279a82ae4858c"
+    executed_prompt_blob_sha: "98ff26c298a57b7cc356c79f15312c65ee464390"
+    executed_prompt_bytes: 2240
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Every remaining red on main was a stale pending-baseline entry, not a broken
+    gate: no RT item is FAILED and none is unrunnable. Deleting the six stale
+    entries is exactly the shrink the checker demands, and it leaves eleven
+    entries untouched. The `fetch-depth: 0` addition repairs the second, quieter
+    defect found while auditing #2483: RT-19 read the base branch and therefore
+    reported FAILED on pull request heads while passing on main, which is why
+    #2483's own rt-gates stayed red even after its pytest fix worked. Exact-Head
+    CI, independent review and Owner acceptance are not asserted here.
+  files_changed:
+    - "scripts/ci/rt_gates.json"
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-997/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_rt_gates.py --run exits 0 with passed=9 failed=0 registered_pending=11 and no stale entry."
+    - "PASS: the edited workflow parses; no job was added or removed."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -28,6 +28,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # RT-19's parity test reads the base branch with
+          # `git show origin/main:<path>`. On a pull request the default
+          # shallow checkout has no such ref, so the gate reported RT-19
+          # FAILED on every PR while it passed on main.
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
