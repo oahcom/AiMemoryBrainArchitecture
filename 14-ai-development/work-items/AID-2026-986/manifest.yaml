@@ -1,0 +1,140 @@
+work_item_id: AID-2026-986
+title: "feat(memory-domain): introduce nominal event, recorded and logical commit time values (LC-10)"
+class: CODE/ARCH
+risk: R1
+risk_rationale: >-
+  Adds three independent nominal value objects in memory-domain and exports them
+  through the existing crate API. The underlying representation remains u64,
+  with private fields and explicit const constructors and accessors. Nine
+  compile_fail doctests enforce cross-domain separation, external construction
+  restrictions and absence of Default. No existing domain value object,
+  PermissionEpoch representation, event-store contract or dependency edge is
+  changed.
+
+status: IMPLEMENTED
+id_status: CLAIMED
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+
+attribution:
+  implementing_ai_session: NOT_RECORDED
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+
+date: "2026-12-03"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cfbab80edeeaf689a1db59b4e20344a645d21243"
+working_branch: feat/domain-event-time-nominal
+
+prompt_file: "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+prompt_sha256: "b507f5116f9f9a338e944c036d1e892a22ab5ce7d6c57e87c77843b4e3da4766"
+prompt_file_blob_sha: "8f3d68e90fad7729622a5adc0fa344dca7067435"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Implement LC-10 time-domain isolation by introducing distinct nominal
+    domain types for event occurrence time, event recording time and canonical
+    logical commit order.
+  in_scope:
+    - Add EventTime(u64), RecordedTime(u64) and LogicalCommitOrder(u64) in
+      crates/memory-domain/src/domain_time_values.rs.
+    - Keep all three tuple struct fields private and provide const fn new and
+      const fn value accessors.
+    - Derive Clone, Copy, Debug, PartialEq, Eq, PartialOrd and Ord.
+    - Do not implement Default, From or Deref.
+    - Add nine compile_fail doctests covering cross-domain comparison,
+      external tuple-struct construction and absence of Default.
+    - Add four unit tests covering constructors, accessors and same-domain ordering.
+    - Register and publicly export the new module from memory-domain.
+    - Leave memory-event-store unchanged; event-store integration is a separate
+      work item.
+  out_of_scope:
+    - Modifying any existing type in domain_value_objects.rs.
+    - Changing the representation or implementation of PermissionEpoch.
+    - Replacing or modifying the existing TimeValue representation.
+    - Modifying memory-event-store or its EventEnvelope.event_time field.
+    - Changing Cargo.toml, Cargo.lock or workspace dependencies.
+    - Integrating EventTime, RecordedTime or LogicalCommitOrder into existing
+      event-store call sites.
+
+evidence:
+  - type: gate_execution
+    description: >-
+      Verified: cargo fmt --all -- --check (exit 0); cargo test -p memory-domain
+      -j 2 (exit 0, 26 doc-tests passed, including all nine new compile_fail
+      doctests). NOT_RUN: cargo clippy --workspace; cargo test --workspace;
+      manifest schema gate; INDEX rendering.
+    verification_status: VERIFIED
+  - type: independent_review
+    description: >-
+      NOT_ASSIGNED: the implementation is authored by the coordinating
+      ChatGPT session; no independent review has been completed at PR-open time.
+    verification_status: NOT_VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-986/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-986/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "13-engineering-decisions/architecture-freeze-v3-contract.md"
+    relationship: normative
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
+    executed_prompt_sha256: "b507f5116f9f9a338e944c036d1e892a22ab5ce7d6c57e87c77843b4e3da4766"
+    executed_prompt_bytes: 5143
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-986/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added three nominal time-domain value objects with private u64 fields,
+    const constructors and accessors, and same-domain ordering. Nine compile_fail
+    doctests enforce cross-domain comparison restrictions, external construction
+    restrictions and absence of Default. Four unit tests cover constructor and
+    accessor round trips and same-domain ordering. The new module is declared
+    and publicly re-exported from memory-domain. memory-event-store remains
+    unchanged; this slice only lands domain types, with integration deferred
+    to a separate slice.
+  files_changed:
+    - "crates/memory-domain/src/domain_time_values.rs"
+    - "crates/memory-domain/src/lib.rs"
+  tests:
+    - "cargo fmt --all -- --check"
+    - "cargo test -p memory-domain -j 2"
+    - "event_time_constructor_and_accessor_round_trip"
+    - "recorded_time_constructor_and_accessor_round_trip"
+    - "logical_commit_order_constructor_and_accessor_round_trip"
+    - "same_domain_values_remain_orderable"
+    - "event_time_is_not_commit_order"
+    - "recorded_time_is_not_commit_order"
+    - "canonical_cursor_is_not_event_time"
+    - "external EventTime tuple-struct construction compile_fail doctest"
+    - "external RecordedTime tuple-struct construction compile_fail doctest"
+    - "external LogicalCommitOrder tuple-struct construction compile_fail doctest"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

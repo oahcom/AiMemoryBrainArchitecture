@@ -14,6 +14,9 @@ pub use canonical_commit::*;
 mod domain_value_objects;
 pub use domain_value_objects::*;
 
+mod domain_time_values;
+pub use domain_time_values::*;
+
 mod authorization;
 pub use authorization::*;
 
