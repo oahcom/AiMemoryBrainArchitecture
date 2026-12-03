@@ -1976,7 +1976,6 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::canonical_authority_watermark
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_authoritative_fence_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::is_canonical_target_fenced(&self, memory_domain::domain_value_objects::CanonicalFenceTargetKind, &str) -> core::result::Result<bool, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::max_canonical_commit_cursor(&self) -> core::result::Result<u64, memory_storage::StorageError>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::max_commit_sequence(&self) -> core::result::Result<u64, memory_storage::StorageError>
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::authoritative_serving_position(&self) -> core::result::Result<memory_storage_sqlite::AppliedPosition, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_replica_visibility_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
