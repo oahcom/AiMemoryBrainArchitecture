@@ -1,3 +1,7 @@
-//! Reproducible benchmark entry points for the AiMemoryBrainArchitecture workspace.
+//! Offline benchmarks and calibration harness for AiMemoryBrainArchitecture.
 //!
-//! Benchmark executables are defined under `benches/`.
+//! This crate contains measurement infrastructure only.
+//! It does not modify production behavior or establish calibrated
+//! runtime parameter values.
+
+pub mod calibration;
