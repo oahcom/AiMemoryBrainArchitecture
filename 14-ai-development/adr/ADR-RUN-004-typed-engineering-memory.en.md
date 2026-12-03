@@ -13,7 +13,7 @@ document_metadata:
         value: "51f6c45c82e43ec820647299354a621fb4e53aac536a7d44965d0d6499a4b32e"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md"
         - "14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.en.md"
@@ -24,7 +24,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "B/D/H joint design-stage ADR approval completed 2026-12-02 (contract design frozen); implementation remains unauthorized and Unverified."
     usage_status: "Active"
-    modification_status: "Unchanged"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
