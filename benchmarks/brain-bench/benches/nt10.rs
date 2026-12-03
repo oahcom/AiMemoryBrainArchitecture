@@ -314,18 +314,18 @@ fn t1_online_forget_latency() -> ScenarioOutcome {
     measure_operation(
         "nt10/t1_online_forget_latency",
         || {
-        let database = TemporaryDatabase::new("t1-forget");
-        let scope = benchmark_scope();
-        let mut store = database.open_store()?;
-        let memory_id = write_fixture(&mut store, &next_id("t1"), &scope)?;
+            let database = TemporaryDatabase::new("t1-forget");
+            let scope = benchmark_scope();
+            let mut store = database.open_store()?;
+            let memory_id = write_fixture(&mut store, &next_id("t1"), &scope)?;
 
-        // Fixture creation and database setup are complete before timing.
-        let started = std::time::Instant::now();
-        store
-            .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
-            .map_err(|error| format!("T1 Forget failed: {error:?}"))?;
+            // Fixture creation and database setup are complete before timing.
+            let started = std::time::Instant::now();
+            store
+                .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
+                .map_err(|error| format!("T1 Forget failed: {error:?}"))?;
 
-        Ok(started.elapsed())
+            Ok(started.elapsed())
         },
     )
 }
