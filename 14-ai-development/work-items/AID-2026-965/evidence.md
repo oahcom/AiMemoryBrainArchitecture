@@ -40,15 +40,16 @@ reconstructed the manifests from claim records after the pull requests merged, a
 it added are not byte-identical to whatever was dispatched. There is no historical blob to restore,
 so only the measurement can be honest.
 
-## Why no ledger table row is added in this change
+## Why the ledger table rows were added after merge
 
 The ledger's own rule is that a repin row may only be appended after the repin commit exists and its
 full SHA is known, and the checker rejects a row whose `repin_commit` is not on the target branch
-(`NON_ANCESTOR_REPIN`). This pull request is squash-merged, so the commit that carries the corrected
-pins does not exist until the merge. The transitions are therefore recorded in
-`scripts/ci/manifest-pin-ledger.md` as a documented transition record now, and the table rows are
-appended against the squash commit immediately afterwards. No existing transition fact is edited,
-reordered or removed.
+(`NON_ANCESTOR_REPIN`). #2581 was squash-merged, so the commit that carries the corrected pins did not
+exist until the merge. The six AID-2026-406 / AID-2026-950 table rows therefore name
+`e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1`, the squash commit of #2581, which the checker resolves as
+an ancestor of the target branch. The transition facts in
+`scripts/ci/manifest-pin-ledger.md` are unchanged; only the table rows are appended. No existing
+transition fact is edited, reordered or removed.
 
 ## Commands
 
