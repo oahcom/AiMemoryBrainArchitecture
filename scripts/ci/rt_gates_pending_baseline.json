@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "source": "origin/main@8ebdc7a9b7758191b9fc29683543eb631263c217; frozen pending set observed by python -X utf8 scripts/ci/check_rt_gates.py. Never add entries automatically; remove an entry only when its gate passes a recorded run.",
+  "entries": [
+    {
+      "id": "RT-01",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs"
+    },
+    {
+      "id": "RT-02",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs"
+    },
+    {
+      "id": "RT-03",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs"
+    },
+    {
+      "id": "RT-04",
+      "state": "path_missing",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs"
+    },
+    {
+      "id": "RT-05",
+      "state": "not_runnable",
+      "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs"
+    },
+    {
+      "id": "RT-06",
+      "state": "path_missing",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs"
+    },
+    {
+      "id": "RT-07",
+      "state": "not_runnable",
+      "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs"
+    },
+    {
+      "id": "RT-08",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-context/tests/rt_08_history_ordering.rs"
+    },
+    {
+      "id": "RT-09",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs"
+    },
+    {
+      "id": "RT-10",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs"
+    },
+    {
+      "id": "RT-11",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs"
+    },
+    {
+      "id": "RT-12",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs"
+    },
+    {
+      "id": "RT-13",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs"
+    },
+    {
+      "id": "RT-14",
+      "state": "path_missing",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs"
+    },
+    {
+      "id": "RT-15",
+      "state": "not_runnable",
+      "planned_test_path": "crates/bmcp-server/tests/rt_15_transport_identity.rs"
+    },
+    {
+      "id": "RT-16",
+      "state": "path_missing",
+      "planned_test_path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs"
+    },
+    {
+      "id": "RT-17",
+      "state": "not_runnable",
+      "planned_test_path": "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs"
+    },
+    {
+      "id": "RT-18",
+      "state": "path_missing",
+      "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs"
+    },
+    {
+      "id": "RT-19",
+      "state": "not_runnable",
+      "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py"
+    },
+    {
+      "id": "RT-20",
+      "state": "not_runnable",
+      "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py"
+    }
+  ]
+}

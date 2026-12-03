@@ -26,15 +26,33 @@ A file being present is *not* a pass. Nothing is executed unless `--run` is
 given, so the default report of a tree whose RT tests have not landed is
 PATH_MISSING, never PASSED.
 
+Pending-set ratchet (default mode only):
+
+Without `--run` every unlanded RT test is pending, so making that frozen debt
+a hard failure would leave the gate design-red forever. The default mode
+therefore compares the observed pending set with
+`rt_gates_pending_baseline.json`:
+
+    same pending set                        PASS (exit 0)
+    a new pending gate, or a pending gate
+    whose state/path drifted from baseline   FAIL, E_RATCHET_NEW_PENDING
+    a resolved tombstone back to pending     FAIL, E_RATCHET_REGRESSED
+    a baseline entry that is now PASSED      FAIL, E_RATCHET_BASELINE_STALE
+                                            (shorten the baseline)
+
+The gate never rewrites its own baseline: shrinking it is a reviewed change.
+`--run` bypasses the ratchet entirely and keeps the four-state exit codes.
+
 The `exclusions` block in the registry lists paths that must never count as
 evidence for a gate, even when a test name inside them matches. Discovery
 skips excluded paths entirely, so `crates/bmcp-server/tests/rt_scenarios.rs`
 (`rt_01..rt_17`, a different namespace) cannot be read as RT-01..RT-17.
 
 Exit codes:
-    0: Every gate is PASSED from a recorded run.
-    1: Registry validation or evidence errors.
-    2: Registry file missing, unreadable, or invalid JSON.
+    0: Default-mode pending set matches the baseline, or every gate PASSED
+       in a recorded run.
+    1: Registry/baseline validation errors, or ratchet violations.
+    2: Registry or baseline file missing, unreadable, or invalid JSON.
     3: At least one gate FAILED in a recorded run.
     4: No FAILED gate, but at least one NOT_RUNNABLE gate.
     5: No FAILED or NOT_RUNNABLE gate, but at least one PATH_MISSING gate.
@@ -128,6 +146,16 @@ EXIT_FILE_ERROR = 2
 EXIT_FAILED = 3
 EXIT_NOT_RUNNABLE = 4
 EXIT_PATH_MISSING = 5
+
+BASELINE_TOP_LEVEL_KEYS = frozenset({"schema_version", "source", "entries"})
+
+BASELINE_ENTRY_KEYS = frozenset({"id", "state", "planned_test_path"})
+
+BASELINE_PENDING_STATES = frozenset({"path_missing", "not_runnable"})
+
+# "resolved" is a tombstone for a gate that left the baseline after passing a
+# recorded run. It is not pending debt, but it must never return to pending.
+BASELINE_STATES = BASELINE_PENDING_STATES | {"resolved"}
 
 # A FAILED gate outranks a NOT_RUNNABLE gate, which outranks a missing one:
 # the report must name the most actionable problem, never the mildest.
@@ -566,6 +594,308 @@ def validate_registry(data: Any) -> list[str]:
 def validation_exit_code(errors: list[str]) -> int:
     """Map validation verdicts to the documented CLI exit codes."""
     return EXIT_INVALID_REGISTRY if errors else EXIT_OK
+
+
+def validate_baseline(data: Any, registry: Any) -> list[str]:
+    """Return every discoverable error in the pending-set baseline.
+
+    A baseline entry is only meaningful against the registry it freezes, so
+    the entry's path must equal that gate's `planned_test_path`.
+    """
+
+    errors: list[str] = []
+
+    if not isinstance(data, dict):
+        return [
+            _error(
+                "E_BASELINE_TYPE",
+                "Baseline must be a JSON object.",
+            )
+        ]
+
+    top_level_keys = set(data)
+
+    for key in sorted(BASELINE_TOP_LEVEL_KEYS - top_level_keys):
+        errors.append(
+            _error(
+                "E_BASELINE_MISSING_KEY",
+                f"Baseline is missing required key: {key}.",
+            )
+        )
+
+    for key in sorted(top_level_keys - BASELINE_TOP_LEVEL_KEYS):
+        errors.append(
+            _error(
+                "E_BASELINE_UNKNOWN_KEY",
+                f"Baseline contains unknown key: {key}.",
+            )
+        )
+
+    if (
+        type(data.get("schema_version")) is not int
+        or data["schema_version"] != 1
+    ):
+        errors.append(
+            _error(
+                "E_BASELINE_SCHEMA_VERSION",
+                "schema_version must be integer 1.",
+            )
+        )
+
+    if not _is_nonempty_string(data.get("source")):
+        errors.append(
+            _error(
+                "E_BASELINE_SOURCE",
+                "Baseline source must be a non-empty string.",
+            )
+        )
+
+    entries = data.get("entries")
+
+    if not isinstance(entries, list):
+        errors.append(
+            _error(
+                "E_BASELINE_ENTRIES_TYPE",
+                "Baseline entries must be an array.",
+            )
+        )
+        return errors
+
+    registry_paths: dict[str, str] = {}
+
+    if isinstance(registry, dict) and isinstance(registry.get("gates"), list):
+        for gate in registry["gates"]:
+            if (
+                isinstance(gate, dict)
+                and isinstance(gate.get("id"), str)
+                and isinstance(gate.get("planned_test_path"), str)
+            ):
+                registry_paths[gate["id"]] = gate["planned_test_path"]
+
+    seen_ids: set[str] = set()
+
+    for index, entry in enumerate(entries):
+        position = f"entries[{index}]"
+
+        if not isinstance(entry, dict):
+            errors.append(
+                _error(
+                    "E_BASELINE_ENTRY_TYPE",
+                    f"{position} must be an object.",
+                )
+            )
+            continue
+
+        entry_keys = set(entry)
+
+        for key in sorted(BASELINE_ENTRY_KEYS - entry_keys):
+            errors.append(
+                _error(
+                    "E_BASELINE_ENTRY_MISSING_KEY",
+                    f"{position} is missing required key: {key}.",
+                )
+            )
+
+        for key in sorted(entry_keys - BASELINE_ENTRY_KEYS):
+            errors.append(
+                _error(
+                    "E_BASELINE_ENTRY_UNKNOWN_KEY",
+                    f"{position} contains unknown key: {key}.",
+                )
+            )
+
+        gate_id = entry.get("id")
+
+        if not isinstance(gate_id, str) or gate_id not in EXPECTED_IDS:
+            errors.append(
+                _error(
+                    "E_BASELINE_ID",
+                    f"{position} has invalid id: {gate_id!r}.",
+                )
+            )
+        elif gate_id in seen_ids:
+            errors.append(
+                _error(
+                    "E_BASELINE_DUPLICATE_ID",
+                    f"Baseline contains duplicate id: {gate_id}.",
+                )
+            )
+        else:
+            seen_ids.add(gate_id)
+
+        state = entry.get("state")
+
+        if not isinstance(state, str) or state not in BASELINE_STATES:
+            errors.append(
+                _error(
+                    "E_BASELINE_STATE",
+                    f"{position} has illegal state: {state!r}; "
+                    f"allowed={sorted(BASELINE_STATES)}.",
+                )
+            )
+
+        planned_path = entry.get("planned_test_path")
+
+        if not _is_relative_posix_path(planned_path):
+            errors.append(
+                _error(
+                    "E_BASELINE_PATH",
+                    f"{position} planned_test_path must be a relative "
+                    "forward-slash path without empty, '.' or '..' "
+                    "components.",
+                )
+            )
+        elif isinstance(gate_id, str) and gate_id in registry_paths:
+            if planned_path != registry_paths[gate_id]:
+                errors.append(
+                    _error(
+                        "E_BASELINE_PATH_MISMATCH",
+                        f"{position} path {planned_path!r} does not match "
+                        f"registry path {registry_paths[gate_id]!r} "
+                        f"for {gate_id}.",
+                    )
+                )
+
+    return errors
+
+
+def ratchet_violations(
+    results: list[dict[str, Any]],
+    baseline: dict[str, Any],
+) -> list[str]:
+    """Compare evaluated results with the frozen pending baseline.
+
+    Pure by design: no filesystem access and no runner, so every verdict can
+    be exercised without executing a test. The comparison identity is
+    (id, state, planned_test_path); a resolved entry is a tombstone, not
+    pending debt.
+    """
+
+    errors: list[str] = []
+
+    baseline_by_id: dict[str, dict[str, Any]] = {}
+
+    for entry in baseline.get("entries", []):
+        if (
+            isinstance(entry, dict)
+            and isinstance(entry.get("id"), str)
+            and entry.get("state") in BASELINE_STATES
+            and isinstance(entry.get("planned_test_path"), str)
+        ):
+            baseline_by_id[entry["id"]] = entry
+
+    actual_by_id: dict[str, dict[str, Any]] = {}
+
+    for result in results:
+        gate_id = result.get("id")
+
+        if not isinstance(gate_id, str):
+            errors.append(
+                _error(
+                    "E_RATCHET_RESULT_ID",
+                    f"Evaluation result has invalid id: {gate_id!r}.",
+                )
+            )
+            continue
+
+        if gate_id in actual_by_id:
+            errors.append(
+                _error(
+                    "E_RATCHET_DUPLICATE_RESULT",
+                    f"Evaluation has duplicate result: {gate_id}.",
+                )
+            )
+            continue
+
+        actual_by_id[gate_id] = result
+
+    for gate_id in EXPECTED_IDS:
+        actual = actual_by_id.get(gate_id)
+
+        if actual is None:
+            errors.append(
+                _error(
+                    "E_RATCHET_RESULT_MISSING",
+                    f"No evaluation result for {gate_id}.",
+                )
+            )
+            continue
+
+        state = actual.get("state")
+        planned_path = actual.get("planned_test_path")
+        entry = baseline_by_id.get(gate_id)
+
+        if state in {STATE_PATH_MISSING, STATE_NOT_RUNNABLE}:
+            pending_state = (
+                "path_missing"
+                if state == STATE_PATH_MISSING
+                else "not_runnable"
+            )
+
+            if entry is None:
+                errors.append(
+                    _error(
+                        "E_RATCHET_NEW_PENDING",
+                        f"{gate_id} is new pending: "
+                        f"state={pending_state}, "
+                        f"planned_test_path={planned_path!r}.",
+                    )
+                )
+            elif entry["state"] == "resolved":
+                errors.append(
+                    _error(
+                        "E_RATCHET_REGRESSED",
+                        f"{gate_id} regressed from resolved to pending: "
+                        f"state={pending_state}, "
+                        f"planned_test_path={planned_path!r}.",
+                    )
+                )
+            elif (
+                entry["state"] != pending_state
+                or entry["planned_test_path"] != planned_path
+            ):
+                errors.append(
+                    _error(
+                        "E_RATCHET_NEW_PENDING",
+                        f"{gate_id} pending drift: baseline=("
+                        f"{entry['state']}, "
+                        f"{entry['planned_test_path']!r}), actual=("
+                        f"{pending_state}, {planned_path!r}).",
+                    )
+                )
+
+        elif state == STATE_PASSED:
+            if (
+                entry is not None
+                and entry["state"] in BASELINE_PENDING_STATES
+            ):
+                errors.append(
+                    _error(
+                        "E_RATCHET_BASELINE_STALE",
+                        f"{gate_id} is PASSED but remains in the pending "
+                        "baseline; shorten the baseline by removing this "
+                        "entry.",
+                    )
+                )
+
+        else:
+            errors.append(
+                _error(
+                    "E_RATCHET_UNEXPECTED_STATE",
+                    f"{gate_id} has state {state!r}; default mode accepts "
+                    "only PATH_MISSING, NOT_RUNNABLE, or PASSED results.",
+                )
+            )
+
+    for gate_id in sorted(set(actual_by_id) - set(EXPECTED_IDS)):
+        errors.append(
+            _error(
+                "E_RATCHET_UNEXPECTED_ID",
+                f"Evaluation contains unexpected id: {gate_id}.",
+            )
+        )
+
+    return errors
 
 
 def exclusion_paths(data: Any) -> set[str]:
@@ -1264,6 +1594,20 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         ),
     )
 
+    default_baseline = (
+        Path(__file__).resolve().parent / "rt_gates_pending_baseline.json"
+    )
+
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=default_baseline,
+        help=(
+            "Pending-set baseline JSON, default mode only "
+            f"(default: {default_baseline})"
+        ),
+    )
+
     parser.add_argument(
         "--repo-root",
         type=Path,
@@ -1289,37 +1633,45 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def read_json_file(path: Path, description: str) -> tuple[Any | None, int]:
+    """Read and decode a JSON input, returning the legacy file-error code."""
+
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            return json.load(handle), EXIT_OK
+    except FileNotFoundError:
+        print(
+            f"E_FILE_MISSING: {description} file not found: {path}",
+            file=sys.stderr,
+        )
+    except (OSError, UnicodeError) as exc:
+        print(
+            f"E_FILE_READ: Cannot read {description} file "
+            f"{path}: {exc}",
+            file=sys.stderr,
+        )
+    except json.JSONDecodeError as exc:
+        print(
+            f"E_INVALID_JSON: Invalid JSON in {description} file "
+            f"{path}: line {exc.lineno}, column {exc.colno}: {exc.msg}",
+            file=sys.stderr,
+        )
+
+    return None, EXIT_FILE_ERROR
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Execute the registry validator and the four-state gate report."""
+    """Run the registry validator, then the ratchet or the explicit run."""
 
     args = parse_arguments(argv)
 
     if args.self_test:
         return run_self_test()
 
-    try:
-        with args.file.open("r", encoding="utf-8") as registry_file:
-            data = json.load(registry_file)
-    except FileNotFoundError:
-        print(
-            f"E_FILE_MISSING: Registry file not found: {args.file}",
-            file=sys.stderr,
-        )
-        return EXIT_FILE_ERROR
-    except (OSError, UnicodeError) as exc:
-        print(
-            f"E_FILE_READ: Cannot read registry file "
-            f"{args.file}: {exc}",
-            file=sys.stderr,
-        )
-        return EXIT_FILE_ERROR
-    except json.JSONDecodeError as exc:
-        print(
-            f"E_INVALID_JSON: Invalid JSON in {args.file}: "
-            f"line {exc.lineno}, column {exc.colno}: {exc.msg}",
-            file=sys.stderr,
-        )
-        return EXIT_FILE_ERROR
+    data, file_code = read_json_file(args.file, "Registry")
+
+    if file_code:
+        return file_code
 
     errors = validate_registry(data)
 
@@ -1327,15 +1679,55 @@ def main(argv: list[str] | None = None) -> int:
         print_summary(errors)
         return EXIT_INVALID_REGISTRY
 
-    results = evaluate_gates(
-        data,
-        args.repo_root.resolve(),
-        runner=run_test_path if args.run else None,
+    if args.run:
+        results = evaluate_gates(
+            data,
+            args.repo_root.resolve(),
+            runner=run_test_path,
+        )
+
+        print_summary([], results)
+
+        return state_exit_code(results)
+
+    baseline, file_code = read_json_file(args.baseline, "Baseline")
+
+    if file_code:
+        return file_code
+
+    baseline_errors = validate_baseline(baseline, data)
+
+    if baseline_errors:
+        print_summary(baseline_errors)
+        return EXIT_INVALID_REGISTRY
+
+    results = evaluate_gates(data, args.repo_root.resolve())
+
+    violations = ratchet_violations(results, baseline)
+
+    print_summary(violations, results)
+
+    if violations:
+        print()
+        print("RT pending ratchet: FAIL")
+        return EXIT_INVALID_REGISTRY
+
+    pending = sum(
+        result["state"] in {STATE_PATH_MISSING, STATE_NOT_RUNNABLE}
+        for result in results
+    )
+    baseline_pending = sum(
+        entry["state"] in BASELINE_PENDING_STATES
+        for entry in baseline["entries"]
     )
 
-    print_summary(errors, results)
+    print()
+    print(
+        f"RT pending ratchet: PASS (pending={pending}, "
+        f"baseline={baseline_pending}); no tests executed."
+    )
 
-    return state_exit_code(results)
+    return EXIT_OK
 
 
 if __name__ == "__main__":
