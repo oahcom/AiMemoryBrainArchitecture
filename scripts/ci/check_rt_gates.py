@@ -38,13 +38,19 @@ the workflow to upload as an artifact. The report is an output only -- no
 existing report is ever read, so a PASSED report from another commit cannot
 make the current tree pass.
 
-Registered pending baseline (AID-2026-984):
+Registered pending baseline (AID-2026-984, tightened by AID-2026-860):
 
 An approved plan item that is not implemented yet may be *registered* in the
 `registered_pending` block, one entry per gate, carrying `path`, `reason`,
 `owner_track` and `expires_on`. A registered gate whose state is PATH_MISSING
-or NOT_RUNNABLE is reported as REGISTERED_PENDING instead: still not PASSED,
-not counted as a failure, and printed with its reason and expiry.
+or NOT_RUNNABLE is *labelled* REGISTERED_PENDING, printed with its reason and
+expiry -- but the label is an annotation, never a state change.
+
+A registration is not a pass and not an exit-code waiver. The underlying
+PATH_MISSING or NOT_RUNNABLE is still counted (so `path_missing` stays at its
+true value next to `registered_pending`) and still decides the exit code: a
+baseline of twenty registered-but-absent gates prints
+`passed=0 ... path_missing=20 registered_pending=20` and exits 5.
 
 Registration is not a widening. It fails, loudly, when:
 
@@ -63,16 +69,18 @@ skips excluded paths entirely, so `crates/bmcp-server/tests/rt_scenarios.rs`
 (`rt_01..rt_17`, a different namespace) cannot be read as RT-01..RT-17.
 
 Exit codes:
-    0: No FAILED, NOT_RUNNABLE or PATH_MISSING gate is left unregistered.
+    0: Every gate PASSED; a registration never produces this code.
     1: Registry validation or evidence errors, or a stale baseline entry
        (a registered gate that is now PASSED).
     2: Registry file missing, unreadable, or invalid JSON.
     3: At least one gate FAILED in a recorded run.
-    4: No FAILED gate, but at least one NOT_RUNNABLE gate.
-    5: No FAILED or NOT_RUNNABLE gate, but at least one PATH_MISSING gate.
+    4: No FAILED gate, but at least one NOT_RUNNABLE gate, registered or not.
+    5: No FAILED or NOT_RUNNABLE gate, but at least one PATH_MISSING gate,
+       registered or not.
 
 REGISTERED_PENDING gates are reported, counted and explained, but they are
-never PASSED and never mask an unregistered red.
+never PASSED and never mask a red: the label and the real state are both
+counted, and the real state decides the exit code.
 """
 
 from __future__ import annotations
@@ -1417,6 +1425,10 @@ def apply_registration(
         return result
 
     if result["state"] in REGISTRABLE_STATES:
+        # The registration is a label on top of the real state, not a
+        # replacement for it: keep the underlying state so the tally and the
+        # exit code still report the missing or unrunnable gate truthfully.
+        result["pending_state"] = result["state"]
         result["state"] = STATE_REGISTERED_PENDING
         result["detail"] = (
             f"registered pending {owner_track} until {expires_on}: "
@@ -1488,7 +1500,14 @@ def evaluate_gates(
 
 
 def state_counts(results: list[dict[str, Any]]) -> dict[str, int]:
-    """Count gates per state, keyed by lower-case state name."""
+    """Count gates per state, keyed by lower-case state name.
+
+    A REGISTERED_PENDING row is counted twice on purpose: once under its
+    label and once under the real state the label annotates
+    (`pending_state`). That keeps `path_missing` and `not_runnable` at their
+    true values instead of letting a baseline zero them out.
+    """
+
     counts = {
         "passed": 0,
         "failed": 0,
@@ -1499,6 +1518,11 @@ def state_counts(results: list[dict[str, Any]]) -> dict[str, int]:
 
     for result in results:
         counts[result["state"].lower()] += 1
+
+        pending_state = result.get("pending_state")
+
+        if pending_state:
+            counts[str(pending_state).lower()] += 1
 
     return counts
 
@@ -1516,7 +1540,13 @@ def summary_line(results: list[dict[str, Any]]) -> str:
 
 
 def state_exit_code(results: list[dict[str, Any]]) -> int:
-    """Map gate states to exit codes; only all-PASSED may return 0."""
+    """Map gate states to exit codes; only all-PASSED may return 0.
+
+    A REGISTERED_PENDING row also contributes its underlying state to
+    `state_counts`, so a registered-but-absent gate exits 5 and a
+    registered-but-unrun gate exits 4 -- the registration never softens the
+    code, it only relabels the row.
+    """
     counts = state_counts(results)
 
     for state, code in EXIT_CODE_BY_STATE:
@@ -1629,32 +1659,25 @@ def print_summary(
 
     if results and not errors:
         counts = state_counts(results)
+        tally = (
+            f"passed={counts['passed']} failed={counts['failed']} "
+            f"not_runnable={counts['not_runnable']} "
+            f"path_missing={counts['path_missing']} "
+            f"registered_pending={counts['registered_pending']}"
+        )
 
         print()
 
         if counts["passed"] == len(results):
             print(
                 "RT gate evaluation: PASS "
-                f"({counts['passed']}/{len(results)} recorded runs)"
-            )
-        elif not any(
-            counts[key]
-            for key in ("failed", "not_runnable", "path_missing")
-        ):
-            print(
-                "RT gate evaluation: PENDING BASELINE "
-                f"({counts['registered_pending']}/{len(results)} "
-                "registered as approved-but-unimplemented); "
-                "no RT gate is PASSED, and any unregistered red or "
-                "expired entry still fails."
+                f"({tally}; {counts['passed']}/{len(results)} recorded runs)"
             )
         else:
             print(
-                "RT gate evaluation: NOT READY "
-                f"(path_missing={counts['path_missing']} "
-                f"not_runnable={counts['not_runnable']} "
-                f"registered_pending={counts['registered_pending']}); "
-                "no RT gate has a recorded passing run."
+                f"RT gate evaluation: NOT READY ({tally}); "
+                "a gate counts as PASSED only after a recorded run exited 0, "
+                "and a registration never counts as one."
             )
 
 
@@ -1991,8 +2014,9 @@ def run_state_self_test() -> list[str]:
             summary_line(passed),
         )
 
-        # 6. A live registration downgrades a missing plan item to pending,
-        #    never to PASSED, and clears exit 5.
+        # 6. A live registration labels a missing plan item as pending, never
+        #    as PASSED, and never turns the exit code green (AID-2026-860):
+        #    the missing path is still counted and still exits 5.
         registered_registry = make_valid_fixture()
         registered_registry["registered_pending"] = [
             {
@@ -2006,7 +2030,7 @@ def run_state_self_test() -> list[str]:
 
         registered = evaluate_gates(
             registered_registry,
-            root,
+            root / "registered-missing",
             scan=False,
             today=date(2026, 12, 3),
         )
@@ -2019,9 +2043,50 @@ def run_state_self_test() -> list[str]:
             f"counts={registered_counts}",
         )
         check(
-            "registered exits zero",
-            state_exit_code(registered) == EXIT_OK,
+            "registered keeps path_missing visible",
+            registered_counts["path_missing"] == len(EXPECTED_IDS),
+            f"counts={registered_counts}",
+        )
+        check(
+            "registered exits path missing",
+            state_exit_code(registered) == EXIT_PATH_MISSING,
             f"exit={state_exit_code(registered)}",
+        )
+        check(
+            "registered summary shows both counts",
+            summary_line(registered)
+            == "RT SUMMARY: passed=0 failed=0 not_runnable=0 "
+            "path_missing=20 registered_pending=20",
+            summary_line(registered),
+        )
+
+        # 6b. The same entries over existing-but-unrun files stay red at 4.
+        present_root = root / "present"
+
+        for gate in registered_registry["gates"]:
+            target = present_root / gate["planned_test_path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("# placeholder\n", encoding="utf-8")
+
+        registered_present = evaluate_gates(
+            registered_registry,
+            present_root,
+            scan=False,
+            today=date(2026, 12, 3),
+        )
+        registered_present_counts = state_counts(registered_present)
+
+        check(
+            "registered present is still not runnable",
+            registered_present_counts["not_runnable"] == len(EXPECTED_IDS)
+            and registered_present_counts["registered_pending"]
+            == len(EXPECTED_IDS),
+            f"counts={registered_present_counts}",
+        )
+        check(
+            "registered present exits not runnable",
+            state_exit_code(registered_present) == EXIT_NOT_RUNNABLE,
+            f"exit={state_exit_code(registered_present)}",
         )
 
         # 7. The same entries, one day past expiry, are red again.

@@ -26,6 +26,8 @@ pub use provenance_graph::*;
 mod trust;
 pub use trust::*;
 
+pub mod conversation;
+
 #[derive(
     serde::Serialize, serde::Deserialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd,
 )]

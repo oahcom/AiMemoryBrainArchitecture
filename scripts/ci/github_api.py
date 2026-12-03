@@ -56,22 +56,29 @@ def with_retries(
     sleep: Callable[[float], None] = time.sleep,
     retryable: Callable[[BaseException], bool] | None = None,
     on_retry: Callable[[Exception, float], None] | None = None,
+    delay_for: Callable[[BaseException], float] | None = None,
+    max_retries: int | None = None,
 ) -> dict:
-    """Run one API operation, retrying retryable failures with backoff."""
+    """Run one API operation, retrying retryable failures with backoff.
+
+    `delay_for` lets a caller whose server told it how long to wait use that
+    number instead of BACKOFF_SECONDS; it must return a delay for every error
+    `retryable` accepts. `max_retries` caps the attempts for such callers.
+    """
     retryable = retryable or is_rate_limited
-    attempts = len(BACKOFF_SECONDS) + 1
-    for attempt in range(attempts):
+    retries = len(BACKOFF_SECONDS) if max_retries is None else max_retries
+    for attempt in range(retries + 1):
         try:
             return operation()
         except ApiError as exc:
             if not retryable(exc):
                 raise
-            if attempt == attempts - 1:
+            if attempt == retries:
                 raise RateLimitError(
-                    f"{exc}; exhausted {len(BACKOFF_SECONDS)} retries",
+                    f"{exc}; exhausted {retries} retries",
                     status=getattr(exc, "status", None),
                 ) from exc
-            delay = BACKOFF_SECONDS[attempt]
+            delay = BACKOFF_SECONDS[attempt] if delay_for is None else delay_for(exc)
             if on_retry is not None:
                 on_retry(exc, delay)
             sleep(delay)

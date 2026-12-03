@@ -671,12 +671,17 @@ def extract_manifest_pins(
                 )
             declared_text = declared.strip()
         elif algorithm in {"bytes", "prompt-history-bytes"}:
-            if isinstance(declared, bool) or not isinstance(
-                declared, (int, str)
-            ):
+            if isinstance(declared, bool):
                 declared_text = repr(declared)
+            elif isinstance(declared, int):
+                declared_text = str(declared)
+            elif isinstance(declared, str):
+                # Preserve the literal declaration. The consumer accepts
+                # only canonical ASCII decimal digits, so a quoted
+                # "18377" is a byte count while "18_377" is not.
+                declared_text = declared.strip()
             else:
-                declared_text = str(declared).strip()
+                declared_text = repr(declared)
         else:
             declared_text = (
                 declared.strip()
@@ -2253,7 +2258,9 @@ def verify(
         is_related_evidence = kind.startswith("related_evidence[")
 
         if algorithm in {"bytes", "prompt-history-bytes"}:
-            if not declared or not re.fullmatch(r"[0-9]+", declared):
+            # `declared` is the extractor's normalised literal: canonical
+            # ASCII decimal digits only.
+            if not re.fullmatch(r"[0-9]+", declared):
                 incomplete += 1
                 evidence = (
                     f"invalid byte-count declaration {declared!r}"
@@ -2772,14 +2779,23 @@ def scan_failure_set(
     root: Path,
     commit: str,
     allow_legacy_prompt_pairs: bool = False,
+    *,
+    allow_missing_ledger: bool = False,
+    allow_missing_reference_mode: bool = False,
 ) -> list[Failure]:
-    """Measure one commit and return structured, stable-key findings."""
+    """Measure one commit and return structured, stable-key findings.
+
+    An incomplete measurement never becomes a clean failure set. The
+    relaxations are explicit and are only ever used for a historical base
+    scan; the candidate side keeps the strict defaults.
+    """
     findings: list[Finding] = []
     status = verify(
         root,
         commit,
         verbose=False,
-        allow_missing_ledger=False,
+        allow_missing_ledger=allow_missing_ledger,
+        allow_missing_reference_mode=allow_missing_reference_mode,
         allow_legacy_prompt_pairs=allow_legacy_prompt_pairs,
         findings=findings,
     )
@@ -2794,11 +2810,30 @@ def diff_failure_sets(root: Path, base_ref: str, candidate_ref: str) -> int:
         base = git.resolve_commit(base_ref, "diff base commit")
         candidate = git.resolve_commit(candidate_ref, "candidate commit")
 
-        # The base side of a differential scan is a base measurement: a
-        # pre-existing legacy prompt declaration there must not stop the scan.
-        base_failures = scan_failure_set(
-            root, base, allow_legacy_prompt_pairs=True
-        )
+        # A historical base is advisory: it may predate the ledger, explicit
+        # reference modes, and the current prompt-pair rule. These are the
+        # same relaxations the workflow applies to its own base measurement.
+        try:
+            base_failures = scan_failure_set(
+                root,
+                base,
+                allow_legacy_prompt_pairs=True,
+                allow_missing_ledger=True,
+                allow_missing_reference_mode=True,
+            )
+        except Incomplete as exc:
+            # A partial base set is unsafe: dropping an existing base
+            # violation would let the candidate inherit it silently. Use an
+            # empty set instead, which can only over-report, never hide.
+            print(
+                "WARNING: base manifest blob-pin measurement is incomplete; "
+                f"using an empty base failure set (commit={base}): {exc}",
+                file=sys.stderr,
+            )
+            base_failures = []
+
+        # Candidate verification deliberately keeps the strict defaults:
+        # status 2 must still become exit 2.
         candidate_failures = scan_failure_set(root, candidate)
 
         new_failures = compare_failure_sets(base_failures, candidate_failures)
@@ -2838,8 +2873,8 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Allow a pre-ledger base measurement to omit the ledger; "
              "never use for candidate verification. This option is forbidden "
-             "with --diff-base because both sides of a differential scan must "
-             "have complete ledger evidence.",
+             "with --diff-base because differential scans apply base-side "
+             "relaxations internally while keeping the candidate strict.",
     )
     parser.add_argument(
         "--allow-missing-reference-mode",
@@ -2852,16 +2887,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Allow historical prompt-pair inconsistencies when measuring a "
              "base tree; never use for candidate verification. This option is "
-             "forbidden with --diff-base because a differential scan already "
-             "measures its base side in legacy mode and its candidate side "
-             "strictly.",
+             "forbidden with --diff-base because differential scans apply "
+             "base-side relaxations internally while keeping the candidate "
+             "strict.",
     )
     args = parser.parse_args(argv)
 
     if args.diff_base and args.allow_missing_ledger:
         parser.error(
             "--diff-base cannot be combined with --allow-missing-ledger: "
-            "both base and candidate scans must have complete ledger evidence"
+            "differential scans apply base-side relaxations internally; "
+            "the candidate side must remain strict"
         )
 
     if args.diff_base and args.allow_legacy_prompt_pairs:
