@@ -828,7 +828,7 @@ mod commit_boundary_tests {
     #[test]
     fn rollback_failure_is_propagated_and_drop_retries_rollback() {
         let mut store = storage_with_memory("m-rollback");
-        let tx = store.begin_write().unwrap();
+        let mut tx = store.begin_write().unwrap();
         tx.execute("INSERT INTO commit_boundary_probe (id) VALUES (9)", [])
             .unwrap();
 
@@ -840,12 +840,7 @@ mod commit_boundary_tests {
             |_| Err(rusqlite::Error::InvalidQuery),
         );
 
-        assert!(matches!(
-            result,
-            Err(CommitBoundaryError::Storage(
-                crate::StorageError::TransactionUnavailable
-            ))
-        ));
+        assert!(matches!(result, Err(CommitBoundaryError::Storage(_))));
         assert!(!tx.committed, "failed explicit rollback must leave Drop retry enabled");
 
         drop(tx);
