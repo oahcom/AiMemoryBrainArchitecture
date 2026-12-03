@@ -138,24 +138,30 @@ impl TrustedPartitionRegistry for TestPartitionRegistry {
 
 fn matching_watermarks() -> Vec<DerivedIndexWatermark> {
     vec![
-        DerivedIndexWatermark {
+        memory_runtime::IndexWatermark {
             partition_id: "fts5-main".to_owned(),
             partition_kind: IndexPartitionKind::Fts5,
             applied_through: CanonicalCommitCursor::new(100),
             applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
             permission_epoch: Some(PermissionEpoch::new(7)),
-            verified_generation: Some(VerifiedIndexGeneration(3)),
+            applied_lifecycle_cursor: None,
+            index_generation: 3,
+            schema_version: None,
             has_gap: false,
-        },
-        DerivedIndexWatermark {
+        }
+        .into(),
+        memory_runtime::IndexWatermark {
             partition_id: "vector-main".to_owned(),
             partition_kind: IndexPartitionKind::Vector,
             applied_through: CanonicalCommitCursor::new(100),
             applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
             permission_epoch: Some(PermissionEpoch::new(7)),
-            verified_generation: Some(VerifiedIndexGeneration(3)),
+            applied_lifecycle_cursor: None,
+            index_generation: 3,
+            schema_version: None,
             has_gap: false,
-        },
+        }
+        .into(),
     ]
 }
 
