@@ -487,6 +487,31 @@ mod verified_suppression_pipeline_tests {
     }
 
     #[test]
+    fn candidate_generation_rejects_imbalanced_gap_state() {
+        let filter = RetrievalScopeFilter {
+            trusted_scopes: vec!["memory:read".to_owned()],
+            principal_id: "alice".to_owned(),
+            required_cursor: CanonicalCommitCursor::new(10),
+        };
+        let watermark = IndexWatermark {
+            partition_id: "legacy-index".to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(10),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(11)),
+            permission_epoch: None,
+            applied_lifecycle_cursor: None,
+            index_generation: 1,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        assert_eq!(
+            candidate_generation(&filter, &watermark, &[]),
+            Err(RuntimeSuppressionError::IndexGapUnknown)
+        );
+    }
+
+    #[test]
     fn legacy_suppression_primitives_remain_callable() {
         let filter = RetrievalScopeFilter {
             trusted_scopes: vec!["memory:read".to_owned()],
