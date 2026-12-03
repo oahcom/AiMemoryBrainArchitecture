@@ -78,12 +78,39 @@ jobs:
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
 
+      # A push carries no pull request object, so the PR-only resolver must not
+      # run there. The push path still needs a comparison range: the gate fails
+      # closed (exit 2) without BASE_SHA/HEAD_SHA, so the range is established
+      # here instead of fabricating a PR context.
       - name: Resolve current PR context
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: python3 scripts/ci/pr_context.py --github-env
+
+      - name: Set push comparison range
+        if: github.event_name == 'push'
+        env:
+          PUSH_BASE_SHA: ${{ github.event.before }}
+          PUSH_HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$PUSH_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid push base SHA"
+            exit 2
+          fi
+
+          if [[ ! "$PUSH_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid push head SHA"
+            exit 2
+          fi
+
+          echo "BASE_SHA=$PUSH_BASE_SHA" >> "$GITHUB_ENV"
+          echo "HEAD_SHA=$PUSH_HEAD_SHA" >> "$GITHUB_ENV"
 
       - name: Capture GOV-DOC-001 input identity
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
