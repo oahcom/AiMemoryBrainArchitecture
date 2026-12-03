@@ -246,6 +246,7 @@ pub struct bmcp_server::memory_read::MemoryCandidateDto
 pub bmcp_server::memory_read::MemoryCandidateDto::candidate_id: alloc::string::String
 pub bmcp_server::memory_read::MemoryCandidateDto::provenance: bmcp_server::memory_read::ProvenanceRecordDto
 pub bmcp_server::memory_read::MemoryCandidateDto::taint: bmcp_server::memory_read::TaintSetDto
+pub bmcp_server::memory_read::MemoryCandidateDto::tenant_id: alloc::string::String
 pub bmcp_server::memory_read::MemoryCandidateDto::trust: bmcp_server::memory_read::ContentTrustDto
 impl core::clone::Clone for bmcp_server::memory_read::MemoryCandidateDto
 pub fn bmcp_server::memory_read::MemoryCandidateDto::clone(&self) -> Self
@@ -386,6 +387,7 @@ pub bmcp_server::memory_read::ReadVerifiedResponse::candidate_id: alloc::string:
 pub bmcp_server::memory_read::ReadVerifiedResponse::content: alloc::string::String
 pub bmcp_server::memory_read::ReadVerifiedResponse::provenance: bmcp_server::memory_read::ProvenanceRecordDto
 pub bmcp_server::memory_read::ReadVerifiedResponse::taint: bmcp_server::memory_read::TaintSetDto
+pub bmcp_server::memory_read::ReadVerifiedResponse::tenant_id: alloc::string::String
 pub bmcp_server::memory_read::ReadVerifiedResponse::trust: bmcp_server::memory_read::ContentTrustDto
 impl core::clone::Clone for bmcp_server::memory_read::ReadVerifiedResponse
 pub fn bmcp_server::memory_read::ReadVerifiedResponse::clone(&self) -> Self
@@ -988,6 +990,7 @@ pub struct bmcp_server::MemoryCandidateDto
 pub bmcp_server::MemoryCandidateDto::candidate_id: alloc::string::String
 pub bmcp_server::MemoryCandidateDto::provenance: bmcp_server::memory_read::ProvenanceRecordDto
 pub bmcp_server::MemoryCandidateDto::taint: bmcp_server::memory_read::TaintSetDto
+pub bmcp_server::MemoryCandidateDto::tenant_id: alloc::string::String
 pub bmcp_server::MemoryCandidateDto::trust: bmcp_server::memory_read::ContentTrustDto
 impl core::clone::Clone for bmcp_server::memory_read::MemoryCandidateDto
 pub fn bmcp_server::memory_read::MemoryCandidateDto::clone(&self) -> Self
@@ -1128,6 +1131,7 @@ pub bmcp_server::ReadVerifiedResponse::candidate_id: alloc::string::String
 pub bmcp_server::ReadVerifiedResponse::content: alloc::string::String
 pub bmcp_server::ReadVerifiedResponse::provenance: bmcp_server::memory_read::ProvenanceRecordDto
 pub bmcp_server::ReadVerifiedResponse::taint: bmcp_server::memory_read::TaintSetDto
+pub bmcp_server::ReadVerifiedResponse::tenant_id: alloc::string::String
 pub bmcp_server::ReadVerifiedResponse::trust: bmcp_server::memory_read::ContentTrustDto
 impl core::clone::Clone for bmcp_server::memory_read::ReadVerifiedResponse
 pub fn bmcp_server::memory_read::ReadVerifiedResponse::clone(&self) -> Self
