@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import re
 from collections import Counter
+from contextlib import redirect_stderr
 import subprocess
 import sys
 import tempfile
@@ -1520,6 +1522,81 @@ class BlobPinsTest(unittest.TestCase):
             session_blob_pins.BlobPinErrorReason.MISSING_SIBLING_PATH,
         )
 
+    def test_quoted_session_evidence_byte_count_is_verified(self):
+        """A byte count written as a YAML string is its literal byte count."""
+        data = b"x" * 18377
+        digest = hashlib.sha256(data).hexdigest()
+
+        commit_tree(self.root, {
+            "prompt.md": data,
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml": (
+                "work_item_id: AID-2026-900\n"
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: prompt.md\n"
+                f"    executed_prompt_sha256: {digest}\n"
+                '    executed_prompt_bytes: "18377"\n'
+            ),
+        })
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=2", out)
+        self.assertIn("incomplete=0", out)
+        self.assertIn("ok=2", out)
+        self.assertIn("verified=2", out.lower())
+
+    def test_noncanonical_quoted_session_evidence_byte_count_is_incomplete(
+        self,
+    ):
+        data = b"x" * 18377
+        digest = hashlib.sha256(data).hexdigest()
+
+        commit_tree(self.root, {
+            "prompt.md": data,
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml": (
+                "work_item_id: AID-2026-900\n"
+                "session_evidence:\n"
+                "  - executed_prompt_snapshot_file: prompt.md\n"
+                f"    executed_prompt_sha256: {digest}\n"
+                '    executed_prompt_bytes: "18_377"\n'
+            ),
+        })
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("incomplete=1", out)
+        self.assertIn("invalid byte-count declaration", out)
+        self.assertIn("'18_377'", out)
+
+    def test_noncanonical_byte_count_strings_are_never_normalized(self):
+        for declared in ("1,234", "1_234", "+123", "123.0"):
+            with self.subTest(declared=declared):
+                self.tmp.cleanup()
+                self.tmp = tempfile.TemporaryDirectory()
+                self.root = Path(self.tmp.name)
+                git(self.root, "init", "-q")
+
+                data = b"x" * 1234
+                digest = hashlib.sha256(data).hexdigest()
+
+                commit_tree(self.root, {
+                    "prompt.md": data,
+                    "14-ai-development/work-items/AID-2026-900/"
+                    "manifest.yaml": (
+                        "work_item_id: AID-2026-900\n"
+                        "session_evidence:\n"
+                        "  - executed_prompt_snapshot_file: prompt.md\n"
+                        f"    executed_prompt_sha256: {digest}\n"
+                        f'    executed_prompt_bytes: "{declared}"\n'
+                    ),
+                })
+
+                code, out, err = self.run_gate()
+                self.assertEqual(code, 2, out + err)
+                self.assertIn("invalid byte-count declaration", out)
+
 
 class UnboundBlobSha256Test(unittest.TestCase):
     """PR #1417 comment 7212343821: an unbound blob_sha256 is a violation."""
@@ -2510,6 +2587,85 @@ class DifferentialCliTests(unittest.TestCase):
         ):
             with self.assertRaises(checker.Incomplete):
                 checker.scan_failure_set(Path("."), "HEAD")
+
+    def test_incomplete_base_is_warning_and_clean_candidate_passes(self):
+        with mock.patch.object(
+            checker.Git,
+            "resolve_commit",
+            side_effect=["a" * 40, "b" * 40],
+        ), mock.patch.object(
+            checker,
+            "scan_failure_set",
+            side_effect=[
+                checker.Incomplete("base ledger is missing"),
+                [],
+            ],
+        ) as scan, redirect_stderr(io.StringIO()) as stderr:
+            status = checker.diff_failure_sets(
+                Path("."), "base", "candidate"
+            )
+
+        self.assertEqual(status, 0)
+        self.assertIn("WARNING:", stderr.getvalue())
+        self.assertIn("base ledger is missing", stderr.getvalue())
+        self.assertEqual(scan.call_count, 2)
+
+        base_call = scan.call_args_list[0]
+        self.assertTrue(base_call.kwargs["allow_legacy_prompt_pairs"])
+        self.assertTrue(base_call.kwargs["allow_missing_ledger"])
+        self.assertTrue(base_call.kwargs["allow_missing_reference_mode"])
+
+        candidate_call = scan.call_args_list[1]
+        self.assertEqual(candidate_call.args, (Path("."), "b" * 40))
+        self.assertFalse(
+            candidate_call.kwargs.get("allow_missing_ledger", False)
+        )
+        self.assertFalse(
+            candidate_call.kwargs.get("allow_missing_reference_mode", False)
+        )
+        self.assertFalse(
+            candidate_call.kwargs.get("allow_legacy_prompt_pairs", False)
+        )
+
+    def test_incomplete_base_does_not_relax_incomplete_candidate(self):
+        with mock.patch.object(
+            checker.Git,
+            "resolve_commit",
+            side_effect=["a" * 40, "b" * 40],
+        ), mock.patch.object(
+            checker,
+            "scan_failure_set",
+            side_effect=[
+                checker.Incomplete("base prompt snapshot unavailable"),
+                checker.Incomplete("candidate ledger is missing"),
+            ],
+        ), redirect_stderr(io.StringIO()) as stderr:
+            status = checker.diff_failure_sets(
+                Path("."), "base", "candidate"
+            )
+
+        self.assertEqual(status, 2)
+        self.assertIn("WARNING:", stderr.getvalue())
+        self.assertIn("candidate ledger is missing", stderr.getvalue())
+        self.assertIn("INCOMPLETE:", stderr.getvalue())
+
+    def test_base_failure_set_error_is_not_downgraded(self):
+        with mock.patch.object(
+            checker.Git,
+            "resolve_commit",
+            side_effect=["a" * 40, "b" * 40],
+        ), mock.patch.object(
+            checker,
+            "scan_failure_set",
+            side_effect=FailureSetError("duplicate base key"),
+        ), redirect_stderr(io.StringIO()) as stderr:
+            status = checker.diff_failure_sets(
+                Path("."), "base", "candidate"
+            )
+
+        self.assertEqual(status, 2)
+        self.assertIn("INCOMPLETE:", stderr.getvalue())
+        self.assertIn("duplicate base key", stderr.getvalue())
 
 
 class FindingObjectTypeTests(unittest.TestCase):

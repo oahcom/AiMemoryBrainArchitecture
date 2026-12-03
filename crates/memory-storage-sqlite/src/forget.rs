@@ -261,12 +261,19 @@ impl SqliteMemoryStorage {
             });
         }
 
-        self.connection
-            .execute(
-                "UPDATE forget_cleanup_tasks SET state = 'done' WHERE memory_id = ?1",
-                params![memory_id.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let completed =
+            Self::complete_cleanup_task(&self.connection, memory_id.as_str(), fence_sequence)?;
+
+        if !completed {
+            // T1 may have advanced the fence while this T2 was reclaiming.
+            // The conditional update leaves that newer cleanup debt pending.
+            return Ok(ForgetT2Outcome {
+                fence_sequence,
+                erased_documents,
+                canary_hits,
+                cleanup_state: "pending",
+            });
+        }
 
         Ok(ForgetT2Outcome {
             fence_sequence,
@@ -521,6 +528,7 @@ impl SqliteMemoryStorage {
                      fence_sequence = MAX(forget_cleanup_tasks.fence_sequence, excluded.fence_sequence),
                      requested_at = excluded.requested_at,
                      state = CASE
+                         WHEN excluded.fence_sequence > forget_cleanup_tasks.fence_sequence THEN 'pending'
                          WHEN forget_cleanup_tasks.state = 'done' THEN 'done'
                          ELSE 'pending'
                      END",
@@ -529,6 +537,27 @@ impl SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         Ok(())
+    }
+
+    /// Completes only the cleanup debt for the fence generation T2 processed.
+    /// Repeating completion for that generation is idempotent; a newer T1
+    /// generation must remain pending if it races with T2.
+    fn complete_cleanup_task(
+        connection: &Connection,
+        memory_id: &str,
+        fence_sequence: i64,
+    ) -> Result<bool, StorageError> {
+        let changed = connection
+            .execute(
+                "UPDATE forget_cleanup_tasks
+                 SET state = 'done'
+                 WHERE memory_id = ?1
+                   AND fence_sequence = ?2",
+                params![memory_id, fence_sequence],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(changed == 1)
     }
 
     /// Strips payload from the storage projection so nothing readable is left
@@ -618,4 +647,85 @@ fn count_occurrences(haystack: &[u8], needle: &[u8]) -> usize {
         .windows(needle.len())
         .filter(|window| *window == needle)
         .count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cleanup_connection() -> Connection {
+        let connection = Connection::open_in_memory().expect("open in-memory database");
+        SqliteMemoryStorage::init_forget_cleanup_schema(&connection)
+            .expect("initialize cleanup schema");
+        connection
+    }
+
+    fn cleanup_task(connection: &Connection, memory_id: &str) -> (i64, String) {
+        connection
+            .query_row(
+                "SELECT fence_sequence, state
+                 FROM forget_cleanup_tasks
+                 WHERE memory_id = ?1",
+                params![memory_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("read cleanup task")
+    }
+
+    #[test]
+    fn newer_fence_sequence_reopens_completed_cleanup_task_and_same_sequence_stays_done() {
+        let connection = cleanup_connection();
+        let memory_id = "memory-cleanup-reopen";
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 7)
+            .expect("enqueue initial cleanup task");
+        assert!(
+            SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 7)
+                .expect("complete initial cleanup task")
+        );
+        assert_eq!(cleanup_task(&connection, memory_id), (7, "done".into()));
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 7)
+            .expect("re-enqueue same sequence");
+        assert_eq!(cleanup_task(&connection, memory_id), (7, "done".into()));
+        assert!(
+            SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 7)
+                .expect("repeat completion for the same generation"),
+            "same-generation completion must be idempotent"
+        );
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 6)
+            .expect("re-enqueue older sequence");
+        assert_eq!(cleanup_task(&connection, memory_id), (7, "done".into()));
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 8)
+            .expect("enqueue newer fence sequence");
+        assert_eq!(cleanup_task(&connection, memory_id), (8, "pending".into()));
+    }
+
+    #[test]
+    fn stale_t2_completion_does_not_mark_newer_fence_task_done() {
+        let connection = cleanup_connection();
+        let memory_id = "memory-cleanup-stale-t2";
+
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 11)
+            .expect("enqueue initial cleanup task");
+
+        // A newer T1 commits while the older T2 is doing physical reclaim.
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, memory_id, 12)
+            .expect("enqueue newer fence task");
+
+        assert!(
+            !SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 11)
+                .expect("attempt stale T2 completion"),
+            "a stale T2 must not complete a newer fence task"
+        );
+        assert_eq!(cleanup_task(&connection, memory_id), (12, "pending".into()));
+
+        assert!(
+            SqliteMemoryStorage::complete_cleanup_task(&connection, memory_id, 12)
+                .expect("complete current fence task")
+        );
+        assert_eq!(cleanup_task(&connection, memory_id), (12, "done".into()));
+    }
 }

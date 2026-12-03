@@ -20,3 +20,11 @@
 scripts/check_policy_inheritance.py
 scripts/governance/status_migration/check_status_gates.py
 scripts/ci/check_rt_contract.py
+# scripts/ci/audit_closed_pr_content.py
+#   Operator tool, not a CI gate: it needs a token with pull-request read, a
+#   clone that fetched every refs/pull/<N>/head, and (with --rescue) push
+#   access. CI has none of the three, so it runs from the supervisor lane on
+#   the schedule CLOSED_PR_AUDIT_RUNBOOK.md defines. Its verdicts are consumed
+#   as a report, not as a required context.
+scripts/ci/audit_closed_pr_content.py
+
