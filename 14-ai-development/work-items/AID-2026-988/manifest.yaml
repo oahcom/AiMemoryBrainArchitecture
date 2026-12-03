@@ -174,7 +174,7 @@ implementation:
 
     The implementation code is delivered on branch
     bench/aid-2026-956-nt10-calibration at code-bearing commit
-    2c5f5a0fa82ce34c862ff24f6142fb6473d9c2c7. This commit contains
+    e0e976b452e9d795cd845f211a99eed7afc33c86. This commit contains
     the corrected NT-10 implementation; the following manifest-only
     provenance commit refreshes this recorded implementation identity.
 
