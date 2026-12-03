@@ -22,7 +22,7 @@ document_metadata:
 
 ## Session role / use case
 
-IMPLEMENTER â€” synchronize the recorded required-context set with the platform-observed set on
+IMPLEMENTER â€?synchronize the recorded required-context set with the platform-observed set on
 `main`, clearing `Protection fingerprint` and `Required context drift baseline` at
 `fee7bfbdb9`. Both gates read the same platform observation and disagreed with it on one
 context.
@@ -34,8 +34,8 @@ No session identity is asserted here.
 ## Actual AI input
 
 The task snapshot is recorded at `14-ai-development/work-items/AID-2026-998/prompt-v1.md`
-(SHA-256 `38308d50fec79cf0b5321f167753cd1b1aa77c398a07b6da299e0ade461824b2`, Git blob
-`55f9cda17e4d02177952c1c3592193d5a4b0d998`, 2808 bytes).
+(SHA-256 `d271cef167766742c1ba15f9d3904a5cf64a709c41ef918f84c8c2e3332ff965`, Git blob
+`24ad933d781d149642af1301b98d11896cd94125`, 4218 bytes).
 
 The authorized task, verbatim from that snapshot, was: fetch `origin/main`, read the **current**
 failure text of the two checks through the Actions job log endpoint (following the 302 and
