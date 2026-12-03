@@ -28,6 +28,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The RT-19 ratchet reads the base branch tree. A depth-1 pull-request
+          # checkout only has the merge ref, so `origin/main` is absent and the
+          # gate fails closed on every PR while passing on main pushes.
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
