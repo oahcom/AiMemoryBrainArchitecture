@@ -565,8 +565,8 @@ excluded:
 
   benchmarks:
     kind: not-documentation
-    reason: "Benchmark harness notes and result logs; measurements, not decisions."
-    reason_zh: "基准测试框架说明与结果日志；属于测量数据，不是决策。"
+    reason: "Benchmark harness notes, calibration procedures, and result logs; they document measurement mechanics and provisional methods, not architecture contracts, production defaults, or approved decisions. The brain-bench CALIBRATION.md procedure explicitly leaves thresholds provisional and requires human review."
+    reason_zh: "基准测试框架说明、校准流程与结果日志；它们记录测量机制和暂定方法，不构成架构契约、生产默认值或获批决策。brain-bench 的 CALIBRATION.md 明确保留暂定阈值并要求人工审查。"
 
   crates:
     kind: not-documentation

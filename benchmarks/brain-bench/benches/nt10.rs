@@ -16,12 +16,24 @@ use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
 mod calibration;
 
 use calibration::{
-    benchmark_scope, measure, measure_operation, next_id, scope_for_tenant, tenant_scopes,
-    write_fixture, ScenarioOutcome, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST,
-    HUGE_SCOPE_COUNT, TENANT_COUNT,
+    assess_stability, benchmark_scope, capture, measure, measure_operation, next_id,
+    scope_for_tenant, tenant_scopes, write_fixture, EnvironmentFingerprint, ScenarioOutcome,
+    StabilityVerdict, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST, HUGE_SCOPE_COUNT,
+    TENANT_COUNT,
 };
 
 use std::time::Duration;
+
+use std::sync::Once;
+
+static ENVIRONMENT_REPORTED: Once = Once::new();
+
+fn report_environment_once() {
+    ENVIRONMENT_REPORTED.call_once(|| {
+        let fingerprint: EnvironmentFingerprint = capture();
+        eprintln!("NT-10 calibration environment: {fingerprint:#?}");
+    });
+}
 
 // -----------------------------------------------------------------------------
 // NT-10.1 Concurrent Forget + Read
@@ -459,32 +471,46 @@ fn bench_scenario(
     benchmark_name: &'static str,
     scenario: fn() -> ScenarioOutcome,
 ) {
+    report_environment_once();
+
     match scenario() {
         ScenarioOutcome::Measured { .. } => {
             c.bench_function(benchmark_name, |b| {
                 b.iter_custom(|iterations| {
                     let mut elapsed = Duration::ZERO;
+                    let mut samples = Vec::new();
 
                     for _ in 0..iterations {
                         match scenario() {
                             ScenarioOutcome::Measured { latency, .. } => {
-                                elapsed += black_box(latency.total);
+                                let sample = black_box(latency.total);
+                                elapsed += sample;
+                                samples.push(sample);
                             }
                             ScenarioOutcome::Failed { reason, .. } => {
-                                panic!("{benchmark_name} failed: {reason}");
+                                eprintln!("{benchmark_name} failed: {reason}");
+                                std::process::exit(1);
                             }
                             ScenarioOutcome::Unsupported { reason, .. } => {
-                                panic!("{benchmark_name} became unsupported: {reason}");
+                                eprintln!("{benchmark_name} became unsupported: {reason}");
+                                std::process::exit(1);
                             }
                         }
                     }
+
+                    let verdict: StabilityVerdict = assess_stability(&samples);
+                    eprintln!(
+                        "{benchmark_name}: stability={verdict:?}, samples={}",
+                        samples.len()
+                    );
 
                     elapsed
                 })
             });
         }
         ScenarioOutcome::Failed { reason, .. } => {
-            panic!("{benchmark_name} failed before Criterion measurement: {reason}");
+            eprintln!("{benchmark_name} failed before Criterion measurement: {reason}");
+            std::process::exit(1);
         }
         ScenarioOutcome::Unsupported { reason, .. } => {
             eprintln!("SKIPPED {benchmark_name}: unsupported: {reason}");

@@ -35,6 +35,16 @@ OUTSIDE_ROOT_EXCLUSIONS: dict[str, tuple[str, str]] = {
         "基准测试包的使用说明与框架注记描述离线实验机制，而非架构契约或决策；"
         "GOV-DOC-002 范围登记表已将 benchmarks 根目录明确排除为非架构文档。",
     ),
+    "benchmarks/brain-bench/CALIBRATION.md": (
+        "This file documents the reproducible measurement procedure for the "
+        "brain-bench benchmark only. Its thresholds remain provisional and "
+        "explicitly require human review; it does not establish architecture "
+        "contracts, production defaults, or approved SLAs. The benchmarks root "
+        "is excluded as not-documentation in the GOV-DOC-002 scope registry.",
+        "本文件仅记录 brain-bench 的可复现实测流程；其中阈值仍为暂定值，明确要求人工审查，"
+        "不建立架构契约、生产默认值或获批 SLA。GOV-DOC-002 范围登记表将 benchmarks "
+        "根目录排除为非架构文档。",
+    ),
 }
 
 
