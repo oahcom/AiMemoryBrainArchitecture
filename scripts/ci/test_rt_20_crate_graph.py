@@ -1,8 +1,12 @@
-"""RT-20 (graph half): workspace membership, layer ownership, no reverse edges.
+"""RT-20: workspace membership, layer ownership, no reverse edges, concurrent stress.
 
-The stress half of RT-20 is not covered here and is not claimed.
+Both halves of the gate live here: the dependency-graph half (membership, layer
+ownership, acyclicity, no reverse edges) and the concurrent stress half, which
+re-derives the graph from concurrently resolved metadata and from a dense
+synthetic graph and requires identical, acyclic results every time.
 """
 
+import concurrent.futures
 import sys
 import unittest
 from pathlib import Path
@@ -99,6 +103,85 @@ class Rt20DependencyGraphTests(unittest.TestCase):
                 [],
                 f"{feature_set} workspace dependency graph contains a cycle",
             )
+
+    def graph_fingerprint(self, packages, feature_set):
+        return tuple(
+            sorted(
+                layering.edge_pairs(
+                    layering.dependency_edges(packages, kind="normal", feature_set=feature_set)
+                )
+                | layering.edge_pairs(
+                    layering.dependency_edges(packages, kind="build", feature_set=feature_set)
+                )
+            )
+        )
+
+    def test_concurrent_metadata_resolution_matches_the_serial_baseline(self):
+        """Stress half: N concurrent `cargo metadata` runs must agree exactly."""
+        expected = {
+            name: sorted(dependency["name"] for dependency in package.get("dependencies", []))
+            for name, package in self.packages.items()
+        }
+
+        def resolve(_):
+            packages, _layers = layering.package_maps(layering.run_metadata(), self.config)
+            return {
+                name: sorted(dependency["name"] for dependency in package.get("dependencies", []))
+                for name, package in packages.items()
+            }
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(resolve, range(4)))
+        for index, result in enumerate(results):
+            self.assertEqual(result, expected, f"concurrent metadata run {index} diverged")
+
+    def test_concurrent_graph_derivation_is_deterministic_and_acyclic(self):
+        """Stress half: 16 derivations across 8 workers must not race the graph."""
+        nodes = set(self.layer_by_name)
+        expected = {
+            feature_set: self.graph_fingerprint(self.packages, feature_set)
+            for feature_set in layering.FEATURE_SETS
+        }
+        jobs = [(feature_set, repeat) for feature_set in layering.FEATURE_SETS for repeat in range(8)]
+
+        def derive(job):
+            feature_set, _repeat = job
+            return (
+                feature_set,
+                self.graph_fingerprint(self.packages, feature_set),
+                layering.topological_cycle_nodes(nodes, self.active_edges(feature_set)),
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(derive, jobs))
+        self.assertEqual(len(results), len(jobs))
+        for feature_set, fingerprint, cycles in results:
+            self.assertEqual(fingerprint, expected[feature_set], f"{feature_set} raced")
+            self.assertEqual(cycles, [], f"{feature_set} lost acyclicity under stress")
+
+    def test_dense_synthetic_graph_stays_acyclic_and_stable_under_stress(self):
+        """Cache/iteration stress on the ordering kernel itself, not on cargo."""
+        width = 400
+        nodes = {f"n{index}" for index in range(width)}
+        edges = [
+            {"from": f"n{index}", "to": f"n{target}"}
+            for index in range(width)
+            for target in range(index + 1, width, 13)
+        ]
+        self.assertGreater(len(edges), 4000, "synthetic graph is too sparse to stress")
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(
+                pool.map(lambda _: layering.topological_cycle_nodes(nodes, edges), range(16))
+            )
+        self.assertEqual({tuple(result) for result in results}, {()}, "ordering is unstable")
+
+        injected = edges + [{"from": f"n{width - 1}", "to": "n0"}]
+        self.assertNotEqual(
+            layering.topological_cycle_nodes(nodes, injected),
+            [],
+            "an injected cycle must be reported, not swallowed under load",
+        )
 
 
 if __name__ == "__main__":
