@@ -166,6 +166,113 @@ fn the_two_same_named_forget_fence_evidence_types_cannot_impersonate() {
     );
 }
 
+#[test]
+fn authorization_evidence_cannot_be_forged_outside_its_issuer() {
+    support::rejects(
+        "use memory_authorization::{AuthorizationEvidence, PermissionEpoch};\n\
+         pub fn forge() -> AuthorizationEvidence {\n\
+             AuthorizationEvidence {\n\
+                 principal: todo!(),\n\
+                 tenant: todo!(),\n\
+                 scopes: Vec::new(),\n\
+                 operation: todo!(),\n\
+                 permission_epoch: PermissionEpoch::new(1),\n\
+             }\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn forge(raw: &str) -> memory_authorization::AuthorizationEvidence {\n\
+             serde_json::from_str(raw).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn forge() -> memory_authorization::AuthorizationEvidence {\n\
+             memory_authorization::AuthorizationEvidence::new_unchecked(1)\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn forge() -> memory_authorization::AuthorizationEvidence {\n\
+             memory_authorization::AuthorizationEvidence::from(1u64)\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn forge() -> Result<memory_authorization::AuthorizationEvidence, _> {\n\
+             memory_authorization::AuthorizationEvidence::try_from(1u64)\n\
+         }\n",
+        EXTERNS,
+    );
+    support::accepts(
+        "use memory_authorization::{AuthorizationEvidence, AuthorizationEvidenceError,\n\
+                                    AuthorizationOperation, PermissionEpoch, issue_for_test};\n\
+         use memory_domain::{OpaqueId, ScopeKind, ScopeRef};\n\
+         pub fn mint() -> Result<AuthorizationEvidence, AuthorizationEvidenceError> {\n\
+             issue_for_test(\n\
+                 \"principal-a\",\n\
+                 \"tenant-a\",\n\
+                 vec![ScopeRef {\n\
+                     scope_id: OpaqueId::new(\"scope-a\").unwrap(),\n\
+                     scope_kind: ScopeKind::User,\n\
+                     namespace_key: \"user\".to_owned(),\n\
+                 }],\n\
+                 AuthorizationOperation::MemoryReadVersion,\n\
+                 PermissionEpoch::new(1),\n\
+             )\n\
+         }\n",
+        EXTERNS,
+    );
+}
+
+#[test]
+fn all_authority_evidence_types_reject_serde_round_trips() {
+    support::rejects(
+        "pub fn serialize(value: &memory_runtime::ForgetFenceEvidence) -> String {\n\
+             serde_json::to_string(value).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn serialize(value: &memory_runtime::CommitEvidence) -> String {\n\
+             serde_json::to_string(value).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn serialize(value: &memory_authorization::AuthorizationEvidence) -> String {\n\
+             serde_json::to_string(value).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn deserialize(raw: &str) -> memory_runtime::ForgetFenceEvidence {\n\
+             serde_json::from_str(raw).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn deserialize(raw: &str) -> memory_runtime::CommitEvidence {\n\
+             serde_json::from_str(raw).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+    support::rejects(
+        "pub fn deserialize(raw: &str) -> memory_authorization::AuthorizationEvidence {\n\
+             serde_json::from_str(raw).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+    support::accepts(
+        "pub fn round_trip(raw: &str) -> String {\n\
+             let value: serde_json::Value = serde_json::from_str(raw).unwrap();\n\
+             serde_json::to_string(&value).unwrap()\n\
+         }\n",
+        EXTERNS,
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Tampering with any minted dimension is rejected by the verification gate.
 // ---------------------------------------------------------------------------

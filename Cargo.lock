@@ -71,6 +71,7 @@ dependencies = [
  "memory-authorization",
  "memory-domain",
  "memory-runtime",
+ "memory-storage",
  "memory-storage-sqlite",
  "serde_json",
  "sha2",

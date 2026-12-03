@@ -280,6 +280,10 @@
       },
       {
         "from": "bmcp-server",
+        "to": "memory-storage"
+      },
+      {
+        "from": "bmcp-server",
         "to": "memory-storage-sqlite"
       },
       {
