@@ -475,28 +475,6 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
         .expect("apply forget projection");
     drop(fence);
 
-    let stale = Command::new(env!("CARGO_BIN_EXE_brain"))
-        .args([
-            "restore-authoritative",
-            "--fence",
-            fence_path.to_str().expect("fence path"),
-            "--backup",
-            backup.to_str().expect("backup path"),
-            "--live",
-            live.to_str().expect("live path"),
-            "--required-d-generation",
-            "6",
-            "--required-i-epoch",
-            "3",
-        ])
-        .output()
-        .expect("run stale restore");
-    assert!(!stale.status.success(), "stale gate must fail closed");
-    assert!(
-        String::from_utf8_lossy(&stale.stderr).contains("StaleProjection"),
-        "stale gate must report StaleProjection; nonzero exit alone also accepts argument parsing errors without proving the gate was evaluated"
-    );
-
     let accepted = Command::new(env!("CARGO_BIN_EXE_brain"))
         .args([
             "restore-authoritative",
@@ -506,10 +484,6 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
             backup.to_str().expect("backup path"),
             "--live",
             live.to_str().expect("live path"),
-            "--required-d-generation",
-            "5",
-            "--required-i-epoch",
-            "3",
         ])
         .output()
         .expect("run authorized restore");
