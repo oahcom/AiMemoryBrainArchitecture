@@ -128,9 +128,10 @@ evidence:
     - The live branch-protection payload is not read here; the protected side is injected from the declaration
     - No claim is made about any workflow this change does not touch
 implementation:
-  status: MERGED
+  status: IMPLEMENTED
   pull_request: 1353
   merge_commit_sha: a66bc2aa321c86987c88a98c62c4c74e447db50f
+  summary: 'Close the three false-PASS branches the unit brief names: an index-membership check that answered "no violations" when either side of the relation was absent, two workflow readers that could not see a `.yaml` workflow or a `jobs:` header with a trailing comment, and a reachability rule that counted a test name mentioned in a comment as executed.'
 session_evidence:
   - role: "IMPLEMENTATION_SESSION"
     issue_refs:
