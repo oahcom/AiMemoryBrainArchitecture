@@ -3,8 +3,9 @@
 
 Exit status:
   0 PASS
-  1 VIOLATION (a pin mismatch, a declared path is missing, an unbound
-    blob_sha256 declaration, or an unledgered pin transition)
+  1 VIOLATION (a pin mismatch, a malformed declared SHA-256/byte count,
+    a declared path is missing, an unbound blob_sha256 declaration, or an
+    unledgered pin transition)
   2 INCOMPLETE (required Git data, commit history, or ledger evidence is unavailable)
 """
 from __future__ import annotations
@@ -2229,17 +2230,27 @@ def verify(
 
         if algorithm in {"bytes", "prompt-history-bytes"}:
             if not declared or not re.fullmatch(r"[0-9]+", declared):
-                incomplete += 1
-                evidence = (
-                    f"invalid byte-count declaration {declared!r}"
-                )
+                mismatch += 1
+                evidence = f"invalid byte-count declaration {declared!r}"
                 problems.append(
-                    f"INCOMPLETE {kind} algorithm={algorithm} "
-                    f"declared={declared!r}: invalid byte-count declaration"
+                    f"MISMATCH {kind} algorithm={algorithm} "
+                    f"declared={declared!r}: {evidence}"
+                )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="MISMATCH",
+                        reason="INVALID_DECLARATION",
+                        declared=declared,
+                        actual="<not-queried>",
+                        path=path,
+                        algorithm=algorithm,
+                    )
                 )
                 add_finding(
                     findings,
-                    "INCOMPLETE",
+                    "MISMATCH",
                     pin.manifest,
                     pin.field,
                     path or "<not-declared>",
@@ -2250,17 +2261,27 @@ def verify(
 
         elif algorithm in {"sha256", "prompt-history-sha256"}:
             if not HEX64.fullmatch(declared):
-                incomplete += 1
-                evidence = (
-                    f"invalid SHA-256 declaration {declared!r}"
-                )
+                mismatch += 1
+                evidence = f"invalid SHA-256 declaration {declared!r}"
                 problems.append(
-                    f"INCOMPLETE {kind} algorithm={algorithm} "
-                    f"declared={declared!r}: invalid SHA-256 declaration"
+                    f"MISMATCH {kind} algorithm={algorithm} "
+                    f"declared={declared!r}: {evidence}"
+                )
+                classified.append(
+                    ClassifiedFinding(
+                        manifest=pin.manifest,
+                        field=pin.field,
+                        classification="MISMATCH",
+                        reason="INVALID_DECLARATION",
+                        declared=declared,
+                        actual="<not-queried>",
+                        path=path,
+                        algorithm=algorithm,
+                    )
                 )
                 add_finding(
                     findings,
-                    "INCOMPLETE",
+                    "MISMATCH",
                     pin.manifest,
                     pin.field,
                     path or "<not-declared>",

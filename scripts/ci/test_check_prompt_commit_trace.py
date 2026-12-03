@@ -611,6 +611,22 @@ class NestedPromptEvidenceTests(unittest.TestCase):
         })
         self.assertEqual(candidates, [])
 
+    def test_not_available_prompt_blob_sentinel_is_preserved_as_existing_trace_candidate(self):
+        document = {
+            "prompt_file": "NOT_AVAILABLE",
+            "prompt_sha256": "NOT_VERIFIED",
+            "prompt_file_blob_sha": "NOT_AVAILABLE",
+        }
+
+        candidates = prompt_evidence_candidates(document)
+
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(
+            candidates[0]["blob_pin"],
+            "NOT_AVAILABLE",
+        )
+        self.assertTrue(real(candidates[0]["blob_pin"]))
+
     def test_top_level_and_nested_are_both_verified(self):
         digest = hashlib.sha256(self.PROMPT).hexdigest()
         with tempfile.TemporaryDirectory() as tmp:

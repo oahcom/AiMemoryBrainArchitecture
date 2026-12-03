@@ -594,6 +594,61 @@ class BlobPinsTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("INCOMPLETE", err)
 
+    def test_unverified_prompt_pairs_are_not_blob_pins(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml"
+        )
+        document = {
+            "work_item_id": "AID-2026-900",
+            "prompt_file": "prompt-v1.md",
+            "prompt_sha256": "NOT_VERIFIED",
+            "prompt_bytes": "NOT_VERIFIED",
+            "session_evidence": [{
+                "executed_prompt_sha256": "NOT_VERIFIED",
+                "executed_prompt_bytes": "NOT_VERIFIED",
+            }],
+        }
+        commit_tree(self.root, {
+            manifest_path: yaml.safe_dump(document, sort_keys=False),
+        })
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("pins=0", out)
+        self.assertIn("mismatch=0", out)
+        self.assertIn("incomplete=0", out)
+        self.assertNotIn("MISMATCH", out)
+        self.assertNotIn("INCOMPLETE", out)
+
+    def test_not_available_prompt_pairs_are_violations_not_incomplete(self):
+        manifest_path = (
+            "14-ai-development/work-items/AID-2026-900/manifest.yaml"
+        )
+        document = {
+            "work_item_id": "AID-2026-900",
+            "prompt_file": "NOT_AVAILABLE",
+            "prompt_sha256": "NOT_AVAILABLE",
+            "prompt_bytes": "NOT_AVAILABLE",
+            "session_evidence": [{
+                "executed_prompt_snapshot_file": "NOT_AVAILABLE",
+                "executed_prompt_sha256": "NOT_AVAILABLE",
+                "executed_prompt_bytes": "NOT_AVAILABLE",
+            }],
+        }
+        commit_tree(self.root, {
+            manifest_path: yaml.safe_dump(document, sort_keys=False),
+        })
+
+        code, out, err = self.run_gate()
+
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pins=4", out)
+        self.assertIn("mismatch=4", out)
+        self.assertIn("incomplete=0", out)
+        self.assertEqual(out.count("MISMATCH manifest="), 4)
+        self.assertNotIn("INCOMPLETE ", out)
+
     def test_neighbouring_digest_key_does_not_verify_target_pair(self):
         """Kills a resolver that reads pair A's digest from pair B's sibling key."""
         data_a = b"pair A committed bytes\n"

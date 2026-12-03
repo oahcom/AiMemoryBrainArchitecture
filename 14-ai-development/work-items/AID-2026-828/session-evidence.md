@@ -33,9 +33,13 @@ identity is `NOT_RECORDED`; no free-text session label is asserted.
 
 `NOT_AVAILABLE`. The prompt that drove the branch work was not retained by this
 session, and no transcript is reproduced or reconstructed here. The prompt
-fields in the manifest (`prompt_file`, `prompt_sha256`, `prompt_bytes`,
-`prompt_file_blob_sha`, `executed_prompt_snapshot_file`) therefore read
-`NOT_AVAILABLE`, and `executed_prompt_provenance` stays `NOT_VERIFIED`.
+path (`prompt_file`) remains `NOT_AVAILABLE`; its digest and byte count
+(`prompt_sha256`, `prompt_bytes`) are `NOT_VERIFIED`. The historical
+`prompt_file_blob_sha` sentinel remains `NOT_AVAILABLE` and is not asserted as
+a verified blob pin. No `executed_prompt_snapshot_file` is declared; the
+execution digest and byte count (`executed_prompt_sha256`,
+`executed_prompt_bytes`) are `NOT_VERIFIED`, and
+`executed_prompt_provenance` stays `NOT_VERIFIED`.
 
 What is held, and is stated here without a transcript, is the registration
 assignment: take `feat/2026-12-01-authz-revocation-handle-v2-rb`, merge current
