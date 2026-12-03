@@ -50,7 +50,8 @@ pub struct ForgetCleanupTask {
 pub struct ForgetT2Outcome {
     pub erased_documents: usize,
     /// Occurrences of the canary across `<db>`, `<db>-wal` and `<db>-shm`.
-    /// Zero is the only passing value.
+    /// Zero is the only passing value; a non-zero count means T2 did not
+    /// complete and the cleanup task is still `pending`.
     pub canary_hits: usize,
 }
 
@@ -162,7 +163,21 @@ impl SqliteMemoryStorage {
         )?;
         Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)?;
 
-        tx.connection()
+        Self::enqueue_cleanup_task_in_tx(tx.connection(), memory_id, sequence)?;
+
+        tx.commit()?;
+        Ok(sequence)
+    }
+
+    /// T1's durable debt, written in the caller's transaction: `pending` unless
+    /// an earlier T2 already paid it. Shared by every T1 producer so the two
+    /// paths cannot drift.
+    pub(crate) fn enqueue_cleanup_task_in_tx(
+        connection: &Connection,
+        memory_id: &OpaqueId,
+        sequence: i64,
+    ) -> Result<(), StorageError> {
+        connection
             .execute(
                 "INSERT INTO forget_cleanup_tasks (memory_id, fence_sequence, requested_at, state)
                  VALUES (?1, ?2, ?3, 'pending')
@@ -175,10 +190,8 @@ impl SqliteMemoryStorage {
                      END",
                 params![memory_id.as_str(), sequence, Self::recorded_at()],
             )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        tx.commit()?;
-        Ok(sequence)
+            .map(|_| ())
+            .map_err(|_| StorageError::TransactionUnavailable)
     }
 
     /// T2: physical reclaim. Requires a prior T1 for the same memory.
@@ -207,9 +220,10 @@ impl SqliteMemoryStorage {
         }
 
         // Order matters: scrub the index while the content rows still exist so
-        // FTS5 gets a proper 'delete' per document, then drop the payload, then
-        // truncate the WAL. secure_delete is on for every step so no freed cell
-        // keeps its old bytes.
+        // FTS5 gets a proper 'delete' per document, then drop the payload.
+        // `secure_delete` is on for every step so no freed cell keeps its old
+        // bytes, and `erase_and_reindex` owns the single maintenance sequence
+        // (checkpoint -> VACUUM -> checkpoint).
         //
         // FTS5 exposes no table-level `secure-delete` switch in this SQLite
         // build (`INSERT ... VALUES('secure-delete=1')` fails with a SQL logic
@@ -224,31 +238,53 @@ impl SqliteMemoryStorage {
 
         let erased_documents = self.erase_and_reindex(std::slice::from_ref(memory_id))?;
 
+        // `erase_and_reindex` already ran the one maintenance sequence
+        // (checkpoint -> VACUUM -> checkpoint). Repeating it here would be
+        // duplicate work on the same bytes, so the tombstone is the last write
+        // and the canary read is the last step.
         self.tombstone_payload(memory_id)?;
 
-        self.connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
-        self.connection
-            .execute(
-                "UPDATE forget_cleanup_tasks SET state = 'done' WHERE memory_id = ?1",
-                params![memory_id.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-
         let canary_hits = self.canary_hits(canary)?;
+
+        // `done` means "verified clean", so it is written only after the canary
+        // scan came back empty. A failed checkpoint, VACUUM or canary leaves the
+        // task `pending`, which is what makes a retry possible.
+        if canary_hits == 0 {
+            self.connection
+                .execute(
+                    "UPDATE forget_cleanup_tasks SET state = 'done' WHERE memory_id = ?1",
+                    params![memory_id.as_str()],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+        }
 
         Ok(ForgetT2Outcome {
             erased_documents,
             canary_hits,
         })
+    }
+
+    /// The durable cleanup debt for one memory, in whatever state it is in.
+    /// `None` means T1 never ran for this id.
+    pub fn forget_cleanup_task(
+        &self,
+        memory_id: &OpaqueId,
+    ) -> Result<Option<ForgetCleanupTask>, StorageError> {
+        self.connection
+            .query_row(
+                "SELECT memory_id, fence_sequence, state
+                 FROM forget_cleanup_tasks WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+                |row| {
+                    Ok(ForgetCleanupTask {
+                        memory_id: row.get(0)?,
+                        fence_sequence: row.get(1)?,
+                        state: row.get(2)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)
     }
 
     /// Lists cleanup work still owed by T2.

@@ -250,6 +250,15 @@ impl super::SqliteMemoryStorage {
 
             crate::fts5::erase_documents_in_tx(&tx, &fence.memory_id, None)?;
             Self::tombstone_payload_in_tx(&tx, &fence.memory_id, None)?;
+
+            // Same transaction: T1 also owes the physical reclaim. Without this
+            // enqueue the CLI's only T1 producer left `brain forget-t2` with
+            // nothing to consume.
+            Self::enqueue_cleanup_task_in_tx(
+                &tx,
+                &fence.memory_id,
+                fence.d_fence_generation as i64,
+            )?;
         } else {
             crate::fts5::erase_documents_in_tx(&tx, &fence.memory_id, Some(&fence.target_id))?;
             Self::tombstone_payload_in_tx(&tx, &fence.memory_id, Some(&fence.target_id))?;

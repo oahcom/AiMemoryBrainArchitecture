@@ -305,6 +305,101 @@ fn default_retrieval_is_the_bounded_fail_closed_lexical_fallback() {
 }
 
 #[test]
+fn t2_marks_done_only_after_the_canary_scan_is_empty() {
+    let mut fx = fixture("t2-done-order");
+    let canary = "CANARY-T2-DONE-ORDER-4d21";
+    let (memory_id, _) = seed(&mut fx, "t2-done-order", canary);
+
+    fx.store
+        .forget_t1(&memory_id, "reason-t2-order", &[scope()])
+        .expect("forget_t1");
+
+    // A canary that survives T1 (the memory id is still projected) must leave
+    // the debt owed: `done` is a claim about the bytes, not about the attempt.
+    let outcome = fx
+        .store
+        .forget_t2(&memory_id, memory_id.as_str().as_bytes())
+        .expect("forget_t2 runs");
+    assert!(
+        outcome.canary_hits > 0,
+        "the probe must be found, else this test proves nothing: {outcome:?}"
+    );
+    assert_eq!(
+        task_state(&fx, &memory_id).as_deref(),
+        Some("pending"),
+        "a non-zero canary hit must not mark the task done"
+    );
+
+    let outcome = fx
+        .store
+        .forget_t2(&memory_id, canary.as_bytes())
+        .expect("retry with the real canary");
+    assert_eq!(outcome.canary_hits, 0, "T2 left bytes behind: {outcome:?}");
+    assert_eq!(
+        task_state(&fx, &memory_id).as_deref(),
+        Some("done"),
+        "a clean scan must mark the task done"
+    );
+}
+
+#[test]
+fn t2_keeps_the_task_pending_while_a_reader_pins_the_old_bytes() {
+    let mut fx = fixture("t2-long-reader");
+    let canary = "CANARY-T2-LONG-READER-91c4";
+    let (memory_id, _) = seed(&mut fx, "t2-long-reader", canary);
+
+    fx.store
+        .forget_t1(&memory_id, "reason-long-reader", &[scope()])
+        .expect("forget_t1");
+
+    let reader = rusqlite::Connection::open(&fx.path).expect("open reader");
+    reader
+        .busy_timeout(std::time::Duration::from_millis(250))
+        .expect("set busy timeout");
+    reader
+        .execute_batch("BEGIN; SELECT COUNT(*) FROM memories;")
+        .expect("hold a read snapshot");
+
+    let blocked = fx.store.forget_t2(&memory_id, canary.as_bytes());
+    let incomplete = match &blocked {
+        Err(_) => true,
+        Ok(outcome) => outcome.canary_hits > 0,
+    };
+    assert!(
+        incomplete,
+        "T2 must not report success while a reader pins the old bytes: {blocked:?}"
+    );
+    assert_eq!(
+        task_state(&fx, &memory_id).as_deref(),
+        Some("pending"),
+        "a blocked T2 must leave the debt owed"
+    );
+
+    reader
+        .execute_batch("ROLLBACK")
+        .expect("release the reader");
+    drop(reader);
+
+    let outcome = fx
+        .store
+        .forget_t2(&memory_id, canary.as_bytes())
+        .expect("retry after the reader releases");
+    assert_eq!(outcome.canary_hits, 0, "retry left bytes: {outcome:?}");
+    assert_eq!(
+        task_state(&fx, &memory_id).as_deref(),
+        Some("done"),
+        "the retry must clear the debt"
+    );
+}
+
+fn task_state(fx: &Fixture, memory_id: &OpaqueId) -> Option<String> {
+    fx.store
+        .forget_cleanup_task(memory_id)
+        .expect("read cleanup task")
+        .map(|task| task.state)
+}
+
+#[test]
 fn t1_without_d_authority_singleton_fails_closed_and_writes_nothing() {
     let mut fx = fixture("t1-no-d-authority");
     let (memory_id, _) = seed(

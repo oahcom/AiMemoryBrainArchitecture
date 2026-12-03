@@ -296,3 +296,131 @@ fn forget_verb_fails_nonzero_for_an_unknown_memory() {
         "a rejected forget must leave the seeded memory readable"
     );
 }
+
+/// Seeds one memory whose *claim text* is `canary`: the version id does not
+/// contain it, so a T2 that only cleared identifiers cannot fake a pass.
+fn seed_with_canary(store_path: &Path, memory_id: &str, canary: &str) {
+    let s = scope();
+    let scope_slice = std::slice::from_ref(&s);
+    let version_id = format!("{memory_id}-v1");
+    let mut revision = revision(memory_id, &version_id, &s);
+    revision.claims[0].object_value = canary.to_owned();
+
+    let mut store = MemoryStore::new(SqliteMemoryStorage::open(store_path).expect("open store"));
+    store
+        .create_memory(memory(memory_id, &s), scope_slice)
+        .expect("create memory");
+    store
+        .write_revision(
+            RevisionWrite {
+                memory_id: id(memory_id),
+                expected_current_version: None,
+                revision,
+                idempotency_key: format!("op-{version_id}"),
+                request_digest: format!("request-{version_id}"),
+            },
+            scope_slice,
+        )
+        .expect("write revision");
+}
+
+/// T1 through the kernel. Current `main` rejects operator-supplied D authority
+/// values on the CLI verb (U-05 §3.1), so the debt is created with the same
+/// public entry point a non-CLI producer uses.
+fn forget_t1(store_path: &Path, memory_id: &str) {
+    let mut store = SqliteMemoryStorage::open(store_path).expect("open store");
+    store
+        .forget_t1(
+            &id(memory_id),
+            "sha256:cli-t2",
+            std::slice::from_ref(&scope()),
+        )
+        .expect("forget_t1");
+}
+
+fn forget_t2(directory: &TestDirectory, memory_id: &str, canary: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_brain"))
+        .arg("forget-t2")
+        .arg("--store")
+        .arg(directory.store_path())
+        .arg("--forget")
+        .arg(memory_id)
+        .arg("--canary")
+        .arg(canary)
+        .output()
+        .expect("execute brain forget-t2")
+}
+
+fn report(output: &Output) -> serde_json::Value {
+    serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|error| panic!("forget-t2 must print one JSON object: {error}"))
+}
+
+#[test]
+fn forget_t2_consumes_the_t1_debt_and_repeats_idempotently() {
+    let directory = TestDirectory::new();
+    let canary = "CANARY-CLI-T2-5e0d71";
+    seed_with_canary(&directory.store_path(), "memory-cli-t2", canary);
+
+    let on_disk = SqliteMemoryStorage::open(directory.store_path()).expect("open store");
+    assert!(
+        on_disk.canary_hits(canary.as_bytes()).expect("scan") > 0,
+        "the seed must leave the canary on disk, else T2 proves nothing"
+    );
+    drop(on_disk);
+
+    forget_t1(&directory.store_path(), "memory-cli-t2");
+
+    let purged = forget_t2(&directory, "memory-cli-t2", canary);
+    assert_eq!(
+        purged.status.code(),
+        Some(0),
+        "a clean T2 must exit 0:\n{}",
+        String::from_utf8_lossy(&purged.stderr)
+    );
+    let json = report(&purged);
+    assert_eq!(json["canary_hits"], 0, "{json}");
+    assert_eq!(json["cleanup_state"], "done", "{json}");
+    assert_eq!(
+        json["durability_claim"], "L3_SQLITE_ARTIFACT_PURGE",
+        "{json}"
+    );
+    assert!(json["fence_sequence"].as_i64().unwrap_or(0) > 0, "{json}");
+
+    let repeated = forget_t2(&directory, "memory-cli-t2", canary);
+    assert_eq!(
+        repeated.status.code(),
+        Some(0),
+        "re-running T2 must stay a no-op:\n{}",
+        String::from_utf8_lossy(&repeated.stderr)
+    );
+    assert_eq!(report(&repeated)["cleanup_state"], "done");
+}
+
+#[test]
+fn forget_t2_exits_nonzero_and_keeps_the_task_pending_while_the_canary_survives() {
+    let directory = TestDirectory::new();
+    seed(
+        &directory.store_path(),
+        "memory-cli-t2-pending",
+        "CANARY-CLI-T2-PENDING-0b42",
+    );
+
+    forget_t1(&directory.store_path(), "memory-cli-t2-pending");
+
+    // The memory id outlives T1 in the projection, so scanning for it must hit.
+    let surviving = forget_t2(&directory, "memory-cli-t2-pending", "memory-cli-t2-pending");
+    assert_eq!(
+        surviving.status.code(),
+        Some(1),
+        "a surviving canary must exit non-zero"
+    );
+    let json = report(&surviving);
+    assert!(json["canary_hits"].as_u64().unwrap_or(0) > 0, "{json}");
+    assert_eq!(json["cleanup_state"], "pending", "{json}");
+    assert!(
+        String::from_utf8_lossy(&surviving.stderr).contains("canary still present"),
+        "stderr must name the failure:\n{}",
+        String::from_utf8_lossy(&surviving.stderr)
+    );
+}

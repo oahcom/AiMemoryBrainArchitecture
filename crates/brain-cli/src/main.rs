@@ -533,6 +533,7 @@ const COMMANDS: &[(&str, CommandHandler)] = &[
     ("compile", run_compile),
     ("forget", run_forget),
     ("forget-authoritative", run_forget_authoritative),
+    ("forget-t2", run_forget_t2),
     ("restore-authoritative", run_restore_authoritative),
 ];
 
@@ -1244,6 +1245,89 @@ fn run_forget_authoritative(mut args: impl Iterator<Item = String>) -> Result<()
          cannot substitute for D-issued values."
             .to_string(),
     )
+}
+
+/// The `forget-t2` verb: the only consumer of the cleanup debt T1 leaves.
+///
+/// Preconditions are checked here and then again inside storage: the memory
+/// must have a durable cleanup task (T1 ran) and `forget_t2` refuses without the
+/// D fence. `done` is written only when the canary scan finds nothing, so a
+/// non-zero `canary_hits` means "not finished" and exits non-zero with the task
+/// still `pending`.
+fn run_forget_t2(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut store_path: Option<PathBuf> = None;
+    let mut memory_id: Option<String> = None;
+    let mut canary: Option<String> = None;
+
+    while let Some(arg) = args.next() {
+        let value = || format!("missing value for {arg}");
+        match arg.as_str() {
+            "--store" => store_path = Some(PathBuf::from(args.next().ok_or_else(value)?)),
+            "--forget" => memory_id = Some(args.next().ok_or_else(value)?),
+            "--canary" => canary = Some(args.next().ok_or_else(value)?),
+            _ => return Err(usage()),
+        }
+    }
+
+    let store_path = store_path.ok_or_else(usage)?;
+    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
+    let canary = canary
+        .filter(|canary| !canary.is_empty())
+        .ok_or_else(|| "--canary must be non-empty".to_owned())?;
+
+    let mut storage = SqliteMemoryStorage::open(&store_path)
+        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
+
+    let task = storage
+        .forget_cleanup_task(&memory_id)
+        .map_err(|error| format!("failed to read cleanup task: {error:?}"))?
+        .ok_or_else(|| {
+            format!(
+                "no cleanup task for {}: run a T1 forget verb first",
+                memory_id.as_str()
+            )
+        })?;
+
+    let outcome = storage
+        .forget_t2(&memory_id, canary.as_bytes())
+        .map_err(|error| format!("forget_t2 failed: {error:?}"))?;
+
+    let cleanup_state = storage
+        .forget_cleanup_task(&memory_id)
+        .map_err(|error| format!("failed to read cleanup task: {error:?}"))?
+        .map_or_else(|| "missing".to_owned(), |task| task.state);
+
+    let sidecar = |suffix: &str| {
+        let mut name = store_path.as_os_str().to_os_string();
+        name.push(suffix);
+        PathBuf::from(name)
+    };
+
+    println!(
+        "{}",
+        serde_json::json!({
+            "memory_id": memory_id.as_str(),
+            "fence_sequence": task.fence_sequence,
+            "erased_documents": outcome.erased_documents,
+            "canary_hits": outcome.canary_hits,
+            "cleanup_state": cleanup_state,
+            "artifact_purge": {
+                "db": store_path.exists(),
+                "wal": sidecar("-wal").exists(),
+                "shm": sidecar("-shm").exists(),
+            },
+            "durability_claim": "L3_SQLITE_ARTIFACT_PURGE",
+        })
+    );
+
+    if outcome.canary_hits > 0 {
+        return Err(format!(
+            "canary still present: {} hit(s); cleanup task left {cleanup_state}",
+            outcome.canary_hits
+        ));
+    }
+
+    Ok(())
 }
 
 fn run_restore_authoritative(mut args: impl Iterator<Item = String>) -> Result<(), String> {
@@ -2563,6 +2647,8 @@ fn usage() -> String {
         "      Execute a forget operation.\n",
         "  forget-authoritative\n",
         "      Execute an authoritative forget operation.\n",
+        "  forget-t2\n",
+        "      Consume one T1 cleanup task and verify the artifact purge.\n",
         "  restore-authoritative\n",
         "      Execute an authoritative restore operation.\n",
         "\n",
@@ -2571,6 +2657,9 @@ fn usage() -> String {
         "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
         "       U-05 §3.1: operator-supplied D authority values are rejected; a D signing\n",
         "       channel is required.\n",
+        "usage: brain forget-t2 --store <memory.sqlite> --forget <memory_id> --canary <text>\n",
+        "         --canary            exact byte string that must not survive T2; zero hits",
+        " is the only passing value.\n",
         "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
         "--live <path> --required-d-generation <n> --required-i-epoch <n>\n",
         "\n",
