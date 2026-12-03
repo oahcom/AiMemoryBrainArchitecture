@@ -10,8 +10,8 @@ pub mod fts5;
 pub mod identity_authority;
 mod path_preflight;
 pub mod uow;
-
 pub use path_preflight::{preflight_database_path, SqliteDatabasePathError};
+pub mod uow_ports;
 pub mod vector_index;
 
 #[cfg(test)]

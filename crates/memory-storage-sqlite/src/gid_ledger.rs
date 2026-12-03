@@ -70,6 +70,14 @@ impl super::SqliteMemoryStorage {
         &mut self,
         identity: &ParticipantIdentity,
     ) -> Result<(), StorageError> {
+        Self::record_participant_prepare_in(&self.connection, identity)
+    }
+
+    /// The participant upsert itself, on a connection the caller already owns.
+    pub(crate) fn record_participant_prepare_in(
+        connection: &Connection,
+        identity: &ParticipantIdentity,
+    ) -> Result<(), StorageError> {
         if identity.gid.trim().is_empty()
             || identity.participant_id.trim().is_empty()
             || identity.participant_tuple_digest.trim().is_empty()
@@ -77,8 +85,7 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let existing: Option<String> = self
-            .connection
+        let existing: Option<String> = connection
             .query_row(
                 "SELECT participant_tuple_digest FROM gid_participants
                  WHERE gid=?1 AND participant_id=?2",
@@ -96,7 +103,7 @@ impl super::SqliteMemoryStorage {
             };
         }
 
-        self.connection
+        connection
             .execute(
                 "INSERT INTO gid_participants
                     (gid, participant_id, participant_tuple_digest)
@@ -118,6 +125,23 @@ impl super::SqliteMemoryStorage {
         decision_authority: &str,
         d_commit_cursor: u64,
     ) -> Result<TerminalRecord, StorageError> {
+        Self::record_terminal_decision_in(
+            &self.connection,
+            gid,
+            decision,
+            decision_authority,
+            d_commit_cursor,
+        )
+    }
+
+    /// The terminal-decision write itself, on a connection the caller owns.
+    pub(crate) fn record_terminal_decision_in(
+        connection: &Connection,
+        gid: &str,
+        decision: TerminalDecision,
+        decision_authority: &str,
+        d_commit_cursor: u64,
+    ) -> Result<TerminalRecord, StorageError> {
         if gid.trim().is_empty()
             || decision_authority.trim().is_empty()
             || d_commit_cursor == 0
@@ -126,8 +150,7 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let existing: Option<(String, String, i64)> = self
-            .connection
+        let existing: Option<(String, String, i64)> = connection
             .query_row(
                 "SELECT decision, decision_authority, d_commit_cursor
                  FROM gid_terminal_decisions WHERE gid=?1",
@@ -152,7 +175,7 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::PublicationStateConflict);
         }
 
-        self.connection
+        connection
             .execute(
                 "INSERT INTO gid_terminal_decisions
                     (gid, decision, decision_authority, d_commit_cursor)

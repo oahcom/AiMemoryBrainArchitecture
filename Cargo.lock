@@ -528,6 +528,7 @@ name = "memory-storage-sqlite"
 version = "0.1.0"
 dependencies = [
  "memory-domain",
+ "memory-event-store",
  "memory-storage",
  "rusqlite",
  "serde",
