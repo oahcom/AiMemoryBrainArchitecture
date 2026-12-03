@@ -215,23 +215,10 @@ fn first() {
 """,
     )
 
-    first = run_gate(tmp_path)
+    result = run_gate(tmp_path)
 
-    assert first.returncode == 0, first.stdout + first.stderr
-    assert "1 allowlist occurrence(s) applied" in first.stdout
-
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(
-            '\nfn second() {\n'
-            '    let sql = "SELECT COALESCE(MAX(fence_sequence), 0) '
-            '+ 1 FROM fences";\n'
-            '}\n'
-        )
-
-    second = run_gate(tmp_path)
-
-    assert second.returncode == 1
-    assert f"{relative}:7: max_plus_one_fence" in second.stdout
+    assert result.returncode == 1
+    assert f"{relative}:3: max_plus_one_fence" in result.stdout
 
 
 def test_definition_is_not_counted_as_call() -> None:
