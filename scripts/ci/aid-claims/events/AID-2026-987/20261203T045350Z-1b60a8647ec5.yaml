@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261203T045350Z-1b60a8647ec5
+work_item_id: AID-2026-987
+actor: oahcom
+created_at: '2026-12-03T04:54:02Z'
+reason: 'PR #2432 was closed unmerged as CLOSE_SUPERSEDED; the Owner disposition invited
+  the regression test as a standalone change on current main, carried by PR #2449.'
+related_pr: 2449
+claim_ref_sha: 539bfa56a7507dd91b31f4b8ec8bdd38edfd2032
+issue_number: null
+source_branch: lane-se/selftest
+repository: oahcom/AiMemoryBrainArchitecture
