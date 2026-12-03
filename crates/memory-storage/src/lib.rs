@@ -23,6 +23,10 @@ pub enum StorageError {
     PublicationStateConflict,
     Forgotten,
 
+    /// Authoritative D fence facts and their persisted authority watermarks
+    /// disagree at the ActiveWriteTx commit boundary.
+    CommitEvidenceMismatch,
+
     /// A SQLite write transaction could not acquire its lock within the
     /// configured bounded retry budget.
     WriteLockBusy {

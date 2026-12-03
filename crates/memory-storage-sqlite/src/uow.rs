@@ -16,7 +16,7 @@
 
 use crate::SqliteMemoryStorage;
 use memory_storage::StorageError;
-use rusqlite::{Connection, Error as SqliteError, ErrorCode};
+use rusqlite::{Connection, Error as SqliteError, ErrorCode, OptionalExtension};
 use std::thread;
 use std::time::Duration;
 
@@ -186,6 +186,94 @@ fn restore_busy_timeout(connection: &Connection, timeout_ms: u64) -> Result<(), 
         .map_err(|_| StorageError::TransactionUnavailable)
 }
 
+/// Revalidates the existing D-authority facts and their persisted watermarks.
+///
+/// Fence facts and their watermarks form one validation group. The commit
+/// cursor authority is an independent, optional validation group.
+fn validate_commit_evidence(connection: &Connection) -> Result<(), StorageError> {
+    let authority_tables: (i64, i64, i64) = connection
+        .query_row(
+            "SELECT
+                 COALESCE(SUM(CASE WHEN name = 'authoritative_canonical_fences' THEN 1 ELSE 0 END), 0),
+                 COALESCE(SUM(CASE WHEN name = 'canonical_authority_watermarks' THEN 1 ELSE 0 END), 0),
+                 COALESCE(SUM(CASE WHEN name = 'canonical_commit_authority' THEN 1 ELSE 0 END), 0)
+             FROM sqlite_schema
+             WHERE type = 'table'
+               AND name IN (
+                   'authoritative_canonical_fences',
+                   'canonical_authority_watermarks',
+                   'canonical_commit_authority'
+               )",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let (fences_table, watermarks_table, commit_authority_table) = authority_tables;
+
+    if fences_table == 1 && watermarks_table == 1 {
+        let fence_maxima: (i64, i64) = connection
+            .query_row(
+                "SELECT
+                     COALESCE(MAX(d_fence_generation), 0),
+                     COALESCE(MAX(i_permission_epoch), 0)
+                 FROM authoritative_canonical_fences",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let authority_watermarks: Option<(i64, i64)> = connection
+            .query_row(
+                "SELECT max_d_fence_generation, max_i_permission_epoch
+                 FROM canonical_authority_watermarks
+                 WHERE singleton = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let (watermark_generation, watermark_epoch) =
+            authority_watermarks.ok_or(StorageError::CommitEvidenceMismatch)?;
+        let (fence_generation, fence_epoch) = fence_maxima;
+
+        if fence_generation < 0
+            || fence_epoch < 0
+            || watermark_generation < 0
+            || watermark_epoch < 0
+            || fence_generation > watermark_generation
+            || fence_epoch > watermark_epoch
+        {
+            return Err(StorageError::CommitEvidenceMismatch);
+        }
+    } else if fences_table != 0 || watermarks_table != 0 {
+        return Err(StorageError::CommitEvidenceMismatch);
+    }
+
+    if commit_authority_table == 1 {
+        let canonical_commit_cursor: Option<i64> = connection
+            .query_row(
+                "SELECT max_d_commit_cursor
+                 FROM canonical_commit_authority
+                 WHERE singleton = 1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let canonical_commit_cursor =
+            canonical_commit_cursor.ok_or(StorageError::CommitEvidenceMismatch)?;
+
+        if canonical_commit_cursor < 0 {
+            return Err(StorageError::CommitEvidenceMismatch);
+        }
+    }
+
+    Ok(())
+}
+
 impl SqliteMemoryStorage {
     /// Opens the single write transaction for this storage handle.
     pub fn begin_write(&mut self) -> Result<ActiveWriteTx<'_>, StorageError> {
@@ -226,6 +314,18 @@ impl ActiveWriteTx<'_> {
 
     /// The single commit point of the unit of work.
     pub fn commit(mut self) -> Result<(), StorageError> {
+        if let Err(error) = validate_commit_evidence(self.connection) {
+            if self.connection.execute_batch("ROLLBACK").is_err() {
+                self.committed = true;
+                return Err(StorageError::TransactionUnavailable);
+            }
+
+            // The transaction has already been rolled back explicitly.
+            // Prevent Drop from attempting a second rollback.
+            self.committed = true;
+            return Err(error);
+        }
+
         self.connection
             .execute_batch("COMMIT")
             .map_err(|_| StorageError::TransactionUnavailable)?;

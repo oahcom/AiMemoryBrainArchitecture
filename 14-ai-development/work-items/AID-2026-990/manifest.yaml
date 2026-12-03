@@ -1,0 +1,177 @@
+work_item_id: AID-2026-990
+title: "Revalidate the ActiveWriteTx commit boundary against authoritative facts and watermarks (V3 Lane C LC-09)"
+class: STORAGE-REPAIR
+risk: R2
+risk_rationale: >-
+  This change strengthens the SQLite write transaction commit boundary.
+  Incorrect validation or rollback behavior could permit inconsistent
+  authoritative facts and watermarks to be committed, or reject valid writes.
+  The implementation is constrained to the existing ActiveWriteTx implementation
+  and an independent integration test file. Existing transaction semantics
+  and fail-closed behavior must be preserved.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cfbab80edeeaf689a1db59b4e20344a645d21243"
+prompt_file: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+prompt_sha256: "04ef5cec8a25a1798340a06915bb88ea829d999ca3e6e72b09510a41677abdeb"
+prompt_file_blob_sha: "a6366b8c76ed1c466c75e9fbb46cefde80fdcdfd"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Complete V3 Lane C LC-09 by revalidating authoritative facts and
+    watermarks within the same SQLite transaction immediately before
+    ActiveWriteTx commits. A mismatch must fail closed, return an explicit
+    error variant, and roll back the transaction instead of committing
+    inconsistent state.
+  in_scope:
+    - "crates/memory-storage-sqlite/src/uow.rs"
+    - "crates/memory-storage-sqlite/tests/uow_commit_boundary.rs"
+  out_of_scope:
+    - "crates/memory-storage-sqlite/src/lib.rs"
+    - "scripts/ci/**"
+    - "baseline files and baseline updates"
+    - "begin_nested or equivalent transaction bypass mechanisms already sealed by AID-2026-979"
+    - "watermark conversion entry points governed by AID-2026-831"
+    - "introducing a second UoW implementation"
+  contract:
+    - >-
+      Modify the existing ActiveWriteTx::commit() implementation in
+      crates/memory-storage-sqlite/src/uow.rs. Its current implementation
+      executes execute_batch("COMMIT") without the required final validation.
+    - >-
+      Before committing, revalidate authoritative facts and their corresponding
+      watermarks within the same active SQLite transaction.
+    - >-
+      Validation must establish consistency between authoritative facts and
+      watermarks using the existing authoritative data and transaction
+      boundaries.
+    - >-
+      Any inconsistency must fail closed and return a clearly identifiable
+      error variant.
+    - >-
+      A failed validation must roll back the active transaction. It must not
+      leave partially committed authoritative facts or watermark changes.
+    - >-
+      Preserve the existing ActiveWriteTx ownership and transaction model.
+      Do not introduce a second UoW implementation.
+    - >-
+      Add independent integration coverage in
+      crates/memory-storage-sqlite/tests/uow_commit_boundary.rs.
+    - >-
+      Tests must cover successful commit behavior, rejection of inconsistent
+      authoritative facts and watermarks, and rollback behavior after
+      validation failure.
+    - >-
+      Do not modify crates/memory-storage-sqlite/src/lib.rs because module
+      wiring in that file is part of in-flight PR #2416.
+    - >-
+      Do not modify scripts/ci/**, baselines, begin_nested-related bypass
+      mechanisms, or watermark conversion entry points.
+    - >-
+      Register the work item in INDEX.md through
+      scripts/render_work_item_index.py --write. Do not hand-edit INDEX.md.
+
+evidence:
+  - type: repository_baseline
+    description: >-
+      Declared implementation baseline:
+      origin/main at cfbab80edeeaf689a1db59b4e20344a645d21243.
+      The existing ActiveWriteTx::commit() implementation in
+      crates/memory-storage-sqlite/src/uow.rs currently performs
+      execute_batch("COMMIT") without a final authoritative-fact and
+      watermark consistency revalidation.
+    verification_status: VERIFIED
+  - type: implementation_scope
+    description: >-
+      The implementation target is the existing ActiveWriteTx::commit()
+      boundary in crates/memory-storage-sqlite/src/uow.rs, with independent
+      integration coverage in crates/memory-storage-sqlite/tests/uow_commit_boundary.rs.
+      crates/memory-storage-sqlite/src/lib.rs is explicitly excluded because
+      of in-flight PR #2416.
+    verification_status: VERIFIED
+  - type: regression_constraint
+    description: >-
+      AID-2026-979 has already sealed begin_nested-related transaction
+      bypass mechanisms, and AID-2026-831 governs watermark conversion
+      entry points. Neither area is to be reopened by this work item.
+    verification_status: VERIFIED
+  - type: cargo_gate
+    description: >-
+      Cargo validation and test gates for the implementation have not yet
+      been executed. They are UNVERIFIED and must be rerun after implementation
+      is complete; 待实施后补跑.
+    verification_status: UNVERIFIED
+  - type: integration_test
+    description: >-
+      The independent integration test file
+      crates/memory-storage-sqlite/tests/uow_commit_boundary.rs
+      is part of the required deliverables. Its test results are not yet
+      available and must be recorded after implementation and execution.
+    verification_status: UNVERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-990/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+    relationship: evidence
+  - path: "crates/memory-storage-sqlite/src/uow.rs"
+    relationship: code
+  - path: "crates/memory-storage-sqlite/tests/uow_commit_boundary.rs"
+    relationship: code
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+    executed_prompt_sha256: "04ef5cec8a25a1798340a06915bb88ea829d999ca3e6e72b09510a41677abdeb"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+
+implementation:
+  status: NOT_STARTED
+  summary: >-
+    Implement the LC-09 final commit-boundary revalidation in the existing
+    ActiveWriteTx::commit() implementation. Validate authoritative facts
+    against their corresponding watermarks within the same SQLite transaction,
+    fail closed with an explicit error variant on inconsistency, and roll back
+    on validation failure. Add independent integration tests covering
+    successful commits, inconsistent state rejection, and rollback behavior.
+    Update INDEX.md only through scripts/render_work_item_index.py --write.
+  files_changed:
+    - "crates/memory-storage-sqlite/src/uow.rs"
+    - "crates/memory-storage-sqlite/tests/uow_commit_boundary.rs"
+    - "14-ai-development/work-items/AID-2026-990/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-990/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-990/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "UNVERIFIED: cargo test -p memory-storage-sqlite; 待实施后补跑."
+    - "UNVERIFIED: cargo fmt --all -- --check; 待实施后补跑."
+    - "UNVERIFIED: cargo clippy -p memory-storage-sqlite --all-targets --all-features -- -D warnings; 待实施后补跑."
+    - "UNVERIFIED: scripts/render_work_item_index.py --write; 待实施后执行并核对生成结果."
+    - "UNVERIFIED: scripts/ci/check_work_item_manifest_schema.py --tree HEAD; 待 manifest 注册并提交后补跑."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted implementation; user-authorized operator application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
