@@ -5,10 +5,12 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Approved
+      approver: "user-authorized operator (delegated by account owner)"
+      decision_date: "2026-11-27"
+      approved_version:
+        scheme: git
+        value: "6f597e2dd8b6e879bf7539aa16b88a39504d9c49"
       approval_scope:
         type: Full-document
       approval_applicability: Applicable-To-Current-Version
@@ -19,9 +21,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-11-27"
-      last_verification_note: "Proxy decision record; implementation selection remains deferred pending the stated measurable trigger evidence."
+      last_verification_note: "2026-12-02 Wave 3 convergence: DEFER disposition and delegated-proxy attribution recorded (Issue #265 comment 7210029242). Approves the DEFER decision record only; does not verify product suitability, implementation readiness, production adoption, or natural-person Owner sign-off, and preserves CF-013 CANDIDATE / CF-014 OPEN."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null

@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: "2026-12-01"
       last_verification_note: "裁定依据为 Owner 提供的 origin/main 代码位置、实际 API 探测结果及原始审计记录；未将推测值作为证据。"
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: "本文件首次裁定三个结构性门禁死锁的处理口径。"
@@ -37,7 +37,7 @@ document_metadata:
       - base-branch-health
       - historical-failure-debt
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
 ---
 
 > STATUS: PROPOSED — awaiting Owner acceptance. This record is not an Owner approval and must not be cited as one.
