@@ -460,9 +460,8 @@ impl ActiveWriteTx<'_> {
     where
         F: FnOnce(&Connection) -> rusqlite::Result<()>,
     {
-        rollback(self.connection).map_err(|_| {
-            CommitBoundaryError::Storage(StorageError::TransactionUnavailable)
-        })?;
+        rollback(self.connection)
+            .map_err(|_| CommitBoundaryError::Storage(StorageError::TransactionUnavailable))?;
         self.committed = true;
         Err(refusal)
     }
@@ -841,7 +840,10 @@ mod commit_boundary_tests {
         );
 
         assert!(matches!(result, Err(CommitBoundaryError::Storage(_))));
-        assert!(!tx.committed, "failed explicit rollback must leave Drop retry enabled");
+        assert!(
+            !tx.committed,
+            "failed explicit rollback must leave Drop retry enabled"
+        );
 
         drop(tx);
         assert!(store.connection.is_autocommit());
