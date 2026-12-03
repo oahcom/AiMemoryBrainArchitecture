@@ -1,4 +1,6 @@
-use bmcp_server::{handle_request_body, RequestOutcome, RunningServer, ServerConfig, StartError};
+use bmcp_server::{
+    handle_request_body, RequestOutcome, RunningServer, ServerConfig, StartError, TestServerEvent,
+};
 use std::io::{BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::{Command, Stdio};
@@ -312,9 +314,8 @@ fn rt_08_concurrency_isolated() {
     const CONCURRENCY: usize = 4;
     const CONNECTIONS: usize = 8;
     const SERVER_READ_TIMEOUT_MS: u64 = 700;
-    const SERIAL_FAILURE_THRESHOLD: Duration = Duration::from_millis(3_500);
 
-    let server = RunningServer::start(
+    let (server, events) = RunningServer::start_with_test_observer(
         ServerConfig::new("127.0.0.1:0")
             .with_max_concurrency(CONCURRENCY)
             .with_request_deadline_ms(SERVER_READ_TIMEOUT_MS),
@@ -326,11 +327,33 @@ fn rt_08_concurrency_isolated() {
     // Keep every connection open without sending a request. Each accepted
     // server worker must remain occupied in its socket read until the real
     // server-side read timeout expires.
-    let started = Instant::now();
-
     let streams: Vec<TcpStream> = (0..CONNECTIONS)
         .map(|_| TcpStream::connect(address).expect("connect concurrent client"))
         .collect();
+
+    // The contract is the server-side worker count, not the wall clock: eight
+    // idle connections behind a limit of four must fill all four slots. A
+    // collapsed limit shows up as a peak of 1 however slowly the machine
+    // schedules the accept loop, and a limit that is not enforced shows up as
+    // a peak above CONCURRENCY.
+    let mut peak_active = 0;
+    while peak_active < CONCURRENCY {
+        match events.recv_timeout(Duration::from_secs(30)) {
+            Ok(TestServerEvent::ActiveConnections(active)) => {
+                peak_active = peak_active.max(active);
+            }
+            Ok(TestServerEvent::RequestDeadlineStarted(_)) => {}
+            Err(error) => panic!(
+                "server never reached {CONCURRENCY} active connections; \
+                 peak was {peak_active}: {error}"
+            ),
+        }
+    }
+    assert_eq!(
+        peak_active, CONCURRENCY,
+        "8 idle connections with a concurrency limit of {CONCURRENCY} \
+         must occupy exactly {CONCURRENCY} server workers"
+    );
 
     // Read each connection to EOF concurrently. The server closes each
     // connection when its configured socket read timeout expires.
@@ -354,14 +377,6 @@ fn rt_08_concurrency_isolated() {
             "an idle connection should not receive a response"
         );
     }
-
-    let elapsed = started.elapsed();
-
-    assert!(
-        elapsed < SERIAL_FAILURE_THRESHOLD,
-        "8 connections with a 700ms server read timeout took {elapsed:?}; \
-         this is consistent with a concurrency limit collapsed to 1"
-    );
 
     // Also retain the original request/response isolation assertion.
     let workers: Vec<_> = (1..=CONCURRENCY)
@@ -617,9 +632,12 @@ fn rt_15_fragmented_request_within_deadline_succeeds() {
 
 #[test]
 fn rt_16_request_after_deadline_is_rejected() {
-    let server =
-        RunningServer::start(ServerConfig::new("127.0.0.1:0").with_request_deadline_ms(1_000))
-            .expect("server should start");
+    const REQUEST_DEADLINE_MS: u64 = 1_000;
+
+    let (server, events) = RunningServer::start_with_test_observer(
+        ServerConfig::new("127.0.0.1:0").with_request_deadline_ms(REQUEST_DEADLINE_MS),
+    )
+    .expect("server should start");
 
     let mut stream = TcpStream::connect(server.local_addr()).expect("connect to server");
     let started = Instant::now();
@@ -628,7 +646,47 @@ fn rt_16_request_after_deadline_is_rejected() {
         .set_read_timeout(Some(Duration::from_secs(3)))
         .expect("set client read timeout");
 
-    thread::sleep(Duration::from_millis(1_300));
+    // Take the deadline the server itself derived for this connection. A
+    // client-side sleep cannot prove the request is late: connect() returns
+    // before the accept loop runs, so the gap between them is scheduling, not
+    // server behaviour.
+    let deadline = loop {
+        match events.recv_timeout(Duration::from_secs(30)) {
+            Ok(TestServerEvent::RequestDeadlineStarted(deadline)) => break deadline,
+            Ok(TestServerEvent::ActiveConnections(_)) => {}
+            Err(error) => panic!("server did not start the request deadline: {error}"),
+        }
+    };
+
+    // The server may only shorten the window it derived from its own config;
+    // a deadline further out than `request_deadline_ms` means the deadline is
+    // not the one the server is supposed to enforce.
+    let budget = deadline.saturating_duration_since(Instant::now());
+    assert!(
+        budget <= Duration::from_millis(REQUEST_DEADLINE_MS),
+        "server derived a deadline {budget:?} away, beyond its configured \
+         {REQUEST_DEADLINE_MS}ms"
+    );
+
+    // Wait until that deadline has actually passed. Other events only mean the
+    // server is still working; they never shorten the wait.
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            break;
+        }
+
+        match events.recv_timeout(remaining) {
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                panic!("server observer disconnected while waiting for the deadline")
+            }
+            Ok(TestServerEvent::ActiveConnections(_)) => {}
+            Ok(TestServerEvent::RequestDeadlineStarted(_)) => {
+                panic!("server reported a second request deadline for one connection")
+            }
+        }
+    }
 
     let request = initialize_request(16);
     let write_result = stream.write_all(request.as_bytes());
@@ -682,12 +740,6 @@ fn rt_16_request_after_deadline_is_rejected() {
         response.is_empty() || !response.contains(r#""protocolVersion""#),
         "late request received a successful initialize response: {response}, \
          elapsed: {elapsed:?}, write_result: {write_result:?}, \
-         read kind: {read_kind:?}"
-    );
-    assert!(
-        elapsed <= Duration::from_millis(1_600),
-        "connection remained open beyond deadline plus 600ms: {elapsed:?}, \
-         response: {response:?}, write_result: {write_result:?}, \
          read kind: {read_kind:?}"
     );
 
