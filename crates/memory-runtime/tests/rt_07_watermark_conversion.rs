@@ -2,11 +2,11 @@
 
 use memory_runtime::{
     AuthorityPortResult, AuthorizationAuthority, AuthorizationSnapshot,
-    CanonicalCommitAuthority, CanonicalCommitCursor, ForgetFenceAuthority, ForgetFenceCursor,
-    IdentityResolver, IndexPartitionKind, IndexWatermark, PermissionEpoch, ResolvedPrincipal,
-    TrustedPartitionRegistry, VerifiedIndexAuthority, VerifiedIndexGeneration,
-    VerifiedReadAuthority, VerifiedReadAuthorityFactory, VerifiedReadRequest,
-    WatermarkConvertError, convert_persisted_watermarks,
+    CanonicalCommitAuthority, CanonicalCommitCursor, convert_persisted_watermarks,
+    ForgetFenceAuthority, ForgetFenceCursor, IdentityResolver, IndexPartitionKind,
+    IndexWatermark, PermissionEpoch, ResolvedPrincipal, TrustedPartitionRegistry,
+    VerifiedIndexAuthority, VerifiedIndexGeneration, VerifiedReadAuthority,
+    VerifiedReadAuthorityFactory, VerifiedReadRequest, WatermarkConvertError,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -115,7 +115,11 @@ fn raw(applied: u64, fence: Option<u64>, gap: bool, generation: u64) -> IndexWat
 fn convert(
     source: &[IndexWatermark],
 ) -> Result<Vec<memory_runtime::DerivedIndexWatermark>, WatermarkConvertError> {
-    convert_persisted_watermarks(source, &authority(), &Registry)
+    convert_persisted_watermarks(
+        source,
+        &authority(),
+        &Registry,
+    )
 }
 
 #[test]
