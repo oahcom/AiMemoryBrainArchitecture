@@ -469,4 +469,83 @@ mod tests {
         // intentionally non-authoritative and cannot enable production reads.
         accepts_factory(verified_read_authority_factory(&adapters, &index));
     }
+
+    #[test]
+    fn identity_resolver_reads_active_persisted_identity_and_rejects_tenant_mismatch() {
+        let database = TestDatabase::new();
+        seed_identity(&database);
+        let adapter = SqliteAuthorityAdapters::new(database.storage());
+
+        assert_eq!(adapter.resolve(&principal()), Ok(principal()));
+
+        let mismatched_tenant =
+            ResolvedPrincipal::new("principal-1", "tenant-other").unwrap();
+        assert_eq!(
+            adapter.resolve(&mismatched_tenant),
+            Err(AuthorityPortError::Invalid)
+        );
+    }
+
+    #[test]
+    fn authorization_authority_converts_persisted_scopes_and_epoch() {
+        let database = TestDatabase::new();
+        seed_authorization(&database, 23, 23);
+        database.execute(
+            "
+            INSERT INTO memory_authorization_grants (
+                principal_id, tenant_id, grant_domain, scope_id, epoch, status
+            ) VALUES (
+                'principal-1', 'tenant-1', 'memory', 'memory:write', 23, 'active'
+            );
+            ",
+        );
+        let adapter = SqliteAuthorityAdapters::new(database.storage());
+
+        let snapshot = adapter
+            .authorization_for(&principal())
+            .expect("persisted active authorization must resolve");
+
+        assert_eq!(
+            snapshot.scopes,
+            BTreeSet::from(["memory:read".to_string(), "memory:write".to_string()])
+        );
+        assert_eq!(snapshot.permission_epoch, PermissionEpoch::new(23));
+    }
+
+    #[test]
+    fn forget_fence_authority_reads_persisted_global_d_generation() {
+        let database = TestDatabase::new();
+        database.execute(
+            "
+            UPDATE canonical_authority_watermarks
+            SET max_d_fence_generation = 41
+            WHERE singleton = 1;
+            ",
+        );
+        let adapter = SqliteAuthorityAdapters::new(database.storage());
+
+        assert_eq!(
+            adapter.current_fence(&principal()),
+            Ok(ForgetFenceCursor::new(41))
+        );
+    }
+
+    #[test]
+    fn canonical_commit_authority_reads_persisted_singleton_cursor() {
+        let database = TestDatabase::new();
+        database.execute(
+            "
+            UPDATE canonical_commit_authority
+            SET max_d_commit_cursor = 73
+            WHERE singleton = 1;
+            ",
+        );
+        let adapter = SqliteAuthorityAdapters::new(database.storage());
+
+        assert_eq!(
+            adapter.current_commit(&principal()),
+            Ok(CanonicalCommitCursor::new(73))
+        );
+    }
+
 }
