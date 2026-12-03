@@ -12,7 +12,7 @@ document_metadata:
         value: "d0312a2b0c37a84238e2a7bd4665b06467d7d67026324977ef4fb491fb98e047"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Source body matches source blob; Storage & Persistence Owner designation is traced to `01-system-architecture/forget-fence-and-completion-contract.md` (`document_metadata.steward`, assignment approved 2026-12-02); CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
