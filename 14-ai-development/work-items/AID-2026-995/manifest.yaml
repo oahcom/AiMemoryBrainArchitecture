@@ -107,11 +107,13 @@ implementation:
   status: IN_PROGRESS
   summary: >-
     Adds `validate_wal_checkpoint`, which turns the (busy, log, checkpointed) tuple from
-    `PRAGMA wal_checkpoint(TRUNCATE)` into either an error carrying the busy count or the two frame
-    counters. `forget_t2` and both checkpoints in `fts5::erase_and_reindex` now use it, so a checkpoint
-    blocked by a reader fails instead of marking the cleanup task done. `ForgetT2Outcome` carries the
-    counters so a test can assert the post-truncate values. Exact-Head CI, independent review and Owner
-    acceptance are not asserted.
+    `PRAGMA wal_checkpoint(TRUNCATE)` into either `StorageError::WalCheckpointBusy { busy }` or the two
+    frame counters. `fts5::checkpoint_truncate` — the single checkpoint owner since #2475 — uses it and
+    returns the counters, and `checkpoint_wal_truncate()` exposes one checkpoint for tests. A checkpoint
+    blocked by a reader therefore fails with its busy count instead of a generic
+    `TransactionUnavailable`, and a completed truncate reports `log_frames = 0` /
+    `checkpointed_frames = 0`. `ForgetT2Outcome` is untouched. Exact-Head CI, independent review and
+    Owner acceptance are not asserted.
   files_changed:
     - "crates/memory-storage-sqlite/src/forget.rs"
     - "crates/memory-storage-sqlite/src/fts5.rs"

@@ -61,13 +61,17 @@ minimal fix implemented here.
 - `crates/memory-storage/src/lib.rs`: `StorageError::WalCheckpointBusy { busy: i64 }` appended after
   `WriteTransactionFailed`; no existing variant changed.
 - `crates/memory-storage-sqlite/src/forget.rs`: `validate_wal_checkpoint((busy, log, checkpointed))`
-  returns `WalCheckpointBusy` when `busy != 0`, otherwise the two frame counters. `ForgetT2Outcome` gains
-  `wal_log_frames` and `checkpointed_frames`. The `state = 'done'` update stays after the checkpoint, so a
-  blocked call leaves the cleanup task pending.
-- `crates/memory-storage-sqlite/src/fts5.rs`: both checkpoints in `erase_and_reindex` go through the same
-  validator; a blocked checkpoint no longer proceeds to `VACUUM` or returns success.
+  returns `WalCheckpointBusy` when `busy != 0`, otherwise the two frame counters in
+  `WalCheckpointCounters`.
+- `crates/memory-storage-sqlite/src/fts5.rs`: `checkpoint_truncate` (the single checkpoint owner since
+  #2475) uses that validator and returns the counters; `checkpoint_wal_truncate()` exposes one checkpoint
+  for tests. A blocked checkpoint no longer proceeds to `VACUUM` or returns success.
 - `crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs`: three tests over a real file
   database and a real second connection holding a read transaction.
+
+This branch was rebased onto main after #2475 landed the same half with a generic
+`StorageError::TransactionUnavailable`. The delta kept here is the dedicated variant carrying the busy
+count and the observable frame counters; `ForgetT2Outcome` itself is untouched.
 
 ## Reproduction before the fix (measured)
 
@@ -94,9 +98,9 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out
 
 ## Blocking surface
 
-- No durable worker, background thread, scheduler or automatic retry was added. `forget_t2` is still only
-  called by hand; wiring a worker that drains `forget_cleanup_tasks` is the remaining half of RT-13 and is
-  not in this change.
+- No durable worker, background thread, scheduler or automatic retry was added. #2475 gives T2 a consumer
+  (`brain-cli forget-t2`), but nothing drains `forget_cleanup_tasks` on its own: a blocked checkpoint is now
+  decidable and retryable, and the retry still has to be scheduled by the caller.
 - `crates/memory-storage-sqlite/src/uow.rs`, `crates/memory-storage-sqlite/src/lib.rs` and
   `crates/memory-event-store-sqlite/src/forget_fence.rs` are untouched; another lane owns them.
 
