@@ -19,7 +19,7 @@ use memory_storage::{
     ChangePage, ChangeRecord, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
     PrepareRequest, PreparedCommitReceipt, PublicationState, StorageError,
 };
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension};
 use std::time::Duration;
 
 use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
@@ -490,11 +490,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .begin_write()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let memory_row = tx
+            .connection()
             .query_row(
                 "SELECT scope_json, current_version_id FROM memories WHERE memory_id = ?1",
                 params![request.memory_id.as_str()],
@@ -506,7 +506,7 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         Self::scope_allowed(&memory_row.0, scope)?;
         Self::ensure_not_forgotten(
-            &tx,
+            tx.connection(),
             &request.memory_id,
             Some(&request.new_version.memory_version_id),
             request.new_version.parent_version_id.as_ref(),
@@ -520,6 +520,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         if let Some((stored_memory_id, stored_digest, receipt_json)) = tx
+            .connection()
             .query_row(
                 "SELECT memory_id, request_digest, receipt_json FROM idempotency WHERE idempotency_key = ?1",
                 params![request.idempotency_key.as_str()],
@@ -554,6 +555,7 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         if let Some(current_id) = current_id {
             let current_json: String = tx
+                .connection()
                 .query_row(
                     "SELECT version_json FROM versions WHERE version_id = ?1",
                     params![current_id],
@@ -575,57 +577,61 @@ impl MemoryStorage for SqliteMemoryStorage {
         let version_json = Self::encode(&request.new_version)?;
         // The canonical commit sequence is minted by D Authority, never read
         // from the local commit log maximum (#2181 / NT-01).
-        let next_sequence = i64::try_from(SqliteDAuthority.advance_commit_cursor(&tx)?)
+        let next_sequence = i64::try_from(SqliteDAuthority.advance_commit_cursor(tx.connection())?)
             .map_err(|_| StorageError::InvalidSchema)?;
         if next_sequence <= 0 {
             return Err(StorageError::InvalidSchema);
         }
 
-        tx.execute(
-            "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![
-                request.new_version.memory_version_id.as_str(),
-                request.memory_id.as_str(),
-                request.new_version.version_number as i64,
-                request.new_version.parent_version_id.as_ref().map(OpaqueId::as_str),
-                scope_json,
-                version_json,
-                next_sequence
-            ],
-        )
-        .map_err(|_| StorageError::InvalidReference)?;
+        tx.connection()
+            .execute(
+                "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    request.new_version.memory_version_id.as_str(),
+                    request.memory_id.as_str(),
+                    request.new_version.version_number as i64,
+                    request.new_version.parent_version_id.as_ref().map(OpaqueId::as_str),
+                    scope_json,
+                    version_json,
+                    next_sequence
+                ],
+            )
+            .map_err(|_| StorageError::InvalidReference)?;
 
         let mut updated_memory: Memory = Self::decode(
-            &tx.query_row(
-                "SELECT memory_json FROM memories WHERE memory_id = ?1",
-                params![request.memory_id.as_str()],
-                |row| row.get::<_, String>(0),
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?,
+            &tx.connection()
+                .query_row(
+                    "SELECT memory_json FROM memories WHERE memory_id = ?1",
+                    params![request.memory_id.as_str()],
+                    |row| row.get::<_, String>(0),
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?,
         )?;
         updated_memory.current_version_id = Some(request.new_version.memory_version_id.clone());
         let memory_json = Self::encode(&updated_memory)?;
 
-        tx.execute(
-            "UPDATE memories SET current_version_id = ?1, memory_json = ?2 WHERE memory_id = ?3",
-            params![
-                request.new_version.memory_version_id.as_str(),
-                memory_json,
-                request.memory_id.as_str()
-            ],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.connection()
+            .execute(
+                "UPDATE memories SET current_version_id = ?1, memory_json = ?2 WHERE memory_id = ?3",
+                params![
+                    request.new_version.memory_version_id.as_str(),
+                    memory_json,
+                    request.memory_id.as_str()
+                ],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        tx.execute(
-            "INSERT INTO commit_log(commit_sequence, memory_id, version_id) VALUES (?1, ?2, ?3)",
-            params![
-                next_sequence,
-                request.memory_id.as_str(),
-                request.new_version.memory_version_id.as_str()
-            ],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.connection()
+            .execute(
+                "INSERT INTO commit_log(commit_sequence, memory_id, version_id) VALUES (?1, ?2, ?3)",
+                params![
+                    next_sequence,
+                    request.memory_id.as_str(),
+                    request.new_version.memory_version_id.as_str()
+                ],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let receipt = CommitReceipt {
             memory_id: request.memory_id.clone(),
@@ -634,14 +640,14 @@ impl MemoryStorage for SqliteMemoryStorage {
             idempotency_key: request.idempotency_key.clone(),
         };
         let receipt_json = Self::encode(&receipt)?;
-        tx.execute(
-            "INSERT INTO idempotency(idempotency_key, memory_id, request_digest, receipt_json) VALUES (?1, ?2, ?3, ?4)",
-            params![request.idempotency_key, request.memory_id.as_str(), request.request_digest, receipt_json],
-        )
-        .map_err(|_| StorageError::IdempotencyConflict)?;
+        tx.connection()
+            .execute(
+                "INSERT INTO idempotency(idempotency_key, memory_id, request_digest, receipt_json) VALUES (?1, ?2, ?3, ?4)",
+                params![request.idempotency_key, request.memory_id.as_str(), request.request_digest, receipt_json],
+            )
+            .map_err(|_| StorageError::IdempotencyConflict)?;
 
-        tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.commit()?;
         Ok(receipt)
     }
 
@@ -667,11 +673,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .begin_write()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let memory_row = tx
+            .connection()
             .query_row(
                 "SELECT scope_json, current_version_id FROM memories WHERE memory_id = ?1",
                 params![request.memory_id.as_str()],
@@ -683,7 +689,7 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         Self::scope_allowed(&memory_row.0, scope)?;
         Self::ensure_not_forgotten(
-            &tx,
+            tx.connection(),
             &request.memory_id,
             Some(&request.new_version.memory_version_id),
             request.new_version.parent_version_id.as_ref(),
@@ -698,6 +704,7 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         // Replay of an identical preparation returns the original receipt.
         if let Some((stored_memory, stored_digest, stored_publication, stored_generation)) = tx
+            .connection()
             .query_row(
                 "SELECT memory_id, request_digest, publication_id, generation
                  FROM publication_preparations WHERE idempotency_key = ?1",
@@ -722,14 +729,14 @@ impl MemoryStorage for SqliteMemoryStorage {
                 return Err(StorageError::IdempotencyConflict);
             }
             let version_id: String = tx
+                .connection()
                 .query_row(
                     "SELECT version_id FROM publication_preparations WHERE idempotency_key = ?1",
                     params![request.idempotency_key.as_str()],
                     |row| row.get(0),
                 )
                 .map_err(|_| StorageError::TransactionUnavailable)?;
-            tx.commit()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
+            tx.commit()?;
             return Ok(PreparedCommitReceipt {
                 memory_id: request.memory_id,
                 prepared_version_id: OpaqueId::new(version_id)
@@ -743,6 +750,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         // The legacy commit path owns its own idempotency namespace; refuse a key
         // that it already consumed so a single key can never mean two commits.
         let legacy_key_used: bool = tx
+            .connection()
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM idempotency WHERE idempotency_key = ?1)",
                 params![request.idempotency_key.as_str()],
@@ -754,6 +762,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let publication_exists: bool = tx
+            .connection()
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM publication_preparations WHERE publication_id = ?1)",
                 params![request.publication_id.as_str()],
@@ -785,6 +794,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                 return Err(StorageError::StaleVersion);
             }
             let current_json: String = tx
+                .connection()
                 .query_row(
                     "SELECT version_json FROM versions WHERE version_id = ?1",
                     params![current_id],
@@ -806,6 +816,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         // existing NOT NULL UNIQUE constraint holds without touching the
         // canonical positive sequence, which is allocated from commit_log only.
         let min_negative: Option<i64> = tx
+            .connection()
             .query_row(
                 "SELECT MIN(commit_sequence) FROM versions WHERE commit_sequence < 0",
                 [],
@@ -819,39 +830,40 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         let scope_json = memory_row.0;
         let version_json = Self::encode(&request.new_version)?;
-        tx.execute(
-            "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![
-                request.new_version.memory_version_id.as_str(),
-                request.memory_id.as_str(),
-                request.new_version.version_number as i64,
-                request.new_version.parent_version_id.as_ref().map(OpaqueId::as_str),
-                scope_json,
-                version_json,
-                reserved_sequence
-            ],
-        )
-        .map_err(|_| StorageError::InvalidReference)?;
+        tx.connection()
+            .execute(
+                "INSERT INTO versions(version_id, memory_id, version_number, parent_version_id, scope_json, version_json, commit_sequence)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    request.new_version.memory_version_id.as_str(),
+                    request.memory_id.as_str(),
+                    request.new_version.version_number as i64,
+                    request.new_version.parent_version_id.as_ref().map(OpaqueId::as_str),
+                    scope_json,
+                    version_json,
+                    reserved_sequence
+                ],
+            )
+            .map_err(|_| StorageError::InvalidReference)?;
 
-        tx.execute(
-            "INSERT INTO publication_preparations(version_id, memory_id, publication_id, generation,
-                request_digest, idempotency_key, expected_current_version, state, commit_sequence)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'PreparedHidden', NULL)",
-            params![
-                request.new_version.memory_version_id.as_str(),
-                request.memory_id.as_str(),
-                request.publication_id.as_str(),
-                request.generation as i64,
-                request.request_digest.as_str(),
-                request.idempotency_key.as_str(),
-                request.expected_current_version.as_ref().map(OpaqueId::as_str),
-            ],
-        )
-        .map_err(|_| StorageError::PublicationStateConflict)?;
+        tx.connection()
+            .execute(
+                "INSERT INTO publication_preparations(version_id, memory_id, publication_id, generation,
+                    request_digest, idempotency_key, expected_current_version, state, commit_sequence)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'PreparedHidden', NULL)",
+                params![
+                    request.new_version.memory_version_id.as_str(),
+                    request.memory_id.as_str(),
+                    request.publication_id.as_str(),
+                    request.generation as i64,
+                    request.request_digest.as_str(),
+                    request.idempotency_key.as_str(),
+                    request.expected_current_version.as_ref().map(OpaqueId::as_str),
+                ],
+            )
+            .map_err(|_| StorageError::PublicationStateConflict)?;
 
-        tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.commit()?;
         Ok(PreparedCommitReceipt {
             memory_id: request.memory_id,
             prepared_version_id: request.new_version.memory_version_id,
@@ -873,11 +885,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .begin_write()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let row = tx
+            .connection()
             .query_row(
                 "SELECT p.memory_id, p.version_id, p.idempotency_key, p.request_digest,
                         p.expected_current_version, p.state, p.commit_sequence,
@@ -929,7 +941,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         let prepared_version: MemoryVersion = Self::decode(&version_json)?;
 
         Self::ensure_not_forgotten(
-            &tx,
+            tx.connection(),
             &memory_id,
             Some(&version_id),
             prepared_version.parent_version_id.as_ref(),
@@ -947,8 +959,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                 commit_sequence: CommitSequence(sequence as u64),
                 idempotency_key,
             };
-            tx.commit()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
+            tx.commit()?;
             return Ok(receipt);
         }
         if state != "PreparedHidden" {
@@ -980,6 +991,7 @@ impl MemoryStorage for SqliteMemoryStorage {
                 return Err(StorageError::StaleVersion);
             }
             let current_json: String = tx
+                .connection()
                 .query_row(
                     "SELECT version_json FROM versions WHERE version_id = ?1",
                     params![current_id],
@@ -995,6 +1007,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let key_exists: bool = tx
+            .connection()
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM idempotency WHERE idempotency_key = ?1)",
                 params![idempotency_key.as_str()],
@@ -1005,13 +1018,14 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Err(StorageError::IdempotencyConflict);
         }
 
-        let next_sequence = i64::try_from(SqliteDAuthority.advance_commit_cursor(&tx)?)
+        let next_sequence = i64::try_from(SqliteDAuthority.advance_commit_cursor(tx.connection())?)
             .map_err(|_| StorageError::InvalidSchema)?;
         if next_sequence <= 0 {
             return Err(StorageError::InvalidSchema);
         }
 
         let changed = tx
+            .connection()
             .execute(
                 "UPDATE versions SET commit_sequence = ?1 WHERE version_id = ?2 AND commit_sequence < 0",
                 params![next_sequence, version_id_text.as_str()],
@@ -1024,17 +1038,19 @@ impl MemoryStorage for SqliteMemoryStorage {
         let mut updated_memory: Memory = Self::decode(&memory_json)?;
         updated_memory.current_version_id = Some(version_id.clone());
         let updated_memory_json = Self::encode(&updated_memory)?;
-        tx.execute(
-            "UPDATE memories SET current_version_id = ?1, memory_json = ?2 WHERE memory_id = ?3",
-            params![version_id.as_str(), updated_memory_json, memory_id.as_str()],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.connection()
+            .execute(
+                "UPDATE memories SET current_version_id = ?1, memory_json = ?2 WHERE memory_id = ?3",
+                params![version_id.as_str(), updated_memory_json, memory_id.as_str()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        tx.execute(
-            "INSERT INTO commit_log(commit_sequence, memory_id, version_id) VALUES (?1, ?2, ?3)",
-            params![next_sequence, memory_id.as_str(), version_id.as_str()],
-        )
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.connection()
+            .execute(
+                "INSERT INTO commit_log(commit_sequence, memory_id, version_id) VALUES (?1, ?2, ?3)",
+                params![next_sequence, memory_id.as_str(), version_id.as_str()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let receipt = CommitReceipt {
             memory_id: memory_id.clone(),
@@ -1043,13 +1059,15 @@ impl MemoryStorage for SqliteMemoryStorage {
             idempotency_key: idempotency_key.clone(),
         };
         let receipt_json = Self::encode(&receipt)?;
-        tx.execute(
-            "INSERT INTO idempotency(idempotency_key, memory_id, request_digest, receipt_json) VALUES (?1, ?2, ?3, ?4)",
-            params![idempotency_key.as_str(), memory_id.as_str(), request_digest.as_str(), receipt_json],
-        )
-        .map_err(|_| StorageError::IdempotencyConflict)?;
+        tx.connection()
+            .execute(
+                "INSERT INTO idempotency(idempotency_key, memory_id, request_digest, receipt_json) VALUES (?1, ?2, ?3, ?4)",
+                params![idempotency_key.as_str(), memory_id.as_str(), request_digest.as_str(), receipt_json],
+            )
+            .map_err(|_| StorageError::IdempotencyConflict)?;
 
         let changed = tx
+            .connection()
             .execute(
                 "UPDATE publication_preparations SET state = 'Published', commit_sequence = ?1
                  WHERE publication_id = ?2 AND state = 'PreparedHidden'",
@@ -1060,8 +1078,7 @@ impl MemoryStorage for SqliteMemoryStorage {
             return Err(StorageError::PublicationStateConflict);
         }
 
-        tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.commit()?;
         Ok(receipt)
     }
 
@@ -1090,11 +1107,11 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let tx = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .begin_write()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
         let scope_json: String = tx
+            .connection()
             .query_row(
                 "SELECT scope_json FROM memories WHERE memory_id = ?1",
                 params![memory_id.as_str()],
@@ -1110,6 +1127,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         // either D-authoritative fence. A version-level fence remains
         // idempotent even if a memory-level fence was applied later.
         let version_exists: bool = tx
+            .connection()
             .query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM versions
@@ -1125,6 +1143,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         }
 
         let version_generation: Option<i64> = tx
+            .connection()
             .query_row(
                 "SELECT d_fence_generation
                  FROM authoritative_canonical_fences
@@ -1140,13 +1159,13 @@ impl MemoryStorage for SqliteMemoryStorage {
                 return Err(StorageError::InvalidSchema);
             }
 
-            tx.commit()
-                .map_err(|_| StorageError::TransactionUnavailable)?;
+            tx.commit()?;
 
             return Ok(generation);
         }
 
         let memory_generation: Option<i64> = tx
+            .connection()
             .query_row(
                 "SELECT d_fence_generation
                  FROM authoritative_canonical_fences
@@ -1164,7 +1183,7 @@ impl MemoryStorage for SqliteMemoryStorage {
         // D authority mints the fence; no legacy `canonical_forget_fences`
         // row is written on this path.
         let evidence = SqliteDAuthority.advance_fence_for_target(
-            &tx,
+            tx.connection(),
             &AdvanceFenceRequest {
                 target_kind: CanonicalFenceTargetKind::Version,
                 target_id: version_id.clone(),
@@ -1177,11 +1196,10 @@ impl MemoryStorage for SqliteMemoryStorage {
 
         // Same transaction, version scope only: a version fence must not erase
         // its siblings' index entries or payloads.
-        crate::fts5::erase_documents_in_tx(&tx, memory_id, Some(version_id))?;
-        Self::tombstone_payload_in_tx(&tx, memory_id, Some(version_id))?;
+        crate::fts5::erase_documents_in_tx(tx.connection(), memory_id, Some(version_id))?;
+        Self::tombstone_payload_in_tx(tx.connection(), memory_id, Some(version_id))?;
 
-        tx.commit()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        tx.commit()?;
         Ok(sequence)
     }
 
@@ -1325,6 +1343,7 @@ impl MemoryStorage for SqliteMemoryStorage {
 mod tests {
     use super::*;
     use memory_domain::{Claim, EpistemicStatus, MemoryLifecycle, ScopeKind};
+    use rusqlite::TransactionBehavior;
 
     fn id(value: &str) -> OpaqueId {
         OpaqueId::new(value).unwrap()
