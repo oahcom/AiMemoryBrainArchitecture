@@ -432,10 +432,16 @@ def write_baseline(path: Path, findings: Iterable[Finding], date: str) -> int:
     return sum(len(entries) for entries in rows.values())
 
 
-def base_baseline(root: Path, ref: str, relative: str) -> dict[str, tuple[str, str]]:
+def base_baseline(root: Path, ref: str, relative: str) -> dict[str, tuple[str, str]] | None:
+    """The base revision's baseline, or None when it does not carry one.
+
+    None is the bootstrap case (the baseline is introduced by this very
+    change); it is not the same as an empty baseline, which is a real file
+    that lists nothing.
+    """
     text = _git(root, "show", f"{ref}:{relative}")
     if text is None:
-        raise IncompleteError(f"cannot read {relative} at {ref}")
+        return None
     temporary = root / ".approved-baseline-base.tmp"
     try:
         temporary.write_text(text + "\n", encoding="utf-8", newline="\n")
@@ -474,11 +480,20 @@ def run(args: argparse.Namespace) -> int:
         base = base_baseline(
             root, args.baseline_base, baseline_path.relative_to(root).as_posix(),
         )
-        for rel, (digest, date) in expected.items():
-            if rel not in base:
-                added.append((rel, "entry not in base baseline"))
-            elif base[rel] != (digest, date):
-                added.append((rel, "entry differs from base baseline"))
+        if base is None:
+            # Bootstrap: the base revision has no baseline, so there is nothing
+            # to shrink from. The only honest requirement is that the committed
+            # baseline is exactly the debt the tree has now -- which refuses a
+            # hand-written entry or an edited hash just as firmly.
+            for rel, (digest, _date) in expected.items():
+                if actual.get(rel) != digest:
+                    added.append((rel, "bootstrap: entry matches no current finding"))
+        else:
+            for rel, (digest, date) in expected.items():
+                if rel not in base:
+                    added.append((rel, "entry not in base baseline"))
+                elif base[rel] != (digest, date):
+                    added.append((rel, "entry differs from base baseline"))
 
     new_entries = sorted(
         (rel, digest) for rel, digest in actual.items() if rel not in expected
