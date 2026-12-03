@@ -1,4 +1,4 @@
-﻿import io
+import io
 p="14-ai-development/work-items/AID-2026-853/manifest.yaml"
 t=io.open(p,encoding="utf-8").read()
 pairs=[("crates/bmcp-protocol/tests/rt_04_evidence_construction.rs","crates/bmcp-server/tests/rt_04_evidence_construction.rs"),
