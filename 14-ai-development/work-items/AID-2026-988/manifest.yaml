@@ -80,11 +80,12 @@ evidence:
       t2_physical_cleanup_latency: 3.3583 ns, 4.0491 ns, 4.7588 ns;
       crash_recovery: 2.9323 ns, 3.0647 ns, 3.2604 ns;
       idempotent_retry: 7.7042 s, 8.2258 s, 8.8376 s.
-      These are the reported Criterion three-value intervals.
-      The very small sample size makes them existence evidence only.
-      They do not establish reliable performance baselines or
-      calibration conclusions. Unsupported scenarios must not be
-      interpreted as successful measurements.
+      These are historical Criterion three-value intervals from the
+      pre-correction harness. The very small sample size makes them
+      existence evidence only. They do not establish reliable
+      performance baselines or calibration conclusions. In the
+      corrected harness, Failed outcomes abort the benchmark and
+      Unsupported outcomes are reported as skipped, not timed.
     path: "benchmarks/brain-bench/benches/nt10.rs"
     verification_status: VERIFIED
   - type: calibration
@@ -171,9 +172,11 @@ implementation:
     capability-specific reasons. Added the AID-2026-988 work-item
     evidence and prompt provenance records.
 
-    The branch is bench/aid-2026-956-nt10-calibration at HEAD
-    3bc78e4d4bb0c2218b0d409d50219bfc6cb5925b, based on
-    origin/main at e0bcb4b81984ac65174ad5a5c7a5098e1fe52535.
+    The implementation code is delivered on branch
+    bench/aid-2026-956-nt10-calibration at code-bearing commit
+    2c5f5a0fa82ce34c862ff24f6142fb6473d9c2c7. This commit contains
+    the corrected NT-10 implementation; the following manifest-only
+    provenance commit refreshes this recorded implementation identity.
 
     cargo check and clippy both passed offline. The initial Criterion
     run produced nine reported outputs, but its small sample size
