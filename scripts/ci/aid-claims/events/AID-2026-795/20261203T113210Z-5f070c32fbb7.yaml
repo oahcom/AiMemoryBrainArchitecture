@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261203T113210Z-5f070c32fbb7
+work_item_id: AID-2026-795
+actor: oahcom
+created_at: "2026-12-03T11:32:10Z"
+reason: "Re-bind the AID-2026-795 claim from PR #2028, which is closed and unmerged, to PR #2577, which carries the same work item on the same source branch. Only a closed unmerged predecessor may hand the binding on."
+related_pr: 2577
+claim_ref_sha: 38c2503b620bef08b44436b54ff94e23d25ae2af
+issue_number: null
+source_branch: docs/2026-12-01-aid795-storage-consistency-evidence-packages
+repository: oahcom/AiMemoryBrainArchitecture
