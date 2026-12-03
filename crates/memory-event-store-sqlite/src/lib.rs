@@ -6,6 +6,9 @@
 pub mod payload;
 pub use payload::{PayloadEventStoreExt, StoredEvent};
 
+/// SQLite adapter for the admission ledger port (V3 `#2180`).
+pub mod admission;
+
 use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
 use memory_event_store::{
     AcceptedReceipt, EventEnvelope, EventStore, EventStoreError, ProcessingState,

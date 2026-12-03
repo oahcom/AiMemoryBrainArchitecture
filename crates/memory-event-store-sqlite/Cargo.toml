@@ -16,3 +16,8 @@ sha2 = "0.10"
 [dev-dependencies]
 memory-storage = { path = "../memory-storage" }
 memory-storage-sqlite = { path = "../memory-storage-sqlite" }
+
+[features]
+# Test-only raw connection access for the admission ledger. Never enabled by
+# the crate's own build; consumers opt in from `[dev-dependencies]`.
+test-support = []
