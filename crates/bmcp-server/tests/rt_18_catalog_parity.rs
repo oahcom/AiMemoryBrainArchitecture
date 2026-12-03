@@ -262,8 +262,10 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
         let body = pin
             .valid_arguments
             .trim()
-            .trim_start_matches('{')
-            .trim_end_matches('}');
+            .strip_prefix('{')
+            .expect("valid arguments must be a JSON object")
+            .strip_suffix('}')
+            .expect("valid arguments must be a JSON object");
         let probe = if body.trim().is_empty() {
             r#"{"__rt18_unexpected":"probe"}"#.to_owned()
         } else {
