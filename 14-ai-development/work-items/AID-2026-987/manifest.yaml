@@ -1,0 +1,109 @@
+work_item_id: AID-2026-987
+title: "Pin the repaired AID-2026-345 citations with a drift regression test after the #2373 normative-doc shift"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change adds one test method that re-reads the committed AID-2026-345 carrier and requires each
+  path:line citation to begin the line it cites. It touches no validator, workflow, job name, required
+  context, manifest or citation; a defect here can only produce a false red on a future doc insertion,
+  never a false green, because the assertion is strictly narrower than R10_QUOTE_MATCHES_LINE.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "87924de3233a5be4db89cf4563627f9bec24a9c7"
+prompt_file: "14-ai-development/work-items/AID-2026-987/prompt-v1.md"
+prompt_sha256: "2f727929a4cd6ce28614b2ef4ca47243bb037d974e8bb784904820db4b31033d"
+prompt_file_blob_sha: "4a64544ead3eb278ec3cc63466a3494985da96e0"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Keep the AID-2026-345 citations from silently drifting again by pinning them to the source lines
+    they now occupy, after #2373 moved those lines and #2427 re-pinned the citations.
+  in_scope:
+    - "tests/session_evidence/test_aid_2026_345_carriers.py"
+    - "14-ai-development/work-items/AID-2026-987/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "14-ai-development/work-items/AID-2026-345/carrier-data.yaml and reviews/architecture/SYS-RISK-001.{en,zh-CN}.md: the same re-pins landed on main through #2427 (merge 9c644277f0)."
+    - ".github/workflows/session-evidence.yml: unchanged; it already installs Python 3.13 and PyYAML==6.0.2."
+    - "scripts/ci/aid_2026_345_carrier_validation.py and the register-quote test: their rules are correct and unchanged."
+    - "crates/** and any Rust source or test."
+    - "Any pull request other than lane-se/selftest."
+  contract:
+    - "The new assertion is strictly narrower than the existing R10 rule: it compares only the first 40 normalized characters."
+    - "No self-test job is removed, no step gains continue-on-error, and no existing assertion is loosened."
+    - "The test reads the real committed carrier, not a fixture."
+
+evidence:
+  - type: local_test
+    description: "Current main measured green before this change: python -m unittest discover -s tests/session_evidence ran 270 tests, OK, exit 0, because #2427 re-pinned the citations."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "With the new drift pin: the same discovery runs 271 tests, OK, exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "The pin covers all 25 citations in the real carrier (assertGreaterEqual checked, 20) and names the citation when a line no longer begins its quote."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0 (no Rust source touched)."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-987/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-987/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-987/session-evidence.md"
+    relationship: evidence
+  - path: "tests/session_evidence/test_aid_2026_345_carriers.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-987/prompt-v1.md"
+    executed_prompt_sha256: "2f727929a4cd6ce28614b2ef4ca47243bb037d974e8bb784904820db4b31033d"
+    executed_prompt_bytes: 1782
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-987/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Adds test_real_carrier_citations_survive_doc_line_shifts to the AID-2026-345 carrier tests. It walks
+    every path_line/quote pair in the committed carrier, normalizes both sides, and requires the cited
+    line to start with the quote's first 40 characters, so the next normative-doc insertion fails at the
+    citation by name instead of re-deriving the same bug. Exact-Head CI, independent review and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "tests/session_evidence/test_aid_2026_345_carriers.py"
+    - "14-ai-development/work-items/AID-2026-987/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-987/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-987/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: main before the change, discover tests/session_evidence, 270 tests OK."
+    - "PASS: with the drift pin, discover tests/session_evidence, 271 tests OK."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side repair; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

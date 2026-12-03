@@ -21,3 +21,18 @@ generate rustdoc JSON.
 
 Check committed snapshots:
 
+    python3 scripts/ci/public_api_snapshot.py --mode check
+
+`check` never writes under this directory. It exits 1 when a committed
+snapshot differs from a freshly generated one, and 2 when generation itself
+cannot be trusted (wrong generator or toolchain, unreadable config).
+
+Regenerate every snapshot after an intentional public API change:
+
+    python3 scripts/ci/public_api_snapshot.py --mode update
+
+`update` and `bootstrap` both rewrite all 26 snapshots, so a stale golden is
+repaired instead of being skipped; `bootstrap` additionally reports that no
+comparison was performed. `--self-test` runs the offline checks without
+invoking Cargo.
+

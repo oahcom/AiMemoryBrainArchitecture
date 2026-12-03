@@ -10,7 +10,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "ci"))
 
-from aid_2026_345_carrier_validation import validate
+from aid_2026_345_carrier_validation import norm, validate
 
 
 def valid_data():
@@ -363,6 +363,49 @@ class CarrierRulesTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIn("expected zero", result.stdout)
 
+
+    def test_real_carrier_citations_survive_doc_line_shifts(self):
+        """Regression for the AID-2026-345 drift: a docs commit (#2373) inserted
+        lines into two normative sources, so every citation drifted (101->104,
+        120->123, 54->56, 67->69, 71->73, 79->81, 166->168, 169->171). A
+        citation whose quote no longer begins the cited line means the numbers
+        moved again and must be re-pinned, not that the quote is optional."""
+        repo_root = Path(__file__).resolve().parents[2]
+        carrier_path = (
+            repo_root / "14-ai-development" / "work-items" / "AID-2026-345" / "carrier-data.yaml"
+        )
+        data = yaml.safe_load(carrier_path.read_text(encoding="utf-8"))
+
+        def citations(node):
+            if isinstance(node, dict):
+                if "path_line" in node and "quote" in node:
+                    yield node
+                for value in node.values():
+                    yield from citations(value)
+            elif isinstance(node, list):
+                for value in node:
+                    yield from citations(value)
+
+        checked = 0
+        for item in citations(data):
+            path, _, number = str(item["path_line"]).rpartition(":")
+            lines = (repo_root / path).read_text(encoding="utf-8").splitlines()
+            quoted = norm(str(item["quote"]).strip())[:40]
+            line_no = int(number)
+            self.assertTrue(
+                bool(quoted),
+                f"{path}:{number} has an empty quote; re-pin the citation",
+            )
+            self.assertTrue(
+                1 <= line_no <= len(lines),
+                f"{path}:{number} is outside the document line range 1..{len(lines)}",
+            )
+            self.assertTrue(
+                norm(lines[line_no - 1]).startswith(quoted),
+                f"{path}:{number} no longer begins its quote; re-pin the citation",
+            )
+            checked += 1
+        self.assertGreaterEqual(checked, 20, "expected the real carrier citations")
 
 if __name__ == "__main__":
     unittest.main()
