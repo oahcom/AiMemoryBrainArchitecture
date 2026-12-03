@@ -7,6 +7,7 @@ pub mod context_version_store;
 pub mod forget;
 pub mod fts5;
 pub mod uow;
+pub mod uow_ports;
 pub mod vector_index;
 
 #[cfg(test)]

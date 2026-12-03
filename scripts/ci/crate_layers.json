@@ -232,6 +232,11 @@
       },
       {
         "from": "memory-storage-sqlite",
+        "to": "memory-event-store",
+        "reason": "RT-01: the five capability Ports are defined in the backend-neutral memory-event-store (L1); this L2 adapter implements them over ActiveWriteTx. L2 -> L1 is downward and adds no cycle."
+      },
+      {
+        "from": "memory-storage-sqlite",
         "to": "memory-storage"
       },
       {

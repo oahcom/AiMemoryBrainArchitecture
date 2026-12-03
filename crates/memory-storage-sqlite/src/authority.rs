@@ -74,6 +74,15 @@ pub trait DAuthorityPort {
         connection: &Connection,
         request: &AdvanceFenceRequest,
     ) -> Result<ForgetFenceEvidence, StorageError>;
+
+    /// `advance_fence_for_target` addressed through the unit-of-work handle:
+    /// RT-01 adapters take `&mut ActiveWriteTx` and nothing else, so the type
+    /// system refuses a second connection or a nested transaction.
+    fn advance_fence_for_target_in_tx(
+        &self,
+        tx: &mut ActiveWriteTx<'_>,
+        request: &AdvanceFenceRequest,
+    ) -> Result<ForgetFenceEvidence, StorageError>;
 }
 
 /// Read-only/write-through adapter over the D Authority tables.
@@ -335,5 +344,13 @@ impl DAuthorityPort for SqliteDAuthority {
             d_commit_cursor: cursor,
             i_permission_epoch: epoch,
         })
+    }
+
+    fn advance_fence_for_target_in_tx(
+        &self,
+        tx: &mut ActiveWriteTx<'_>,
+        request: &AdvanceFenceRequest,
+    ) -> Result<ForgetFenceEvidence, StorageError> {
+        self.advance_fence_for_target(tx.connection(), request)
     }
 }

@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 memory-domain = { path = "../memory-domain" }
+memory-event-store = { path = "../memory-event-store" }
 memory-storage = { path = "../memory-storage" }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
