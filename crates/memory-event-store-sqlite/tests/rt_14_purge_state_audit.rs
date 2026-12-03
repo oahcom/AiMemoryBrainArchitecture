@@ -16,6 +16,7 @@ use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn temp(name: &str) -> PathBuf {
@@ -100,6 +101,28 @@ fn integrity(path: &Path) -> String {
 fn file_digest(path: &Path) -> String {
     let bytes = fs::read(path).expect("read artifact");
     format!("{:x}", Sha256::digest(&bytes))
+}
+
+/// Child-process fixture that exits with an open rollback transaction.
+/// The OS releases its locks without SQLite running its normal rollback path,
+/// leaving a genuine hot SQLite rollback journal beside the live database.
+#[test]
+fn rt_14_hot_journal_fixture_child() {
+    let Ok(path) = std::env::var("RT14_HOT_JOURNAL_PATH") else {
+        return;
+    };
+
+    let connection = Connection::open(path).expect("open hot-journal fixture database");
+    connection
+        .execute_batch(
+            "BEGIN EXCLUSIVE;
+             UPDATE rt14_journal_fixture
+             SET value='uncommitted'
+             WHERE id=1;",
+        )
+        .expect("write transaction that leaves a hot rollback journal");
+
+    std::process::exit(0);
 }
 
 /// One independently reportable artifact.
@@ -193,15 +216,45 @@ fn rt_14_each_purge_artifact_is_audited_separately() {
         required_targets: Vec::new(),
     };
 
-    // Model stale rollback-journal residue left beside the live database.
-    // The restore replaces the database file, so this sidecar must be removed
-    // before the staged replacement becomes the live database.
-    let stale_journal = companion(&live, "journal");
-    fs::write(&stale_journal, b"stale rollback journal residue")
-        .expect("seed pre-existing rollback journal");
+    // Create a real SQLite rollback-journal fixture on the live database.
+    // The child exits with an open transaction, simulating a process crash so
+    // SQLite cannot perform its normal rollback-journal cleanup.
+    {
+        let connection = Connection::open(&live).expect("open live journal fixture");
+        connection
+            .pragma_update(None, "journal_mode", "DELETE")
+            .expect("enable rollback-journal mode");
+        connection
+            .execute_batch(
+                "CREATE TABLE rt14_journal_fixture (
+                    id INTEGER PRIMARY KEY,
+                    value TEXT NOT NULL
+                 );
+                 INSERT INTO rt14_journal_fixture (id, value)
+                 VALUES (1, 'committed');",
+            )
+            .expect("prepare rollback-journal fixture");
+    }
+
+    let child_status = Command::new(
+        std::env::current_exe().expect("resolve current test executable"),
+    )
+    .arg("--exact")
+    .arg("rt_14_hot_journal_fixture_child")
+    .arg("--nocapture")
+    .env("RT14_HOT_JOURNAL_PATH", &live)
+    .status()
+    .expect("run crash-simulation child process");
     assert!(
-        stale_journal.is_file(),
-        "the stale -journal fixture must exist before restore"
+        child_status.success(),
+        "hot-journal fixture child failed: {child_status}"
+    );
+
+    let stale_journal = companion(&live, "journal");
+    let journal_bytes = fs::read(&stale_journal).expect("read pre-existing hot journal");
+    assert!(
+        journal_bytes.starts_with(&[0xd9, 0xd5, 0x05, 0xf9, 0x20, 0xa1, 0x63, 0xd7]),
+        "fixture must contain a genuine SQLite rollback-journal header"
     );
 
     let purged = fence
