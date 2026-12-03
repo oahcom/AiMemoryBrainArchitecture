@@ -318,7 +318,11 @@
       ],
       "status": "Pending",
       "verification_kind": "benchmark",
-      "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
+      "planned_test_path": "benchmarks/brain-bench/tests/nt10_smoke.rs",
+      "planned_test_paths": [
+        "benchmarks/brain-bench/tests/nt10_smoke.rs",
+        "scripts/ci/test_rt_20_crate_graph.py"
+      ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     }
   ]

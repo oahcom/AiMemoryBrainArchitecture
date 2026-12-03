@@ -12,6 +12,9 @@ memory-domain = { path = "../../crates/memory-domain" }
 memory-storage = { path = "../../crates/memory-storage" }
 memory-storage-sqlite = { path = "../../crates/memory-storage-sqlite" }
 memory-store = { path = "../../crates/memory-store" }
+# Same version the SQLite adapter already compiles; used by nt10_smoke to run
+# PRAGMA wal_checkpoint(TRUNCATE) on the smoke database.
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 criterion = "0.5"
 
 [[bench]]

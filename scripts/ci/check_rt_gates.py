@@ -1078,24 +1078,42 @@ def discover_gate_tests(
     }
 
 
+def resolve_package_manifest(relative: str, repo_root: Path) -> Path | None:
+    """Return the nearest Cargo.toml at or above a Rust test target.
+
+    Evidence targets are not limited to `crates/<crate>/tests/`: the bench
+    package lives under `benchmarks/`. Resolving the manifest by walking up
+    from the file keeps `cargo test --test <stem>` pointed at the package that
+    actually owns the target instead of hard-coding one directory layout.
+    """
+    target = Path(relative)
+
+    for parent in target.parents:
+        candidate = repo_root / parent / "Cargo.toml"
+
+        if candidate.is_file():
+            return candidate
+
+    return None
+
+
 def run_rust_target(
     relative: str,
     cases: list[str],
     repo_root: Path,
 ) -> tuple[str, str, str | None, int | None, int]:
     """Run one Rust integration target and prove every wanted case ran."""
-    parts = Path(relative).parts
+    manifest = resolve_package_manifest(relative, repo_root)
 
-    if len(parts) < 4 or parts[0] != "crates":
+    if manifest is None:
         return (
             STATE_NOT_RUNNABLE,
-            "cannot map a Rust test path outside crates/<crate>/tests/",
+            f"cannot find a Cargo.toml above {relative}",
             None,
             None,
             0,
         )
 
-    manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
     command = [
         "cargo",
         "test",

@@ -724,6 +724,38 @@ class DiscoveryTest(unittest.TestCase):
             ["tests/sample.rs"],
         )
 
+    def test_manifest_resolution_follows_a_benchmark_package(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            manifest = root / "benchmarks/brain-bench/Cargo.toml"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            manifest.write_text("[package]\nname = \"brain-bench\"\n", encoding="utf-8")
+            target = root / "benchmarks/brain-bench/tests/nt10_smoke.rs"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("#[test]\nfn rt_20_case() {}\n", encoding="utf-8")
+
+            self.assertEqual(
+                gate.resolve_package_manifest(
+                    "benchmarks/brain-bench/tests/nt10_smoke.rs",
+                    root,
+                ),
+                manifest,
+            )
+
+    def test_manifest_resolution_without_a_package_is_not_runnable(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            target = root / "benchmarks/loose/tests/nt10_smoke.rs"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("#[test]\nfn rt_20_case() {}\n", encoding="utf-8")
+
+            self.assertIsNone(
+                gate.resolve_package_manifest(
+                    "benchmarks/loose/tests/nt10_smoke.rs",
+                    root,
+                )
+            )
+
     def test_unknown_candidate_stays_path_missing(self) -> None:
         with tempfile.TemporaryDirectory() as raw_root:
             result = gate.evaluate_gate(
