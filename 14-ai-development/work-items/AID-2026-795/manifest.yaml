@@ -54,6 +54,8 @@ evidence:
     note: "Umbrella for Memory Brain and Storage physical consistency. This work item defines closure artifacts only."
 
 documentation:
+  - path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
   - path: "14-ai-development/work-items/AID-2026-795/evidence-packages.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-795/prompt-v1.md"
