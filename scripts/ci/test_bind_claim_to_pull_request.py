@@ -21,41 +21,82 @@ class FakeApi:
         self.trees = {}
         self.commits = {}
         self.counter = 0
-        # Live pull request state the writer must verify against.
         self.head_branch = "feat/aid-pr-binding"
         self.linked_issues = [12]
         self.issue_exists = True
+        self.claim_pull_request_exists = False
         self.pull_request_exists = True
         self.cross_repository = False
+
+        # GraphQL response controls for Issue/PR resolution tests.
+        self.issue_not_found_error = False
+        self.graphql_errors: list | None = None
 
     def path(self, suffix):
         return f"/repos/{self.repository}{suffix}"
 
-    def graphql(self):
-        return 200, {
-            "data": {
-                "repository": {
-                    "pullRequest": (
-                        {
-                            "number": 123,
-                            "headRefName": self.head_branch,
-                            "isCrossRepository": self.cross_repository,
-                            "closingIssuesReferences": {
-                                "nodes": [{"number": n} for n in self.linked_issues]
-                            },
-                        }
-                        if self.pull_request_exists else None
-                    ),
-                    "issue": {"number": 12} if self.issue_exists else None,
+    def graphql(self, body):
+        query = body["query"]
+        variables = body["variables"]
+
+        if "ClaimPullRequest" in query:
+            return 200, {
+                "data": {
+                    "repository": {
+                        "pullRequest": (
+                            {"number": variables["number"]}
+                            if self.claim_pull_request_exists else None
+                        )
+                    }
                 }
             }
+
+        repository_data = {
+            "pullRequest": (
+                {
+                    "number": variables["pr"],
+                    "headRefName": self.head_branch,
+                    "isCrossRepository": self.cross_repository,
+                    "closingIssuesReferences": {
+                        "nodes": [
+                            {"number": n} for n in self.linked_issues
+                        ]
+                    },
+                }
+                if self.pull_request_exists else None
+            ),
+            "issue": (
+                {"number": variables["issue"]}
+                if self.issue_exists and "issue" in variables else None
+            ),
         }
+
+        payload = {
+            "data": {
+                "repository": repository_data,
+            }
+        }
+
+        if self.graphql_errors is not None:
+            payload["errors"] = self.graphql_errors
+        elif self.issue_not_found_error and "issue" in variables:
+            payload["errors"] = [{
+                "type": "NOT_FOUND",
+                "path": ["repository", "issue"],
+                "locations": [{"line": 10, "column": 5}],
+                "message": (
+                    "Could not resolve to an Issue with the number of "
+                    f"{variables['issue']}."
+                ),
+            }]
+
+        return 200, payload
 
     def call(self, method, path, body=None):
         self.calls.append((method, path, body))
 
         if method == "POST" and path == "/graphql":
-            return self.graphql()
+            return self.graphql(body)
 
         if method == "GET" and path == "/user":
             return 200, {"login": "oahcom"}
@@ -234,7 +275,7 @@ class BindTests(unittest.TestCase):
 
 
 class IdentityCheckTests(unittest.TestCase):
-    """The two negative checks, and the fact that neither can authorize."""
+    """The negative checks and the distinction between Issue and PR claims."""
 
     def setUp(self):
         self.api = FakeApi(claim_record(issue_number=12))
@@ -259,13 +300,18 @@ class IdentityCheckTests(unittest.TestCase):
         self.assertIn(fragment, str(raised.exception))
         self.assertFalse(self.api.refs)
         self.assertFalse(
-            [c for c in self.api.calls if c[0] == "POST" and not c[1] == "/graphql"]
+            [
+                c for c in self.api.calls
+                if c[0] == "POST" and c[1] != "/graphql"
+            ]
         )
 
     def test_matching_issue_and_branch_bind(self):
         result = self.bind()
         self.assertEqual(result["event"]["issue_number"], 12)
-        self.assertEqual(result["event"]["source_branch"], "feat/aid-pr-binding")
+        self.assertEqual(
+            result["event"]["source_branch"], "feat/aid-pr-binding"
+        )
 
     def test_same_branch_with_the_wrong_issue_is_refused(self):
         self.assert_refused_without_writes(
@@ -278,7 +324,9 @@ class IdentityCheckTests(unittest.TestCase):
 
     def test_missing_issue_is_refused(self):
         self.api.issue_exists = False
-        self.assert_refused_without_writes("does not exist")
+        self.assert_refused_without_writes(
+            "neither an Issue nor a pull request"
+        )
 
     def test_correct_issue_with_the_wrong_branch_is_refused(self):
         self.api.head_branch = "feat/some-other-branch"
@@ -301,7 +349,6 @@ class IdentityCheckTests(unittest.TestCase):
         self.assert_refused_without_writes("cross-repository")
 
     def test_branch_equality_alone_is_not_a_binding(self):
-        """A branch name that matches authorizes nothing on its own."""
         self.api.linked_issues = []
         self.assert_refused_without_writes("ISSUE_NOT_LINKED_TO_PR")
 
@@ -311,7 +358,7 @@ class IdentityCheckTests(unittest.TestCase):
             self.bind()
         writes = [
             c for c in self.api.calls
-            if c[0] == "POST" and not c[1] == "/graphql"
+            if c[0] == "POST" and c[1] != "/graphql"
         ]
         self.assertEqual(writes, [])
 
@@ -332,6 +379,192 @@ class IdentityCheckTests(unittest.TestCase):
         self.assertNotIn("$issue", body["query"])
         self.assertNotIn("issue(number:", body["query"])
         self.assertNotIn("issue", body["variables"])
+
+    def test_claim_number_resolves_to_target_pull_request_and_binds(self):
+        record_number = 123
+        self.api.record = claim_record(issue_number=record_number)
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = True
+
+        result = self.bind(issue_number=record_number)
+
+        self.assertEqual(result["result"], "PR_BOUND")
+        self.assertEqual(result["event"]["related_pr"], 123)
+        self.assertEqual(result["event"]["issue_number"], record_number)
+        self.assertEqual(
+            result["event"]["source_branch"], "feat/aid-pr-binding"
+        )
+        self.assertIn(result["event_ref"], self.api.refs)
+
+        event_blob_sha = next(
+            iter(self.api.trees.values())
+        )["tree"][0]["sha"]
+        event_blob = self.api.blobs[event_blob_sha]
+        written_event = yaml.safe_load(event_blob["content"])
+        self.assertEqual(written_event["event_type"], "PR_BOUND")
+        self.assertEqual(written_event["schema_version"], 2)
+        self.assertEqual(written_event["related_pr"], 123)
+        self.assertEqual(written_event["issue_number"], record_number)
+
+    def test_claim_pull_request_different_from_target_is_refused(self):
+        record_number = 456
+        target_number = 123
+        self.api.record = claim_record(issue_number=record_number)
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = True
+
+        with self.assertRaises(tool.ApiError) as raised:
+            self.bind(
+                pull_request=target_number,
+                issue_number=record_number,
+            )
+
+        message = str(raised.exception)
+        self.assertIn(str(record_number), message)
+        self.assertIn(str(target_number), message)
+        self.assertFalse(self.api.refs)
+        self.assertEqual(
+            [
+                c for c in self.api.calls
+                if c[0] == "POST" and c[1] != "/graphql"
+            ],
+            [],
+        )
+
+    def test_claim_number_resolves_to_issue_and_preserves_link_checks(self):
+        self.api.record = claim_record(issue_number=12)
+        self.api.issue_exists = True
+        self.api.linked_issues = [12]
+
+        result = self.bind()
+
+        self.assertEqual(result["result"], "PR_BOUND")
+        self.assertEqual(result["event"]["issue_number"], 12)
+        self.assertEqual(result["event"]["related_pr"], 123)
+        self.assertIn(result["event_ref"], self.api.refs)
+
+        self.api = FakeApi(claim_record(issue_number=12))
+        self.api.linked_issues = [99]
+
+        with self.assertRaises(tool.ApiError) as raised:
+            self.bind()
+
+        self.assertIn("ISSUE_NOT_LINKED_TO_PR", str(raised.exception))
+        self.assertFalse(self.api.refs)
+        self.assertEqual(
+            [
+                c for c in self.api.calls
+                if c[0] == "POST" and c[1] != "/graphql"
+            ],
+            [],
+        )
+
+    def test_claim_number_neither_issue_nor_pull_request_is_refused(self):
+        record_number = 789
+        self.api.record = claim_record(issue_number=record_number)
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = False
+
+        with self.assertRaises(tool.ApiError) as raised:
+            self.bind(issue_number=record_number)
+
+        self.assertIn(
+            "neither an Issue nor a pull request",
+            str(raised.exception),
+        )
+        self.assertFalse(self.api.refs)
+        self.assertEqual(
+            [
+                c for c in self.api.calls
+                if c[0] == "POST" and c[1] != "/graphql"
+            ],
+            [],
+        )
+
+    def test_issue_not_found_error_falls_back_to_the_recorded_pull_request_and_binds(self):
+        record_number = 123
+        self.api.record = claim_record(issue_number=record_number)
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = True
+        self.api.issue_not_found_error = True
+
+        result = self.bind(issue_number=record_number)
+
+        self.assertEqual(result["result"], "PR_BOUND")
+        self.assertEqual(result["event"]["related_pr"], 123)
+        self.assertEqual(result["event"]["issue_number"], record_number)
+        self.assertEqual(
+            result["event"]["source_branch"], "feat/aid-pr-binding"
+        )
+        self.assertIn(result["event_ref"], self.api.refs)
+
+        graphql_calls = [
+            call for call in self.api.calls
+            if call[0] == "POST" and call[1] == "/graphql"
+        ]
+        self.assertEqual(len(graphql_calls), 2)
+        self.assertIn("ClaimPullRequest", graphql_calls[1][2]["query"])
+        self.assertEqual(
+            graphql_calls[1][2]["variables"]["number"], record_number
+        )
+
+        event_blob_sha = next(
+            iter(self.api.trees.values())
+        )["tree"][0]["sha"]
+        event_blob = self.api.blobs[event_blob_sha]
+        written_event = yaml.safe_load(event_blob["content"])
+
+        self.assertEqual(written_event["event_type"], "PR_BOUND")
+        self.assertEqual(written_event["schema_version"], 2)
+        self.assertEqual(written_event["related_pr"], 123)
+        self.assertEqual(written_event["issue_number"], record_number)
+
+    def test_non_not_found_graphql_error_is_not_swallowed(self):
+        self.api.issue_not_found_error = False
+        self.api.graphql_errors = [{
+            "type": "FORBIDDEN",
+            "path": ["repository", "pullRequest"],
+            "message": "Access denied",
+        }]
+
+        with self.assertRaises(tool.ApiError) as raised:
+            self.bind()
+
+        self.assertIn(
+            "GitHub rejected the binding query",
+            str(raised.exception),
+        )
+        self.assertEqual(self.api.refs, {})
+        self.assertEqual(
+            [
+                c for c in self.api.calls
+                if c[0] == "POST" and c[1] != "/graphql"
+            ],
+            [],
+        )
+
+    def test_issue_not_found_error_without_pull_request_is_refused(self):
+        record_number = 789
+        self.api.record = claim_record(issue_number=record_number)
+        self.api.issue_exists = False
+        self.api.claim_pull_request_exists = False
+        self.api.issue_not_found_error = True
+
+        with self.assertRaises(tool.ApiError) as raised:
+            self.bind(issue_number=record_number)
+
+        self.assertIn(
+            "neither an Issue nor a pull request",
+            str(raised.exception),
+        )
+        self.assertFalse(self.api.refs)
+        self.assertEqual(
+            [
+                c for c in self.api.calls
+                if c[0] == "POST" and c[1] != "/graphql"
+            ],
+            [],
+        )
 
 
 if __name__ == "__main__":

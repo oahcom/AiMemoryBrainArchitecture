@@ -43,6 +43,7 @@ HTTP_FETCHER = None
 
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 RATE_LIMIT_DELAYS = (5, 15, 45)
+HTTP_RETRY_STATUSES = frozenset({403, 429})
 
 # GitHub sends this as `before` for a push that created a branch.
 ZERO_SHA = "0" * 40
@@ -259,25 +260,23 @@ def _fetch_associated_pulls(head_sha: str) -> list[dict[str, Any]]:
 
             return result
 
-        response_text = raw.decode("utf-8", errors="replace")
-
-        if status == 403 and "rate limit" in response_text.lower():
-            if attempt < len(RATE_LIMIT_DELAYS):
-                SLEEP(RATE_LIMIT_DELAYS[attempt])
-                continue
-
-            raise PrContextError(
-                "GitHub API rate limit persisted after three retries"
-            )
-
         if status == 401:
             raise PrContextError(
                 "GitHub API authentication failed (HTTP 401)"
             )
 
-        if status == 403:
+        if status in HTTP_RETRY_STATUSES or status >= 500:
+            if attempt < len(RATE_LIMIT_DELAYS):
+                SLEEP(RATE_LIMIT_DELAYS[attempt])
+                continue
+
+            if status == 403:
+                raise PrContextError(
+                    "GitHub API access forbidden (HTTP 403)"
+                )
+
             raise PrContextError(
-                "GitHub API access forbidden (HTTP 403)"
+                f"GitHub API returned HTTP {status}"
             )
 
         raise PrContextError(
@@ -366,11 +365,7 @@ def _fetch_pull_request(number: str) -> dict[str, Any]:
                 )
             return data
 
-        rate_limited = (
-            status == 403
-            and "rate limit" in raw.decode("utf-8", errors="replace").lower()
-        )
-        retryable = rate_limited or status == 429 or status >= 500
+        retryable = status in HTTP_RETRY_STATUSES or status >= 500
         if retryable and attempt < len(RATE_LIMIT_DELAYS):
             SLEEP(RATE_LIMIT_DELAYS[attempt])
             continue

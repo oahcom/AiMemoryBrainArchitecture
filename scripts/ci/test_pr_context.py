@@ -424,6 +424,52 @@ class PrContextTests(unittest.TestCase):
         with self.assertRaises(pr_context.PrContextError):
             pr_context.resolve_context(live_pr=True)
 
+    def test_pull_request_retries_abuse_detection_403(self) -> None:
+        pull_request = self.associated_pull(
+            number=123,
+            body="live-body",
+        )
+        self.responses = [
+            (403, b"blocked"),
+            self.response(200, pull_request),
+        ]
+
+        result = pr_context._fetch_pull_request("123")
+
+        self.assertEqual(result, pull_request)
+        self.assertEqual(self.sleep_calls, [5])
+        self.assertEqual(len(self.fetch_calls), 2)
+
+    def test_pull_request_403_retries_exhausted(self) -> None:
+        self.responses = [
+            (403, b"blocked"),
+            (403, b"blocked"),
+            (403, b"blocked"),
+            (403, b"blocked"),
+        ]
+
+        with self.assertRaisesRegex(
+            pr_context.PrContextError,
+            "HTTP 403",
+        ):
+            pr_context._fetch_pull_request("123")
+
+        self.assertEqual(self.sleep_calls, [5, 15, 45])
+        self.assertEqual(len(self.fetch_calls), 4)
+
+    def test_pull_request_401_fails_without_retry(self) -> None:
+        self.responses = [
+            self.response(401, {"message": "Bad credentials"}),
+        ]
+
+        with self.assertRaisesRegex(
+            pr_context.PrContextError,
+            "HTTP 401",
+        ):
+            pr_context._fetch_pull_request("123")
+
+        self.assertEqual(self.sleep_calls, [])
+        self.assertEqual(len(self.fetch_calls), 1)
 
     def test_workflow_step_resolves_live_pr_context(self) -> None:
         # A rerun replays the frozen event payload; resolving the live body in

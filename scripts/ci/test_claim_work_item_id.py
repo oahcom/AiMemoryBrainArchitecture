@@ -19,6 +19,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from pathlib import Path
 
 import yaml
 
@@ -834,20 +835,27 @@ class TreeOccupancyTests(unittest.TestCase):
         self.assertNotIn("CLAIM_TREE_MISMATCH", output)
 
     def test_updating_existing_claimed_manifest_does_not_trigger_tree_mismatch(self):
-        """Maintaining a manifest whose id the base tree already owns is not a claim."""
+        """Maintaining a manifest whose id the base tree already owns is not a claim.
+
+        Since #1889 the checker needs a readable merge state for a claim on a
+        base-tree id, so the fixture carries one: merged is history, not a
+        contest. Every assertion below is unchanged.
+        """
         aid = "AID-2026-382"
         self.fixture.write(
             f"14-ai-development/work-items/{aid}/manifest.yaml",
             manifest(aid),
         )
         base = self.fixture.commit("base owns the id")
-        self.fixture.claim(aid, record_for(aid))
+        self.fixture.claim(aid, record_for(aid, claim={"pull_request_number": 42}))
         self.fixture.write(
             f"14-ai-development/work-items/{aid}/manifest.yaml",
             manifest(aid) + "carrier:\n  merge_method: merge_commit\n",
         )
         head = self.fixture.commit("update carrier")
-        code, output = self.check(head, base_ref=base)
+        code, output = self.check(
+            head, base_ref=base, pull_request=43, pr_states={42: "MERGED"}
+        )
         self.assertEqual(code, 0, output)
         self.assertNotIn("CLAIM_TREE_MISMATCH", output)
 
@@ -1568,12 +1576,23 @@ class BindingTransferTests(unittest.TestCase):
 
     def test_closed_unmerged_predecessor_hands_the_binding_on(self):
         head = self.head(self.OLD)
-        self.bind("20261130T203802Z-aaaaaaaaaaaa", self.NEW)
+        event_id = "20261130T203802Z-aaaaaaaaaaaa"
+        sha = self.bind(event_id, self.NEW)
 
         code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
 
         self.assertEqual(code, 0, output)
         self.assertIn("PASS", output)
+        # The claim record is create-only, so the transferred binding can only
+        # come from the event ref. Read it back rather than trusting the PASS
+        # line: the event must carry the new PR, not the closed predecessor.
+        written = yaml.safe_load(self.fixture.git(
+            "show",
+            f"{sha}:scripts/ci/aid-claims/events/{self.AID}/{event_id}.yaml",
+        ))
+        self.assertEqual(written["event_type"], "PR_BOUND")
+        self.assertEqual(written["related_pr"], self.NEW)
+        self.assertNotEqual(written["related_pr"], self.OLD)
 
     def test_merged_predecessor_may_not_hand_the_binding_on(self):
         head = self.head(self.OLD)
@@ -1585,6 +1604,9 @@ class BindingTransferTests(unittest.TestCase):
         self.assertIn("CLAIM_INVALID", output)
         self.assertIn("binding transfer", output)
         self.assertIn("MERGED", output)
+        self.assertIn(
+            "only a closed, unmerged pull request may hand the binding on", output
+        )
 
     def test_open_predecessor_may_not_hand_the_binding_on(self):
         head = self.head(self.OLD)
@@ -1947,13 +1969,13 @@ class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
         workflow = (
             Path(__file__).resolve().parents[2]
-            / ".github/workflows/architecture-consistency.yml"
+            / ".github/workflows/work-item-id-claim.yml"
         )
         text = workflow.read_text(encoding="utf-8")
         data = yaml.safe_load(text)
-        job = data["jobs"]["architecture-consistency"]
+        job = data["jobs"]["work-item-id-claim"]
 
-        self.assertEqual(job["name"], "Architecture consistency")
+        self.assertEqual(job["name"], "Work item ID claim")
         self.assertEqual(job["steps"][0]["with"]["fetch-depth"], 0)
         self.assertIn("refs/heads/aid-claims/*", text)
         self.assertIn("check_work_item_claims.py", text)

@@ -1,5 +1,6 @@
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{DAuthorityPort, SqliteDAuthority};
+use crate::forget::WalCheckpointCounters;
 use crate::uow::{ActiveWriteTx, SqliteUnitOfWork};
 use crate::SqliteMemoryStorage;
 use memory_domain::{
@@ -168,35 +169,24 @@ impl SqliteMemoryStorage {
 
         // T2 maintenance only: VACUUM and WAL checkpoint never run inside the
         // T1 transaction.
-        // SQLite reports checkpoint contention through the first result column.
-        // A non-zero busy status must not be silently discarded.
-        self.connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)
-            .and_then(crate::forget::validate_wal_checkpoint)?;
+        checkpoint_truncate(&self.connection)?;
 
         self.connection
             .execute_batch("VACUUM")
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        self.connection
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                ))
-            })
-            .map_err(|_| StorageError::TransactionUnavailable)
-            .and_then(crate::forget::validate_wal_checkpoint)?;
+        checkpoint_truncate(&self.connection)?;
 
         Ok(erased)
+    }
+
+    /// Runs one `wal_checkpoint(TRUNCATE)` and reports its frame counters.
+    ///
+    /// A reader that pins a WAL snapshot makes SQLite return `busy = 1` in the
+    /// status tuple instead of an error; that surfaces here as
+    /// [`StorageError::WalCheckpointBusy`] carrying the count.
+    pub fn checkpoint_wal_truncate(&self) -> Result<WalCheckpointCounters, StorageError> {
+        checkpoint_truncate(&self.connection)
     }
 
     pub fn fts5_indexed_match_count(&self, query: &str) -> Result<usize, StorageError> {
@@ -721,6 +711,26 @@ pub fn rebuild_fts5_index_in_tx(
             has_gap: false,
         },
     )
+}
+
+/// `wal_checkpoint(TRUNCATE)` reports contention as a busy *status*, not a SQL
+/// error, so a truncate that did not happen still returns `Ok`. A caller that
+/// claims the WAL was truncated has to look at that status: a stubborn reader
+/// leaves `busy = 1` and the reclaim did not occur.
+fn checkpoint_truncate(
+    connection: &Connection,
+) -> Result<WalCheckpointCounters, StorageError> {
+    let result = connection
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    crate::forget::validate_wal_checkpoint(result)
 }
 
 /// Erase the FTS documents of forgotten or fenced memories inside the

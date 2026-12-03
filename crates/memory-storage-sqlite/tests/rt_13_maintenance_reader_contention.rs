@@ -3,7 +3,7 @@
 //! `PRAGMA wal_checkpoint(TRUNCATE)` reports contention as a status tuple
 //! `(busy, log, checkpointed)`; it does not raise an SQL error. A long-lived
 //! reader holding a WAL snapshot therefore turns a failed WAL truncation into
-//! `busy = 1` — and code that drops the tuple reports success anyway.
+//! `busy = 1` — and a caller that drops the tuple reports success anyway.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -12,6 +12,7 @@ use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
+use memory_storage_sqlite::forget::WalCheckpointCounters;
 use memory_storage_sqlite::SqliteMemoryStorage;
 
 struct Fixture {
@@ -150,6 +151,23 @@ fn seed(store: &mut SqliteMemoryStorage, memory_id: &str, canary: &str) {
         .expect("index fts5 entry");
 }
 
+fn wal_len(path: &Path) -> u64 {
+    let mut name = path.as_os_str().to_os_string();
+    name.push("-wal");
+    std::fs::metadata(PathBuf::from(name))
+        .map(|meta| meta.len())
+        .unwrap_or(0)
+}
+
+fn task_state(fx: &Fixture, memory_id: &OpaqueId) -> Option<String> {
+    fx.store
+        .pending_forget_cleanup()
+        .unwrap()
+        .into_iter()
+        .find(|task| task.memory_id == memory_id.as_str())
+        .map(|task| task.state)
+}
+
 #[test]
 fn t2_checkpoint_blocked_by_long_reader_reports_busy() {
     let mut fx = fixture("busy");
@@ -176,13 +194,14 @@ fn t2_checkpoint_blocked_by_long_reader_reports_busy() {
         "expected WalCheckpointBusy with busy > 0, got: {error:?}"
     );
 
-    assert!(
-        fx.store
-            .pending_forget_cleanup()
-            .unwrap()
-            .iter()
-            .any(|task| task.memory_id == memory_id.as_str() && task.state == "pending"),
+    assert_eq!(
+        task_state(&fx, &memory_id).as_deref(),
+        Some("pending"),
         "blocked T2 must leave its cleanup task pending"
+    );
+    assert!(
+        wal_len(&fx.path) > 0,
+        "a blocked truncate must leave a non-empty WAL"
     );
 
     drop(reader);
@@ -205,8 +224,16 @@ fn t2_checkpoint_success_reports_truncated_wal() {
         .expect("T2 must succeed without WAL readers");
 
     assert_eq!(outcome.canary_hits, 0, "{outcome:?}");
-    assert_eq!(outcome.checkpointed_frames, 0, "{outcome:?}");
-    assert_eq!(outcome.wal_log_frames, 0, "{outcome:?}");
+    assert_eq!(outcome.cleanup_state, "done", "{outcome:?}");
+    assert_eq!(
+        fx.store.checkpoint_wal_truncate().unwrap(),
+        WalCheckpointCounters {
+            log_frames: 0,
+            checkpointed_frames: 0,
+        },
+        "a completed TRUNCATE leaves no frames behind"
+    );
+    assert_eq!(wal_len(&fx.path), 0, "the WAL file must be truncated");
 }
 
 #[test]
@@ -223,7 +250,10 @@ fn t2_checkpoint_succeeds_after_reader_releases() {
         .expect("forget_t1");
 
     let blocked = fx.store.forget_t2(&memory_id, canary.as_bytes());
-    assert!(blocked.is_err(), "blocked T2 must fail: {blocked:?}");
+    assert!(
+        matches!(blocked, Err(StorageError::WalCheckpointBusy { .. })),
+        "blocked T2 must fail with the busy variant: {blocked:?}"
+    );
 
     drop(reader);
 
@@ -232,16 +262,7 @@ fn t2_checkpoint_succeeds_after_reader_releases() {
         .forget_t2(&memory_id, canary.as_bytes())
         .expect("T2 must succeed after the reader releases its snapshot");
 
-    assert_eq!(outcome.checkpointed_frames, 0, "{outcome:?}");
-    assert_eq!(outcome.wal_log_frames, 0, "{outcome:?}");
     assert_eq!(outcome.canary_hits, 0, "{outcome:?}");
-
-    assert!(
-        !fx.store
-            .pending_forget_cleanup()
-            .unwrap()
-            .iter()
-            .any(|task| task.memory_id == memory_id.as_str()),
-        "successful retry must complete the cleanup task"
-    );
+    assert_eq!(outcome.cleanup_state, "done", "{outcome:?}");
+    assert_eq!(task_state(&fx, &memory_id), None, "task must be cleared");
 }

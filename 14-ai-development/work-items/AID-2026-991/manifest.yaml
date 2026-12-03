@@ -1,0 +1,131 @@
+work_item_id: AID-2026-991
+title: "Install the pinned pytest runner in the rt-gates job so its own four-state tests can run"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change inserts one `pip install` step into the `rt-gates` job of
+  `.github/workflows/arch-gates.yml`, using the version already pinned in
+  `gates.yml`. It changes no assertion, no exit-code semantic, no checker
+  source, no `continue-on-error` and no other job. If the install fails, the job
+  fails exactly as it does today; nothing can be reported as PASSED that was not
+  PASSED before.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ceebbf6cc4b5ee79150389f7f00b3dafa31bc367"
+prompt_file: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+prompt_sha256: "177777a494995ae9c693d4687c5ba45c8ce8de4904bf169d11a323b103a8a13d"
+prompt_file_blob_sha: "4951c9ce499dc2aacc0f6f442aa0dccf7681dc47"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the required `rt-gates` check green on `main` by giving the job the
+    test runner its own self-tests shell out to, at the version this repository
+    already pins, after proving that no open pull request covers the same gap.
+  in_scope:
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-991/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Changing any assertion, test case or expected verdict."
+    - "Changing scripts/ci/check_rt_gates.py or any other checker source."
+    - "Adding continue-on-error, `|| true`, or any step that hides a failure."
+    - "Changing any other job, workflow, required context or branch protection."
+    - "Touching any other branch or pull request."
+  contract:
+    - "The pytest version equals the version pinned in .github/workflows/gates.yml (8.3.5)."
+    - "The install step runs after `Set up Python` and before `Run four-state gate tests`."
+    - "Without pytest the job still fails; with pytest the four-state tests run to completion."
+
+evidence:
+  - type: local_test
+    description: >-
+      Deduplication: all nine open pull requests were inspected file-by-file;
+      none touches .github/workflows/arch-gates.yml. #2450 (feat/rt-harness) had
+      already merged; #2445 and #2455 do not exist.
+    verification_status: VERIFIED
+  - type: ci_log
+    description: >-
+      main ceebbf6cc4, run 47044409539, job rt-gates: failure with
+      `AssertionError: 'FAILED' != 'PASSED'` in test_real_passing_test_is_passed,
+      18 tests, 1 failure.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Clean venv (Python 3.12.3) without pytest:
+      `python -X utf8 scripts\\ci\\test_check_rt_gates.py` exits 1 with
+      `AssertionError: 'FAILED' != 'PASSED'` and `FAILED (failures=1)`.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Same venv after `pip install pytest==8.3.5`: `Ran 18 tests in 4.006s` and
+      `OK`, exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: "yaml.safe_load of the edited workflow succeeds; the rt-gates step list contains the new step in the intended position."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-991/session-evidence.md"
+    relationship: evidence
+  - path: ".github/workflows/arch-gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/gates.yml"
+    relationship: reference
+
+session_evidence:
+  - role: implementation
+    issue_refs:
+      - "#2449"
+    implementing_ai_session: "AID-2026-991 subagent session (coordinator-dispatched)"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-991/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+    executed_prompt_sha256: "177777a494995ae9c693d4687c5ba45c8ce8de4904bf169d11a323b103a8a13d"
+    executed_prompt_blob_sha: "4951c9ce499dc2aacc0f6f442aa0dccf7681dc47"
+    executed_prompt_bytes: 2746
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The red was reproduced locally and matched the CI log exactly: the four-state
+    gate tests shell out to `sys.executable -m pytest` to grade a generated test
+    case, and the `rt-gates` job never installed pytest, so that one case graded
+    FAILED instead of PASSED. One install step pinned to the repository's own
+    pytest version removes the gap. No test, assertion, checker or other job is
+    touched, so the only behavior that changes is that the four-state tests can
+    now actually run. Exact-Head CI, independent review and Owner acceptance are
+    not asserted here.
+  files_changed:
+    - ".github/workflows/arch-gates.yml"
+    - "14-ai-development/work-items/AID-2026-991/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-991/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: clean venv without pytest reproduces `AssertionError: 'FAILED' != 'PASSED'`, exit 1."
+    - "PASS: same venv with pytest==8.3.5 runs 18 tests OK, exit 0."
+    - "PASS: the edited workflow parses and the new step sits before the four-state tests."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

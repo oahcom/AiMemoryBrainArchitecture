@@ -26,21 +26,34 @@ STEWARD = "user-authorized operator (delegated by account owner)"
 def governed_frontmatter(
     *,
     role: str = "work-record",
-    steward: str = STEWARD,
+    steward: str | None = STEWARD,
     decision_status: str = "Draft",
-    approver: str = "NOT_ASSIGNED",
+    approver: str | None = "NOT_ASSIGNED",
 ) -> str:
-    return f"""---
-document_metadata:
-  domain: ai-development
-  role: {role}
-  steward: "{steward}"
-  lifecycle:
-    approval:
-      decision_status: {decision_status}
-      approver: "{approver}"
----
-"""
+    steward_line = (
+        f'  steward: "{steward}"\n'
+        if steward is not None
+        else ""
+    )
+
+    approver_line = (
+        f'      approver: "{approver}"\n'
+        if approver is not None
+        else ""
+    )
+
+    return (
+        "---\n"
+        "document_metadata:\n"
+        "  domain: ai-development\n"
+        f"  role: {role}\n"
+        f"{steward_line}"
+        "  lifecycle:\n"
+        "    approval:\n"
+        f"      decision_status: {decision_status}\n"
+        f"{approver_line}"
+        "---\n"
+    )
 
 
 def write(root: Path, relative: str, content: str) -> Path:
@@ -234,18 +247,258 @@ class OwnerGovernanceTraceabilityTests(unittest.TestCase):
             )
             + "\nDecision ID: DEC-DRAFT-1\n"
         )
+
         write(
             self.root,
             "00-governance/decisions/draft.md",
             content,
         )
+
         _, _, findings = scan(self.root)
+
+        matching = [
+            finding for finding in findings
+            if finding.path
+            == "00-governance/decisions/draft.md"
+        ]
+
+        self.assertEqual(len(matching), 1)
+
+        exemption = matching[0]
+
+        self.assertEqual(
+            exemption.code,
+            "DECISION_EXEMPT",
+        )
+        self.assertTrue(exemption.exempt)
+        self.assertEqual(exemption.status, "Draft")
+
+        self.assertIn(
+            "canonical steward",
+            exemption.reason,
+        )
+        self.assertIn(
+            "approver is required only",
+            exemption.reason,
+        )
+
+        self.assertEqual(
+            exemption.as_json()["disposition"],
+            "EXEMPT",
+        )
+
         self.assertNotIn(
             (
                 "DECISION_UNCONSUMED",
                 "00-governance/decisions/draft.md",
             ),
             self.codes_and_paths(findings),
+        )
+
+    def test_draft_missing_steward_is_not_exempt(self):
+        content = (
+            governed_frontmatter(
+                role="decision-record",
+                decision_status="Draft",
+                steward=None,
+                approver=None,
+            )
+            + "\nDecision ID: DEC-DRAFT-MISSING-STEWARD\n"
+        )
+
+        write(
+            self.root,
+            "00-governance/decisions/draft-missing-steward.md",
+            content,
+        )
+
+        _, _, findings = scan(self.root)
+
+        matching = [
+            finding for finding in findings
+            if finding.path
+            == "00-governance/decisions/draft-missing-steward.md"
+        ]
+
+        self.assertEqual(len(matching), 1)
+
+        finding = matching[0]
+
+        self.assertEqual(
+            finding.code,
+            "DECISION_EXEMPTION_UNJUDGEABLE",
+        )
+        self.assertFalse(finding.exempt)
+        self.assertEqual(finding.status, "Draft")
+        self.assertIn(
+            "steward",
+            finding.reason,
+        )
+        self.assertIsNone(
+            finding.as_json().get("disposition"),
+        )
+
+    def test_draft_without_approver_is_exempt_when_steward_is_valid(self):
+        content = (
+            governed_frontmatter(
+                role="decision-record",
+                decision_status="Draft",
+                approver=None,
+            )
+            + "\nDecision ID: DEC-DRAFT-NO-APPROVER\n"
+        )
+
+        write(
+            self.root,
+            "00-governance/decisions/draft-no-approver.md",
+            content,
+        )
+
+        _, _, findings = scan(self.root)
+
+        matching = [
+            finding for finding in findings
+            if finding.path
+            == "00-governance/decisions/draft-no-approver.md"
+        ]
+
+        self.assertEqual(len(matching), 1)
+
+        exemption = matching[0]
+
+        self.assertEqual(
+            exemption.code,
+            "DECISION_EXEMPT",
+        )
+        self.assertTrue(exemption.exempt)
+        self.assertEqual(exemption.status, "Draft")
+        self.assertIn(
+            "approver is required only",
+            exemption.reason,
+        )
+
+    def test_governance_register_is_not_a_decision_identity(self):
+        content = (
+            governed_frontmatter(
+                role="governance-register",
+                decision_status="Draft",
+            )
+            + "\n# Decision Register\n"
+        )
+
+        write(
+            self.root,
+            "13-engineering-decisions/decision-register.md",
+            content,
+        )
+
+        _, _, findings = scan(self.root)
+
+        decision_findings = [
+            finding for finding in findings
+            if finding.path
+            == "13-engineering-decisions/decision-register.md"
+            and finding.code in {
+                "DECISION_EXEMPT",
+                "DECISION_EXEMPTION_UNJUDGEABLE",
+                "DECISION_UNCONSUMED",
+            }
+        ]
+
+        self.assertEqual(decision_findings, [])
+
+    def test_under_review_without_approver_is_explicitly_exempt(self):
+        content = """---
+document_metadata:
+  domain: ai-development
+  role: decision-record
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      evidence_reference:
+        - "14-ai-development/work-items/AID-1/session-evidence.md"
+      revocation: null
+---
+Decision ID: DEC-UNDER-REVIEW-1
+"""
+
+        write(
+            self.root,
+            "00-governance/decisions/under-review.md",
+            content,
+        )
+
+        _, _, findings = scan(self.root)
+
+        matching = [
+            finding for finding in findings
+            if finding.path
+            == "00-governance/decisions/under-review.md"
+        ]
+
+        self.assertEqual(len(matching), 1)
+
+        exemption = matching[0]
+
+        self.assertEqual(
+            exemption.code,
+            "DECISION_EXEMPT",
+        )
+        self.assertTrue(exemption.exempt)
+        self.assertEqual(
+            exemption.status,
+            "Under-Review",
+        )
+        self.assertIn(
+            "approver is not required",
+            exemption.reason,
+        )
+
+    def test_under_review_missing_evidence_is_not_exempt(self):
+        content = """---
+document_metadata:
+  domain: ai-development
+  role: decision-record
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Under-Review
+      revocation: null
+---
+Decision ID: DEC-UNDER-REVIEW-MISSING-EVIDENCE
+"""
+
+        write(
+            self.root,
+            "00-governance/decisions/under-review-missing-evidence.md",
+            content,
+        )
+
+        _, _, findings = scan(self.root)
+
+        matching = [
+            finding for finding in findings
+            if finding.path
+            == "00-governance/decisions/under-review-missing-evidence.md"
+        ]
+
+        self.assertEqual(len(matching), 1)
+
+        finding = matching[0]
+
+        self.assertEqual(
+            finding.code,
+            "DECISION_EXEMPTION_UNJUDGEABLE",
+        )
+        self.assertFalse(finding.exempt)
+        self.assertEqual(
+            finding.status,
+            "Under-Review",
+        )
+        self.assertIn(
+            "evidence_reference",
+            finding.reason,
         )
 
     def test_noncanonical_steward_is_reported(self):
@@ -653,6 +906,147 @@ Ordinary flat frontmatter.
             "NEW\tSTEWARD_UNAUTHORIZED\texisting-bad.md",
             output.getvalue(),
         )
+
+    def test_write_baseline_excludes_exempt_findings(self):
+        findings = [
+            checker.Finding(
+                "DECISION_EXEMPT",
+                "draft.md",
+                "draft exemption",
+                ("draft.md",),
+                exempt=True,
+                status="Draft",
+                reason="required fields are complete",
+            ),
+            checker.Finding(
+                "DECISION_UNCONSUMED",
+                "decision.md",
+                "unused",
+                ("decision.md",),
+            ),
+        ]
+
+        baseline = self.root / "baseline.txt"
+
+        checker.write_baseline(baseline, findings)
+
+        content = baseline.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "DECISION_UNCONSUMED\tdecision.md",
+            content,
+        )
+        self.assertNotIn(
+            "DECISION_EXEMPT",
+            content,
+        )
+
+    def test_run_prints_explicit_exempt_record(self):
+        content = (
+            governed_frontmatter(
+                role="decision-record",
+                decision_status="Draft",
+            )
+            + "\nDecision ID: DEC-DRAFT-OUTPUT\n"
+        )
+
+        write(
+            self.root,
+            "draft.md",
+            content,
+        )
+
+        baseline = self.root / "baseline.txt"
+        baseline.write_text(
+            "# measured\n",
+            encoding="utf-8",
+        )
+
+        args = SimpleNamespace(
+            root=self.root,
+            baseline=baseline,
+            write_baseline=None,
+            require_changed=None,
+            json=False,
+        )
+
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            result = checker.run(args)
+
+        self.assertEqual(result, 0)
+        self.assertIn(
+            "EXEMPT\tDECISION_EXEMPT\tdraft.md\tstatus=Draft",
+            output.getvalue(),
+        )
+        self.assertIn(
+            "reason=",
+            output.getvalue(),
+        )
+        self.assertIn(
+            "PASS\t0 findings added, 0 stale",
+            output.getvalue(),
+        )
+
+    def test_run_json_separates_exemptions_from_findings(self):
+        import json
+
+        content = (
+            governed_frontmatter(
+                role="decision-record",
+                decision_status="Draft",
+            )
+            + "\nDecision ID: DEC-DRAFT-JSON\n"
+        )
+
+        write(
+            self.root,
+            "draft-json.md",
+            content,
+        )
+
+        baseline = self.root / "baseline.txt"
+        baseline.write_text(
+            "# measured\n",
+            encoding="utf-8",
+        )
+
+        args = SimpleNamespace(
+            root=self.root,
+            baseline=baseline,
+            write_baseline=None,
+            require_changed=None,
+            json=True,
+        )
+
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            result = checker.run(args)
+
+        self.assertEqual(result, 0)
+
+        payload = json.loads(output.getvalue())
+
+        self.assertEqual(payload["findings"], [])
+        self.assertEqual(len(payload["exemptions"]), 1)
+
+        exemption = payload["exemptions"][0]
+
+        self.assertEqual(
+            exemption["code"],
+            "DECISION_EXEMPT",
+        )
+        self.assertEqual(
+            exemption["status"],
+            "Draft",
+        )
+        self.assertEqual(
+            exemption["disposition"],
+            "EXEMPT",
+        )
+        self.assertTrue(exemption["reason"])
 
     def test_write_baseline_uses_measured_header_and_sorted_entries(self):
         findings = [

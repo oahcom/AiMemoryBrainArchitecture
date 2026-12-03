@@ -36,7 +36,7 @@
 # 完全等同。文档属于架构的目录应进入 `backlog:` 并给出计数，绝不进入
 # `excluded:` 给一个理由。
 
-registry_version: "3"
+registry_version: "4"
 
 # `evidence_exemptions` (below) is the fourth category, and the only metadata
 # exemption this registry grants. It is NOT a fourth scope state: those files
@@ -172,21 +172,42 @@ backlog:
 # will never carry a `document_metadata` block. This is not a fourth state and
 # not an exemption: the file is still governed, still counted, and still fails
 # `--strict`. What a scope adds is an auditable answer to "which register does
-# this belong to", plus a count the gate checks against the disk, so the answer
+# this belong to", plus a bound the gate checks against the disk, so the answer
 # cannot become a place to file documents nobody has looked at. Scope membership
 # is computed only over documents that already lack metadata; it never moves a
 # document into `classified`, and it never covers `docs/en` or `docs/zh-CN`,
 # whose mirrors stay governed and uncategorized (DM-14).
+#
+# `direction` says which way the bound runs, because the registers have
+# opposite lifecycles and one equality could not describe both:
+#   minimum  the number is a floor; the scope may grow, it may not shrink below
+#            it. An archive gains a record whenever a work item closes, so a
+#            floor is the only reading under which ordinary work is not a
+#            violation.
+#   maximum  the number is a ceiling; the scope may shrink, it may not exceed
+#            it. A backlog shrinks exactly when a document gets its metadata,
+#            which is the governance goal, so a floor would turn progress red.
+# Crossing the bound in the forbidden direction needs this file edited in the
+# same pull request, with the disposition that justifies it. That is the whole
+# check: it cannot prove a document's identity is unchanged (a deletion and an
+# addition cancel out), and manifest/hash gates own that question.
 # 分类归属（路径 C）：为**永远不会带 `document_metadata` 块**的受治理文档登记具名归属。
 # 它不是第四种状态，也不是豁免：文件仍受治理、仍被计数、仍会在 `--strict` 下失败。
 # 归属提供的是可审计的答案——"这份文档属于哪个登记册"，以及一个门禁会与磁盘核对的
-# 数量；因此它不能变成堆放没人看过的文档的地方。归属只在**已经缺元数据**的文档上
+# 边界；因此它不能变成堆放没人看过的文档的地方。归属只在**已经缺元数据**的文档上
 # 计算，绝不把文档移入 `classified`，也绝不覆盖 `docs/en`、`docs/zh-CN`：
 # 镜像永远受治理、永不归类（DM-14）。
+#
+# `direction` 说明这条边界朝哪个方向生效，因为各登记册的生命周期相反，一条等式
+# 描述不了两者：`minimum` 是下限（档案随工作项结项增长，只有下限才不会把正常工作
+# 判成违规）；`maximum` 是上限（积压因补齐元数据而缩小，用下限会把治理成绩判成
+# 违规）。越过禁止方向必须在同一个 PR 里改本文件并交代处置。这个检查证明不了文档
+# 身份未变（一删一增会互相抵消），身份与内容完整性由 manifest/hash 门禁负责。
 categorized_scopes:
 
   historical-archive:
-    documents: 259
+    direction: minimum
+    documents: 265
     include:
       - "14-ai-development/work-items/**"
       - "13-engineering-decisions/technology-research/**"
@@ -204,6 +225,7 @@ categorized_scopes:
     reason_zh: "不可变的历史记录：工作项证据、已完成的研究计划、治理登记、评审报告、草稿与阶段性评审契约。它们的正文是某日发生了什么的记录；往里插入元数据等于改写证据，而其内容也不是当下必须遵循的规则。它们仍受治理，仍会被扫描那些不依赖元数据的规则。"
 
   prompt-snapshot:
+    direction: minimum
     documents: 16
     include:
       - "14-ai-development/prompts/**"
@@ -212,6 +234,7 @@ categorized_scopes:
     reason_zh: "运行时被工具消费的提示词原文，属于输入快照：为了附加治理字段而改写它，等于改变当时实际发出的内容，而『保持原样』正是快照唯一的属性。仓库根部的 `prompts/` 是运行时目录、按非文档排除；此处是留在受治理树内的快照。"
 
   declared-backlog:
+    direction: maximum
     documents: 22
     include:
       - "docs/**"
