@@ -104,7 +104,10 @@ fn deserialization_rejects_empty_and_whitespace_tool_fields() {
                 "output": {}
             }
         }));
-        assert!(exchange.is_err(), "ToolExchange accepted empty paired IDs {invalid:?}");
+        assert!(
+            exchange.is_err(),
+            "ToolExchange accepted empty paired IDs {invalid:?}"
+        );
     }
 }
 
