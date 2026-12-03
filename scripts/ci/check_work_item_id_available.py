@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
+AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 REPOSITORY_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
@@ -34,10 +34,9 @@ TREE_MANIFEST_ROOT = "14-ai-development/work-items"
 TREE_INDEX_PATH = f"{TREE_MANIFEST_ROOT}/INDEX.md"
 
 INDEX_ID_RE = re.compile(
-    r"\[(AID-[0-9]{4}-[0-9]{3})\]"
-    r"\((AID-[0-9]{4}-[0-9]{3})/manifest\.ya?ml\)"
+    r"\[(AID-[0-9]{4}-[0-9]{3,4})\]"
+    r"\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)"
 )
-
 DEFAULT_TIMEOUT = 15.0
 
 
