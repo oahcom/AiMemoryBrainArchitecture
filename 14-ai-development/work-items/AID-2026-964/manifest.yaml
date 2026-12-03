@@ -76,24 +76,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-964/evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-044/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-600/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-707/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-822/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-920/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-828/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-823/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-946/manifest.yaml"
-    relationship: implementation
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    relationship: evidence
 
 session_evidence:
   - role: repair_authoring

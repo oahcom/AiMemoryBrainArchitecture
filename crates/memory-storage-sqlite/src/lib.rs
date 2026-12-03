@@ -6,6 +6,7 @@ pub mod conflict_store;
 pub mod context_version_store;
 pub mod forget;
 pub mod fts5;
+pub mod identity_authority;
 pub mod uow;
 pub mod vector_index;
 
@@ -102,6 +103,8 @@ impl SqliteMemoryStorage {
     fn initialize(&self) -> Result<(), StorageError> {
         Self::init_fts5_schema(&self.connection)?;
         Self::init_forget_cleanup_schema(&self.connection)?;
+        Self::init_identity_authority_schema(&self.connection)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
         self.connection
             .execute_batch(
                 "PRAGMA foreign_keys = ON;

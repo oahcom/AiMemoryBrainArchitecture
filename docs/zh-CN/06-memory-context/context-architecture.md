@@ -13,7 +13,7 @@ document_metadata:
         value: "11e908a314962ac9514606cd525b1b7f302166f858df0f9f53801fef0fb7cec1"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: null
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -221,3 +221,113 @@ Applied Attestation 不是 Forget ACK。H 的 SUPPRESSED、LOCAL_BUFFER_CLEARED�
 - Forget/撤销墓碑必须在清理之前阻断旧 Context 快照、增量、待处理 ChangeSets 和交付；历史不可变版本仅用于审计。
 - 离线 Adapter 状态保持 Pending/Unknown；重新连接后必须先认证、刷新 I PermissionEpoch 和 D fence、协调 G 目标/交付状态并丢弃过期物化内容，之后才能重新使用。
 - 任何 G 状态都不得声称已经实现物理擦除或模型理解/使用。
+
+## 12. 实现映射
+
+本节实测数据源为 `context-implementation-coverage.md` 中对应的 `Implementation mapping` 小节，该文档是实现覆盖与偏差的权威记录。本文档仍是唯一入口架构文档；coverage 文档是其从属的实现覆盖与偏差记录。本文仅进行架构级映射和指向。
+
+下表将架构要求映射到实测实现入口点。状态保留 coverage 文档中的定义，不表示生产环境已经完成。
+
+| 架构领域 | 规范关注点 | Crate | 入口点 | 状态 |
+|---|---|---|---|---|
+| §2 三层架构 | 身份与上下文身份 | memory-context | `ContextIdentity`、`ContextBudget`、`ContextTier`、`ContextSnapshot`、`validate_snapshot` | IMPLEMENTED（仅参考行为） |
+| §2 三层架构 | 交付生命周期 | memory-context | `src/delivery_lifecycle.rs`：`DeliveryLifecycle`、ACK 消费、`DeliveryLifecycleReport` | IMPLEMENTED（生命周期参考行为） |
+| §2 三层架构 | 交付尝试账本与重试链 | memory-context | `src/delivery_ledger.rs`：`DeliveryId`、`DeliveryAttemptId`、重试链 | PARTIAL（没有持久化 T2 状态） |
+| §2 三层架构 | Applied 账本与应用证据 | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §3 身份与作用域 | 身份与上下文身份 | memory-context | `ContextIdentity`、`ContextBudget`、`ContextTier`、`ContextSnapshot`、`validate_snapshot` | IMPLEMENTED（仅参考行为） |
+| §4 优先级层级 | 候选选择与预算约束 | memory-context | `ContextCandidate`、`select_within_budget`、`SelectionCoverage`、`SelectionBudgetUsage`、`SelectionOutcome`、`build_context` | IMPLEMENTED（仅参考行为） |
+| §4 优先级层级 | 预算向量与独立维度 | memory-context | `src/budget.rs`：`BudgetVector`、`BudgetUsage`、`BudgetVectorError` | IMPLEMENTED（六个附加维度） |
+| §4 优先级层级 | 充分性评估与报告 | memory-context | `assess_sufficiency`、`SufficiencyAssessment`、`src/sufficiency_report.rs`：`SufficiencyReport`、`DimensionCoverage` | IMPLEMENTED（仅参考行为） |
+| §6 安全不变量 | 身份与上下文身份 | memory-context | `ContextIdentity`、`ContextBudget`、`ContextTier`、`ContextSnapshot`、`validate_snapshot` | IMPLEMENTED（仅参考行为） |
+| §6 安全不变量 | Applied 账本与应用证据 | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §7 独立状态机 | 交付生命周期 | memory-context | `src/delivery_lifecycle.rs`：`DeliveryLifecycle`、ACK 消费、`DeliveryLifecycleReport` | IMPLEMENTED（生命周期参考行为） |
+| §7 独立状态机 | 交付尝试账本与重试链 | memory-context | `src/delivery_ledger.rs`：`DeliveryId`、`DeliveryAttemptId`、重试链 | PARTIAL（没有持久化 T2 状态） |
+| §7 独立状态机 | 版本管理、提交与回滚规划 | memory-context | `ContextVersion`、`ContextHead`、`CanonicalWatermark`、`commit_change_set`、`snapshot_hash`、`plan_rollback`、`supersede_version` | PARTIAL（没有持久化原子提交或恢复对账） |
+| §7 独立状态机 | 对账与权威状态恢复 | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| §8 Forget 与撤销 | 墓碑与移除语义 | memory-context | `TombstoneKind`、`ContextTombstone`、`EntryExpiry`、`ExpiryPolicy` | IMPLEMENTED（仅参考行为） |
+| §8 Forget 与撤销 | Applied 账本与应用证据 | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §8 Forget 与撤销 | 对账与权威状态恢复 | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| §9 跨模块契约 | Change-set 编辑与验证 | memory-context | `ChangeSet`、`ChangeSetOperation`、`apply_change_set`、`ChangeSetId` | IMPLEMENTED（内存行为） |
+| §9 跨模块契约 | 版本管理、提交与回滚规划 | memory-context | `ContextVersion`、`ContextHead`、`CanonicalWatermark`、`commit_change_set`、`snapshot_hash`、`plan_rollback`、`supersede_version` | PARTIAL（没有持久化原子提交或恢复对账） |
+| §9 跨模块契约 | 交付生命周期 | memory-context | `src/delivery_lifecycle.rs`：`DeliveryLifecycle`、ACK 消费、`DeliveryLifecycleReport` | IMPLEMENTED（生命周期参考行为） |
+| §9 跨模块契约 | Applied 账本与应用证据 | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §11.2/11.3 Producer 与证据 | Producer 准入与发布顺序 | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| §11.2/11.3 Producer 与证据 | 交付尝试账本与重试链 | memory-context | `src/delivery_ledger.rs`：`DeliveryId`、`DeliveryAttemptId`、重试链 | PARTIAL（没有持久化 T2 状态） |
+| §11.2/11.3 Producer 与证据 | Applied 账本与应用证据 | UNMAPPED | `06-memory-context/reference-model/g_applied_ledger.py` | UNMAPPED |
+| §11.2/11.3 Producer 与证据 | 可观测性与预算充分性 | memory-context | `src/observability.rs`：`BudgetSufficiencyReport`、`build_budget_sufficiency_report`、`summarize_delivery_lifecycle` | IMPLEMENTED（仅报告行为） |
+
+`UNMAPPED` 和 `NOT IMPLEMENTED` 均保留为实测结果。存在参考模型入口点，不代表已经具备 Rust 实现、Adapter 应用保证、持久化证据或权威对账机制。
+
+## 13. 偏差
+
+本节实测数据源为 `context-implementation-coverage.md` 中对应的 `Deviations` 小节，该文档是实现覆盖与偏差的权威记录。本文档仍是唯一入口架构文档；coverage 文档是其从属的实现覆盖与偏差记录。本节仅归纳实测偏差，不将未经验证的证据提升为已验证。
+
+实测偏差分类如下：
+
+| 偏差类别 | 数量 |
+|---|---:|
+| NONE | 3 |
+| PARTIAL | 6 |
+| DIVERGENT | 0 |
+| **合计** | **9** |
+
+六项 PARTIAL 偏差如下：
+
+| 规范陈述 | 观察到的实现 | 缺失维度或证据边界 | 依据 |
+|---|---|---|---|
+| 当环境身份依赖不可用时，依赖身份的操作必须 fail-closed。 | 上下文身份类型已经存在，但尚未确立环境身份 fail-closed 强制机制。 | 环境身份依赖的强制执行机制。 | NOT VERIFIED |
+| Memory 内容不得成为指令或工具授权。 | 已存在上下文构建和交付准备，但尚未确立所要求的指令与授权边界。 | 指令隔离与工具授权强制机制。 | NOT VERIFIED |
+| 交付生命周期与重试尝试必须分别表示。 | 五种生命周期状态、ACK 消费和重试链账本已经存在。 | 持久化 T2 交付尝试状态。 | `crates/memory-context/tests/delivery_lifecycle.rs`；`crates/memory-context/tests/delivery_attempt_ledger.rs` |
+| Applied 证据必须代表实际适配器应用，并且能够恢复。 | Python `GAppliedLedger` 提供了八项 Applied 参考用例。 | Rust T3 Adapter 应用与 T4 可恢复 saga。 | `06-memory-context/reference-model/g_applied_ledger.py`；`06-memory-context/reference-model/test_g_applied_ledger.py` |
+| 版本管理与提交必须保留规范状态并支持恢复。 | 版本管理、提交、回滚规划和过期基线拒绝已经存在。 | 持久化 T1 提交与恢复对账。 | `crates/memory-context/tests/e2e_negative_paths.rs`：`stale_base_is_rejected_without_changing_snapshot` |
+| Producer 与发布必须遵循权威准入和顺序门禁。 | 类型化准入以及 Producer/依赖注册尚未确立。 | 类型化准入、Producer/依赖注册和权威发布顺序。 | NOT VERIFIED |
+
+三项 NONE 偏差仅限于以下已经验证的参考行为：
+
+| 规范陈述 | 观察到的实现 | 依据 |
+|---|---|---|
+| 候选选择期间必须独立执行各预算维度的约束。 | 独立预算维度和硬约束排除已有参考测试。 | `crates/memory-context/tests/budget_vector.rs`：`dimensions_are_independent_so_satisfying_one_does_not_mask_another_overflow`；`hard_constraint_violation_excludes_candidate_before_ranking` |
+| 充分性与覆盖率报告必须保留独立维度和省略信息。 | 结构化充分性报告和预算可观测性已经实现并经过测试。 | `crates/memory-context/tests/sufficiency_report.rs`：`the_report_carries_all_four_section_9_4_field_groups` |
+| Change-set 编辑必须保留验证与墓碑可见性。 | Change-set 应用和墓碑对账行为已有参考测试。 | `crates/memory-context/tests/e2e_negative_paths.rs`：`remove_tombstone_is_visible_to_later_reconcile` |
+
+`NOT VERIFIED` 表示相应证据边界尚未确立，不得解释为已经验证通过。NONE 仅适用于上述明确列出的参考行为和测试证据，不代表端到端生产合规。
+
+## 14. 未实现项
+
+本节实测数据源为 `context-implementation-coverage.md` 中对应的 `Unimplemented items` 小节，该文档是实现覆盖与偏差的权威记录。本文档仍是唯一入口架构文档；coverage 文档是其从属的实现覆盖与偏差记录。以下十项直接对应实测未实现项登记表，不增加或删除任何条目。
+
+Round 7 实测口径为：
+
+**77-row map = 25 NOT IMPLEMENTED / 43 PARTIAL / 9 IMPLEMENTED。**
+
+Requirement Graph、候选优化器、Compact、Fidelity Validator 和 Overflow Planner 仍未实现（NOT IMPLEMENTED）。
+
+| 项目（Item） | 缺口 Owner（Owner of the gap） | 阻塞里程碑（Blocking milestone） |
+|---|---|---|
+| 环境身份 fail-closed 强制机制 | CRATES/Context | MO-1 |
+| Memory 内容与指令及工具授权隔离 | CRATES/AgentIntegration | MO-1 |
+| Compaction、fidelity validator、Requirement Graph 和 Overflow Planner | CRATES/Compiler | MO-2 |
+| 持久化 T1 提交与持久化存储 | CRATES/Storage | MO-1 |
+| T2 交付尝试持久化与 T3 适配器应用 | CRATES/Runtime | MO-2 |
+| T4 可恢复 saga 与权威对账触发器 | CRATES/Runtime | MO-2 |
+| 类型化 cursor、Producer 准入与依赖注册 | CRATES/BMCP | MO-3 |
+| 受保护的发布顺序、current-use 守卫与 COC JF-10 bridge | Architecture Owner | MO-4 |
+| PreparedParticipant/GID join 与恢复对账 | CRATES/Context | MO-4 |
+| 持久化审计与机器可读 Applied 记录 | CRATES/Context | MO-4 |
+
+这些条目标识实测责任边界和阻塞里程碑。除非实现映射或偏差登记明确标记为 PARTIAL，否则不得仅凭条目存在就推断相应行为已有部分实现。
+
+## 15. 责任 Owner
+
+本节实测数据源为 `context-implementation-coverage.md` 中对应的 `Responsible Owner` 小节，该文档是实现覆盖与偏差的权威记录。本文档仍是唯一入口架构文档；coverage 文档是其从属的实现覆盖与偏差记录。所有权按照已记录的 Owner Ruling 原样归纳。
+
+| 领域 | 责任 Owner | 所有权证据 |
+|---|---|---|
+| 上下文实现与上下文专属参考行为 | CRATES/Context | Owner Ruling 2026-12-01；`crates/memory-context/` |
+| Runtime 交付、适配器应用与 Applied 证据 | CRATES/Runtime | Owner Ruling 2026-12-01；`crates/agent-integration/` |
+| 存储与持久化实现 | CRATES/Storage | Owner Ruling 2026-12-01；`crates/memory-store/` |
+| 架构层面的跨 Owner 决策与门禁 | Architecture Owner | Owner Ruling 2026-12-01；`crates/agent-integration/`；`crates/memory-store/` |
+| 参考模型所有权与实现边界责任 | CRATES/Context | Owner Ruling 2026-12-01；`06-memory-context/reference-model/` |
+| 入口文档治理与双语文档门禁 | ARCH_DOC；META_GOV | Owner Ruling 2026-12-01；`scripts/check_bilingual_docs.py` |
+
+本文件的入口文档治理与双语文档门禁由 ARCH_DOC / META_GOV 负责。coverage 文档已经明确记录该责任，不另行增加 Owner 类别。

@@ -20,6 +20,8 @@ approval_scope:
   type: Full-document
 evidence_reference:
   - "AID-2026-279/evidence.md"
+evidence:
+  - "14-ai-development/work-items/AID-2026-279/evidence.md"
 supersession:
   supersedes: []
   supersession_reason: null

@@ -28,6 +28,8 @@ document_metadata:
 
 # Memory Context 实现覆盖率映射
 
+本文为导航用途；root `06-memory-context/context-implementation-coverage.md` 是英文实测记录，本文 `.zh-CN.md` 是其中文译本，`docs/en/06-memory-context/context-implementation-coverage.md` 与 `docs/zh-CN/06-memory-context/context-implementation-coverage.md` 是对应的门禁镜像；相关路径仅用于文档导航，不改变本文任何测量结果。
+
 - Work Item：GAP-02 / GAP-BASELINE-001
 - Owner：G — Memory Context Architect
 - 提示词：CHATGPT-OWNER-G-001 v1.0

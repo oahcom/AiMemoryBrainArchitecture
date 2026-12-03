@@ -26,31 +26,69 @@ A file being present is *not* a pass. Nothing is executed unless `--run` is
 given, so the default report of a tree whose RT tests have not landed is
 PATH_MISSING, never PASSED.
 
+`--run` alone is not enough to turn this gate green: CI has to invoke it, and
+the run has to be recorded. `--report <path>` writes a JSON record of that run
+(schema_version, commit SHA, timestamp, per-gate command/exit code/state) for
+the workflow to upload as an artifact. The report is an output only -- no
+existing report is ever read, so a PASSED report from another commit cannot
+make the current tree pass.
+
+Registered pending baseline (AID-2026-984):
+
+An approved plan item that is not implemented yet may be *registered* in the
+`registered_pending` block, one entry per gate, carrying `path`, `reason`,
+`owner_track` and `expires_on`. A registered gate whose state is PATH_MISSING
+or NOT_RUNNABLE is reported as REGISTERED_PENDING instead: still not PASSED,
+not counted as a failure, and printed with its reason and expiry.
+
+Registration is not a widening. It fails, loudly, when:
+
+    - the entry has expired (`today >= expires_on`): the gate falls back to
+      its real state, so exit 5/4 apply again -- no silent renewal;
+    - the gate is now PASSED: the entry is stale and must be deleted, which
+      keeps the baseline shrink-only;
+    - the gate actually FAILED: a recorded failing run is never excused.
+
+Anything not registered keeps the four-state exit codes below unchanged, so a
+newly missing or newly unrunnable gate is still red.
+
 The `exclusions` block in the registry lists paths that must never count as
 evidence for a gate, even when a test name inside them matches. Discovery
 skips excluded paths entirely, so `crates/bmcp-server/tests/rt_scenarios.rs`
 (`rt_01..rt_17`, a different namespace) cannot be read as RT-01..RT-17.
 
 Exit codes:
-    0: Every gate is PASSED from a recorded run.
-    1: Registry validation or evidence errors.
+    0: No FAILED, NOT_RUNNABLE or PATH_MISSING gate is left unregistered.
+    1: Registry validation or evidence errors, or a stale baseline entry
+       (a registered gate that is now PASSED).
     2: Registry file missing, unreadable, or invalid JSON.
     3: At least one gate FAILED in a recorded run.
     4: No FAILED gate, but at least one NOT_RUNNABLE gate.
     5: No FAILED or NOT_RUNNABLE gate, but at least one PATH_MISSING gate.
+
+REGISTERED_PENDING gates are reported, counted and explained, but they are
+never PASSED and never mask an unregistered red.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
+import time
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
+
+
+REPORT_SCHEMA_VERSION = 1
+UNKNOWN_COMMIT_SHA = "UNKNOWN"
 
 
 EXPECTED_IDS = tuple(f"RT-{number:02d}" for number in range(1, 21))
@@ -104,16 +142,31 @@ EXPECTED_TOP_LEVEL_KEYS = frozenset(
     }
 )
 
-ALLOWED_TOP_LEVEL_KEYS = EXPECTED_TOP_LEVEL_KEYS | {"exclusions"}
+ALLOWED_TOP_LEVEL_KEYS = EXPECTED_TOP_LEVEL_KEYS | {
+    "exclusions",
+    "registered_pending",
+}
 
 EXCLUSION_KEYS = frozenset({"path", "reason", "not_evidence_for"})
 
+REGISTRATION_KEYS = frozenset(
+    {
+        "path",
+        "reason",
+        "owner_track",
+        "expires_on",
+    }
+)
+
 ISSUE_PATTERN = re.compile(r"^#\d+$")
+
+EXPIRY_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 STATE_PATH_MISSING = "PATH_MISSING"
 STATE_NOT_RUNNABLE = "NOT_RUNNABLE"
 STATE_FAILED = "FAILED"
 STATE_PASSED = "PASSED"
+STATE_REGISTERED_PENDING = "REGISTERED_PENDING"
 
 STATES = (
     STATE_PATH_MISSING,
@@ -121,6 +174,11 @@ STATES = (
     STATE_FAILED,
     STATE_PASSED,
 )
+
+# The two states an approved-but-unimplemented plan item may sit in without
+# turning the gate red. FAILED is deliberately absent: a recorded failing run
+# is never excused by a registration.
+REGISTRABLE_STATES = frozenset({STATE_PATH_MISSING, STATE_NOT_RUNNABLE})
 
 EXIT_OK = 0
 EXIT_INVALID_REGISTRY = 1
@@ -253,6 +311,132 @@ def validate_exclusions(raw: Any) -> list[str]:
             )
 
     return errors
+
+def _is_iso_date(value: Any) -> bool:
+    """True when value is a real YYYY-MM-DD calendar date."""
+    if not isinstance(value, str) or EXPIRY_PATTERN.fullmatch(value) is None:
+        return False
+
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+
+    return True
+
+
+def validate_registered_pending(
+    raw: Any,
+    planned_by_id: dict[str, str],
+) -> list[str]:
+    """Return every discoverable error in the `registered_pending` block.
+
+    `planned_by_id` maps a valid gate id to its planned_test_path, so an entry
+    that points somewhere its owner track does not plan is an error rather
+    than an entry nobody will ever look at again.
+    """
+
+    errors: list[str] = []
+
+    if not isinstance(raw, list):
+        return [
+            _error(
+                "E_REGISTRATION_TYPE",
+                "registered_pending must be an array when present.",
+            )
+        ]
+
+    seen_paths: set[str] = set()
+
+    for index, item in enumerate(raw):
+        position = f"registered_pending[{index}]"
+
+        if not isinstance(item, dict):
+            errors.append(
+                _error(
+                    "E_REGISTRATION_ENTRY_TYPE",
+                    f"{position} must be an object.",
+                )
+            )
+            continue
+
+        for key in sorted(REGISTRATION_KEYS - set(item)):
+            errors.append(
+                _error(
+                    "E_REGISTRATION_MISSING_KEY",
+                    f"{position} is missing required key: {key}.",
+                )
+            )
+
+        for key in sorted(set(item) - REGISTRATION_KEYS):
+            errors.append(
+                _error(
+                    "E_REGISTRATION_UNKNOWN_KEY",
+                    f"{position} contains unknown key: {key}.",
+                )
+            )
+
+        path = item.get("path")
+
+        if not _is_relative_posix_path(path):
+            errors.append(
+                _error(
+                    "E_REGISTRATION_PATH",
+                    f"{position} path must be a relative forward-slash "
+                    "path without empty, '.' or '..' components.",
+                )
+            )
+        elif path in seen_paths:
+            errors.append(
+                _error(
+                    "E_REGISTRATION_DUPLICATE",
+                    f"{position} registers {path} twice.",
+                )
+            )
+        else:
+            seen_paths.add(path)
+
+        if not _is_nonempty_string(item.get("reason")):
+            errors.append(
+                _error(
+                    "E_REGISTRATION_REASON",
+                    f"{position} reason must be a non-empty string.",
+                )
+            )
+
+        owner_track = item.get("owner_track")
+
+        if not isinstance(owner_track, str) or owner_track not in EXPECTED_IDS:
+            errors.append(
+                _error(
+                    "E_REGISTRATION_OWNER_TRACK",
+                    f"{position} owner_track must be one of RT-01..RT-20.",
+                )
+            )
+        elif (
+            isinstance(path, str)
+            and owner_track in planned_by_id
+            and planned_by_id[owner_track] != path
+        ):
+            errors.append(
+                _error(
+                    "E_REGISTRATION_PATH_MISMATCH",
+                    f"{position} registers {path} but "
+                    f"{owner_track} plans "
+                    f"{planned_by_id[owner_track]}.",
+                )
+            )
+
+        if not _is_iso_date(item.get("expires_on")):
+            errors.append(
+                _error(
+                    "E_REGISTRATION_EXPIRY",
+                    f"{position} expires_on must be a real YYYY-MM-DD date.",
+                )
+            )
+
+    return errors
+
 
 def validate_registry(data: Any) -> list[str]:
     """Return every discoverable validation error in a registry."""
@@ -533,6 +717,23 @@ def validate_registry(data: Any) -> list[str]:
                     )
                 )
 
+    if "registered_pending" in top_level_keys:
+        planned_by_id = {
+            gate["id"]: gate["planned_test_path"]
+            for gate in gates
+            if isinstance(gate, dict)
+            and isinstance(gate.get("id"), str)
+            and gate["id"] in EXPECTED_IDS
+            and _is_nonempty_string(gate.get("planned_test_path"))
+        }
+
+        errors.extend(
+            validate_registered_pending(
+                data.get("registered_pending"),
+                planned_by_id,
+            )
+        )
+
     expected_id_set = set(EXPECTED_IDS)
     observed_id_set = set(observed_ids)
 
@@ -587,6 +788,27 @@ def exclusion_paths(data: Any) -> set[str]:
             paths.add(item["path"])
 
     return paths
+
+
+def registrations(data: Any) -> dict[str, dict[str, Any]]:
+    """Map registered paths to their entries, ignoring malformed ones."""
+    found: dict[str, dict[str, Any]] = {}
+
+    if not isinstance(data, dict):
+        return found
+
+    entries = data.get("registered_pending")
+
+    if not isinstance(entries, list):
+        return found
+
+    for item in entries:
+        if isinstance(item, dict) and _is_relative_posix_path(
+            item.get("path")
+        ):
+            found[item["path"]] = item
+
+    return found
 
 
 def discover_rt_mentions(repo_root: Path) -> dict[str, list[str]]:
@@ -673,10 +895,18 @@ def ignored_only(path: Path) -> bool:
     return test_count > 0 and ignore_count >= test_count
 
 
-def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
+def run_test_path(
+    planned_path: str,
+    repo_root: Path,
+) -> tuple[str, str, str | None, int | None, int]:
     """Execute one planned test path and classify the run.
 
     This is the only code path allowed to produce PASSED or FAILED.
+
+    The trailing triple is the record the JSON report needs: the command that
+    was actually executed, its exit code, and how long it took. A gate that
+    never reached a process gets ``(None, None, 0)`` -- an unexecuted command
+    must stay visibly absent rather than look like a completed run.
     """
     path = repo_root / planned_path
 
@@ -687,6 +917,9 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
             return (
                 STATE_NOT_RUNNABLE,
                 "cannot map a Rust test path outside crates/<crate>/tests/",
+                None,
+                None,
+                0,
             )
 
         crate_manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
@@ -714,7 +947,13 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
         return (
             STATE_NOT_RUNNABLE,
             f"no runner is defined for {path.suffix or 'suffixless'} paths",
+            None,
+            None,
+            0,
         )
+
+    rendered = shlex.join(command)
+    started = time.monotonic()
 
     try:
         completed = subprocess.run(
@@ -726,21 +965,38 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return (STATE_NOT_RUNNABLE, f"runner unavailable: {exc}")
+        return (
+            STATE_NOT_RUNNABLE,
+            f"runner unavailable: {exc}",
+            rendered,
+            None,
+            int((time.monotonic() - started) * 1000),
+        )
+
+    duration_ms = int((time.monotonic() - started) * 1000)
 
     if completed.returncode == 0:
-        return (STATE_PASSED, "recorded run exited 0")
+        return (
+            STATE_PASSED,
+            "recorded run exited 0",
+            rendered,
+            0,
+            duration_ms,
+        )
 
     return (
         STATE_FAILED,
         f"recorded run exited {completed.returncode}",
+        rendered,
+        completed.returncode,
+        duration_ms,
     )
 
 
-Runner = Callable[[str, Path], "tuple[str, str]"]
+Runner = Callable[[str, Path], "tuple[Any, ...]"]
 
 
-def evaluate_gate(
+def _classify_gate(
     gate: dict[str, Any],
     repo_root: Path,
     mentions: dict[str, list[str]],
@@ -758,6 +1014,11 @@ def evaluate_gate(
         "planned_test_path": planned_path,
         "state": STATE_PATH_MISSING,
         "detail": "",
+        # Only a runner may fill these in; a gate that never reached a process
+        # reports an absent command and exit code rather than an invented one.
+        "command": None,
+        "exit_code": None,
+        "duration_ms": 0,
         "mentions": mentioned_outside_exclusions(
             gate_id,
             mentions,
@@ -786,10 +1047,85 @@ def evaluate_gate(
         )
         return result
 
-    state, detail = runner(planned_path, repo_root)
+    state, detail, *record = (*runner(planned_path, repo_root), None, None, 0)
     result["state"] = state if state in STATES else STATE_NOT_RUNNABLE
     result["detail"] = detail
+    result["command"], result["exit_code"], result["duration_ms"] = record[:3]
     return result
+
+
+def apply_registration(
+    result: dict[str, Any],
+    entry: dict[str, Any] | None,
+    today: date,
+) -> dict[str, Any]:
+    """Fold a baseline entry into a classified gate result.
+
+    A live entry may only soften PATH_MISSING and NOT_RUNNABLE, and only into
+    REGISTERED_PENDING. An expired entry changes nothing, a PASSED gate makes
+    the entry stale, and a FAILED gate is never touched.
+    """
+
+    if entry is None:
+        return result
+
+    owner_track = str(entry.get("owner_track", ""))
+    expires_on = entry.get("expires_on")
+
+    result["registration"] = {
+        "reason": str(entry.get("reason", "")),
+        "owner_track": owner_track,
+        "expires_on": str(expires_on),
+    }
+
+    if not _is_iso_date(expires_on):
+        result["detail"] = (
+            f"{result['detail']}; registration expiry is invalid"
+        )
+        return result
+
+    if today >= date.fromisoformat(expires_on):
+        result["detail"] = (
+            f"{result['detail']}; registration expired on {expires_on}"
+        )
+        return result
+
+    if result["state"] == STATE_PASSED:
+        result["stale_registration"] = True
+        result["detail"] = (
+            f"{result['detail']}; registered until {expires_on} but now "
+            "PASSED: delete the stale entry"
+        )
+        return result
+
+    if result["state"] in REGISTRABLE_STATES:
+        result["state"] = STATE_REGISTERED_PENDING
+        result["detail"] = (
+            f"registered pending {owner_track} until {expires_on}: "
+            f"{result['registration']['reason']}"
+        )
+
+    return result
+
+
+def evaluate_gate(
+    gate: dict[str, Any],
+    repo_root: Path,
+    mentions: dict[str, list[str]],
+    excluded: set[str],
+    runner: Runner | None = None,
+    registered: dict[str, dict[str, Any]] | None = None,
+    today: date | None = None,
+) -> dict[str, Any]:
+    """Classify one gate and apply its baseline registration, if any."""
+
+    result = _classify_gate(gate, repo_root, mentions, excluded, runner)
+
+    return apply_registration(
+        result,
+        (registered or {}).get(result["planned_test_path"]),
+        today or date.today(),
+    )
 
 
 def evaluate_gates(
@@ -797,11 +1133,13 @@ def evaluate_gates(
     repo_root: Path,
     runner: Runner | None = None,
     scan: bool = True,
+    today: date | None = None,
 ) -> list[dict[str, Any]]:
     """Classify every gate in a registry; never fabricates a PASSED state."""
 
     gates = data.get("gates", []) if isinstance(data, dict) else []
     excluded = exclusion_paths(data)
+    registered = registrations(data)
     mentions = discover_rt_mentions(repo_root) if scan else {}
 
     for gate_id in EXPECTED_IDS:
@@ -817,7 +1155,15 @@ def evaluate_gates(
             continue
 
         results.append(
-            evaluate_gate(gate, repo_root, mentions, excluded, runner)
+            evaluate_gate(
+                gate,
+                repo_root,
+                mentions,
+                excluded,
+                runner,
+                registered,
+                today,
+            )
         )
 
     return results
@@ -830,6 +1176,7 @@ def state_counts(results: list[dict[str, Any]]) -> dict[str, int]:
         "failed": 0,
         "not_runnable": 0,
         "path_missing": 0,
+        "registered_pending": 0,
     }
 
     for result in results:
@@ -845,7 +1192,8 @@ def summary_line(results: list[dict[str, Any]]) -> str:
         f"RT SUMMARY: passed={counts['passed']} "
         f"failed={counts['failed']} "
         f"not_runnable={counts['not_runnable']} "
-        f"path_missing={counts['path_missing']}"
+        f"path_missing={counts['path_missing']} "
+        f"registered_pending={counts['registered_pending']}"
     )
 
 
@@ -858,6 +1206,73 @@ def state_exit_code(results: list[dict[str, Any]]) -> int:
             return code
 
     return EXIT_OK
+
+
+def git_commit_sha(repo_root: Path) -> str:
+    """Return HEAD's SHA, or UNKNOWN when git cannot answer.
+
+    An unreadable repository is reported as UNKNOWN. Fabricating a plausible
+    SHA would let a report claim a commit it never ran against.
+    """
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return UNKNOWN_COMMIT_SHA
+
+    if completed.returncode != 0:
+        return UNKNOWN_COMMIT_SHA
+
+    sha = completed.stdout.strip()
+
+    return sha or UNKNOWN_COMMIT_SHA
+
+
+def build_report(
+    results: list[dict[str, Any]],
+    repo_root: Path,
+    exit_code: int,
+) -> dict[str, Any]:
+    """Build the JSON report for this run.
+
+    The report is strictly an output. Nothing here reads a previous report,
+    so a stale PASSED file can never make this commit look green.
+    """
+    return {
+        "schema_version": REPORT_SCHEMA_VERSION,
+        "commit_sha": git_commit_sha(repo_root),
+        "generated_at": datetime.datetime.now(
+            datetime.timezone.utc
+        ).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "summary": state_counts(results),
+        "exit_code": exit_code,
+        "gates": [
+            {
+                "id": result["id"],
+                "planned_test_path": result["planned_test_path"],
+                "command": result["command"],
+                "exit_code": result["exit_code"],
+                "state": result["state"],
+                "duration_ms": result["duration_ms"],
+            }
+            for result in results
+        ],
+    }
+
+
+def write_report(path: Path, report: dict[str, Any]) -> None:
+    """Write the report as UTF-8 JSON, creating parent directories."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
 
 
 def print_summary(
@@ -900,11 +1315,23 @@ def print_summary(
                 "RT gate evaluation: PASS "
                 f"({counts['passed']}/{len(results)} recorded runs)"
             )
+        elif not any(
+            counts[key]
+            for key in ("failed", "not_runnable", "path_missing")
+        ):
+            print(
+                "RT gate evaluation: PENDING BASELINE "
+                f"({counts['registered_pending']}/{len(results)} "
+                "registered as approved-but-unimplemented); "
+                "no RT gate is PASSED, and any unregistered red or "
+                "expired entry still fails."
+            )
         else:
             print(
                 "RT gate evaluation: NOT READY "
                 f"(path_missing={counts['path_missing']} "
-                f"not_runnable={counts['not_runnable']}); "
+                f"not_runnable={counts['not_runnable']} "
+                f"registered_pending={counts['registered_pending']}); "
                 "no RT gate has a recorded passing run."
             )
 
@@ -1114,7 +1541,7 @@ def run_state_self_test() -> list[str]:
             "all missing summary",
             summary_line(missing)
             == "RT SUMMARY: passed=0 failed=0 not_runnable=0 "
-            "path_missing=20",
+            "path_missing=20 registered_pending=0",
             summary_line(missing),
         )
         check(
@@ -1236,8 +1663,102 @@ def run_state_self_test() -> list[str]:
             "all passed summary",
             summary_line(passed)
             == "RT SUMMARY: passed=20 failed=0 not_runnable=0 "
-            "path_missing=0",
+            "path_missing=0 registered_pending=0",
             summary_line(passed),
+        )
+
+        # 6. A live registration downgrades a missing plan item to pending,
+        #    never to PASSED, and clears exit 5.
+        registered_registry = make_valid_fixture()
+        registered_registry["registered_pending"] = [
+            {
+                "path": gate["planned_test_path"],
+                "reason": "approved plan item, not implemented yet",
+                "owner_track": gate["id"],
+                "expires_on": "2027-01-31",
+            }
+            for gate in registered_registry["gates"]
+        ]
+
+        registered = evaluate_gates(
+            registered_registry,
+            root,
+            scan=False,
+            today=date(2026, 12, 3),
+        )
+        registered_counts = state_counts(registered)
+
+        check(
+            "registered is pending only",
+            registered_counts["registered_pending"] == len(EXPECTED_IDS)
+            and registered_counts["passed"] == 0,
+            f"counts={registered_counts}",
+        )
+        check(
+            "registered exits zero",
+            state_exit_code(registered) == EXIT_OK,
+            f"exit={state_exit_code(registered)}",
+        )
+
+        # 7. The same entries, one day past expiry, are red again.
+        expired = evaluate_gates(
+            registered_registry,
+            root,
+            scan=False,
+            today=date(2027, 2, 1),
+        )
+
+        check(
+            "expired registration is not pending",
+            state_counts(expired)["registered_pending"] == 0,
+            f"counts={state_counts(expired)}",
+        )
+        check(
+            "expired registration exits nonzero",
+            state_exit_code(expired)
+            in (EXIT_PATH_MISSING, EXIT_NOT_RUNNABLE),
+            f"exit={state_exit_code(expired)}",
+        )
+
+        # 8. A registered gate that now passes is a stale baseline entry.
+        stale = evaluate_gates(
+            registered_registry,
+            root,
+            runner=passing_runner,
+            scan=False,
+            today=date(2026, 12, 3),
+        )
+
+        check(
+            "stale registration is flagged",
+            all(result.get("stale_registration") for result in stale),
+            "stale_registration missing",
+        )
+
+        # 9. An unregistered gate keeps the old red even next to a baseline.
+        mixed_registry = make_valid_fixture()
+        mixed_registry["registered_pending"] = [
+            {
+                "path": mixed_registry["gates"][0]["planned_test_path"],
+                "reason": "approved plan item, not implemented yet",
+                "owner_track": "RT-01",
+                "expires_on": "2027-01-31",
+            }
+        ]
+
+        mixed = evaluate_gates(
+            mixed_registry,
+            root,
+            scan=False,
+            today=date(2026, 12, 3),
+        )
+
+        check(
+            "unregistered gap stays red",
+            state_counts(mixed)["registered_pending"] == 1
+            and state_exit_code(mixed) != EXIT_OK,
+            f"counts={state_counts(mixed)} "
+            f"exit={state_exit_code(mixed)}",
         )
 
     return failures
@@ -1277,6 +1798,16 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "Execute every existing planned test path. Without this flag no "
             "gate can be PASSED; existing paths report NOT_RUNNABLE."
+        ),
+    )
+
+    parser.add_argument(
+        "--report",
+        type=Path,
+        default=None,
+        help=(
+            "Write the four-state run report as JSON to this path. The "
+            "report is an output only: no existing report is ever read."
         ),
     )
 
@@ -1333,9 +1864,30 @@ def main(argv: list[str] | None = None) -> int:
         runner=run_test_path if args.run else None,
     )
 
-    print_summary(errors, results)
+    stale = [
+        _error(
+            "E_BASELINE_STALE",
+            f"{result['id']} is registered in registered_pending but its "
+            "planned test now PASSES; delete the entry (shrink-only).",
+        )
+        for result in results
+        if result.get("stale_registration")
+    ]
 
-    return state_exit_code(results)
+    print_summary(stale, results)
+
+    if stale:
+        return EXIT_INVALID_REGISTRY
+
+    exit_code = state_exit_code(results)
+
+    if args.report is not None:
+        write_report(
+            args.report,
+            build_report(results, args.repo_root.resolve(), exit_code),
+        )
+
+    return exit_code
 
 
 if __name__ == "__main__":
