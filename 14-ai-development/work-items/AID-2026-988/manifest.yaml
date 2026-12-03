@@ -1,0 +1,198 @@
+work_item_id: AID-2026-988
+title: "Implement NT-10 concurrent stress benchmark suite and offline calibration skeleton for #2184"
+class: BENCH/TEST
+risk: R2
+risk_rationale: "The work introduces an offline benchmark and calibration harness that exercises existing production APIs. Incorrect benchmark interpretation could lead to misleading performance conclusions. Production crates, production retrieval paths, and unverified calibration parameters remain outside the implementation scope."
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "d0b999b371af44cced4e39841d01b15bb3997a2b"
+tracking_issue: "#2184"
+prompt_file: "14-ai-development/work-items/AID-2026-988/prompt-v1.md"
+prompt_sha256: "20aa7c2a00ac5558f726cedbee86947592e5d0ef6c6fef4d31a5d7366320a917"
+prompt_file_blob_sha: "892bda0a9b7ac07facd7ee4c5760b6d2a0daab45"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Deliver the first batch of the NT-10 concurrent stress and offline
+    calibration suite for tracking issue #2184. Implement a standalone
+    offline benchmark package using existing production APIs, cover
+    nine required benchmark scenarios, explicitly classify scenarios
+    that cannot be expressed by existing APIs as Unsupported, and
+    establish an initial measurement baseline without claiming that
+    the observed measurements constitute calibration conclusions.
+  in_scope:
+    - "benchmarks/brain-bench/Cargo.toml"
+    - "benchmarks/brain-bench/README.md"
+    - "benchmarks/brain-bench/src/lib.rs"
+    - "benchmarks/brain-bench/src/calibration/mod.rs"
+    - "benchmarks/brain-bench/benches/nt10.rs"
+    - "Cargo.lock"
+    - "14-ai-development/work-items/AID-2026-988/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - Modification of files under crates/.
+    - Changes to production retrieval paths or production retrieval behavior.
+    - Treating any [待实测校准] parameter as an established or calibrated value.
+    - Claiming unsupported scenarios have been successfully measured.
+    - Treating the initial small-sample Criterion output as a calibration conclusion.
+  contract:
+    benchmark_package: "benchmarks/brain-bench"
+    benchmark_suite: "NT-10"
+    required_scenarios: 9
+    unsupported_scenarios: "Explicitly represented by ScenarioOutcome::Unsupported with capability-specific reasons"
+    production_crates: unchanged
+    production_retrieval_paths: unchanged
+    calibration_parameters: unchanged
+    initial_measurements: "Existence evidence only, not calibration conclusions"
+
+evidence:
+  - type: gate
+    description: >-
+      cargo check -p brain-bench --all-targets --offline completed
+      successfully with exit code 0.
+    path: "benchmarks/brain-bench"
+    verification_status: VERIFIED
+  - type: gate
+    description: >-
+      cargo clippy -p brain-bench --all-targets --offline -- -D warnings
+      completed with zero errors and zero warnings.
+    path: "benchmarks/brain-bench"
+    verification_status: VERIFIED
+  - type: benchmark
+    description: >-
+      The initial Criterion NT-10 benchmark run completed with
+      --sample-size 10 --warm-up-time 0.2 --measurement-time 0.5.
+      The nine reported scenario measurements were:
+      concurrent_forget_read: 9.7537 s, 10.471 s, 11.444 s;
+      concurrent_forget_index: 8.0201 s, 8.4423 s, 9.0066 s;
+      multi_tenant_scan: 16.808 s, 18.601 s, 20.614 s;
+      oversized_scope: 7.7386 s, 8.0147 s, 8.3955 s;
+      long_read_transaction_wal: 2.9813 ns, 3.0463 ns, 3.1343 ns;
+      t1_online_forget_latency: 9.9720 s, 11.203 s, 12.519 s;
+      t2_physical_cleanup_latency: 3.3583 ns, 4.0491 ns, 4.7588 ns;
+      crash_recovery: 2.9323 ns, 3.0647 ns, 3.2604 ns;
+      idempotent_retry: 7.7042 s, 8.2258 s, 8.8376 s.
+      These are the reported Criterion three-value intervals.
+      The very small sample size makes them existence evidence only.
+      They do not establish reliable performance baselines or
+      calibration conclusions. Unsupported scenarios must not be
+      interpreted as successful measurements.
+    path: "benchmarks/brain-bench/benches/nt10.rs"
+    verification_status: VERIFIED
+  - type: calibration
+    description: >-
+      The initial benchmark data uses only 10 samples with a 0.2-second
+      warm-up and a 0.5-second measurement period. The sample size and
+      measurement duration are insufficient for calibration conclusions.
+      Reliable calibration requires a dedicated benchmark machine and
+      a full-sample measurement run. No [待实测校准] parameter is
+      established or changed by this work.
+    path: "benchmarks/brain-bench/README.md"
+    verification_status: PENDING
+  - type: capability
+    description: >-
+      NT-10.5 long read transaction and WAL growth is Unsupported
+      because the existing production API does not expose the required
+      transaction or snapshot API.
+      NT-10.7 physical cleanup latency is Unsupported because the
+      existing production API does not expose a physical cleanup API
+      and corresponding cleanup receipt.
+      NT-10.8 power-loss and crash recovery is Unsupported because
+      the existing testable API does not expose crash injection and
+      interrupted-transaction fixtures.
+      Each unsupported outcome is represented by
+      ScenarioOutcome::Unsupported with an explicit reason.
+      These scenarios are retained in the suite but are not passing
+      tests or successful performance measurements.
+    path: "benchmarks/brain-bench/benches/nt10.rs"
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: >-
+      The registered prompt-v1.md snapshot has SHA-256
+      20aa7c2a00ac5558f726cedbee86947592e5d0ef6c6fef4d31a5d7366320a917,
+      Git blob SHA 892bda0a9b7ac07facd7ee4c5760b6d2a0daab45,
+      and a size of 72050 bytes.
+    path: "14-ai-development/work-items/AID-2026-988/prompt-v1.md"
+    verification_status: VERIFIED
+
+documentation:
+  - path: "benchmarks/brain-bench/README.md"
+    relationship: implementation
+  - path: "benchmarks/brain-bench/benches/nt10.rs"
+    relationship: implementation
+  - path: "benchmarks/brain-bench/src/calibration/mod.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2026-988/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-988/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    implementing_ai_session: "6b0ffd99-d1f4-83e9-bde1-59fe4c5805f5"
+    session_reference_status: RECORDED
+    issue_refs:
+      - "#2184"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-988/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-988/prompt-v1.md"
+    executed_prompt_sha256: "20aa7c2a00ac5558f726cedbee86947592e5d0ef6c6fef4d31a5d7366320a917"
+    executed_prompt_blob_sha: "892bda0a9b7ac07facd7ee4c5760b6d2a0daab45"
+    executed_prompt_bytes: 72050
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: NOT_AVAILABLE
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Delivered the first NT-10 concurrent stress and offline calibration
+    benchmark suite for tracking issue #2184. Added the standalone
+    brain-bench package, calibration module, benchmark documentation,
+    and nine-scenario NT-10 benchmark harness. Implemented the scenarios
+    expressible through existing production APIs and explicitly retained
+    unsupported scenarios through ScenarioOutcome::Unsupported with
+    capability-specific reasons. Added the AID-2026-988 work-item
+    evidence and prompt provenance records.
+
+    The branch is bench/aid-2026-956-nt10-calibration at HEAD
+    3bc78e4d4bb0c2218b0d409d50219bfc6cb5925b, based on
+    origin/main at e0bcb4b81984ac65174ad5a5c7a5098e1fe52535.
+
+    cargo check and clippy both passed offline. The initial Criterion
+    run produced nine reported outputs, but its small sample size
+    does not establish calibration conclusions. No [待实测校准]
+    parameters were changed. Full calibration remains outstanding
+    pending execution on a dedicated benchmark machine with full
+    sample counts. The branch has not been merged.
+  files_changed:
+    - "benchmarks/brain-bench/Cargo.toml"
+    - "benchmarks/brain-bench/README.md"
+    - "benchmarks/brain-bench/src/lib.rs"
+    - "benchmarks/brain-bench/src/calibration/mod.rs"
+    - "benchmarks/brain-bench/benches/nt10.rs"
+    - "14-ai-development/work-items/AID-2026-988/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-988/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-988/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Cargo.lock"
+  tests:
+    - "PASS: cargo check -p brain-bench --all-targets --offline."
+    - "PASS: cargo clippy -p brain-bench --all-targets --offline -- -D warnings: zero errors, zero warnings."
+    - "OBSERVED: cargo bench -p brain-bench --bench nt10 -- --sample-size 10 --warm-up-time 0.2 --measurement-time 0.5: nine Criterion three-value intervals reported; existence evidence only, insufficient for calibration."
