@@ -1214,6 +1214,71 @@ mod tests {
     }
 
     #[test]
+    fn audited_conversion_does_not_promote_a_stale_permission_epoch() {
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
+        let authority = authority(&request);
+        let mut raw = IndexWatermark {
+            partition_id: FTS5_ID.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: Some(PermissionEpoch::new(6)),
+            applied_lifecycle_cursor: None,
+            index_generation: 9,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        let converted = convert_index_watermark_single_audited(
+            raw.clone(),
+            &authority,
+            &MockPartitionRegistry::standard(),
+        )
+        .unwrap();
+        assert_eq!(converted.permission_epoch(), None);
+
+        raw.permission_epoch = None;
+        let converted = convert_index_watermark_single_audited(
+            raw,
+            &authority,
+            &MockPartitionRegistry::standard(),
+        )
+        .unwrap();
+        assert_eq!(converted.permission_epoch(), None);
+    }
+
+    #[test]
+    fn audited_conversion_requires_verified_index_generation() {
+        let authority = VerifiedReadAuthority::from_bound_evidence(
+            principal("alice", "tenant-a"),
+            scopes(&["memory:read"]),
+            PermissionEpoch::new(7),
+            ForgetFenceCursor::new(20),
+            CanonicalCommitCursor::new(100),
+        );
+        let raw = IndexWatermark {
+            partition_id: FTS5_ID.to_owned(),
+            partition_kind: IndexPartitionKind::Fts5,
+            applied_through: CanonicalCommitCursor::new(100),
+            applied_fence_cursor: Some(ForgetFenceCursor::new(20)),
+            permission_epoch: Some(PermissionEpoch::new(7)),
+            applied_lifecycle_cursor: None,
+            index_generation: 9,
+            schema_version: None,
+            has_gap: false,
+        };
+
+        assert_eq!(
+            convert_index_watermark_single_audited(
+                raw,
+                &authority,
+                &MockPartitionRegistry::standard(),
+            ),
+            Err(WatermarkConvertError::MissingIndexGeneration)
+        );
+    }
+
+    #[test]
     fn audited_batch_rejects_duplicate_partition_ids() {
         let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
         let authority = authority(&request);
