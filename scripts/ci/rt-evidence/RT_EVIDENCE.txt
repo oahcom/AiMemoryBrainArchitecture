@@ -97,9 +97,18 @@ Local re-runs on the same files: RT-19 `11 passed` rc=0, RT-20 `8 passed` rc=0.
 
 ## Gate status flip
 This record backs the `Passed` status of RT-05, RT-07, RT-14, RT-18, RT-19 and
-RT-20 in `scripts/ci/rt_gates.json`. The first four carry `evidence_log_path`
-pointing at this file; RT-19 / RT-20 carry `evidence_run_url` pointing at run
-`47085642458`. RT-01 / RT-02 were flipped earlier by their own record (#2488);
-the remaining twelve gates stay `Pending`. The flip is a pointer to the record
-only: the checker's PASSED state still comes from a live run
-(`check_rt_gates.py --run`), never from the registry's `status` string.
+RT-20 in `scripts/ci/rt_gates.json`. All six carry `evidence_run_url` pointing at
+run `47085642458`, the run whose own `rt-gates` job printed `PASSED` for each of
+them after executing the tests (`RT SUMMARY: passed=19 failed=0`). The other
+fourteen gates stay `Pending`, and `registered_pending` is empty.
+
+An earlier revision of this flip used `evidence_log_path` pointing at this file.
+#2583 (`449d0e391e`) reverted every row that carried only a log path on the
+grounds that the registry must not call a gate Passed that the registry itself
+never ran. That objection does not apply to these six: run `47085642458` ran
+them, and a `verification_kind: ci_parity` row is graded by that job. The flip
+therefore points at the run instead of at this prose record.
+
+The `status` string remains a pointer, never a verdict: `check_rt_gates.py`
+still derives PASSED only from a live `--run`, so a stale `Passed` here cannot
+turn a red CI job green.
