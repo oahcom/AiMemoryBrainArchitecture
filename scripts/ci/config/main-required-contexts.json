@@ -3,13 +3,26 @@
   "inventories": [
     {
       "effective_from": "2026-12-01T00:00:00Z",
-      "effective_until": null,
+      "effective_until": "2026-12-03T04:24:04Z",
       "expected_app_id": 15368,
-      "source": "Observed main branch required-context snapshot from GraphQL repository.branchProtectionRules (pattern main); the set of three was re-verified at 2026-12-01T14:50:00Z for AID-2026-565 with requiresStatusChecks=true and requiresStrictStatusChecks=false. The 2026-12-01 AID-2026-600 record named GOV-DOC-002 metadata checks for the third context; the platform requires GOV-DOC-001 structural checks.",
+      "source": "Observed main branch required-context snapshot from GraphQL repository.branchProtectionRules (pattern main); the set of three was re-verified at 2026-12-01T14:50:00Z for AID-2026-565 with requiresStatusChecks=true and requiresStrictStatusChecks=false. The 2026-12-01 AID-2026-600 record named GOV-DOC-002 metadata checks for the third context; the platform requires GOV-DOC-001 structural checks. This interval is closed at the merge of #2436 (commit 0aac829172), which introduced the Test reachability job; before that commit the platform did not require it.",
       "note": "This is an explicitly bounded observational inventory, not an authoritative GitHub branch-protection or ruleset declaration. Do not infer required contexts from Check Runs present on a PR head. This snapshot is strictly compared as a set against the platform-observed required contexts by scripts/ci/check_required_context_drift.py.",
       "contexts": [
         "BMCP conformance suite (hard gate)",
         "GOV-DOC-001 structural checks",
+        "rust-workspace-test"
+      ]
+    },
+    {
+      "effective_from": "2026-12-03T04:24:04Z",
+      "effective_until": null,
+      "expected_app_id": 15368,
+      "source": "Observed main branch required-context snapshot from GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection at 2026-12-03T09:00:00Z for AID-2026-998: the platform now requires four contexts. Test reachability is produced by the standalone job added in #2436 (commit 0aac829172, merged 2026-12-03T04:24:04Z) in .github/workflows/repository-hygiene.yml, which runs on pull_request/merge_group/push to main.",
+      "note": "This is an explicitly bounded observational inventory, not an authoritative GitHub branch-protection or ruleset declaration. Do not infer required contexts from Check Runs present on a PR head. This snapshot is strictly compared as a set against the platform-observed required contexts by scripts/ci/check_required_context_drift.py.",
+      "contexts": [
+        "BMCP conformance suite (hard gate)",
+        "GOV-DOC-001 structural checks",
+        "Test reachability",
         "rust-workspace-test"
       ]
     }

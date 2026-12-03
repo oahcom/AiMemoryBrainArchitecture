@@ -1,0 +1,124 @@
+work_item_id: AID-2026-998
+title: "Synchronize the required-context records with the Test reachability context the platform now requires"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change adds one context to every recorded copy of the platform-required
+  set and deletes one base-health exemption for that same context. No gate is
+  deleted, no baseline gains an entry, no invariant in REQUIRED_POLICY_BOOLEANS
+  is loosened, no workflow is edited, and branch protection is read, never
+  written.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "Owner-ruled defect-fix scope; executor performed mechanical application and verification"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: fee7bfbdb9e258e20f668371aba9e801c40c9798
+
+scope:
+  objective: >-
+    Clear the two push-triggered reds on main by recording the context the
+    platform requires. The live protection payload carries four contexts;
+    every recorded copy carried three, so Protection fingerprint reported
+    extra=['Test reachability'] and Required context drift baseline reported
+    missing_from_snapshot: Test reachability.
+  in_scope:
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/config/base-health-allowlist.yaml"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-998/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "REQUIRED_POLICY_BOOLEANS in scripts/ci/check_protection_fingerprint.py"
+    - "GitHub branch protection, rulesets, or the platform required-context set"
+    - "The retry ladder and GraphQL fallback in scripts/ci/github_api.py; no transport failure was observed"
+    - "Any Rust source, Cargo manifest, or Cargo.lock"
+  contract:
+    - >-
+      The recorded required-context set MUST equal the platform-observed set;
+      the live observation is authoritative for this direction of drift.
+    - >-
+      The inventory MUST NOT claim a context was required before the commit
+      that introduced the job producing it.
+    - >-
+      A context the platform requires MUST NOT appear in the base-health
+      exemption register.
+    - >-
+      No policy invariant may be relaxed to make a red gate green.
+
+evidence: "14-ai-development/work-items/AID-2026-998/session-evidence.md"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-998/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-998/prompt-v1.md"
+    relationship: reference
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: implementation
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: implementation
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-998/prompt-v1.md"
+    executed_prompt_sha256: "38308d50fec79cf0b5321f167753cd1b1aa77c398a07b6da299e0ade461824b2"
+    executed_prompt_bytes: 2808
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-998/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-998/prompt-v1.md"
+prompt_sha256: "38308d50fec79cf0b5321f167753cd1b1aa77c398a07b6da299e0ade461824b2"
+prompt_file_blob_sha: "55f9cda17e4d02177952c1c3592193d5a4b0d998"
+prompt_commit_trace_initial_registration: true
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "Coordinator local execution of an Owner-ruled defect-fix scope; implementing session identifier not supplied to this lane"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The inventory now carries two intervals: the three-context interval is
+    closed at the merge of #2436 (commit 0aac829172), and the open interval
+    from that instant lists four contexts, adding Test reachability. The
+    declared check-context block in PR-GOVERNANCE-001.md and both context
+    arrays in the protection fingerprint baseline carry the same four, and
+    the base-health exemption for Test reachability is deleted because a
+    required context may not be exempted and the context is green on every
+    main commit observed after #2436.
+  files_changed:
+    - "scripts/ci/config/main-required-contexts.json"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/config/base-health-allowlist.yaml"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-998/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-998/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-998/manifest.yaml"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_protection_fingerprint.py --required-contexts ... -> exit 0, 0 field(s) changed."
+    - "PASS: check_required_context_drift.py --require-clean -> exit 0, REQUIRED CONTEXT DRIFT: PASS."
+    - "PASS: check_required_context_drift.py --diff-base origin/main -> exit 0, empty NEW set."
+    - "PASS: check_required_context_drift.py --offline -> exit 0."
+    - "PASS: scripts/check_declared_check_contexts.py -> declared=4 required=4 produced=83."
+    - "PASS: test_check_red_required_merges (94 tests), test_check_base_branch_health (29 tests), test_check_declared_check_contexts (19 tests)."
+    - "PRE-EXISTING FAILURE: test_check_required_context_execution.test_require_app_id_loads_config_and_passes_it_to_evaluate_pr fails identically with the inventory change stashed."
