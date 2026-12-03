@@ -1,7 +1,7 @@
 ---
 document_metadata:
   domain: architecture
-  role: decision-record
+  role: governance-register
   steward: "Architecture Governance"
   lifecycle:
     approval:
