@@ -84,6 +84,7 @@ dependencies = [
  "criterion",
  "memory-compiler",
  "memory-domain",
+ "memory-storage",
  "memory-storage-sqlite",
  "memory-store",
 ]
