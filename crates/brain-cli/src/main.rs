@@ -1412,9 +1412,90 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     Ok(())
 }
 
-fn run_forget(args: impl Iterator<Item = String>) -> Result<(), String> {
-    let _ = args;
-    Err("local fence issuance is disabled: use `brain forget-authoritative --store <path> --scope <scope.json> --forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>`".to_owned())
+fn run_forget(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut store_path: Option<PathBuf> = None;
+    let mut scope_path: Option<PathBuf> = None;
+    let mut memory_id: Option<String> = None;
+    let mut forget_reason: Option<String> = None;
+    let mut principal_id: Option<String> = None;
+    let mut tenant_id: Option<String> = None;
+    let mut nonce: Option<String> = None;
+
+    while let Some(arg) = args.next() {
+        let value = || format!("missing value for {arg}");
+
+        match arg.as_str() {
+            "--store" => store_path = Some(PathBuf::from(args.next().ok_or_else(value)?)),
+            "--scope" => scope_path = Some(PathBuf::from(args.next().ok_or_else(value)?)),
+            "--forget" => memory_id = Some(args.next().ok_or_else(value)?),
+            "--forget-reason" => forget_reason = Some(args.next().ok_or_else(value)?),
+            "--principal" => principal_id = Some(args.next().ok_or_else(value)?),
+            "--tenant" => tenant_id = Some(args.next().ok_or_else(value)?),
+            "--nonce" => nonce = Some(args.next().ok_or_else(value)?),
+            "--d-fence-generation" | "--d-commit-cursor" | "--i-permission-epoch" => {
+                return Err(format!(
+                    "U-05 §3.1 violation: operator-supplied D-authoritative values are rejected; \
+                     forget only projects a D-issued fence. Rejected argument: {arg}"
+                ));
+            }
+            _ => return Err(usage()),
+        }
+    }
+
+    let store_path = store_path.ok_or_else(usage)?;
+    let scope_path = scope_path.ok_or_else(usage)?;
+    let memory_id = identifier(memory_id.ok_or_else(usage)?)?;
+
+    let non_empty = |value: Option<String>, flag: &str| {
+        value
+            .filter(|item| !item.trim().is_empty())
+            .ok_or_else(|| format!("{flag} must be non-empty"))
+    };
+
+    let forget_reason = non_empty(forget_reason, "--forget-reason")?;
+    let principal_id = non_empty(principal_id, "--principal")?;
+    let tenant_id = non_empty(tenant_id, "--tenant")?;
+    let nonce = non_empty(nonce, "--nonce")?;
+
+    let scope_json = std::fs::read_to_string(&scope_path)
+        .map_err(|error| format!("cannot read {}: {error}", scope_path.display()))?;
+    let scope: Vec<ScopeRef> = serde_json::from_str(&scope_json)
+        .map_err(|error| format!("invalid scope file: {error}"))?;
+
+    // Target scoping lives in one place: the bare scope grants any target in
+    // the tenant, and the suffixed form grants exactly this memory.
+    let required_scopes = vec![
+        memory_authorization::scope::MEMORY_FORGET.to_owned(),
+        format!(
+            "{}:{}",
+            memory_authorization::scope::MEMORY_FORGET,
+            memory_id.as_str()
+        ),
+    ];
+
+    let mut storage = SqliteMemoryStorage::open(&store_path)
+        .map_err(|error| format!("failed to open memory store: {error:?}"))?;
+
+    let sequence = storage
+        .forget_t1_authorized(
+            &memory_id,
+            &forget_reason,
+            &scope,
+            &memory_storage_sqlite::forget::ForgetAuthorization {
+                principal_id: &principal_id,
+                tenant_id: &tenant_id,
+                nonce: &nonce,
+                required_scopes: &required_scopes,
+            },
+        )
+        .map_err(|error| format!("forget failed: {error:?}"))?;
+
+    println!("forget:");
+    println!("  memory_id: {}", memory_id.as_str());
+    println!("  fence_sequence: {sequence}");
+    println!("  authorization: re-read in the write transaction");
+
+    Ok(())
 }
 
 /// The T2 consumer `forget_cleanup_tasks` never had: physical reclaim plus the
@@ -2854,7 +2935,11 @@ fn usage() -> String {
         "  restore-authoritative\n",
         "      Execute an authoritative restore operation.\n",
         "\n",
-        "usage: brain forget is disabled; use forget-authoritative instead.\n",
+        "usage: brain forget --store <memory.sqlite> --scope <scope.json> ",
+        "--forget <memory_id> --forget-reason <digest> --principal <id> ",
+        "--tenant <id> --nonce <nonce>\n",
+        "       The grant (memory:forget or memory:forget:<memory_id>) is re-read\n",
+        "       inside the same write transaction as the T1 kernel.\n",
         "usage: brain forget-authoritative --store <memory.sqlite> --scope <scope.json> ",
         "--forget <memory_id> [--forget-version <version_id>] --forget-reason <digest>\n",
         "       U-05 §3.1: operator-supplied D authority values are rejected; a D signing\n",
