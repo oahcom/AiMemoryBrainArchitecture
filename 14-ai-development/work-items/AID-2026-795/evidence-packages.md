@@ -1,61 +1,69 @@
 ---
 document_metadata:
-  domain: consistency-recovery
-  role: design-specification
   steward: "user-authorized operator (delegated by account owner)"
+  domain: ai-development
+  role: work-record
+
   lifecycle:
     approval:
       decision_status: Draft
       approver: null
       decision_date: null
-      approved_version: null
+      approved_version:
+        scheme: content-hash
+        value: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2026-603/manifest.yaml"
-        - "14-ai-development/work-items/AID-2026-603/session-evidence.md"
+        - "14-ai-development/work-items/AID-2026-795/evidence-packages.md"
       revocation: null
+
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate evidence-package shape only; no package has been produced, reviewed or accepted against it."
+      last_verification_note: "Work-item annex proposing an evidence-package shape. It is not evidence, not acceptance and not a checkpoint result; independent review is not claimed."
+
     usage_status: Active
     modification_status: Unchanged
+
     supersession:
       supersedes: []
       supersession_reason: null
       effective_date: null
+
     archival:
       archived_date: null
       archival_reason: null
       archival_reference: null
+
   authority:
-    canonical_status: Candidate
-    canonical_scope: "Evidence-package shape for the eight EVIDENCE_REQUIRED Storage/Consistency checkpoints"
-    canonical_scope_id: "consistency-recovery/storage-consistency-evidence-packages"
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
     canonical_scope_keywords:
-      - storage-evidence
-      - crash-consistency
-      - anti-rollback
-      - checkpoint-closure
+      - "AID-2026-795"
+      - "storage-consistency-evidence-packages"
+      - "checkpoint-closure"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
-  bilingual_counterpart:
-    source: "10-storage-consistency/storage-consistency-evidence-packages.md"
-    en: null
-    zh-CN: "docs/zh-CN/10-storage-consistency/storage-consistency-evidence-packages.md"
 ---
 
 # Storage Consistency Evidence Packages — Candidate
 
-- Work Item: AID-2026-603 (PROVISIONAL)
+- Work Item: AID-2026-795 (claimed; claim ref `refs/heads/aid-claims/AID-2026-795`)
 - Version: 0.1.0-draft
 - Date: 2026-12-01
 - Status: **Draft / Candidate / Informative**
-- Canonical source: [10-storage-consistency/storage-consistency-evidence-packages.md](../../../10-storage-consistency/storage-consistency-evidence-packages.md)
-- Mirrors: [EN](storage-consistency-evidence-packages.md) · [ZH-CN](../../zh-CN/10-storage-consistency/storage-consistency-evidence-packages.md)
+- Location: this annex, inside the work item. The normative contract it accompanies remains
+  [`10-storage-consistency/storage-physical-consistency-contract.md`](../../../10-storage-consistency/storage-physical-consistency-contract.md).
+- Mirrors: none. This annex is work-item scoped and is not a normative document, so the
+  bilingual pairing obligation does not attach to it. A new normative file could not be
+  introduced at all: `check_bilingual_docs.py` rejects every *added* Markdown file outside
+  `NORMATIVE_ROOTS`, while pairing a new normative document requires exactly such an added
+  mirror under `docs/en` and `docs/zh-CN`. The PR body records that as an open structural
+  question rather than working around it silently.
 - Companion contract: `10-storage-consistency/storage-physical-consistency-contract.md`
 - Authority note: this document proposes the *shape* of an evidence package. It is not evidence, not acceptance, and not a claim that any checkpoint has passed.
 

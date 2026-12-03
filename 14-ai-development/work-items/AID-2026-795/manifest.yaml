@@ -25,7 +25,7 @@ scope:
     - "State the package rules that apply to every checkpoint: immutable commit plus directory, named command per artifact, raw retention, declared environment, reference from the checkpoint row, valid adverse report, recorded absence never a pass."
     - "Define EP-04, EP-05, EP-06, EP-10, EP-12, EP-13, EP-17 and EP-18 with cut points, procedure, required artifacts, pass condition and disqualifiers."
     - "State that a package changes no checkpoint class and constitutes no Owner acceptance."
-    - "Provide English and ZH-CN mirrors with valid metadata frontmatter."
+    - "Carry the specification as a work-item annex, because the bilingual gate refuses every added Markdown file outside NORMATIVE_ROOTS and pairing a new normative document requires exactly such an added mirror under docs/en and docs/zh-CN."
     - "Add the AID-2026-795 carrier files and one INDEX row."
   out_of_scope:
     - "Producing, executing or reviewing any evidence package."
@@ -35,8 +35,8 @@ scope:
     - "Modifying Rust source, tests, storage schema, migrations, runtime, CI workflows, governance checkers or branch protection."
     - "Declaring D, E, F, G, I or Storage acceptance."
   constraints:
-    - "Only the three new documentation files and this Work Item's three carrier files plus one INDEX row may change."
-    - "The three documents must be semantically equivalent."
+    - "Only the annex document and this Work Item's three carrier files plus one INDEX row may change."
+    - "The annex must agree with the companion contract's checkpoint identifiers and EVIDENCE_REQUIRED classification; it amends neither."
     - "Checkpoint identifiers and their EVIDENCE_REQUIRED classification are taken as given and are not reclassified."
     - "No evidence result, Owner signature, reviewer identity or session identifier may be fabricated."
     - "The session provenance value must remain NOT_VERIFIED."
@@ -54,12 +54,8 @@ evidence:
     note: "Umbrella for Memory Brain and Storage physical consistency. This work item defines closure artifacts only."
 
 documentation:
-  - path: "10-storage-consistency/storage-consistency-evidence-packages.md"
-    relationship: normative
-  - path: "docs/en/10-storage-consistency/storage-consistency-evidence-packages.md"
-    relationship: normative
-  - path: "docs/zh-CN/10-storage-consistency/storage-consistency-evidence-packages.md"
-    relationship: normative
+  - path: "14-ai-development/work-items/AID-2026-795/evidence-packages.md"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-795/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-795/session-evidence.md"
@@ -90,18 +86,18 @@ review:
 
 implementation:
   status: NOT_APPLICABLE
-  summary: "Documentation only: a companion specification defining evidence-package shape for the eight EVIDENCE_REQUIRED checkpoints, with English and ZH-CN mirrors. No code, test, schema or workflow change."
+  summary: "Documentation only: a work-item annex defining evidence-package shape for the eight EVIDENCE_REQUIRED checkpoints. No code, test, schema or workflow change."
   files_changed: []
   tests:
     - name: "document metadata gate"
       status: NOT_RUN
-      result: "Must run against the three new documents at the exact head."
+      result: "Must run against the changed Markdown files at the exact head."
     - name: "bilingual counterpart gate"
       status: NOT_RUN
-      result: "Must run against the canonical document and both mirrors."
+      result: "The annex sits under 14-ai-development/work-items/, a path the gate exempts from pairing; no mirror is added and none is claimed."
     - name: "markdown link integrity"
       status: NOT_RUN
-      result: "Must run against the exact head; the new files add two relative mirror links."
+      result: "Must run against the exact head; the annex adds one relative link to the companion contract."
     - name: "Rust tests"
       status: NOT_APPLICABLE
       result: "No Rust source or test file is changed by this work item."
