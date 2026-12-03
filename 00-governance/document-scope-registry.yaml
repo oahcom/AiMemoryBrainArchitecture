@@ -186,7 +186,7 @@ backlog:
 categorized_scopes:
 
   historical-archive:
-    documents: 261
+    documents: 265
     include:
       - "14-ai-development/work-items/**"
       - "13-engineering-decisions/technology-research/**"
