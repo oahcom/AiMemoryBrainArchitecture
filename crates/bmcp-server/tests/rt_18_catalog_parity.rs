@@ -158,9 +158,17 @@ fn responded(outcome: bmcp_server::RequestOutcome) -> Value {
 }
 
 fn call_unauthenticated(id: u64, name: &str, arguments: &str) -> Value {
-    let body = format!(
-        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"{name}","arguments":{arguments}}}}}"#
-    );
+    let body = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": "tools/call",
+        "params": {
+            "name": name,
+            "arguments": serde_json::from_str::<Value>(arguments)
+                .expect("arguments must be valid JSON"),
+        },
+    })
+    .to_string();
     responded(handle_request_body(body.as_bytes()))
 }
 
@@ -170,9 +178,17 @@ fn call_authenticated(
     name: &str,
     arguments: &str,
 ) -> Value {
-    let body = format!(
-        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"{name}","arguments":{arguments}}}}}"#
-    );
+    let body = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": "tools/call",
+        "params": {
+            "name": name,
+            "arguments": serde_json::from_str::<Value>(arguments)
+                .expect("arguments must be valid JSON"),
+        },
+    })
+    .to_string();
     let port = CountingMemoryPort;
     responded(
         handle_request_body_with_transport_authenticator_and_memory_port(
