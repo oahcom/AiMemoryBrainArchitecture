@@ -319,7 +319,8 @@
       "primary_issues": [
         "#2180"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "ci_parity",
       "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -332,7 +333,8 @@
         "#2184",
         "#2186"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "benchmark",
       "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
