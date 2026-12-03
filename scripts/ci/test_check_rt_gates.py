@@ -49,11 +49,15 @@ def fixture_registry() -> dict:
 
 
 def materialise(root: Path, registry: dict) -> None:
-    """Create every planned_test_path as an empty placeholder file."""
+    """Create every planned_test_path as a real Rust test target."""
     for row in registry["gates"]:
         target = root / row["planned_test_path"]
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text("// placeholder\n", encoding="utf-8")
+        case = row["id"].lower().replace("-", "_") + "_case"
+        target.write_text(
+            f"#[test]\nfn {case}() {{}}\n",
+            encoding="utf-8",
+        )
 
 
 def registry_with_registrations(registry: dict, expires_on: str) -> dict:
@@ -165,8 +169,13 @@ class FourStateGateTest(unittest.TestCase):
     def test_failed_run_exits_nonzero(self) -> None:
         registry = fixture_registry()
 
-        def runner(planned_path: str, repo_root: Path) -> tuple[str, str]:
-            if planned_path == registry["gates"][0]["planned_test_path"]:
+        def runner(
+            discovered: list[tuple[str, str]],
+            repo_root: Path,
+        ) -> tuple[str, str]:
+            first = registry["gates"][0]["planned_test_path"]
+
+            if any(path == first for path, _ in discovered):
                 return (gate.STATE_FAILED, "recorded run exited 101")
 
             return (gate.STATE_PASSED, "recorded run exited 0")
@@ -182,7 +191,10 @@ class FourStateGateTest(unittest.TestCase):
     def test_all_passed_exits_zero(self) -> None:
         registry = fixture_registry()
 
-        def runner(planned_path: str, repo_root: Path) -> tuple[str, str]:
+        def runner(
+            discovered: list[tuple[str, str]],
+            repo_root: Path,
+        ) -> tuple[str, str]:
             return (gate.STATE_PASSED, "recorded run exited 0")
 
         with tempfile.TemporaryDirectory() as raw_root:
@@ -261,7 +273,7 @@ class FourStateGateTest(unittest.TestCase):
             results = gate.evaluate_gates(
                 registry,
                 root,
-                runner=lambda planned_path, repo_root: (
+                runner=lambda discovered, repo_root: (
                     gate.STATE_PASSED,
                     "recorded run exited 0",
                 ),
@@ -555,6 +567,145 @@ class RunReportTest(unittest.TestCase):
         self.assertEqual(fresh["summary"]["path_missing"], 20)
         self.assertTrue(
             all(row["state"] == gate.STATE_PATH_MISSING for row in fresh["gates"])
+        )
+
+
+class DiscoveryTest(unittest.TestCase):
+    """Evidence is discovered by test case name, not by exact file name."""
+
+    def test_reads_test_and_tokio_test_attributes(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            target = Path(raw_root) / "sample.rs"
+            target.write_text(
+                "#[test]\nfn alpha() {}\n\n"
+                "#[tokio::test]\nasync fn beta() {}\n\n"
+                "fn ordinary_helper() {}\n",
+                encoding="utf-8",
+            )
+
+            self.assertEqual(
+                gate.discover_rust_cases(target),
+                ["alpha", "beta"],
+            )
+
+    def test_legacy_planned_test_path_is_a_candidate(self) -> None:
+        self.assertEqual(
+            gate.candidate_paths({"planned_test_path": "tests/sample.rs"}),
+            ["tests/sample.rs"],
+        )
+
+    def test_unknown_candidate_stays_path_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            result = gate.evaluate_gate(
+                {
+                    "id": "RT-02",
+                    "verification_kind": "integration_test",
+                    "planned_test_path": "crates/example/tests/none.rs",
+                    "planned_test_paths": [
+                        "crates/example/tests/none.rs",
+                    ],
+                },
+                Path(raw_root),
+                {},
+                set(),
+            )
+
+        self.assertEqual(result["state"], gate.STATE_PATH_MISSING)
+        self.assertEqual(result["matched"], [])
+
+    def test_existing_file_without_matching_case_is_not_ready(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            target = root / "crates/example/tests/sample.rs"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "#[test]\nfn unrelated() {}\n",
+                encoding="utf-8",
+            )
+
+            result = gate.evaluate_gate(
+                {
+                    "id": "RT-02",
+                    "verification_kind": "integration_test",
+                    "planned_test_path": "crates/example/tests/sample.rs",
+                    "case_names": ["required_case"],
+                },
+                root,
+                {},
+                set(),
+            )
+
+        self.assertEqual(result["state"], gate.STATE_NOT_RUNNABLE)
+        self.assertEqual(result["matched"], [])
+
+    def test_zero_case_never_passes_even_with_a_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            target = root / "crates/example/tests/sample.rs"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("// no tests here\n", encoding="utf-8")
+
+            result = gate.evaluate_gate(
+                {
+                    "id": "RT-02",
+                    "verification_kind": "integration_test",
+                    "planned_test_path": "crates/example/tests/sample.rs",
+                },
+                root,
+                {},
+                set(),
+                runner=lambda discovered, repo: (gate.STATE_PASSED, "x"),
+            )
+
+        self.assertEqual(result["state"], gate.STATE_NOT_RUNNABLE)
+
+    def test_multi_path_candidates_report_target_and_case(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+            first = root / "crates/example/tests/first.rs"
+            second = root / "crates/example/tests/second.rs"
+            first.parent.mkdir(parents=True, exist_ok=True)
+            first.write_text("#[test]\nfn alpha() {}\n", encoding="utf-8")
+            second.write_text("#[test]\nfn beta() {}\n", encoding="utf-8")
+
+            result = gate.evaluate_gate(
+                {
+                    "id": "RT-02",
+                    "verification_kind": "integration_test",
+                    "planned_test_path": "crates/example/tests/first.rs",
+                    "planned_test_paths": [
+                        "crates/example/tests/first.rs",
+                        "crates/example/tests/second.rs",
+                    ],
+                },
+                root,
+                {},
+                set(),
+            )
+
+        self.assertEqual(result["state"], gate.STATE_NOT_RUNNABLE)
+        self.assertEqual(
+            result["matched"],
+            [
+                {"path": "crates/example/tests/first.rs", "case": "alpha"},
+                {"path": "crates/example/tests/second.rs", "case": "beta"},
+            ],
+        )
+
+    def test_candidate_keys_are_schema_validated(self) -> None:
+        registry = fixture_registry()
+        registry["gates"][0]["planned_test_paths"] = ["../escape.rs"]
+        registry["gates"][1]["case_names"] = []
+        registry["gates"][2]["case_name_pattern"] = "("
+
+        errors = gate.validate_registry(registry)
+
+        self.assertTrue(
+            any(e.startswith("E_PLANNED_PATHS:") for e in errors)
+        )
+        self.assertTrue(any(e.startswith("E_CASE_NAMES:") for e in errors))
+        self.assertTrue(
+            any(e.startswith("E_CASE_NAME_PATTERN:") for e in errors)
         )
 
 
