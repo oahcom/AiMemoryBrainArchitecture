@@ -500,7 +500,7 @@ impl SqliteMemoryStorage {
     fn tombstone_payload(&mut self, memory_id: &OpaqueId) -> Result<(), StorageError> {
         let tx = self.begin_write()?;
         Self::tombstone_payload_in_tx(tx.connection(), memory_id, None)?;
-        tx.commit()
+        Ok(tx.commit()?)
     }
 }
 

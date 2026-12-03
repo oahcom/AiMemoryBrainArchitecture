@@ -139,6 +139,7 @@ impl SqliteUnitOfWork {
                     return Ok(ActiveWriteTx {
                         connection,
                         committed: false,
+                        expectations: CommitExpectations::default(),
                     });
                 }
 
@@ -193,6 +194,50 @@ impl SqliteMemoryStorage {
     }
 }
 
+/// Commit-boundary verification failure.
+///
+/// Each authority dimension has its own variant so callers can tell a
+/// permission, forget-fence, and revision conflict apart.
+#[derive(Debug)]
+pub enum UowCommitError {
+    /// The I PermissionEpoch watermark moved away from the expected value.
+    PermissionEpochMismatch { expected: u64, actual: u64 },
+
+    /// The D ForgetFence generation moved away from the expected value.
+    ForgetFenceMismatch { expected: u64, actual: u64 },
+
+    /// The memory's aggregate revision moved away from the expected value.
+    RevisionMismatch {
+        memory_id: String,
+        expected: u64,
+        actual: u64,
+    },
+
+    /// A read or COMMIT failed; the unit of work was already rolled back.
+    Storage(StorageError),
+}
+
+impl From<UowCommitError> for StorageError {
+    fn from(error: UowCommitError) -> Self {
+        match error {
+            UowCommitError::PermissionEpochMismatch { .. }
+            | UowCommitError::ForgetFenceMismatch { .. }
+            | UowCommitError::RevisionMismatch { .. } => StorageError::StaleVersion,
+
+            UowCommitError::Storage(error) => error,
+        }
+    }
+}
+
+/// Caller-declared expectations. An absent dimension is not verified, which
+/// preserves the commit semantics of call sites not yet wired to authority.
+#[derive(Debug, Default)]
+struct CommitExpectations {
+    permission_epoch: Option<u64>,
+    forget_fence_generation: Option<u64>,
+    revisions: Vec<(String, u64)>,
+}
+
 /// Exclusive write handle produced by the single BEGIN IMMEDIATE.
 ///
 /// The guard owns no SQLite connection. It borrows the connection whose
@@ -211,6 +256,7 @@ impl SqliteMemoryStorage {
 pub struct ActiveWriteTx<'conn> {
     connection: &'conn Connection,
     committed: bool,
+    expectations: CommitExpectations,
 }
 
 impl ActiveWriteTx<'_> {
@@ -224,11 +270,97 @@ impl ActiveWriteTx<'_> {
         self.connection
     }
 
+    /// Declares the expected I PermissionEpoch.
+    pub fn expect_permission_epoch(&mut self, expected: u64) {
+        self.expectations.permission_epoch = Some(expected);
+    }
+
+    /// Declares the expected D ForgetFence generation.
+    pub fn expect_forget_fence_generation(&mut self, expected: u64) {
+        self.expectations.forget_fence_generation = Some(expected);
+    }
+
+    /// Declares the expected aggregate revision for a memory.
+    pub fn expect_revision(&mut self, memory_id: impl Into<String>, expected: u64) {
+        let memory_id = memory_id.into();
+        if let Some((_, value)) = self
+            .expectations
+            .revisions
+            .iter_mut()
+            .find(|(id, _)| id == &memory_id)
+        {
+            *value = expected;
+        } else {
+            self.expectations.revisions.push((memory_id, expected));
+        }
+    }
+
+    /// Reads a nonnegative integer from the existing transaction.
+    fn read_u64(&self, sql: &str, parameter: Option<&str>) -> Result<u64, UowCommitError> {
+        let value: i64 = match parameter {
+            Some(id) => self.connection.query_row(sql, [id], |row| row.get(0)),
+            None => self.connection.query_row(sql, [], |row| row.get(0)),
+        }
+        .map_err(|_| UowCommitError::Storage(StorageError::TransactionUnavailable))?;
+
+        u64::try_from(value)
+            .map_err(|_| UowCommitError::Storage(StorageError::TransactionUnavailable))
+    }
+
+    /// Re-verifies declared expectations using the same transaction. Each
+    /// dimension fails closed on its own.
+    fn verify_commit_boundary(&self) -> Result<(), UowCommitError> {
+        if let Some(expected) = self.expectations.permission_epoch {
+            let actual = self.read_u64(
+                "SELECT max_i_permission_epoch FROM canonical_authority_watermarks WHERE singleton=1",
+                None,
+            )?;
+            if actual != expected {
+                return Err(UowCommitError::PermissionEpochMismatch { expected, actual });
+            }
+        }
+
+        if let Some(expected) = self.expectations.forget_fence_generation {
+            let actual = self.read_u64(
+                "SELECT max_d_fence_generation FROM canonical_authority_watermarks WHERE singleton=1",
+                None,
+            )?;
+            if actual != expected {
+                return Err(UowCommitError::ForgetFenceMismatch { expected, actual });
+            }
+        }
+
+        for (memory_id, expected) in &self.expectations.revisions {
+            let actual = self.read_u64(
+                "SELECT COALESCE(MAX(version_number),0) FROM versions WHERE memory_id=?1",
+                Some(memory_id),
+            )?;
+            if actual != *expected {
+                return Err(UowCommitError::RevisionMismatch {
+                    memory_id: memory_id.clone(),
+                    expected: *expected,
+                    actual,
+                });
+            }
+        }
+
+        Ok(())
+    }
+
     /// The single commit point of the unit of work.
-    pub fn commit(mut self) -> Result<(), StorageError> {
+    ///
+    /// Declared PermissionEpoch, ForgetFence, and Revision expectations are
+    /// re-verified at the commit boundary. 在提交边界复验，失败即整体回滚。
+    pub fn commit(mut self) -> Result<(), UowCommitError> {
+        if let Err(error) = self.verify_commit_boundary() {
+            let _ = self.connection.execute_batch("ROLLBACK");
+            self.committed = true;
+            return Err(error);
+        }
+
         self.connection
             .execute_batch("COMMIT")
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+            .map_err(|_| UowCommitError::Storage(StorageError::TransactionUnavailable))?;
 
         self.committed = true;
         Ok(())

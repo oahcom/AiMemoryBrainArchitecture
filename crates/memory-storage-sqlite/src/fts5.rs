@@ -118,7 +118,7 @@ impl SqliteMemoryStorage {
             content_text,
             scope,
         )?;
-        tx.commit()
+        Ok(tx.commit()?)
     }
 
     pub fn advance_fts5_watermark(
@@ -127,7 +127,7 @@ impl SqliteMemoryStorage {
     ) -> Result<(), StorageError> {
         let mut tx = SqliteUnitOfWork::begin(&mut self.connection)?;
         advance_fts5_watermark_in_tx(&mut tx, watermark)?;
-        tx.commit()
+        Ok(tx.commit()?)
     }
 
     pub fn fts5_watermark(
@@ -152,7 +152,7 @@ impl SqliteMemoryStorage {
             canonical_cursor,
             lifecycle_cursor,
         )?;
-        tx.commit()
+        Ok(tx.commit()?)
     }
 
     pub fn erase_and_reindex(&mut self, memory_ids: &[OpaqueId]) -> Result<usize, StorageError> {

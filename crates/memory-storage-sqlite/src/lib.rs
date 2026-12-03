@@ -10,6 +10,9 @@ pub mod uow;
 pub mod vector_index;
 
 #[cfg(test)]
+mod commit_boundary_tests;
+
+#[cfg(test)]
 mod forget_wiring_tests;
 
 use memory_domain::{

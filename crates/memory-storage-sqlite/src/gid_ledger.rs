@@ -215,7 +215,7 @@ impl super::SqliteMemoryStorage {
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?
             .map(|(decision, authority, cursor)| {
-                Ok(TerminalRecord {
+                Ok::<TerminalRecord, StorageError>(TerminalRecord {
                     gid: gid.to_owned(),
                     decision: TerminalDecision::parse(&decision)?,
                     decision_authority: authority,
