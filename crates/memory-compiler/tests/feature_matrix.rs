@@ -1,6 +1,6 @@
 //! The five pure pipeline stages must be usable with no admission ledger.
 //!
-//! `memory-compiler`'s `sqlite` feature pulls `rusqlite` with `bundled`, which
+//! `memory-compiler`'s `sqlite` feature links a bundled SQLite engine, which
 //! needs a C compiler, and it is opt-in: `default = []`. The stages themselves
 //! never touch the ledger, so this file drives all five of them end to end under
 //! `--no-default-features` and proves the C-free build exposes a working

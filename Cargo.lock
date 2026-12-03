@@ -457,7 +457,6 @@ dependencies = [
  "memory-event-store-sqlite",
  "memory-storage",
  "memory-storage-sqlite",
- "rusqlite",
  "serde",
  "serde_json",
  "sha2",
