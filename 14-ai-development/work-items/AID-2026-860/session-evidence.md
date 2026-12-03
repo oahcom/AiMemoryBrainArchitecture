@@ -13,8 +13,62 @@ normative_status: Informative
 ## 1. Work identification
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
-Base: `origin/main` at `77d679e8fd8db49494c2d59581a1e4ac9ff8224f`
+Base: `origin/main` at `b2c6667ab5158db64d2cf7d7219be03983e9ecac` (this branch merged `origin/main` twice while open)
 Branch: `fix/2026-12-03-registered-pending-must-fail`
+
+## Session role / use case
+
+`implementation_authoring` — a coordinator-dispatched subagent lane was asked to fix one defect in
+`scripts/ci/check_rt_gates.py` (the `REGISTERED_PENDING` state zeroed `path_missing` and the exit
+code) plus its own test file, under a minimal-diff boundary, and to ship it as one PR.
+
+## Actual AI input
+
+The dispatch prompt is `prompt-v1.md` in this directory (SHA-256
+`193422fe1a31fcd5a56ddbe1fb27c894342a6baf74535681b74436b28861c0aa`, 5683 bytes, blob
+`828f4d8873439aa27680d4b7d8d89b155ceba89e`). Its operative text, verbatim:
+
+```text
+Windows PowerShell，禁止 WSL。仓库 `D:\code\AiMemoryBrainArchitecture`，token `D:\code\_aimb\.ghtok`。
+**最小修复 PR，只动检查器与它的测试。**
+
+缺陷（已实测，`origin/main` 干净 worktree）
+$ python -X utf8 scripts/ci/check_rt_gates.py
+RT SUMMARY: passed=0 failed=0 not_runnable=0 path_missing=0 registered_pending=20
+RT gate evaluation: PENDING BASELINE (20/20 registered as approved-but-unimplemented) ...
+$ echo $?
+0
+**20 条 RT 一条都没验收，退出码却是 0。** 来源是已合入的 `#2438`（`AID-2026-984`）：它往
+`rt_gates.json` 加了顶层 `registered_pending` 块，并把该态的退出码定为 0。
+副作用：`path_missing` 从 15 变成 0，而文件其实依然不存在——可计数信号被抹掉了。
+
+Owner 裁决（Q1=A / Q2=A）：
+> REGISTERED_PENDING 可以保留为独立的登记状态，供报告展示，但必须非零退出，与 PATH_MISSING 同级；
+> 登记未实现项不等于验收通过。保留 registered_pending 的 path、reason、到期日及独立计数；
+> 同时恢复缺失语义的可见性，报告必须明确显示 passed=0、registered_pending=20，
+> 并以非零退出阻断 required check。不得把登记状态计入 PASSED，也不得用到期日豁免退出码。
+> 由本 lane 提最小修复 PR；不回退登记内容，不改其他 lane 的测试文件。
+```
+
+## AI-visible output
+
+```text
+$ python -X utf8 scripts/ci/check_rt_gates.py
+RT SUMMARY: passed=0 failed=0 not_runnable=9 path_missing=11 registered_pending=17
+$ echo $?
+4
+
+$ python -X utf8 scripts/ci/check_rt_gates.py --self-test
+SELF-TEST OK
+
+$ python -X utf8 -m pytest scripts/ci/test_check_rt_gates.py -q
+28 passed
+
+$ python -X utf8 scripts/ci/check_test_reachability.py
+Gate wiring: 47 gate scripts, 3 unwired, 3 baselined
+$ echo $?
+0
+```
 
 ## 2. Prompt provenance
 
