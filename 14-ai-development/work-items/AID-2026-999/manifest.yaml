@@ -1,4 +1,4 @@
-work_item_id: AID-2026-992
+work_item_id: AID-2026-999
 title: "Clear the crate-layering and Test reachability failures on main by declaring the measured edge and wiring two unreferenced self-tests"
 class: CI-REPAIR
 risk: R1
@@ -19,7 +19,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "c994ac5c4961c4d801002e80456ec4af96c02713"
 tracking_issue: "CI failure on main; no issue"
-prompt_file: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
 prompt_sha256: "388555476fb1aa2afe5b2babec644633639a552a01cf87820eb89a4e830934c0"
 prompt_bytes: 1820
 prompt_file_blob_sha: "2dce3b0b264dcad86bf0874b58932b2090e66cae"
@@ -35,7 +35,7 @@ scope:
     - ".github/workflows/arch-gates.yml"
     - ".github/workflows/repository-hygiene.yml"
     - "scripts/ci/baselines/gate-wiring.txt"
-    - "14-ai-development/work-items/AID-2026-992/"
+    - "14-ai-development/work-items/AID-2026-999/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "crates/**, including crates/memory-event-store-sqlite/Cargo.toml: the dependency is a legal L3 -> L2 edge and is not reverted here."
@@ -69,13 +69,13 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-992/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-999/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-999/session-evidence.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-992/evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-999/evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
@@ -88,12 +88,12 @@ session_evidence:
   - role: repair_authoring
     issue_refs: []
     implementing_ai_session: "NOT_RECORDED"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
     executed_prompt_sha256: "388555476fb1aa2afe5b2babec644633639a552a01cf87820eb89a4e830934c0"
     executed_prompt_bytes: 1820
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-999/session-evidence.md"
 
 implementation:
   status: IN_PROGRESS
@@ -113,10 +113,10 @@ implementation:
     - ".github/workflows/arch-gates.yml"
     - ".github/workflows/repository-hygiene.yml"
     - "scripts/ci/baselines/gate-wiring.txt"
-    - "14-ai-development/work-items/AID-2026-992/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-992/session-evidence.md"
-    - "14-ai-development/work-items/AID-2026-992/evidence.md"
+    - "14-ai-development/work-items/AID-2026-999/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-999/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-999/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-999/evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: check_crate_layering.py exit 0, RESULT PASS."
