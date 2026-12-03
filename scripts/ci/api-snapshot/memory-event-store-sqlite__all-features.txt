@@ -647,6 +647,7 @@ impl<T> typenum::type_operators::Same for memory_event_store_sqlite::SqliteAdmis
 pub type memory_event_store_sqlite::SqliteAdmissionLedger::Output = T
 pub struct memory_event_store_sqlite::SqliteEventStore
 impl memory_event_store_sqlite::SqliteEventStore
+pub fn memory_event_store_sqlite::SqliteEventStore::accept_in_transaction(&memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_event_store::EventEnvelope, &[memory_domain::ScopeRef]) -> core::result::Result<memory_event_store::AcceptedReceipt, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::in_memory() -> core::result::Result<Self, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::pending_compile_intents(&self) -> core::result::Result<alloc::vec::Vec<memory_event_store_sqlite::PendingCompileIntent>, memory_event_store::EventStoreError>

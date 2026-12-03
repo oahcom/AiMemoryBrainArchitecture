@@ -289,32 +289,43 @@ Neither type may be substituted for the other, and a persisted watermark alone m
 
 ### 1. T1 — Atomic Logical Suppression and Invalidation
 
-T1 must execute within one transaction. The following operations must be committed atomically:
+T1 must execute within one write transaction. The following operations must be committed atomically:
 
 1. Advance the authoritative D Fence.
-2. Synchronize the corresponding read-only Storage Fence projection.
-3. Record index invalidation.
-4. Enqueue durable physical-cleanup work.
+2. Update the Memory lifecycle state to `Forgotten`.
+3. Synchronize the corresponding Storage Fence projection.
+4. Invalidate the vector index.
+5. Delete the external-content FTS5 documents using the exact original `rowid` and indexed column values, through per-document `'delete'` operations.
+6. Persist the payload tombstone.
+7. Enqueue durable physical-cleanup work.
+8. Commit the transaction.
 
 Only after this transaction commits may the operation be considered T1-complete. From that point onward, all affected reads and writes must fail closed immediately.
 
-T1 MUST NOT wait for `VACUUM`, WAL checkpoint `TRUNCATE`, or global connection closure. Physical cleanup is not part of the online atomic suppression path.
+T1 MUST NOT wait for `VACUUM`, WAL checkpoint `TRUNCATE`, or global connection closure. The per-document FTS5 `'delete'` in T1 is part of transactional index invalidation; it does not mean that T1 performs physical file compaction or complete physical reclamation.
 
-### 2. T2 — Durable Asynchronous Physical Purge
+### 2. T2 — Physical Erasure
 
-T2 is performed by a durable maintenance worker. It must be retryable, independently auditable, and must not weaken the T1 guarantee.
+T2 is a separate physical-cleanup entry point. It requires the corresponding T1 Forget Fence to have committed; without that Fence, it must fail closed.
 
-The worker must cover the following operations:
+The current implementation performs the following operations:
 
-- **External-content FTS5 cleanup:** Delete the exact original `rowid` and indexed values. Rebuild is permitted ONLY after the canonical Forget transaction has committed.
-- **Secure deletion:** Verify `PRAGMA secure_delete=ON` and FTS5 `secure-delete=1`. The runtime SQLite version must be at least `3.42`.
-- **WAL maintenance:** Perform the applicable WAL checkpoint after the required cleanup.
-- **VACUUM:** Never run inside an active transaction.
-- **Connection and handle maintenance:** Perform the required pool and handle maintenance as part of the physical cleanup process.
-- **Backup and snapshot purge:** Include the explicitly governed backup and snapshot scope.
-- **Canary verification:** Perform a byte scan and require zero hits for the purged material.
+1. Enable `PRAGMA secure_delete=ON`, applying SQLite secure deletion to ordinary tables, including FTS5 shadow tables.
+2. Call `erase_and_reindex()` to execute per-document FTS5 `'delete'` operations using the exact original `rowid` and indexed column values for Forgotten or fenced memories, and commit that write transaction.
+3. Persist the payload tombstone.
+4. Execute WAL checkpoint `TRUNCATE`.
+5. Execute `VACUUM`, never inside an active transaction.
+6. Execute WAL checkpoint `TRUNCATE` again.
+7. Mark the corresponding cleanup task as `done`.
+8. Perform the Canary byte-scan zero-hit proof.
 
-If a long-running reader blocks maintenance, T2 must retry and alert. Such blocking must not roll back or delay the already committed T1 logical suppression.
+The current SQLite build does not support the FTS5 table-level `'secure-delete=1'` option. Therefore, `PRAGMA secure_delete=ON` must not be represented as that FTS5 table-level option, and the implementation must not claim that FTS5 `'secure-delete'=1` has been configured or verified.
+
+The current `erase_and_reindex()` implementation performs per-document `'delete'`, transaction commit, WAL checkpoint and `VACUUM`. It does not execute FTS5 `'rebuild'`. The documentation must not describe `'rebuild'` as an operation performed by the current T2 implementation.
+
+Long-running readers must not cause an already committed T1 transaction to be rolled back. Retry and alert behavior for blocked physical maintenance belongs to the applicable maintenance scheduling mechanism.
+
+T1 and T2 must retain independent completion conditions, execution windows and SLAs. Completion of T2 physical cleanup must never be a prerequisite for T1 Forget effectiveness.
 
 ### 3. Erasure Levels and Claims
 
