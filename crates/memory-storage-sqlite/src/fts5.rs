@@ -960,12 +960,24 @@ pub fn rebuild_fts5_index_with_authority_in_tx(
     )
 }
 
-/// `wal_checkpoint(TRUNCATE)` reports contention as a busy *status*, not a SQL
-/// error, so a truncate that did not happen still returns `Ok`. A caller that
-/// claims the WAL was truncated has to look at that status: a stubborn reader
-/// leaves `busy = 1` and the reclaim did not occur.
+/// `wal_checkpoint(TRUNCATE)` reports contention as a busy *status*, not an SQL
+/// error. A caller that claims the WAL was truncated has to look at that status:
+/// a stubborn reader leaves `busy = 1` and the reclaim did not occur.
+///
+/// Do not let SQLite's general-purpose busy timeout turn a retryable checkpoint
+/// into a multi-second stall. T2 owns retry/backoff policy, so make this
+/// checkpoint attempt non-blocking and restore the connection's prior timeout
+/// immediately afterward.
 fn checkpoint_truncate(connection: &Connection) -> Result<(i64, i64), StorageError> {
-    let result = connection
+    let previous_timeout_ms: i64 = connection
+        .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    connection
+        .busy_timeout(std::time::Duration::ZERO)
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let checkpoint_result = connection
         .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
             Ok((
                 row.get::<_, i64>(0)?,
@@ -973,8 +985,18 @@ fn checkpoint_truncate(connection: &Connection) -> Result<(i64, i64), StorageErr
                 row.get::<_, i64>(2)?,
             ))
         })
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+        .map_err(|_| StorageError::TransactionUnavailable);
 
+    // Restore even when the checkpoint statement itself failed.
+    let restore_result = connection
+        .busy_timeout(std::time::Duration::from_millis(
+            previous_timeout_ms.max(0) as u64
+        ))
+        .map_err(|_| StorageError::TransactionUnavailable);
+
+    restore_result?;
+
+    let result = checkpoint_result?;
     crate::forget::validate_wal_checkpoint(result)
 }
 

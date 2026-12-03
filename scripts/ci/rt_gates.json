@@ -232,6 +232,14 @@
       "status": "Pending",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
+      "case_names": [
+        "t2_checkpoint_blocked_by_long_reader_reports_busy",
+        "t2_checkpoint_success_reports_truncated_wal",
+        "t2_checkpoint_succeeds_after_reader_releases",
+        "t2_retry_scheduler_alerts_and_returns_pending_when_reader_remains",
+        "t2_retry_scheduler_completes_after_reader_releases_during_backoff",
+        "t2_pending_cleanup_resumes_after_database_reopen"
+      ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
