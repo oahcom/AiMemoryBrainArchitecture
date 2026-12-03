@@ -30,7 +30,7 @@ document_metadata:
 - Head: `c842a348a3`
 - Working branch: `fix/delegation-v2-staleness`
 - Work Item: `AID-2026-963`
-- Pull request: #2363
+- Pull request: #2400
 - Related issue: #2187
 - Execution date: 2026-12-03
 

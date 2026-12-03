@@ -90,8 +90,12 @@ implementation:
   - epoch_cascade_takes_no_per_grant_revocation_channel
   - delegation_validity_valid_chain_succeeds
 review:
+  required: true
   status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
   reviewer_identity: NOT_ASSIGNED
-  acceptance_authority: USER-PRINCIPAL-DELEGATED
-  independent_review_completed: false
-  approval_status: PENDING
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
