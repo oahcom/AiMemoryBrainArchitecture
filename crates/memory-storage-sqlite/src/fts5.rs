@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{DAuthorityPort, SqliteDAuthority};
 use crate::uow::{ActiveWriteTx, SqliteUnitOfWork};
@@ -952,20 +954,66 @@ pub fn rebuild_fts5_index_with_authority_in_tx(
     )
 }
 
+/// How many times a T2 WAL checkpoint is retried while a reader pins the WAL.
+///
+/// `[待实测校准]`: V3 `#2182` (`BR-04`) freezes the behavior — long-reader
+/// blocking triggers retry and never rolls back T1 — but the numeric budget
+/// belongs to the `#2184` Calibration Suite. This is a named placeholder, not a
+/// calibrated value.
+const T2_CHECKPOINT_ATTEMPTS: u32 = 3;
+
+/// Busy-handler window for a single T2 checkpoint attempt.
+///
+/// Scoped to the attempt and restored afterwards, so the connection's
+/// foreground `busy_timeout` (the T1 write path) is untouched.
+/// `[待实测校准]`
+const T2_CHECKPOINT_ATTEMPT_TIMEOUT: Duration = Duration::from_millis(10);
+
+/// Wait between T2 checkpoint attempts. `[待实测校准]`
+const T2_CHECKPOINT_BACKOFF: Duration = Duration::from_millis(50);
+
 /// `wal_checkpoint(TRUNCATE)` reports contention as a busy *status*, not a SQL
 /// error, so a truncate that did not happen still returns `Ok`. A caller that
 /// claims the WAL was truncated has to look at that status: a stubborn reader
 /// leaves `busy = 1` and the reclaim did not occur.
+///
+/// T2 is the background stage, so contention is retried within a bounded
+/// budget instead of being reported as a reclaim (V3 `#2182` `BR-04`:
+/// "Long-reader blocking triggers retry/alert without rolling back T1").
+/// Exhausting the budget is [`StorageError::WriteLockBusy`], which leaves the
+/// cleanup task `pending` for the next worker pass.
 fn checkpoint_truncate(connection: &Connection) -> Result<(), StorageError> {
-    let busy: i64 = connection
-        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
-        .map_err(|_| StorageError::TransactionUnavailable)?;
+    let original_timeout_ms: u64 = connection
+        .query_row("PRAGMA busy_timeout", [], |row| row.get::<_, i64>(0))
+        .map_err(|_| StorageError::TransactionUnavailable)?
+        as u64;
 
-    if busy != 0 {
-        return Err(StorageError::TransactionUnavailable);
+    let mut attempts = 0;
+    loop {
+        attempts += 1;
+        connection
+            .busy_timeout(T2_CHECKPOINT_ATTEMPT_TIMEOUT)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let busy: Result<i64, rusqlite::Error> =
+            connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0));
+        crate::uow::restore_busy_timeout(connection, original_timeout_ms)?;
+
+        match busy {
+            Ok(0) => return Ok(()),
+            Ok(_) => {}
+            Err(error) if crate::uow::is_retryable_lock_error(&error) => {}
+            Err(_) => return Err(StorageError::TransactionUnavailable),
+        }
+
+        if attempts >= T2_CHECKPOINT_ATTEMPTS {
+            return Err(StorageError::WriteLockBusy {
+                attempts,
+                timeout_ms: T2_CHECKPOINT_ATTEMPT_TIMEOUT.as_millis() as u64,
+            });
+        }
+
+        std::thread::sleep(T2_CHECKPOINT_BACKOFF);
     }
-
-    Ok(())
 }
 
 /// Erase the FTS documents of forgotten or fenced memories inside the
@@ -1960,5 +2008,61 @@ mod tests {
             db.fts5_partition_authority("bad-generation"),
             Err(StorageError::InvalidSchema)
         );
+    }
+
+    /// A blocked T2 checkpoint must exhaust its bounded retry budget and hand
+    /// the connection back with the foreground `busy_timeout` intact.
+    #[test]
+    fn t2_checkpoint_retries_then_restores_the_connection_busy_timeout() {
+        let path = std::env::temp_dir().join(format!(
+            "rt13-busy-restore-{}-{}.sqlite",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let store = SqliteMemoryStorage::open(&path).expect("open storage");
+        store
+            .connection
+            .execute_batch("CREATE TABLE IF NOT EXISTS probe (x); INSERT INTO probe VALUES (1);")
+            .expect("write a WAL frame");
+
+        let reader = Connection::open(&path).expect("open reader");
+        reader
+            .busy_timeout(Duration::from_millis(100))
+            .expect("reader busy timeout");
+        reader.execute_batch("BEGIN;").expect("begin reader");
+        let seen: i64 = reader
+            .query_row("SELECT COUNT(*) FROM probe", [], |row| row.get(0))
+            .expect("pin the WAL snapshot");
+        assert_eq!(seen, 1);
+
+        let blocked = checkpoint_truncate(&store.connection);
+        assert!(
+            matches!(
+                blocked,
+                Err(StorageError::WriteLockBusy { attempts, .. }) if attempts >= 2
+            ),
+            "a blocked checkpoint must retry before failing: {blocked:?}"
+        );
+
+        let restored: i64 = store
+            .connection
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .expect("read busy_timeout");
+        assert_eq!(
+            restored, 5000,
+            "T2 attempts must not leave a reduced busy_timeout behind for T1"
+        );
+
+        let _ = reader.execute_batch("COMMIT;");
+        drop(reader);
+        drop(store);
+        for suffix in ["", "-wal", "-shm"] {
+            let mut name = path.as_os_str().to_os_string();
+            name.push(suffix);
+            let _ = std::fs::remove_file(std::path::PathBuf::from(name));
+        }
     }
 }

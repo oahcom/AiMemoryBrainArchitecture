@@ -197,7 +197,7 @@ impl SqliteUnitOfWork {
 }
 
 /// Returns whether an SQLite error represents retryable lock contention.
-fn is_retryable_lock_error(error: &SqliteError) -> bool {
+pub(crate) fn is_retryable_lock_error(error: &SqliteError) -> bool {
     matches!(
         error,
         SqliteError::SqliteFailure(code, _)
@@ -209,7 +209,10 @@ fn is_retryable_lock_error(error: &SqliteError) -> bool {
 }
 
 /// Restores the connection's original busy timeout.
-fn restore_busy_timeout(connection: &Connection, timeout_ms: u64) -> Result<(), StorageError> {
+pub(crate) fn restore_busy_timeout(
+    connection: &Connection,
+    timeout_ms: u64,
+) -> Result<(), StorageError> {
     connection
         .busy_timeout(Duration::from_millis(timeout_ms))
         .map_err(|_| StorageError::TransactionUnavailable)
