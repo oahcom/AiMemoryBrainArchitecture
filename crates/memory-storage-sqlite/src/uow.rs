@@ -156,8 +156,20 @@ impl SqliteUnitOfWork {
                         return Err(StorageError::TransactionUnavailable);
                     }
 
+                    let begin_authority_watermarks =
+                        match read_begin_authority_watermarks(connection) {
+                            Ok(watermarks) => watermarks,
+                            Err(error) => {
+                                if connection.execute_batch("ROLLBACK").is_err() {
+                                    return Err(StorageError::TransactionUnavailable);
+                                }
+                                return Err(error);
+                            }
+                        };
+
                     return Ok(ActiveWriteTx {
                         connection,
+                        begin_authority_watermarks,
                         committed: false,
                     });
                 }
@@ -206,11 +218,57 @@ fn restore_busy_timeout(connection: &Connection, timeout_ms: u64) -> Result<(), 
         .map_err(|_| StorageError::TransactionUnavailable)
 }
 
+/// Reads the authority watermark snapshot taken when the transaction opens.
+///
+/// A database without the watermark table has no watermark to hold monotonic.
+fn read_begin_authority_watermarks(
+    connection: &Connection,
+) -> Result<Option<(i64, i64)>, StorageError> {
+    let table_exists: bool = connection
+        .query_row(
+            "SELECT EXISTS(
+                 SELECT 1
+                 FROM sqlite_schema
+                 WHERE type = 'table'
+                   AND name = 'canonical_authority_watermarks'
+             )",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    if !table_exists {
+        return Ok(None);
+    }
+
+    let watermarks: Option<(i64, i64)> = connection
+        .query_row(
+            "SELECT max_d_fence_generation, max_i_permission_epoch
+             FROM canonical_authority_watermarks
+             WHERE singleton = 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    let watermarks = watermarks.ok_or(StorageError::CommitEvidenceMismatch)?;
+
+    if watermarks.0 < 0 || watermarks.1 < 0 {
+        return Err(StorageError::CommitEvidenceMismatch);
+    }
+
+    Ok(Some(watermarks))
+}
+
 /// Revalidates the existing D-authority facts and their persisted watermarks.
 ///
 /// Fence facts and their watermarks form one validation group. The commit
 /// cursor authority is an independent, optional validation group.
-fn validate_commit_evidence(connection: &Connection) -> Result<(), StorageError> {
+fn validate_commit_evidence(
+    connection: &Connection,
+    begin_authority_watermarks: Option<(i64, i64)>,
+) -> Result<(), StorageError> {
     let authority_tables: (i64, i64, i64) = connection
         .query_row(
             "SELECT
@@ -243,7 +301,7 @@ fn validate_commit_evidence(connection: &Connection) -> Result<(), StorageError>
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        let authority_watermarks: Option<(i64, i64)> = connection
+        let current_watermarks: Option<(i64, i64)> = connection
             .query_row(
                 "SELECT max_d_fence_generation, max_i_permission_epoch
                  FROM canonical_authority_watermarks
@@ -254,18 +312,19 @@ fn validate_commit_evidence(connection: &Connection) -> Result<(), StorageError>
             .optional()
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        let (watermark_generation, watermark_epoch) =
-            authority_watermarks.ok_or(StorageError::CommitEvidenceMismatch)?;
-        let (fence_generation, fence_epoch) = fence_maxima;
+        let current_watermarks = current_watermarks.ok_or(StorageError::CommitEvidenceMismatch)?;
 
-        if fence_generation < 0
-            || fence_epoch < 0
-            || watermark_generation < 0
-            || watermark_epoch < 0
-            || fence_generation > watermark_generation
-            || fence_epoch > watermark_epoch
-        {
+        let (fence_generation, fence_epoch) = fence_maxima;
+        let (current_generation, current_epoch) = current_watermarks;
+
+        if fence_generation < 0 || fence_epoch < 0 || current_generation < 0 || current_epoch < 0 {
             return Err(StorageError::CommitEvidenceMismatch);
+        }
+
+        if let Some((begin_generation, begin_epoch)) = begin_authority_watermarks {
+            if current_generation < begin_generation || current_epoch < begin_epoch {
+                return Err(StorageError::CommitEvidenceMismatch);
+            }
         }
     } else if fences_table != 0 || watermarks_table != 0 {
         return Err(StorageError::CommitEvidenceMismatch);
@@ -318,6 +377,7 @@ impl SqliteMemoryStorage {
 /// ```
 pub struct ActiveWriteTx<'conn> {
     connection: &'conn Connection,
+    begin_authority_watermarks: Option<(i64, i64)>,
     committed: bool,
 }
 
@@ -444,7 +504,9 @@ impl ActiveWriteTx<'_> {
 
     /// The single commit point of the unit of work.
     pub fn commit(mut self) -> Result<(), StorageError> {
-        if let Err(error) = validate_commit_evidence(self.connection) {
+        if let Err(error) =
+            validate_commit_evidence(self.connection, self.begin_authority_watermarks)
+        {
             if self.connection.execute_batch("ROLLBACK").is_err() {
                 self.committed = true;
                 return Err(StorageError::TransactionUnavailable);
@@ -564,6 +626,7 @@ mod active_write_tx_guard_tests {
         connection.execute_batch("BEGIN IMMEDIATE").unwrap();
         let tx = ActiveWriteTx {
             connection: &connection,
+            begin_authority_watermarks: None,
             committed: false,
         };
 

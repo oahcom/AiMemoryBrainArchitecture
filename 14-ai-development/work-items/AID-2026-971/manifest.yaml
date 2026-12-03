@@ -1,0 +1,111 @@
+work_item_id: AID-2026-971
+title: "Verify evidence at the ActiveWriteTx commit boundary"
+class: CODE/ARCH
+risk: R2
+risk_rationale: >
+  This change modifies only the commit path of an existing unit of work.
+  Commit evidence is validated before COMMIT, and evidence mismatches fail
+  closed through rollback. The change does not modify the on-disk schema.
+  The residual risk is that a transaction now refuses to commit when
+  authority watermarks regress relative to the snapshot taken at transaction
+  begin.
+status: DISPATCHED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution:
+  implementing_ai_session: NOT_RECORDED
+  ai_assisted_work: true
+  implementing_role: sole-content-authority
+  execution_role: user-authorized-mechanical-coordinator
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "ca5d965a91d5995caa03c3f1c4823a121e81e4c9"
+working_branch: feat/uow-commit-boundary-verification
+scope:
+  objective: >
+    Implement and verify V3 lane C slice LC-09: verify evidence at the
+    ActiveWriteTx commit boundary. The code already implements this slice.
+  in_scope:
+    - >
+      SqliteUnitOfWork::begin reads and retains an authority watermark
+      snapshot when the transaction opens. Databases without the
+      canonical_authority_watermarks table yield None.
+    - >
+      ActiveWriteTx::commit validates current authority watermarks and
+      fence maxima before COMMIT. Mismatches fail closed through ROLLBACK;
+      rollback failure returns TransactionUnavailable.
+    - >
+      Two integration tests verify consistent watermark advancement and
+      visibility to an independent reader, and regression rollback followed
+      by a successful commit using the same store.
+  out_of_scope:
+    - >
+      B09: converting advance_commit_cursor and advance_fence_for_target
+      signatures from &Connection to &mut ActiveWriteTx.
+    - "B22/B23: FTS5 and vector local fence authority removal."
+    - >
+      Adjacent OPEN PR #2416 and its sqlite_unit_of_work.rs shared UoW
+      infrastructure file.
+    - Any new dependency.
+evidence:
+  commands:
+    - command: "cargo fmt --all -- --check"
+      result: "exit 0"
+    - command: "cargo test -p memory-storage-sqlite -j 2"
+      result: >
+        ok: 104 passed (lib), 6 passed, 10 passed, 16 passed, 1 passed;
+        0 failed.
+    - command: "cargo clippy -p memory-storage-sqlite --all-targets -j 2 -- -D warnings"
+      result: "exit 0"
+  paths:
+    - crates/memory-storage-sqlite/src/uow.rs
+    - crates/memory-storage-sqlite/tests/uow_commit_boundary.rs
+documentation:
+  paths:
+    - crates/memory-storage-sqlite/src/uow.rs
+    - crates/memory-storage-sqlite/tests/uow_commit_boundary.rs
+  notes:
+    - No repository documentation outside the listed implementation and test paths is claimed.
+session_evidence:
+  file: 14-ai-development/work-items/AID-2026-971/session-evidence.md
+  status: RECORDED
+implementation:
+  paths:
+    - crates/memory-storage-sqlite/src/uow.rs
+    - crates/memory-storage-sqlite/tests/uow_commit_boundary.rs
+  changes:
+    - "Added read_begin_authority_watermarks to capture the begin snapshot."
+    - "Added begin_authority_watermarks to ActiveWriteTx."
+    - >
+      Added validate_commit_evidence before COMMIT, including current
+      watermark and fence maximum checks, negative-value rejection,
+      and fail-closed regression detection.
+    - >
+      Added rollback handling for mismatches, preventing Drop from
+      performing a second rollback.
+    - >
+      Rewrote the integration tests to cover consistent advancement,
+      independent-reader visibility, regression rollback, and subsequent
+      commit using the same store.
+  constraints:
+    - No new dependency.
+    - No #[allow(...)].
+    - No test deleted to make the implementation pass.
+    - No second unit-of-work implementation introduced.
+prompt_file: "14-ai-development/work-items/AID-2026-971/prompt-v1.md"
+prompt_file_blob_sha: "321828d1ec4e8d711fe07e651b237a3d85558397"
+prompt_commit_trace_initial_registration: true
+tracking_issue: null
+review:
+  status: NOT_RECORDED
+  paths:
+    - crates/memory-storage-sqlite/src/uow.rs
+    - crates/memory-storage-sqlite/tests/uow_commit_boundary.rs
+  pending:
+    - Workspace-wide test.
+    - Manifest schema gate.
+  notes:
+    - No merge or review approval is claimed.
