@@ -346,7 +346,10 @@ fn rt_14_each_purge_artifact_is_audited_separately() {
         .restore_backup_with_gate(&backup, &live, &empty_gate)
         .expect_err("a gate with no requirements must not restore");
     assert!(
-        matches!(refused, AuthoritativeFenceError::StaleProjection(reason) if reason.contains("no requirements")),
+        matches!(
+            refused,
+            AuthoritativeFenceError::StaleProjection(reason) if reason.contains("no requirements")
+        ),
         "unexpected refusal: {refused:?}"
     );
     assert_eq!(
