@@ -69,6 +69,110 @@ impl Default for RetentionPolicy {
     }
 }
 
+/// Stable identifier for a thinking view.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub struct ViewId(String);
+
+impl ViewId {
+    /// Creates a view identifier.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// Returns the identifier string.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Lifecycle of a thinking view.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ViewLifecycle {
+    /// The view is currently usable subject to its authority state.
+    Active,
+    /// The view has expired.
+    Expired,
+    /// The view has been archived.
+    Archived,
+}
+
+/// Reference to a view and its lifecycle.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ViewRef {
+    /// Stable view identifier.
+    pub id: ViewId,
+    /// Current lifecycle.
+    pub lifecycle: ViewLifecycle,
+}
+
+/// Orthogonal body authority and recovery state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BodyState {
+    /// The reference can be located but does not authorize body access.
+    ReferenceResolvable,
+    /// A recovery path exists but authoritative access is not established.
+    BodyRecoverable,
+    /// The body is authoritative and may be read.
+    BodyAuthoritative,
+    /// The body has been forgotten.
+    BodyForgotten,
+}
+
+/// Visibility of host state read-back.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReadbackVisibility {
+    /// The body is visible.
+    Visible,
+    /// The body is redacted.
+    Redacted,
+    /// The body is hidden.
+    Hidden,
+}
+
+/// Turn-bound host state read-back.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HostStateReadback {
+    /// Host conversation turn index.
+    pub turn_index: usize,
+    /// Visibility policy.
+    pub visibility: ReadbackVisibility,
+    /// Stored read-back body.
+    pub body: String,
+}
+
+impl HostStateReadback {
+    /// Returns the body only when visibility is `Visible`.
+    pub fn text(&self) -> &str {
+        match self.visibility {
+            ReadbackVisibility::Visible => &self.body,
+            ReadbackVisibility::Redacted | ReadbackVisibility::Hidden => "",
+        }
+    }
+}
+
+/// Errors raised when constructing or resolving a thinking view.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ViewError {
+    DigestOnlyNotRecoverable,
+    EmptyRecoverableReference,
+    UnboundDigest,
+    StaleEpoch,
+    BodyForgotten,
+    StaleDigest,
+    Expired,
+    Archived,
+    ReferenceNotAuthoritative,
+    BodyNotAuthoritative,
+}
+
+/// Context supplied when resolving a bound thinking view.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ResolveContext {
+    pub body: String,
+    pub epoch: u64,
+    pub forget_watermark: u64,
+}
+
 /// A thinking history entry with recoverable content.
 ///
 /// Fields are private: [`ThinkingView::new`] and the controlled `Deserialize`
@@ -90,6 +194,16 @@ pub struct ThinkingView {
     summary: String,
     recoverable_ref: RecoverableRef,
     retention: RetentionPolicy,
+    #[serde(skip)]
+    lifecycle: ViewLifecycle,
+    #[serde(skip)]
+    body_state: BodyState,
+    #[serde(skip)]
+    bound_digest: Option<String>,
+    #[serde(skip)]
+    bound_epoch: u64,
+    #[serde(skip)]
+    bound_watermark: u64,
 }
 
 /// Errors raised when constructing a thinking view.
@@ -101,6 +215,17 @@ pub enum ThinkingViewError {
     EmptyRecoverableReference,
 }
 
+impl fmt::Display for ThinkingViewError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DigestOnlyNotRecoverable => formatter.write_str("digest only, not recoverable"),
+            Self::EmptyRecoverableReference => formatter.write_str("empty recoverable reference"),
+        }
+    }
+}
+
+impl std::error::Error for ThinkingViewError {}
+
 impl ThinkingView {
     /// Constructs a thinking view, rejecting digest-only references.
     pub fn new(
@@ -111,7 +236,6 @@ impl ThinkingView {
         if matches!(recoverable_ref, RecoverableRef::DigestOnly { .. }) {
             return Err(ThinkingViewError::DigestOnlyNotRecoverable);
         }
-
         if !recoverable_ref.is_recoverable() {
             return Err(ThinkingViewError::EmptyRecoverableReference);
         }
@@ -120,7 +244,35 @@ impl ThinkingView {
             summary,
             recoverable_ref,
             retention,
+            lifecycle: ViewLifecycle::Active,
+            body_state: BodyState::BodyAuthoritative,
+            bound_digest: None,
+            bound_epoch: 0,
+            bound_watermark: 0,
         })
+    }
+
+    /// Constructs a view bound to an authoritative body and invalidation baseline.
+    pub fn bind(
+        summary: String,
+        recoverable_ref: RecoverableRef,
+        retention: RetentionPolicy,
+        body: &str,
+        bound_epoch: u64,
+        bound_watermark: u64,
+    ) -> Result<Self, ViewError> {
+        let mut view =
+            Self::new(summary, recoverable_ref, retention).map_err(|error| match error {
+                ThinkingViewError::DigestOnlyNotRecoverable => ViewError::DigestOnlyNotRecoverable,
+                ThinkingViewError::EmptyRecoverableReference => {
+                    ViewError::EmptyRecoverableReference
+                }
+            })?;
+
+        view.bound_digest = Some(crate::content_hash_for(body));
+        view.bound_epoch = bound_epoch;
+        view.bound_watermark = bound_watermark;
+        Ok(view)
     }
 
     /// Returns the human-readable summary.
@@ -137,18 +289,53 @@ impl ThinkingView {
     pub fn retention(&self) -> &RetentionPolicy {
         &self.retention
     }
-}
 
-impl fmt::Display for ThinkingViewError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::DigestOnlyNotRecoverable => formatter.write_str("digest only, not recoverable"),
-            Self::EmptyRecoverableReference => formatter.write_str("empty recoverable reference"),
+    /// Returns the bound body digest, if one exists.
+    pub fn digest(&self) -> Option<&str> {
+        self.bound_digest.as_deref()
+    }
+
+    /// Returns a copy with the specified lifecycle.
+    pub fn with_lifecycle(mut self, lifecycle: ViewLifecycle) -> Self {
+        self.lifecycle = lifecycle;
+        self
+    }
+
+    /// Returns a copy with the specified body authority state.
+    pub fn with_body_state(mut self, body_state: BodyState) -> Self {
+        self.body_state = body_state;
+        self
+    }
+
+    /// Resolves the body after lifecycle, authority, epoch, forget, and digest checks.
+    pub fn resolve<'a>(&self, ctx: &'a ResolveContext) -> Result<&'a str, ViewError> {
+        if self.lifecycle == ViewLifecycle::Expired {
+            Err(ViewError::Expired)
+        } else if self.lifecycle == ViewLifecycle::Archived {
+            Err(ViewError::Archived)
+        } else if self.body_state == BodyState::BodyForgotten {
+            Err(ViewError::BodyForgotten)
+        } else if self.body_state != BodyState::BodyAuthoritative {
+            Err(ViewError::BodyNotAuthoritative)
+        } else if matches!(
+            self.recoverable_ref,
+            RecoverableRef::HostMessageAnchor { .. }
+        ) {
+            Err(ViewError::ReferenceNotAuthoritative)
+        } else if self.bound_digest.is_none() {
+            Err(ViewError::UnboundDigest)
+        } else if ctx.epoch > self.bound_epoch {
+            Err(ViewError::StaleEpoch)
+        } else if ctx.forget_watermark >= self.bound_watermark {
+            Err(ViewError::BodyForgotten)
+        } else if self.bound_digest.as_deref() != Some(crate::content_hash_for(&ctx.body).as_str())
+        {
+            Err(ViewError::StaleDigest)
+        } else {
+            Ok(&ctx.body)
         }
     }
 }
-
-impl std::error::Error for ThinkingViewError {}
 
 /// Controlled deserialization: every decoded value goes through
 /// [`ThinkingView::new`], so a serialized digest-only reference is rejected
