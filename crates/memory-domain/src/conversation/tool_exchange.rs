@@ -32,7 +32,7 @@ impl<'de> Deserialize<'de> for ToolCall {
 }
 
 impl ToolCall {
-    /// Builds a tool call. Empty identifiers are rejected.
+    /// Builds a tool call. Empty or whitespace-only identifiers are rejected.
     pub fn new(
         call_id: String,
         tool_name: String,
@@ -95,9 +95,9 @@ impl<'de> Deserialize<'de> for ToolResult {
 }
 
 impl ToolResult {
-    /// Builds a tool result. An empty identifier is rejected.
+    /// Builds a tool result. Empty or whitespace-only identifiers are rejected.
     pub fn new(call_id: String, output: serde_json::Value) -> Result<Self, ToolExchangeError> {
-        if call_id.is_empty() {
+        if call_id.trim().is_empty() {
             return Err(ToolExchangeError::EmptyCallId);
         }
 
