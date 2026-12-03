@@ -277,6 +277,8 @@ jobs:
         run: python -m pytest -q scripts/test_autofill_work_item_manifests.py
       - name: Test the stage-2 proposal applier
         run: python -m pytest -q scripts/test_apply_manifest_proposals.py
+      - name: Test manifest schema workflow contract
+        run: python3 scripts/ci/test_work_item_manifest_schema_workflow.py
       - name: Enforce manifest schema and legacy ratchet
         run: python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
       - name: Test the Work Item documentation-link gate
