@@ -917,6 +917,9 @@ impl AdmissionStore {
         &mut self,
         expected_protocol_sequence: u64,
     ) -> Result<FenceInstallReceipt, AdmissionError> {
+        if !cfg!(test) {
+            return Err(AdmissionError::InvalidInput("d-fence-authority-required"));
+        }
         let tx = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -953,6 +956,9 @@ impl AdmissionStore {
         &mut self,
         request: PublicationGateRequest,
     ) -> Result<PublicationReceipt, AdmissionError> {
+        if !cfg!(test) {
+            return Err(AdmissionError::InvalidInput("d-fence-authority-required"));
+        }
         validate_publication_request(&request)?;
         let tx = self
             .connection

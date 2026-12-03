@@ -17,6 +17,10 @@ use memory_storage::{
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::time::Duration;
 
+/// A1–A3 收敛闸门：本地铸造只允许存在于本 crate 的白盒单元测试。
+/// 生产构建与所有下游 crate（含集成测试）编译为 false。
+const LOCAL_MINT_ALLOWED: bool = cfg!(test);
+
 /// Switch to WAL while tolerating transient contention during concurrent opens.
 fn enable_wal(connection: &Connection) -> rusqlite::Result<()> {
     use rusqlite::{Error, ErrorCode};
@@ -214,6 +218,9 @@ impl SqliteMemoryStorage {
     }
 
     fn next_fence_sequence(connection: &Connection) -> Result<i64, StorageError> {
+        if !LOCAL_MINT_ALLOWED {
+            return Err(StorageError::ProvenanceIncomplete);
+        }
         let sequence: i64 = connection
             .query_row(
                 "SELECT COALESCE(MAX(fence_sequence), 0) + 1
@@ -462,6 +469,9 @@ impl MemoryStorage for SqliteMemoryStorage {
         request: CommitRequest,
         scope: &[ScopeRef],
     ) -> Result<CommitReceipt, StorageError> {
+        if !LOCAL_MINT_ALLOWED {
+            return Err(StorageError::ProvenanceIncomplete);
+        }
         Self::validate_scope_set(scope)?;
         if request.memory_id != request.new_version.memory_id {
             return Err(StorageError::InvalidReference);
@@ -852,6 +862,9 @@ impl MemoryStorage for SqliteMemoryStorage {
         expected_current_version: Option<OpaqueId>,
         scope: &[ScopeRef],
     ) -> Result<CommitReceipt, StorageError> {
+        if !LOCAL_MINT_ALLOWED {
+            return Err(StorageError::ProvenanceIncomplete);
+        }
         Self::validate_scope_set(scope)?;
         if publication_id.is_empty() {
             return Err(StorageError::InvalidSchema);
