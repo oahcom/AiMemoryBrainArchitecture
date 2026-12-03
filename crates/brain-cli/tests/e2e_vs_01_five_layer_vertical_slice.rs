@@ -256,9 +256,10 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
         AuthoritativeForgetFence::open(&fence_path).expect("open authoritative forget fence");
 
     assert!(matches!(
-        AuthoritativeCompilerFenceGate::open(&fence_path)
-            .unwrap()
-            .evaluate_scopes(std::slice::from_ref(&fenced), 0, 0),
+        AuthoritativeCompilerFenceGate::from_fence(
+            AuthoritativeForgetFence::open(&fence_path).expect("open authoritative forget fence"),
+        )
+        .evaluate_scopes(std::slice::from_ref(&fenced), 0, 0),
         Ok(AuthoritativeCompilerFenceDecision::Allowed)
     ));
 
@@ -327,8 +328,9 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
 
     // Stage 4: Verify suppression, canonical deletion, and delivery revocation.
     assert!(matches!(
-        AuthoritativeCompilerFenceGate::open(&fence_path)
-            .unwrap()
+        AuthoritativeCompilerFenceGate::from_fence(
+            AuthoritativeForgetFence::open(&fence_path).expect("open authoritative forget fence"),
+        )
             .evaluate_scopes(std::slice::from_ref(&fenced), 1, 1),
         Ok(AuthoritativeCompilerFenceDecision::Suppressed {
             fenced_namespace_key,

@@ -1,17 +1,20 @@
 //! Authoritative D/I fence adapter for compiler publication.
+//!
+//! RT-19: the compiler no longer links the SQLite fence store. It consumes the
+//! backend-neutral [`PublicationFencePort`] and the concrete store implements
+//! that port, so this gate stays generic over any durable fence backend.
 
 use crate::{CompilerError, PublicationAuthority, PublicationProof, StagedDerivative, WorkerLease};
 use memory_domain::ScopeRef;
-use memory_event_store_sqlite::authoritative_fence::{
-    AuthoritativeFenceError, AuthoritativeFenceProjection, AuthoritativeForgetFence,
+use memory_event_store::publication_fence::{
+    FenceLookupError, FenceProjection, PublicationFencePort,
 };
 use std::error::Error;
 use std::fmt;
-use std::path::Path;
 
 #[derive(Debug)]
 pub enum AuthoritativeCompilerFenceError {
-    FenceStore(AuthoritativeFenceError),
+    FenceStore(FenceLookupError),
     EmptyScopeList,
     StaleObservedWatermark {
         observed_d_fence_generation: u64,
@@ -24,7 +27,7 @@ pub enum AuthoritativeCompilerFenceError {
 impl fmt::Display for AuthoritativeCompilerFenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::FenceStore(error) => write!(f, "authoritative fence store: {error}"),
+            Self::FenceStore(error) => write!(f, "authoritative fence store: {error:?}"),
             Self::EmptyScopeList => write!(f, "publication scope list is empty"),
             Self::StaleObservedWatermark {
                 observed_d_fence_generation,
@@ -42,14 +45,14 @@ impl fmt::Display for AuthoritativeCompilerFenceError {
 impl Error for AuthoritativeCompilerFenceError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
-            Self::FenceStore(error) => Some(error),
+            Self::FenceStore(_) => None,
             Self::EmptyScopeList | Self::StaleObservedWatermark { .. } => None,
         }
     }
 }
 
-impl From<AuthoritativeFenceError> for AuthoritativeCompilerFenceError {
-    fn from(error: AuthoritativeFenceError) -> Self {
+impl From<FenceLookupError> for AuthoritativeCompilerFenceError {
+    fn from(error: FenceLookupError) -> Self {
         Self::FenceStore(error)
     }
 }
@@ -59,21 +62,17 @@ pub enum AuthoritativeCompilerFenceDecision {
     Allowed,
     Suppressed {
         fenced_namespace_key: String,
-        authoritative_projection: AuthoritativeFenceProjection,
+        authoritative_projection: FenceProjection,
     },
 }
 
 #[derive(Clone, Debug)]
-pub struct AuthoritativeCompilerFenceGate {
-    fence: AuthoritativeForgetFence,
+pub struct AuthoritativeCompilerFenceGate<P: PublicationFencePort> {
+    fence: P,
 }
 
-impl AuthoritativeCompilerFenceGate {
-    pub fn open(path: impl AsRef<Path>) -> Result<Self, AuthoritativeCompilerFenceError> {
-        Ok(Self::from_fence(AuthoritativeForgetFence::open(path)?))
-    }
-
-    pub fn from_fence(fence: AuthoritativeForgetFence) -> Self {
+impl<P: PublicationFencePort> AuthoritativeCompilerFenceGate<P> {
+    pub fn from_fence(fence: P) -> Self {
         Self { fence }
     }
 
@@ -87,7 +86,7 @@ impl AuthoritativeCompilerFenceGate {
             return Err(AuthoritativeCompilerFenceError::EmptyScopeList);
         }
 
-        let Some(fenced) = self.find_stale_or_fenced(
+        let Some((namespace_key, fenced)) = self.find_stale_or_fenced(
             scope_refs,
             observed_d_fence_generation,
             observed_i_permission_epoch,
@@ -97,7 +96,7 @@ impl AuthoritativeCompilerFenceGate {
         };
 
         Ok(AuthoritativeCompilerFenceDecision::Suppressed {
-            fenced_namespace_key: fenced.namespace_key.clone(),
+            fenced_namespace_key: namespace_key,
             authoritative_projection: fenced,
         })
     }
@@ -111,9 +110,9 @@ impl AuthoritativeCompilerFenceGate {
         scope_refs: &[ScopeRef],
         observed_d_fence_generation: u64,
         observed_i_permission_epoch: u64,
-    ) -> Result<Option<AuthoritativeFenceProjection>, AuthoritativeCompilerFenceError> {
+    ) -> Result<Option<(String, FenceProjection)>, AuthoritativeCompilerFenceError> {
         for scope in scope_refs {
-            let Some(projection) = self.fence.projection_for(&scope.namespace_key)? else {
+            let Some(projection) = self.fence.fence_projection(&scope.namespace_key)? else {
                 continue;
             };
 
@@ -128,25 +127,28 @@ impl AuthoritativeCompilerFenceGate {
                 });
             }
 
-            return Ok(Some(projection));
+            return Ok(Some((scope.namespace_key.clone(), projection)));
         }
 
         Ok(None)
     }
 }
 
-pub struct AuthoritativeFencePublicationAuthority<A: PublicationAuthority> {
+pub struct AuthoritativeFencePublicationAuthority<A: PublicationAuthority, P: PublicationFencePort>
+{
     inner: A,
-    gate: AuthoritativeCompilerFenceGate,
+    gate: AuthoritativeCompilerFenceGate<P>,
     scope_refs: Vec<ScopeRef>,
     observed_d_fence_generation: u64,
     observed_i_permission_epoch: u64,
 }
 
-impl<A: PublicationAuthority> AuthoritativeFencePublicationAuthority<A> {
+impl<A: PublicationAuthority, P: PublicationFencePort>
+    AuthoritativeFencePublicationAuthority<A, P>
+{
     pub fn new(
         inner: A,
-        gate: AuthoritativeCompilerFenceGate,
+        gate: AuthoritativeCompilerFenceGate<P>,
         scope_refs: Vec<ScopeRef>,
         observed_d_fence_generation: u64,
         observed_i_permission_epoch: u64,
@@ -161,7 +163,9 @@ impl<A: PublicationAuthority> AuthoritativeFencePublicationAuthority<A> {
     }
 }
 
-impl<A: PublicationAuthority> PublicationAuthority for AuthoritativeFencePublicationAuthority<A> {
+impl<A: PublicationAuthority, P: PublicationFencePort> PublicationAuthority
+    for AuthoritativeFencePublicationAuthority<A, P>
+{
     fn obtain_proof(
         &mut self,
         staged: &StagedDerivative,

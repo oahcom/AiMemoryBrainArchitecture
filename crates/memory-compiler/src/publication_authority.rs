@@ -166,9 +166,9 @@ mod tests {
         StageName, StagingInput, StagingStage, Visibility,
     };
     use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, ScopeKind, ScopeRef};
-    use memory_event_store_sqlite::SqliteAdmissionLedger;
+    use memory_event_store::testing::InMemoryAdmissionLedger;
+    use memory_storage::PrepareRequest;
     use memory_storage_sqlite::SqliteMemoryStorage;
-    use memory_store::PrepareRequest;
 
     fn id(value: &str) -> OpaqueId {
         OpaqueId::new(value).unwrap()
@@ -288,7 +288,7 @@ mod tests {
         }
     }
 
-    fn admitted_store() -> AdmissionLedger<SqliteAdmissionLedger> {
+    fn admitted_store() -> AdmissionLedger<InMemoryAdmissionLedger> {
         admitted_store_with(
             Some(id("commit-cursor-1")),
             memory_domain::CanonicalCommitRef::pending_d(),
@@ -298,8 +298,8 @@ mod tests {
     fn admitted_store_with(
         cursor: Option<OpaqueId>,
         reference: memory_domain::CanonicalCommitRef,
-    ) -> AdmissionLedger<SqliteAdmissionLedger> {
-        let mut admission = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
+    ) -> AdmissionLedger<InMemoryAdmissionLedger> {
+        let mut admission = AdmissionLedger::new(InMemoryAdmissionLedger::new());
         admission
             .register_producer(&id("producer-identity"), "registry-digest-1")
             .unwrap();
@@ -316,9 +316,9 @@ mod tests {
     /// `canonical_commits` row for exactly the derivative `staged()` describes.
     fn admitted_store_with_issued_record(
         issued_at: &str,
-    ) -> AdmissionLedger<SqliteAdmissionLedger> {
+    ) -> AdmissionLedger<InMemoryAdmissionLedger> {
         let subject = crate::canonical_subject_digest(&staged().provenance).unwrap();
-        let mut admission = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
+        let mut admission = AdmissionLedger::new(InMemoryAdmissionLedger::new());
         admission
             .register_producer(&id("producer-identity"), "registry-digest-1")
             .unwrap();
@@ -526,7 +526,7 @@ mod tests {
 
     #[test]
     fn adapter_fails_rather_than_defaults_when_the_ledger_has_no_record() {
-        let admission = AdmissionLedger::new(SqliteAdmissionLedger::in_memory().unwrap());
+        let admission = AdmissionLedger::new(InMemoryAdmissionLedger::new());
         let storage = SqliteMemoryStorage::in_memory().unwrap();
         let mut authority = AdmissionPublicationAuthority::new(
             admission,

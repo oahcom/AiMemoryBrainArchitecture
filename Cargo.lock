@@ -459,7 +459,6 @@ dependencies = [
  "memory-context",
  "memory-domain",
  "memory-event-store",
- "memory-event-store-sqlite",
  "memory-storage-sqlite",
  "memory-store",
  "serde",
