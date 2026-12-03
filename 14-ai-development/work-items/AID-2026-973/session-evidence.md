@@ -51,11 +51,22 @@ It then explained that the change corrected existing documentation statements ag
 
 ## Required check result at merge
 
-At the merged head, `GOV-DOC-001 structural checks` was `FAILURE`.
+Main branch protection requires four checks: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, and `Test reachability`. The measured protection settings were `enforce_admins=true` and `strict=false`.
 
-The measured cause was an installation-level GitHub API 403 quota failure. This was reported as unrelated to the content of PR #2442. The merge party nevertheless merged the PR while this required check was in `FAILURE`.
+Check status is determined by the latest completed run for each context. A `cancelled` run does not count as success.
 
-This record preserves the failure state. It does not describe the check as passed, infer a successful rerun, or claim that this backfill repairs the original merge's check result.
+For PR #2442 head `308106e2`, the measured results were:
+
+- `rust-workspace-test`: latest run `144015061907`, started `2026-12-03T04:39:54Z`, conclusion `success`.
+- `BMCP conformance suite (hard gate)`: latest run `144015062735`, started `2026-12-03T04:41:13Z`, conclusion `success`.
+- `GOV-DOC-001 structural checks`: four runs were recorded:
+  - `144015062027`, started `2026-12-03T04:39:50Z`, conclusion `failure`.
+  - `144035815463`, started `2026-12-03T05:30:20Z`, conclusion `success`.
+  - `144036734411`, started `2026-12-03T05:32:28Z`, conclusion `success`.
+  - `144039279449`, started `2026-12-03T05:38:36Z`, conclusion `success` (latest).
+- `Test reachability`: latest run `144039278974`, started `2026-12-03T05:38:55Z`, conclusion `failure`.
+
+The earlier statement that PR #2442 bypassed `GOV-DOC-001 structural checks` through an admin override is withdrawn. The latest `GOV-DOC-001` run was `success`, so the claim that this check was bypassed is not supported. The latest `Test reachability` run was `failure`; this is recorded as measured, without inferring motive or asserting whether the merge was legal or illegal.
 
 ## Merged change inventory
 
