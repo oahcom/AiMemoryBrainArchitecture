@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
+use crate::{CanonicalCommitCursor, ForgetFenceCursor, GapState, PermissionEpoch};
 
 /// Authority basis for interpreting a zero canonical commit cursor.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -38,6 +38,7 @@ pub enum ActivationReasonCode {
     ScopeDenied,
     CommitCursorLag,
     IndexGapOrUnverified,
+    IndexGapStateUnknown,
     LifecycleIneligible,
     ExpiredFreshness,
     ExplicitRecallRequired,
@@ -93,7 +94,8 @@ pub struct ActivationGateContext {
     pub commit_cursor_authority: CommitCursorAuthority,
     pub active_forget_fence_cursor: ForgetFenceCursor,
     pub fenced_memory_ids: BTreeSet<String>,
-    pub verified_index_has_gap: bool,
+    /// Whether the verified index gap state is known and whether a gap exists.
+    pub verified_index_gap_state: GapState,
     pub authority_verified: bool,
     pub require_candidate_fence_proof: bool,
     pub now_unix_secs: u64,
@@ -374,8 +376,14 @@ impl ActivationPolicyEngine {
             return Some(ActivationReasonCode::AuthorityUnknown);
         }
 
-        if gate.verified_index_has_gap {
-            return Some(ActivationReasonCode::IndexGapOrUnverified);
+        match gate.verified_index_gap_state {
+            GapState::KnownGap => {
+                return Some(ActivationReasonCode::IndexGapOrUnverified);
+            }
+            GapState::Unknown => {
+                return Some(ActivationReasonCode::IndexGapStateUnknown);
+            }
+            GapState::KnownNoGap => {}
         }
 
         if gate.require_candidate_fence_proof && candidate.forget_fence_cursor.is_none() {

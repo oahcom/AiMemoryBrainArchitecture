@@ -28,7 +28,7 @@ use memory_runtime::activation_policy::{
     ActivationAuditRecord, ActivationCandidate, ActivationFeatures, ActivationGateContext,
     ActivationOutcome, ActivationPolicyConfig, ActivationPolicyEngine, CommitCursorAuthority,
 };
-use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
+use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, GapState, PermissionEpoch};
 use memory_storage::PrepareRequest;
 #[cfg(test)]
 use memory_storage_sqlite::AuthoritativeCanonicalFence;
@@ -968,10 +968,14 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             Some(&collection.commit_cursors),
             &identity,
             &authority,
-            // A budgeted scan that stopped early is an index gap, not a
-            // failure: the gate must see it so a partial set never passes as a
+            // A budgeted scan that stopped early cannot establish completeness.
+            // Keep that uncertainty visible so a partial set never passes as a
             // complete one.
-            !collection.complete,
+            if collection.complete {
+                GapState::KnownNoGap
+            } else {
+                GapState::Unknown
+            },
         )?;
 
     let mut audit_name = std::ffi::OsString::from(&output_path);
@@ -2153,14 +2157,14 @@ fn gate_candidates_with_activation_policy(
     candidates: &[ContextCandidate],
     identity: &ContextIdentity,
     authority: &CliAuthoritySnapshot,
-    verified_index_has_gap: bool,
+    verified_index_gap_state: GapState,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
     gate_candidates_with_activation_policy_and_cursors(
         candidates,
         None,
         identity,
         authority,
-        verified_index_has_gap,
+        verified_index_gap_state,
     )
 }
 
@@ -2169,7 +2173,7 @@ fn gate_candidates_with_activation_policy_and_cursors(
     candidate_commit_cursors: Option<&[u64]>,
     identity: &ContextIdentity,
     authority: &CliAuthoritySnapshot,
-    verified_index_has_gap: bool,
+    verified_index_gap_state: GapState,
 ) -> Result<(Vec<ContextCandidate>, Vec<ActivationAuditRecord>), String> {
     if identity.scope_refs.is_empty() {
         return Err("activation policy requires at least one identity scope".to_owned());
@@ -2226,7 +2230,7 @@ fn gate_candidates_with_activation_policy_and_cursors(
         },
         active_forget_fence_cursor: ForgetFenceCursor::new(authority.active_forget_fence_cursor),
         fenced_memory_ids: authority.fenced_memory_ids.clone(),
-        verified_index_has_gap,
+        verified_index_gap_state,
         authority_verified: authority.authority_verified,
         require_candidate_fence_proof: true,
         now_unix_secs,
@@ -2553,7 +2557,7 @@ mod tests {
             commit_cursor_authority: CommitCursorAuthority::RequirePositive,
             active_forget_fence_cursor: ForgetFenceCursor::new(20),
             fenced_memory_ids: BTreeSet::new(),
-            verified_index_has_gap: false,
+            verified_index_gap_state: GapState::KnownNoGap,
             authority_verified: true,
             require_candidate_fence_proof: true,
             now_unix_secs: now,
@@ -2999,8 +3003,12 @@ mod tests {
             authority_verified: true,
         };
 
-        let result =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false);
+        let result = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            GapState::KnownNoGap,
+        );
 
         assert!(
             result.is_err(),
@@ -3029,9 +3037,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let error =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
-                .unwrap_err();
+        let error = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            GapState::KnownNoGap,
+        )
+        .unwrap_err();
 
         assert_eq!(
             error,
@@ -3074,9 +3086,13 @@ mod tests {
             .fenced_memory_ids
             .contains("namespace-fenced-memory"));
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            GapState::KnownNoGap,
+        )
+        .unwrap();
         assert!(retained.is_empty());
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
         assert!(audit[0]
@@ -3150,9 +3166,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            GapState::KnownNoGap,
+        )
+        .unwrap();
         assert!(retained.is_empty());
         assert_eq!(audit.len(), 1);
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
@@ -3176,9 +3196,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let (_, records) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
-                .unwrap();
+        let (_, records) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert_eq!(records.len(), 1);
 
@@ -3302,9 +3326,13 @@ mod tests {
         assert_eq!(authority.required_permission_epoch, 9);
         assert!(authority.fenced_memory_ids.contains(&memory_id));
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit.len(), 1);
@@ -3361,7 +3389,7 @@ mod tests {
             std::slice::from_ref(&candidate),
             &identity,
             &authority,
-            false,
+            GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3432,7 +3460,7 @@ mod tests {
             Some(&collection.commit_cursors),
             &identity,
             &authority,
-            false,
+            GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3461,7 +3489,7 @@ mod tests {
                 commit_log_max_sequence: 1,
                 authority_verified: true,
             },
-            false,
+            GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3493,7 +3521,7 @@ mod tests {
                 commit_log_max_sequence: 1,
                 authority_verified: true,
             },
-            true,
+            GapState::KnownGap,
         )
         .unwrap();
 
@@ -3524,7 +3552,7 @@ mod tests {
                 commit_log_max_sequence: 1,
                 authority_verified: false,
             },
-            false,
+            GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3604,7 +3632,7 @@ mod tests {
             std::slice::from_ref(&candidate),
             &identity,
             &authority,
-            false,
+            GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3638,7 +3666,7 @@ mod tests {
             std::slice::from_ref(&candidate),
             &identity,
             &authority,
-            false,
+            GapState::KnownNoGap,
         )
         .unwrap();
 
@@ -3669,9 +3697,13 @@ mod tests {
             authority_verified: false,
         };
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, false)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
@@ -3694,8 +3726,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &gate, false).unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &gate,
+            GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
@@ -3787,7 +3824,11 @@ mod tests {
             Some(&collection.commit_cursors),
             &identity,
             &authority,
-            !collection.complete,
+            if collection.complete {
+                GapState::KnownNoGap
+            } else {
+                GapState::Unknown
+            },
         )
         .unwrap();
 
