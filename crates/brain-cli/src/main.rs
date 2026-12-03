@@ -2146,6 +2146,21 @@ fn collect_lexical_candidates(
     limit: usize,
     limits: &LexicalFallbackLimits,
 ) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
+    let deadline = Instant::now() + limits.timeout;
+    collect_lexical_candidates_until(store, identity, tokens, limit, limits, deadline)
+}
+
+/// Internal deadline-injectable implementation. Production callers use
+/// `collect_lexical_candidates`; tests pass an already-expired deadline to
+/// prove timeout behavior without depending on scheduler timing.
+fn collect_lexical_candidates_until(
+    store: MemoryStore<SqliteMemoryStorage>,
+    identity: &ContextIdentity,
+    tokens: &[String],
+    limit: usize,
+    limits: &LexicalFallbackLimits,
+    deadline: Instant,
+) -> Result<(MemoryStore<SqliteMemoryStorage>, CandidateCollection), String> {
     limits.validate()?;
 
     if tokens.is_empty() {
@@ -2167,7 +2182,6 @@ fn collect_lexical_candidates(
     }
 
     let effective_limit = limit.min(limits.max_candidates);
-    let deadline = Instant::now() + limits.timeout;
     let mut after = None;
     let mut raw_hits = 0usize;
     let mut scope_rejected = 0usize;
@@ -4427,6 +4441,212 @@ mod tests {
         assert_eq!(collection.scanned_versions, 1);
         assert_eq!(collection.candidates.len(), 1);
         assert_eq!(collection.commit_cursors.len(), 1);
+    }
+
+    /// The FTS index may contain a matching document, but that document is
+    /// not a production admission candidate unless the canonical current
+    /// revision independently matches the query.
+    #[test]
+    fn production_admission_does_not_use_fts5_hits() {
+        let scope = test_scope("fts-exclusion");
+        let identity = test_identity(vec![scope.clone()]);
+        let database = TemporaryDatabase::new("fts-admission-exclusion");
+
+        // Write a canonical revision whose Claim does not contain "ftsneedle".
+        let sqlite = SqliteMemoryStorage::open(database.path()).unwrap();
+        let mut store = MemoryStore::new(sqlite);
+        let (memory_id, version_id) = write_test_memory(
+            &mut store,
+            "fts-exclusion-memory",
+            "fts-exclusion-claim",
+            std::slice::from_ref(&scope),
+            &["fts-exclusion-source"],
+        );
+        drop(store);
+
+        // Add an FTS-only match for the existing canonical target.
+        let mut sqlite = SqliteMemoryStorage::open(database.path()).unwrap();
+        sqlite
+            .upsert_fts5_entry(
+                &memory_id,
+                &version_id,
+                "ftsneedle",
+                std::slice::from_ref(&scope),
+            )
+            .unwrap();
+
+        let fts_response = sqlite
+            .search_fts5(
+                &memory_storage_sqlite::fts5::Fts5SearchRequest {
+                    partition_id: "rt02-admission-exclusion".into(),
+                    query: "ftsneedle".into(),
+                    limit: 10,
+                    consistency: memory_storage_sqlite::fts5::Fts5ConsistencyMode::NonStrict,
+                },
+                std::slice::from_ref(&scope),
+            )
+            .unwrap();
+
+        assert_eq!(
+            fts_response.hits.len(),
+            1,
+            "fixture must prove that FTS5 really can find the indexed document"
+        );
+        assert_eq!(fts_response.hits[0].memory_id, memory_id);
+        drop(sqlite);
+
+        // Production admission reopens the same database and uses only the
+        // canonical MemoryStore commit-log/current-revision path.
+        let store = MemoryStore::new(SqliteMemoryStorage::open(database.path()).unwrap());
+        let limits = LexicalFallbackLimits::default();
+        let tokens = vec!["ftsneedle".to_owned()];
+
+        let (store, collection) =
+            collect_lexical_candidates(store, &identity, &tokens, 32, &limits).unwrap();
+        drop(store);
+
+        assert_eq!(
+            collection.raw_hits, 0,
+            "the canonical Claim does not contain the FTS-only term"
+        );
+        assert!(
+            collection.candidates.is_empty(),
+            "an FTS5 hit must never be admitted as a production candidate"
+        );
+        assert!(
+            collection.complete,
+            "the canonical log scan completed; FTS5 absence is not a scan gap"
+        );
+    }
+
+    #[test]
+    fn bounded_lexical_scan_truncates_on_max_scan_bytes() {
+        let scope = test_scope("max-scan-bytes");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        write_test_memory(
+            &mut store,
+            "max-scan-bytes-memory",
+            "max-scan-bytes-claim",
+            std::slice::from_ref(&scope),
+            &["max-scan-bytes-source"],
+        );
+
+        let limits = LexicalFallbackLimits {
+            max_scan_bytes: 1,
+            ..LexicalFallbackLimits::default()
+        };
+
+        let (store, collection) =
+            collect_lexical_candidates(store, &identity, &recall_tokens(), 32, &limits).unwrap();
+        drop(store);
+
+        assert!(!collection.complete);
+        assert_eq!(collection.stop_reason, LexicalStopReason::MaxScanBytes);
+        assert_eq!(collection.scanned_versions, 1);
+        assert_eq!(
+            collection.scanned_bytes, 0,
+            "the oversized serialized Claims value must be rejected before charging bytes"
+        );
+        assert!(collection.candidates.is_empty());
+    }
+
+    #[test]
+    fn bounded_lexical_scan_rejects_max_tokens_before_scanning() {
+        let scope = test_scope("max-tokens");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let store = MemoryStore::new(sqlite);
+
+        let limits = LexicalFallbackLimits {
+            max_tokens: 1,
+            ..LexicalFallbackLimits::default()
+        };
+        let tokens = vec!["first".to_owned(), "second".to_owned()];
+
+        let error = match collect_lexical_candidates(store, &identity, &tokens, 32, &limits) {
+            Ok(_) => panic!("an over-budget query must fail closed"),
+            Err(error) => error,
+        };
+
+        assert!(
+            error.contains("lexical query exceeds max tokens: 2 > 1"),
+            "unexpected max_tokens rejection: {error}"
+        );
+    }
+
+    #[test]
+    fn bounded_lexical_scan_truncates_on_max_candidates() {
+        let scope = test_scope("max-candidates");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        for index in 0..2 {
+            write_test_memory(
+                &mut store,
+                &format!("max-candidates-memory-{index}"),
+                &format!("max-candidates-claim-{index}"),
+                std::slice::from_ref(&scope),
+                &[&format!("max-candidates-source-{index}")],
+            );
+        }
+
+        let limits = LexicalFallbackLimits {
+            max_candidates: 1,
+            ..LexicalFallbackLimits::default()
+        };
+
+        let (store, collection) =
+            collect_lexical_candidates(store, &identity, &recall_tokens(), 32, &limits).unwrap();
+        drop(store);
+
+        assert!(!collection.complete);
+        assert_eq!(collection.stop_reason, LexicalStopReason::MaxCandidates);
+        assert_eq!(collection.candidates.len(), 1);
+        assert_eq!(collection.commit_cursors.len(), 1);
+        assert_eq!(collection.scanned_versions, 1);
+    }
+
+    #[test]
+    fn bounded_lexical_scan_truncates_on_timeout_deadline() {
+        let scope = test_scope("timeout");
+        let identity = test_identity(vec![scope.clone()]);
+
+        let sqlite = SqliteMemoryStorage::in_memory().unwrap();
+        let mut store = MemoryStore::new(sqlite);
+
+        write_test_memory(
+            &mut store,
+            "timeout-memory",
+            "timeout-claim",
+            std::slice::from_ref(&scope),
+            &["timeout-source"],
+        );
+
+        let limits = LexicalFallbackLimits::default();
+        let deadline = Instant::now();
+
+        let (store, collection) = collect_lexical_candidates_until(
+            store,
+            &identity,
+            &recall_tokens(),
+            32,
+            &limits,
+            deadline,
+        )
+        .unwrap();
+        drop(store);
+
+        assert!(!collection.complete);
+        assert_eq!(collection.stop_reason, LexicalStopReason::Timeout);
+        assert_eq!(collection.scanned_versions, 0);
+        assert!(collection.candidates.is_empty());
     }
 
     /// A truncated scan must reach the activation gate as an index gap, so a

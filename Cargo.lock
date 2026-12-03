@@ -73,6 +73,7 @@ dependencies = [
  "memory-runtime",
  "memory-storage",
  "memory-storage-sqlite",
+ "memory-store",
  "serde_json",
  "sha2",
 ]

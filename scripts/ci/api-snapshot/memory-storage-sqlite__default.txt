@@ -1343,6 +1343,7 @@ pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit(self) -> core::resu
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit_verified(self, memory_storage_sqlite::uow::CommitBoundary) -> core::result::Result<(), memory_storage_sqlite::uow::CommitBoundaryError>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::execute<P: rusqlite::params::Params>(&self, &str, P) -> rusqlite::Result<usize>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::last_insert_rowid(&self) -> i64
+pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::query_collect<T, P, F>(&self, &str, P, F) -> rusqlite::Result<alloc::vec::Vec<T>> where P: rusqlite::params::Params, F: core::ops::function::FnMut(&rusqlite::row::Row<'_>) -> rusqlite::Result<T>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::query_row<T, P, F>(&self, &str, P, F) -> rusqlite::Result<T> where P: rusqlite::params::Params, F: core::ops::function::FnOnce(&rusqlite::row::Row<'_>) -> rusqlite::Result<T>
 impl core::ops::drop::Drop for memory_storage_sqlite::uow::ActiveWriteTx<'_>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::drop(&mut self)
