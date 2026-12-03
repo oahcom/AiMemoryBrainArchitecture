@@ -63,5 +63,26 @@ is outside this lane and is not claimed by this record.
 Full-crate run on the same commit: `cargo test -p memory-runtime` exit 0
 (64 unit + 33 + 13 + 5 + 6 + 5 + 10 integration, 0 failed).
 
-No gate status is flipped in `scripts/ci/rt_gates.json`: that file's sole writer
-owns the flip, and RT-05 / RT-07 stay `Pending` until it is made.
+## RT-14 — `crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs`
+Command: `cargo test -p memory-event-store-sqlite --test rt_14_purge_state_audit`
+Commit `8dbed4a101` — exit 0 — 1 passed / 0 failed. Log: `rt-14-purge-state-audit.log`.
+- `rt_14_each_purge_artifact_is_audited_separately`: WAL / SHM / journal / backup
+  purge state is reported per artifact instead of as one opaque flag.
+
+## RT-18 — `crates/bmcp-server/tests/rt_18_catalog_parity.rs`
+Command: `cargo test -p bmcp-server --test rt_18_catalog_parity`
+Commit `8dbed4a101` — exit 0 — 5 passed / 0 failed. Log: `rt-18-catalog-parity.log`.
+The five cases all report `... ok`:
+- `rt_18_published_catalog_matches_the_pinned_contract`
+- `rt_18_unknown_and_phase2_tools_are_rejected_not_silently_dispatched`
+- `rt_18_return_shape_matches_the_published_output_envelope`
+- `rt_18_authz_parity_gates_every_identity_tool_fail_closed`
+- `rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids`
+
+## Gate status flip
+This record backs the `Passed` status of RT-05, RT-07, RT-14 and RT-18 in
+`scripts/ci/rt_gates.json`, each carrying `evidence_log_path` pointing at this
+file. RT-01 / RT-02 were flipped earlier by their own record (#2488); the
+remaining fourteen gates stay `Pending`. The flip is a pointer to this record
+only: the checker's PASSED state still comes from a live run
+(`check_rt_gates.py --run`), never from the registry's `status` string.
