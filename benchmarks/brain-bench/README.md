@@ -33,3 +33,4 @@ Run the existing benchmark suite:
 
 ```bash
 cargo bench -p brain-bench --bench core
+```
