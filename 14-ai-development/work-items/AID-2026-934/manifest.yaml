@@ -63,6 +63,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/governance/owner-ruling-consumption-register-2026-12-02.md"
     relationship: implementation
+  - path: "14-ai-development/governance/owner-ruling-consumption-register-2026-12-02.en.md"
+    relationship: implementation
 
 session_evidence:
   - role: implementation_authoring

@@ -73,12 +73,29 @@ acceptance_criteria:
   - id: AC6
     criterion: "All 16 required contexts succeed on exact final PR head; merge is followed by main blob readback."
 implementation:
-  status: "MERGED"
+  status: "IMPLEMENTED"
   branch: "ai/AID-2026-115/ops-gate-concurrency-rust-cache"
   pull_request: "1322"
   merge_commit_sha: "ac301e09799bcc094e015db4e12d2e6ff53d5010"
   merged_head_sha: "eaf381a9af28ebf86e7ee094f60adaaacc0d97ca"
   merge_method: "merge"
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-115/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-115/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-115/session-evidence.md
+    - 14-ai-development/work-items/AID-2026-115/gate-performance-and-rust-cache-evidence.md
+    - docs/en/14-ai-development/work-items/AID-2026-115/gate-performance-and-rust-cache-evidence.md
+    - docs/zh-CN/14-ai-development/work-items/AID-2026-115/gate-performance-and-rust-cache-evidence.md
+    - .github/workflows/bilingual-docs.yml
+    - .github/workflows/branch-freshness.yml
+    - .github/workflows/document-management.yml
+    - .github/workflows/gates.yml
+    - .github/workflows/repository-hygiene.yml
+    - .github/workflows/runner-admission-policy.yml
+    - .github/workflows/rust-phase1.yml
+    - .github/workflows/session-evidence.yml
+    - 14-ai-development/work-items/INDEX.md
+  summary: Eliminate duplicate required workflow dispatch by head SHA; add job-isolated Rust caches with Cargo.lock and resolved toolchain version in keys; explicitly pin two required job display names.
 review:
   required: true
   status: PENDING

@@ -142,20 +142,6 @@ documentation:
     relationship: implementation
   - path: "08-bmcp-protocol/tests/test_version_release_policy.py"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-919/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-941/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-942/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-943/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-944/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-945/manifest.yaml"
-    relationship: implementation
-  - path: "14-ai-development/work-items/INDEX.md"
-    relationship: implementation
   - path: "scripts/ci/baselines/review-contract.txt"
     relationship: reference
   - path: "scripts/ci/check_repository_hygiene.py"

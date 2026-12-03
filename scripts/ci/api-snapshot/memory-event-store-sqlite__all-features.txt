@@ -1,6 +1,7 @@
 # public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=all-features
 pub mod memory_event_store_sqlite
 pub mod memory_event_store_sqlite::authoritative_fence
+pub use memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
 pub enum memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError
 pub memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::AuthorityConflict(&'static str)
 pub memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::AuthorityRegression(&'static str)
@@ -50,53 +51,6 @@ impl<T> core::convert::From<T> for memory_event_store_sqlite::authoritative_fenc
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::from(T) -> T
 impl<T> typenum::type_operators::Same for memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError
 pub type memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError::Output = T
-pub enum memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-pub memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Memory
-pub memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Version
-impl core::clone::Clone for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::clone(&self) -> Self
-impl core::cmp::Eq for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::cmp::PartialEq for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::eq(&self, &Self) -> bool
-impl core::fmt::Debug for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::StructuralPartialEq for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::Forget for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::Freeze for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::Move for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::Send for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::Sync for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::Unpin for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::marker::UnsafeUnpin for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl core::panic::unwind_safe::UnwindSafe for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-impl<Q, K> hashbrown::Equivalent<K> for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::equivalent(&self, &K) -> bool
-impl<T, U> core::convert::Into<U> for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where U: core::convert::From<T>
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::into(self) -> U
-impl<T, U> core::convert::TryFrom<U> for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where U: core::convert::Into<T>
-pub type memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Error = never
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::try_from(U) -> core::result::Result<T, never>
-impl<T, U> core::convert::TryInto<U> for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where U: core::convert::TryFrom<T>
-pub type memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Error = <U as core::convert::TryFrom<T>>::Error
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
-impl<T> alloc::borrow::ToOwned for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where T: core::clone::Clone
-pub type memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Owned = T
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::clone_into(&self, &mut T)
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::to_owned(&self) -> T
-impl<T> core::any::Any for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where T: 'static + ?core::marker::Sized
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::type_id(&self) -> core::any::TypeId
-impl<T> core::borrow::Borrow<T> for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where T: ?core::marker::Sized
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::borrow(&self) -> &T
-impl<T> core::borrow::BorrowMut<T> for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where T: ?core::marker::Sized
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::borrow_mut(&mut self) -> &mut T
-impl<T> core::clone::CloneToUninit for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind where T: core::clone::Clone
-pub unsafe fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::clone_to_uninit(&self, *mut u8)
-impl<T> core::convert::From<T> for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-pub fn memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::from(T) -> T
-impl<T> typenum::type_operators::Same for memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
-pub type memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind::Output = T
 pub struct memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection
 pub memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection::d_commit_cursor: u64
 pub memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection::d_fence_generation: u64
@@ -152,7 +106,7 @@ impl memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::apply_projection(&self, &memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection) -> core::result::Result<(), memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::apply_target_projection(&self, &memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection) -> core::result::Result<(), memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::is_namespace_fenced(&self, &str) -> core::result::Result<bool, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
-pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::is_target_fenced(&self, memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind, &str) -> core::result::Result<bool, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
+pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::is_target_fenced(&self, memory_domain::domain_value_objects::CanonicalFenceTargetKind, &str) -> core::result::Result<bool, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::projection_for(&self, &str) -> core::result::Result<core::option::Option<memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection>, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::projections(&self) -> core::result::Result<alloc::vec::Vec<memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection>, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
@@ -202,7 +156,7 @@ pub memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProj
 pub memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection::namespace_key: alloc::string::String
 pub memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection::reason_digest: alloc::string::String
 pub memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection::target_id: alloc::string::String
-pub memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection::target_kind: memory_event_store_sqlite::authoritative_fence::CanonicalFenceTargetKind
+pub memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection::target_kind: memory_domain::domain_value_objects::CanonicalFenceTargetKind
 impl core::clone::Clone for memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection::clone(&self) -> Self
 impl core::cmp::Eq for memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection
@@ -693,6 +647,7 @@ impl<T> typenum::type_operators::Same for memory_event_store_sqlite::SqliteAdmis
 pub type memory_event_store_sqlite::SqliteAdmissionLedger::Output = T
 pub struct memory_event_store_sqlite::SqliteEventStore
 impl memory_event_store_sqlite::SqliteEventStore
+pub fn memory_event_store_sqlite::SqliteEventStore::accept_in_transaction(&memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_event_store::EventEnvelope, &[memory_domain::ScopeRef]) -> core::result::Result<memory_event_store::AcceptedReceipt, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::in_memory() -> core::result::Result<Self, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::pending_compile_intents(&self) -> core::result::Result<alloc::vec::Vec<memory_event_store_sqlite::PendingCompileIntent>, memory_event_store::EventStoreError>
