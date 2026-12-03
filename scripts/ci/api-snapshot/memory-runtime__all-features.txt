@@ -109,6 +109,7 @@ pub memory_runtime::activation_policy::ActivationReasonCode::ExplicitRecallRequi
 pub memory_runtime::activation_policy::ActivationReasonCode::ForgetFenced
 pub memory_runtime::activation_policy::ActivationReasonCode::HighRiskRequiresRecall
 pub memory_runtime::activation_policy::ActivationReasonCode::IndexGapOrUnverified
+pub memory_runtime::activation_policy::ActivationReasonCode::IndexGapStateUnknown
 pub memory_runtime::activation_policy::ActivationReasonCode::InvalidCandidateIdentity
 pub memory_runtime::activation_policy::ActivationReasonCode::LifecycleIneligible
 pub memory_runtime::activation_policy::ActivationReasonCode::LowRelevanceExcluded
@@ -423,7 +424,7 @@ pub memory_runtime::activation_policy::ActivationGateContext::require_candidate_
 pub memory_runtime::activation_policy::ActivationGateContext::required_commit_cursor: memory_domain::domain_value_objects::CanonicalCommitCursor
 pub memory_runtime::activation_policy::ActivationGateContext::required_permission_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_runtime::activation_policy::ActivationGateContext::required_scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
-pub memory_runtime::activation_policy::ActivationGateContext::verified_index_has_gap: bool
+pub memory_runtime::activation_policy::ActivationGateContext::verified_index_gap_state: memory_runtime::GapState
 impl core::clone::Clone for memory_runtime::activation_policy::ActivationGateContext
 pub fn memory_runtime::activation_policy::ActivationGateContext::clone(&self) -> Self
 impl core::cmp::Eq for memory_runtime::activation_policy::ActivationGateContext
@@ -1491,6 +1492,50 @@ impl<T> core::clone::CloneToUninit for memory_runtime::AuthorityProviderError wh
 pub unsafe fn memory_runtime::AuthorityProviderError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::AuthorityProviderError
 pub fn memory_runtime::AuthorityProviderError::from(T) -> T
+pub enum memory_runtime::verified_read::GapState
+pub memory_runtime::verified_read::GapState::KnownGap
+pub memory_runtime::verified_read::GapState::KnownNoGap
+pub memory_runtime::verified_read::GapState::Unknown
+impl core::clone::Clone for memory_runtime::GapState
+pub fn memory_runtime::GapState::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::GapState
+impl core::cmp::PartialEq for memory_runtime::GapState
+pub fn memory_runtime::GapState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::GapState
+pub fn memory_runtime::GapState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::GapState
+impl core::marker::StructuralPartialEq for memory_runtime::GapState
+impl core::marker::Forget for memory_runtime::GapState
+impl core::marker::Freeze for memory_runtime::GapState
+impl core::marker::Move for memory_runtime::GapState
+impl core::marker::Send for memory_runtime::GapState
+impl core::marker::Sync for memory_runtime::GapState
+impl core::marker::Unpin for memory_runtime::GapState
+impl core::marker::UnsafeUnpin for memory_runtime::GapState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::GapState
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::GapState
+impl<T, U> core::convert::Into<U> for memory_runtime::GapState where U: core::convert::From<T>
+pub fn memory_runtime::GapState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::GapState where U: core::convert::Into<T>
+pub type memory_runtime::GapState::Error = never
+pub fn memory_runtime::GapState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::GapState where U: core::convert::TryFrom<T>
+pub type memory_runtime::GapState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::GapState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::GapState where T: core::clone::Clone
+pub type memory_runtime::GapState::Owned = T
+pub fn memory_runtime::GapState::clone_into(&self, &mut T)
+pub fn memory_runtime::GapState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::GapState where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::GapState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::GapState where T: ?core::marker::Sized
+pub fn memory_runtime::GapState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::GapState where T: ?core::marker::Sized
+pub fn memory_runtime::GapState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::GapState where T: core::clone::Clone
+pub unsafe fn memory_runtime::GapState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::GapState
+pub fn memory_runtime::GapState::from(T) -> T
 pub enum memory_runtime::verified_read::VerifiedReadError
 pub memory_runtime::verified_read::VerifiedReadError::AuthorityProvider(memory_runtime::AuthorityProviderError)
 pub memory_runtime::verified_read::VerifiedReadError::CandidateBeyondCommitCursor
@@ -1524,6 +1569,7 @@ pub memory_runtime::verified_read::VerifiedReadError::MissingVectorPartition
 pub memory_runtime::verified_read::VerifiedReadError::PartitionCommitBehind
 pub memory_runtime::verified_read::VerifiedReadError::PartitionFenceBehind
 pub memory_runtime::verified_read::VerifiedReadError::PartitionFenceUnknown
+pub memory_runtime::verified_read::VerifiedReadError::PartitionGapStateUnknown
 pub memory_runtime::verified_read::VerifiedReadError::PartitionGenerationMismatch
 pub memory_runtime::verified_read::VerifiedReadError::PartitionIdMismatch
 pub memory_runtime::verified_read::VerifiedReadError::PartitionKindMismatch
@@ -1574,6 +1620,58 @@ impl<T> core::clone::CloneToUninit for memory_runtime::VerifiedReadError where T
 pub unsafe fn memory_runtime::VerifiedReadError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::VerifiedReadError
 pub fn memory_runtime::VerifiedReadError::from(T) -> T
+pub enum memory_runtime::verified_read::WatermarkConvertError
+pub memory_runtime::verified_read::WatermarkConvertError::DuplicatePartition
+pub memory_runtime::verified_read::WatermarkConvertError::InvalidPartitionId
+pub memory_runtime::verified_read::WatermarkConvertError::MissingCommitCursor
+pub memory_runtime::verified_read::WatermarkConvertError::MissingFenceCursor
+pub memory_runtime::verified_read::WatermarkConvertError::MissingIndexGeneration
+pub memory_runtime::verified_read::WatermarkConvertError::MissingPermissionEpoch
+pub memory_runtime::verified_read::WatermarkConvertError::PartitionKindMismatch
+pub memory_runtime::verified_read::WatermarkConvertError::UnknownAuthority
+pub memory_runtime::verified_read::WatermarkConvertError::UnregisteredPartition
+pub memory_runtime::verified_read::WatermarkConvertError::WatermarkAheadOfVerifiedCommit
+pub memory_runtime::verified_read::WatermarkConvertError::WatermarkAheadOfVerifiedFence
+impl core::clone::Clone for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::WatermarkConvertError
+impl core::cmp::PartialEq for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::WatermarkConvertError
+impl core::marker::StructuralPartialEq for memory_runtime::WatermarkConvertError
+impl core::marker::Forget for memory_runtime::WatermarkConvertError
+impl core::marker::Freeze for memory_runtime::WatermarkConvertError
+impl core::marker::Move for memory_runtime::WatermarkConvertError
+impl core::marker::Send for memory_runtime::WatermarkConvertError
+impl core::marker::Sync for memory_runtime::WatermarkConvertError
+impl core::marker::Unpin for memory_runtime::WatermarkConvertError
+impl core::marker::UnsafeUnpin for memory_runtime::WatermarkConvertError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::WatermarkConvertError
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::WatermarkConvertError
+impl<T, U> core::convert::Into<U> for memory_runtime::WatermarkConvertError where U: core::convert::From<T>
+pub fn memory_runtime::WatermarkConvertError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::WatermarkConvertError where U: core::convert::Into<T>
+pub type memory_runtime::WatermarkConvertError::Error = never
+pub fn memory_runtime::WatermarkConvertError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::WatermarkConvertError where U: core::convert::TryFrom<T>
+pub type memory_runtime::WatermarkConvertError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::WatermarkConvertError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::WatermarkConvertError where T: core::clone::Clone
+pub type memory_runtime::WatermarkConvertError::Owned = T
+pub fn memory_runtime::WatermarkConvertError::clone_into(&self, &mut T)
+pub fn memory_runtime::WatermarkConvertError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::WatermarkConvertError where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::WatermarkConvertError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::WatermarkConvertError where T: ?core::marker::Sized
+pub fn memory_runtime::WatermarkConvertError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::WatermarkConvertError where T: ?core::marker::Sized
+pub fn memory_runtime::WatermarkConvertError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::WatermarkConvertError where T: core::clone::Clone
+pub unsafe fn memory_runtime::WatermarkConvertError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::from(T) -> T
 pub struct memory_runtime::verified_read::AuthorizationSnapshot
 pub memory_runtime::verified_read::AuthorizationSnapshot::permission_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_runtime::verified_read::AuthorizationSnapshot::scopes: alloc::collections::btree::set::BTreeSet<alloc::string::String>
@@ -1617,20 +1715,19 @@ pub unsafe fn memory_runtime::AuthorizationSnapshot::clone_to_uninit(&self, *mut
 impl<T> core::convert::From<T> for memory_runtime::AuthorizationSnapshot
 pub fn memory_runtime::AuthorizationSnapshot::from(T) -> T
 pub struct memory_runtime::verified_read::DerivedIndexWatermark
-pub memory_runtime::verified_read::DerivedIndexWatermark::applied_fence_cursor: core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
-pub memory_runtime::verified_read::DerivedIndexWatermark::applied_through: memory_domain::domain_value_objects::CanonicalCommitCursor
-pub memory_runtime::verified_read::DerivedIndexWatermark::has_gap: bool
-pub memory_runtime::verified_read::DerivedIndexWatermark::partition_id: alloc::string::String
-pub memory_runtime::verified_read::DerivedIndexWatermark::partition_kind: memory_storage::watermark::IndexPartitionKind
-pub memory_runtime::verified_read::DerivedIndexWatermark::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
-pub memory_runtime::verified_read::DerivedIndexWatermark::verified_generation: core::option::Option<memory_runtime::VerifiedIndexGeneration>
+impl memory_runtime::DerivedIndexWatermark
+pub fn memory_runtime::DerivedIndexWatermark::applied_fence_cursor(&self) -> core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
+pub fn memory_runtime::DerivedIndexWatermark::applied_through(&self) -> memory_domain::domain_value_objects::CanonicalCommitCursor
+pub fn memory_runtime::DerivedIndexWatermark::gap_state(&self) -> memory_runtime::GapState
+pub fn memory_runtime::DerivedIndexWatermark::partition_id(&self) -> &str
+pub fn memory_runtime::DerivedIndexWatermark::partition_kind(&self) -> memory_storage::watermark::IndexPartitionKind
+pub fn memory_runtime::DerivedIndexWatermark::permission_epoch(&self) -> core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
+pub fn memory_runtime::DerivedIndexWatermark::verified_generation(&self) -> core::option::Option<memory_runtime::VerifiedIndexGeneration>
 impl core::clone::Clone for memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::DerivedIndexWatermark::clone(&self) -> Self
 impl core::cmp::Eq for memory_runtime::DerivedIndexWatermark
 impl core::cmp::PartialEq for memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::DerivedIndexWatermark::eq(&self, &Self) -> bool
-impl core::convert::From<memory_storage::watermark::IndexWatermark> for memory_runtime::DerivedIndexWatermark
-pub fn memory_runtime::DerivedIndexWatermark::from(memory_storage::watermark::IndexWatermark) -> Self
 impl core::fmt::Debug for memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::DerivedIndexWatermark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for memory_runtime::DerivedIndexWatermark
@@ -2031,6 +2128,7 @@ pub trait memory_runtime::verified_read::TrustedPartitionRegistry
 pub fn memory_runtime::verified_read::TrustedPartitionRegistry::kind_for(&self, &str) -> core::option::Option<memory_storage::watermark::IndexPartitionKind>
 pub trait memory_runtime::verified_read::VerifiedIndexAuthority
 pub fn memory_runtime::verified_read::VerifiedIndexAuthority::verified_generation(&self, &memory_runtime::ResolvedPrincipal, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::domain_value_objects::ForgetFenceCursor, memory_domain::domain_value_objects::CanonicalCommitCursor) -> memory_runtime::AuthorityPortResult<memory_runtime::VerifiedIndexGeneration>
+pub fn memory_runtime::verified_read::convert_persisted_watermarks(&[memory_storage::watermark::IndexWatermark], &memory_runtime::VerifiedReadAuthority, &dyn memory_runtime::TrustedPartitionRegistry) -> core::result::Result<alloc::vec::Vec<memory_runtime::DerivedIndexWatermark>, memory_runtime::WatermarkConvertError>
 pub fn memory_runtime::verified_read::verified_read_candidates(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, &[memory_runtime::CandidateRecord]) -> core::result::Result<alloc::vec::Vec<memory_runtime::CandidateRecord>, memory_runtime::VerifiedReadError>
 pub fn memory_runtime::verified_read::verified_read_pipeline<T, F>(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, F) -> core::result::Result<T, memory_runtime::VerifiedReadError> where F: core::ops::function::FnOnce(&memory_runtime::VerifiedReadContext) -> core::result::Result<T, memory_runtime::VerifiedReadError>
 pub type memory_runtime::verified_read::AuthorityPortResult<T> = core::result::Result<T, memory_runtime::AuthorityPortError>
@@ -2401,6 +2499,50 @@ impl<T> core::clone::CloneToUninit for memory_runtime::evidence::ForgetFenceEvid
 pub unsafe fn memory_runtime::evidence::ForgetFenceEvidenceError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::evidence::ForgetFenceEvidenceError
 pub fn memory_runtime::evidence::ForgetFenceEvidenceError::from(T) -> T
+pub enum memory_runtime::GapState
+pub memory_runtime::GapState::KnownGap
+pub memory_runtime::GapState::KnownNoGap
+pub memory_runtime::GapState::Unknown
+impl core::clone::Clone for memory_runtime::GapState
+pub fn memory_runtime::GapState::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::GapState
+impl core::cmp::PartialEq for memory_runtime::GapState
+pub fn memory_runtime::GapState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::GapState
+pub fn memory_runtime::GapState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::GapState
+impl core::marker::StructuralPartialEq for memory_runtime::GapState
+impl core::marker::Forget for memory_runtime::GapState
+impl core::marker::Freeze for memory_runtime::GapState
+impl core::marker::Move for memory_runtime::GapState
+impl core::marker::Send for memory_runtime::GapState
+impl core::marker::Sync for memory_runtime::GapState
+impl core::marker::Unpin for memory_runtime::GapState
+impl core::marker::UnsafeUnpin for memory_runtime::GapState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::GapState
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::GapState
+impl<T, U> core::convert::Into<U> for memory_runtime::GapState where U: core::convert::From<T>
+pub fn memory_runtime::GapState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::GapState where U: core::convert::Into<T>
+pub type memory_runtime::GapState::Error = never
+pub fn memory_runtime::GapState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::GapState where U: core::convert::TryFrom<T>
+pub type memory_runtime::GapState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::GapState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::GapState where T: core::clone::Clone
+pub type memory_runtime::GapState::Owned = T
+pub fn memory_runtime::GapState::clone_into(&self, &mut T)
+pub fn memory_runtime::GapState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::GapState where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::GapState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::GapState where T: ?core::marker::Sized
+pub fn memory_runtime::GapState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::GapState where T: ?core::marker::Sized
+pub fn memory_runtime::GapState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::GapState where T: core::clone::Clone
+pub unsafe fn memory_runtime::GapState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::GapState
+pub fn memory_runtime::GapState::from(T) -> T
 pub enum memory_runtime::IndexHealingError
 pub memory_runtime::IndexHealingError::CommitLag
 pub memory_runtime::IndexHealingError::DuplicatePartition
@@ -2512,6 +2654,7 @@ pub memory_runtime::RuntimeSuppressionError::CursorRegression
 pub memory_runtime::RuntimeSuppressionError::EmptyPrincipal
 pub memory_runtime::RuntimeSuppressionError::EmptyTrustedScopes
 pub memory_runtime::RuntimeSuppressionError::IndexGap
+pub memory_runtime::RuntimeSuppressionError::IndexGapUnknown
 pub memory_runtime::RuntimeSuppressionError::IndexStale
 impl core::clone::Clone for memory_runtime::RuntimeSuppressionError
 pub fn memory_runtime::RuntimeSuppressionError::clone(&self) -> Self
@@ -2630,6 +2773,7 @@ pub memory_runtime::VerifiedReadError::MissingVectorPartition
 pub memory_runtime::VerifiedReadError::PartitionCommitBehind
 pub memory_runtime::VerifiedReadError::PartitionFenceBehind
 pub memory_runtime::VerifiedReadError::PartitionFenceUnknown
+pub memory_runtime::VerifiedReadError::PartitionGapStateUnknown
 pub memory_runtime::VerifiedReadError::PartitionGenerationMismatch
 pub memory_runtime::VerifiedReadError::PartitionIdMismatch
 pub memory_runtime::VerifiedReadError::PartitionKindMismatch
@@ -2722,6 +2866,58 @@ impl<T> core::clone::CloneToUninit for memory_runtime::VerifiedSuppressionError 
 pub unsafe fn memory_runtime::VerifiedSuppressionError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::VerifiedSuppressionError
 pub fn memory_runtime::VerifiedSuppressionError::from(T) -> T
+pub enum memory_runtime::WatermarkConvertError
+pub memory_runtime::WatermarkConvertError::DuplicatePartition
+pub memory_runtime::WatermarkConvertError::InvalidPartitionId
+pub memory_runtime::WatermarkConvertError::MissingCommitCursor
+pub memory_runtime::WatermarkConvertError::MissingFenceCursor
+pub memory_runtime::WatermarkConvertError::MissingIndexGeneration
+pub memory_runtime::WatermarkConvertError::MissingPermissionEpoch
+pub memory_runtime::WatermarkConvertError::PartitionKindMismatch
+pub memory_runtime::WatermarkConvertError::UnknownAuthority
+pub memory_runtime::WatermarkConvertError::UnregisteredPartition
+pub memory_runtime::WatermarkConvertError::WatermarkAheadOfVerifiedCommit
+pub memory_runtime::WatermarkConvertError::WatermarkAheadOfVerifiedFence
+impl core::clone::Clone for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::WatermarkConvertError
+impl core::cmp::PartialEq for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::WatermarkConvertError
+impl core::marker::StructuralPartialEq for memory_runtime::WatermarkConvertError
+impl core::marker::Forget for memory_runtime::WatermarkConvertError
+impl core::marker::Freeze for memory_runtime::WatermarkConvertError
+impl core::marker::Move for memory_runtime::WatermarkConvertError
+impl core::marker::Send for memory_runtime::WatermarkConvertError
+impl core::marker::Sync for memory_runtime::WatermarkConvertError
+impl core::marker::Unpin for memory_runtime::WatermarkConvertError
+impl core::marker::UnsafeUnpin for memory_runtime::WatermarkConvertError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::WatermarkConvertError
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::WatermarkConvertError
+impl<T, U> core::convert::Into<U> for memory_runtime::WatermarkConvertError where U: core::convert::From<T>
+pub fn memory_runtime::WatermarkConvertError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::WatermarkConvertError where U: core::convert::Into<T>
+pub type memory_runtime::WatermarkConvertError::Error = never
+pub fn memory_runtime::WatermarkConvertError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::WatermarkConvertError where U: core::convert::TryFrom<T>
+pub type memory_runtime::WatermarkConvertError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::WatermarkConvertError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::WatermarkConvertError where T: core::clone::Clone
+pub type memory_runtime::WatermarkConvertError::Owned = T
+pub fn memory_runtime::WatermarkConvertError::clone_into(&self, &mut T)
+pub fn memory_runtime::WatermarkConvertError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::WatermarkConvertError where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::WatermarkConvertError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::WatermarkConvertError where T: ?core::marker::Sized
+pub fn memory_runtime::WatermarkConvertError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::WatermarkConvertError where T: ?core::marker::Sized
+pub fn memory_runtime::WatermarkConvertError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::WatermarkConvertError where T: core::clone::Clone
+pub unsafe fn memory_runtime::WatermarkConvertError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::WatermarkConvertError
+pub fn memory_runtime::WatermarkConvertError::from(T) -> T
 pub struct memory_runtime::ActivationCandidate
 pub memory_runtime::ActivationCandidate::binding: core::option::Option<memory_runtime::forget_fence_activation::ForgetFenceBinding>
 impl core::clone::Clone for memory_runtime::forget_fence_activation::ActivationCandidate
@@ -2988,20 +3184,19 @@ pub unsafe fn memory_runtime::evidence::CommitEvidence::clone_to_uninit(&self, *
 impl<T> core::convert::From<T> for memory_runtime::evidence::CommitEvidence
 pub fn memory_runtime::evidence::CommitEvidence::from(T) -> T
 pub struct memory_runtime::DerivedIndexWatermark
-pub memory_runtime::DerivedIndexWatermark::applied_fence_cursor: core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
-pub memory_runtime::DerivedIndexWatermark::applied_through: memory_domain::domain_value_objects::CanonicalCommitCursor
-pub memory_runtime::DerivedIndexWatermark::has_gap: bool
-pub memory_runtime::DerivedIndexWatermark::partition_id: alloc::string::String
-pub memory_runtime::DerivedIndexWatermark::partition_kind: memory_storage::watermark::IndexPartitionKind
-pub memory_runtime::DerivedIndexWatermark::permission_epoch: core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
-pub memory_runtime::DerivedIndexWatermark::verified_generation: core::option::Option<memory_runtime::VerifiedIndexGeneration>
+impl memory_runtime::DerivedIndexWatermark
+pub fn memory_runtime::DerivedIndexWatermark::applied_fence_cursor(&self) -> core::option::Option<memory_domain::domain_value_objects::ForgetFenceCursor>
+pub fn memory_runtime::DerivedIndexWatermark::applied_through(&self) -> memory_domain::domain_value_objects::CanonicalCommitCursor
+pub fn memory_runtime::DerivedIndexWatermark::gap_state(&self) -> memory_runtime::GapState
+pub fn memory_runtime::DerivedIndexWatermark::partition_id(&self) -> &str
+pub fn memory_runtime::DerivedIndexWatermark::partition_kind(&self) -> memory_storage::watermark::IndexPartitionKind
+pub fn memory_runtime::DerivedIndexWatermark::permission_epoch(&self) -> core::option::Option<memory_domain::domain_value_objects::PermissionEpoch>
+pub fn memory_runtime::DerivedIndexWatermark::verified_generation(&self) -> core::option::Option<memory_runtime::VerifiedIndexGeneration>
 impl core::clone::Clone for memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::DerivedIndexWatermark::clone(&self) -> Self
 impl core::cmp::Eq for memory_runtime::DerivedIndexWatermark
 impl core::cmp::PartialEq for memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::DerivedIndexWatermark::eq(&self, &Self) -> bool
-impl core::convert::From<memory_storage::watermark::IndexWatermark> for memory_runtime::DerivedIndexWatermark
-pub fn memory_runtime::DerivedIndexWatermark::from(memory_storage::watermark::IndexWatermark) -> Self
 impl core::fmt::Debug for memory_runtime::DerivedIndexWatermark
 pub fn memory_runtime::DerivedIndexWatermark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for memory_runtime::DerivedIndexWatermark
@@ -3809,6 +4004,7 @@ pub trait memory_runtime::VerifiedIndexAuthority
 pub fn memory_runtime::VerifiedIndexAuthority::verified_generation(&self, &memory_runtime::ResolvedPrincipal, memory_domain::domain_value_objects::PermissionEpoch, memory_domain::domain_value_objects::ForgetFenceCursor, memory_domain::domain_value_objects::CanonicalCommitCursor) -> memory_runtime::AuthorityPortResult<memory_runtime::VerifiedIndexGeneration>
 pub fn memory_runtime::apply_suppression_checkpoint(memory_runtime::CandidateBatch, &mut memory_runtime::SuppressionCheckpoint, &memory_runtime::SuppressionAuthorityState) -> core::result::Result<memory_runtime::CheckedBatch, memory_runtime::RuntimeSuppressionError>
 pub fn memory_runtime::candidate_generation(&memory_runtime::RetrievalScopeFilter, &memory_storage::watermark::IndexWatermark, &[memory_runtime::CandidateRecord]) -> core::result::Result<memory_runtime::CandidateBatch, memory_runtime::RuntimeSuppressionError>
+pub fn memory_runtime::convert_persisted_watermarks(&[memory_storage::watermark::IndexWatermark], &memory_runtime::VerifiedReadAuthority, &dyn memory_runtime::TrustedPartitionRegistry) -> core::result::Result<alloc::vec::Vec<memory_runtime::DerivedIndexWatermark>, memory_runtime::WatermarkConvertError>
 pub fn memory_runtime::decide_activation(memory_runtime::forget_fence_activation::SchemaArtifactFacts, &memory_runtime::forget_fence_activation::ActivationCandidate, &memory_runtime::forget_fence_activation::FenceAuthorityState, bool) -> memory_runtime::forget_fence_activation::ActivationDecision
 pub fn memory_runtime::emit_results(memory_runtime::CheckedBatch, &memory_runtime::SuppressionCheckpoint, &memory_runtime::SuppressionAuthorityState) -> core::result::Result<alloc::vec::Vec<memory_runtime::CandidateRecord>, memory_runtime::RuntimeSuppressionError>
 pub fn memory_runtime::issue_commit_for_test(&str, &str, &str, &str, &str, alloc::vec::Vec<memory_domain::ScopeRef>, memory_authorization::AuthorizationOperation, memory_domain::domain_value_objects::PermissionEpoch, u64, u64) -> core::result::Result<memory_runtime::evidence::CommitEvidence, memory_runtime::evidence::CommitEvidenceError>

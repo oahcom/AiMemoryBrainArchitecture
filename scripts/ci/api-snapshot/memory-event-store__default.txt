@@ -520,6 +520,102 @@ pub fn memory_event_store::admission::AdmissionTx::publication_by_id(&self, &str
 pub fn memory_event_store::admission::AdmissionTx::update_meta(&mut self, u64, u64) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
 pub fn memory_event_store::admission::AdmissionTx::update_producer_work_receipt(&mut self, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
 pub fn memory_event_store::admission::AdmissionTx::update_producer_work_state(&mut self, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub mod memory_event_store::compiler_input
+pub trait memory_event_store::compiler_input::CompileIntent
+pub fn memory_event_store::compiler_input::CompileIntent::envelope_payload_digest(&self) -> &str
+pub fn memory_event_store::compiler_input::CompileIntent::event_id(&self) -> &str
+pub fn memory_event_store::compiler_input::CompileIntent::payload_bytes(&self) -> alloc::vec::Vec<u8>
+pub fn memory_event_store::compiler_input::CompileIntent::receipt_id(&self) -> &str
+pub fn memory_event_store::compiler_input::CompileIntent::receipt_payload_digest(&self) -> &str
+pub mod memory_event_store::publication_fence
+pub enum memory_event_store::publication_fence::FenceLookupError
+pub memory_event_store::publication_fence::FenceLookupError::Corrupt
+pub memory_event_store::publication_fence::FenceLookupError::Unavailable
+impl core::clone::Clone for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::publication_fence::FenceLookupError
+impl core::cmp::PartialEq for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::StructuralPartialEq for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Forget for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Freeze for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Move for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Send for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Sync for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Unpin for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::UnsafeUnpin for memory_event_store::publication_fence::FenceLookupError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::publication_fence::FenceLookupError
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::publication_fence::FenceLookupError
+impl<T, U> core::convert::Into<U> for memory_event_store::publication_fence::FenceLookupError where U: core::convert::From<T>
+pub fn memory_event_store::publication_fence::FenceLookupError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::publication_fence::FenceLookupError where U: core::convert::Into<T>
+pub type memory_event_store::publication_fence::FenceLookupError::Error = never
+pub fn memory_event_store::publication_fence::FenceLookupError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::publication_fence::FenceLookupError where U: core::convert::TryFrom<T>
+pub type memory_event_store::publication_fence::FenceLookupError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::publication_fence::FenceLookupError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::publication_fence::FenceLookupError where T: core::clone::Clone
+pub type memory_event_store::publication_fence::FenceLookupError::Owned = T
+pub fn memory_event_store::publication_fence::FenceLookupError::clone_into(&self, &mut T)
+pub fn memory_event_store::publication_fence::FenceLookupError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::publication_fence::FenceLookupError where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceLookupError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::publication_fence::FenceLookupError where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceLookupError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::publication_fence::FenceLookupError where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceLookupError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::publication_fence::FenceLookupError where T: core::clone::Clone
+pub unsafe fn memory_event_store::publication_fence::FenceLookupError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::from(T) -> T
+pub struct memory_event_store::publication_fence::FenceProjection
+pub memory_event_store::publication_fence::FenceProjection::d_fence_generation: u64
+pub memory_event_store::publication_fence::FenceProjection::i_permission_epoch: u64
+impl core::clone::Clone for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::publication_fence::FenceProjection
+impl core::cmp::PartialEq for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_event_store::publication_fence::FenceProjection
+impl core::marker::StructuralPartialEq for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Forget for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Freeze for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Move for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Send for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Sync for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Unpin for memory_event_store::publication_fence::FenceProjection
+impl core::marker::UnsafeUnpin for memory_event_store::publication_fence::FenceProjection
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::publication_fence::FenceProjection
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::publication_fence::FenceProjection
+impl<T, U> core::convert::Into<U> for memory_event_store::publication_fence::FenceProjection where U: core::convert::From<T>
+pub fn memory_event_store::publication_fence::FenceProjection::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::publication_fence::FenceProjection where U: core::convert::Into<T>
+pub type memory_event_store::publication_fence::FenceProjection::Error = never
+pub fn memory_event_store::publication_fence::FenceProjection::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::publication_fence::FenceProjection where U: core::convert::TryFrom<T>
+pub type memory_event_store::publication_fence::FenceProjection::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::publication_fence::FenceProjection::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::publication_fence::FenceProjection where T: core::clone::Clone
+pub type memory_event_store::publication_fence::FenceProjection::Owned = T
+pub fn memory_event_store::publication_fence::FenceProjection::clone_into(&self, &mut T)
+pub fn memory_event_store::publication_fence::FenceProjection::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::publication_fence::FenceProjection where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceProjection::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::publication_fence::FenceProjection where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceProjection::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::publication_fence::FenceProjection where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceProjection::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::publication_fence::FenceProjection where T: core::clone::Clone
+pub unsafe fn memory_event_store::publication_fence::FenceProjection::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::from(T) -> T
+pub trait memory_event_store::publication_fence::PublicationFencePort
+pub fn memory_event_store::publication_fence::PublicationFencePort::fence_projection(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::publication_fence::FenceProjection>, memory_event_store::publication_fence::FenceLookupError>
 pub enum memory_event_store::AcceptanceDecision
 pub memory_event_store::AcceptanceDecision::Append
 pub memory_event_store::AcceptanceDecision::Replay(memory_event_store::AcceptedReceipt)
