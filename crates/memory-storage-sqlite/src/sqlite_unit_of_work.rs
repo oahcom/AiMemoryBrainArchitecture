@@ -39,8 +39,7 @@ struct ActiveUowGuard {
 
 impl ActiveUowGuard {
     fn enter(key: usize) -> Result<Self, rusqlite::Error> {
-        let already_active =
-            ACTIVE_UOWS.with(|active| active.borrow().iter().any(|candidate| *candidate == key));
+        let already_active = ACTIVE_UOWS.with(|active| active.borrow().contains(&key));
 
         if already_active {
             return Err(rusqlite::Error::SqliteFailure(
