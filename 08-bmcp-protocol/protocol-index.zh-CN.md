@@ -5,22 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "8fae040d8e1dc896c407122051251465e11d5836cf321754af0d95aff6c271de"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      decision_status: Draft
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Pending-Approval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Normative
+    normative_status: Informative
     canonical_conflict_status: None
 ---
 
@@ -196,7 +188,7 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 ## BMCP Schema 整合与规范基线
 
-**状态：DECIDED。** BMCP 1.2.17 是 Phase 1 唯一权威协议基线。本裁决确立 Phase 1 协议基线，不代表生产就绪或实现符合性已经验证。
+**状态：CANDIDATE — 等待 H OWNER 与 ARCHITECTURE OWNER 正式批准。** 本节仅为提案，不构成已批准的协议决策、规范基线声明、版本取代或归档决定。
 
 本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
 
@@ -216,7 +208,7 @@ Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQU
 
 等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，不得表述为已经等价。
 
-BMCP 1.2.17 是 Phase 1 唯一 `DECIDED` 协议基线。超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase-2 演进项，不得作为 Phase 1 冻结的阻塞条件。
+超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase-2 演进项，不得作为 Phase 1 一致性比较的阻塞条件。
 
 ### 正式批准门禁
 

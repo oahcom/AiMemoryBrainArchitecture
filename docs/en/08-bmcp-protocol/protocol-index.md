@@ -5,22 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "2e6cd3c29fc31a7f2887eea09f0db8a351a0ec8a10300b292a028934213204e4"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      decision_status: Draft
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Pending-Approval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Normative
+    normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: "08-bmcp-protocol/protocol-index.md"
