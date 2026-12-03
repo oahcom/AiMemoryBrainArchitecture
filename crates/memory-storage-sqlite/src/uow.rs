@@ -213,6 +213,95 @@ pub struct ActiveWriteTx<'conn> {
     committed: bool,
 }
 
+fn skip_sql_whitespace_and_comments(sql: &[u8], mut index: usize) -> usize {
+    loop {
+        while index < sql.len() && sql[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if sql.get(index..index + 2) == Some(b"--") {
+            index += 2;
+            while index < sql.len() && sql[index] != b'\n' {
+                index += 1;
+            }
+        } else if sql.get(index..index + 2) == Some(b"/*") {
+            index += 2;
+            while index + 1 < sql.len() && &sql[index..index + 2] != b"*/" {
+                index += 1;
+            }
+            index = (index + 2).min(sql.len());
+        } else {
+            return index;
+        }
+    }
+}
+
+fn validate_participant_dml_sql(sql: &str) -> rusqlite::Result<()> {
+    let bytes = sql.as_bytes();
+    let start = skip_sql_whitespace_and_comments(bytes, 0);
+    let end = bytes[start..]
+        .iter()
+        .position(|byte| !byte.is_ascii_alphabetic())
+        .map_or(bytes.len(), |offset| start + offset);
+    let keyword = &bytes[start..end];
+
+    const FORBIDDEN: &[&[u8]] = &[
+        b"BEGIN",
+        b"COMMIT",
+        b"END",
+        b"ROLLBACK",
+        b"SAVEPOINT",
+        b"RELEASE",
+        b"ATTACH",
+        b"DETACH",
+        b"VACUUM",
+        b"PRAGMA",
+    ];
+    if FORBIDDEN
+        .iter()
+        .any(|forbidden| keyword.eq_ignore_ascii_case(forbidden))
+    {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
+
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes.get(index..index + 2) == Some(b"--") || bytes.get(index..index + 2) == Some(b"/*")
+        {
+            index = skip_sql_whitespace_and_comments(bytes, index);
+            continue;
+        }
+
+        let quote_end = match bytes[index] {
+            b'\'' | b'"' | b'`' => Some(bytes[index]),
+            b'[' => Some(b']'),
+            _ => None,
+        };
+        if let Some(close) = quote_end {
+            index += 1;
+            while index < bytes.len() {
+                if bytes[index] == close {
+                    if bytes.get(index + 1) == Some(&close) && close != b']' {
+                        index += 2;
+                        continue;
+                    }
+                    index += 1;
+                    break;
+                }
+                index += 1;
+            }
+            continue;
+        }
+
+        if bytes[index] == b';' && skip_sql_whitespace_and_comments(bytes, index + 1) < bytes.len()
+        {
+            return Err(rusqlite::Error::InvalidQuery);
+        }
+        index += 1;
+    }
+
+    Ok(())
+}
+
 impl ActiveWriteTx<'_> {
     /// The connection bound to this transaction. Statements executed here
     /// run inside it; there is no second connection to reach.
@@ -226,6 +315,7 @@ impl ActiveWriteTx<'_> {
 
     /// Execute a SQL statement inside the active write transaction.
     pub fn execute<P: Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize> {
+        validate_participant_dml_sql(sql)?;
         self.connection.execute(sql, params)
     }
 
@@ -235,6 +325,7 @@ impl ActiveWriteTx<'_> {
         P: Params,
         F: FnOnce(&Row<'_>) -> rusqlite::Result<T>,
     {
+        validate_participant_dml_sql(sql)?;
         self.connection.query_row(sql, params, f)
     }
 
@@ -340,5 +431,36 @@ mod tests {
         );
 
         tx.commit().unwrap();
+    }
+}
+
+#[cfg(test)]
+mod active_write_tx_guard_tests {
+    use super::*;
+
+    #[test]
+    fn participant_cannot_control_or_end_the_active_transaction() {
+        let connection = rusqlite::Connection::open_in_memory().unwrap();
+        connection.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let tx = ActiveWriteTx {
+            connection: &connection,
+            committed: false,
+        };
+
+        for sql in ["COMMIT", "ROLLBACK", "/* bypass */ COMMIT"] {
+            assert!(matches!(
+                tx.execute(sql, []),
+                Err(rusqlite::Error::InvalidQuery)
+            ));
+            assert!(!connection.is_autocommit());
+            assert_eq!(
+                tx.query_row("SELECT 1", [], |row| row.get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+        }
+
+        drop(tx);
+        assert!(connection.is_autocommit());
     }
 }
