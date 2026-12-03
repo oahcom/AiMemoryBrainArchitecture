@@ -478,8 +478,7 @@ mod tests {
 
         assert_eq!(adapter.resolve(&principal()), Ok(principal()));
 
-        let mismatched_tenant =
-            ResolvedPrincipal::new("principal-1", "tenant-other").unwrap();
+        let mismatched_tenant = ResolvedPrincipal::new("principal-1", "tenant-other").unwrap();
         assert_eq!(
             adapter.resolve(&mismatched_tenant),
             Err(AuthorityPortError::Invalid)
