@@ -167,7 +167,7 @@ mod tests {
     };
     use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, ScopeKind, ScopeRef};
     use memory_event_store::testing::InMemoryAdmissionLedger;
-    use memory_storage::PrepareRequest;
+    use memory_store::PrepareRequest;
     use memory_storage_sqlite::SqliteMemoryStorage;
 
     fn id(value: &str) -> OpaqueId {
