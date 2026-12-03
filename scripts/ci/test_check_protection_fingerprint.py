@@ -989,7 +989,8 @@ class ProtectionFingerprintTests(unittest.TestCase):
         active = checker.load_active_required_contexts(
             root / "scripts/ci/config/main-required-contexts.json"
         )
-        self.assertEqual(len(active), 3)
+        # The count is deliberately not pinned: it is the number that rots when a
+        # context is added out-of-band, and it duplicated the set equality below.
         self.assertEqual(set(active), set(baseline["fingerprint"]["contexts"]))
         self.assertEqual(set(active), set(baseline["summary_fingerprint"]["contexts"]))
 

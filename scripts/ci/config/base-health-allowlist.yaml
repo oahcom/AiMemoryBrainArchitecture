@@ -49,7 +49,10 @@ entries:
     reason: "Why red: eight unledgered pin transitions at 64331fca80bc77e1990e5cadf0a4552a879fac6d -- AID-2026-707 prompt-v1.md (14856 -> 15586 bytes) and AID-2026-822 prompt-v1.md (3982 -> 3977 bytes), each in both bytes and sha256 fields, with no matching record in scripts/ci/manifest-pin-ledger.md. Runs on every push, so the red is on every commit: real debt, not a scheduling artifact. Who clears: the AID-2026-707 and AID-2026-822 owners append the ledger records for the repin commits (check_manifest_blob_pins.py is the gate) and delete this entry in the change that observes green."
     work_item_id: "#2180"
     expires_on: "2026-12-17"
-  - context: "Test reachability"
-    reason: "Why red: the gate reports 1 of 137 test files executed by no workflow, and 1 gate-shaped script executed by no workflow and absent from scripts/ci/baselines/gate-wiring.txt -- a test exists that no job can run, and a gate exists that nothing invokes. Runs on every push. Who clears: wire the orphan test file (or delete it) and wire or baseline the orphan gate script, then delete this entry."
-    work_item_id: "#2180"
-    expires_on: "2026-12-17"
+# "Test reachability" was registered here on 2026-12-03 because its gate was red
+# on every push (one unreachable test file, and the gate script itself invoked by
+# no workflow). #2436 gave it a standalone job, which cleared both, and the
+# context is now a required context on main -- this register may not exempt a
+# required context (test_check_base_branch_health.CheckedInAllowlistTests). The
+# entry is deleted rather than expired because its stated clearing condition is
+# met, not because the debt was forgiven.
