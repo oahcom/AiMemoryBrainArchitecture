@@ -1,0 +1,112 @@
+work_item_id: AID-2026-992
+title: "Carry the three lane-gov/metadata2 GOV-DOC-002 repairs to main and clear the remaining DM-02 regression"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  Documentation metadata only: one registry count, one approved_version pin, one modification_status
+  value and two role values that #2444 changed to a value the closed enumeration does not contain.
+  No script, workflow, exit code, required context or crates file changes.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "bc0ff0a742"
+prompt_file: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+prompt_sha256: "173bf4372c8ae9dcce2ed76679f7837c02cf45808054882ab50abc5795f557ad"
+prompt_file_blob_sha: "679b0a248a04fa69bd3a04d620e9e26f0bc49fef"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make `GOV-DOC-002` green on `main` by carrying the two still-unmerged repairs from
+    `lane-gov/metadata2` (DM-14 count, DM-10 dangling approved_version, DM-02 modification_status)
+    onto current `main`, plus the DM-02 role regression that `#2444` introduced after those commits
+    were written.
+  in_scope:
+    - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md"
+    - "14-ai-development/work-items/AID-2026-832/session-evidence.md"
+    - "13-engineering-decisions/decision-register.md"
+    - "13-engineering-decisions/decision-register.en.md"
+    - "14-ai-development/work-items/AID-2026-992/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Any crates/** change."
+    - "Any script, workflow, required context or gate exit-code change."
+    - "Any other AID manifest or claim."
+    - "Copying the whole lane-gov/metadata2 diff: only the three named repairs are carried."
+  contract:
+    - "The registry count equals the number of unclassified governed documents the gate computes."
+    - "approved_version names a commit that exists in main's history, and the body is unchanged since it."
+    - "Every enum value is in the closed enumeration in policy section 9 / DM-02."
+    - "python -X utf8 scripts/check_document_management.py exits 0 on the PR merge candidate."
+
+evidence:
+  - type: local_test
+    description: "check_document_management.py on origin/main bc0ff0a742: FAIL: 4 error(s) (DM-14 count 261 vs 264; DM-02 role 'governance-register' in both decision-register files; DM-02 modification_status 'Added' in AID-2026-832 evidence)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_document_management.py after the change: FAIL: 0 error(s), exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -m unittest scripts.test_check_document_management: OK."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "cargo fmt --all -- --check: exit 0 (no Rust file changed)."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#2423"
+    implementing_ai_session: "AID-2026-992 subagent session (coordinator-dispatched)"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-992/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-992/prompt-v1.md"
+    executed_prompt_sha256: "173bf4372c8ae9dcce2ed76679f7837c02cf45808054882ab50abc5795f557ad"
+    executed_prompt_bytes: 2702
+    executed_prompt_provenance: VERIFIED
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Carried the three GOV-DOC-002 repairs that were stranded on `lane-gov/metadata2` onto current
+    `main`, recomputed the DM-14 count against main's tree instead of copying the stale 263, and
+    reverted the two `role` values that `#2444` set to `governance-register`, a value the closed
+    enumeration does not contain. Exact-Head CI, independent review and Owner acceptance are not
+    asserted.
+  files_changed:
+    - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md"
+    - "14-ai-development/work-items/AID-2026-832/session-evidence.md"
+    - "13-engineering-decisions/decision-register.md"
+    - "13-engineering-decisions/decision-register.en.md"
+    - "14-ai-development/work-items/AID-2026-992/"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_document_management.py exits 0 with 0 errors."
+    - "PASS: check_document_management.py --require-changed exits 0."
+    - "PASS: test_check_document_management.py is green."
+    - "PASS: cargo fmt --all -- --check exits 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
