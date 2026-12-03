@@ -226,10 +226,9 @@ pub(crate) fn convert_index_watermark_single_audited(
     }
 
     let gap_state = GapState::from_watermark(&raw);
-    let permission_epoch = (raw.permission_epoch == Some(permission_epoch))
-        .then_some(permission_epoch);
-    let verified_generation = (gap_state == GapState::KnownNoGap
-        && verified_generation.0 != 0)
+    let permission_epoch =
+        (raw.permission_epoch == Some(permission_epoch)).then_some(permission_epoch);
+    let verified_generation = (gap_state == GapState::KnownNoGap && verified_generation.0 != 0)
         .then_some(verified_generation);
 
     Ok(DerivedIndexWatermark {
@@ -257,13 +256,11 @@ pub fn convert_persisted_watermarks(
         if !partition_ids.insert(watermark.partition_id.as_str()) {
             return Err(WatermarkConvertError::DuplicatePartition);
         }
-        converted.push(
-            convert_index_watermark_single_audited(
-                watermark.clone(),
-                authority,
-                registry,
-            )?,
-        );
+        converted.push(convert_index_watermark_single_audited(
+            watermark.clone(),
+            authority,
+            registry,
+        )?);
     }
 
     Ok(converted)
@@ -1118,13 +1115,7 @@ mod tests {
 
     #[test]
     fn audited_conversion_preserves_lagging_persisted_cursors_and_authority_metadata() {
-        let request = request(
-            principal("alice", "tenant-a"),
-            7,
-            20,
-            100,
-            3,
-        );
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
         let authority = authority(&request);
         let raw = IndexWatermark {
             partition_id: FTS5_ID.to_owned(),
@@ -1160,13 +1151,7 @@ mod tests {
 
     #[test]
     fn audited_conversion_rejects_watermark_ahead_of_verified_commit() {
-        let request = request(
-            principal("alice", "tenant-a"),
-            7,
-            20,
-            100,
-            3,
-        );
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
         let authority = authority(&request);
         let raw = IndexWatermark {
             partition_id: FTS5_ID.to_owned(),
@@ -1192,13 +1177,7 @@ mod tests {
 
     #[test]
     fn audited_conversion_rejects_unregistered_and_mismatched_partitions() {
-        let request = request(
-            principal("alice", "tenant-a"),
-            7,
-            20,
-            100,
-            3,
-        );
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
         let authority = authority(&request);
         let mut raw = IndexWatermark {
             partition_id: "unregistered".to_owned(),
@@ -1235,13 +1214,7 @@ mod tests {
 
     #[test]
     fn audited_conversion_does_not_promote_a_stale_permission_epoch() {
-        let request = request(
-            principal("alice", "tenant-a"),
-            7,
-            20,
-            100,
-            3,
-        );
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
         let authority = authority(&request);
         let mut raw = IndexWatermark {
             partition_id: FTS5_ID.to_owned(),
@@ -1306,13 +1279,7 @@ mod tests {
 
     #[test]
     fn audited_batch_rejects_duplicate_partition_ids() {
-        let request = request(
-            principal("alice", "tenant-a"),
-            7,
-            20,
-            100,
-            3,
-        );
+        let request = request(principal("alice", "tenant-a"), 7, 20, 100, 3);
         let authority = authority(&request);
         let raw = IndexWatermark {
             partition_id: FTS5_ID.to_owned(),
