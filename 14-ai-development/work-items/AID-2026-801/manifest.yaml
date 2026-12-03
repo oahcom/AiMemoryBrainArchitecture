@@ -70,7 +70,7 @@ documentation:
     relationship: implementation
   - path: "crates/memory-compiler/src/lib.rs"
     relationship: implementation
-  - path: "crates/memory-compiler/tests/authoritative_fence_suppression.rs"
+  - path: "crates/brain-cli/tests/authoritative_fence_suppression.rs"
     relationship: evidence
 
 implementation:
