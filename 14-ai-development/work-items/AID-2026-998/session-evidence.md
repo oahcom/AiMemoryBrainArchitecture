@@ -22,7 +22,7 @@ document_metadata:
 
 ## Session role / use case
 
-IMPLEMENTER �?synchronize the recorded required-context set with the platform-observed set on
+IMPLEMENTER 鈥?synchronize the recorded required-context set with the platform-observed set on
 `main`, clearing `Protection fingerprint` and `Required context drift baseline` at
 `fee7bfbdb9`. Both gates read the same platform observation and disagreed with it on one
 context.
@@ -42,7 +42,7 @@ failure text of the two checks through the Actions job log endpoint (following t
 dropping the `Authorization` header), reproduce both locally with the exact workflow
 arguments, decide between real bit drift, REST quota exhaustion, and a stale run, and open at
 most one pull request. The adjudication rule given was: real drift is fixed from the live
-observation with a from→to table and **no** relaxation of `REQUIRED_POLICY_BOOLEANS`; quota
+observation with a from鈫抰o table and **no** relaxation of `REQUIRED_POLICY_BOOLEANS`; quota
 exhaustion changes only the token usage path; a local exit 0 on both means no pull request.
 
 ## AI-visible output
@@ -51,7 +51,7 @@ exhaustion changes only the token usage path; a local exit 0 on both means no pu
   2026-12-03T04:24:04Z)` interval keeps the three contexts; the open interval from
   `2026-12-03T04:24:04Z` lists four, adding `Test reachability`.
 - `14-ai-development/PR-GOVERNANCE-001.md`: the `declared-check-contexts` fenced block gains
-  `Test reachability` (4 entries), and both the English and Chinese §7 paragraphs now state
+  `Test reachability` (4 entries), and both the English and Chinese 搂7 paragraphs now state
   four contexts, name #2436 / `0aac829172` as the commit that introduced the job, and name
   `repository-hygiene.yml` as its producer.
 - `scripts/ci/baselines/protection-fingerprint.json`: `fingerprint.contexts` and
