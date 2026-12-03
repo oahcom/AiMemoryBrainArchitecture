@@ -167,6 +167,7 @@ pub(crate) enum ToolError {
     UnavailableInPhase,
     Unauthenticated,
     Unauthorized,
+    InvalidArguments,
     NotWired,
 }
 
@@ -177,6 +178,7 @@ impl ToolError {
             Self::UnavailableInPhase => "UnavailableInPhase",
             Self::Unauthenticated => "Unauthenticated",
             Self::Unauthorized => "Unauthorized",
+            Self::InvalidArguments => "InvalidArguments",
             Self::NotWired => "NotWired",
         }
     }
@@ -261,19 +263,54 @@ pub(crate) struct ToolTextResult {
     pub is_error: bool,
 }
 
+/// Extracts the raw JSON bytes required by a handler without reconstructing
+/// the member through a JSON value.
+fn handler_payload<'a>(
+    descriptor: &ToolDescriptor,
+    arguments: Option<&'a [u8]>,
+) -> Option<&'a [u8]> {
+    let arguments = arguments?;
+
+    match descriptor.handler {
+        ToolHandler::ValidateAppliedDeliveryEvidence
+        | ToolHandler::DigestAppliedDeliveryEvidence => {
+            crate::object_value(arguments, "evidence")
+        }
+        ToolHandler::ValidateUnifiedEnvelope => {
+            crate::object_value(arguments, "envelope")
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn dispatch(
     name: &str,
     caller: Option<&AuthenticatedCaller>,
+    arguments: Option<&[u8]>,
 ) -> Result<ToolTextResult, ToolError> {
     let descriptor = lookup(name).ok_or(ToolError::UnknownTool)?;
 
     // Production dispatch never invokes Phase 2 handlers.
+    // Keep this gate before argument parsing and authorization.
     if descriptor.phase != ToolPhase::Phase1 {
         return Err(ToolError::UnavailableInPhase);
     }
 
+    // Missing arguments are equivalent to an empty object.
+    // Supplied arguments must be valid strict JSON objects.
+    if let Some(arguments) = arguments {
+        let value = bmcp_protocol::strict_json::parse_strict(arguments)
+            .map_err(|_| ToolError::InvalidArguments)?;
+
+        if !value.is_object() {
+            return Err(ToolError::InvalidArguments);
+        }
+    }
+
     authorize(descriptor, caller)?;
-    dispatch_descriptor(descriptor, caller, None)
+
+    let payload = handler_payload(descriptor, arguments);
+    dispatch_descriptor(descriptor, caller, payload)
 }
 
 fn dispatch_descriptor(
@@ -436,7 +473,7 @@ mod tests {
         assert_eq!(descriptor.required_scope, None);
         assert_eq!(descriptor.required_capability, None);
 
-        let result = dispatch("protocol.diagnostics", None).unwrap();
+        let result = dispatch("protocol.diagnostics", None, None).unwrap();
         assert!(!result.is_error);
         assert!(result.text.contains("\"protocol_version\":\"2024-11-05\""));
         assert!(result.text.contains("\"phase\":\"Phase 1\""));
@@ -459,7 +496,7 @@ mod tests {
     fn memory_tools_fail_unauthenticated_before_not_wired() {
         for name in ["memory.search_candidates", "memory.read_verified"] {
             assert_eq!(
-                dispatch(name, None),
+                dispatch(name, None, None),
                 Err(ToolError::Unauthenticated),
                 "{name}"
             );
@@ -476,7 +513,7 @@ mod tests {
 
         for name in ["memory.search_candidates", "memory.read_verified"] {
             assert_eq!(
-                dispatch(name, Some(&caller)),
+                dispatch(name, Some(&caller), None),
                 Err(ToolError::NotWired),
                 "{name}"
             );
@@ -492,7 +529,7 @@ mod tests {
         );
 
         assert_eq!(
-            dispatch("memory.search_candidates", Some(&caller)),
+            dispatch("memory.search_candidates", Some(&caller), None),
             Err(ToolError::Unauthorized)
         );
     }
@@ -505,7 +542,7 @@ mod tests {
             "validate_unified_1_2_17_envelope",
         ] {
             assert_eq!(
-                dispatch(name, None),
+                dispatch(name, None, None),
                 Err(ToolError::UnavailableInPhase),
                 "{name}"
             );
@@ -514,7 +551,10 @@ mod tests {
 
     #[test]
     fn unknown_tool_is_rejected() {
-        assert_eq!(dispatch("not-a-tool", None), Err(ToolError::UnknownTool));
+        assert_eq!(
+            dispatch("not-a-tool", None, None),
+            Err(ToolError::UnknownTool)
+        );
     }
 
     #[test]
@@ -527,5 +567,50 @@ mod tests {
 
         assert!(!result.is_error);
         assert!(result.text.contains("\"valid\":false"));
+    }
+
+    #[test]
+    fn arguments_must_be_a_json_object() {
+        assert_eq!(
+            dispatch("protocol.diagnostics", None, Some(b"[1,2]")),
+            Err(ToolError::InvalidArguments)
+        );
+
+        assert_eq!(
+            ToolError::InvalidArguments.code(),
+            "InvalidArguments"
+        );
+
+        assert!(dispatch("protocol.diagnostics", None, Some(br#"{}"#)).is_ok());
+        assert!(dispatch("protocol.diagnostics", None, None).is_ok());
+    }
+
+    #[test]
+    fn phase2_arguments_member_is_extracted() {
+        assert_eq!(
+            handler_payload(
+                &VALIDATE_EVIDENCE,
+                Some(br#"{"evidence":{"a":1}}"#)
+            ),
+            Some(&br#"{"a":1}"#[..])
+        );
+
+        assert_eq!(
+            handler_payload(&VALIDATE_EVIDENCE, Some(br#"{}"#)),
+            None
+        );
+
+        assert_eq!(
+            handler_payload(
+                &VALIDATE_ENVELOPE,
+                Some(br#"{"envelope":{"type":"test"}}"#)
+            ),
+            Some(&br#"{"type":"test"}"#[..])
+        );
+
+        assert_eq!(
+            handler_payload(&VALIDATE_ENVELOPE, Some(br#"{"evidence":{}}"#)),
+            None
+        );
     }
 }
