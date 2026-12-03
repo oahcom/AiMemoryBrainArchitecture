@@ -28,18 +28,6 @@
   ],
   "registered_pending": [
     {
-      "path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
-      "reason": "RT-05 is only partly implemented: the file proves the four cursor/epoch domains are type-incomparable, but not the storage-level cross-principal/tenant/scope replay rejection, and no acceptance run is recorded (#2181/#2185).",
-      "owner_track": "RT-05",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
-      "reason": "RT-07 is not yet accepted: the conversion test exists but this gate records no run for it, so the single auditable IndexWatermark -> DerivedIndexWatermark conversion is unproven here (#2181).",
-      "owner_track": "RT-07",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/memory-context/tests/rt_08_history_ordering.rs",
       "reason": "Approved RT-08 acceptance test is not implemented: no multi-turn history ordering test file exists yet (#2183/#2184).",
       "owner_track": "RT-08",
@@ -70,39 +58,9 @@
       "expires_on": "2027-01-31"
     },
     {
-      "path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
-      "reason": "Approved RT-14 acceptance test is not implemented: no WAL/SHM/journal/backup purge audit test file exists yet (#2182).",
-      "owner_track": "RT-14",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/bmcp-server/tests/rt_15_transport_identity.rs",
-      "reason": "Approved RT-15 acceptance test is not implemented: no transport-identity test file exists yet (#2186).",
-      "owner_track": "RT-15",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
       "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
       "owner_track": "RT-16",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
-      "reason": "Approved RT-18 acceptance test is not implemented: no schema/dispatch/authz catalog parity test file exists yet (#2186).",
-      "owner_track": "RT-18",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "scripts/ci/test_rt_19_crate_layering.py",
-      "reason": "RT-19 is only partly implemented: this file is a ratchet over the remaining explicit layering bans, not proof that memory-compiler dropped rusqlite and default=[sqlite], so no acceptance run is recorded (#2180).",
-      "owner_track": "RT-19",
-      "expires_on": "2027-01-31"
-    },
-    {
-      "path": "scripts/ci/test_rt_20_crate_graph.py",
-      "reason": "RT-20 is only partly implemented: this file covers the dependency-graph half, not the concurrent stress half, so no acceptance run is recorded (#2180/#2184/#2186).",
-      "owner_track": "RT-20",
       "expires_on": "2027-01-31"
     }
   ],
