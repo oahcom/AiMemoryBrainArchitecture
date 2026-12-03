@@ -11,6 +11,12 @@
 # scripts/governance/status_migration/check_status_gates.py
 #   Exits 2 bare: "the following arguments are required: paths". No
 #   status-migration path set is declared for it to receive.
+# scripts/ci/check_rt_contract.py
+#   The RT-01..RT-20 contract registry is not all PASS: entries with
+#   coverage_complete=false are UNVERIFIED by design, so an unconditional CI
+#   step would exit 2 forever. Its offline regression suite runs in
+#   .github/workflows/arch-gates.yml.
 
 scripts/check_policy_inheritance.py
 scripts/governance/status_migration/check_status_gates.py
+scripts/ci/check_rt_contract.py
