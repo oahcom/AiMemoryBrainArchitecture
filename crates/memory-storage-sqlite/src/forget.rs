@@ -51,12 +51,33 @@ pub struct ForgetCleanupTask {
 pub struct ForgetT2Outcome {
     pub fence_sequence: i64,
     pub erased_documents: usize,
+    /// WAL frames present when the final TRUNCATE checkpoint completed.
+    pub wal_log_frames: i64,
+    /// WAL frames checkpointed by the final TRUNCATE checkpoint.
+    pub checkpointed_frames: i64,
     /// Occurrences of the canary across `<db>`, `<db>-wal` and `<db>-shm`.
     /// Zero is the only passing value.
     pub canary_hits: usize,
     /// `"done"` only when the purge ran and the canary verified; `"pending"`
     /// otherwise, which is also the durable `forget_cleanup_tasks.state`.
     pub cleanup_state: &'static str,
+}
+
+/// Validates the result returned by `PRAGMA wal_checkpoint(TRUNCATE)`.
+///
+/// SQLite reports checkpoint contention in the first result column rather
+/// than as a SQL execution error. Never treat a non-zero busy status as
+/// successful physical reclamation.
+///
+/// Returns `(log_frames, checkpointed_frames)` on success.
+pub(crate) fn validate_wal_checkpoint(result: (i64, i64, i64)) -> Result<(i64, i64), StorageError> {
+    let (busy, log_frames, checkpointed_frames) = result;
+
+    if busy != 0 {
+        return Err(StorageError::WalCheckpointBusy { busy });
+    }
+
+    Ok((log_frames, checkpointed_frames))
 }
 
 impl SqliteMemoryStorage {
@@ -248,7 +269,8 @@ impl SqliteMemoryStorage {
         // and only then the done mark. Marking done first is how a T2 reports
         // success while the bytes are still on disk.
         self.tombstone_payload(memory_id)?;
-        let erased_documents = self.erase_and_reindex(std::slice::from_ref(memory_id))?;
+        let (erased_documents, wal_log_frames, checkpointed_frames) =
+            self.erase_and_reindex_with_wal_stats(std::slice::from_ref(memory_id))?;
 
         let canary_hits = self.canary_hits(canary)?;
 
@@ -256,6 +278,8 @@ impl SqliteMemoryStorage {
             return Ok(ForgetT2Outcome {
                 fence_sequence,
                 erased_documents,
+                wal_log_frames,
+                checkpointed_frames,
                 canary_hits,
                 cleanup_state: "pending",
             });
@@ -270,6 +294,8 @@ impl SqliteMemoryStorage {
             return Ok(ForgetT2Outcome {
                 fence_sequence,
                 erased_documents,
+                wal_log_frames,
+                checkpointed_frames,
                 canary_hits,
                 cleanup_state: "pending",
             });
@@ -278,6 +304,8 @@ impl SqliteMemoryStorage {
         Ok(ForgetT2Outcome {
             fence_sequence,
             erased_documents,
+            wal_log_frames,
+            checkpointed_frames,
             canary_hits,
             cleanup_state: "done",
         })

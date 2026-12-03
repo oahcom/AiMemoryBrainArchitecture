@@ -52,12 +52,6 @@
       "expires_on": "2027-01-31"
     },
     {
-      "path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
-      "reason": "Approved RT-13 acceptance test is not implemented: no maintenance/reader contention (T2) test file exists yet (#2182).",
-      "owner_track": "RT-13",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
       "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
       "owner_track": "RT-16",
