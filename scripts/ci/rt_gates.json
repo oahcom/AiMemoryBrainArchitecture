@@ -119,7 +119,7 @@
       ],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_04_evidence_construction.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_04_evidence_construction.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -160,7 +160,7 @@
       ],
       "status": "Pending",
       "verification_kind": "unit_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_06_permission_epoch_invalidation.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs",
       "planned_test_paths": [
         "crates/memory-authorization/tests/epoch_monotonic_authorization.rs",
         "crates/memory-runtime/tests/retrieval_suppression.rs"
@@ -307,7 +307,7 @@
       ],
       "status": "Pending",
       "verification_kind": "integration_test",
-      "planned_test_path": "crates/bmcp-protocol/tests/rt_17_untrusted_taint_propagation.rs",
+      "planned_test_path": "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
