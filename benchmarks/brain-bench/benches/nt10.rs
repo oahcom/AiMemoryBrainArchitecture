@@ -12,7 +12,6 @@ use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use memory_domain::OpaqueId;
 use memory_storage::StorageError;
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
-use memory_store::MemoryStore;
 
 use brain_bench::calibration::{
     benchmark_scope, measure, measure_operation, next_id, scope_for_tenant, tenant_scopes,
@@ -313,23 +312,20 @@ fn long_read_transaction_wal() -> ScenarioOutcome {
 // -----------------------------------------------------------------------------
 
 fn t1_online_forget_latency() -> ScenarioOutcome {
-    measure_operation(
-        "nt10/t1_online_forget_latency",
-        || {
-            let database = TemporaryDatabase::new("t1-forget");
-            let scope = benchmark_scope();
-            let mut store = database.open_store()?;
-            let memory_id = write_fixture(&mut store, &next_id("t1"), &scope)?;
+    measure_operation("nt10/t1_online_forget_latency", || {
+        let database = TemporaryDatabase::new("t1-forget");
+        let scope = benchmark_scope();
+        let mut store = database.open_store()?;
+        let memory_id = write_fixture(&mut store, &next_id("t1"), &scope)?;
 
-            // Fixture creation and database setup are complete before timing.
-            let started = std::time::Instant::now();
-            store
-                .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
-                .map_err(|error| format!("T1 Forget failed: {error:?}"))?;
+        // Fixture creation and database setup are complete before timing.
+        let started = std::time::Instant::now();
+        store
+            .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
+            .map_err(|error| format!("T1 Forget failed: {error:?}"))?;
 
-            Ok(started.elapsed())
-        },
-    )
+        Ok(started.elapsed())
+    })
 }
 
 // -----------------------------------------------------------------------------
@@ -495,35 +491,19 @@ fn bench_scenario(
 }
 
 fn bench_concurrent_forget_read(c: &mut Criterion) {
-    bench_scenario(
-        c,
-        "nt10/concurrent_forget_read",
-        concurrent_forget_read,
-    );
+    bench_scenario(c, "nt10/concurrent_forget_read", concurrent_forget_read);
 }
 
 fn bench_concurrent_forget_index(c: &mut Criterion) {
-    bench_scenario(
-        c,
-        "nt10/concurrent_forget_index",
-        concurrent_forget_index,
-    );
+    bench_scenario(c, "nt10/concurrent_forget_index", concurrent_forget_index);
 }
 
 fn bench_multi_tenant_scan(c: &mut Criterion) {
-    bench_scenario(
-        c,
-        "nt10/multi_tenant_scan",
-        multi_tenant_scan,
-    );
+    bench_scenario(c, "nt10/multi_tenant_scan", multi_tenant_scan);
 }
 
 fn bench_oversized_scope(c: &mut Criterion) {
-    bench_scenario(
-        c,
-        "nt10/oversized_scope",
-        oversized_scope,
-    );
+    bench_scenario(c, "nt10/oversized_scope", oversized_scope);
 }
 
 fn bench_long_read_transaction_wal(c: &mut Criterion) {
@@ -535,11 +515,7 @@ fn bench_long_read_transaction_wal(c: &mut Criterion) {
 }
 
 fn bench_t1_online_forget(c: &mut Criterion) {
-    bench_scenario(
-        c,
-        "nt10/t1_online_forget_latency",
-        t1_online_forget_latency,
-    );
+    bench_scenario(c, "nt10/t1_online_forget_latency", t1_online_forget_latency);
 }
 
 fn bench_t2_physical_cleanup(c: &mut Criterion) {
@@ -551,19 +527,11 @@ fn bench_t2_physical_cleanup(c: &mut Criterion) {
 }
 
 fn bench_crash_recovery(c: &mut Criterion) {
-    bench_scenario(
-        c,
-        "nt10/crash_recovery",
-        crash_recovery,
-    );
+    bench_scenario(c, "nt10/crash_recovery", crash_recovery);
 }
 
 fn bench_idempotent_retry(c: &mut Criterion) {
-    bench_scenario(
-        c,
-        "nt10/idempotent_retry",
-        idempotent_retry,
-    );
+    bench_scenario(c, "nt10/idempotent_retry", idempotent_retry);
 }
 
 criterion_group!(
