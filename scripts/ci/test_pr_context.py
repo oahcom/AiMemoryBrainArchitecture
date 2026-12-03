@@ -424,10 +424,58 @@ class PrContextTests(unittest.TestCase):
         with self.assertRaises(pr_context.PrContextError):
             pr_context.resolve_context(live_pr=True)
 
+    def test_pull_request_retries_abuse_detection_403(self) -> None:
+        pull_request = self.associated_pull(
+            number=123,
+            body="live-body",
+        )
+        self.responses = [
+            (403, b"blocked"),
+            self.response(200, pull_request),
+        ]
 
-    def test_workflow_step_resolves_live_pr_context(self) -> None:
-        # A rerun replays the frozen event payload; resolving the live body in
-        # this step is what keeps capture and finalize on the same value.
+        result = pr_context._fetch_pull_request("123")
+
+        self.assertEqual(result, pull_request)
+        self.assertEqual(self.sleep_calls, [5])
+        self.assertEqual(len(self.fetch_calls), 2)
+
+    def test_pull_request_403_retries_exhausted(self) -> None:
+        self.responses = [
+            (403, b"blocked"),
+            (403, b"blocked"),
+            (403, b"blocked"),
+            (403, b"blocked"),
+        ]
+
+        with self.assertRaisesRegex(
+            pr_context.PrContextError,
+            "HTTP 403",
+        ):
+            pr_context._fetch_pull_request("123")
+
+        self.assertEqual(self.sleep_calls, [5, 15, 45])
+        self.assertEqual(len(self.fetch_calls), 4)
+
+    def test_pull_request_401_fails_without_retry(self) -> None:
+        self.responses = [
+            self.response(401, {"message": "Bad credentials"}),
+        ]
+
+        with self.assertRaisesRegex(
+            pr_context.PrContextError,
+            "HTTP 401",
+        ):
+            pr_context._fetch_pull_request("123")
+
+        self.assertEqual(self.sleep_calls, [])
+        self.assertEqual(len(self.fetch_calls), 1)
+
+    def test_workflow_step_resolves_pr_context_from_payload(self) -> None:
+        # The workflow must not add a REST read of the PR body: the extra
+        # GET /pulls/{n} 403s under the installation token's secondary rate
+        # limit, and bind_gov_doc_001_input.py reads the live body over
+        # GraphQL and fails closed (exit 3) when it differs from the capture.
         workflow = (
             Path(__file__).resolve().parents[2]
             / ".github"
@@ -454,7 +502,25 @@ class PrContextTests(unittest.TestCase):
 
         self.assertIn("pr_context.py", run_line)
         self.assertIn("--github-env", run_line)
-        self.assertIn("--live-pr", run_line)
+        self.assertNotIn("--live-pr", run_line)
+        self.assertIn("bind_gov_doc_001_input.py capture", workflow)
+
+    def test_pull_request_default_body_comes_from_payload(self) -> None:
+        self.write_payload(
+            {
+                "pull_request": {
+                    "number": 123,
+                    "body": "payload-body",
+                    "base": {"sha": BASE_SHA},
+                    "head": {"sha": HEAD_SHA},
+                }
+            }
+        )
+
+        result = pr_context.resolve_context()
+
+        self.assertEqual(result["PR_BODY"], "payload-body")
+        self.assertEqual(self.fetch_calls, [])
 
     def test_rerun_ignores_frozen_payload_body(self) -> None:
         self.write_payload(
@@ -469,8 +535,9 @@ class PrContextTests(unittest.TestCase):
         )
         os.environ["GITHUB_RUN_ATTEMPT"] = "2"
 
-        # Without --live-pr a rerun re-injects the payload body it was created
-        # with; the live read is what makes the rerun agree with finalize.
+        # Without --live-pr the payload body is what capture hashes; finalize
+        # still re-reads the live body over GraphQL and exits 3 on a change,
+        # so a rerun after an edit fails closed instead of silently passing.
         self.assertEqual(
             pr_context.resolve_context()["PR_BODY"],
             "body frozen at event time",

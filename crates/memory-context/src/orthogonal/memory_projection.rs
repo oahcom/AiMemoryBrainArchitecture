@@ -12,15 +12,17 @@
 //! Promotion moves toward a more complete representation. Demotion moves
 //! toward a more offloaded representation.
 //!
-//! Legacy serialized names S0-S3 are accepted using the inverse mapping:
-//! legacy S0 -> Stage3Offloaded,
-//! legacy S1 -> Stage2Pointer,
-//! legacy S2 -> Stage1Compressed,
-//! legacy S3 -> Stage0Full.
+//! Legacy serialized names S0-S3 are accepted using the same direction as the
+//! canonical order above, because the historical enumeration already meant
+//! S0 = full content and S3 = offloaded:
+//! legacy S0 -> Stage0Full,
+//! legacy S1 -> Stage1Compressed,
+//! legacy S2 -> Stage2Pointer,
+//! legacy S3 -> Stage3Offloaded.
 //!
-//! This mapping is a serialized-input compatibility window only, kept as the
-//! frozen V3 contract requires. No Rust constant aliases S0-S3, so no
-//! source-level name can be misread as the canonical stage of the same index.
+//! This mapping is a serialized-input compatibility window only. No Rust
+//! constant aliases S0-S3, so no source-level name can be misread as a
+//! canonical stage of a different index.
 //!
 //! ProjectionThresholds remain experimental parameters. Their default
 //! values are kept at 3 and 2 until local replay evaluation establishes
@@ -41,8 +43,8 @@ use std::fmt;
 ///   but not deleted.
 ///
 /// The legacy `S0`-`S3` variant names are gone from the Rust API. Only the
-/// serialized names remain accepted, through the inverse decode mapping
-/// documented at the module level.
+/// serialized names remain accepted, decoded in the same direction as the
+/// canonical order (`"S0"` is `Stage0Full`, `"S3"` is `Stage3Offloaded`).
 ///
 /// ```compile_fail,E0599
 /// // Expected compiler error: E0599 (no associated item named `S0`).
@@ -126,10 +128,10 @@ impl Visitor<'_> for ProjectionStageVisitor {
         E: de::Error,
     {
         match value {
-            "Stage0Full" | "S3" => Ok(ProjectionStage::Stage0Full),
-            "Stage1Compressed" | "S2" => Ok(ProjectionStage::Stage1Compressed),
-            "Stage2Pointer" | "S1" => Ok(ProjectionStage::Stage2Pointer),
-            "Stage3Offloaded" | "S0" => Ok(ProjectionStage::Stage3Offloaded),
+            "Stage0Full" | "S0" => Ok(ProjectionStage::Stage0Full),
+            "Stage1Compressed" | "S1" => Ok(ProjectionStage::Stage1Compressed),
+            "Stage2Pointer" | "S2" => Ok(ProjectionStage::Stage2Pointer),
+            "Stage3Offloaded" | "S3" => Ok(ProjectionStage::Stage3Offloaded),
             _ => Err(E::unknown_variant(
                 value,
                 &[
@@ -549,40 +551,40 @@ mod tests {
     }
 
     #[test]
-    fn legacy_s0_deserializes_to_stage3_offloaded() {
+    fn legacy_s0_deserializes_to_stage0_full() {
         let stage: ProjectionStage = serde_json::from_str("\"S0\"").unwrap();
-
-        assert_eq!(stage, ProjectionStage::Stage3Offloaded);
-    }
-
-    #[test]
-    fn legacy_s1_deserializes_to_stage2_pointer() {
-        let stage: ProjectionStage = serde_json::from_str("\"S1\"").unwrap();
-
-        assert_eq!(stage, ProjectionStage::Stage2Pointer);
-    }
-
-    #[test]
-    fn legacy_s2_deserializes_to_stage1_compressed() {
-        let stage: ProjectionStage = serde_json::from_str("\"S2\"").unwrap();
-
-        assert_eq!(stage, ProjectionStage::Stage1Compressed);
-    }
-
-    #[test]
-    fn legacy_s3_deserializes_to_stage0_full() {
-        let stage: ProjectionStage = serde_json::from_str("\"S3\"").unwrap();
 
         assert_eq!(stage, ProjectionStage::Stage0Full);
     }
 
     #[test]
+    fn legacy_s1_deserializes_to_stage1_compressed() {
+        let stage: ProjectionStage = serde_json::from_str("\"S1\"").unwrap();
+
+        assert_eq!(stage, ProjectionStage::Stage1Compressed);
+    }
+
+    #[test]
+    fn legacy_s2_deserializes_to_stage2_pointer() {
+        let stage: ProjectionStage = serde_json::from_str("\"S2\"").unwrap();
+
+        assert_eq!(stage, ProjectionStage::Stage2Pointer);
+    }
+
+    #[test]
+    fn legacy_s3_deserializes_to_stage3_offloaded() {
+        let stage: ProjectionStage = serde_json::from_str("\"S3\"").unwrap();
+
+        assert_eq!(stage, ProjectionStage::Stage3Offloaded);
+    }
+
+    #[test]
     fn legacy_bytes_round_trip_to_new_canonical_name() {
         let cases = [
-            (br#""S0""#.as_slice(), "\"Stage3Offloaded\""),
-            (br#""S1""#.as_slice(), "\"Stage2Pointer\""),
-            (br#""S2""#.as_slice(), "\"Stage1Compressed\""),
-            (br#""S3""#.as_slice(), "\"Stage0Full\""),
+            (br#""S0""#.as_slice(), "\"Stage0Full\""),
+            (br#""S1""#.as_slice(), "\"Stage1Compressed\""),
+            (br#""S2""#.as_slice(), "\"Stage2Pointer\""),
+            (br#""S3""#.as_slice(), "\"Stage3Offloaded\""),
         ];
 
         for (legacy_bytes, expected_new_bytes) in cases {

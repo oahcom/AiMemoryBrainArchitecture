@@ -51,7 +51,7 @@ jobs:
         run: python -m pip install PyYAML==6.0.2
 
       - name: Self-test the claim tools
-        run: python scripts/ci/test_claim_work_item_id.py
+        run: python -m unittest scripts/ci/test_claim_work_item_id.py
 
       - name: Fetch the claim ledger refs
         run: |

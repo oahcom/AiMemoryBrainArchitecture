@@ -1497,8 +1497,10 @@ pub memory_runtime::verified_read::VerifiedReadError::CandidateBeyondCommitCurso
 pub memory_runtime::verified_read::VerifiedReadError::CandidateBeyondFenceCursor
 pub memory_runtime::verified_read::VerifiedReadError::CandidateFenceBehind
 pub memory_runtime::verified_read::VerifiedReadError::CandidateMissingFenceCursor
+pub memory_runtime::verified_read::VerifiedReadError::CandidateMissingTenant
 pub memory_runtime::verified_read::VerifiedReadError::CandidatePermissionEpochMismatch
 pub memory_runtime::verified_read::VerifiedReadError::CandidateScopeNotAuthorized
+pub memory_runtime::verified_read::VerifiedReadError::CandidateTenantMismatch
 pub memory_runtime::verified_read::VerifiedReadError::CommitCursorMismatch
 pub memory_runtime::verified_read::VerifiedReadError::CrossPartitionInconsistency
 pub memory_runtime::verified_read::VerifiedReadError::DuplicatePartition
@@ -2601,8 +2603,10 @@ pub memory_runtime::VerifiedReadError::CandidateBeyondCommitCursor
 pub memory_runtime::VerifiedReadError::CandidateBeyondFenceCursor
 pub memory_runtime::VerifiedReadError::CandidateFenceBehind
 pub memory_runtime::VerifiedReadError::CandidateMissingFenceCursor
+pub memory_runtime::VerifiedReadError::CandidateMissingTenant
 pub memory_runtime::VerifiedReadError::CandidatePermissionEpochMismatch
 pub memory_runtime::VerifiedReadError::CandidateScopeNotAuthorized
+pub memory_runtime::VerifiedReadError::CandidateTenantMismatch
 pub memory_runtime::VerifiedReadError::CommitCursorMismatch
 pub memory_runtime::VerifiedReadError::CrossPartitionInconsistency
 pub memory_runtime::VerifiedReadError::DuplicatePartition
@@ -2848,6 +2852,7 @@ pub memory_runtime::CandidateRecord::forget_fence_cursor: core::option::Option<m
 pub memory_runtime::CandidateRecord::memory_id: alloc::string::String
 pub memory_runtime::CandidateRecord::permission_epoch: memory_domain::domain_value_objects::PermissionEpoch
 pub memory_runtime::CandidateRecord::scope_id: alloc::string::String
+pub memory_runtime::CandidateRecord::tenant_id: alloc::string::String
 pub memory_runtime::CandidateRecord::version_id: alloc::string::String
 impl core::clone::Clone for memory_runtime::CandidateRecord
 pub fn memory_runtime::CandidateRecord::clone(&self) -> Self

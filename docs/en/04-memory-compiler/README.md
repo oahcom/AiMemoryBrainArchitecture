@@ -6,20 +6,23 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      approver: USER-PRINCIPAL-DELEGATED
+      decision_date: "2026-12-03"
       approved_version:
         scheme: content-hash
-        value: "06e66a08bca13210af704ee6c113553beff619e9da4ed259784ae60dcb53e43d"
+        value: "520e9b01baa6e3c1c88aea190cfd6f1fdf6a168fbee38d81270e1acbb27650dd"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference:
+        - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
+      revocation: null
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Unchanged
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
