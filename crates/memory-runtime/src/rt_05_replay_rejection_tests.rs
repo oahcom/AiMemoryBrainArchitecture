@@ -8,7 +8,8 @@ use memory_authorization::{
     PermissionEpoch,
 };
 use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
-use memory_runtime::{
+
+use crate::{
     issue_commit_for_test, issue_fence_for_test, CommitEvidence, EvidenceVerificationError,
     ForgetFenceEvidence, VerifiedReadAuthority,
 };

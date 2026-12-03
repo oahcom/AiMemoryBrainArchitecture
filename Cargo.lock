@@ -493,8 +493,6 @@ version = "0.1.0"
 dependencies = [
  "memory-domain",
  "memory-event-store",
- "memory-storage",
- "memory-storage-sqlite",
  "rusqlite",
  "serde",
  "serde_json",
@@ -507,7 +505,6 @@ version = "0.1.0"
 dependencies = [
  "memory-authorization",
  "memory-domain",
- "memory-runtime",
  "memory-storage",
 ]
 

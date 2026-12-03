@@ -212,7 +212,7 @@ fn test_sources() -> [&'static str; 5] {
     [
         include_str!("sc_physical_evidence.rs"),
         include_str!("sc_fts5_erasure.rs"),
-        include_str!("../../memory-event-store-sqlite/tests/sc_owner_boundary.rs"),
+        include_str!("../../brain-cli/tests/sc_owner_boundary.rs"),
         include_str!("../../memory-event-store-sqlite/tests/sc_authority_restore_evidence.rs"),
         include_str!("sc_checkpoint_registry.rs"),
     ]

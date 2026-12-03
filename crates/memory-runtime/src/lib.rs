@@ -446,3 +446,6 @@ mod verified_suppression_pipeline_tests {
         assert_eq!(emitted, raw);
     }
 }
+
+#[cfg(test)]
+mod rt_05_replay_rejection_tests;

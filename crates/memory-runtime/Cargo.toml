@@ -14,4 +14,3 @@ test-fixtures = []
 
 [dev-dependencies]
 memory-authorization = { path = "../memory-authorization", features = ["test-fixtures"] }
-memory-runtime = { path = ".", features = ["test-fixtures"] }
