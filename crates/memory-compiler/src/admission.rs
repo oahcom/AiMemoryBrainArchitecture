@@ -1384,7 +1384,7 @@ pub fn rfc3339_utc_now() -> String {
     )
 }
 
-#[cfg(all(test, feature = "sqlite"))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use memory_domain::ScopeKind;
