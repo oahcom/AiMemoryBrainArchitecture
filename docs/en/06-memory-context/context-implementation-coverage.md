@@ -23,7 +23,7 @@ document_metadata:
   bilingual_counterpart:
     source: "06-memory-context/context-implementation-coverage.md"
     en: null
-    zh-CN: null
+    zh-CN: "docs/zh-CN/06-memory-context/context-implementation-coverage.md"
 ---
 
 # Memory Context Implementation Coverage
