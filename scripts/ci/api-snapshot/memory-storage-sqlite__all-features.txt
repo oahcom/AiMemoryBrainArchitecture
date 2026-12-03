@@ -138,6 +138,7 @@ pub fn memory_storage_sqlite::authority::SqliteDAuthority::advance_fence(&self, 
 pub fn memory_storage_sqlite::authority::SqliteDAuthority::advance_fence_for_target(&self, &rusqlite::Connection, &memory_storage_sqlite::authority::AdvanceFenceRequest) -> core::result::Result<memory_storage_sqlite::authority::ForgetFenceEvidence, memory_storage::StorageError>
 pub fn memory_storage_sqlite::authority::SqliteDAuthority::is_fenced(&self, &rusqlite::Connection, memory_domain::domain_value_objects::CanonicalFenceTargetKind, &str) -> core::result::Result<bool, memory_storage::StorageError>
 pub fn memory_storage_sqlite::authority::SqliteDAuthority::read_canonical_commit_cursor(&self, &rusqlite::Connection) -> core::result::Result<u64, memory_storage::StorageError>
+pub mod memory_storage_sqlite::canonical_commit_authority
 pub mod memory_storage_sqlite::conflict_store
 pub enum memory_storage_sqlite::conflict_store::ConflictStoreError
 pub memory_storage_sqlite::conflict_store::ConflictStoreError::AlreadyExists
@@ -539,7 +540,9 @@ impl<T> core::convert::From<T> for memory_storage_sqlite::forget::ForgetCleanupT
 pub fn memory_storage_sqlite::forget::ForgetCleanupTask::from(T) -> T
 pub struct memory_storage_sqlite::forget::ForgetT2Outcome
 pub memory_storage_sqlite::forget::ForgetT2Outcome::canary_hits: usize
+pub memory_storage_sqlite::forget::ForgetT2Outcome::cleanup_state: &'static str
 pub memory_storage_sqlite::forget::ForgetT2Outcome::erased_documents: usize
+pub memory_storage_sqlite::forget::ForgetT2Outcome::fence_sequence: i64
 impl core::clone::Clone for memory_storage_sqlite::forget::ForgetT2Outcome
 pub fn memory_storage_sqlite::forget::ForgetT2Outcome::clone(&self) -> Self
 impl core::cmp::Eq for memory_storage_sqlite::forget::ForgetT2Outcome
@@ -1999,6 +2002,8 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::forget_t2(&mut self, &memory_
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_forget_cleanup_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::pending_forget_cleanup(&self) -> core::result::Result<alloc::vec::Vec<memory_storage_sqlite::forget::ForgetCleanupTask>, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::retrieve(&self, memory_storage_sqlite::forget::RetrievalMode, &memory_storage_sqlite::fts5::Fts5SearchRequest, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage_sqlite::fts5::Fts5SearchResponse, memory_storage::StorageError>
+impl memory_storage_sqlite::SqliteMemoryStorage
+pub fn memory_storage_sqlite::SqliteMemoryStorage::canonical_commit_cursor(&self) -> core::result::Result<u64, memory_storage::StorageError>
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::in_memory() -> core::result::Result<Self, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_storage::StorageError>
