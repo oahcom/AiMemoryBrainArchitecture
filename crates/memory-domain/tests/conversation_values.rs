@@ -71,6 +71,60 @@ fn empty_identifiers_and_tool_names_are_rejected() {
 }
 
 #[test]
+fn deserialization_rejects_empty_and_whitespace_tool_fields() {
+    for invalid in ["", " ", "\t\n"] {
+        let call: Result<ToolCall, _> = serde_json::from_value(json!({
+            "call_id": invalid,
+            "tool_name": "search",
+            "arguments": {}
+        }));
+        assert!(call.is_err(), "ToolCall accepted call_id {invalid:?}");
+
+        let call: Result<ToolCall, _> = serde_json::from_value(json!({
+            "call_id": "call-a",
+            "tool_name": invalid,
+            "arguments": {}
+        }));
+        assert!(call.is_err(), "ToolCall accepted tool_name {invalid:?}");
+
+        let result: Result<ToolResult, _> = serde_json::from_value(json!({
+            "call_id": invalid,
+            "output": {}
+        }));
+        assert!(result.is_err(), "ToolResult accepted call_id {invalid:?}");
+
+        let exchange: Result<ToolExchange, _> = serde_json::from_value(json!({
+            "call": {
+                "call_id": invalid,
+                "tool_name": "search",
+                "arguments": {}
+            },
+            "result": {
+                "call_id": invalid,
+                "output": {}
+            }
+        }));
+        assert!(exchange.is_err(), "ToolExchange accepted empty paired IDs {invalid:?}");
+    }
+}
+
+#[test]
+fn constructors_reject_whitespace_only_tool_fields() {
+    assert_eq!(
+        ToolCall::new(" \t".to_owned(), "search".to_owned(), json!({})),
+        Err(ToolExchangeError::EmptyCallId)
+    );
+    assert_eq!(
+        ToolCall::new("call-a".to_owned(), "\n ".to_owned(), json!({})),
+        Err(ToolExchangeError::EmptyToolName)
+    );
+    assert_eq!(
+        ToolResult::new("\t ".to_owned(), json!({})),
+        Err(ToolExchangeError::EmptyCallId)
+    );
+}
+
+#[test]
 fn deserialization_cannot_bypass_pairing() {
     let mismatched = r#"{
         "call": {"call_id": "call-a", "tool_name": "search", "arguments": {}},
