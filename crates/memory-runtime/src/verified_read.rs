@@ -226,8 +226,8 @@ pub(crate) fn convert_index_watermark_single_audited(
     }
 
     let gap_state = GapState::from_watermark(&raw);
-    let permission_epoch =
-        (raw.permission_epoch == Some(permission_epoch)).then_some(permission_epoch);
+    let permission_epoch = (raw.permission_epoch == Some(permission_epoch))
+        .then_some(permission_epoch);
     let verified_generation = (gap_state == GapState::KnownNoGap
         && verified_generation.0 != 0)
         .then_some(verified_generation);
@@ -257,11 +257,9 @@ pub fn convert_persisted_watermarks(
         if !partition_ids.insert(watermark.partition_id.as_str()) {
             return Err(WatermarkConvertError::DuplicatePartition);
         }
-        converted.push(convert_index_watermark_single_audited(
-            watermark.clone(),
-            authority,
-            registry,
-        )?);
+        converted.push(
+            convert_index_watermark_single_audited(watermark.clone(), authority, registry)?,
+        );
     }
 
     Ok(converted)
