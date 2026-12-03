@@ -147,10 +147,17 @@ that exists on the target branch; the checker rejects a pull-request-branch SHA 
 
 | manifest | field | path | reference_mode | previous_pin | new_pin | repin_commit |
 |---|---|---|---|---|---|---|
+|14-ai-development/work-items/AID-2026-406/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-406/prompt-v1.md|current|e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4|bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-406/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-406/prompt-v1.md|current|e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4|bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-406/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-406/prompt-v1.md|current|3712|3447|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-950/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-950/prompt-v1.md|current|9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85|af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-950/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-950/prompt-v1.md|current|9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85|af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-950/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-950/prompt-v1.md|current|2880|2615|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
 
-Pending machine rows for AID-2026-406 and AID-2026-950 (six identities, `current` mode), each
-`previous_pin` -> `new_pin` as stated in AID-2026-965 evidence rows 8-13, to be appended with the
-squash commit of this change:
+Appended machine rows for AID-2026-406 and AID-2026-950 (six identities, `current` mode), each
+`previous_pin` -> `new_pin` as stated in AID-2026-965 evidence rows 8-13. `repin_commit` is
+`e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1`, the squash commit of #2581 that introduced every one
+of these transitions on the target branch:
 
 - `14-ai-development/work-items/AID-2026-406/manifest.yaml` `prompt.top_level.prompt_file` sha256:
   `e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4` ->

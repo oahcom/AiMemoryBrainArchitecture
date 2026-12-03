@@ -4,9 +4,9 @@ class: CI-REPAIR
 risk: R1
 risk_rationale: >-
   The change edits two work-item manifests and the append-only pin ledger only. Six prompt pins that
-  #2388 backfilled from claim-record digests are recomputed from the committed blobs, and the
-  transition that #2463 made for AID-2026-707 / AID-2026-822 finally gets its ledger rows. No
-  checker, workflow, baseline, crate or prompt body is modified.
+  #2388 backfilled from claim-record digests are recomputed from the committed blobs, and their
+  transition is recorded. The AID-2026-707 / AID-2026-822 transition is recorded by AID-2026-970.
+  No checker, workflow, baseline, crate or prompt body is modified.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -95,8 +95,9 @@ implementation:
     digests whose bytes were never committed, so no blob ever matched those pins; the correction
     recomputes all six from the committed blobs. AID-2026-707 and AID-2026-822: #2463 (e6fa679b8e)
     had already restored their seven declarations to the restored prompt bytes; that transition is
-    recorded by AID-2026-970 and is deliberately not duplicated here. Exact-Head CI, independent
-    review and Owner acceptance are not asserted here.
+    recorded by AID-2026-970 and is deliberately not duplicated here. #2581 merged the pin correction
+    as e8f9f9a34c; the six AID-2026-406 / AID-2026-950 machine rows now name that squash commit as
+    their repin_commit. Exact-Head CI, independent review and Owner acceptance are not asserted here.
   files_changed:
     - "14-ai-development/work-items/AID-2026-406/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-950/manifest.yaml"
