@@ -7,34 +7,17 @@
 //!
 //! Unsupported scenarios are not reported as successful measurements.
 
-use criterion::{
-    black_box,
-    criterion_group,
-    criterion_main,
-    Criterion,
-};
+use criterion::{black_box, criterion_group, criterion_main, Criterion};
 
 use memory_domain::OpaqueId;
 use memory_storage::StorageError;
-use memory_storage_sqlite::fts5::{
-    Fts5ConsistencyMode,
-    Fts5SearchRequest,
-};
+use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
 use memory_store::MemoryStore;
 
 use brain_bench::calibration::{
-    benchmark_scope,
-    measure,
-    next_id,
-    scope_for_tenant,
-    tenant_scopes,
-    write_fixture,
-    ScenarioOutcome,
-    TemporaryDatabase,
-    CONCURRENT_READ_COUNT,
-    HUGE_SCOPE_COUNT,
+    benchmark_scope, measure, next_id, scope_for_tenant, tenant_scopes, write_fixture,
+    ScenarioOutcome, TemporaryDatabase, CONCURRENT_READ_COUNT, FIXED_DIGEST, HUGE_SCOPE_COUNT,
     TENANT_COUNT,
-    FIXED_DIGEST,
 };
 
 // -----------------------------------------------------------------------------
@@ -49,11 +32,7 @@ fn concurrent_forget_read() -> ScenarioOutcome {
 
         let mut setup = database.open_store()?;
 
-        let id = write_fixture(
-            &mut setup,
-            &memory_id,
-            &scope,
-        )?;
+        let id = write_fixture(&mut setup, &memory_id, &scope)?;
 
         drop(setup);
 
@@ -75,15 +54,10 @@ fn concurrent_forget_read() -> ScenarioOutcome {
             reader_barrier.wait();
 
             for _ in 0..CONCURRENT_READ_COUNT {
-                match store.read_current(
-                    &reader_id,
-                    std::slice::from_ref(&reader_scope),
-                ) {
+                match store.read_current(&reader_id, std::slice::from_ref(&reader_scope)) {
                     Ok(Some(_)) | Ok(None) => {}
                     Err(error) => {
-                        return Err(format!(
-                            "concurrent read returned error: {error:?}"
-                        ));
+                        return Err(format!("concurrent read returned error: {error:?}"));
                     }
                 }
             }
@@ -123,17 +97,13 @@ fn concurrent_forget_read() -> ScenarioOutcome {
 
         let result = verification_store
             .read_current(
-                &OpaqueId::new(memory_id)
-                    .map_err(|error| format!("{error:?}"))?,
+                &OpaqueId::new(memory_id).map_err(|error| format!("{error:?}"))?,
                 &[scope],
             )
             .map_err(|error| format!("final read failed: {error:?}"))?;
 
         if result.is_some() {
-            return Err(
-                "forgotten memory remained visible after Forget completed"
-                    .to_owned(),
-            );
+            return Err("forgotten memory remained visible after Forget completed".to_owned());
         }
 
         Ok(())
@@ -156,11 +126,7 @@ fn concurrent_forget_index() -> ScenarioOutcome {
 
         let mut store = database.open_store()?;
 
-        let memory_id = write_fixture(
-            &mut store,
-            &memory_name,
-            &scope,
-        )?;
+        let memory_id = write_fixture(&mut store, &memory_name, &scope)?;
 
         let mut storage = store.into_storage();
 
@@ -178,11 +144,7 @@ fn concurrent_forget_index() -> ScenarioOutcome {
         let mut store = store;
 
         store
-            .forget_memory(
-                &memory_id,
-                FIXED_DIGEST,
-                std::slice::from_ref(&scope),
-            )
+            .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
             .map_err(|error| format!("Forget failed: {error:?}"))?;
 
         let mut storage = store.into_storage();
@@ -194,10 +156,7 @@ fn concurrent_forget_index() -> ScenarioOutcome {
             std::slice::from_ref(&scope),
         );
 
-        if !matches!(
-            index_result,
-            Err(StorageError::Forgotten)
-        ) {
+        if !matches!(index_result, Err(StorageError::Forgotten)) {
             return Err(format!(
                 "expected Forgotten from post-Forget indexing, got {index_result:?}"
             ));
@@ -223,21 +182,14 @@ fn multi_tenant_scan() -> ScenarioOutcome {
         for (index, scope) in scopes.iter().enumerate() {
             let memory_name = next_id(&format!("tenant-{index}"));
 
-            let id = write_fixture(
-                &mut store,
-                &memory_name,
-                scope,
-            )?;
+            let id = write_fixture(&mut store, &memory_name, scope)?;
 
             fixtures.push((id, scope.clone()));
         }
 
         for (id, scope) in &fixtures {
             let result = store
-                .read_current(
-                    id,
-                    std::slice::from_ref(scope),
-                )
+                .read_current(id, std::slice::from_ref(scope))
                 .map_err(|error| format!("tenant read failed: {error:?}"))?;
 
             if result.is_none() {
@@ -263,20 +215,14 @@ fn oversized_scope() -> ScenarioOutcome {
 
         let mut store = database.open_store()?;
 
-        let memory_id = write_fixture(
-            &mut store,
-            &next_id("huge-scope"),
-            &owner_scope,
-        )?;
+        let memory_id = write_fixture(&mut store, &next_id("huge-scope"), &owner_scope)?;
 
         let mut scopes = Vec::with_capacity(HUGE_SCOPE_COUNT + 1);
 
         scopes.push(owner_scope.clone());
 
         for index in 0..HUGE_SCOPE_COUNT {
-            scopes.push(scope_for_tenant(&format!(
-                "oversized-{index}"
-            )));
+            scopes.push(scope_for_tenant(&format!("oversized-{index}")));
         }
 
         let result = store
@@ -284,10 +230,7 @@ fn oversized_scope() -> ScenarioOutcome {
             .map_err(|error| format!("oversized scope read failed: {error:?}"))?;
 
         if result.is_none() {
-            return Err(
-                "valid owner scope did not preserve visibility"
-                    .to_owned(),
-            );
+            return Err("valid owner scope did not preserve visibility".to_owned());
         }
 
         Ok(())
@@ -335,20 +278,12 @@ fn t1_online_forget_latency() -> ScenarioOutcome {
 
         let mut store = database.open_store()?;
 
-        let memory_id = write_fixture(
-            &mut store,
-            &next_id("t1"),
-            &scope,
-        )?;
+        let memory_id = write_fixture(&mut store, &next_id("t1"), &scope)?;
 
         // The measured operation is the actual production MemoryStore
         // Forget API. No VACUUM or global connection shutdown is performed.
         store
-            .forget_memory(
-                &memory_id,
-                FIXED_DIGEST,
-                std::slice::from_ref(&scope),
-            )
+            .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
             .map_err(|error| format!("T1 Forget failed: {error:?}"))?;
 
         Ok(())
@@ -412,26 +347,14 @@ fn idempotent_retry() -> ScenarioOutcome {
 
         let mut store = database.open_store()?;
 
-        let memory_id = write_fixture(
-            &mut store,
-            &next_id("idempotent"),
-            &scope,
-        )?;
+        let memory_id = write_fixture(&mut store, &next_id("idempotent"), &scope)?;
 
         let first = store
-            .forget_memory(
-                &memory_id,
-                FIXED_DIGEST,
-                std::slice::from_ref(&scope),
-            )
+            .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
             .map_err(|error| format!("first Forget failed: {error:?}"))?;
 
         let second = store
-            .forget_memory(
-                &memory_id,
-                FIXED_DIGEST,
-                std::slice::from_ref(&scope),
-            )
+            .forget_memory(&memory_id, FIXED_DIGEST, std::slice::from_ref(&scope))
             .map_err(|error| format!("retry Forget failed: {error:?}"))?;
 
         if first != second {
@@ -455,11 +378,7 @@ fn strict_fts5_search_smoke() -> Result<(), String> {
 
     let mut store = database.open_store()?;
 
-    let memory_id = write_fixture(
-        &mut store,
-        &next_id("fts5"),
-        &scope,
-    )?;
+    let memory_id = write_fixture(&mut store, &next_id("fts5"), &scope)?;
 
     let mut storage = store.into_storage();
 
@@ -481,10 +400,7 @@ fn strict_fts5_search_smoke() -> Result<(), String> {
         consistency: Fts5ConsistencyMode::Strict,
     };
 
-    let result = storage.search_fts5(
-        &request,
-        std::slice::from_ref(&scope),
-    );
+    let result = storage.search_fts5(&request, std::slice::from_ref(&scope));
 
     match result {
         Ok(_) => Ok(()),
@@ -499,66 +415,57 @@ fn strict_fts5_search_smoke() -> Result<(), String> {
 // -----------------------------------------------------------------------------
 
 fn bench_concurrent_forget_read(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/concurrent_forget_read",
-        |b| b.iter(|| black_box(concurrent_forget_read())),
-    );
+    c.bench_function("nt10/concurrent_forget_read", |b| {
+        b.iter(|| black_box(concurrent_forget_read()))
+    });
 }
 
 fn bench_concurrent_forget_index(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/concurrent_forget_index",
-        |b| b.iter(|| black_box(concurrent_forget_index())),
-    );
+    c.bench_function("nt10/concurrent_forget_index", |b| {
+        b.iter(|| black_box(concurrent_forget_index()))
+    });
 }
 
 fn bench_multi_tenant_scan(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/multi_tenant_scan",
-        |b| b.iter(|| black_box(multi_tenant_scan())),
-    );
+    c.bench_function("nt10/multi_tenant_scan", |b| {
+        b.iter(|| black_box(multi_tenant_scan()))
+    });
 }
 
 fn bench_oversized_scope(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/oversized_scope",
-        |b| b.iter(|| black_box(oversized_scope())),
-    );
+    c.bench_function("nt10/oversized_scope", |b| {
+        b.iter(|| black_box(oversized_scope()))
+    });
 }
 
 fn bench_long_read_transaction_wal(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/long_read_transaction_wal",
-        |b| b.iter(|| black_box(long_read_transaction_wal())),
-    );
+    c.bench_function("nt10/long_read_transaction_wal", |b| {
+        b.iter(|| black_box(long_read_transaction_wal()))
+    });
 }
 
 fn bench_t1_online_forget(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/t1_online_forget_latency",
-        |b| b.iter(|| black_box(t1_online_forget_latency())),
-    );
+    c.bench_function("nt10/t1_online_forget_latency", |b| {
+        b.iter(|| black_box(t1_online_forget_latency()))
+    });
 }
 
 fn bench_t2_physical_cleanup(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/t2_physical_cleanup_latency",
-        |b| b.iter(|| black_box(t2_physical_cleanup_latency())),
-    );
+    c.bench_function("nt10/t2_physical_cleanup_latency", |b| {
+        b.iter(|| black_box(t2_physical_cleanup_latency()))
+    });
 }
 
 fn bench_crash_recovery(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/crash_recovery",
-        |b| b.iter(|| black_box(crash_recovery())),
-    );
+    c.bench_function("nt10/crash_recovery", |b| {
+        b.iter(|| black_box(crash_recovery()))
+    });
 }
 
 fn bench_idempotent_retry(c: &mut Criterion) {
-    c.bench_function(
-        "nt10/idempotent_retry",
-        |b| b.iter(|| black_box(idempotent_retry())),
-    );
+    c.bench_function("nt10/idempotent_retry", |b| {
+        b.iter(|| black_box(idempotent_retry()))
+    });
 }
 
 criterion_group!(

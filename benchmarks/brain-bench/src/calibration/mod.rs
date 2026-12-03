@@ -6,14 +6,7 @@
 //! - They are not production defaults or approved SLA values.
 //! - Unsupported scenarios must remain explicitly unsupported.
 
-use memory_domain::{
-    Memory,
-    MemoryLifecycle,
-    MemoryVersion,
-    OpaqueId,
-    ScopeKind,
-    ScopeRef,
-};
+use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
@@ -132,20 +125,11 @@ pub enum ScenarioOutcome {
 }
 
 impl ScenarioOutcome {
-    pub fn unsupported(
-        scenario: &'static str,
-        reason: &'static str,
-    ) -> Self {
-        Self::Unsupported {
-            scenario,
-            reason,
-        }
+    pub fn unsupported(scenario: &'static str, reason: &'static str) -> Self {
+        Self::Unsupported { scenario, reason }
     }
 
-    pub fn failed(
-        scenario: &'static str,
-        reason: impl Into<String>,
-    ) -> Self {
+    pub fn failed(scenario: &'static str, reason: impl Into<String>) -> Self {
         Self::Failed {
             scenario,
             reason: reason.into(),
@@ -203,9 +187,7 @@ impl TemporaryDatabase {
             .map_err(|error| format!("SQLite open failed: {error:?}"))
     }
 
-    pub fn open_store(
-        &self,
-    ) -> Result<MemoryStore<SqliteMemoryStorage>, String> {
+    pub fn open_store(&self) -> Result<MemoryStore<SqliteMemoryStorage>, String> {
         let storage = self.open_storage()?;
 
         Ok(MemoryStore::new(storage))
@@ -224,8 +206,7 @@ impl Drop for TemporaryDatabase {
 
 pub fn scope_for_tenant(tenant: &str) -> ScopeRef {
     ScopeRef {
-        scope_id: OpaqueId::new(format!("scope-{tenant}"))
-            .expect("valid scope identity"),
+        scope_id: OpaqueId::new(format!("scope-{tenant}")).expect("valid scope identity"),
         scope_kind: ScopeKind::User,
         namespace_key: tenant.to_owned(),
     }
@@ -250,8 +231,8 @@ pub fn write_fixture(
     memory_id: &str,
     scope: &ScopeRef,
 ) -> Result<OpaqueId, String> {
-    let id = OpaqueId::new(memory_id)
-        .map_err(|error| format!("invalid memory identity: {error:?}"))?;
+    let id =
+        OpaqueId::new(memory_id).map_err(|error| format!("invalid memory identity: {error:?}"))?;
 
     let version_id = OpaqueId::new(format!("version-{memory_id}"))
         .map_err(|error| format!("invalid version identity: {error:?}"))?;
@@ -331,10 +312,7 @@ fn percentile(sorted: &[Duration], percentile: usize) -> Duration {
 /// latency percentiles using std::time::Instant.
 ///
 /// The operation must perform its own fixture reset when it is stateful.
-pub fn measure<F>(
-    scenario: &'static str,
-    mut operation: F,
-) -> ScenarioOutcome
+pub fn measure<F>(scenario: &'static str, mut operation: F) -> ScenarioOutcome
 where
     F: FnMut() -> Result<(), String>,
 {
@@ -347,9 +325,7 @@ where
         if let Err(error) = operation() {
             return ScenarioOutcome::failed(
                 scenario,
-                format!(
-                    "sample {sample_index} failed: {error}"
-                ),
+                format!("sample {sample_index} failed: {error}"),
             );
         }
 
@@ -360,15 +336,9 @@ where
 
     observations.sort_unstable();
 
-    let minimum = observations
-        .first()
-        .copied()
-        .unwrap_or(Duration::ZERO);
+    let minimum = observations.first().copied().unwrap_or(Duration::ZERO);
 
-    let maximum = observations
-        .last()
-        .copied()
-        .unwrap_or(Duration::ZERO);
+    let maximum = observations.last().copied().unwrap_or(Duration::ZERO);
 
     let latency = LatencySummary {
         sample_count: observations.len(),
@@ -380,8 +350,5 @@ where
         p99: percentile(&observations, 99),
     };
 
-    ScenarioOutcome::Measured {
-        scenario,
-        latency,
-    }
+    ScenarioOutcome::Measured { scenario, latency }
 }
