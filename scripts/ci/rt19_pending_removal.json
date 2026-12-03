@@ -4,11 +4,6 @@
   "edges": [
     {
       "from": "memory-compiler",
-      "to": "rusqlite",
-      "rule_id": "V3-COMPILER-RUSQLITE"
-    },
-    {
-      "from": "memory-compiler",
       "to": "memory-event-store-sqlite",
       "rule_id": "DEP-ADAPTER-02"
     }
