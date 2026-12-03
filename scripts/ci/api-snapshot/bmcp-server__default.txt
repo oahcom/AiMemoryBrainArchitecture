@@ -518,15 +518,15 @@ pub fn bmcp_server::memory_read::SearchCandidatesResponse::from(T) -> T
 impl<T> typenum::type_operators::Same for bmcp_server::memory_read::SearchCandidatesResponse
 pub type bmcp_server::memory_read::SearchCandidatesResponse::Output = T
 pub struct bmcp_server::memory_read::TaintSetDto
-pub bmcp_server::memory_read::TaintSetDto::derived_from_untrusted: bool
-pub bmcp_server::memory_read::TaintSetDto::untrusted_source: bool
+impl bmcp_server::memory_read::TaintSetDto
+pub const fn bmcp_server::memory_read::TaintSetDto::derived_from_untrusted(self) -> bool
+pub const fn bmcp_server::memory_read::TaintSetDto::from_bits(bool, bool) -> Self
+pub const fn bmcp_server::memory_read::TaintSetDto::untrusted_source(self) -> bool
 impl core::clone::Clone for bmcp_server::memory_read::TaintSetDto
 pub fn bmcp_server::memory_read::TaintSetDto::clone(&self) -> Self
 impl core::cmp::Eq for bmcp_server::memory_read::TaintSetDto
 impl core::cmp::PartialEq for bmcp_server::memory_read::TaintSetDto
 pub fn bmcp_server::memory_read::TaintSetDto::eq(&self, &Self) -> bool
-impl core::default::Default for bmcp_server::memory_read::TaintSetDto
-pub fn bmcp_server::memory_read::TaintSetDto::default() -> Self
 impl core::fmt::Debug for bmcp_server::memory_read::TaintSetDto
 pub fn bmcp_server::memory_read::TaintSetDto::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for bmcp_server::memory_read::TaintSetDto
@@ -1340,15 +1340,15 @@ pub fn bmcp_server::ServerConfig::from(T) -> T
 impl<T> typenum::type_operators::Same for bmcp_server::ServerConfig
 pub type bmcp_server::ServerConfig::Output = T
 pub struct bmcp_server::TaintSetDto
-pub bmcp_server::TaintSetDto::derived_from_untrusted: bool
-pub bmcp_server::TaintSetDto::untrusted_source: bool
+impl bmcp_server::memory_read::TaintSetDto
+pub const fn bmcp_server::memory_read::TaintSetDto::derived_from_untrusted(self) -> bool
+pub const fn bmcp_server::memory_read::TaintSetDto::from_bits(bool, bool) -> Self
+pub const fn bmcp_server::memory_read::TaintSetDto::untrusted_source(self) -> bool
 impl core::clone::Clone for bmcp_server::memory_read::TaintSetDto
 pub fn bmcp_server::memory_read::TaintSetDto::clone(&self) -> Self
 impl core::cmp::Eq for bmcp_server::memory_read::TaintSetDto
 impl core::cmp::PartialEq for bmcp_server::memory_read::TaintSetDto
 pub fn bmcp_server::memory_read::TaintSetDto::eq(&self, &Self) -> bool
-impl core::default::Default for bmcp_server::memory_read::TaintSetDto
-pub fn bmcp_server::memory_read::TaintSetDto::default() -> Self
 impl core::fmt::Debug for bmcp_server::memory_read::TaintSetDto
 pub fn bmcp_server::memory_read::TaintSetDto::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for bmcp_server::memory_read::TaintSetDto
