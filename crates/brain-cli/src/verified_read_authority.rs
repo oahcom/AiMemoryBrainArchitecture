@@ -40,7 +40,7 @@ fn map_identity_error(error: AuthorityLookupError) -> AuthorityPortError {
     match error {
         AuthorityLookupError::Unknown => AuthorityPortError::Unknown,
         AuthorityLookupError::Unavailable => AuthorityPortError::Unavailable,
-        AuthorityLookupError::Invalid => AuthorityPortError::Invalid,
+        AuthorityLookupError::Invalid | AuthorityLookupError::Stale => AuthorityPortError::Invalid,
     }
 }
 

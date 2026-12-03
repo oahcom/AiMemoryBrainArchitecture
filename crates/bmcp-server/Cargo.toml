@@ -16,6 +16,7 @@ sha2 = "0.10"
 memory-authorization = { path = "../memory-authorization", features = ["test-fixtures"] }
 memory-storage = { path = "../memory-storage" }
 memory-runtime = { path = "../memory-runtime", features = ["test-fixtures"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 memory-context = { path = "../memory-context" }
 agent-integration = { path = "../agent-integration" }
 serde_json = "1"

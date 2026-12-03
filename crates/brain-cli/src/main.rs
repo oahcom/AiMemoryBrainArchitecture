@@ -30,6 +30,7 @@ use memory_runtime::activation_policy::{
 };
 use memory_runtime::{CanonicalCommitCursor, ForgetFenceCursor, PermissionEpoch};
 use memory_storage::PrepareRequest;
+use memory_storage_sqlite::forget::ForgetT2RetryPolicy;
 use memory_storage_sqlite::CanonicalFenceTargetKind as StorageCanonicalFenceTargetKind;
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
@@ -1502,6 +1503,7 @@ fn run_forget_t2(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut store_path: Option<PathBuf> = None;
     let mut memory_id: Option<String> = None;
     let mut canary: Option<String> = None;
+    let mut retry_policy = ForgetT2RetryPolicy::default();
 
     while let Some(arg) = args.next() {
         let value = || format!("missing value for {arg}");
@@ -1510,8 +1512,28 @@ fn run_forget_t2(mut args: impl Iterator<Item = String>) -> Result<(), String> {
             "--store" => store_path = Some(PathBuf::from(args.next().ok_or_else(value)?)),
             "--forget" => memory_id = Some(args.next().ok_or_else(value)?),
             "--canary" => canary = Some(args.next().ok_or_else(value)?),
+            "--retry-attempts" => {
+                retry_policy.max_attempts =
+                    parse_positive::<u32>("--retry-attempts", &args.next().ok_or_else(value)?)?;
+            }
+            "--retry-initial-backoff-ms" => {
+                retry_policy.initial_backoff = Duration::from_millis(parse_positive::<u64>(
+                    "--retry-initial-backoff-ms",
+                    &args.next().ok_or_else(value)?,
+                )?);
+            }
+            "--retry-max-backoff-ms" => {
+                retry_policy.max_backoff = Duration::from_millis(parse_positive::<u64>(
+                    "--retry-max-backoff-ms",
+                    &args.next().ok_or_else(value)?,
+                )?);
+            }
             _ => return Err(usage()),
         }
+    }
+
+    if retry_policy.initial_backoff > retry_policy.max_backoff {
+        return Err("--retry-initial-backoff-ms must not exceed --retry-max-backoff-ms".to_owned());
     }
 
     let store_path = store_path.ok_or_else(usage)?;
@@ -1525,16 +1547,30 @@ fn run_forget_t2(mut args: impl Iterator<Item = String>) -> Result<(), String> {
     let mut storage = SqliteMemoryStorage::open(&store_path)
         .map_err(|error| format!("failed to open memory store: {error:?}"))?;
 
-    let outcome = storage
-        .forget_t2(&memory_id, canary.as_bytes())
+    let report = storage
+        .forget_t2_with_retry(&memory_id, canary.as_bytes(), retry_policy, |alert| {
+            let retry = alert
+                .retry_in
+                .map(|delay| delay.as_millis().to_string())
+                .unwrap_or_else(|| "exhausted".to_owned());
+
+            eprintln!(
+                "ALERT forget-t2 contention: memory_id={} attempt={}/{} busy={} retry_in_ms={}",
+                alert.memory_id, alert.attempt, alert.max_attempts, alert.busy, retry,
+            );
+        })
         .map_err(|error| format!("forget-t2 failed: {error:?}"))?;
 
+    let outcome = report.outcome;
     let verified = outcome.cleanup_state == "done";
 
     println!("forget_t2:");
     println!("  memory_id: {}", memory_id.as_str());
     println!("  fence_sequence: {}", outcome.fence_sequence);
+    println!("  attempts: {}", report.attempts);
     println!("  erased_documents: {}", outcome.erased_documents);
+    println!("  wal_log_frames: {}", outcome.wal_log_frames);
+    println!("  checkpointed_frames: {}", outcome.checkpointed_frames);
     println!("  canary_hits: {}", outcome.canary_hits);
     println!("  cleanup_state: {}", outcome.cleanup_state);
     println!(
@@ -2918,9 +2954,12 @@ fn usage() -> String {
         "       U-05 §3.1: operator-supplied D authority values are rejected; a D signing\n",
         "       channel is required.\n",
         "usage: brain forget-t2 --store <memory.sqlite> --forget <memory_id> ",
-        "--canary <text>\n",
+        "--canary <text> [--retry-attempts N] ",
+        "[--retry-initial-backoff-ms N] [--retry-max-backoff-ms N]\n",
         "       Prints the fence/documents/canary/cleanup verdict and exits non-zero\n",
         "       while the cleanup task is still pending.\n",
+        "       On restart, rerun the command with the same store, memory ID, and canary.\n",
+        "       Retry attempts include the initial attempt; backoff is exponential and capped.\n",
         "usage: brain restore-authoritative --fence <fence.json> --backup <path> ",
         "--live <path>\n",
         "\n",
