@@ -51,6 +51,15 @@ jobs:
           -s scripts/ci
           -p "test_check_rt_gates.py" -v
 
+      # The RT contract tests are reachable only if a workflow runs them; the
+      # contract gate itself is baselined (scripts/ci/baselines/gate-wiring.txt)
+      # because its three states have not converged yet.
+      - name: Run RT contract tests
+        run: >-
+          python -m unittest discover
+          -s scripts/ci
+          -p "test_check_rt_contract.py" -v
+
       - name: Run RT-01..RT-20 gate registry
         run: >-
           python scripts/ci/check_rt_gates.py
