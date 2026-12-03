@@ -221,7 +221,7 @@ Publication evidence binds WorkItemId/AttemptId, ProducerClass, source MemoryVer
 
 ### 10.4 Status
 
-D operation semantics and required race outcomes are DECIDED as a domain contract. E mapping, I authorization decision semantics, global producer inventory completeness and Storage/Consistency realization remain OPEN. No Storage/Consistency Owner was established in the reviewed package; this is an explicit OPEN ownership gap. Design conformance cases are specified but NOT RUN. This section does not close INT-P0-03 or assert end-to-end Forget completion.
+D operation semantics and required race outcomes are DECIDED as a domain contract. E mapping, I authorization decision semantics, global producer inventory completeness and Storage/Consistency realization remain OPEN. The accountable role is designated as Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED) in this document's `document_metadata.steward`; the assignment approval is recorded in `last_verification_note` (2026-12-02). Design conformance cases are specified but NOT RUN. This section does not close INT-P0-03 or assert end-to-end Forget completion.
 
 ## Phase 3.6 normative addendum — atomicity boundary
 
