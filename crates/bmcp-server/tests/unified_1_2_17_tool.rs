@@ -14,7 +14,7 @@ fn response_json(body: &str) -> Value {
 }
 
 #[test]
-fn tools_list_does_not_expose_unified_envelope_validator_in_phase1() {
+fn tools_list_exposes_bmcp_message_validator_but_not_phase2_validators() {
     let body = responded(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}"#);
     let response = response_json(&body);
 
@@ -36,8 +36,15 @@ fn tools_list_does_not_expose_unified_envelope_validator_in_phase1() {
 
     assert_eq!(
         tools.len(),
-        3,
-        "Phase 1 must advertise exactly three approved tools: {tools:?}"
+        4,
+        "Phase 1 must advertise exactly four approved tools: {tools:?}"
+    );
+
+    assert!(
+        tools
+            .iter()
+            .any(|tool| tool["name"] == "validate_bmcp_message"),
+        "validate_bmcp_message must be advertised in Phase 1"
     );
 }
 

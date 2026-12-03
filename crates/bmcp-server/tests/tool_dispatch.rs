@@ -116,11 +116,22 @@ fn tools_list_exposes_only_phase1_tools() {
         .as_array()
         .expect("tools/list result.tools must be an array");
 
+    let names: Vec<&str> = tools
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap())
+        .collect();
+
     assert_eq!(
-        tools.len(),
-        3,
-        "Phase 1 must expose exactly its three approved tools: {tools:?}"
+        names,
+        [
+            "protocol.diagnostics",
+            "memory.search_candidates",
+            "memory.read_verified",
+            "validate_bmcp_message",
+        ]
     );
+
+    assert!(body.contains(r#""name":"validate_bmcp_message""#));
 
     for tool in PHASE2_TOOLS {
         assert!(
@@ -128,6 +139,87 @@ fn tools_list_exposes_only_phase1_tools() {
             "Phase 2 tool must not be advertised in Phase 1: {tool}"
         );
     }
+}
+
+fn bmcp_message_call(id: u64, message: &str) -> String {
+    format!(
+        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"validate_bmcp_message","arguments":{{"message":{message}}}}}}}"#
+    )
+}
+
+#[test]
+fn validate_bmcp_message_semantically_valid_message_returns_valid_true() {
+    let body = responded(&bmcp_message_call(70, VALID_EVIDENCE));
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], false);
+    assert_eq!(payload["valid"], true);
+    assert_eq!(
+        payload["message_type"],
+        "APPLIED_DELIVERY_EVIDENCE_RECORDED"
+    );
+}
+
+#[test]
+fn validate_bmcp_message_known_type_with_invalid_body_returns_valid_false() {
+    let invalid = VALID_EVIDENCE.replace(r#""audience":"audience","#, "");
+
+    let body = responded(&bmcp_message_call(71, &invalid));
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["valid"], false);
+    assert_eq!(
+        payload["message_type"],
+        "APPLIED_DELIVERY_EVIDENCE_RECORDED"
+    );
+    assert_eq!(payload["error"]["code"], "INVALID_EVIDENCE");
+}
+
+#[test]
+fn validate_bmcp_message_missing_message_type_returns_null_message_type() {
+    let body = responded(&bmcp_message_call(
+        72,
+        r#"{"schema_artifact_revision":"1.0.0"}"#,
+    ));
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["valid"], false);
+    assert!(payload["message_type"].is_null());
+    assert_eq!(payload["error"]["code"], "MISSING_MESSAGE_TYPE");
+}
+
+#[test]
+fn validate_bmcp_message_non_string_message_type_returns_null_message_type() {
+    let body = responded(&bmcp_message_call(73, r#"{"message_type":7}"#));
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["valid"], false);
+    assert!(payload["message_type"].is_null());
+    assert_eq!(payload["error"]["code"], "MESSAGE_TYPE_NOT_STRING");
+}
+
+#[test]
+fn validate_bmcp_message_unknown_type_is_message_error_not_method_error() {
+    let body = responded(&bmcp_message_call(
+        74,
+        r#"{"message_type":"UNKNOWN_MESSAGE_TYPE"}"#,
+    ));
+    let response = tool_result_json(&body);
+    let payload = tool_payload(&response);
+
+    assert_eq!(response["id"], 74);
+    assert_eq!(response["result"]["isError"], true);
+    assert_eq!(payload["valid"], false);
+    assert_eq!(payload["message_type"], "UNKNOWN_MESSAGE_TYPE");
+    assert_eq!(payload["error"]["code"], "UNKNOWN_MESSAGE_TYPE");
+    assert!(response.get("error").is_none());
 }
 
 #[test]

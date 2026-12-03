@@ -538,7 +538,10 @@ fn handle_request_body_with_deadline_and_catalog(
 }
 
 const APPROVED_TOOLS_CATALOG_SHA256: &str =
-    "0e1ab8fc6ac5a09ddaa0d5148cf13c187051ba64a60d2dc6cd1e9537836e47b6";
+    // Measured from phase1_tools_json() after registering the Phase-1
+    // validate_bmcp_message descriptor. This value change requires separate
+    // Owner approval; a passing digest test does not grant that approval.
+    "e4562f3739d90326a645d86ea5756b8c8fbc38749858874ff7d1c4b063a684fa";
 
 fn tools_catalog() -> String {
     tool_catalog::phase1_tools_json()
@@ -1144,17 +1147,11 @@ mod tools_list_hash_tests {
     }
 
     #[test]
-    fn production_catalog_matches_catalog_generated_digest() {
+    fn production_catalog_digest_requires_owner_approval() {
         assert_eq!(tools_catalog(), crate::tool_catalog::phase1_tools_json());
 
         let digest = Sha256::digest(tools_catalog().as_bytes());
-        assert_eq!(
-            format!("{digest:x}"),
-            format!(
-                "{:x}",
-                Sha256::digest(crate::tool_catalog::phase1_tools_json().as_bytes())
-            )
-        );
+        assert_eq!(format!("{digest:x}"), APPROVED_TOOLS_CATALOG_SHA256);
     }
 
     #[test]
