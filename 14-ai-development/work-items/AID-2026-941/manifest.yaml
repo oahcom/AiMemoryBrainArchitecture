@@ -74,6 +74,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "crates/memory-runtime/src/verified_read.rs"
+    relationship: implementation
 
 session_evidence:
   - role: implementation_authoring

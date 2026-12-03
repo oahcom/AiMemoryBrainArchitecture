@@ -63,6 +63,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: implementation
 
 session_evidence:
   - role: implementation_authoring
