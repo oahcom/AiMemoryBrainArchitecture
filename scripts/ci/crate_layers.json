@@ -164,15 +164,15 @@
       },
       {
         "from": "brain-cli",
+        "to": "memory-runtime"
+      },
+      {
+        "from": "brain-cli",
         "to": "memory-storage"
       },
       {
         "from": "brain-cli",
         "to": "memory-storage-sqlite"
-      },
-      {
-        "from": "brain-cli",
-        "to": "memory-runtime"
       },
       {
         "from": "brain-cli",
@@ -193,6 +193,10 @@
       {
         "from": "memory-compiler",
         "to": "memory-event-store"
+      },
+      {
+        "from": "memory-compiler",
+        "to": "memory-store"
       },
       {
         "from": "memory-context",
@@ -270,22 +274,6 @@
         "to": "memory-storage-sqlite"
       },
       {
-        "from": "bmcp-protocol",
-        "to": "memory-authorization"
-      },
-      {
-        "from": "bmcp-protocol",
-        "to": "memory-domain"
-      },
-      {
-        "from": "bmcp-protocol",
-        "to": "memory-runtime"
-      },
-      {
-        "from": "bmcp-protocol",
-        "to": "memory-storage-sqlite"
-      },
-      {
         "from": "brain-bench",
         "to": "bmcp-server"
       },
@@ -312,6 +300,10 @@
       {
         "from": "brain-cli",
         "to": "bmcp-server"
+      },
+      {
+        "from": "memory-compiler",
+        "to": "memory-event-store"
       },
       {
         "from": "memory-compiler",
