@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-Post-merge backfill authoring session for `AID-2026-1000`, concerning the FTS5-ERASURE documentation and implementation-comment alignment already merged in PR #2442.
+Post-merge backfill authoring session for `AID-2026-973`, concerning the FTS5-ERASURE documentation and implementation-comment alignment already merged in PR #2442.
 
 The original PR #2442 merged with `Work Item ID: NONE` and no AID attribution. This work item records the already completed change retrospectively. It is not an attribution repair for PR #2442, and it does not claim that the original PR carried this AID.
 
@@ -76,11 +76,13 @@ Before the instruction to stop creating claim refs, the execution party created 
 
 The associated claim record bound `pull_request_number` to `2442` and `source_branch` to `fix/fts5-erasure-statement-alignment`.
 
-The repository's claim refs are create-only and non-deletable. Consequently, AID-2026-993 is occupied and cannot be reused. This was an abandoned intermediate attempt; it is not the attribution, claim, or provenance of AID-2026-1000. This backfill does not delete, alter, or reuse either ref.
+The repository's claim refs are create-only and non-deletable. Consequently, AID-2026-993 is occupied and cannot be reused. This was an abandoned intermediate attempt; it is not the attribution, claim, or provenance of AID-2026-973. This backfill does not delete, alter, or reuse either ref.
 
-The selected backfill identifier is `AID-2026-1000`, following the supplied measured maxima: claim refs maximum `999`, origin/main work-item tree maximum `997`, and open PRs in flight maximum `997`; `max(999, 997, 997) + 1 = 1000`.
+The measured maxima are claim refs maximum `999`, origin/main work-item tree maximum `997`, and open PRs in flight maximum `998`; `max(999, 997, 998) + 1 = 1000`. However, `scripts/render_work_item_index.py` recognizes only three-digit AID sequence numbers, so `AID-2026-1000` cannot be represented in the repository index and cannot pass the repository's index checks. The measured three-digit identifiers `974` through `999` are all occupied across the checked sources. Identifiers `969` through `973` are free; this backfill therefore selects the highest available three-digit identifier, `AID-2026-973`.
 
-The previously selected `AID-2026-994` was occupied after this backfill's initial selection and before its PR was opened. The create-only claim ref `refs/heads/aid-claims/AID-2026-994` points to commit `c2347a02c3d6157805ac93968a23f54c4ea4d45b`, created at `2026-12-03T06:38:23Z`, with `pull_request_number: 2491` and `source_branch: fix/compile-principal-threading-v2`. Because claim refs are create-only and cannot be deleted, `AID-2026-994` is permanently occupied and cannot be used for this backfill. This work item therefore uses `AID-2026-1000`; it has no ownership or attribution relationship to the claim for PR #2491.
+The earlier intermediate attempt for `AID-2026-993` remains occupied under the repository's create-only, non-deletable claim-ref rule. `AID-2026-994` was subsequently claimed by PR #2491 through `refs/heads/aid-claims/AID-2026-994`, pointing to commit `c2347a02c3d6157805ac93968a23f54c4ea4d45b`, created at `2026-12-03T06:38:23Z`, with `pull_request_number: 2491` and `source_branch: fix/compile-principal-threading-v2`. Neither occupied identifier is available for this backfill.
+
+The previously selected `AID-2026-994` was occupied after this backfill's initial selection and before its PR was opened. The create-only claim ref `refs/heads/aid-claims/AID-2026-994` points to commit `c2347a02c3d6157805ac93968a23f54c4ea4d45b`, created at `2026-12-03T06:38:23Z`, with `pull_request_number: 2491` and `source_branch: fix/compile-principal-threading-v2`. Because claim refs are create-only and cannot be deleted, `AID-2026-994` is permanently occupied and cannot be used for this backfill. This work item therefore uses `AID-2026-973`; it has no ownership or attribution relationship to the claim for PR #2491.
 
 ## Session delivery history
 
@@ -108,17 +110,17 @@ The rounds served these purposes:
 
 These receipts document delivery and response lengths. They do not establish that the corresponding PR body or work-item registration passed repository gates.
 
-`14-ai-development/work-items/AID-2026-1000/prompt-v1.md` is the request text authored for this post-merge backfill. It is not the original execution prompt used for PR #2442 and must not be represented as such.
+`14-ai-development/work-items/AID-2026-973/prompt-v1.md` is the request text authored for this post-merge backfill. It is not the original execution prompt used for PR #2442 and must not be represented as such.
 
 The committed Git blob for `prompt-v1.md` has been measured as:
-- Bytes: `5067`
-- SHA-256: `829bdb83f4261bc95afc884aec59bccd3e7050c8db8580e09ed39aa5a7f8f408`
-- Git blob: `1a209fdf0cce053175cd7c29714b914530343669`
+- Bytes: `5062`
+- SHA-256: `5d7a3b0c4459fefee427f12342c0985017e0a0db7495ead83bd32c7fc01b6e12`
+- Git blob: `a987424374ea0c420b8996814f81987ad7d16871`
 
 The manifest records the measured SHA-256 and byte count so that its prompt snapshot fields match the referenced committed blob. `executed_prompt_provenance` remains `NOT_VERIFIED` because this file is the current backfill request text, not the original execution prompt for PR #2442. These measurements verify the identity and size of the backfill request file only; they do not establish or imply the provenance, contents, or recovery of PR #2442's original execution prompt.
 
 ## Backfill boundary
 
-This backfill does not create a claim ref for `AID-2026-1000`. If a machine gate requires a claim ref, that is an Owner-side action; this record does not perform it or claim that it has been satisfied.
+This backfill does not create a claim ref for `AID-2026-973`. If a machine gate requires a claim ref, that is an Owner-side action; this record does not perform it or claim that it has been satisfied.
 
 This work item is a retrospective record only. It does not change any content already merged by PR #2442, repair that PR's Work Item ID declaration, change code or tests, change any gate threshold, baseline, allowed set, allowlist, or exemption, change an Owner ruling, or promote the FTS5 canonical or verification status.

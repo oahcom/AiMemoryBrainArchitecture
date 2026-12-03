@@ -8,7 +8,7 @@ This request is to create a retrospective work-item record for the FTS5-ERASURE 
 
 PR #2442 has already merged. Its merged body declared `Work Item ID: NONE`; it did not identify an AID and did not attribute the change to another work item. The purpose of this request is to create a separate, accurate historical record for that completed change without rewriting the history of the original PR.
 
-The selected work-item identifier is `AID-2026-1000`.
+The selected work-item identifier is `AID-2026-973`.
 
 ## Historical change being recorded
 
@@ -47,7 +47,7 @@ Under the repository's create-only, non-deletable claim-ref rule, AID-2026-993 i
 
 The requested output is a retrospective record under:
 
-`14-ai-development/work-items/AID-2026-1000/`
+`14-ai-development/work-items/AID-2026-973/`
 
 Create the manifest, this request snapshot, and the session evidence record. Record the supplied merge facts, original PR attribution state, failed required check and its measured cause, three-file diff, and AID-2026-993 disclosure.
 
@@ -57,9 +57,9 @@ Use the supplied date `2026-12-03`, repository `oahcom/AiMemoryBrainArchitecture
 
 - Do not modify any content already merged by PR #2442.
 - Do not modify code, tests, or contract document bodies.
-- Do not create a claim ref for AID-2026-1000.
+- Do not create a claim ref for AID-2026-973.
 - Do not repair or rewrite PR #2442's merged Work Item ID declaration.
-- Do not retroactively claim that PR #2442 carried AID-2026-1000.
+- Do not retroactively claim that PR #2442 carried AID-2026-973.
 - Do not reuse AID-2026-993.
 - Do not delete, move, or rewrite the existing AID-2026-993 refs.
 - Do not change any gate threshold, baseline, allowed set, allowlist, or exemption.
@@ -74,6 +74,6 @@ The file `prompt-v1.md` is the request text for this retrospective backfill. It 
 
 ## Required record posture
 
-Use `AID-2026-1000` only for this post-merge backfill. State that PR #2442 merged with `Work Item ID: NONE` and therefore was unassigned at merge time. Keep the historical record separate from the original PR's attribution. Disclose the AID-2026-993 intermediate attempt without treating it as this work item's provenance.
+Use `AID-2026-973` only for this post-merge backfill. State that PR #2442 merged with `Work Item ID: NONE` and therefore was unassigned at merge time. Keep the historical record separate from the original PR's attribution. Disclose the AID-2026-993 intermediate attempt without treating it as this work item's provenance.
 
 Do not represent an unsuccessful or bypassed check as passing. Do not claim that this backfill changes the merged implementation, restores the historical gate result, or retroactively legitimizes the original merge.
