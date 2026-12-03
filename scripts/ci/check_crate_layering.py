@@ -142,7 +142,6 @@ def activated_optional_aliases(
             continue
 
         if feature in optional_aliases:
-            # Cargo's implicit optional-dependency feature activates the dep.
             active_aliases.add(feature)
 
     return active_aliases
@@ -215,7 +214,7 @@ def dev_baseline_drift(
     config: dict[str, Any],
     workspace_dev: set[tuple[str, str]],
 ) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-    """Return (missing, unexpected) dev edges between baseline and the workspace."""
+    """Return (missing, unexpected) dev edges between baseline and workspace."""
     baseline = baseline_pairs(config["baseline"]["dev_edges"])
     return sorted(workspace_dev - baseline), sorted(baseline - workspace_dev)
 
@@ -226,6 +225,9 @@ def format_edge_names(edges: list[tuple[str, str]]) -> str:
 
 def expand_rules(config: dict[str, Any]) -> list[tuple[str, str, str]]:
     layers = config["layers"]
+    all_layered_crates = {
+        name for names in layers.values() for name in names
+    }
     pairs: list[tuple[str, str, str]] = []
 
     for rule in config["rules"]:
@@ -238,19 +240,63 @@ def expand_rules(config: dict[str, Any]) -> list[tuple[str, str, str]]:
                     for source in layers[source_layer]:
                         for target in layers[target_layer]:
                             pairs.append((source, target, rule_id))
+
         elif kind == "pair":
             pairs.append((rule["from"], rule["to"], rule_id))
+
         elif kind == "adapter":
             for source_layer in rule["source_layers"]:
                 for source in layers[source_layer]:
                     for target in rule["targets"]:
                         pairs.append((source, target, rule_id))
+
+        elif kind == "allowlist":
+            source = rule["source"]
+            allowed_targets = set(rule["allowed_targets"])
+            unknown_targets = allowed_targets - all_layered_crates
+            if unknown_targets:
+                raise CheckError(
+                    f"{rule_id}: allowlist contains unknown layered targets "
+                    f"{sorted(unknown_targets)}"
+                )
+            if source not in all_layered_crates:
+                raise CheckError(
+                    f"{rule_id}: allowlist source {source!r} is not layered"
+                )
+            for target in sorted(all_layered_crates - allowed_targets):
+                pairs.append((source, target, rule_id))
+
         else:
             raise CheckError(f"unknown rule kind {kind!r} in {rule_id}")
 
     if len(pairs) != len(set(pairs)):
-        raise CheckError("forbidden rule set contains duplicate source/target/rule triples")
+        raise CheckError(
+            "forbidden rule set contains duplicate source/target/rule triples"
+        )
     return pairs
+
+
+def build_rule_map(config: dict[str, Any]) -> dict[tuple[str, str], str]:
+    """Most specific rule kind owns the diagnostic label for a forbidden pair."""
+    priority = {
+        "pair": 0,
+        "adapter": 0,
+        "layer": 1,
+        "allowlist": 2,
+    }
+    rule_priority = {
+        rule["id"]: priority[rule["kind"]]
+        for rule in config["rules"]
+    }
+
+    rule_map: dict[tuple[str, str], str] = {}
+    for source, target, rule_id in sorted(
+        expand_rules(config),
+        key=lambda item: (rule_priority[item[2]], item[2], item[0], item[1]),
+    ):
+        rule_map.setdefault((source, target), rule_id)
+
+    return rule_map
 
 
 def topological_cycle_nodes(
@@ -282,7 +328,9 @@ def topological_cycle_nodes(
     return sorted(node for node, degree in indegree.items() if degree > 0)
 
 
-def known_violation_map(config: dict[str, Any]) -> dict[tuple[str, str, str], set[str]]:
+def known_violation_map(
+    config: dict[str, Any],
+) -> dict[tuple[str, str, str], set[str]]:
     known: dict[tuple[str, str, str], set[str]] = {}
     for item in config["baseline"].get("known_violations", []):
         key = (item["from"], item["to"], item["rule_id"])
@@ -302,12 +350,88 @@ def compare_edges(
     )
 
 
+def evaluate_rule_edges(
+    edges: list[dict[str, Any]],
+    *,
+    forbidden: dict[tuple[str, str], str],
+    layer_by_name: dict[str, str],
+    out_of_scope: set[str],
+    feature_set: str,
+    known: dict[tuple[str, str, str], set[str]],
+    ratchet: bool,
+    report_unscoped: bool,
+) -> list[dict[str, str]]:
+    """Evaluate one edge population once, with its explicitly supplied label."""
+    violations: list[dict[str, str]] = []
+
+    for edge in edges:
+        source = edge["from"]
+        target = edge["to"]
+
+        if source in out_of_scope:
+            if report_unscoped and target in layer_by_name:
+                violations.append(
+                    {
+                        "from": source,
+                        "to": target,
+                        "rule_id": "UNSCOPED_EDGE",
+                        "feature_set": feature_set,
+                    }
+                )
+            continue
+
+        rule_id = forbidden.get((source, target))
+        if rule_id is None:
+            continue
+
+        key = (source, target, rule_id)
+        if ratchet and feature_set in known.get(key, set()):
+            continue
+
+        violations.append(
+            {
+                "from": source,
+                "to": target,
+                "rule_id": rule_id,
+                "feature_set": feature_set,
+            }
+        )
+
+    return violations
+
+
 def self_test(config: dict[str, Any]) -> int:
     rules = expand_rules(config)
-    if len(rules) != 80:
-        raise CheckError(f"self-test expected 80 forbidden pairs, got {len(rules)}")
+    if len(rules) != 214:
+        raise CheckError(
+            f"self-test expected 214 forbidden rule pairs, got {len(rules)}"
+        )
 
-    rule_map = {(source, target): rule_id for source, target, rule_id in rules}
+    allowlist_counts = {
+        rule["id"]: sum(1 for _, _, rule_id in rules if rule_id == rule["id"])
+        for rule in config["rules"]
+        if rule["kind"] == "allowlist"
+    }
+    expected_allowlist_counts = {
+        "DEP-ALLOW-01": 14,
+        "DEP-ALLOW-02": 13,
+        "DEP-ALLOW-03": 13,
+        "DEP-ALLOW-04": 13,
+        "DEP-ALLOW-05": 13,
+        "DEP-ALLOW-06": 12,
+        "DEP-ALLOW-07": 11,
+        "DEP-ALLOW-08": 11,
+        "DEP-ALLOW-09": 11,
+        "DEP-ALLOW-10": 9,
+        "DEP-ALLOW-11": 14,
+    }
+    if allowlist_counts != expected_allowlist_counts:
+        raise CheckError(
+            "self-test failed: allowlist expansion counts differ from the "
+            f"frozen expectation: {allowlist_counts}"
+        )
+
+    rule_map = build_rule_map(config)
 
     if rule_map.get(("memory-domain", "brain-cli")) != "DEP-UP-01":
         raise CheckError(
@@ -321,15 +445,64 @@ def self_test(config: dict[str, Any]) -> int:
         raise CheckError(
             "self-test failed: L1 -> L4 forbidden direction must be DEP-UP-02"
         )
-    if rule_map.get(("memory-storage", "memory-storage-sqlite")) != "DEP-PORT-01":
-        raise CheckError(
-            "self-test failed: storage port rule must be DEP-PORT-01"
-        )
+    expected_owners = {
+        ("memory-storage", "memory-storage-sqlite"): "DEP-PORT-01",
+        ("memory-event-store", "memory-event-store-sqlite"): "DEP-PORT-02",
+        ("memory-context", "memory-event-store-sqlite"): "DEP-ADAPTER-01",
+        ("memory-compiler", "memory-event-store-sqlite"): "DEP-ADAPTER-02",
+        ("memory-compiler", "memory-storage"): "DEP-ALLOW-10",
+    }
+    for pair, expected_rule in expected_owners.items():
+        if rule_map.get(pair) != expected_rule:
+            raise CheckError(
+                "self-test failed: rule ownership for "
+                f"{pair[0]} -> {pair[1]} must be {expected_rule}, "
+                f"got {rule_map.get(pair)!r}"
+            )
     if rule_map.get(
         ("memory-compiler", "memory-event-store-sqlite")
     ) != "DEP-ADAPTER-02":
         raise CheckError(
-            "self-test failed: RT-19 compiler adapter prohibition must be DEP-ADAPTER-02"
+            "self-test failed: RT-19 compiler adapter prohibition must be "
+            "DEP-ADAPTER-02"
+        )
+
+    if rule_map.get(("memory-compiler", "memory-storage")) != "DEP-ALLOW-10":
+        raise CheckError(
+            "self-test failed: compiler storage prohibition must be DEP-ALLOW-10"
+        )
+    if rule_map.get(("memory-compiler", "memory-compiler")) != "DEP-ALLOW-10":
+        raise CheckError(
+            "self-test failed: compiler self-dependency must be forbidden"
+        )
+    if rule_map.get(
+        ("memory-store", "memory-storage-sqlite")
+    ) != "DEP-ALLOW-08":
+        raise CheckError(
+            "self-test failed: store must not depend on storage SQLite adapter"
+        )
+    if rule_map.get(
+        ("memory-event-store-sqlite", "memory-storage")
+    ) != "DEP-ALLOW-07":
+        raise CheckError(
+            "self-test failed: event-store SQLite storage dependency must be forbidden"
+        )
+
+    if config["baseline"].get("known_violations", []) != []:
+        raise CheckError(
+            "self-test failed: known_violations must be empty; no permanent exemptions"
+        )
+    known = known_violation_map(config)
+    if known:
+        raise CheckError(
+            "self-test failed: known violation map must contain no exemptions"
+        )
+
+    rule_ids = {rule["id"] for rule in config["rules"]}
+    if "DEP-ADAPTER-02" not in rule_ids:
+        raise CheckError(
+            "self-test failed: RT-19 pending-removal rule reference "
+            "DEP-ADAPTER-02 would be dangling"
         )
 
     fixture_nodes = {"a", "b", "c"}
@@ -342,6 +515,61 @@ def self_test(config: dict[str, Any]) -> int:
         raise CheckError("self-test failed: acyclic graph reported a cycle")
     if not topological_cycle_nodes(fixture_nodes, cyclic):
         raise CheckError("self-test failed: cyclic graph was not detected")
+
+    fixture_forbidden = {
+        ("memory-compiler", "memory-storage-sqlite"): "DEP-ALLOW-10",
+    }
+    fixture_edges = [
+        {
+            "from": "memory-compiler",
+            "to": "memory-storage-sqlite",
+            "kind": "dev",
+        }
+    ]
+    fixture_violations = evaluate_rule_edges(
+        fixture_edges,
+        forbidden=fixture_forbidden,
+        layer_by_name={
+            "memory-compiler": "L4",
+            "memory-storage-sqlite": "L2",
+        },
+        out_of_scope=set(),
+        feature_set="dev",
+        known={},
+        ratchet=False,
+        report_unscoped=False,
+    )
+    if fixture_violations != [
+        {
+            "from": "memory-compiler",
+            "to": "memory-storage-sqlite",
+            "rule_id": "DEP-ALLOW-10",
+            "feature_set": "dev",
+        }
+    ]:
+        raise CheckError(
+            "self-test failed: forbidden dev edge must be evaluated exactly "
+            "once with feature_set=dev"
+        )
+
+    out_of_scope_fixture = [
+        {"from": "brain-bench", "to": "memory-domain", "kind": "dev"}
+    ]
+    skipped = evaluate_rule_edges(
+        out_of_scope_fixture,
+        forbidden=rule_map,
+        layer_by_name={"memory-domain": "L0"},
+        out_of_scope={"brain-bench"},
+        feature_set="dev",
+        known={},
+        ratchet=False,
+        report_unscoped=False,
+    )
+    if skipped:
+        raise CheckError(
+            "self-test failed: out_of_scope dev source must not produce "
+            "UNSCOPED_EDGE or layering violations"
+        )
 
     metadata = run_metadata()
     packages, _ = package_maps(metadata, config)
@@ -384,22 +612,15 @@ def self_test(config: dict[str, Any]) -> int:
             f"missing={format_edge_names(missing_dev)}"
         )
 
-    known = known_violation_map(config)
-    expected_known = (
-        "memory-compiler",
-        "memory-event-store-sqlite",
-        "DEP-ADAPTER-02",
-    )
-    if known.get(expected_known) != {"all-features"}:
-        raise CheckError(
-            "self-test failed: RT-19 must remain ratcheted only for all-features"
-        )
-
     print(
-        "SELF_TEST PASS (80 forbidden pairs; "
+        "SELF_TEST PASS (214 forbidden pairs; "
+        "first-wins rule ownership; "
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
-        "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
-        "RT-19 all-features ratchet; "
+        "DEP-UP-02 direction; DEP-PORT-01; DEP-PORT-02; "
+        "DEP-ADAPTER-02 RT-19 reference; "
+        "11 allowlist expansion counts; "
+        "empty known_violations; "
+        "dev rule evaluation; out_of_scope dev skip; "
         "cycle detection; "
         f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata)"
     )
@@ -471,6 +692,7 @@ def main() -> int:
     try:
         config = load_json(CONFIG_PATH)
         rules = expand_rules(config)
+        forbidden = build_rule_map(config)
 
         if args.list_rules:
             for source, target, rule_id in sorted(rules):
@@ -512,11 +734,11 @@ def main() -> int:
             baseline_pairs(baseline["dev_edges"]),
         )
 
-        forbidden = {(source, target): rule_id for source, target, rule_id in rules}
         known = known_violation_map(config)
         violations: list[dict[str, str]] = []
         cycles: dict[str, list[str]] = {}
         active_edges: dict[str, list[dict[str, Any]]] = {}
+        out_of_scope = set(config.get("out_of_scope", {}))
 
         for feature_set in FEATURE_SETS:
             active_normal = dependency_edges(
@@ -532,41 +754,39 @@ def main() -> int:
             combined = active_normal + active_build
             active_edges[feature_set] = combined
 
-            for edge in combined:
-                source = edge["from"]
-                target = edge["to"]
-                if source in config.get("out_of_scope", {}) and target in layer_by_name:
-                    violations.append(
-                        {
-                            "from": source,
-                            "to": target,
-                            "rule_id": "UNSCOPED_EDGE",
-                            "feature_set": feature_set,
-                        }
-                    )
-                    continue
-
-                rule_id = forbidden.get((source, target))
-                if rule_id is None:
-                    continue
-
-                key = (source, target, rule_id)
-                if args.mode == "ratchet" and feature_set in known.get(key, set()):
-                    continue
-
-                violations.append(
-                    {
-                        "from": source,
-                        "to": target,
-                        "rule_id": rule_id,
-                        "feature_set": feature_set,
-                    }
+            violations.extend(
+                evaluate_rule_edges(
+                    combined,
+                    forbidden=forbidden,
+                    layer_by_name=layer_by_name,
+                    out_of_scope=out_of_scope,
+                    feature_set=feature_set,
+                    known=known,
+                    ratchet=args.mode == "ratchet",
+                    report_unscoped=True,
                 )
+            )
 
+            # Production DAG intentionally excludes dev dependencies.
             cycles[feature_set] = topological_cycle_nodes(
                 set(layer_by_name),
                 combined,
             )
+
+        # Dev dependencies are evaluated once, independently of production
+        # feature sets. Out-of-scope sources are intentionally skipped.
+        violations.extend(
+            evaluate_rule_edges(
+                dev_edges,
+                forbidden=forbidden,
+                layer_by_name=layer_by_name,
+                out_of_scope=out_of_scope,
+                feature_set="dev",
+                known=known,
+                ratchet=args.mode == "ratchet",
+                report_unscoped=False,
+            )
+        )
 
         baseline_drift = bool(
             unexpected_normal

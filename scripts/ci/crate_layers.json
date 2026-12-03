@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "layer_map_version": 1,
-  "rules_version": 3,
+  "rules_version": 4,
   "layers": {
     "L0": [
       "memory-domain"
@@ -115,6 +115,112 @@
       "from": "memory-compiler",
       "to": "memory-event-store-sqlite",
       "reason": "RT-19: memory-compiler must not depend on the concrete SQLite event-store adapter; compiler business gates must use capability Ports, and the dependency must be eliminated."
+    },
+    {
+      "id": "DEP-ALLOW-01",
+      "kind": "allowlist",
+      "source": "memory-domain",
+      "allowed_targets": [],
+      "reason": "V3 L0: memory-domain has no workspace-crate dependencies."
+    },
+    {
+      "id": "DEP-ALLOW-02",
+      "kind": "allowlist",
+      "source": "memory-storage",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 L1: memory-storage may depend only on memory-domain."
+    },
+    {
+      "id": "DEP-ALLOW-03",
+      "kind": "allowlist",
+      "source": "memory-event-store",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 L1: memory-event-store may depend only on memory-domain; its seven orthogonal capability Ports remain the abstraction boundary."
+    },
+    {
+      "id": "DEP-ALLOW-04",
+      "kind": "allowlist",
+      "source": "memory-authorization",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3 L1: memory-authorization may depend only on memory-domain; it issues AuthorizationEvidence and owns no D Fence persistence authority."
+    },
+    {
+      "id": "DEP-ALLOW-05",
+      "kind": "allowlist",
+      "source": "memory-context",
+      "allowed_targets": [
+        "memory-domain"
+      ],
+      "reason": "V3: memory-context depends on memory-domain; no additional workspace-crate dependency is authorized."
+    },
+    {
+      "id": "DEP-ALLOW-06",
+      "kind": "allowlist",
+      "source": "memory-storage-sqlite",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-storage"
+      ],
+      "reason": "V3 L2: memory-storage-sqlite may depend only on memory-storage and memory-domain."
+    },
+    {
+      "id": "DEP-ALLOW-07",
+      "kind": "allowlist",
+      "source": "memory-event-store-sqlite",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-event-store",
+        "memory-storage-sqlite"
+      ],
+      "reason": "V3 L3: the seven Ports have one physical adapter; memory-storage-sqlite is permitted strictly for the shared SqliteUnitOfWork handle."
+    },
+    {
+      "id": "DEP-ALLOW-08",
+      "kind": "allowlist",
+      "source": "memory-store",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-event-store",
+        "memory-storage"
+      ],
+      "reason": "V3 L3: memory-store is the Port composition facade and may depend only on memory-storage, memory-event-store and memory-domain."
+    },
+    {
+      "id": "DEP-ALLOW-09",
+      "kind": "allowlist",
+      "source": "memory-runtime",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-authorization",
+        "memory-store"
+      ],
+      "reason": "V3 L4: memory-runtime is the VerifiedReadAuthority verification boundary and may depend only on memory-domain, memory-authorization and memory-store."
+    },
+    {
+      "id": "DEP-ALLOW-10",
+      "kind": "allowlist",
+      "source": "memory-compiler",
+      "allowed_targets": [
+        "memory-domain",
+        "memory-context",
+        "memory-authorization",
+        "memory-store",
+        "memory-event-store"
+      ],
+      "reason": "V3 L4: memory-compiler may depend only on memory-domain, memory-context, memory-authorization, memory-store and memory-event-store; concrete SQLite adapters, storage implementations and self-dependencies are forbidden."
+    },
+    {
+      "id": "DEP-ALLOW-11",
+      "kind": "allowlist",
+      "source": "bmcp-protocol",
+      "allowed_targets": [],
+      "reason": "V3: bmcp-protocol is a pure protocol/schema crate; workspace Memory, Authz and Storage dependencies are forbidden."
     }
   ],
   "baseline": {
@@ -300,16 +406,6 @@
         "to": "memory-storage-sqlite"
       }
     ],
-    "known_violations": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite",
-        "rule_id": "DEP-ADAPTER-02",
-        "feature_sets": [
-          "all-features"
-        ],
-        "reason": "RT-19 pending remediation: the optional compiler dependency on memory-event-store-sqlite is explicitly forbidden by DEP-ADAPTER-02. Ratcheted only for all-features because the current optional dependency is not activated by default. Remove this entry when RT-19 eliminates the dependency."
-      }
-    ]
+    "known_violations": []
   }
 }
