@@ -226,6 +226,8 @@ pub(crate) fn convert_index_watermark_single_audited(
     }
 
     let gap_state = GapState::from_watermark(&raw);
+    let permission_epoch =
+        (raw.permission_epoch == Some(permission_epoch)).then_some(permission_epoch);
     let verified_generation = (gap_state == GapState::KnownNoGap
         && verified_generation.0 != 0)
         .then_some(verified_generation);
@@ -1046,7 +1048,7 @@ mod tests {
                 partition_kind: kind,
                 applied_through: CanonicalCommitCursor::new(commit_cursor),
                 applied_fence_cursor: Some(ForgetFenceCursor::new(fence_cursor)),
-                permission_epoch: None,
+                permission_epoch: Some(PermissionEpoch::new(permission_epoch)),
                 applied_lifecycle_cursor: None,
                 index_generation: 0,
                 schema_version: None,
@@ -1121,7 +1123,7 @@ mod tests {
             partition_kind: IndexPartitionKind::Fts5,
             applied_through: CanonicalCommitCursor::new(90),
             applied_fence_cursor: Some(ForgetFenceCursor::new(18)),
-            permission_epoch: None,
+            permission_epoch: Some(PermissionEpoch::new(7)),
             applied_lifecycle_cursor: None,
             index_generation: 0,
             schema_version: None,
