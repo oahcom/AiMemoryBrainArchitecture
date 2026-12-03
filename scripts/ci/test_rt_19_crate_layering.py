@@ -264,9 +264,16 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
         self.assertEqual(offenders, [], "rusqlite references survive in the compiler")
 
     def test_default_graph_activates_neither_the_adapter_nor_rusqlite(self):
-        """`default = []` is only real if the default graph stays adapter-free."""
+        """No feature table is only real if the default graph stays adapter-free."""
         features = self.manifest.get("features", {})
-        self.assertEqual(features.get("default", []), [], "default features must stay empty")
+        self.assertEqual(
+            features,
+            {},
+            "the compiler must not carry a feature table after RT-19",
+        )
+        self.assertNotIn(
+            "default", features, "the compiler must not declare a default feature"
+        )
         default_tree = compile_tree()
         for banned in V3_BANNED_TARGETS:
             self.assertNotRegex(
