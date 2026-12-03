@@ -78,27 +78,27 @@ impl TestAuthenticator {
         }
     }
 
-    fn without_scope() -> Self {
+    fn without_scope(class: &'static str, capability: &'static str) -> Self {
         Self {
-            principal_class: "memory_reader",
+            principal_class: class,
             scopes: Vec::new(),
-            capabilities: vec!["memory.search_candidates".to_owned()],
+            capabilities: vec![capability.to_owned()],
         }
     }
 
-    fn without_capability() -> Self {
+    fn without_capability(class: &'static str, scope: &'static str) -> Self {
         Self {
-            principal_class: "memory_reader",
-            scopes: vec!["memory.candidates.read".to_owned()],
+            principal_class: class,
+            scopes: vec![scope.to_owned()],
             capabilities: Vec::new(),
         }
     }
 
-    fn wrong_class() -> Self {
+    fn wrong_class(scope: &'static str, capability: &'static str) -> Self {
         Self {
             principal_class: "auditor",
-            scopes: vec!["memory.candidates.read".to_owned()],
-            capabilities: vec!["memory.search_candidates".to_owned()],
+            scopes: vec![scope.to_owned()],
+            capabilities: vec![capability.to_owned()],
         }
     }
 }
@@ -323,7 +323,7 @@ fn rt_18_authz_parity_gates_every_identity_tool_fail_closed() {
 
         // Identity without the pinned scope.
         let response =
-            call_authenticated(1811, &TestAuthenticator::without_scope(), pin.name, r#"{}"#);
+            call_authenticated(1811, &TestAuthenticator::without_scope(class, capability), pin.name, r#"{}"#);
         assert_eq!(
             tool_error_code(&response),
             r#"{"error":"Unauthorized"}"#,
@@ -334,7 +334,7 @@ fn rt_18_authz_parity_gates_every_identity_tool_fail_closed() {
         // Identity without the pinned capability.
         let response = call_authenticated(
             1812,
-            &TestAuthenticator::without_capability(),
+            &TestAuthenticator::without_capability(class, scope),
             pin.name,
             r#"{}"#,
         );
@@ -347,7 +347,7 @@ fn rt_18_authz_parity_gates_every_identity_tool_fail_closed() {
 
         // Identity with the wrong principal class.
         let response =
-            call_authenticated(1813, &TestAuthenticator::wrong_class(), pin.name, r#"{}"#);
+            call_authenticated(1813, &TestAuthenticator::wrong_class(scope, capability), pin.name, r#"{}"#);
         assert_eq!(
             tool_error_code(&response),
             r#"{"error":"Unauthorized"}"#,

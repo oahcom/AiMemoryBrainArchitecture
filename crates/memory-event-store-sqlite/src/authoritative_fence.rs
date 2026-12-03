@@ -888,11 +888,11 @@ impl AuthoritativeForgetFence {
 
         let wal = PathBuf::from(format!("{}-wal", live.display()));
         let shm = PathBuf::from(format!("{}-shm", live.display()));
-        if wal.exists() {
-            fs::remove_file(wal)?;
-        }
-        if shm.exists() {
-            fs::remove_file(shm)?;
+        let journal = PathBuf::from(format!("{}-journal", live.display()));
+        for companion in [wal, shm, journal] {
+            if companion.exists() {
+                fs::remove_file(companion)?;
+            }
         }
 
         if let Err(error) = fs::rename(&stage, live) {
