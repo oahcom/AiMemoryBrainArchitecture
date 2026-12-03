@@ -162,6 +162,7 @@ fn candidate(
         evidence_refs: vec![oid(&format!("source-{memory_name}"))],
         epistemic_qualifiers: vec![],
         content_hash: format!("sha256:{memory_name}"),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

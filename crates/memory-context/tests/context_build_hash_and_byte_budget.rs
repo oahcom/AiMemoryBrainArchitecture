@@ -51,6 +51,7 @@ fn candidate(
         evidence_refs: vec![],
         epistemic_qualifiers: vec!["reported".into()],
         content_hash: declared_hash.into(),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

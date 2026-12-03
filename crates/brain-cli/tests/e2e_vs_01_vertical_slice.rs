@@ -140,6 +140,7 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         source_refs: vec![source_ref.clone()],
         evidence_refs: vec![source_ref],
         epistemic_qualifiers: vec![],
+        taint: memory_domain::TaintSet::clean(),
     };
     let identity = ContextIdentity {
         context_id: opaque("context-vs-01"),

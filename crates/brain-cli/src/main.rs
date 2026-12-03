@@ -2082,6 +2082,7 @@ fn candidate_from_revision(
         source_refs: revision.source_refs.clone(),
         evidence_refs: claim.evidence_refs.clone(),
         epistemic_qualifiers: claim.qualifiers.clone(),
+        taint: memory_domain::TaintSet::clean(),
     })
 }
 
@@ -3029,6 +3030,7 @@ mod tests {
             evidence_refs: vec![test_id(&format!("evidence-{memory_name}"))],
             epistemic_qualifiers: vec!["observed".to_owned()],
             content_hash: "test-content-hash".to_owned(),
+            taint: memory_domain::TaintSet::clean(),
         }
     }
 
@@ -3925,6 +3927,7 @@ mod tests {
             evidence_refs: vec![test_id("storage-authoritative-forget-evidence")],
             epistemic_qualifiers: vec!["observed".to_owned()],
             content_hash: "test-content-hash".to_owned(),
+            taint: memory_domain::TaintSet::clean(),
         };
 
         let snapshot =

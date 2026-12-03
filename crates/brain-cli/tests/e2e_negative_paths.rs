@@ -144,6 +144,7 @@ fn candidate(
         evidence_refs: claim.evidence_refs.clone(),
         epistemic_qualifiers: vec![format!("{:?}", claim.epistemic_status)],
         content_hash: version.content_digest.clone(),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 
