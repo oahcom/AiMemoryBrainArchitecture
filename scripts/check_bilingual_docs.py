@@ -1314,6 +1314,67 @@ def _is_normative_root_path(path: str) -> bool:
     return len(parts) >= 2 and parts[0] in NORMATIVE_ROOTS
 
 
+def manifest_status(body: str) -> tuple[bool, bool]:
+    """Return (COMPLETE manifest declared, fully documented exception approved).
+
+    A push event has no PR body, so a push caller passes "": both values are
+    false and every body-dependent exemption is absent, not skipped.
+    """
+    complete = "BILINGUAL-MANIFEST: COMPLETE" in body
+    return complete, approved_exception(body)
+
+
+def declaration_errors(
+    changed: set[str],
+    complete: bool,
+    exception: bool,
+) -> list[str]:
+    """Report changes whose required PR-body declaration is absent.
+
+    This is the rule a bodyless event (push) must still be judged by: with no
+    body there is no COMPLETE manifest and no approved exception, so a
+    documentation or normative source change fails instead of passing unjudged.
+    """
+    errors: list[str] = []
+
+    bilingual_doc_changes = any(
+        path.startswith("docs/en/") or path.startswith("docs/zh-CN/")
+        or path in {"docs/README.md", "docs/translation-status.md"}
+        for path in changed
+    )
+    if bilingual_doc_changes and not complete and not exception:
+        errors.append(
+            "Bilingual guide/spec files changed but PR body lacks the explicit "
+            "COMPLETE manifest status or a fully documented approved exception."
+        )
+
+    normative_changes = normative_markdown_changes(changed)
+    if normative_changes and not complete and not exception:
+        errors.append(
+            "Normative source files changed but PR body lacks "
+            "'BILINGUAL-MANIFEST: COMPLETE' or a fully documented "
+            "'BILINGUAL-EXCEPTION: APPROVED': "
+            + ", ".join(normative_changes)
+        )
+
+    return errors
+
+
+def normative_markdown_changes(changed: set[str]) -> list[str]:
+    """Normative Markdown sources in this change whose pairing is enforced."""
+    normative_changes: list[str] = []
+    for path in sorted(changed):
+        parts = Path(path).parts
+        if len(parts) >= 2 and parts[0] in NORMATIVE_ROOTS:
+            if Path(path).suffix.lower() in EXEMPT_SUFFIXES:
+                continue
+            if path.startswith(PAIR_EXEMPT_PREFIXES):
+                continue
+            if Path(path).suffix.lower() == ".md":
+                normative_changes.append(path)
+    return normative_changes
+
+
 def check_normative_root_departures(exception: bool) -> list[str]:
     """Reject normative-source deletions and renames leaving NORMATIVE_ROOTS."""
     if exception:
@@ -1838,37 +1899,11 @@ def main() -> int:
     # A language-pair change must update both sides in the same PR.
     errors.extend(check_mirror_pairing(changed, statuses, exception))
 
-    bilingual_doc_changes = any(
-        path.startswith("docs/en/") or path.startswith("docs/zh-CN/")
-        or path in {"docs/README.md", "docs/translation-status.md"}
-        for path in changed
-    )
-    if bilingual_doc_changes and not complete and not exception:
-        errors.append(
-            "Bilingual guide/spec files changed but PR body lacks the explicit "
-            "COMPLETE manifest status or a fully documented approved exception."
-        )
+    errors.extend(declaration_errors(changed, complete, exception))
 
     # A normative source-spec change requires paired reader/spec documents
     # or a formally approved, time-bounded exception.
-    normative_changes = []
-    for path in sorted(changed):
-        parts = Path(path).parts
-        if len(parts) >= 2 and parts[0] in NORMATIVE_ROOTS:
-            if Path(path).suffix.lower() in EXEMPT_SUFFIXES:
-                continue
-            if path.startswith(PAIR_EXEMPT_PREFIXES):
-                continue
-            if Path(path).suffix.lower() == ".md":
-                normative_changes.append(path)
-
-    if normative_changes and not complete and not exception:
-        errors.append(
-            "Normative source files changed but PR body lacks "
-            "'BILINGUAL-MANIFEST: COMPLETE' or a fully documented "
-            "'BILINGUAL-EXCEPTION: APPROVED': "
-            + ", ".join(normative_changes)
-        )
+    normative_changes = normative_markdown_changes(changed)
 
     errors.extend(
         check_normative_pairing(

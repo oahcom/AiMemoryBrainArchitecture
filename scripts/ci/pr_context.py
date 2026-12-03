@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Resolve pull-request context for pull_request and merge_group events.
+"""Resolve CI context for pull_request, merge_group and push events.
 
 The merge queue payload does not contain a pull_request object. For merge_group
 events, PR_NUMBER and PR_BODY are therefore resolved through GitHub's
 commit-associated-pull-requests API.
+
+A push event has no pull request at all. Its changed set is derived from the
+payload's `before`/`after` commits, and PR_BODY is empty by construction: every
+body-dependent exemption (BILINGUAL-MANIFEST, BILINGUAL-EXCEPTION) is absent,
+so the consumer takes its strict path instead of a skipped one.
 
 Resolution is fail-closed: missing, ambiguous, malformed, or inaccessible
 context never becomes an empty successful result.
@@ -20,6 +25,7 @@ import json
 import os
 import re
 import ssl
+import subprocess
 import sys
 import time
 import urllib.error
@@ -37,6 +43,11 @@ HTTP_FETCHER = None
 
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 RATE_LIMIT_DELAYS = (5, 15, 45)
+
+# GitHub sends this as `before` for a push that created a branch.
+ZERO_SHA = "0" * 40
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 CONTEXT_FIELDS = (
     "PR_NUMBER",
@@ -401,15 +412,123 @@ def _pull_request_values(
     }
 
 
-def resolve_context(live_pr: bool = False) -> dict[str, str]:
+def _git(*args: str) -> subprocess.CompletedProcess[bytes]:
+    try:
+        return subprocess.run(
+            ["git", *args],
+            cwd=REPO_ROOT,
+            check=False,
+            capture_output=True,
+        )
+    except OSError as exc:
+        raise PrContextError(f"cannot run git: {exc}") from exc
+
+
+def _commit_sha(revision: str) -> str | None:
+    """Resolve a revision to a commit SHA, or None when it does not exist."""
+    completed = _git("rev-parse", "--verify", f"{revision}^{{commit}}")
+    if completed.returncode != 0:
+        return None
+    sha = completed.stdout.decode("utf-8", "replace").strip()
+    return sha if SHA_PATTERN.fullmatch(sha) else None
+
+
+def _diff_changed_paths(
+    base_sha: str,
+    head_sha: str,
+) -> list[str] | None:
+    """Changed paths between two commits, or None when the range is unusable."""
+    completed = _git(
+        "diff",
+        "--name-status",
+        "--no-renames",
+        base_sha,
+        head_sha,
+    )
+    if completed.returncode != 0:
+        return None
+
+    paths: list[str] = []
+    for line in completed.stdout.decode("utf-8", "replace").splitlines():
+        fields = line.split("\t", 1)
+        if len(fields) != 2 or fields[0] not in {"A", "M", "D"}:
+            raise PrContextError(
+                f"unexpected name-status record in push diff: {line!r}"
+            )
+        paths.append(fields[1])
+    return paths
+
+
+def resolve_push_context(payload: dict[str, Any]) -> dict[str, Any]:
+    """Derive a push event's changed set from its `before`/`after` commits.
+
+    A push carries no pull request, so `pr_body` is None and every declaration
+    that would have to be read from a body is absent. That is the strict
+    direction: the consumer must judge the change without an exemption.
+
+    The base commit is the payload's `before`. A branch creation sends an
+    all-zero `before`, so it degrades to `after^` and then to `HEAD~1`; if no
+    range can be read, or every range is empty, this fails closed.
+    """
+    after = _required_sha(payload.get("after"), "push.after")
+
+    raw_before = payload.get("before")
+    before = (
+        _required_sha(raw_before, "push.before")
+        if raw_before is not None
+        else ""
+    )
+
+    candidates: list[tuple[str, str]] = []
+    if before and before != ZERO_SHA:
+        candidates.append((before, after))
+    candidates.append((f"{after}^", after))
+    candidates.append(("HEAD~1", "HEAD"))
+
+    for base_revision, head_revision in candidates:
+        base_sha = _commit_sha(base_revision)
+        head_sha = _commit_sha(head_revision)
+        if base_sha is None or head_sha is None:
+            continue
+        paths = _diff_changed_paths(base_sha, head_sha)
+        if not paths:
+            continue
+        return {
+            "event": "push",
+            "before": before or None,
+            "base_sha": base_sha,
+            "head_sha": head_sha,
+            "changed_paths": paths,
+            "pr_body": None,
+        }
+
+    raise PrContextError(
+        "push event changed set cannot be derived from before/after, "
+        "after^..after, or HEAD~1..HEAD"
+    )
+
+
+def resolve_context(live_pr: bool = False) -> dict[str, Any]:
     event_name = os.environ.get("GITHUB_EVENT_NAME", "").strip()
 
-    if event_name not in {"pull_request", "merge_group"}:
+    if event_name not in {"pull_request", "merge_group", "push"}:
         raise PrContextError(
             f"unsupported GitHub event type: {event_name!r}"
         )
 
     payload = read_event_payload()
+
+    if event_name == "push":
+        # No pull request exists on push. PR_BODY is forced empty so a stray
+        # environment value cannot reintroduce an exemption the event cannot
+        # carry, and PR_NUMBER is left unset rather than invented.
+        push = resolve_push_context(payload)
+        return {
+            "PR_BODY": "",
+            "BASE_SHA": push["base_sha"],
+            "HEAD_SHA": push["head_sha"],
+            "changed_paths": push["changed_paths"],
+        }
 
     result: dict[str, str] = {}
 
@@ -536,7 +655,12 @@ def write_github_env(values: dict[str, str]) -> None:
     lines: list[str] = []
 
     for field in CONTEXT_FIELDS:
-        value = values[field]
+        value = values.get(field)
+
+        # Push events carry no pull request, so PR_NUMBER is absent instead of
+        # being invented; only the fields the event actually resolved are written.
+        if value is None:
+            continue
 
         if "\n" not in value and "\r" not in value:
             lines.append(f"{field}={value}\n")
