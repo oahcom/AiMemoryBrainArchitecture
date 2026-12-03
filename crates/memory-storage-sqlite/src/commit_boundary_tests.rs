@@ -83,7 +83,11 @@ fn permission_epoch_advance_inside_the_transaction_refuses_commit() {
         "expected PermissionEpochMismatch {{ expected: 0, actual: 2 }}, got {result:?}"
     );
     assert_eq!(
-        scalar(&path, "SELECT COUNT(*) FROM memories WHERE memory_id=?1", "m-epoch"),
+        scalar(
+            &path,
+            "SELECT COUNT(*) FROM memories WHERE memory_id=?1",
+            "m-epoch"
+        ),
         0
     );
 }
@@ -116,7 +120,11 @@ fn forget_fence_advance_inside_the_transaction_refuses_commit() {
         "expected ForgetFenceMismatch {{ expected: 0, actual: 7 }}, got {result:?}"
     );
     assert_eq!(
-        scalar(&path, "SELECT COUNT(*) FROM memories WHERE memory_id=?1", "m-fence"),
+        scalar(
+            &path,
+            "SELECT COUNT(*) FROM memories WHERE memory_id=?1",
+            "m-fence"
+        ),
         0
     );
 }
@@ -173,7 +181,11 @@ fn matching_authority_expectations_allow_commit_and_preserve_data() {
     tx.commit().expect("matching expectations permit commit");
 
     assert_eq!(
-        scalar(&path, "SELECT COUNT(*) FROM memories WHERE memory_id=?1", "m-matching"),
+        scalar(
+            &path,
+            "SELECT COUNT(*) FROM memories WHERE memory_id=?1",
+            "m-matching"
+        ),
         1
     );
     assert_eq!(
