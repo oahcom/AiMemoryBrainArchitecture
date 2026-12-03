@@ -45,6 +45,12 @@ jobs:
 
       # The four-state classifier is the gate's whole promise, so its tests run
       # in the same required job rather than in a workflow nobody requires.
+      # One of those tests shells out to `python -m pytest` to prove a real
+      # passing test is classified PASSED, so the runner must be installed here
+      # at the version pinned in gates.yml.
+      - name: Install pytest for rt-gates self-tests
+        run: python -m pip install --quiet --disable-pip-version-check pytest==8.3.5
+
       - name: Run four-state gate tests
         run: >-
           python -m unittest discover
