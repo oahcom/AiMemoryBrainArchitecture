@@ -5,24 +5,25 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "USER-PRINCIPAL-DELEGATED (session ses_dc5f9642effefCwV1X2ImVt6bx)"
-      approved_version:
-        scheme: content-hash
-        value: "f8b7f4daa7415e383c613d8fc834b47a3377edf2ccfe9c61928ed0beeb96b6a5"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "origin/main = e3385b8823401d2054d28229e6ee3ac5ebd32079"
         - "GitHub branch protection: strict=false; three required checks"
         - "main check-runs: six consecutive pushes without required-check failure"
         - "2026-12-03 OPEN PR inventory: four PRs; no qualifying PR"
         - "Approval is exercised by the coordinating session on behalf of USER-PRINCIPAL-DELEGATED; this is not third-party independent approval or independent review."
+        - "14-ai-development/governance-register/GOV-NC-2026-11-20-SELF-AUTH-002.md"
+      revocation: null
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: "Adds a governance change freeze decision without replacing existing decision records."
@@ -32,7 +33,6 @@ document_metadata:
     normative_status: Normative
     canonical_conflict_status: None
 ---
-
 # Governance Change Freeze
 
 ## 1. Decision and Authority Boundary
