@@ -838,7 +838,7 @@ class MainExitCodeTests(unittest.TestCase):
     BODY = "body used by gate"
     SHA = "a" * 40
 
-    def run_finalize(self, tempdir, urlopen, api=None):
+    def run_finalize(self, tempdir, urlopen, api=None, attempt="1"):
         snapshot = {
             "event_name": "pull_request",
             "body_sha256": hashlib.sha256(self.BODY.encode("utf-8")).hexdigest(),
@@ -857,7 +857,7 @@ class MainExitCodeTests(unittest.TestCase):
             "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
             "GITHUB_EVENT_NAME": "pull_request",
             "GITHUB_RUN_ID": "987654",
-            "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_RUN_ATTEMPT": attempt,
         }
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -947,6 +947,42 @@ class MainExitCodeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tempdir:
             rc, stdout, stderr = self.run_finalize(tempdir, no_network, api=api)
+
+        self.assertEqual(rc, 3)
+        self.assertIn("PR body changed", stderr)
+        self.assertNotIn("GOV_DOC_001_INPUT_BOUND", stdout)
+
+    def test_rerun_with_unchanged_live_body_still_binds(self):
+        api = FakeGitHubAPI(live_body=self.BODY)
+
+        def no_network(request, timeout=30):
+            raise AssertionError(f"unexpected request: {request.full_url}")
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            rc, stdout, stderr = self.run_finalize(
+                tempdir,
+                no_network,
+                api=api,
+                attempt="2",
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertIn("GOV_DOC_001_INPUT_BOUND", stdout)
+        self.assertNotIn("PR body changed", stderr)
+
+    def test_rerun_with_changed_live_body_still_exits_3(self):
+        api = FakeGitHubAPI(live_body="changed after capture on rerun")
+
+        def no_network(request, timeout=30):
+            raise AssertionError(f"unexpected request: {request.full_url}")
+
+        with tempfile.TemporaryDirectory() as tempdir:
+            rc, stdout, stderr = self.run_finalize(
+                tempdir,
+                no_network,
+                api=api,
+                attempt="2",
+            )
 
         self.assertEqual(rc, 3)
         self.assertIn("PR body changed", stderr)

@@ -67,10 +67,30 @@ acceptance_criteria:
   - id: AC5
     criterion: "check_document_management.py reports no new rule violations attributable to this change."
 implementation:
-  status: "MERGED"
+  status: "IMPLEMENTED"
   branch: "work-item/aid-2026-256-governance-registration-reconciliation"
   pull_request: 1380
   merge_commit_sha: "46dac1b1e198c8d88daff5a34faf759ecb075869"
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-256/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-256/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-256/evidence.md
+    - 14-ai-development/work-items/AID-2026-256/session-evidence.md
+    - 14-ai-development/work-items/INDEX.md
+    - 14-ai-development/work-items/AID-2026-107/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-112/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-170/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-172/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-173/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-189/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-190/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-191/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-193/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-197/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-199/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-210/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-240/manifest.yaml
+  summary: 'Correct the registration layer only: set the INDEX status cell prefix to MERGED for 19 work items whose carrier PR is already merged, and set the top-level manifest status field to MERGED where such a field exists. No other field is rewritten.'
 review:
   required: true
   status: PENDING

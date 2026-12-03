@@ -64,6 +64,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "scripts/ci/test_work_item_manifest_schema_gate.py"
+    relationship: evidence
 
 session_evidence:
   - role: implementation_authoring

@@ -76,7 +76,7 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-804/prompt-v1.md"
     executed_prompt_sha256: 48daaa6caf49486420e120b173b3a97c8be67836fbafdd6a9dca415369d47dbe
     executed_prompt_bytes: 6035
-    executed_prompt_provenance: "RECORDED_SNAPSHOT; source: the task book actually dispatched to this subagent"
+    executed_prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING

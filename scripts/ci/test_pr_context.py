@@ -425,6 +425,70 @@ class PrContextTests(unittest.TestCase):
             pr_context.resolve_context(live_pr=True)
 
 
+    def test_workflow_step_resolves_live_pr_context(self) -> None:
+        # A rerun replays the frozen event payload; resolving the live body in
+        # this step is what keeps capture and finalize on the same value.
+        workflow = (
+            Path(__file__).resolve().parents[2]
+            / ".github"
+            / "workflows"
+            / "bilingual-docs.yml"
+        ).read_text(encoding="utf-8")
+
+        lines = workflow.splitlines()
+        start = next(
+            index
+            for index, line in enumerate(lines)
+            if line.strip() == "- name: Resolve current PR context"
+        )
+
+        step: list[str] = []
+        for line in lines[start:]:
+            if step and line.startswith("      - name:"):
+                break
+            step.append(line)
+
+        run_line = next(
+            line for line in step if line.strip().startswith("run:")
+        )
+
+        self.assertIn("pr_context.py", run_line)
+        self.assertIn("--github-env", run_line)
+        self.assertIn("--live-pr", run_line)
+
+    def test_rerun_ignores_frozen_payload_body(self) -> None:
+        self.write_payload(
+            {
+                "pull_request": {
+                    "number": 123,
+                    "body": "body frozen at event time",
+                    "base": {"sha": BASE_SHA},
+                    "head": {"sha": HEAD_SHA},
+                }
+            }
+        )
+        os.environ["GITHUB_RUN_ATTEMPT"] = "2"
+
+        # Without --live-pr a rerun re-injects the payload body it was created
+        # with; the live read is what makes the rerun agree with finalize.
+        self.assertEqual(
+            pr_context.resolve_context()["PR_BODY"],
+            "body frozen at event time",
+        )
+
+        self.responses = [
+            self.response(
+                200,
+                self.associated_pull(number=123, body="current body"),
+            )
+        ]
+
+        self.assertEqual(
+            pr_context.resolve_context(live_pr=True)["PR_BODY"],
+            "current body",
+        )
+
+
 class PushContextTests(unittest.TestCase):
     """push events: changed set from before/after, and no PR body at all."""
 

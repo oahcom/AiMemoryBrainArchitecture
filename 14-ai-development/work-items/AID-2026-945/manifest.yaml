@@ -66,6 +66,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "scripts/ci/pr_context.py"
+    relationship: implementation
 
 session_evidence:
   - role: implementation_authoring
