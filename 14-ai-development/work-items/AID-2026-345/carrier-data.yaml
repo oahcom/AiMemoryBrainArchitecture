@@ -3,10 +3,10 @@ work_item_id: AID-2026-345
 risks:
   - id: R-01
     evidence_state: PATH_LINE
-    path_line: "03-memory-brain/forget-fence-operation-and-publication-gate.md:101"
+    path_line: "03-memory-brain/forget-fence-operation-and-publication-gate.md:104"
     quote: "- **Linearization point:** durable commit of registry version/status in authoritative D registry. Work admission must observe a committed enabled version."
     additional_evidence:
-      - path_line: "03-memory-brain/forget-fence-operation-and-publication-gate.md:120"
+      - path_line: "03-memory-brain/forget-fence-operation-and-publication-gate.md:123"
         quote: "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation."
 
   - id: R-02
@@ -16,7 +16,7 @@ risks:
 
   - id: R-03
     evidence_state: PATH_LINE
-    path_line: "03-memory-brain/forget-fence-operation-and-publication-gate.md:120"
+    path_line: "03-memory-brain/forget-fence-operation-and-publication-gate.md:123"
     quote: "- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation."
 
   - id: R-04
@@ -29,7 +29,7 @@ risks:
 
   - id: R-05
     evidence_state: PATH_LINE
-    path_line: "01-system-architecture/forget-fence-and-completion-contract.md:54"
+    path_line: "01-system-architecture/forget-fence-and-completion-contract.md:56"
     quote: "- Source revision: canonical root restored by AID-2026-089; exact Blob is recorded on the Draft PR Head."
     additional_evidence:
       - path_line: "01-system-architecture/component-interactions.md:288"
@@ -87,7 +87,7 @@ modules:
   - path_line: 01-system-architecture/component-interactions.md:240
     quote: '- Forget creates a durable governance job/fence before asynchronous derivative cleanup.'
     supports: 'concurrency_state: 持久化 governance job/fence 与异步 derivative cleanup 之间存在明确先后关系，说明治理状态必须跨异步清理过程维持。'
-  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:79
+  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:81
     quote: '3. **Physical erasure:** irreversible removal from storage, backups, external recipients or provider-controlled systems under I''s policy and evidence rules. D does not perform or prove it.'
     supports: 'irreversibility: 该行明确将 Physical erasure 定义为从存储、备份、外部接收方或供应商控制系统中不可逆地移除数据（irreversible removal）；一旦执行，删除动作无法通过常规回退恢复，错误删除的补偿代价真实存在，因此直接支撑该维度。'
   evidence_gap: null
@@ -132,10 +132,10 @@ modules:
     coupling: 5
     irreversibility: 5
     concurrency_state: 5
-  path_line: 03-memory-brain/forget-fence-operation-and-publication-gate.md:120
+  path_line: 03-memory-brain/forget-fence-operation-and-publication-gate.md:123
   quote: '- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation.'
   evidence:
-  - path_line: 03-memory-brain/forget-fence-operation-and-publication-gate.md:120
+  - path_line: 03-memory-brain/forget-fence-operation-and-publication-gate.md:123
     quote: '- **Linearization point:** one durable canonical transaction/serializable commit that makes the fence effective and captures producer-registration high-water under the same admission/fence serialization order. The installation CanonicalCommitCursor is audit order, not fence generation.'
     supports: 'change_surface: Forget Fence 生效、producer-registration high-water 捕获和 canonical transaction 必须作为一个整体协调。coupling: Admission 与 Fence 共享 serialization order，并依赖 canonical transaction。irreversibility: durable commit 使 fence 生效，表明该状态变更具有明确的持久化线性化点。concurrency_state: serializable commit 和 admission/fence serialization order 明确约束并发操作顺序。'
   - path_line: 03-memory-brain/memory-lifecycle-manager.md:133
@@ -186,7 +186,7 @@ modules:
   - path_line: 06-memory-context/context-reconciliation.md:227
     quote: '| G-CF-13 | Delivery Prepared; Context head advances before send | Concurrent Context ChangeSet commits | Old delivery→Superseded; new target prepared | No stale send; new target gets new delivery | Send old snapshot based only on prior prepare | CAS, head versions, delivery state |'
     supports: 'change_surface: Context ChangeSet、Context head、delivery 和 snapshot 需要协同处理。coupling: Delivery Prepared 状态依赖 Context head version 和 delivery state。concurrency_state: 明确描述并发 ChangeSet commit 时旧 delivery 必须 Superseded，并通过 CAS 与 head versions 防止 stale send。'
-  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:166
+  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:168
     quote: '| G Context snapshot/delta/ChangeSet | Context refs and pending changes are discoverable targets | G tombstones affected refs, invalidates snapshots/deltas and commits a new safe ContextVersion | Old immutable snapshot is audit-only; never served as current |'
     supports: 'irreversibility: 受影响 refs 被 tombstone，旧 immutable snapshot 仅供审计且不得继续作为当前状态提供。change_surface: 处理范围包括 Context refs、pending changes、snapshots、deltas 和新的 safe ContextVersion。'
   evidence_gap: null
@@ -196,13 +196,13 @@ modules:
     coupling: 5
     irreversibility: 5
     concurrency_state: 5
-  path_line: 01-system-architecture/forget-fence-and-completion-contract.md:71
+  path_line: 01-system-architecture/forget-fence-and-completion-contract.md:73
   quote: '- **H owns:** BMCP wire, Adapter local state, offline reconnect and trustworthy application/clear acknowledgement.'
   evidence:
-  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:71
+  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:73
     quote: '- **H owns:** BMCP wire, Adapter local state, offline reconnect and trustworthy application/clear acknowledgement.'
     supports: 'change_surface: H 的职责同时覆盖 BMCP wire、Adapter local state、offline reconnect 和 application/clear acknowledgement。coupling: 协议传输、Adapter 状态与应用/清除确认必须协同。irreversibility: clear acknowledgement 是清除操作的确认边界，不能仅凭传输成功推定清除完成。'
-  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:169
+  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:171
     quote: '| H Adapter offline reconnect | Offline Adapter remains outstanding target; offline is not implicit success | H authenticates/reconciles latest fence, discards stale snapshots/deltas, applies safe state and attests before reuse | No cached Context reuse; unknown/blocked until H criterion met |'
     supports: 'coupling: Adapter 恢复必须与 latest fence 和 Context snapshot/delta 状态协调。concurrency_state: offline Adapter 仍是 outstanding target；reconnect 时需重新认证、协调最新 fence、丢弃 stale 数据并在 attestation 前阻止复用。irreversibility: stale snapshots/deltas 必须丢弃，不能作为恢复后的有效状态重新使用。'
   evidence_gap: null
@@ -212,10 +212,10 @@ modules:
     coupling: 5
     irreversibility: 5
     concurrency_state: 5
-  path_line: 01-system-architecture/forget-fence-and-completion-contract.md:67
+  path_line: 01-system-architecture/forget-fence-and-completion-contract.md:69
   quote: '- **I owns:** principal/authorization and revocation policy, permission epochs, retention, backup/external-copy rules, residual-exception approval, global completion policy and physical-erasure requirements. D cannot authorize itself or declare global/physical completion.'
   evidence:
-  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:67
+  - path_line: 01-system-architecture/forget-fence-and-completion-contract.md:69
     quote: '- **I owns:** principal/authorization and revocation policy, permission epochs, retention, backup/external-copy rules, residual-exception approval, global completion policy and physical-erasure requirements. D cannot authorize itself or declare global/physical completion.'
     supports: 'change_surface: I 的职责跨越身份授权、撤销、permission epochs、retention、backup/external-copy、residual exception、global completion 和 physical erasure。coupling: D 不得自行授权或宣告 global/physical completion，明确存在跨 Owner 的权限与完成判定边界。irreversibility: physical-erasure requirements 和 backup/external-copy rules 涉及外部副本与物理删除的后果。'
   - path_line: 09-security-governance/security-and-identity-overview.md:90
