@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "commit_sha": "18faa909fd1f939430492f85ba374219afd98aee",
+  "generated_at": "2026-12-03T10:29:38Z",
+  "summary": {
+    "passed": 1,
+    "failed": 18,
+    "not_runnable": 0,
+    "path_missing": 1,
+    "registered_pending": 1
+  },
+  "exit_code": 3,
+  "gates": [
+    {
+      "id": "RT-01",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-storage-sqlite\\Cargo.toml' --test rt_01_single_uow -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 906
+    },
+    {
+      "id": "RT-02",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-storage-sqlite\\Cargo.toml' --test rt02_single_uow_fence -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 1266
+    },
+    {
+      "id": "RT-03",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-storage-sqlite\\Cargo.toml' --test rt_03_concurrent_forget_read_index -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 1202
+    },
+    {
+      "id": "RT-04",
+      "planned_test_path": "crates/bmcp-server/tests/rt_04_evidence_construction.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\bmcp-server\\Cargo.toml' --test rt_04_evidence_construction -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 968
+    },
+    {
+      "id": "RT-05",
+      "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-domain\\Cargo.toml' --test rt_05_cursor_epoch_isolation -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 1000
+    },
+    {
+      "id": "RT-06",
+      "planned_test_path": "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-authorization\\Cargo.toml' --test epoch_monotonic_authorization -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 953
+    },
+    {
+      "id": "RT-07",
+      "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-runtime\\Cargo.toml' --test rt_07_watermark_conversion -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 1952
+    },
+    {
+      "id": "RT-08",
+      "planned_test_path": "crates/memory-context/tests/rt_08_history_ordering.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-context\\Cargo.toml' --test rt_08_history_ordering -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 750
+    },
+    {
+      "id": "RT-09",
+      "planned_test_path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-context\\Cargo.toml' --test rt_09_thinking_readback_isolation -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 828
+    },
+    {
+      "id": "RT-10",
+      "planned_test_path": "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-context\\Cargo.toml' --test rt_10_cache_policy_equivalence -- --include-ignored",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 1186
+    },
+    {
+      "id": "RT-11",
+      "planned_test_path": "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-context\\Cargo.toml' --test rt_11_conversation_turn_rotation -- --include-ignored",
+      "exit_code": 101,
+      "state": "FAILED",
+      "duration_ms": 1422
+    },
+    {
+      "id": "RT-12",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_12_online_forget.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-storage-sqlite\\Cargo.toml' --test rt_12_online_forget -- --include-ignored",
+      "exit_code": 101,
+      "state": "FAILED",
+      "duration_ms": 937
+    },
+    {
+      "id": "RT-13",
+      "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-storage-sqlite\\Cargo.toml' --test rt_13_maintenance_reader_contention -- --include-ignored",
+      "exit_code": 101,
+      "state": "FAILED",
+      "duration_ms": 828
+    },
+    {
+      "id": "RT-14",
+      "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\memory-event-store-sqlite\\Cargo.toml' --test rt_14_purge_state_audit -- --include-ignored",
+      "exit_code": 101,
+      "state": "FAILED",
+      "duration_ms": 1156
+    },
+    {
+      "id": "RT-15",
+      "planned_test_path": "crates/bmcp-server/tests/rt_15_transport_identity.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\bmcp-server\\Cargo.toml' --test rt_15_transport_identity -- --include-ignored",
+      "exit_code": 101,
+      "state": "FAILED",
+      "duration_ms": 1046
+    },
+    {
+      "id": "RT-16",
+      "planned_test_path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
+      "command": null,
+      "exit_code": null,
+      "state": "REGISTERED_PENDING",
+      "duration_ms": 0
+    },
+    {
+      "id": "RT-17",
+      "planned_test_path": "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\bmcp-server\\Cargo.toml' --test rt_17_untrusted_taint_propagation -- --include-ignored",
+      "exit_code": 101,
+      "state": "FAILED",
+      "duration_ms": 1141
+    },
+    {
+      "id": "RT-18",
+      "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
+      "command": "cargo test --manifest-path 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\crates\\bmcp-server\\Cargo.toml' --test rt_18_catalog_parity -- --include-ignored",
+      "exit_code": 101,
+      "state": "FAILED",
+      "duration_ms": 967
+    },
+    {
+      "id": "RT-19",
+      "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
+      "command": "'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python312\\python.exe' -X utf8 -m pytest 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\scripts\\ci\\test_rt_19_crate_layering.py' -q",
+      "exit_code": 1,
+      "state": "FAILED",
+      "duration_ms": 2610
+    },
+    {
+      "id": "RT-20",
+      "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
+      "command": "'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python312\\python.exe' -X utf8 -m pytest 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\rtrun\\scripts\\ci\\test_rt_20_crate_graph.py' -q",
+      "exit_code": 0,
+      "state": "PASSED",
+      "duration_ms": 750
+    }
+  ]
+}
