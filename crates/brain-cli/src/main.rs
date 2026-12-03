@@ -3541,8 +3541,12 @@ mod tests {
             authority_verified: true,
         };
 
-        let result =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap);
+        let result = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        );
 
         assert!(
             result.is_err(),
@@ -3570,9 +3574,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let error =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
-                .unwrap_err();
+        let error = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap_err();
 
         assert_eq!(
             error,
@@ -3615,9 +3623,13 @@ mod tests {
             .fenced_memory_ids
             .contains("namespace-fenced-memory"));
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
         assert!(retained.is_empty());
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
         assert!(audit[0]
@@ -3710,9 +3722,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
         assert!(retained.is_empty());
         assert_eq!(audit.len(), 1);
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
@@ -3735,9 +3751,13 @@ mod tests {
             authority_verified: true,
         };
 
-        let (_, records) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
-                .unwrap();
+        let (_, records) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert_eq!(records.len(), 1);
 
@@ -3861,9 +3881,13 @@ mod tests {
         assert_eq!(authority.required_permission_epoch, 9);
         assert!(authority.fenced_memory_ids.contains(&memory_id));
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit.len(), 1);
@@ -4225,9 +4249,13 @@ mod tests {
             authority_verified: false,
         };
 
-        let (retained, audit) =
-            gate_candidates_with_activation_policy(&[candidate], &identity, &authority, memory_runtime::verified_read::GapState::KnownNoGap)
-                .unwrap();
+        let (retained, audit) = gate_candidates_with_activation_policy(
+            &[candidate],
+            &identity,
+            &authority,
+            memory_runtime::verified_read::GapState::KnownNoGap,
+        )
+        .unwrap();
 
         assert!(retained.is_empty());
         assert_eq!(audit[0].outcome, ActivationOutcome::Exclude);
