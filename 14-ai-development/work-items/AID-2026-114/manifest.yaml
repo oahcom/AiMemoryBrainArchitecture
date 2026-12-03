@@ -15,6 +15,7 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
 
+date: "2026-11-26"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: e47dd6f03ddd143be42645beba43c54b46921962
@@ -99,6 +100,13 @@ implementation:
   note: >-
     Two files change; 100 tests pass on the exported tree.
 
+  files_changed:
+    - 14-ai-development/work-items/AID-2026-114/manifest.yaml
+    - 14-ai-development/work-items/AID-2026-114/prompt-v1.md
+    - 14-ai-development/work-items/AID-2026-114/session-evidence.md
+    - scripts/governance/session_evidence/validate.py
+    - tests/session_evidence/test_validate.py
+    - 14-ai-development/work-items/INDEX.md
 review:
   required: true
   status: PENDING
