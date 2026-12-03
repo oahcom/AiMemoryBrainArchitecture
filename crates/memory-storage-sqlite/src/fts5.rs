@@ -221,6 +221,14 @@ impl SqliteMemoryStorage {
     }
 
     pub fn erase_and_reindex(&mut self, memory_ids: &[OpaqueId]) -> Result<usize, StorageError> {
+        let (erased, _, _) = self.erase_and_reindex_with_wal_stats(memory_ids)?;
+        Ok(erased)
+    }
+
+    pub(crate) fn erase_and_reindex_with_wal_stats(
+        &mut self,
+        memory_ids: &[OpaqueId],
+    ) -> Result<(usize, i64, i64), StorageError> {
         // T2 requires overwritten content to be zeroed, not merely unlinked.
         self.connection
             .execute_batch("PRAGMA secure_delete = ON;")
@@ -239,9 +247,9 @@ impl SqliteMemoryStorage {
             .execute_batch("VACUUM")
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        checkpoint_truncate(&self.connection)?;
+        let (wal_log_frames, checkpointed_frames) = checkpoint_truncate(&self.connection)?;
 
-        Ok(erased)
+        Ok((erased, wal_log_frames, checkpointed_frames))
     }
 
     pub fn fts5_indexed_match_count(&self, query: &str) -> Result<usize, StorageError> {
@@ -956,16 +964,18 @@ pub fn rebuild_fts5_index_with_authority_in_tx(
 /// error, so a truncate that did not happen still returns `Ok`. A caller that
 /// claims the WAL was truncated has to look at that status: a stubborn reader
 /// leaves `busy = 1` and the reclaim did not occur.
-fn checkpoint_truncate(connection: &Connection) -> Result<(), StorageError> {
-    let busy: i64 = connection
-        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
+fn checkpoint_truncate(connection: &Connection) -> Result<(i64, i64), StorageError> {
+    let result = connection
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
-    if busy != 0 {
-        return Err(StorageError::TransactionUnavailable);
-    }
-
-    Ok(())
+    crate::forget::validate_wal_checkpoint(result)
 }
 
 /// Erase the FTS documents of forgotten or fenced memories inside the
