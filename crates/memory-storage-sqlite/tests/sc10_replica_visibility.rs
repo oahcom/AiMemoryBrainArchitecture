@@ -332,18 +332,6 @@ fn read_your_writes_never_resurrects_a_forgotten_memory() {
     let mut store = create_store();
     commit(&mut store, "v1", 1, None);
 
-    let fence = AuthoritativeCanonicalFence {
-        target_kind: CanonicalFenceTargetKind::Memory,
-        target_id: id("m1"),
-        memory_id: id("m1"),
-        d_fence_generation: 1,
-        d_commit_cursor: 1,
-        i_permission_epoch: 1,
-        reason_digest: "sha256:test-d".into(),
-    };
-    store
-        .apply_authoritative_forget_fence(&fence, &[scope()])
-        .unwrap();
     assert_eq!(
         store
             .forget_memory(&id("m1"), "forget-reason", &[scope()])

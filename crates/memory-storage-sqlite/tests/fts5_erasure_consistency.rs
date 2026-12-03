@@ -156,18 +156,6 @@ fn scenario(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     // 2. Forget all three memories. T1 erases the index entries inside the same
     //    transaction, so the probe must stop matching immediately.
     for memory_id in &forgotten_ids {
-        let fence = AuthoritativeCanonicalFence {
-            target_kind: CanonicalFenceTargetKind::Memory,
-            target_id: memory_id.clone(),
-            memory_id: memory_id.clone(),
-            d_fence_generation: 1,
-            d_commit_cursor: 1,
-            i_permission_epoch: 1,
-            reason_digest: "sha256:test-d".into(),
-        };
-        store
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&scope))
-            .unwrap();
         assert_eq!(
             store
                 .forget_memory(

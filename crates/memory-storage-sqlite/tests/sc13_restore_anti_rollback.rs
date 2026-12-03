@@ -1,5 +1,6 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::{
     AntiRollbackAnchor, AuthoritativeCanonicalFence, CanonicalFenceTargetKind, RestoreOutcome,
     SqliteMemoryStorage,
@@ -126,20 +127,21 @@ fn current_anchor() -> AntiRollbackAnchor {
 }
 
 fn apply_fence(store: &mut SqliteMemoryStorage) {
-    store
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Memory,
-                target_id: id("m1"),
-                memory_id: id("m1"),
-                d_fence_generation: 3,
-                d_commit_cursor: 2,
-                i_permission_epoch: 2,
-                reason_digest: "forget-reason".into(),
-            },
-            &[scope()],
-        )
-        .unwrap();
+    let mut tx = store.begin_write().unwrap();
+    SqliteDAuthority.advance_fence(
+        &mut tx,
+        &AuthoritativeCanonicalFence {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id("m1"),
+            memory_id: id("m1"),
+            d_fence_generation: 3,
+            d_commit_cursor: 2,
+            i_permission_epoch: 2,
+            reason_digest: "forget-reason".into(),
+        },
+    )
+    .unwrap();
+    tx.commit().unwrap();
 }
 
 #[test]

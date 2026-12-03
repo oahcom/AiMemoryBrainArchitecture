@@ -92,9 +92,13 @@ fn d_issued_fence_must_gate_reads() {
         )
         .unwrap();
 
-    storage
-        .apply_authoritative_forget_fence(&fence("m1", 2, 2, 1, "sha256:d"), &scopes)
-        .unwrap();
+    {
+        let mut tx = storage.begin_write().unwrap();
+        SqliteDAuthority
+            .advance_fence(&mut tx, &fence("m1", 2, 2, 1, "sha256:d"))
+            .unwrap();
+        tx.commit().unwrap();
+    }
 
     let read = storage.read_memory(&id("m1"), &scopes);
 

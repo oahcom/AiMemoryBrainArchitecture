@@ -1,5 +1,6 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{CommitRequest, MemoryStorage};
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::{
     AntiRollbackAnchor, AuthoritativeCanonicalFence, CanonicalFenceTargetKind, RecoveryProfile,
     RecoveryReport, RestoreOutcome, SqliteMemoryStorage,
@@ -125,20 +126,24 @@ fn fence_and_bind(store: &mut SqliteMemoryStorage, cursor: u64) -> AntiRollbackA
         d_commit_cursor: cursor,
     };
 
-    store
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Memory,
-                target_id: id("m1"),
-                memory_id: id("m1"),
-                d_fence_generation: anchor.d_fence_generation,
-                d_commit_cursor: cursor,
-                i_permission_epoch: anchor.i_permission_epoch,
-                reason_digest: "sc18-forget".into(),
-            },
-            &[scope()],
-        )
-        .unwrap();
+    {
+        let mut tx = store.begin_write().unwrap();
+        SqliteDAuthority
+            .advance_fence(
+                &mut tx,
+                &AuthoritativeCanonicalFence {
+                    target_kind: CanonicalFenceTargetKind::Memory,
+                    target_id: id("m1"),
+                    memory_id: id("m1"),
+                    d_fence_generation: anchor.d_fence_generation,
+                    d_commit_cursor: cursor,
+                    i_permission_epoch: anchor.i_permission_epoch,
+                    reason_digest: "sc18-forget".into(),
+                },
+            )
+            .unwrap();
+        tx.commit().unwrap();
+    }
 
     store.bind_restore_anchor(&anchor).unwrap();
     anchor

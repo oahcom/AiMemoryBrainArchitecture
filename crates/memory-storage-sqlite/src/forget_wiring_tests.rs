@@ -2,7 +2,6 @@
 //! forget paths. Assertions read SQL state directly, so a read-side filter or a
 //! later `rebuild` cannot fake a pass.
 
-use crate::authoritative_fence::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
 use crate::SqliteMemoryStorage;
 use memory_domain::{MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::MemoryStorage;
@@ -86,7 +85,7 @@ const LINEAGE: &str = "SELECT COALESCE(group_concat(
 
 #[test]
 fn every_production_forget_path_erases_fts_and_tombstones_payload() {
-    for path in ["forget_memory", "forget_version", "authoritative_fence"] {
+    for path in ["forget_memory", "forget_version"] {
         let mut store = SqliteMemoryStorage::in_memory().expect("in-memory store");
         let (memory_id, version_id) = seed(&mut store, path);
         let before = stored(&store, &version_id);
@@ -135,22 +134,7 @@ fn every_production_forget_path_erases_fts_and_tombstones_payload() {
                     .forget_version(&memory_id, &version_id, "reason", &[scope()])
                     .expect(path);
             }
-            _ => {
-                store
-                    .apply_authoritative_forget_fence(
-                        &AuthoritativeCanonicalFence {
-                            target_kind: CanonicalFenceTargetKind::Memory,
-                            target_id: memory_id.clone(),
-                            memory_id: memory_id.clone(),
-                            d_fence_generation: 1,
-                            d_commit_cursor: 1,
-                            i_permission_epoch: 1,
-                            reason_digest: "reason-authoritative".into(),
-                        },
-                        &[scope()],
-                    )
-                    .expect(path);
-            }
+            _ => unreachable!("only the two production forget paths are exercised"),
         }
 
         assert_eq!(

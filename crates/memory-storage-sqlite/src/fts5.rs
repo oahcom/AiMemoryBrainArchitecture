@@ -818,6 +818,7 @@ pub(crate) fn erase_documents_in_tx(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::authority::{DAuthorityPort, SqliteDAuthority};
     use crate::authoritative_fence::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
     use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
     use memory_storage::MemoryStorage;
@@ -901,6 +902,25 @@ mod tests {
             i_permission_epoch: 1,
             reason_digest: "test-reason-digest".into(),
         }
+    }
+
+    /// Projects an already-minted D fence inside the caller's single write
+    /// transaction. It accepts no D numbers of its own: the evidence comes
+    /// from the test's fence fixture, exactly like `rt02_single_uow_fence`.
+    fn apply_fence(db: &mut SqliteMemoryStorage, fence: &AuthoritativeCanonicalFence) {
+        apply_fence_result(db, fence).unwrap();
+    }
+
+    fn apply_fence_result(
+        db: &mut SqliteMemoryStorage,
+        fence: &AuthoritativeCanonicalFence,
+    ) -> Result<crate::CanonicalAuthorityWatermarks, StorageError> {
+        let mut tx = db.begin_write().unwrap();
+        let result = SqliteDAuthority.advance_fence(&mut tx, fence);
+        if result.is_ok() {
+            tx.commit().unwrap();
+        }
+        result
     }
 
     fn search(
@@ -1064,7 +1084,7 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         let result = search(&db, "p", "fenced", &[scope], Fts5ConsistencyMode::NonStrict).unwrap();
         assert!(result.hits.is_empty());
@@ -1081,7 +1101,7 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         for _ in 0..3 {
             let result = search(
@@ -1115,7 +1135,7 @@ mod tests {
             Fts5ConsistencyMode::NonStrict,
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         let result = search(
             &db,
@@ -1139,7 +1159,7 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         assert!(matches!(
             db.upsert_fts5_entry("m1", "v-m1-late", "late projection", &[scope]),
@@ -1158,7 +1178,7 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         db.rebuild_fts5_index("p", 20, 10).unwrap();
         let result = search(
@@ -1183,7 +1203,7 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         db.rebuild_fts5_index("p", 20, 10).unwrap();
         assert!(search(
@@ -1204,11 +1224,8 @@ mod tests {
         let scope = scope("a");
         insert(&mut db, "m1", "content", std::slice::from_ref(&scope)).unwrap();
         insert(&mut db, "m2", "content2", std::slice::from_ref(&scope)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 2, 20), std::slice::from_ref(&scope))
-            .unwrap();
-        assert!(db
-            .apply_authoritative_forget_fence(&fence("m2", 1, 10), &[scope])
-            .is_err());
+        apply_fence(&mut db, &fence("m1", 2, 20));
+        assert!(apply_fence_result(&mut db, &fence("m2", 1, 10)).is_err());
     }
 
     #[test]
@@ -1216,8 +1233,7 @@ mod tests {
         let mut db = storage();
         let scope = scope("a");
         insert(&mut db, "m1", "content", std::slice::from_ref(&scope)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), &[scope])
-            .unwrap();
+        apply_fence(&mut db, &fence("m1", 1, 10));
         let watermarks = db.canonical_authority_watermarks().unwrap();
         assert_eq!(watermarks.max_d_fence_generation, 1);
     }
@@ -1240,7 +1256,7 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         let result = search(
             &db,
@@ -1259,7 +1275,7 @@ mod tests {
         let a = scope("a");
         let b = scope("b");
         insert(&mut db, "m1", "scope fenced", std::slice::from_ref(&a)).unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&a))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&a))
             .unwrap();
         assert!(
             search(&db, "p", "fenced", &[a], Fts5ConsistencyMode::NonStrict)
@@ -1318,7 +1334,7 @@ mod tests {
             std::slice::from_ref(&scope),
         )
         .unwrap();
-        db.apply_authoritative_forget_fence(&fence("m1", 1, 10), std::slice::from_ref(&scope))
+        db.forget_t1(&id("m1"), "test-reason-digest", std::slice::from_ref(&scope))
             .unwrap();
         let result = search(
             &db,
@@ -1354,11 +1370,7 @@ mod tests {
         )
         .unwrap();
 
-        db.apply_authoritative_forget_fence(
-            &fence("idx01-fence-marker", 100, 200),
-            std::slice::from_ref(&scope),
-        )
-        .unwrap();
+        apply_fence(&mut db, &fence("idx01-fence-marker", 100, 200));
 
         db.advance_fts5_watermark(&watermark("p", 1, 200, 1))
             .unwrap();
@@ -1403,8 +1415,7 @@ mod tests {
         let mut marker_fence = fence("idx02-fence-marker", 1, 10);
         marker_fence.i_permission_epoch = 100;
 
-        db.apply_authoritative_forget_fence(&marker_fence, std::slice::from_ref(&scope))
-            .unwrap();
+        apply_fence(&mut db, &marker_fence);
 
         db.advance_fts5_watermark(&watermark("p", 1, 10, 1))
             .unwrap();

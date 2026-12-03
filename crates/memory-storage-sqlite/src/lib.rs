@@ -3419,6 +3419,20 @@ mod tests {
         );
     }
 
+    fn apply_fence(
+        store: &mut SqliteMemoryStorage,
+        fence: &super::authoritative_fence::AuthoritativeCanonicalFence,
+    ) {
+        let mut tx = store.begin_write().unwrap();
+        crate::authority::DAuthorityPort::advance_fence(
+            &crate::authority::SqliteDAuthority,
+            &mut tx,
+            fence,
+        )
+        .unwrap();
+        tx.commit().unwrap();
+    }
+
     fn apply_memory_fence(store: &mut SqliteMemoryStorage, memory_id: &OpaqueId, generation: u64) {
         let fence = super::authoritative_fence::AuthoritativeCanonicalFence {
             target_kind: super::authoritative_fence::CanonicalFenceTargetKind::Memory,
@@ -3429,9 +3443,7 @@ mod tests {
             i_permission_epoch: 1,
             reason_digest: "sha256:test-d".into(),
         };
-        store
-            .apply_authoritative_forget_fence(&fence, &[scope()])
-            .unwrap();
+        apply_fence(store, &fence);
     }
 
     fn apply_version_fence(
@@ -3449,9 +3461,7 @@ mod tests {
             i_permission_epoch: 1,
             reason_digest: "sha256:test-d".into(),
         };
-        store
-            .apply_authoritative_forget_fence(&fence, &[scope()])
-            .unwrap();
+        apply_fence(store, &fence);
     }
 
     #[test]

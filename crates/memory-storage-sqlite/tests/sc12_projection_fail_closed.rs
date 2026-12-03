@@ -1,5 +1,6 @@
 use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{MemoryStorage, StorageError};
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalFenceTargetKind, ProjectionGateReason,
     SqliteMemoryStorage,
@@ -132,8 +133,10 @@ fn underscoped_projection_blocks_read() {
 fn rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence() {
     let (db, mut store) = initialized_store();
 
-    store
-        .apply_authoritative_forget_fence(
+    {
+        let mut tx = store.begin_write().unwrap();
+        SqliteDAuthority.advance_fence(
+            &mut tx,
             &AuthoritativeCanonicalFence {
                 target_kind: CanonicalFenceTargetKind::Memory,
                 target_id: id("m1"),
@@ -143,9 +146,10 @@ fn rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence() {
                 i_permission_epoch: 1,
                 reason_digest: "authority-reason".into(),
             },
-            &[scope("s1")],
         )
         .unwrap();
+        tx.commit().unwrap();
+    }
 
     assert_eq!(
         store.rebuild_projection_from_authority("p1", 0, 2, "digest-zero", &[scope("s1")]),

@@ -1246,19 +1246,9 @@ mod tests {
         let mut sqlite = SqliteMemoryStorage::in_memory().unwrap();
         sqlite.create_memory(memory(), &[scope()]).unwrap();
         use memory_storage::MemoryStorage;
-        use memory_storage_sqlite::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
 
-        let fence = AuthoritativeCanonicalFence {
-            target_kind: CanonicalFenceTargetKind::Memory,
-            target_id: id("m1"),
-            memory_id: id("m1"),
-            d_fence_generation: 1,
-            d_commit_cursor: 1,
-            i_permission_epoch: 1,
-            reason_digest: "forget-digest".into(),
-        };
         sqlite
-            .apply_authoritative_forget_fence(&fence, &[scope()])
+            .forget_memory(&id("m1"), "forget-digest", &[scope()])
             .unwrap();
 
         assert_eq!(sqlite.read_memory(&id("m1"), &[scope()]), Ok(None));

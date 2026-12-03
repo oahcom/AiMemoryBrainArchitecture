@@ -320,10 +320,18 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
         reason_digest: "sha256:forget-memory-secret".into(),
     };
 
-    SqliteMemoryStorage::open(&db_path)
-        .unwrap()
-        .apply_authoritative_forget_fence(&canonical_fence, std::slice::from_ref(&fenced))
-        .expect("project authoritative fence onto canonical storage");
+    {
+        use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
+        let mut canonical_storage = SqliteMemoryStorage::open(&db_path).unwrap();
+        let mut tx = canonical_storage
+            .begin_write()
+            .expect("begin canonical fence transaction");
+        SqliteDAuthority
+            .advance_fence(&mut tx, &canonical_fence)
+            .expect("project authoritative fence onto canonical storage");
+        tx.commit()
+            .expect("commit canonical fence transaction");
+    }
 
     // Stage 4: Verify suppression, canonical deletion, and delivery revocation.
     assert!(matches!(
@@ -435,10 +443,18 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
         )
         .expect("restore with sufficient authority");
 
-    SqliteMemoryStorage::open(&restored_path)
-        .unwrap()
-        .apply_authoritative_forget_fence(&canonical_fence, std::slice::from_ref(&fenced))
-        .expect("re-project authoritative fence after restore");
+    {
+        use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
+        let mut restored_storage = SqliteMemoryStorage::open(&restored_path).unwrap();
+        let mut tx = restored_storage
+            .begin_write()
+            .expect("begin restored fence transaction");
+        SqliteDAuthority
+            .advance_fence(&mut tx, &canonical_fence)
+            .expect("re-project authoritative fence after restore");
+        tx.commit()
+            .expect("commit restored fence transaction");
+    }
 
     let restored = MemoryStore::new(SqliteMemoryStorage::open(&restored_path).unwrap());
 

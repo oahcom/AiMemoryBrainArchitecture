@@ -3316,20 +3316,6 @@ mod tests {
 
         let fenced_memory_id = test_id(&memory_id);
         let fenced_version_id = test_id(&version_id);
-        let fence = AuthoritativeCanonicalFence {
-            target_kind: StorageCanonicalFenceTargetKind::Version,
-            target_id: fenced_version_id.clone(),
-            memory_id: fenced_memory_id.clone(),
-            d_fence_generation: 1,
-            d_commit_cursor: 1,
-            i_permission_epoch: 1,
-            reason_digest: "legacy-version-forget-reason".into(),
-        };
-
-        store
-            .storage_mut()
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&scope))
-            .unwrap();
 
         assert_eq!(
             store
@@ -3466,20 +3452,27 @@ mod tests {
 
         let mut storage = store.into_storage();
 
-        storage
-            .apply_authoritative_forget_fence(
-                &AuthoritativeCanonicalFence {
-                    target_kind: StorageCanonicalFenceTargetKind::Memory,
-                    target_id: test_id(&memory_id),
-                    memory_id: test_id(&memory_id),
-                    d_fence_generation: 31,
-                    d_commit_cursor: 131,
-                    i_permission_epoch: 9,
-                    reason_digest: "storage-authoritative-forget-reason".to_owned(),
-                },
-                std::slice::from_ref(&scope),
-            )
-            .unwrap();
+        {
+            use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
+            let mut tx = storage
+                .begin_write()
+                .expect("begin storage authoritative fence transaction");
+            SqliteDAuthority
+                .advance_fence(
+                    &mut tx,
+                    &AuthoritativeCanonicalFence {
+                        target_kind: StorageCanonicalFenceTargetKind::Memory,
+                        target_id: test_id(&memory_id),
+                        memory_id: test_id(&memory_id),
+                        d_fence_generation: 31,
+                        d_commit_cursor: 131,
+                        i_permission_epoch: 9,
+                        reason_digest: "storage-authoritative-forget-reason".to_owned(),
+                    },
+                )
+                .expect("apply storage authoritative fence");
+            tx.commit().expect("commit storage authoritative fence");
+        }
 
         drop(storage);
 

@@ -208,7 +208,7 @@ fn compile(
 fn apply_storage_fence(
     db_path: &Path,
     memory_id: &str,
-    fenced: &ScopeRef,
+    _fenced: &ScopeRef,
     d_fence_generation: u64,
     d_commit_cursor: u64,
     i_permission_epoch: u64,
@@ -224,10 +224,19 @@ fn apply_storage_fence(
         reason_digest: reason_digest.to_owned(),
     };
 
-    SqliteMemoryStorage::open(db_path)
-        .expect("open SQLite storage for authoritative fence")
-        .apply_authoritative_forget_fence(&canonical_fence, std::slice::from_ref(fenced))
-        .expect("apply authoritative fence to memory storage");
+    {
+        use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
+        let mut storage =
+            SqliteMemoryStorage::open(db_path).expect("open SQLite storage for authoritative fence");
+        let mut tx = storage
+            .begin_write()
+            .expect("begin authoritative fence transaction");
+        SqliteDAuthority
+            .advance_fence(&mut tx, &canonical_fence)
+            .expect("apply authoritative fence to memory storage");
+        tx.commit()
+            .expect("commit authoritative fence to memory storage");
+    }
 }
 
 fn apply_event_fence(

@@ -2,6 +2,7 @@ use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind,
 use memory_storage::{
     CommitRequest, CommitSequence, MemoryStorage, PrepareRequest, PublicationState, StorageError,
 };
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
     SqliteMemoryStorage,
@@ -122,6 +123,28 @@ fn authoritative_fence(
         i_permission_epoch: epoch,
         reason_digest: reason_digest.into(),
     }
+}
+
+/// Projects an already-minted D fence inside the caller's single write
+/// transaction (the `rt02_single_uow_fence` pattern). It mints no numbers.
+fn apply_fence(
+    store: &mut SqliteMemoryStorage,
+    fence: &AuthoritativeCanonicalFence,
+) -> CanonicalAuthorityWatermarks {
+    let mut tx = store.begin_write().expect("begin fence transaction");
+    let result = SqliteDAuthority.advance_fence(&mut tx, fence);
+    if result.is_ok() {
+        tx.commit().expect("commit fence transaction");
+    }
+    result.expect("apply D fence")
+}
+
+fn try_apply_fence(
+    store: &mut SqliteMemoryStorage,
+    fence: &AuthoritativeCanonicalFence,
+) -> Result<CanonicalAuthorityWatermarks, StorageError> {
+    let mut tx = store.begin_write().expect("begin fence transaction");
+    SqliteDAuthority.advance_fence(&mut tx, fence)
 }
 
 fn assert_receipts_equal(
@@ -875,9 +898,7 @@ fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
 
     let fence = authoritative_fence("m1", 5, 9, 4, "sc11-reason");
 
-    let first = store
-        .apply_authoritative_forget_fence(&fence, &[scope()])
-        .expect("apply D-issued fence");
+    let first = apply_fence(&mut store, &fence);
 
     assert_eq!(
         first,
@@ -887,9 +908,7 @@ fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
         }
     );
 
-    let replay = store
-        .apply_authoritative_forget_fence(&fence, &[scope()])
-        .expect("replay identical D-issued fence");
+    let replay = apply_fence(&mut store, &fence);
 
     assert_eq!(replay, first);
 
@@ -937,7 +956,7 @@ fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
     let conflicting = authoritative_fence("m1", 5, 9, 4, "sc11-different-reason");
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(&conflicting, &[scope()]),
+        try_apply_fence(&mut store, &conflicting),
         Err(StorageError::IdempotencyConflict)
     );
 
@@ -987,12 +1006,7 @@ fn sc_12_stale_fence_blocks_read_and_publication() {
         )
         .expect("prepare m1 v2");
 
-    store
-        .apply_authoritative_forget_fence(
-            &authoritative_fence("m1", 5, 9, 4, "sc12-reason"),
-            &[scope()],
-        )
-        .expect("apply fence to m1");
+    apply_fence(&mut store, &authoritative_fence("m1", 5, 9, 4, "sc12-reason"));
 
     assert_eq!(
         store
@@ -1022,10 +1036,7 @@ fn sc_12_stale_fence_blocks_read_and_publication() {
     );
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(
-            &authoritative_fence("m2", 4, 8, 3, "sc12-stale"),
-            &[scope()],
-        ),
+        try_apply_fence(&mut store, &authoritative_fence("m2", 4, 8, 3, "sc12-stale")),
         Err(StorageError::StaleVersion)
     );
 }
@@ -1039,10 +1050,7 @@ fn sc_12_underscoped_fence_is_rejected() {
         .expect("create memory");
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(
-            &authoritative_fence("m1", 5, 9, 4, "sc12-underscoped"),
-            &[scope_other()],
-        ),
+        store.forget_memory(&id("m1"), "sc12-underscoped", &[scope_other()]),
         Err(StorageError::ScopeMismatch)
     );
 
@@ -1087,9 +1095,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     // First target establishes authority watermarks 5/4.
     let m1_fence = authoritative_fence("m1", 5, 9, 4, "sc13-m1-reason");
 
-    let first = store
-        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
-        .expect("fence m1");
+    let first = apply_fence(&mut store, &m1_fence);
 
     assert_eq!(
         first,
@@ -1109,9 +1115,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     // A different target advances authority to 6/5.
     let m2_fence = authoritative_fence("m2", 6, 10, 5, "sc13-m2-reason");
 
-    let advanced = store
-        .apply_authoritative_forget_fence(&m2_fence, &[scope()])
-        .expect("advance authority using m2");
+    let advanced = apply_fence(&mut store, &m2_fence);
 
     assert_eq!(
         advanced,
@@ -1133,7 +1137,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     let m3_stale_fence = authoritative_fence("m3", 5, 9, 4, "sc13-m3-stale-reason");
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(&m3_stale_fence, &[scope()]),
+        try_apply_fence(&mut store, &m3_stale_fence),
         Err(StorageError::StaleVersion)
     );
 
@@ -1160,9 +1164,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
 
     // An exact replay of the original m1 projection remains idempotent.
     // It must not resurrect the already fenced memory.
-    let replay = store
-        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
-        .expect("replay original m1 projection");
+    let replay = apply_fence(&mut store, &m1_fence);
 
     assert_eq!(
         replay,
@@ -1185,7 +1187,7 @@ fn sc_13_stale_projection_cannot_roll_back_authority() {
     let m2_conflict = authoritative_fence("m2", 5, 9, 4, "sc13-other-digest");
 
     assert_eq!(
-        store.apply_authoritative_forget_fence(&m2_conflict, &[scope()]),
+        try_apply_fence(&mut store, &m2_conflict),
         Err(StorageError::IdempotencyConflict)
     );
 
@@ -1291,7 +1293,8 @@ fn sc_14_storage_persists_caller_supplied_identity() {
 // red if: restore loses m1/v1, its anchor binding, or the next commit fails to continue at sequence 3.
 #[test]
 fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
-    use memory_storage_sqlite::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
+    use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
+use memory_storage_sqlite::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
 
     let path = temp_db_path("sc18-source");
     let backup = temp_db_path("sc18-backup");
@@ -1334,12 +1337,7 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     assert_eq!(first.commit_sequence, CommitSequence(1));
     assert_eq!(second.commit_sequence, CommitSequence(2));
 
-    let watermarks = source
-        .apply_authoritative_forget_fence(
-            &authoritative_fence("m2", 1, 1, 1, "sc18-fence"),
-            &scopes,
-        )
-        .expect("raise canonical watermarks through an unrelated memory");
+    let watermarks = apply_fence(&mut source, &authoritative_fence("m2", 1, 1, 1, "sc18-fence"));
     assert_eq!(
         watermarks,
         CanonicalAuthorityWatermarks {

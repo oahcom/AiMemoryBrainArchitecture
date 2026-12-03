@@ -6,8 +6,10 @@ use memory_event_store_sqlite::authoritative_fence::{
     AuthorityRestoreGate, D_AUTHORITY_ISSUER,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
+    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
+    SqliteMemoryStorage,
 };
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -155,6 +157,23 @@ fn canonical_fence(
     }
 }
 
+/// Projects an already-minted D fence inside the caller's single write transaction.
+fn apply_fence(storage: &mut SqliteMemoryStorage, fence: &AuthoritativeCanonicalFence) -> CanonicalAuthorityWatermarks {
+    try_apply_fence(storage, fence).expect("apply authoritative fence")
+}
+
+fn try_apply_fence(
+    storage: &mut SqliteMemoryStorage,
+    fence: &AuthoritativeCanonicalFence,
+) -> Result<CanonicalAuthorityWatermarks, StorageError> {
+    let mut tx = storage.begin_write().expect("begin fence transaction");
+    let result = SqliteDAuthority.advance_fence(&mut tx, fence);
+    if result.is_ok() {
+        tx.commit().expect("commit fence transaction");
+    }
+    result
+}
+
 #[test]
 fn f_tc_01_02_03_authoritative_fence_rejects_regression_and_conflict() {
     let path = temp_path("regression");
@@ -185,30 +204,26 @@ fn f_tc_01_02_03_authoritative_fence_rejects_regression_and_conflict() {
 
     let original = canonical_fence(&memory_id, 5, 100, 3, "original");
 
-    assert!(storage
-        .apply_authoritative_forget_fence(&original, std::slice::from_ref(&s))
-        .is_ok());
+    assert!(try_apply_fence(&mut storage, &original).is_ok());
 
-    assert!(storage
-        .apply_authoritative_forget_fence(&original, std::slice::from_ref(&s))
-        .is_ok());
+    assert!(try_apply_fence(&mut storage, &original).is_ok());
 
     let conflict = canonical_fence(&memory_id, 5, 100, 3, "conflicting");
     assert!(matches!(
-        storage.apply_authoritative_forget_fence(&conflict, std::slice::from_ref(&s)),
+        try_apply_fence(&mut storage, &conflict),
         Err(StorageError::IdempotencyConflict)
     ));
 
     let generation_regression = canonical_fence(&other_id, 4, 101, 3, "generation");
 
     assert!(matches!(
-        storage.apply_authoritative_forget_fence(&generation_regression, std::slice::from_ref(&s)),
+        try_apply_fence(&mut storage, &generation_regression),
         Err(StorageError::StaleVersion)
     ));
 
     let epoch_regression = canonical_fence(&other_id, 6, 101, 2, "epoch");
     assert!(matches!(
-        storage.apply_authoritative_forget_fence(&epoch_regression, std::slice::from_ref(&s)),
+        try_apply_fence(&mut storage, &epoch_regression),
         Err(StorageError::StaleVersion)
     ));
 
@@ -247,9 +262,7 @@ fn f_tc_04_version_level_authoritative_forget_isolates_sibling_version() {
         reason_digest: digest("forget-v1"),
     };
 
-    storage
-        .apply_authoritative_forget_fence(&forget, std::slice::from_ref(&s))
-        .expect("forget v1");
+    apply_fence(&mut storage, &forget);
 
     assert!(storage
         .read_version(&memory_id, &v1, std::slice::from_ref(&s))
@@ -284,9 +297,7 @@ fn f_tc_05_post_forget_commit_against_forgotten_memory_fails_closed() {
 
     let forget = canonical_fence(&memory_id, 5, 100, 3, "lock-memory");
 
-    storage
-        .apply_authoritative_forget_fence(&forget, std::slice::from_ref(&s))
-        .expect("forget memory");
+    apply_fence(&mut storage, &forget);
 
     let v = version(&memory_id, &v2, 2, Some(v1.clone()), &s, "version two");
     let req = CommitRequest {

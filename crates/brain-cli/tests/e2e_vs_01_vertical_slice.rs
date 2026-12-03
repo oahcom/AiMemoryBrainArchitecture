@@ -16,6 +16,7 @@ use memory_event_store_sqlite::{
     PayloadEventStoreExt, SqliteEventStore,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
+use memory_storage_sqlite::authority::{DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::{
     AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
     SqliteMemoryStorage,
@@ -198,12 +199,7 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         max_d_fence_generation: 5,
         max_i_permission_epoch: 3,
     };
-    assert_eq!(
-        storage
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&secret_scope))
-            .expect("apply authoritative fence"),
-        expected
-    );
+    assert_eq!(apply_fence(&mut storage, &fence), expected);
 
     assert!(storage
         .read_current(&secret_id, std::slice::from_ref(&secret_scope))
@@ -229,19 +225,14 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         .expect("read public current")
         .is_some());
 
-    assert_eq!(
-        storage
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&secret_scope))
-            .expect("replay authoritative fence"),
-        expected
-    );
+    assert_eq!(apply_fence(&mut storage, &fence), expected);
 
     let conflicting = AuthoritativeCanonicalFence {
         reason_digest: "sha256:conflicting-reason".to_owned(),
         ..fence.clone()
     };
     assert!(matches!(
-        storage.apply_authoritative_forget_fence(&conflicting, std::slice::from_ref(&secret_scope)),
+        try_apply_fence(&mut storage, &conflicting),
         Err(StorageError::IdempotencyConflict)
     ));
 
@@ -255,7 +246,7 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         ..fence.clone()
     };
     assert!(matches!(
-        storage.apply_authoritative_forget_fence(&regressed_d, std::slice::from_ref(&public_scope)),
+        try_apply_fence(&mut storage, &regressed_d),
         Err(StorageError::StaleVersion)
     ));
 
@@ -269,12 +260,33 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         ..fence
     };
     assert!(matches!(
-        storage.apply_authoritative_forget_fence(&regressed_i, std::slice::from_ref(&public_scope)),
+        try_apply_fence(&mut storage, &regressed_i),
         Err(StorageError::StaleVersion)
     ));
 
     drop(storage);
     let _ = fs::remove_file(path);
+}
+
+/// Projects an already-minted D fence inside the caller's single write
+/// transaction; it mints no numbers of its own.
+fn apply_fence(
+    storage: &mut SqliteMemoryStorage,
+    fence: &AuthoritativeCanonicalFence,
+) -> CanonicalAuthorityWatermarks {
+    try_apply_fence(storage, fence).expect("apply authoritative fence")
+}
+
+fn try_apply_fence(
+    storage: &mut SqliteMemoryStorage,
+    fence: &AuthoritativeCanonicalFence,
+) -> Result<CanonicalAuthorityWatermarks, StorageError> {
+    let mut tx = storage.begin_write().expect("begin fence transaction");
+    let result = SqliteDAuthority.advance_fence(&mut tx, fence);
+    if result.is_ok() {
+        tx.commit().expect("commit fence transaction");
+    }
+    result
 }
 
 fn event_envelope(namespace: &str, id: &str, payload: &[u8]) -> EventEnvelope {
