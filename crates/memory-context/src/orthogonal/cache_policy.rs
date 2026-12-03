@@ -26,9 +26,9 @@ pub enum CachePolicy {
 }
 
 impl Default for CachePolicy {
-    /// Returns Balanced as the default cache policy.
+    /// Returns HighCache as the default cache policy.
     fn default() -> Self {
-        Self::Balanced
+        Self::HighCache
     }
 }
 
@@ -200,8 +200,8 @@ mod tests {
     }
 
     #[test]
-    fn balanced_is_the_default_cache_policy() {
-        assert_eq!(CachePolicy::default(), CachePolicy::Balanced);
+    fn high_cache_is_the_default_cache_policy() {
+        assert_eq!(CachePolicy::default(), CachePolicy::HighCache);
     }
 
     #[test]
@@ -276,7 +276,7 @@ mod tests {
         assert_eq!(config.thinking_window_k, 3);
         assert_eq!(config.cooldown_steps, 3);
         assert_eq!(config.stage_thresholds, thresholds);
-        assert_eq!(config.cache_policy, CachePolicy::Balanced);
+        assert_eq!(config.cache_policy, CachePolicy::HighCache);
 
         match config.tool_loop_policy {
             ToolLoopPolicy::Enabled { cooldown_steps } => {
