@@ -178,3 +178,6 @@ pub mod acceptance;
 pub use acceptance::{decide_acceptance, AcceptanceDecision, ExistingAcceptance};
 
 pub mod admission;
+
+pub mod compile_intent;
+pub use compile_intent::CompileIntentView;

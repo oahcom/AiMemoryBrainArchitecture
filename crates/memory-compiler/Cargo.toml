@@ -19,8 +19,8 @@ sha2 = "0.10"
 default = []
 # The compiler core (MemoryCompiler, admission, publication_authority) is always
 # available and only needs the backend-neutral `memory-event-store` Port contract.
-# This feature adds the SQLite-backed production adapters and nothing else:
-# `accepted_event_from` and `authoritative_fence`.
+# This feature adds the SQLite-backed production adapter and nothing else:
+# `authoritative_fence`.
 sqlite = [
     "dep:memory-event-store-sqlite",
 ]

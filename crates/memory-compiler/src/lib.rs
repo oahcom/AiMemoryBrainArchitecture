@@ -5,8 +5,8 @@
 //!
 //! The compiler core, the admission ledger and `PublicationAuthority` are always
 //! available and depend only on the backend-neutral `memory-event-store` Port
-//! contract. The `sqlite` feature adds the SQLite-backed production adapters and
-//! nothing else: `accepted_event_from` and `authoritative_fence`.
+//! contract. The `sqlite` feature adds the SQLite-backed production adapter and
+//! nothing else: `authoritative_fence`.
 
 pub mod admission;
 pub mod evidence;
@@ -277,31 +277,29 @@ pub struct AcceptedEvent {
 /// This is the only place a production caller gets an `AcceptedEvent` whose
 /// `compile_intent_durable` is not a lie. `IngestionStage::run` rejects
 /// `compile_intent_durable == false`, so the flag has to come from evidence
-/// rather than from the caller. The evidence here is that the row was returned
-/// by `SqliteEventStore::pending_compile_intents()`, whose query inner-joins
-/// `compile_outbox` with `accepted_events` and `event_payloads`: a row exists
-/// only because a `compile_outbox` row exists.
+/// rather than from the caller. The evidence here is that the intent was
+/// returned by a durable outbox reader (`SqliteEventStore::
+/// pending_compile_intents`), whose query inner-joins `compile_outbox` with
+/// `accepted_events` and `event_payloads`: a row exists only because a
+/// `compile_outbox` row exists.
 ///
 /// The bytes are re-digested instead of trusted. The store verified them on
 /// write, but the intent is a snapshot taken later, and an adapter that copies
 /// `receipt.payload_digest` without recomputing would pass a tampered payload
 /// straight into compilation.
 ///
-/// The struct is sealed: its fields are private, and its only source is a
-/// store-backed row returned by `SqliteEventStore::pending_compile_intents()`.
-/// Callers cannot construct a forged intent with
-/// `compile_intent_durable: true`. The remaining guarantee boundary is that
-/// the payload bytes are re-digested by this adapter rather than trusted from
-/// the stored receipt or envelope.
-#[cfg(feature = "sqlite")]
+/// The type is reached through `memory_event_store::CompileIntentView`, so this
+/// function names no backend. The remaining guarantee boundary is unchanged: the
+/// payload bytes are re-digested here rather than trusted from the stored
+/// receipt or envelope, and the outbox row is the only source of the intent.
 pub fn accepted_event_from(
-    intent: &memory_event_store_sqlite::PendingCompileIntent,
+    intent: &impl memory_event_store::CompileIntentView,
 ) -> Result<AcceptedEvent, CompilerError> {
     let event_id = Identity::new(intent.receipt().event_id.as_str().to_owned())?;
     let receipt_id = Identity::new(intent.receipt().receipt_id.as_str().to_owned())?;
 
     // Lossy decoding would silently change the bytes whose digest was accepted.
-    let payload = String::from_utf8(intent.payload_bytes())
+    let payload = String::from_utf8(intent.payload_bytes().to_vec())
         .map_err(|_| CompilerError::InvalidPayloadEncoding)?;
 
     let computed_digest = raw_payload_digest(&payload);

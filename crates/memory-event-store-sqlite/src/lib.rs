@@ -165,6 +165,22 @@ impl PendingCompileIntent {
     }
 }
 
+/// The SQLite read path satisfies the backend-neutral intent contract; the
+/// compiler only ever sees the trait, never this type.
+impl memory_event_store::CompileIntentView for PendingCompileIntent {
+    fn receipt(&self) -> &AcceptedReceipt {
+        &self.receipt
+    }
+
+    fn envelope(&self) -> &EventEnvelope {
+        &self.envelope
+    }
+
+    fn payload_bytes(&self) -> &[u8] {
+        &self.payload_bytes
+    }
+}
+
 impl SqliteEventStore {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EventStoreError> {
         let connection =
