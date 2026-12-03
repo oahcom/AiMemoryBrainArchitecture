@@ -121,6 +121,11 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v
 
       - name: Check crate layering ratchet
+        env:
+          # The gate diffs HEAD against the PR base commit. Pass it explicitly
+          # so the check does not depend on `origin/main` being fetched: a
+          # shallow clone has no merge-base, and the gate must never guess.
+          LCS_LAYERING_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           python3 scripts/ci/check_crate_layering.py \
             --mode ratchet \

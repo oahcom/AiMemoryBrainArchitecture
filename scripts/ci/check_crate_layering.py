@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -17,6 +18,11 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "scripts" / "ci" / "crate_layers.json"
 CONFIG_REL = "scripts/ci/crate_layers.json"
 BASE_REF = "origin/main"
+BASE_ENV = "LCS_LAYERING_BASE_SHA"
+SHALLOW_HINT = (
+    "shallow clone or missing ref: set actions/checkout fetch-depth: 0, "
+    f"or pass --base / {BASE_ENV} with the PR base sha"
+)
 FEATURE_SETS = ("default", "all-features")
 DEP_SECTIONS = (
     ("normal", "dependencies"),
@@ -412,22 +418,27 @@ def evaluate_unsynced_dep_change(
 def unsynced_dep_change(
     root: Path,
     packages: dict[str, dict[str, Any]],
+    base_rev: str | None = None,
 ) -> dict[str, Any]:
     """Compare workspace dep declarations between merge-base and HEAD.
 
     Returns a status plus the per-crate diff so `main()` can print it. Nothing
     here reads the working tree: the unit of comparison is the committed diff,
-    so a dirty checkout cannot vouch for a PR.
+    so a dirty checkout cannot vouch for a PR. `base_rev` (or BASE_ENV) pins the
+    base explicitly; without it the gate falls back to `origin/main`, which a
+    shallow clone does not have.
     """
+    ref = base_rev or os.environ.get(BASE_ENV) or BASE_REF
     result: dict[str, Any] = {
         "status": "UNDETERMINED",
         "base": "",
+        "base_ref": ref,
         "ledger_changed": False,
         "changed": [],
     }
 
     head = git(root, "rev-parse", "HEAD")
-    base = git(root, "merge-base", "HEAD", BASE_REF)
+    base = git(root, "merge-base", "HEAD", ref)
     if head.returncode or base.returncode or not base.stdout.strip():
         return result
 
@@ -545,6 +556,10 @@ sqlite = ["dep:memory-storage-sqlite"]
     ):
         raise CheckError(
             "self-test failed: an undeterminable git state must not read as PASS"
+        )
+    if "fetch-depth: 0" not in SHALLOW_HINT:
+        raise CheckError(
+            "self-test failed: the UNDETERMINED hint must name the fetch-depth fix"
         )
 
 
@@ -769,6 +784,13 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("hard", "ratchet"), default="ratchet")
     parser.add_argument("--metadata", type=Path)
+    parser.add_argument(
+        "--base",
+        help=(
+            "git rev the dependency declarations are compared against; "
+            f"defaults to ${BASE_ENV}, then {BASE_REF}"
+        ),
+    )
     parser.add_argument("--report", type=Path)
     parser.add_argument("--list-rules", action="store_true")
     parser.add_argument("--self-test", action="store_true")
@@ -790,7 +812,7 @@ def main() -> int:
         metadata = load_json(args.metadata) if args.metadata else run_metadata()
         packages, layer_by_name = package_maps(metadata, config)
         baseline = config["baseline"]
-        unsynced = unsynced_dep_change(ROOT, packages)
+        unsynced = unsynced_dep_change(ROOT, packages, args.base)
 
         normal_declared = dependency_edges(packages, kind="normal")
         optional_declared = [
@@ -925,8 +947,9 @@ def main() -> int:
         if unsynced["status"] == "UNDETERMINED":
             print(
                 "[UNSYNCED_DEP_CHANGE] ERROR: unable to determine dependency "
-                "synchronization state."
+                f"synchronization state (base ref {unsynced['base_ref']!r})."
             )
+            print(f"[UNSYNCED_DEP_CHANGE] HINT: {SHALLOW_HINT}")
         elif unsynced["status"] == "UNSYNCED":
             print(
                 "[UNSYNCED_DEP_CHANGE] FAIL: workspace dependency declarations "
