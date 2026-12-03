@@ -24,13 +24,15 @@ document_metadata:
 
 implementing_ai_session: 6b10ff25-1ae4-83ee-a668-8d7e1ea86a80
 
-This session authored the Fence/Cursor stale-allowlist gate repair for FIX-2026-FENCE-ALLOWLIST. The coordinator mechanically applied the authored changes and performed the local verification recorded below.
+This session authored the Fence/Cursor stale-allowlist gate repair for AID-2026-939. The coordinator mechanically applied the authored changes and performed the local verification recorded below.
+
+This work item was first registered as `FIX-2026-FENCE-ALLOWLIST`. On 2026-12-03 the directory, `work_item_id`, and self-referencing paths were renamed to `AID-2026-939` because the repository hygiene gate requires every `14-ai-development/work-items/*` directory to carry an `AID-*` index row. The recorded evidence, the executed prompt snapshot bytes, and the prompt SHA-256 are unchanged by the rename.
 
 ## Actual AI input
 
 The executed task prompt was recorded at:
 
-`14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/prompt-v1.md`
+`14-ai-development/work-items/AID-2026-939/prompt-v1.md`
 
 SHA-256: `23023e1446c6b26ff0551f1b40dee4d3379c693699602f826f84826d0dcaee53`
 
