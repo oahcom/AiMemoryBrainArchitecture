@@ -26,6 +26,13 @@ A file being present is *not* a pass. Nothing is executed unless `--run` is
 given, so the default report of a tree whose RT tests have not landed is
 PATH_MISSING, never PASSED.
 
+`--run` alone is not enough to turn this gate green: CI has to invoke it, and
+the run has to be recorded. `--report <path>` writes a JSON record of that run
+(schema_version, commit SHA, timestamp, per-gate command/exit code/state) for
+the workflow to upload as an artifact. The report is an output only -- no
+existing report is ever read, so a PASSED report from another commit cannot
+make the current tree pass.
+
 The `exclusions` block in the registry lists paths that must never count as
 evidence for a gate, even when a test name inside them matches. Discovery
 skips excluded paths entirely, so `crates/bmcp-server/tests/rt_scenarios.rs`
@@ -43,14 +50,21 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Callable
+
+
+REPORT_SCHEMA_VERSION = 1
+UNKNOWN_COMMIT_SHA = "UNKNOWN"
 
 
 EXPECTED_IDS = tuple(f"RT-{number:02d}" for number in range(1, 21))
@@ -673,10 +687,18 @@ def ignored_only(path: Path) -> bool:
     return test_count > 0 and ignore_count >= test_count
 
 
-def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
+def run_test_path(
+    planned_path: str,
+    repo_root: Path,
+) -> tuple[str, str, str | None, int | None, int]:
     """Execute one planned test path and classify the run.
 
     This is the only code path allowed to produce PASSED or FAILED.
+
+    The trailing triple is the record the JSON report needs: the command that
+    was actually executed, its exit code, and how long it took. A gate that
+    never reached a process gets ``(None, None, 0)`` -- an unexecuted command
+    must stay visibly absent rather than look like a completed run.
     """
     path = repo_root / planned_path
 
@@ -687,6 +709,9 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
             return (
                 STATE_NOT_RUNNABLE,
                 "cannot map a Rust test path outside crates/<crate>/tests/",
+                None,
+                None,
+                0,
             )
 
         crate_manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
@@ -714,7 +739,13 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
         return (
             STATE_NOT_RUNNABLE,
             f"no runner is defined for {path.suffix or 'suffixless'} paths",
+            None,
+            None,
+            0,
         )
+
+    rendered = shlex.join(command)
+    started = time.monotonic()
 
     try:
         completed = subprocess.run(
@@ -726,18 +757,35 @@ def run_test_path(planned_path: str, repo_root: Path) -> tuple[str, str]:
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        return (STATE_NOT_RUNNABLE, f"runner unavailable: {exc}")
+        return (
+            STATE_NOT_RUNNABLE,
+            f"runner unavailable: {exc}",
+            rendered,
+            None,
+            int((time.monotonic() - started) * 1000),
+        )
+
+    duration_ms = int((time.monotonic() - started) * 1000)
 
     if completed.returncode == 0:
-        return (STATE_PASSED, "recorded run exited 0")
+        return (
+            STATE_PASSED,
+            "recorded run exited 0",
+            rendered,
+            0,
+            duration_ms,
+        )
 
     return (
         STATE_FAILED,
         f"recorded run exited {completed.returncode}",
+        rendered,
+        completed.returncode,
+        duration_ms,
     )
 
 
-Runner = Callable[[str, Path], "tuple[str, str]"]
+Runner = Callable[[str, Path], "tuple[Any, ...]"]
 
 
 def evaluate_gate(
@@ -758,6 +806,11 @@ def evaluate_gate(
         "planned_test_path": planned_path,
         "state": STATE_PATH_MISSING,
         "detail": "",
+        # Only a runner may fill these in; a gate that never reached a process
+        # reports an absent command and exit code rather than an invented one.
+        "command": None,
+        "exit_code": None,
+        "duration_ms": 0,
         "mentions": mentioned_outside_exclusions(
             gate_id,
             mentions,
@@ -786,9 +839,10 @@ def evaluate_gate(
         )
         return result
 
-    state, detail = runner(planned_path, repo_root)
+    state, detail, *record = (*runner(planned_path, repo_root), None, None, 0)
     result["state"] = state if state in STATES else STATE_NOT_RUNNABLE
     result["detail"] = detail
+    result["command"], result["exit_code"], result["duration_ms"] = record[:3]
     return result
 
 
@@ -858,6 +912,73 @@ def state_exit_code(results: list[dict[str, Any]]) -> int:
             return code
 
     return EXIT_OK
+
+
+def git_commit_sha(repo_root: Path) -> str:
+    """Return HEAD's SHA, or UNKNOWN when git cannot answer.
+
+    An unreadable repository is reported as UNKNOWN. Fabricating a plausible
+    SHA would let a report claim a commit it never ran against.
+    """
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return UNKNOWN_COMMIT_SHA
+
+    if completed.returncode != 0:
+        return UNKNOWN_COMMIT_SHA
+
+    sha = completed.stdout.strip()
+
+    return sha or UNKNOWN_COMMIT_SHA
+
+
+def build_report(
+    results: list[dict[str, Any]],
+    repo_root: Path,
+    exit_code: int,
+) -> dict[str, Any]:
+    """Build the JSON report for this run.
+
+    The report is strictly an output. Nothing here reads a previous report,
+    so a stale PASSED file can never make this commit look green.
+    """
+    return {
+        "schema_version": REPORT_SCHEMA_VERSION,
+        "commit_sha": git_commit_sha(repo_root),
+        "generated_at": datetime.datetime.now(
+            datetime.timezone.utc
+        ).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "summary": state_counts(results),
+        "exit_code": exit_code,
+        "gates": [
+            {
+                "id": result["id"],
+                "planned_test_path": result["planned_test_path"],
+                "command": result["command"],
+                "exit_code": result["exit_code"],
+                "state": result["state"],
+                "duration_ms": result["duration_ms"],
+            }
+            for result in results
+        ],
+    }
+
+
+def write_report(path: Path, report: dict[str, Any]) -> None:
+    """Write the report as UTF-8 JSON, creating parent directories."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
 
 
 def print_summary(
@@ -1281,6 +1402,16 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "--report",
+        type=Path,
+        default=None,
+        help=(
+            "Write the four-state run report as JSON to this path. The "
+            "report is an output only: no existing report is ever read."
+        ),
+    )
+
+    parser.add_argument(
         "--self-test",
         action="store_true",
         help="Run in-memory validator fixture tests without reading files.",
@@ -1335,7 +1466,15 @@ def main(argv: list[str] | None = None) -> int:
 
     print_summary(errors, results)
 
-    return state_exit_code(results)
+    exit_code = state_exit_code(results)
+
+    if args.report is not None:
+        write_report(
+            args.report,
+            build_report(results, args.repo_root.resolve(), exit_code),
+        )
+
+    return exit_code
 
 
 if __name__ == "__main__":
