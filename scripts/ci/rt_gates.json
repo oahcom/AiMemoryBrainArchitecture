@@ -28,12 +28,6 @@
   ],
   "registered_pending": [
     {
-      "path": "crates/memory-context/tests/rt_08_history_ordering.rs",
-      "reason": "Approved RT-08 acceptance test is not implemented: no multi-turn history ordering test file exists yet (#2183/#2184).",
-      "owner_track": "RT-08",
-      "expires_on": "2027-01-31"
-    },
-    {
       "path": "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs",
       "reason": "Approved RT-09 acceptance test is not implemented: no host-thinking read-back isolation test file exists yet (#2183).",
       "owner_track": "RT-09",
