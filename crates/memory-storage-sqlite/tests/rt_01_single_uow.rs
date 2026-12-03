@@ -24,6 +24,7 @@
 //! This file proves the atomicity of the sequence. It does not claim the RT-01
 //! gate passes: `check_rt_gates.py --run` decides that.
 
+use memory_storage_sqlite::uow::UowRetryConfig;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -391,7 +392,7 @@ fn second_begin_inside_the_uow_returns_explicit_error() {
 
     let mut second = Connection::open(&fx.path).expect("second connection");
     let started = Instant::now();
-    let result = SqliteUnitOfWork::begin(&mut second);
+    let result = SqliteUnitOfWork::begin_with_config(&mut second, UowRetryConfig::default());
     let elapsed = started.elapsed();
 
     match result {
