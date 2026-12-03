@@ -1050,6 +1050,7 @@ pub fn memory_storage_sqlite::fts5::upsert_fts5_entry_in_tx(&mut memory_storage_
 pub mod memory_storage_sqlite::identity_authority
 pub enum memory_storage_sqlite::identity_authority::AuthorityLookupError
 pub memory_storage_sqlite::identity_authority::AuthorityLookupError::Invalid
+pub memory_storage_sqlite::identity_authority::AuthorityLookupError::Stale
 pub memory_storage_sqlite::identity_authority::AuthorityLookupError::Unavailable
 pub memory_storage_sqlite::identity_authority::AuthorityLookupError::Unknown
 impl core::clone::Clone for memory_storage_sqlite::identity_authority::AuthorityLookupError
@@ -2766,6 +2767,12 @@ impl<T> core::convert::From<T> for memory_storage_sqlite::RecoveryReport
 pub fn memory_storage_sqlite::RecoveryReport::from(T) -> T
 pub struct memory_storage_sqlite::SqliteMemoryStorage
 impl memory_storage_sqlite::SqliteMemoryStorage
+pub fn memory_storage_sqlite::SqliteMemoryStorage::advance_authorization_epoch(&self, &str, &str) -> core::result::Result<u64, memory_storage_sqlite::identity_authority::AuthorityLookupError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::init_identity_authority_schema(&rusqlite::Connection) -> core::result::Result<(), rusqlite::error::Error>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::read_authorization_snapshot(&self, &str, &str) -> core::result::Result<memory_storage_sqlite::identity_authority::AuthorizationSnapshot, memory_storage_sqlite::identity_authority::AuthorityLookupError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::read_transport_identity(&self, &str) -> core::result::Result<memory_storage_sqlite::identity_authority::TransportIdentity, memory_storage_sqlite::identity_authority::AuthorityLookupError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::validate_authorization_evidence_current(&self, &memory_authorization::evidence::AuthorizationEvidence) -> core::result::Result<(), memory_storage_sqlite::identity_authority::AuthorityLookupError>
+impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::advance_fts5_watermark(&mut self, &memory_storage::watermark::IndexWatermark) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::advance_fts5_watermark_with_authority(&mut self, &memory_storage::watermark::IndexWatermark, core::option::Option<&memory_storage::watermark::IndexAuthoritySnapshot>) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::erase_and_reindex(&mut self, &[memory_domain::OpaqueId]) -> core::result::Result<usize, memory_storage::StorageError>
@@ -2817,10 +2824,6 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::init_gid_ledger_schema(&rusql
 pub fn memory_storage_sqlite::SqliteMemoryStorage::record_participant_prepare(&mut self, &memory_storage_sqlite::ParticipantIdentity) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::record_terminal_decision(&mut self, &str, memory_storage_sqlite::TerminalDecision, &str, u64) -> core::result::Result<memory_storage_sqlite::TerminalRecord, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::replay_gid(&self, &str) -> core::result::Result<memory_storage_sqlite::GidReplay, memory_storage::StorageError>
-impl memory_storage_sqlite::SqliteMemoryStorage
-pub fn memory_storage_sqlite::SqliteMemoryStorage::init_identity_authority_schema(&rusqlite::Connection) -> core::result::Result<(), rusqlite::error::Error>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::read_authorization_snapshot(&self, &str, &str) -> core::result::Result<memory_storage_sqlite::identity_authority::AuthorizationSnapshot, memory_storage_sqlite::identity_authority::AuthorityLookupError>
-pub fn memory_storage_sqlite::SqliteMemoryStorage::read_transport_identity(&self, &str) -> core::result::Result<memory_storage_sqlite::identity_authority::TransportIdentity, memory_storage_sqlite::identity_authority::AuthorityLookupError>
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_projection_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::mark_projection_corrupt(&mut self, &str) -> core::result::Result<(), memory_storage::StorageError>
