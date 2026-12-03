@@ -516,6 +516,21 @@ def collect_findings(
             record.path for record in group
         ))
 
+        if len(statuses) > 1:
+            detail = (
+                f"decision identity {identity!r} has mixed "
+                "approval statuses across its identity group"
+            )
+            findings.append(Finding(
+                "DECISION_EXEMPTION_UNJUDGEABLE",
+                canonical,
+                detail,
+                group_files,
+                status=",".join(sorted(str(s) for s in statuses)),
+                reason="mixed approval statuses across decision identity group",
+            ))
+            continue
+
         if (
             len(statuses) == 1
             and statuses <= {"Draft", "Under-Review"}
