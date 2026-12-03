@@ -1568,12 +1568,23 @@ class BindingTransferTests(unittest.TestCase):
 
     def test_closed_unmerged_predecessor_hands_the_binding_on(self):
         head = self.head(self.OLD)
-        self.bind("20261130T203802Z-aaaaaaaaaaaa", self.NEW)
+        event_id = "20261130T203802Z-aaaaaaaaaaaa"
+        sha = self.bind(event_id, self.NEW)
 
         code, output = self.check(head, self.NEW, pr_states={self.OLD: "CLOSED"})
 
         self.assertEqual(code, 0, output)
         self.assertIn("PASS", output)
+        # The claim record is create-only, so the transferred binding can only
+        # come from the event ref. Read it back rather than trusting the PASS
+        # line: the event must carry the new PR, not the closed predecessor.
+        written = yaml.safe_load(self.fixture.git(
+            "show",
+            f"{sha}:scripts/ci/aid-claims/events/{self.AID}/{event_id}.yaml",
+        ))
+        self.assertEqual(written["event_type"], "PR_BOUND")
+        self.assertEqual(written["related_pr"], self.NEW)
+        self.assertNotEqual(written["related_pr"], self.OLD)
 
     def test_merged_predecessor_may_not_hand_the_binding_on(self):
         head = self.head(self.OLD)
@@ -1585,6 +1596,9 @@ class BindingTransferTests(unittest.TestCase):
         self.assertIn("CLAIM_INVALID", output)
         self.assertIn("binding transfer", output)
         self.assertIn("MERGED", output)
+        self.assertIn(
+            "only a closed, unmerged pull request may hand the binding on", output
+        )
 
     def test_open_predecessor_may_not_hand_the_binding_on(self):
         head = self.head(self.OLD)
