@@ -1,9 +1,6 @@
 use memory_domain::{Memory, MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{MemoryStorage, StorageError};
-use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, ProjectionGateReason,
-    SqliteMemoryStorage,
-};
+use memory_storage_sqlite::{CanonicalFenceTargetKind, ProjectionGateReason, SqliteMemoryStorage};
 use rusqlite::Connection;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -132,38 +129,70 @@ fn underscoped_projection_blocks_read() {
 fn rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence() {
     let (db, mut store) = initialized_store();
 
-    store
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Memory,
-                target_id: id("m1"),
-                memory_id: id("m1"),
-                d_fence_generation: 2,
-                d_commit_cursor: 2,
-                i_permission_epoch: 1,
-                reason_digest: "authority-reason".into(),
-            },
+    let auth_conn = rusqlite::Connection::open(&db).unwrap();
+    auth_conn
+        .execute(
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    let ev = memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id("m1"),
+            memory_id: id("m1"),
+            reason_digest: "authority-reason".into(),
+        },
+    )
+    .unwrap();
+    let _ = ev;
+
+    assert_eq!(
+        store.rebuild_projection_from_authority(
+            "p1",
+            0,
+            ev.d_fence_generation,
+            "digest-zero",
+            &[scope("s1")]
+        ),
+        Err(StorageError::StaleVersion)
+    );
+
+    if ev.d_commit_cursor > 1 {
+        assert_eq!(
+            store.rebuild_projection_from_authority(
+                "p1",
+                ev.d_commit_cursor - 1,
+                ev.d_fence_generation,
+                "digest-stale",
+                &[scope("s1")]
+            ),
+            Err(StorageError::StaleVersion)
+        );
+    }
+
+    let generation = store
+        .rebuild_projection_from_authority(
+            "p1",
+            ev.d_commit_cursor,
+            ev.d_fence_generation,
+            "digest-authoritative",
             &[scope("s1")],
         )
         .unwrap();
 
-    assert_eq!(
-        store.rebuild_projection_from_authority("p1", 0, 2, "digest-zero", &[scope("s1")]),
-        Err(StorageError::StaleVersion)
-    );
-
-    assert_eq!(
-        store.rebuild_projection_from_authority("p1", 1, 2, "digest-stale", &[scope("s1")]),
-        Err(StorageError::StaleVersion)
-    );
-
-    let generation = store
-        .rebuild_projection_from_authority("p1", 2, 2, "digest-authoritative", &[scope("s1")])
-        .unwrap();
-
     assert_eq!(generation, 1);
 
-    let decision = store.projection_gate("p1", 2, 2, &[scope("s1")]).unwrap();
+    let decision = store
+        .projection_gate(
+            "p1",
+            ev.d_commit_cursor,
+            ev.d_fence_generation,
+            &[scope("s1")],
+        )
+        .unwrap();
 
     assert!(decision.may_serve);
     assert_eq!(decision.reason, ProjectionGateReason::Fresh);

@@ -208,9 +208,10 @@ fn all_entries() -> Vec<&'static Entry> {
         .collect()
 }
 
-fn test_sources() -> [&'static str; 5] {
+fn test_sources() -> [&'static str; 6] {
     [
         include_str!("sc_physical_evidence.rs"),
+        include_str!("../src/authoritative_fence_tests.rs"),
         include_str!("sc_fts5_erasure.rs"),
         include_str!("../../memory-event-store-sqlite/tests/sc_owner_boundary.rs"),
         include_str!("../../memory-event-store-sqlite/tests/sc_authority_restore_evidence.rs"),
