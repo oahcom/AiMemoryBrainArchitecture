@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-1007
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2678
+  source_branch: b10/aid-suffix-parity
+  created_at: "2026-12-04T05:38:26Z"
+  expires_at: "2026-12-18T05:38:26Z"
+  nonce: "90d1219c1e47a6a739d4cfdd40aaecef"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-1007/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-1007
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
