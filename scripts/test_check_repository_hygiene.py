@@ -2409,13 +2409,28 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
-    # M31: the sequence is exactly three digits. Four is a different ID.
-    def test_four_digit_sequence_is_rejected(self):
+    # M31: four-digit sequences are valid work-item IDs and must be admitted.
+    # The existing five-digit boundary test continues to cover rejection of
+    # suffixes wider than four digits.
+    def test_four_digit_sequence_is_admitted(self):
         base = self.seed_base()
-        path = "14-ai-development/work-items/AID-2026-0555/manifest.yaml"
-        head = self.commit({path: "work_item_id: AID-2026-0555\n"})
+        head = self.commit({
+            "14-ai-development/work-items/AID-2026-0555/manifest.yaml": (
+                "work_item_id: AID-2026-0555\n"
+                "review:\n"
+                "  required: true\n"
+                "  status: PENDING\n"
+                "  implementation_identity: NOT_AVAILABLE\n"
+                "  reviewer_identity: NOT_ASSIGNED\n"
+                "  evidence_refs: []\n"
+                "  blocker_reason: null\n"
+                "  exception_ref: null\n"
+                "  reviewed_base_sha: null\n"
+                "  reviewed_head_sha: null\n"
+            ),
+        })
 
-        self.assert_admission_fails(base, head, path)
+        self.assert_admission_passes(base, head)
 
     # M32: the year is a shape, not a constant. Pinning it to the year the
     # rule was written would reject next year's first work item, and nobody
