@@ -8,6 +8,7 @@ then re-reads both the Issue and its timeline to detect reopen/close races.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -26,6 +27,7 @@ API_VERSION = "2022-11-28"
 USER_AGENT = "issue-closure-audit/1.0"
 PER_PAGE = 100
 MAX_TIMELINE_PAGES = 1000
+MAX_ISSUE_LIST_PAGES = 20
 DEFAULT_MAX_ISSUES = 100
 
 
@@ -172,7 +174,7 @@ def _event_generation(
     parsed_events: list[tuple[datetime, Mapping[str, Any]]] = []
     for event in closed_events:
         event_id = event.get("id")
-        if event_id is None or isinstance(event_id, bool):
+        if not isinstance(event_id, int) or isinstance(event_id, bool):
             raise PermanentAuditError("closed event is missing a valid id")
         created_at = _parse_timestamp(event.get("created_at"), "event.created_at")
         parsed_events.append((created_at, event))
@@ -249,6 +251,42 @@ class GitHubClient:
         self.timeout = timeout
         self.token = token
 
+    def _validate_next_page_url(self, next_url: str) -> str:
+        """Reject pagination URLs that would send credentials to another origin."""
+        try:
+            expected = urllib.parse.urlsplit(self.api_url)
+            candidate = urllib.parse.urlsplit(next_url)
+            expected_port = expected.port
+            candidate_port = candidate.port
+        except ValueError as exc:
+            raise PermanentAuditError(
+                f"pagination URL has an invalid origin: {next_url!r}"
+            ) from exc
+
+        def normalized_port(parsed: urllib.parse.SplitResult, port: int | None) -> int | None:
+            if port is not None:
+                return port
+            if parsed.scheme.lower() == "https":
+                return 443
+            if parsed.scheme.lower() == "http":
+                return 80
+            return None
+
+        if (
+            not candidate.scheme
+            or not candidate.hostname
+            or candidate.username is not None
+            or candidate.password is not None
+            or candidate.scheme.lower() != expected.scheme.lower()
+            or candidate.hostname.lower() != (expected.hostname or "").lower()
+            or normalized_port(candidate, candidate_port)
+            != normalized_port(expected, expected_port)
+        ):
+            raise PermanentAuditError(
+                f"pagination URL is not same-origin with the GitHub API: {next_url!r}"
+            )
+        return next_url
+
     def _request(self, url: str) -> tuple[Any, str | None]:
         headers = {
             "Accept": "application/vnd.github+json",
@@ -280,6 +318,10 @@ class GitHubClient:
             if status == 401:
                 raise PermanentAuditError(message) from exc
             raise PermanentAuditError(message) from exc
+        except http.client.HTTPException as exc:
+            raise RetryableAuditError(
+                f"GitHub API transport failure: {exc}"
+            ) from exc
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise RetryableAuditError(
                 f"GitHub API transport failure: {exc}"
@@ -334,19 +376,23 @@ class GitHubClient:
                         "timeline contains a non-object event"
                     )
                 event_id = event.get("id")
-                if event_id is None or isinstance(event_id, bool):
+                is_closed_event = event.get("event") == "closed"
+                if is_closed_event and (
+                    not isinstance(event_id, int) or isinstance(event_id, bool)
+                ):
                     raise PermanentAuditError(
-                        "timeline event is missing a valid id"
+                        "closed event is missing a valid id"
                     )
-                if event_id in seen_ids:
-                    duplicates += 1
-                    continue
-                seen_ids.add(event_id)
+                if isinstance(event_id, int) and not isinstance(event_id, bool):
+                    if event_id in seen_ids:
+                        duplicates += 1
+                        continue
+                    seen_ids.add(event_id)
                 events.append(event)
 
             next_url = _next_page_url(link_header)
             if next_url:
-                url = next_url
+                url = self._validate_next_page_url(next_url)
                 page_number += 1
                 continue
 
@@ -379,11 +425,11 @@ class GitHubClient:
     ) -> list[dict[str, Any]]:
         url = (
             f"{self.api_url}/repos/{repo}/issues"
-            f"?state=closed&per_page={min(PER_PAGE, max_issues)}&page=1"
+            f"?state=closed&per_page={PER_PAGE}&page=1"
         )
         found: list[dict[str, Any]] = []
         page = 1
-        while len(found) < max_issues:
+        while len(found) < max_issues and page <= MAX_ISSUE_LIST_PAGES:
             payload, link_header = self._request(url)
             if not isinstance(payload, list):
                 raise RetryableAuditError(
@@ -401,10 +447,14 @@ class GitHubClient:
                     if len(found) >= max_issues:
                         break
             next_url = _next_page_url(link_header)
-            if not next_url or len(payload) < min(PER_PAGE, max_issues):
+            if (
+                not next_url
+                or len(payload) < PER_PAGE
+                or page >= MAX_ISSUE_LIST_PAGES
+            ):
                 break
             page += 1
-            url = next_url
+            url = self._validate_next_page_url(next_url)
         return found[:max_issues]
 
 
@@ -514,14 +564,18 @@ class FixtureClient:
                         "fixture event must be an object"
                     )
                 event_id = event.get("id")
-                if event_id is None or isinstance(event_id, bool):
+                is_closed_event = event.get("event") == "closed"
+                if is_closed_event and (
+                    not isinstance(event_id, int) or isinstance(event_id, bool)
+                ):
                     raise PermanentAuditError(
-                        "fixture event is missing a valid id"
+                        "fixture closed event is missing a valid id"
                     )
-                if event_id in seen:
-                    duplicates += 1
-                    continue
-                seen.add(event_id)
+                if isinstance(event_id, int) and not isinstance(event_id, bool):
+                    if event_id in seen:
+                        duplicates += 1
+                        continue
+                    seen.add(event_id)
                 events.append(event)
 
         return TimelineEvidence(
