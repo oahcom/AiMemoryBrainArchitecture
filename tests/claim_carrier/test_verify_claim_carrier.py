@@ -103,6 +103,75 @@ class CarrierTest(unittest.TestCase):
             data["claims"][0]["quote"] = "current worktree line"
             self.assertIn("C4_QUOTE_MATCHES_LINE", rules(validate(root, data)))
 
+    def test_git_root_with_unavailable_declared_snapshot_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_file = root / "src" / "example.py"
+            source_file.parent.mkdir()
+            source_file.write_text("matching worktree line\n", encoding="utf-8")
+
+            subprocess.run(["git", "-C", str(root), "init"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.name", "Claim Carrier Test"],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.email", "claim-carrier@example.invalid"],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "add", "src/example.py"],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "commit", "-m", "worktree source"],
+                check=True,
+                capture_output=True,
+            )
+
+            data = {
+                "source": {"read_at_commit": "f" * 40},
+                "claims": [
+                    {
+                        "id": "UNAVAILABLE-SNAPSHOT-01",
+                        "assertion": "An unavailable declared snapshot must not use the worktree.",
+                        "path_line": "src/example.py:1",
+                        "quote": "matching worktree line",
+                        "verdict": "VERIFIED",
+                        "note": "",
+                    }
+                ],
+                "counts": {
+                    "verified": 1,
+                    "mismatch": 0,
+                    "partial": 0,
+                    "not_reproducible": 0,
+                    "total": 1,
+                },
+                "comment_declaration": {
+                    "total": 1,
+                    "verified": 1,
+                    "mismatch": 0,
+                    "partial": 0,
+                    "not_reproducible": 0,
+                },
+                "anchor_rows": 1,
+            }
+
+            failures = validate(root, data)
+            self.assertIn("C2_PATH_EXISTS", rules(failures))
+            self.assertTrue(
+                any(
+                    "source.read_at_commit" in problem and "unavailable" in problem
+                    for problem in failures
+                ),
+                failures,
+            )
+            self.assertNotIn("C4_QUOTE_MATCHES_LINE", rules(failures))
+
     def test_non_git_root_falls_back_to_worktree(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

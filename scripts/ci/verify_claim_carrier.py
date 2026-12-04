@@ -83,12 +83,32 @@ def _resolve(root: Path, relative: str) -> Path | None:
     return candidate
 
 
-def _source_commit(root: Path, data: Any) -> str | None:
-    """Return the declared source commit when it is available in `root`'s Git repo."""
+def _source_commit(root: Path, data: Any) -> tuple[bool, str | None]:
+    """Return (is_git_repo, resolved_commit) for the declared source snapshot.
+
+    A non-Git root intentionally uses the filesystem fallback for synthetic
+    tests. Once `root` is inside a Git worktree, however, an absent, malformed,
+    or unavailable declared commit must not silently select the worktree.
+    """
+    try:
+        repository = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError:
+        return False, None
+
+    if repository.returncode != 0 or repository.stdout.strip() != "true":
+        return False, None
+
     source = data.get("source") if isinstance(data, dict) else None
     commit = source.get("read_at_commit") if isinstance(source, dict) else None
     if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
-        return None
+        return True, None
 
     try:
         result = subprocess.run(
@@ -100,15 +120,21 @@ def _source_commit(root: Path, data: Any) -> str | None:
             check=False,
         )
     except OSError:
-        return None
+        return True, None
     if result.returncode != 0:
-        return None
+        return True, None
     resolved = result.stdout.strip()
-    return resolved if re.fullmatch(r"[0-9a-fA-F]{40}", resolved) else None
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", resolved):
+        return True, None
+    return True, resolved
 
 
 def _read_source_lines(
-    root: Path, relative: str, resolved: Path, source_commit: str | None
+    root: Path,
+    relative: str,
+    resolved: Path,
+    source_commit: str | None,
+    is_git_repo: bool,
 ) -> list[str] | None:
     """Read a claim source from its declared Git snapshot or the filesystem fallback."""
     if source_commit is not None:
@@ -127,6 +153,11 @@ def _read_source_lines(
             return None
         return result.stdout.splitlines()
 
+    # Filesystem fallback is reserved for synthetic roots that are not Git
+    # repositories. A Git repository with an invalid/unavailable declared
+    # snapshot must fail closed instead of validating against its worktree.
+    if is_git_repo:
+        return None
     if not resolved.is_file():
         return None
     return resolved.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -144,7 +175,15 @@ def validate(root: Path, data: Any) -> list[str]:
         return [_failures("C1_SCHEMA", "carrier", "`claims` is missing or empty")]
 
     claims: list[dict[str, Any]] = [c for c in raw_claims if isinstance(c, dict)]
-    source_commit = _source_commit(root, data)
+    is_git_repo, source_commit = _source_commit(root, data)
+    if is_git_repo and source_commit is None:
+        problems.append(
+            _failures(
+                "C2_PATH_EXISTS",
+                "carrier",
+                "`source.read_at_commit` is missing, malformed, or unavailable in this Git repository",
+            )
+        )
     if len(claims) != len(raw_claims):
         problems.append(
             _failures("C1_SCHEMA", "carrier", "`claims` contains a non-mapping entry")
@@ -217,7 +256,12 @@ def validate(root: Path, data: Any) -> list[str]:
             )
             continue
 
-        lines = _read_source_lines(root, relative, resolved, source_commit)
+        # Do not emit a second per-claim path error or consult the worktree
+        # after the carrier-level fail-closed snapshot-resolution error.
+        if is_git_repo and source_commit is None:
+            continue
+
+        lines = _read_source_lines(root, relative, resolved, source_commit, is_git_repo)
         if lines is None:
             if source_commit is None:
                 reason = f"no such file: {relative}"
