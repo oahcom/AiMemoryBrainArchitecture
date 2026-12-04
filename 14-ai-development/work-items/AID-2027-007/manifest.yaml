@@ -1,0 +1,139 @@
+work_item_id: AID-2027-007
+title: "Re-pin the DM-14 historical-archive baseline and register this governance repair"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change re-pins one measured document scope through the repository's own
+  `--pin` path and adds one work-item registration. It adds no production code,
+  no dependency, no assertion and no workflow edit, and it changes no checker.
+  A mistake shows up as the same `check_document_management.py` failure this
+  change is responding to, in the same job, on the change that made it.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-04"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "1e65bf10be90943bad25baf724d43ee896d08634"
+tracking_issue: null
+prompt_file: "14-ai-development/work-items/AID-2027-007/prompt-v1.md"
+prompt_sha256: "1da7b0f1211cddefb0b931f979b93d7cf4255f9d2d8743c2216bd18528ff85c4"
+prompt_bytes: 3245
+prompt_file_blob_sha: "d5d25ddf0f8829d8aceaaa0843ab896d71a0911e"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Clear the single `GOV-DOC-002 metadata checks` error on `main`
+    (`DM-14 categorized_scopes 'historical-archive' baseline is stale`) by
+    re-pinning the measured membership through
+    `check_document_management.py --pin`, and register that repair as a
+    governed work item so the change itself is attributable.
+  in_scope:
+    - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/work-items/AID-2027-007/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-007/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-007/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/check_document_management.py and any other checker: no decision logic changes."
+    - "Adding the two AID-2026-967 documents' missing metadata; the pin records the measured membership, it does not classify the backlog."
+    - "scripts/ci/config/base-health-allowlist.yaml: the `Repository hygiene (hard gate)` entry is not stale on this base, so it is not deleted here."
+    - "The two `Repository hygiene (hard gate)` defects measured on this base that this change does not cause (source revision pointers, and the four-digit AID-2026-1000 INDEX row)."
+    - "Claiming exact-Head CI, independent review, or Owner acceptance."
+  contract:
+    - "`check_document_management.py --list-missing --json --pin HEAD` exits 0 on the second run and reports no FAIL."
+    - "The registry diff consists only of the re-pinned `historical-archive` baseline lines."
+    - "The added work item is indexed exactly once in 14-ai-development/work-items/INDEX.md."
+    - "`check_repository_hygiene.py --base <base> --head HEAD` keeps `directories == linked`."
+    - "No checker, workflow, baseline or exemption file is edited."
+
+evidence:
+  - type: local_test
+    description: >-
+      Red on clean origin/main 1e65bf10be: `python -X utf8
+      scripts/check_document_management.py --list-missing --json --pin HEAD`
+      exited 1 with `FAIL: 1 error(s)` and the DM-14 stale-membership error.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      After the re-pin, the same command exits 0 and a second run also exits 0
+      with no FAIL line.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `check_repository_hygiene.py --base <base> --head HEAD` exits 0 and
+      reports `directories=413 linked=413` (412/412 before this registration).
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `check_traceability.py --index-only` reports no error naming AID-2027-007
+      (the pre-existing AID-2026-1000 error is unchanged and is not caused by
+      this change).
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      `check_manifest_blob_pins.py --commit HEAD --diff-base <base>` exits 0 for
+      the added manifest and its prompt pin.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Prompt snapshot measured: SHA-256
+      1da7b0f1211cddefb0b931f979b93d7cf4255f9d2d8743c2216bd18528ff85c4,
+      3245 bytes, Git blob d5d25ddf0f8829d8aceaaa0843ab896d71a0911e.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "00-governance/document-scope-registry.yaml"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-007/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-007/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-007/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-007/prompt-v1.md"
+    executed_prompt_sha256: "1da7b0f1211cddefb0b931f979b93d7cf4255f9d2d8743c2216bd18528ff85c4"
+    executed_prompt_bytes: 3245
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-007/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Re-pins the DM-14 `historical-archive` membership through the shipped
+    `--pin` path and registers the repair. Local verification is complete.
+    Exact-Head CI, independent review and Owner acceptance are not asserted.
+  files_changed:
+    - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/work-items/AID-2027-007/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-007/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-007/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_document_management.py --list-missing --json --pin HEAD (second run, exit 0, no FAIL)."
+    - "PASS: check_repository_hygiene.py --base <base> --head HEAD (exit 0, directories == linked)."
+    - "PASS: check_traceability.py --index-only (no error naming AID-2027-007)."
+    - "PASS: check_manifest_blob_pins.py --commit HEAD --diff-base <base> (exit 0)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted authoring; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
