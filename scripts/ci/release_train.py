@@ -168,7 +168,7 @@ UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 
 
 def make_sqlite_session_verifier(db_path: Path) -> Callable[[str, str], Tuple[bool, str]]:
-    """Return a read-only provenance verifier checking real succeeded ChatGPT sessions in so-mcp SQLite."""
+    """Return a read-only provenance verifier checking real succeeded session.send rows bound to head_sha."""
     def _verify(session_id: str, head_sha: str) -> Tuple[bool, str]:
         if not UUID_SESSION_RE.match(session_id):
             return False, f"session {session_id!r} is not a valid UUID"
@@ -179,7 +179,7 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[str, str], Tuple[bo
             con = sqlite3.connect(uri, uri=True, timeout=5.0)
             try:
                 rows = con.execute(
-                    "SELECT operation, status, arguments_json FROM chatgpt_jobs WHERE conversation_id = ? AND status = 'succeeded'",
+                    "SELECT arguments_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded'",
                     (session_id,),
                 ).fetchall()
             finally:
@@ -187,15 +187,19 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[str, str], Tuple[bo
         except sqlite3.Error as exc:
             return False, f"session provenance DB read error: {exc}"
         if not rows:
-            return False, f"session {session_id} has no succeeded execution record in so-mcp"
-        has_send = any(op == "session.send" for op, _st, _arg in rows)
-        if not has_send:
-            return False, f"session {session_id} has no succeeded session.send record"
-        short_sha = head_sha[:7]
-        bound_sha = any(short_sha in str(arg or "") for _op, _st, arg in rows)
-        if not bound_sha:
-            return False, f"session {session_id} execution prompt is not bound to head {short_sha}"
-        return True, "ok"
+            return False, f"session {session_id} has no succeeded session.send record in so-mcp"
+        min_sha = head_sha[:12] if len(head_sha) >= 12 else head_sha
+        for (raw_args,) in rows:
+            try:
+                parsed = json.loads(raw_args or "{}")
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(parsed, dict):
+                continue
+            prompt_text = str(parsed.get("prompt") or "")
+            if head_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
+                return True, "ok"
+        return False, f"session {session_id} has no succeeded session.send prompt bound to head {min_sha}"
 
     return _verify
 
@@ -242,17 +246,23 @@ def verify_review_evidence(
 
 
 def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str] = REQUIRED_CHECKS) -> Tuple[str, List[str]]:
-    latest: Dict[str, Tuple[str, str]] = {}
-    for run in check_runs or []:
+    latest: Dict[str, Tuple[Tuple[str, int, int], str, str]] = {}
+    for idx, run in enumerate(check_runs or []):
         name = run.get("name") or ""
         if name not in required:
             continue
         app_info = run.get("app")
         if not isinstance(app_info, dict) or app_info.get("id") is None or int(app_info["id"]) != REQUIRED_CHECKS_APP_ID:
             continue
+        ts = str(run.get("created_at") or run.get("started_at") or run.get("completed_at") or "")
+        run_id = int(run.get("id") or 0)
+        # GitHub Check Runs API returns newest first; break ties deterministically by higher (ts, id) or earlier index (-idx)
+        key = (ts, run_id, -idx)
         status = (run.get("status") or "").lower()
         conclusion = (run.get("conclusion") or "").lower()
-        latest[name] = (status, conclusion)
+        prev = latest.get(name)
+        if prev is None or key > prev[0]:
+            latest[name] = (key, status, conclusion)
 
     missing_or_pending: List[str] = []
     failed: List[str] = []
@@ -260,7 +270,7 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
         if req not in latest:
             missing_or_pending.append(f"{req}:missing")
             continue
-        status, conclusion = latest[req]
+        _key, status, conclusion = latest[req]
         if status != "completed":
             missing_or_pending.append(f"{req}:{status or 'pending'}")
         elif conclusion != "success":
