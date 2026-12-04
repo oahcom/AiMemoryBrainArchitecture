@@ -5,7 +5,7 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-11-23"
       approved_version:
