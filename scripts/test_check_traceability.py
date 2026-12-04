@@ -10,7 +10,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_traceability import run_check, run_index_check
+from check_traceability import (
+    AID_ID_RE,
+    AID_LINK_RE,
+    run_check,
+    run_index_check,
+)
 
 
 AID = "AID-2026-999"
@@ -589,6 +594,38 @@ class TraceabilityTests(unittest.TestCase):
         message = "T-04 duplicate INDEX entry {}".format(AID)
         self.assertIn(message, index_output)
         self.assertIn(message, full_output)
+
+
+class AidWidthRegressionTests(unittest.TestCase):
+    def test_three_and_four_digit_aids_are_accepted_but_invalid_widths_are_rejected(
+        self,
+    ):
+        valid_ids = ("AID-2026-999", "AID-2026-1000", "AID-2026-1003")
+        invalid_ids = (
+            "AID-2026-99",
+            "AID-2026-10000",
+            "AID-202-1000",
+            "AID-2026-ABCD",
+            "OTHER-2026-1000",
+        )
+
+        for work_item_id in valid_ids:
+            with self.subTest(work_item_id=work_item_id):
+                self.assertIsNotNone(AID_ID_RE.fullmatch(work_item_id))
+                self.assertIsNotNone(
+                    AID_LINK_RE.fullmatch(
+                        f"[{work_item_id}]({work_item_id}/manifest.yaml)"
+                    )
+                )
+
+        for work_item_id in invalid_ids:
+            with self.subTest(work_item_id=work_item_id):
+                self.assertIsNone(AID_ID_RE.fullmatch(work_item_id))
+                self.assertIsNone(
+                    AID_LINK_RE.fullmatch(
+                        f"[{work_item_id}]({work_item_id}/manifest.yaml)"
+                    )
+                )
 
 
 if __name__ == "__main__":

@@ -31,8 +31,9 @@ REQUIREMENT_ID_RE = re.compile(r"^REQ-[0-9]{2,}$")
 ISSUE_URL_RE = re.compile(
     r"^https://github\.com/[^/]+/[^/]+/issues/([1-9][0-9]*)$"
 )
+AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}")
 AID_LINK_RE = re.compile(
-    r"\[\s*(AID-[0-9]{4}-[0-9]{3})\s*\]\(([^)]+/manifest\.yaml)\)"
+    rf"\[\s*({AID_ID_RE.pattern})\s*\]\(([^)]+/manifest\.yaml)\)"
 )
 ISSUE_NUMBER_RE = re.compile(r"#([1-9][0-9]*)")
 REQ_REF_RE = re.compile(r"\bREQ-[0-9]{2,}\b")
@@ -655,8 +656,8 @@ def validate_registry(
                 ) from exc
 
         for work_item_id in linked:
-            if not isinstance(work_item_id, str) or not re.fullmatch(
-                r"AID-[0-9]{4}-[0-9]{3}", work_item_id
+            if not isinstance(work_item_id, str) or not AID_ID_RE.fullmatch(
+                work_item_id
             ):
                 reporter.error(
                     "T-03 {} has invalid linked work item {!r}".format(
