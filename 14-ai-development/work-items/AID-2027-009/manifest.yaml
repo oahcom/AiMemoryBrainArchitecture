@@ -1,0 +1,202 @@
+work_item_id: AID-2027-009
+title: "Refresh stale Source revision pointers and pin the GOV-DOC-002 self-test aggregate count"
+class: DOC/TEST
+risk: R1
+risk_rationale: >-
+  The change rewrites recorded pointer values in 30 bilingual mirror documents
+  and one aggregate expectation literal in a test file. No checker decision
+  logic changes, no baseline gains an entry, no exemption is added, and no gate
+  is edited. The failure modes are a mis-typed pointer value, which the pointer
+  checker rejects, and an expectation that still disagrees with the suite, which
+  the self-test rejects; both commands are re-run in this PR.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-04"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "e71f89de11239c79d0e002896a125bc581fbad48"
+prompt_file: "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+prompt_sha256: "66f39ba4941ceaac587be8d32d394dba5cfbcebb5b9e2bb0e3f8c42dd9d77a89"
+prompt_bytes: 2515
+prompt_file_blob_sha: "a5ceec7b705a549802927d7f5223253bde473cf4"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Restore the two data-registration gates that are red on origin/main
+    e71f89de11: re-pin the 28 stale bilingual Source revision records and
+    repair the 2 records that carry a non-blob value, then move the GOV-DOC-002
+    self-test aggregate pin to the count #2712 actually produced.
+  in_scope:
+    - "docs/en/01-system-architecture/component-interactions.md"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/en/01-system-architecture/responsibility-matrix.md"
+    - "docs/en/01-system-architecture/system-architecture-specification.md"
+    - "docs/en/01-system-architecture/system-boundaries.md"
+    - "docs/en/01-system-architecture/system-quality-attributes.md"
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/en/02-domain-model/lifecycle-model.md"
+    - "docs/en/02-domain-model/relationships-and-provenance.md"
+    - "docs/en/02-domain-model/scope-and-permission-model.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/memory-brain-guide.md"
+    - "docs/en/03-memory-brain/memory-brain-overview.md"
+    - "docs/zh-CN/01-system-architecture/component-interactions.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/zh-CN/01-system-architecture/responsibility-matrix.md"
+    - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    - "docs/zh-CN/01-system-architecture/system-boundaries.md"
+    - "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/zh-CN/02-domain-model/lifecycle-model.md"
+    - "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
+    - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+  out_of_scope:
+    - "scripts/check_source_revision_pointers.py: its scan and verdict logic is untouched."
+    - "scripts/check_document_management.py: no metadata rule is relaxed or added."
+    - "Any baseline file, exemption list, required-context record, or workflow."
+    - "The 22 DEREFERENCED records, which already resolve to a surviving counterpart."
+    - "Claiming exact-Head CI, independent review, or Owner acceptance."
+  contract:
+    - "python3 scripts/check_source_revision_pointers.py exits 0 with BAD=0."
+    - "Every live Source revision value equals git rev-parse HEAD:<linked path>."
+    - "The historical blob b4ed712ac0626ab127cccfd205c50a9013df01fb stays recorded on a non-pointer line."
+    - "python3 scripts/test_check_document_management.py exits 0 with 423 executed and skipped cases."
+    - "No other script changes."
+
+evidence:
+  - type: local_test
+    description: >-
+      Before: scripts/check_source_revision_pointers.py on origin/main
+      e71f89de11 printed POINTERS=52 ACCURATE=2 STALE=28 DEREFERENCED=22
+      NON_BLOB_REFERENCE=2 BAD=30 and exited 1.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      After: the same command printed POINTERS=54 ACCURATE=32 STALE=0
+      DEREFERENCED=22 BAD_DEREFERENCE=0 NON_BLOB_REFERENCE=0 BAD=0 and exited 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Before: scripts/test_check_document_management.py printed FAIL: expected
+      421 executed and skipped cases, got 423 (422 executed, 1 skipped) and
+      exited 1.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      After the pin: the same command printed 422/422;1 skipped and exited 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      git show 2f8b785e76 adds exactly two record() calls, DM-15b committed
+      baseline contains only pin and missing, and DM-15b arbitrary derived
+      census counts are not gate inputs; neither name exists in its parent.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Prompt snapshot measured: SHA-256
+      66f39ba4941ceaac587be8d32d394dba5cfbcebb5b9e2bb0e3f8c42dd9d77a89,
+      2515 bytes, Git blob a5ceec7b705a549802927d7f5223253bde473cf4.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "scripts/check_source_revision_pointers.py"
+    relationship: reference
+  - path: "scripts/test_check_document_management.py"
+    relationship: reference
+  - path: "docs/en/03-memory-brain/memory-brain-overview.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-009/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-009/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: []
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+    executed_prompt_sha256: "66f39ba4941ceaac587be8d32d394dba5cfbcebb5b9e2bb0e3f8c42dd9d77a89"
+    executed_prompt_bytes: 2515
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-009/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    The 28 stale records now carry the blob their linked source has at HEAD, the
+    two prose records now carry a blob and a resolvable Source link with the
+    historical blob preserved beside them, and the GOV-DOC-002 aggregate pin
+    matches the 423 cases #2712 left behind. Local verification is complete;
+    exact-Head CI, independent review, and Owner acceptance are not asserted.
+  files_changed:
+    - "docs/en/01-system-architecture/component-interactions.md"
+    - "docs/en/01-system-architecture/data-flows.md"
+    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/en/01-system-architecture/responsibility-matrix.md"
+    - "docs/en/01-system-architecture/system-architecture-specification.md"
+    - "docs/en/01-system-architecture/system-boundaries.md"
+    - "docs/en/01-system-architecture/system-quality-attributes.md"
+    - "docs/en/02-domain-model/core-entities.md"
+    - "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/en/02-domain-model/lifecycle-model.md"
+    - "docs/en/02-domain-model/relationships-and-provenance.md"
+    - "docs/en/02-domain-model/scope-and-permission-model.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/memory-brain-guide.md"
+    - "docs/en/03-memory-brain/memory-brain-overview.md"
+    - "docs/zh-CN/01-system-architecture/component-interactions.md"
+    - "docs/zh-CN/01-system-architecture/data-flows.md"
+    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/zh-CN/01-system-architecture/responsibility-matrix.md"
+    - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    - "docs/zh-CN/01-system-architecture/system-boundaries.md"
+    - "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
+    - "docs/zh-CN/02-domain-model/core-entities.md"
+    - "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    - "docs/zh-CN/02-domain-model/lifecycle-model.md"
+    - "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
+    - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-guide.md"
+    - "docs/zh-CN/03-memory-brain/memory-brain-overview.md"
+    - "scripts/test_check_document_management.py"
+    - "14-ai-development/work-items/AID-2027-009/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-009/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: scripts/check_source_revision_pointers.py BAD=30 (before) to BAD=0 (after), exit 0."
+    - "PASS: scripts/test_check_source_revision_pointers.py 5 tests OK."
+    - "PASS: scripts/test_check_document_management.py 422 executed, 1 skipped, exit 0."
+    - "PASS: scripts/ci/check_repository_hygiene.py --base e71f89de11 --head <head> exit 0."
+    - "PASS: scripts/ci/check_crate_layering.py --mode ratchet RESULT: PASS."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted authoring; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
