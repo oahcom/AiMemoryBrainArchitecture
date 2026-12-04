@@ -627,25 +627,259 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertTrue(ok_quoted_rej, reason)
 
     def test_r12_backup_approval_issue_owner_session_sqlite_provenance(self) -> None:
-        import json, sqlite3, tempfile
+        import hashlib, json, sqlite3, tempfile
         from pathlib import Path
+        from scripts.ci.release_approval import OwnerApproval
         from scripts.ci.release_train import verify_owner_session_in_sqlite
 
         sha = "0019079f8a2066873917ba0f2d59ad53e986c514"
         good_sid = "11111111-1111-4111-8111-111111111111"
         fake_sid = "99999999-9999-4999-8999-999999999999"
+        good_reply = (
+            "Owner B review complete.\n\n"
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {good_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        )
+        good_hash = hashlib.sha256(good_reply.encode("utf-8")).hexdigest()
+        good_ap = OwnerApproval(owner="B", release_sha=sha, session_id=good_sid, verdict="APPROVE", summary="ok")
+        fake_ap = OwnerApproval(owner="B", release_sha=sha, session_id=fake_sid, verdict="APPROVE", summary="ok")
         with tempfile.TemporaryDirectory() as td:
-            db = Path(td) / "work-items.sqlite3"
+            root = Path(td)
+            db = root / "work-items.sqlite3"
+            rep_file = root / "owner_b.md"
+            rep_file.write_text(good_reply, encoding="utf-8")
             con = sqlite3.connect(str(db))
             con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (good_sid,))
             con.execute(
                 "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                (good_sid, json.dumps({"prompt": f"Owner B review for {sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True})),
+                (
+                    good_sid,
+                    json.dumps({"prompt": f"- Role: Owner B — Core\nowner: B\nCandidate HEAD SHA: {sha}"}),
+                    json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": good_hash, "archive_path": str(rep_file)}),
+                ),
             )
             con.commit(); con.close()
-            self.assertTrue(verify_owner_session_in_sqlite(db, good_sid, sha)[0])
-            self.assertFalse(verify_owner_session_in_sqlite(db, fake_sid, sha)[0])
+            self.assertTrue(verify_owner_session_in_sqlite(db, good_sid, sha, expected_owner="B", expected_approval=good_ap)[0])
+            self.assertFalse(verify_owner_session_in_sqlite(db, fake_sid, sha, expected_owner="B", expected_approval=fake_ap)[0])
+            # Wrong owner role reuse MUST fail
+            wrong_owner_ap = OwnerApproval(owner="A", release_sha=sha, session_id=good_sid, verdict="APPROVE", summary="ok")
+            self.assertFalse(verify_owner_session_in_sqlite(db, good_sid, sha, expected_owner="A", expected_approval=wrong_owner_ap)[0])
+
+    def test_r13_p1_01_end_to_end_approval_issue_run_release_train_adversarial(self) -> None:
+        import hashlib, json, sqlite3, subprocess, tempfile
+        from pathlib import Path
+        from unittest import mock
+        from scripts.ci.release_train import CandidatePR, GitHubCLI, REQUIRED_CHECKS, run_release_train
+
+        w_sid = "11111111-1111-4111-8111-111111111111"
+        r1_sid = "22222222-2222-4222-8222-222222222222"
+        r2_sid = "33333333-3333-4333-8333-333333333333"
+        ob_sid = "44444444-4444-4444-8444-444444444444"
+        oa_sid = "55555555-5555-4555-8555-555555555555"
+        ob_rej_sid = "66666666-6666-4666-8666-666666666666"
+        fake_sid = "99999999-9999-4999-8999-999999999999"
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            bare = root / "origin.git"
+            work = root / "work"
+            subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "test"], cwd=work, check=True)
+            subprocess.run(["git", "config", "user.email", "test@local"], cwd=work, check=True)
+
+            cfg_dir = work / "scripts" / "ci" / "config"
+            cfg_dir.mkdir(parents=True, exist_ok=True)
+            (cfg_dir / "main-required-contexts.json").write_text(
+                json.dumps({"inventories": [{"effective_until": None, "contexts": list(REQUIRED_CHECKS)}]}),
+                encoding="utf-8",
+            )
+            (cfg_dir / "release-owners.json").write_text(
+                json.dumps({
+                    "chief_owner": "A",
+                    "owners": {
+                        "A": {"role": "Chief", "is_chief_owner": True, "prompt_path": "pA.md"},
+                        "B": {"role": "Core", "path_prefixes": ["crates/"], "prompt_path": "pB.md"},
+                    },
+                }),
+                encoding="utf-8",
+            )
+            (work / "pA.md").write_text("Chief A prompt", encoding="utf-8")
+            (work / "pB.md").write_text("Owner B prompt", encoding="utf-8")
+            (work / "crates").mkdir(parents=True, exist_ok=True)
+            (work / "crates" / "lib.rs").write_text("// base\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=work, check=True)
+            subprocess.run(["git", "commit", "-m", "base"], cwd=work, check=True, capture_output=True)
+            subprocess.run(["git", "push", "origin", "main"], cwd=work, check=True, capture_output=True)
+            main_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, text=True, capture_output=True).stdout.strip()
+
+            # Create PR #101 branch touching crates/lib.rs -> requires Owner B + Chief Owner A
+            subprocess.run(["git", "checkout", "-b", "pr-101-branch"], cwd=work, check=True, capture_output=True)
+            (work / "crates" / "lib.rs").write_text("// base\n// pr101\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=work, check=True)
+            subprocess.run(["git", "commit", "-m", "pr 101"], cwd=work, check=True, capture_output=True)
+            pr_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, text=True, capture_output=True).stdout.strip()
+            subprocess.run(["git", "push", "origin", "HEAD:refs/pull/101/head"], cwd=work, check=True, capture_output=True)
+
+            # Prepare PR review evidence archives in SQLite
+            r1_txt = "R1 ok\nVerdict: APPROVE\n"
+            r2_txt = "R2 ok\nVerdict: APPROVE\n"
+            r1_f = root / "r1.md"; r1_f.write_text(r1_txt, encoding="utf-8")
+            r2_f = root / "r2.md"; r2_f.write_text(r2_txt, encoding="utf-8")
+            h_r1 = hashlib.sha256(r1_txt.encode("utf-8")).hexdigest()
+            h_r2 = hashlib.sha256(r2_txt.encode("utf-8")).hexdigest()
+
+            ev_comment = _ev_comment(pr_sha, w=w_sid, r1=r1_sid, r2=r2_sid)
+            cand_pr = CandidatePR(
+                number=101,
+                title="feat: core update",
+                head_sha=pr_sha,
+                created_at="2026-12-04T01:00:00Z",
+                is_draft=False,
+                labels=[READY_LABEL],
+                checks={c: "success" for c in REQUIRED_CHECKS},
+                comments=[ev_comment],
+            )
+
+            def run_scenario(scenario_name: str, setup_comments_and_db) -> dict:
+                # Reset bare origin/main to clean main_sha before each scenario
+                subprocess.run(["git", "update-ref", "refs/heads/main", main_sha], cwd=bare, check=True)
+                db = root / f"work-items-{scenario_name}.sqlite3"
+                if db.exists():
+                    db.unlink()
+                con = sqlite3.connect(str(db))
+                con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_sid,))
+                for sid, ap, h in ((r1_sid, str(r1_f), h_r1), (r2_sid, str(r2_f), h_r2)):
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                    con.execute(
+                        "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                        (sid, json.dumps({"prompt": f"Audit {pr_sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": ap})),
+                    )
+                con.commit()
+                con.close()
+
+                state = {"cand_sha": None}
+                real_run = GitHubCLI._run
+
+                def fake_git_remote(self_gh, subargs, *, cwd=None):
+                    rewritten = [str(bare) if str(a).startswith("https://github.com/") else a for a in subargs]
+                    out = real_run(self_gh, ["git", *rewritten], cwd=cwd)
+                    if len(subargs) >= 3 and subargs[0] == "push" and "release-staging/" in subargs[-1] and not subargs[-1].startswith(":"):
+                        state["cand_sha"] = real_run(self_gh, ["git", "rev-parse", "HEAD"], cwd=cwd).strip()
+                    return out
+
+                def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
+                    if list(args[:2]) == ["gh", "api"] and "issues/999/comments" in args[2]:
+                        assert state["cand_sha"], "expected staging candidate sha before approval issue fetch"
+                        comments = setup_comments_and_db(db, state["cand_sha"])
+                        return json.dumps(comments)
+                    return real_run(self_gh, args, input_text=input_text, cwd=cwd, env=env)
+
+                lock_f = str(root / f"train-{scenario_name}.lock")
+                def fake_ensure_branch(self_gh, branch, sha):
+                    chk = subprocess.run(["git", "show-ref", "--verify", f"refs/heads/{branch}"], cwd=bare, capture_output=True)
+                    if chk.returncode != 0:
+                        subprocess.run(["git", "update-ref", f"refs/heads/{branch}", sha], cwd=bare, check=True)
+
+                with mock.patch.object(GitHubCLI, "_git_remote", fake_git_remote), \
+                     mock.patch.object(GitHubCLI, "_run", fake_run), \
+                     mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]), \
+                     mock.patch.object(GitHubCLI, "set_branch_lock", return_value=None), \
+                     mock.patch.object(GitHubCLI, "reconcile_main_protection", return_value=None), \
+                     mock.patch.object(GitHubCLI, "ensure_branch", fake_ensure_branch), \
+                     mock.patch.object(GitHubCLI, "protect_and_lock_release_branch", return_value=None), \
+                     mock.patch.object(GitHubCLI, "eject_pr", return_value=None), \
+                     mock.patch.object(GitHubCLI, "create_github_release", return_value="v2026.12.04"), \
+                     mock.patch.object(GitHubCLI, "get_check_runs", return_value=[{"name": c, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for c in REQUIRED_CHECKS]), \
+                     mock.patch.object(GitHubCLI, "_update_protection", return_value=None):
+                    return run_release_train(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        dry_run=False,
+                        lock_file=lock_f,
+                        require_review_evidence=True,
+                        approval_issue=999,
+                        session_db=str(db),
+                    )
+
+            def _mk_block(owner: str, sha: str, sid: str, verdict: str = "APPROVE", rej: str = "none") -> str:
+                return (
+                    f"AIMBA_RELEASE_APPROVAL:\nowner: {owner}\nrelease_sha: {sha}\n"
+                    f"session_id: {sid}\nverdict: {verdict}\nrejected_prs: {rej}\nsummary: test\n"
+                )
+
+            def _insert_owner(db: Path, sid: str, owner: str, sha: str, reply_txt: str, fname: str) -> None:
+                f = root / fname
+                f.write_text(reply_txt, encoding="utf-8")
+                h = hashlib.sha256(reply_txt.encode("utf-8")).hexdigest()
+                con = sqlite3.connect(str(db))
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                    (
+                        sid,
+                        json.dumps({"prompt": f"- Role: Owner {owner} — Gate\nowner: {owner}\nCandidate HEAD SHA: {sha}"}),
+                        json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": str(f)}),
+                    ),
+                )
+                con.commit()
+                con.close()
+
+            # Scenario 1: Forged Issue comment UUID -> MUST block promotion
+            res1 = run_scenario("forged_uuid", lambda db, sha: [
+                {"body": _mk_block("B", sha, fake_sid, "APPROVE")},
+                {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
+            ])
+            self.assertFalse(res1["promoted"])
+
+            # Scenario 2: so-mcp reply is REJECT, Issue comment forged to APPROVE -> MUST block promotion
+            def setup_spoof_verdict(db: Path, sha: str):
+                _insert_owner(db, ob_sid, "B", sha, _mk_block("B", sha, ob_sid, "REJECT", "101"), "s2_b.md")
+                _insert_owner(db, oa_sid, "A", sha, _mk_block("A", sha, oa_sid, "APPROVE"), "s2_a.md")
+                return [
+                    {"body": _mk_block("B", sha, ob_sid, "APPROVE")},  # Forged flip REJECT -> APPROVE!
+                    {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
+                ]
+            res2 = run_scenario("spoof_verdict", setup_spoof_verdict)
+            self.assertFalse(res2["promoted"])
+
+            # Scenario 3: Wrong-owner session reuse (Owner B session claimed as Owner A) -> MUST block promotion
+            def setup_wrong_owner(db: Path, sha: str):
+                _insert_owner(db, ob_sid, "B", sha, _mk_block("B", sha, ob_sid, "APPROVE"), "s3_b.md")
+                return [
+                    {"body": _mk_block("B", sha, ob_sid, "APPROVE")},
+                    {"body": _mk_block("A", sha, ob_sid, "APPROVE")},
+                ]
+            res3 = run_scenario("wrong_owner", setup_wrong_owner)
+            self.assertFalse(res3["promoted"])
+
+            # Scenario 4: Cross-comment/cross-session conflict (Owner B REJECT + Owner B APPROVE) -> MUST Fail-Closed
+            def setup_conflict(db: Path, sha: str):
+                _insert_owner(db, ob_rej_sid, "B", sha, _mk_block("B", sha, ob_rej_sid, "REJECT", "none"), "s4_b_rej.md")
+                _insert_owner(db, ob_sid, "B", sha, _mk_block("B", sha, ob_sid, "APPROVE"), "s4_b_ok.md")
+                _insert_owner(db, oa_sid, "A", sha, _mk_block("A", sha, oa_sid, "APPROVE"), "s4_a.md")
+                return [
+                    {"body": _mk_block("B", sha, ob_rej_sid, "REJECT", "none")},
+                    {"body": _mk_block("B", sha, ob_sid, "APPROVE")},
+                    {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
+                ]
+            res4 = run_scenario("cross_comment_conflict", setup_conflict)
+            self.assertFalse(res4["promoted"])
+            self.assertIn("Conflicting approvals", res4["approval_status"])
+
+            # Scenario 5: Valid end-to-end approval_issue promotion -> MUST succeed
+            def setup_valid(db: Path, sha: str):
+                _insert_owner(db, ob_sid, "B", sha, _mk_block("B", sha, ob_sid, "APPROVE"), "s5_b.md")
+                _insert_owner(db, oa_sid, "A", sha, _mk_block("A", sha, oa_sid, "APPROVE"), "s5_a.md")
+                return [
+                    {"body": _mk_block("B", sha, ob_sid, "APPROVE")},
+                    {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
+                ]
+            res5 = run_scenario("valid_e2e", setup_valid)
+            self.assertTrue(res5["promoted"], res5)
+            self.assertEqual(res5["accepted_prs"], [101])
+            self.assertEqual(res5["release_tag"], "v2026.12.04")
 
 if __name__ == "__main__":
     unittest.main()

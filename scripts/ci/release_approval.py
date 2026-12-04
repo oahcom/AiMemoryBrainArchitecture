@@ -344,12 +344,26 @@ def verify_all_owner_approvals(
     expected_sha: str,
     forbidden_sessions: Sequence[str] = (),
 ) -> ApprovalGateDecision:
-    """Verify every required B-I owner + Chief Owner A approved with distinct sessions."""
+    """Verify every required B-I owner + Chief Owner A approved with distinct sessions (Fail-Closed on conflicts)."""
     required_all = [o.upper() for o in required_module_owners] + [chief_owner.upper()]
-    by_owner: dict[str, OwnerApproval] = {}
+    all_by_owner: dict[str, list[OwnerApproval]] = {}
     for item in approvals:
         if item.release_sha == expected_sha:
-            by_owner[item.owner.upper()] = item
+            all_by_owner.setdefault(item.owner.upper(), []).append(item)
+
+    conflict_owners: list[str] = []
+    conflict_rejected_prs: set[int] = set()
+    by_owner: dict[str, OwnerApproval] = {}
+    for owner, items in all_by_owner.items():
+        verdicts = {it.verdict for it in items}
+        if len(verdicts) > 1:
+            conflict_owners.append(owner)
+            for it in items:
+                if it.verdict != "APPROVE":
+                    conflict_rejected_prs.update(it.rejected_prs)
+                    by_owner[owner] = it
+        else:
+            by_owner[owner] = items[-1]
 
     missing = [o for o in required_all if o not in by_owner]
     rejected_owners: list[str] = []
@@ -358,20 +372,27 @@ def verify_all_owner_approvals(
     forbidden = {s.strip() for s in forbidden_sessions if s and s.strip()}
 
     for owner in required_all:
+        if owner in conflict_owners:
+            rejected_owners.append(owner)
+            rejected_prs.update(conflict_rejected_prs)
+            continue
         item = by_owner.get(owner)
         if item is None:
             continue
+        owner_items = all_by_owner.get(owner, [item])
         if item.verdict != "APPROVE":
             rejected_owners.append(owner)
-            rejected_prs.update(item.rejected_prs)
+            for it in owner_items:
+                rejected_prs.update(it.rejected_prs)
             continue
-        if item.session_id in forbidden:
-            return ApprovalGateDecision(
-                approved=False,
-                reason=f"Owner {owner} session {item.session_id!r} collides with PR worker session",
-                rejected_owners=(owner,),
-                approvals=tuple(by_owner.values()),
-            )
+        for it in owner_items:
+            if it.session_id in forbidden:
+                return ApprovalGateDecision(
+                    approved=False,
+                    reason=f"Owner {owner} session {it.session_id!r} collides with PR worker session",
+                    rejected_owners=(owner,),
+                    approvals=tuple(by_owner.values()),
+                )
         if item.session_id in used_sessions:
             return ApprovalGateDecision(
                 approved=False,
@@ -382,6 +403,14 @@ def verify_all_owner_approvals(
         used_sessions.add(item.session_id)
 
     if rejected_owners:
+        if conflict_owners:
+            return ApprovalGateDecision(
+                approved=False,
+                reason=f"Conflicting approvals across comments/sessions for owner(s): {', '.join(sorted(set(conflict_owners)))} (Fail-Closed)",
+                rejected_owners=tuple(rejected_owners),
+                rejected_prs=tuple(sorted(rejected_prs)),
+                approvals=tuple(by_owner.values()),
+            )
         return ApprovalGateDecision(
             approved=False,
             reason=f"Release rejected by owner(s): {', '.join(rejected_owners)}",
