@@ -40,7 +40,7 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2027-001 Session Evidence — RT-11 slice 2 whole-turn rotation
+# AID-2027-007 Session Evidence — RT-11 slice 2 whole-turn rotation
 
 ## Red before green
 

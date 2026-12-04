@@ -520,6 +520,381 @@ pub fn memory_event_store::admission::AdmissionTx::publication_by_id(&self, &str
 pub fn memory_event_store::admission::AdmissionTx::update_meta(&mut self, u64, u64) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
 pub fn memory_event_store::admission::AdmissionTx::update_producer_work_receipt(&mut self, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
 pub fn memory_event_store::admission::AdmissionTx::update_producer_work_state(&mut self, &str, &str) -> core::result::Result<(), memory_event_store::admission::AdmissionPortError>
+pub mod memory_event_store::compiler_input
+pub trait memory_event_store::compiler_input::CompileIntent
+pub fn memory_event_store::compiler_input::CompileIntent::envelope_payload_digest(&self) -> &str
+pub fn memory_event_store::compiler_input::CompileIntent::event_id(&self) -> &str
+pub fn memory_event_store::compiler_input::CompileIntent::payload_bytes(&self) -> alloc::vec::Vec<u8>
+pub fn memory_event_store::compiler_input::CompileIntent::receipt_id(&self) -> &str
+pub fn memory_event_store::compiler_input::CompileIntent::receipt_payload_digest(&self) -> &str
+pub mod memory_event_store::publication_fence
+pub enum memory_event_store::publication_fence::FenceLookupError
+pub memory_event_store::publication_fence::FenceLookupError::Corrupt
+pub memory_event_store::publication_fence::FenceLookupError::Unavailable
+impl core::clone::Clone for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::publication_fence::FenceLookupError
+impl core::cmp::PartialEq for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::StructuralPartialEq for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Forget for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Freeze for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Move for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Send for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Sync for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::Unpin for memory_event_store::publication_fence::FenceLookupError
+impl core::marker::UnsafeUnpin for memory_event_store::publication_fence::FenceLookupError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::publication_fence::FenceLookupError
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::publication_fence::FenceLookupError
+impl<T, U> core::convert::Into<U> for memory_event_store::publication_fence::FenceLookupError where U: core::convert::From<T>
+pub fn memory_event_store::publication_fence::FenceLookupError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::publication_fence::FenceLookupError where U: core::convert::Into<T>
+pub type memory_event_store::publication_fence::FenceLookupError::Error = never
+pub fn memory_event_store::publication_fence::FenceLookupError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::publication_fence::FenceLookupError where U: core::convert::TryFrom<T>
+pub type memory_event_store::publication_fence::FenceLookupError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::publication_fence::FenceLookupError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::publication_fence::FenceLookupError where T: core::clone::Clone
+pub type memory_event_store::publication_fence::FenceLookupError::Owned = T
+pub fn memory_event_store::publication_fence::FenceLookupError::clone_into(&self, &mut T)
+pub fn memory_event_store::publication_fence::FenceLookupError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::publication_fence::FenceLookupError where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceLookupError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::publication_fence::FenceLookupError where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceLookupError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::publication_fence::FenceLookupError where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceLookupError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::publication_fence::FenceLookupError where T: core::clone::Clone
+pub unsafe fn memory_event_store::publication_fence::FenceLookupError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::publication_fence::FenceLookupError
+pub fn memory_event_store::publication_fence::FenceLookupError::from(T) -> T
+pub struct memory_event_store::publication_fence::FenceProjection
+pub memory_event_store::publication_fence::FenceProjection::d_fence_generation: u64
+pub memory_event_store::publication_fence::FenceProjection::i_permission_epoch: u64
+impl core::clone::Clone for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::publication_fence::FenceProjection
+impl core::cmp::PartialEq for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_event_store::publication_fence::FenceProjection
+impl core::marker::StructuralPartialEq for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Forget for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Freeze for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Move for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Send for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Sync for memory_event_store::publication_fence::FenceProjection
+impl core::marker::Unpin for memory_event_store::publication_fence::FenceProjection
+impl core::marker::UnsafeUnpin for memory_event_store::publication_fence::FenceProjection
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::publication_fence::FenceProjection
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::publication_fence::FenceProjection
+impl<T, U> core::convert::Into<U> for memory_event_store::publication_fence::FenceProjection where U: core::convert::From<T>
+pub fn memory_event_store::publication_fence::FenceProjection::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::publication_fence::FenceProjection where U: core::convert::Into<T>
+pub type memory_event_store::publication_fence::FenceProjection::Error = never
+pub fn memory_event_store::publication_fence::FenceProjection::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::publication_fence::FenceProjection where U: core::convert::TryFrom<T>
+pub type memory_event_store::publication_fence::FenceProjection::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::publication_fence::FenceProjection::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::publication_fence::FenceProjection where T: core::clone::Clone
+pub type memory_event_store::publication_fence::FenceProjection::Owned = T
+pub fn memory_event_store::publication_fence::FenceProjection::clone_into(&self, &mut T)
+pub fn memory_event_store::publication_fence::FenceProjection::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::publication_fence::FenceProjection where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceProjection::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::publication_fence::FenceProjection where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceProjection::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::publication_fence::FenceProjection where T: ?core::marker::Sized
+pub fn memory_event_store::publication_fence::FenceProjection::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::publication_fence::FenceProjection where T: core::clone::Clone
+pub unsafe fn memory_event_store::publication_fence::FenceProjection::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::publication_fence::FenceProjection
+pub fn memory_event_store::publication_fence::FenceProjection::from(T) -> T
+pub trait memory_event_store::publication_fence::PublicationFencePort
+pub fn memory_event_store::publication_fence::PublicationFencePort::fence_projection(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::publication_fence::FenceProjection>, memory_event_store::publication_fence::FenceLookupError>
+pub mod memory_event_store::uow_ports
+pub enum memory_event_store::uow_ports::GidTerminalVerdict
+pub memory_event_store::uow_ports::GidTerminalVerdict::Abort
+pub memory_event_store::uow_ports::GidTerminalVerdict::Commit
+impl core::clone::Clone for memory_event_store::uow_ports::GidTerminalVerdict
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::cmp::PartialEq for memory_event_store::uow_ports::GidTerminalVerdict
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::uow_ports::GidTerminalVerdict
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::StructuralPartialEq for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::Forget for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::Freeze for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::Move for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::Send for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::Sync for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::Unpin for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::marker::UnsafeUnpin for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::uow_ports::GidTerminalVerdict
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::uow_ports::GidTerminalVerdict
+impl<T, U> core::convert::Into<U> for memory_event_store::uow_ports::GidTerminalVerdict where U: core::convert::From<T>
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::uow_ports::GidTerminalVerdict where U: core::convert::Into<T>
+pub type memory_event_store::uow_ports::GidTerminalVerdict::Error = never
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::uow_ports::GidTerminalVerdict where U: core::convert::TryFrom<T>
+pub type memory_event_store::uow_ports::GidTerminalVerdict::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::uow_ports::GidTerminalVerdict where T: core::clone::Clone
+pub type memory_event_store::uow_ports::GidTerminalVerdict::Owned = T
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::clone_into(&self, &mut T)
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::uow_ports::GidTerminalVerdict where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::uow_ports::GidTerminalVerdict where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::uow_ports::GidTerminalVerdict where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::uow_ports::GidTerminalVerdict where T: core::clone::Clone
+pub unsafe fn memory_event_store::uow_ports::GidTerminalVerdict::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::uow_ports::GidTerminalVerdict
+pub fn memory_event_store::uow_ports::GidTerminalVerdict::from(T) -> T
+pub enum memory_event_store::uow_ports::UowPortError
+pub memory_event_store::uow_ports::UowPortError::Rejected(&'static str)
+pub memory_event_store::uow_ports::UowPortError::StorageUnavailable
+pub memory_event_store::uow_ports::UowPortError::Unsupported(&'static str)
+impl core::clone::Clone for memory_event_store::uow_ports::UowPortError
+pub fn memory_event_store::uow_ports::UowPortError::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::uow_ports::UowPortError
+impl core::cmp::PartialEq for memory_event_store::uow_ports::UowPortError
+pub fn memory_event_store::uow_ports::UowPortError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::uow_ports::UowPortError
+pub fn memory_event_store::uow_ports::UowPortError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_event_store::uow_ports::UowPortError
+impl core::marker::StructuralPartialEq for memory_event_store::uow_ports::UowPortError
+impl core::marker::Forget for memory_event_store::uow_ports::UowPortError
+impl core::marker::Freeze for memory_event_store::uow_ports::UowPortError
+impl core::marker::Move for memory_event_store::uow_ports::UowPortError
+impl core::marker::Send for memory_event_store::uow_ports::UowPortError
+impl core::marker::Sync for memory_event_store::uow_ports::UowPortError
+impl core::marker::Unpin for memory_event_store::uow_ports::UowPortError
+impl core::marker::UnsafeUnpin for memory_event_store::uow_ports::UowPortError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::uow_ports::UowPortError
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::uow_ports::UowPortError
+impl<T, U> core::convert::Into<U> for memory_event_store::uow_ports::UowPortError where U: core::convert::From<T>
+pub fn memory_event_store::uow_ports::UowPortError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::uow_ports::UowPortError where U: core::convert::Into<T>
+pub type memory_event_store::uow_ports::UowPortError::Error = never
+pub fn memory_event_store::uow_ports::UowPortError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::uow_ports::UowPortError where U: core::convert::TryFrom<T>
+pub type memory_event_store::uow_ports::UowPortError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::uow_ports::UowPortError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::uow_ports::UowPortError where T: core::clone::Clone
+pub type memory_event_store::uow_ports::UowPortError::Owned = T
+pub fn memory_event_store::uow_ports::UowPortError::clone_into(&self, &mut T)
+pub fn memory_event_store::uow_ports::UowPortError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::uow_ports::UowPortError where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::uow_ports::UowPortError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::uow_ports::UowPortError where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::UowPortError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::uow_ports::UowPortError where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::UowPortError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::uow_ports::UowPortError where T: core::clone::Clone
+pub unsafe fn memory_event_store::uow_ports::UowPortError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::uow_ports::UowPortError
+pub fn memory_event_store::uow_ports::UowPortError::from(T) -> T
+pub struct memory_event_store::uow_ports::EventAcceptanceDraft
+pub memory_event_store::uow_ports::EventAcceptanceDraft::envelope_json: alloc::string::String
+pub memory_event_store::uow_ports::EventAcceptanceDraft::idempotency_key: alloc::string::String
+pub memory_event_store::uow_ports::EventAcceptanceDraft::payload_digest: alloc::string::String
+pub memory_event_store::uow_ports::EventAcceptanceDraft::producer_actor_ref: alloc::string::String
+pub memory_event_store::uow_ports::EventAcceptanceDraft::scope_json: alloc::string::String
+impl core::clone::Clone for memory_event_store::uow_ports::EventAcceptanceDraft
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::cmp::PartialEq for memory_event_store::uow_ports::EventAcceptanceDraft
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::uow_ports::EventAcceptanceDraft
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::marker::Forget for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::marker::Freeze for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::marker::Move for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::marker::Send for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::marker::Sync for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::marker::Unpin for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::marker::UnsafeUnpin for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::uow_ports::EventAcceptanceDraft
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::uow_ports::EventAcceptanceDraft
+impl<T, U> core::convert::Into<U> for memory_event_store::uow_ports::EventAcceptanceDraft where U: core::convert::From<T>
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::uow_ports::EventAcceptanceDraft where U: core::convert::Into<T>
+pub type memory_event_store::uow_ports::EventAcceptanceDraft::Error = never
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::uow_ports::EventAcceptanceDraft where U: core::convert::TryFrom<T>
+pub type memory_event_store::uow_ports::EventAcceptanceDraft::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::uow_ports::EventAcceptanceDraft where T: core::clone::Clone
+pub type memory_event_store::uow_ports::EventAcceptanceDraft::Owned = T
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::clone_into(&self, &mut T)
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::uow_ports::EventAcceptanceDraft where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::uow_ports::EventAcceptanceDraft where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::uow_ports::EventAcceptanceDraft where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::uow_ports::EventAcceptanceDraft where T: core::clone::Clone
+pub unsafe fn memory_event_store::uow_ports::EventAcceptanceDraft::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::uow_ports::EventAcceptanceDraft
+pub fn memory_event_store::uow_ports::EventAcceptanceDraft::from(T) -> T
+pub struct memory_event_store::uow_ports::GidParticipantPrepare
+pub memory_event_store::uow_ports::GidParticipantPrepare::gid: alloc::string::String
+pub memory_event_store::uow_ports::GidParticipantPrepare::participant_id: alloc::string::String
+pub memory_event_store::uow_ports::GidParticipantPrepare::participant_tuple_digest: alloc::string::String
+impl core::clone::Clone for memory_event_store::uow_ports::GidParticipantPrepare
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::cmp::PartialEq for memory_event_store::uow_ports::GidParticipantPrepare
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::uow_ports::GidParticipantPrepare
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::marker::Forget for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::marker::Freeze for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::marker::Move for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::marker::Send for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::marker::Sync for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::marker::Unpin for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::marker::UnsafeUnpin for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::uow_ports::GidParticipantPrepare
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::uow_ports::GidParticipantPrepare
+impl<T, U> core::convert::Into<U> for memory_event_store::uow_ports::GidParticipantPrepare where U: core::convert::From<T>
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::uow_ports::GidParticipantPrepare where U: core::convert::Into<T>
+pub type memory_event_store::uow_ports::GidParticipantPrepare::Error = never
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::uow_ports::GidParticipantPrepare where U: core::convert::TryFrom<T>
+pub type memory_event_store::uow_ports::GidParticipantPrepare::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::uow_ports::GidParticipantPrepare where T: core::clone::Clone
+pub type memory_event_store::uow_ports::GidParticipantPrepare::Owned = T
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::clone_into(&self, &mut T)
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::uow_ports::GidParticipantPrepare where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::uow_ports::GidParticipantPrepare where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::uow_ports::GidParticipantPrepare where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::uow_ports::GidParticipantPrepare where T: core::clone::Clone
+pub unsafe fn memory_event_store::uow_ports::GidParticipantPrepare::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::uow_ports::GidParticipantPrepare
+pub fn memory_event_store::uow_ports::GidParticipantPrepare::from(T) -> T
+pub struct memory_event_store::uow_ports::GidTerminalDecision
+pub memory_event_store::uow_ports::GidTerminalDecision::d_commit_cursor: u64
+pub memory_event_store::uow_ports::GidTerminalDecision::decision: memory_event_store::uow_ports::GidTerminalVerdict
+pub memory_event_store::uow_ports::GidTerminalDecision::decision_authority: alloc::string::String
+pub memory_event_store::uow_ports::GidTerminalDecision::gid: alloc::string::String
+impl core::clone::Clone for memory_event_store::uow_ports::GidTerminalDecision
+pub fn memory_event_store::uow_ports::GidTerminalDecision::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::uow_ports::GidTerminalDecision
+impl core::cmp::PartialEq for memory_event_store::uow_ports::GidTerminalDecision
+pub fn memory_event_store::uow_ports::GidTerminalDecision::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::uow_ports::GidTerminalDecision
+pub fn memory_event_store::uow_ports::GidTerminalDecision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_event_store::uow_ports::GidTerminalDecision
+impl core::marker::Forget for memory_event_store::uow_ports::GidTerminalDecision
+impl core::marker::Freeze for memory_event_store::uow_ports::GidTerminalDecision
+impl core::marker::Move for memory_event_store::uow_ports::GidTerminalDecision
+impl core::marker::Send for memory_event_store::uow_ports::GidTerminalDecision
+impl core::marker::Sync for memory_event_store::uow_ports::GidTerminalDecision
+impl core::marker::Unpin for memory_event_store::uow_ports::GidTerminalDecision
+impl core::marker::UnsafeUnpin for memory_event_store::uow_ports::GidTerminalDecision
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::uow_ports::GidTerminalDecision
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::uow_ports::GidTerminalDecision
+impl<T, U> core::convert::Into<U> for memory_event_store::uow_ports::GidTerminalDecision where U: core::convert::From<T>
+pub fn memory_event_store::uow_ports::GidTerminalDecision::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::uow_ports::GidTerminalDecision where U: core::convert::Into<T>
+pub type memory_event_store::uow_ports::GidTerminalDecision::Error = never
+pub fn memory_event_store::uow_ports::GidTerminalDecision::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::uow_ports::GidTerminalDecision where U: core::convert::TryFrom<T>
+pub type memory_event_store::uow_ports::GidTerminalDecision::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::uow_ports::GidTerminalDecision::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::uow_ports::GidTerminalDecision where T: core::clone::Clone
+pub type memory_event_store::uow_ports::GidTerminalDecision::Owned = T
+pub fn memory_event_store::uow_ports::GidTerminalDecision::clone_into(&self, &mut T)
+pub fn memory_event_store::uow_ports::GidTerminalDecision::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::uow_ports::GidTerminalDecision where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidTerminalDecision::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::uow_ports::GidTerminalDecision where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidTerminalDecision::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::uow_ports::GidTerminalDecision where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::GidTerminalDecision::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::uow_ports::GidTerminalDecision where T: core::clone::Clone
+pub unsafe fn memory_event_store::uow_ports::GidTerminalDecision::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::uow_ports::GidTerminalDecision
+pub fn memory_event_store::uow_ports::GidTerminalDecision::from(T) -> T
+pub struct memory_event_store::uow_ports::StorageProjectionWrite
+pub memory_event_store::uow_ports::StorageProjectionWrite::d_commit_cursor: u64
+pub memory_event_store::uow_ports::StorageProjectionWrite::d_fence_generation: u64
+pub memory_event_store::uow_ports::StorageProjectionWrite::generation: u64
+pub memory_event_store::uow_ports::StorageProjectionWrite::payload_digest: alloc::string::String
+pub memory_event_store::uow_ports::StorageProjectionWrite::projection_key: alloc::string::String
+pub memory_event_store::uow_ports::StorageProjectionWrite::scope: alloc::vec::Vec<memory_domain::ScopeRef>
+impl core::clone::Clone for memory_event_store::uow_ports::StorageProjectionWrite
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::clone(&self) -> Self
+impl core::cmp::Eq for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::cmp::PartialEq for memory_event_store::uow_ports::StorageProjectionWrite
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_event_store::uow_ports::StorageProjectionWrite
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::marker::Forget for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::marker::Freeze for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::marker::Move for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::marker::Send for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::marker::Sync for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::marker::Unpin for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::marker::UnsafeUnpin for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store::uow_ports::StorageProjectionWrite
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store::uow_ports::StorageProjectionWrite
+impl<T, U> core::convert::Into<U> for memory_event_store::uow_ports::StorageProjectionWrite where U: core::convert::From<T>
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store::uow_ports::StorageProjectionWrite where U: core::convert::Into<T>
+pub type memory_event_store::uow_ports::StorageProjectionWrite::Error = never
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store::uow_ports::StorageProjectionWrite where U: core::convert::TryFrom<T>
+pub type memory_event_store::uow_ports::StorageProjectionWrite::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_event_store::uow_ports::StorageProjectionWrite where T: core::clone::Clone
+pub type memory_event_store::uow_ports::StorageProjectionWrite::Owned = T
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::clone_into(&self, &mut T)
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::to_owned(&self) -> T
+impl<T> core::any::Any for memory_event_store::uow_ports::StorageProjectionWrite where T: 'static + ?core::marker::Sized
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store::uow_ports::StorageProjectionWrite where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store::uow_ports::StorageProjectionWrite where T: ?core::marker::Sized
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_event_store::uow_ports::StorageProjectionWrite where T: core::clone::Clone
+pub unsafe fn memory_event_store::uow_ports::StorageProjectionWrite::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_event_store::uow_ports::StorageProjectionWrite
+pub fn memory_event_store::uow_ports::StorageProjectionWrite::from(T) -> T
+pub trait memory_event_store::uow_ports::CanonicalCommitPort<Tx: memory_event_store::uow_ports::UnitOfWorkWriteTx + ?core::marker::Sized>
+pub fn memory_event_store::uow_ports::CanonicalCommitPort::advance_commit_cursor(&self, &mut Tx) -> core::result::Result<u64, memory_event_store::uow_ports::UowPortError>
+pub fn memory_event_store::uow_ports::CanonicalCommitPort::apply_fenced_memory_mutation(&self, &mut Tx, &memory_domain::OpaqueId) -> core::result::Result<(), memory_event_store::uow_ports::UowPortError>
+pub trait memory_event_store::uow_ports::CompileOutboxPort<Tx: memory_event_store::uow_ports::UnitOfWorkWriteTx + ?core::marker::Sized>
+pub fn memory_event_store::uow_ports::CompileOutboxPort::enqueue_compile(&self, &mut Tx, i64) -> core::result::Result<i64, memory_event_store::uow_ports::UowPortError>
+pub trait memory_event_store::uow_ports::EventAcceptancePort<Tx: memory_event_store::uow_ports::UnitOfWorkWriteTx + ?core::marker::Sized>
+pub fn memory_event_store::uow_ports::EventAcceptancePort::accept_event(&self, &mut Tx, &memory_event_store::uow_ports::EventAcceptanceDraft) -> core::result::Result<i64, memory_event_store::uow_ports::UowPortError>
+pub trait memory_event_store::uow_ports::GidDecisionPort<Tx: memory_event_store::uow_ports::UnitOfWorkWriteTx + ?core::marker::Sized>
+pub fn memory_event_store::uow_ports::GidDecisionPort::record_participant_prepare(&self, &mut Tx, &memory_event_store::uow_ports::GidParticipantPrepare) -> core::result::Result<(), memory_event_store::uow_ports::UowPortError>
+pub fn memory_event_store::uow_ports::GidDecisionPort::record_terminal_decision(&self, &mut Tx, &memory_event_store::uow_ports::GidTerminalDecision) -> core::result::Result<(), memory_event_store::uow_ports::UowPortError>
+pub trait memory_event_store::uow_ports::PublicationDecisionPort<Tx: memory_event_store::uow_ports::UnitOfWorkWriteTx + ?core::marker::Sized>
+pub fn memory_event_store::uow_ports::PublicationDecisionPort::record_projection(&self, &mut Tx, &memory_event_store::uow_ports::StorageProjectionWrite) -> core::result::Result<(), memory_event_store::uow_ports::UowPortError>
+pub trait memory_event_store::uow_ports::UnitOfWorkWriteTx
 pub enum memory_event_store::AcceptanceDecision
 pub memory_event_store::AcceptanceDecision::Append
 pub memory_event_store::AcceptanceDecision::Replay(memory_event_store::AcceptedReceipt)

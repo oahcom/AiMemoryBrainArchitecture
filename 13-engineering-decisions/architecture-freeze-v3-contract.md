@@ -199,7 +199,7 @@ Phase 1 BMCP 仅开放只读能力。BMCP 写入、多 Agent Principal Registry 
 | `bmcp-protocol` | — | 纯协议/schema crate（仅 `serde`、`serde_json`、`sha2`；不得依赖 Memory/Authz/Storage） |
 | `bmcp-server` | — | MCP Server composition root（`bmcp-protocol`、`memory-domain`、`memory-authorization`、`memory-storage`、`memory-event-store`、`memory-storage-sqlite`、`memory-event-store-sqlite`、`memory-store`、`memory-runtime`；Phase 2 增加 `memory-compiler`） |
 | `brain-cli` | — | composition root，调用 `memory-runtime` Application Facade 并装配 adapters（不得将 SQLite adapters 直接作为业务 API 调用，也不得重新实现 Forget/VerifiedRead） |
-| `benchmarks/brain-bench` | Test / Benchmark | 仅作为测试/基准测试 workspace member；依据 `NT-10`，必须覆盖 concurrent Forget+Read/Index、multi-tenant scan、oversized scope、long-reader WAL growth、T1/T2 latency、crash recovery、idempotent retry；不得绕过 `memory-runtime` 来证明生产安全性 |
+| `benchmarks/brain-bench` | Test / Benchmark | 无普通依赖；仅有 6 项 dev-dependencies：`bmcp-server`、`memory-compiler`、`memory-domain`、`memory-storage`、`memory-storage-sqlite`、`memory-store`。校准代码位于 `benches/`；不依赖 `memory-runtime`，因为基准直接测量存储、store、compiler 和 server 组件，不据此宣称生产运行时安全。 |
 
 ### 冻结决策四：7 个正交能力 Ports
 

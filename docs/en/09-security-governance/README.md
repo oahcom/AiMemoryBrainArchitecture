@@ -13,7 +13,7 @@ document_metadata:
         value: "29bc6f3e97475059a35ba5e766333775a5e0c4d266714c84135948d0305d3e6b"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "AID-2026-109 bounded I source-root recovery"
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Navigation index only; each of the five linked contracts declares canonical_status: Canonical in its own frontmatter; normative_status remains Informative."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -91,3 +91,54 @@ Affected documents:
 - `security-and-identity-overview.md`
 
 Readers should consult the corresponding Canonical source documents when interpreting or citing normative requirements. This notice does not change Canonical status, document authority, or existing mirror relationships.
+
+## Implementation Mapping
+
+Measured against `origin/main` at `b423e39850ffe3de326fb54a6ab427b8406d7f13`. Rows record where a contract is written down and where an entry point exists in the tree; presence is not conformance, ratification or runtime evidence.
+
+| I responsibility | Written down at | Entry point present at | Status |
+|---|---|---|---|
+| Global Forget target inventory and completion evidence | `09-security-governance/global-forget-target-inventory-and-completion-evidence.md:58` | policy only | DOCUMENTED |
+| Forget, retention, backup and physical erasure | `09-security-governance/forget-retention-backup-and-erasure-policy.md:58` | `crates/memory-authorization/src/forget_fence.rs:423` | PRESENT (source only) |
+| Principal, ActorRef and authorization decisions | `09-security-governance/principal-actor-and-authorization-contract.md:61` | `crates/memory-authorization/src/lib.rs:351`, `:423`; `src/evidence.rs:197` | PRESENT (source only) |
+| Scope binding | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/scope_binding.rs:154` | PRESENT (source only) |
+| Revocation | `09-security-governance/scope-and-revocation-policy.md` | `crates/memory-authorization/src/revocation.rs:136` | PRESENT (source only) |
+| Delegation depth and validity | `09-security-governance/principal-actor-and-authorization-contract.md:146` | `crates/memory-authorization/src/delegation.rs:169`; `src/delegation_validity.rs:109` | PRESENT (source only) |
+| Break-glass obligations and authorization audit records | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-authorization/src/break_glass.rs:70`; `src/audit.rs:111` | PRESENT (source only) |
+| ActorRef / ScopeRef decision inputs | `09-security-governance/security-and-identity-overview.md:193` | `crates/memory-domain/src/lib.rs:103`, `:225` | PRESENT (source only) |
+
+The measured roll-up for this domain already lives at `09-security-governance/security-and-identity-overview.md:193`, `:205`, `:216` and `:226`, with mirrors at `docs/en/09-security-governance/security-and-identity-overview.md:191`, `:203`, `:214`, `:224` and `docs/zh-CN/09-security-governance/security-and-identity-overview.md:205`, `:217`, `:228`, `:238`. This index points at those tables and reproduces none of them.
+
+## Deviation Register
+
+| ID | Deviation | Status | Basis |
+|---|---|---|---|
+| DG-DEV-01 | This index states the five restored documents carry `normative_status: Informative`, `decision_status: Draft` and no `approved_version`; the five files measure `decision_status: Approved` (`:8`), `approved_version` present (`:11`) and `normative_status: Normative` (`:46`/`:47`) | DIVERGENT (index prose against file frontmatter) | `09-security-governance/README.md:59`, `:74` |
+| DG-DEV-02 | Monotonic Epoch must govern authorization jointly with ActorRef / ScopeRef | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
+| DG-DEV-03 | Every reinstatement must append new provenance and must not reuse a historical record | PARTIAL | `09-security-governance/security-and-identity-overview.md:205` |
+
+DG-DEV-01 is registered here, not edited in place: this slice appends sections and leaves the existing statements of the index unchanged. The row records a measured contradiction so that no reader upgrades either side silently.
+
+## Unimplemented Items
+
+| ID | Item | Status | Basis |
+|---|---|---|---|
+| DG-OPEN-01 | Joint monotonic-Epoch enforcement during authorization | NOT IMPLEMENTED | `09-security-governance/security-and-identity-overview.md:216` |
+| DG-OPEN-02 | New-provenance enforcement on every reinstatement | NOT IMPLEMENTED | `09-security-governance/security-and-identity-overview.md:216` |
+| DG-OPEN-03 | External federation and key rotation (CANDIDATE, Phase-2) | NOT A CURRENT COMMITMENT | `09-security-governance/security-and-identity-overview.md:216` |
+| DG-OPEN-04 | Implementation and conformance evidence for the five restored contracts | NOT ESTABLISHED | `09-security-governance/README.md:74` |
+| DG-OPEN-05 | Exact Owner acceptance naming the artifact version it covers | NOT RECORDED | `09-security-governance/README.md:74` |
+
+## Responsibility and Ownership
+
+Reproduced from `09-security-governance/security-and-identity-overview.md:226` (Owner Ruling 2026-12-01); crate ownership does not imply completed conformance.
+
+| Area | Responsible Owner | Basis |
+|---|---|---|
+| Security and identity policy; DECIDED invariants | Architecture Owner | Owner Ruling 2026-12-01 |
+| Authorization, ActorRef / ScopeRef and Epoch enforcement | CRATES/memory-authorization | `crates/memory-authorization/` |
+| Provenance, claim identity and reinstatement invariants | CRATES/memory-domain | `crates/memory-domain/` |
+| Forget and lifecycle enforcement | CRATES/memory-store | `crates/memory-store/` |
+| External federation and key rotation Phase-2 decisions | Architecture Owner | Owner Ruling 2026-12-01 |
+
+This index records presence, deviation and ownership only. It claims no conformance, no Owner acceptance and no runtime test.

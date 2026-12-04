@@ -1,0 +1,141 @@
+work_item_id: AID-2027-005
+title: "Revert the CachePolicy default from HighCache to Balanced per OD-03"
+class: CODE/TEST
+risk: R1
+risk_rationale: >-
+  The change restores one derived default value and three test literals in
+  crates/memory-context/src/orthogonal/cache_policy.rs. The only production
+  consumer is OrthogonalConfig::new in the same file; there are no cross-crate
+  call sites. The other half of #2524 (PRAGMA secure_delete=ON) is not touched.
+  The primary failure modes are an unverifiable default and a test that asserts
+  the drifted value; both are covered by the crate's own unit tests.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-03"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "daf939ed152b05e2c4a48ec6ea3b9170e1b60bb1"
+prompt_file: "14-ai-development/work-items/AID-2027-005/prompt-v1.md"
+prompt_sha256: "82582f44a15fd8a0e816367a34705facf790c423503ce0a020ce8829277c3185"
+prompt_bytes: 2883
+prompt_file_blob_sha: "f3fd76c40553dd26afa352321c14e44e9826cf64"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Restore the OD-03-approved Balanced default for CachePolicy, which #2524
+    changed to HighCache without a later authorization record, and restore the
+    three test literals that were flipped to match the drift.
+  in_scope:
+    - "crates/memory-context/src/orthogonal/cache_policy.rs"
+    - "14-ai-development/work-items/AID-2027-005/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-005/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-005/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/memory-storage-sqlite/src/lib.rs and PRAGMA secure_delete=ON."
+    - "The CachePolicy enum variants, layout(), or any selection semantics."
+    - "OrthogonalConfig's calibration parameters or tool-loop policy."
+    - "Renaming, reordering, or extending the cache policy API."
+    - "Claiming exact-Head CI, independent review, or Owner acceptance."
+  contract:
+    - "CachePolicy::default() returns CachePolicy::Balanced."
+    - "The default-policy unit test asserts Balanced."
+    - "OrthogonalConfig::new supplies CachePolicy::default() and its test asserts Balanced."
+    - "The OrthogonalConfig.cache_policy field documentation states Default: Balanced."
+    - "PRAGMA secure_delete=ON and its verification remain exactly as merged in #2524."
+    - "No other behaviour in cache_policy.rs changes."
+
+evidence:
+  - type: local_test
+    description: >-
+      Red on clean origin/main daf939ed15: an integration test asserting
+      CachePolicy::default() == CachePolicy::Balanced exited 101 and recorded
+      the actual value HighCache.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      After the revert the same assertion exits 0 and records
+      CachePolicy::default() == Balanced.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      cargo test -p memory-context: exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      cargo test --workspace --no-fail-fast: exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      cargo clippy -p memory-context --all-targets -- -D warnings: exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      cargo fmt --all --check: exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Prompt snapshot measured: SHA-256
+      82582f44a15fd8a0e816367a34705facf790c423503ce0a020ce8829277c3185,
+      2883 bytes, Git blob f3fd76c40553dd26afa352321c14e44e9826cf64.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "crates/memory-context/src/orthogonal/cache_policy.rs"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-005/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-005/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-005/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: [2572]
+    implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-005/prompt-v1.md"
+    executed_prompt_sha256: "82582f44a15fd8a0e816367a34705facf790c423503ce0a020ce8829277c3185"
+    executed_prompt_bytes: 2883
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-005/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Restores CachePolicy::default() to Balanced and the three test literals
+    that #2524 flipped, leaving PRAGMA secure_delete=ON untouched. Local
+    verification is complete. Exact-Head CI, independent review, and Owner
+    acceptance are not asserted.
+  files_changed:
+    - "crates/memory-context/src/orthogonal/cache_policy.rs"
+    - "14-ai-development/work-items/AID-2027-005/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-005/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-005/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: red assertion on clean main exited 101 with actual HighCache."
+    - "PASS: same assertion after the revert exited 0 with Balanced."
+    - "PASS: cargo test -p memory-context; exit 0."
+    - "PASS: cargo test --workspace --no-fail-fast; exit 0."
+    - "PASS: cargo clippy -p memory-context --all-targets -- -D warnings; exit 0."
+    - "PASS: cargo fmt --all --check; exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side revert; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

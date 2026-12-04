@@ -43,38 +43,38 @@ scope:
   - Cleanup of similar assertions or source-text checks in other files.
   - Any production behavior, public API, or dependency change.
 evidence:
-- type: gate_execution
-  description: 'Four local gates exit 0 on the exact head: `cargo test -p memory-authorization` (220 +
-    5 + 2 + 1 + 8 passed), `cargo test --workspace --no-fail-fast` (130 test binaries, 0 FAILED), `cargo
-    clippy -p memory-authorization --all-targets -- -D warnings`, `cargo fmt --all --check`. Six successful-path
-    assertion groups were each mutated once and each corresponding test failed before being restored.'
-  verification_status: VERIFIED
-- type: independent_review
-  description: 'NOT_ASSIGNED: the PR body and this evidence package are authored by the coordinating ChatGPT
-    session; no independent review has been completed at PR-open time.'
-  verification_status: NOT_VERIFIED
+  - type: gate_execution
+    description: 'Four local gates exit 0 on the exact head: `cargo test -p memory-authorization` (220 +
+      5 + 2 + 1 + 8 passed), `cargo test --workspace --no-fail-fast` (130 test binaries, 0 FAILED), `cargo
+      clippy -p memory-authorization --all-targets -- -D warnings`, `cargo fmt --all --check`. Six successful-path
+      assertion groups were each mutated once and each corresponding test failed before being restored.'
+    verification_status: VERIFIED
+  - type: independent_review
+    description: 'NOT_ASSIGNED: the PR body and this evidence package are authored by the coordinating ChatGPT
+      session; no independent review has been completed at PR-open time.'
+    verification_status: NOT_VERIFIED
 documentation:
-- path: 14-ai-development/work-items/AID-2026-963/manifest.yaml
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2026-963/prompt-v1.md
-  relationship: reference
-- path: 14-ai-development/work-items/AID-2026-963/session-evidence.md
-  relationship: evidence
-- path: 14-ai-development/work-items/INDEX.md
-  relationship: reference
-- path: crates/memory-authorization/src/delegation_validity.rs
-  relationship: code
+  - path: 14-ai-development/work-items/AID-2026-963/manifest.yaml
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-963/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2026-963/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/INDEX.md
+    relationship: reference
+  - path: crates/memory-authorization/src/delegation_validity.rs
+    relationship: code
 session_evidence:
-- role: implementation_authoring
-  issue_refs:
-  - 2187
-  implementing_ai_session: NOT_RECORDED
-  executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-963/prompt-v1.md
-  executed_prompt_sha256: e306af481051fbe422e8b09be4373feea05a34d4e0033ad4694747c8d8e28672
-  executed_prompt_bytes: 1295
-  executed_prompt_provenance: RECORDED_SNAPSHOT
-  session_reference_status: NOT_RECORDED
-  session_evidence_ref: 14-ai-development/work-items/AID-2026-963/session-evidence.md
+  - role: implementation_authoring
+    issue_refs:
+    - 2187
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-963/prompt-v1.md
+    executed_prompt_sha256: e306af481051fbe422e8b09be4373feea05a34d4e0033ad4694747c8d8e28672
+    executed_prompt_bytes: 1295
+    executed_prompt_provenance: RECORDED_SNAPSHOT
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-963/session-evidence.md
 implementation:
   status: IMPLEMENTED
   summary: Strengthened six delegation-v2 successful-path tests with concrete assertions for chain_epoch,

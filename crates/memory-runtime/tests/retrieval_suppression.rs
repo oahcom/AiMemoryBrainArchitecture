@@ -21,13 +21,16 @@ fn filter() -> RetrievalScopeFilter {
 }
 
 fn watermark(gap: bool, cursor: u64) -> IndexWatermark {
-    IndexWatermark::new(
+    let mut watermark = IndexWatermark::new(
         "partition-1",
         IndexPartitionKind::Fts5,
         CanonicalCommitCursor::new(cursor),
         0,
         gap,
-    )
+    );
+    watermark.applied_fence_cursor = Some(ForgetFenceCursor::new(cursor));
+    watermark.permission_epoch = Some(PermissionEpoch::new(0));
+    watermark
 }
 
 fn authority(fence: u64, fenced: &[&str], epoch: u64) -> SuppressionAuthorityState {
@@ -87,6 +90,21 @@ fn watermark_gap_fails_closed() {
     assert_eq!(
         candidate_generation(&filter(), &watermark(true, 10), &[]),
         Err(RuntimeSuppressionError::IndexGap)
+    );
+}
+
+#[test]
+fn watermark_with_unreported_fence_fails_closed_as_unknown_gap_state() {
+    let unknown = IndexWatermark::new(
+        "partition-1",
+        IndexPartitionKind::Fts5,
+        CanonicalCommitCursor::new(10),
+        0,
+        false,
+    );
+    assert_eq!(
+        candidate_generation(&filter(), &unknown, &[]),
+        Err(RuntimeSuppressionError::IndexGapUnknown)
     );
 }
 

@@ -44,6 +44,7 @@ fn candidate(
         evidence_refs: vec![],
         epistemic_qualifiers: vec![],
         content_hash: hash.to_owned(),
+        taint: memory_domain::TaintSet::clean(),
     };
 
     CompilableCandidate::new(context_candidate, identity, revision, required)

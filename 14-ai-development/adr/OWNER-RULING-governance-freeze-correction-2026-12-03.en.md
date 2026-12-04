@@ -5,27 +5,28 @@ document_metadata:
   role: decision-record
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "USER-PRINCIPAL-DELEGATED (session ses_dc5f9642effefCwV1X2ImVt6bx)"
-      approved_version:
-        scheme: content-hash
-        value: "18884025e2b08e46b9157d29163ee51656073189a937f5bb79fb01653fe885a0"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/governance-register/GOV-NC-2026-11-20-SELF-AUTH-002.md"
+      revocation: null
     evidence_verification:
       verification_status: Unverified
     supersession:
       supersedes:
         - "14-ai-development/adr/OWNER-RULING-governance-subtraction-freeze-2026-12-03.md"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Informative
     canonical_conflict_status: None
 ---
-
 # Owner Governance Freeze Correction Ruling — 2026-12-03
 
 ## 1. Nature, Actor, and Precedence of This Decision
@@ -600,3 +601,58 @@ This correction ruling makes the following definitive decisions:
 **Final status:**
 
 `RECORDED — SUPERSEDES THE NAMED CLAUSES ON MERGE`
+
+## 9. Execution-Fact Appendix (2026-12-03 Recheck)
+
+### 9.0 Nature of This Appendix
+
+This appendix records measurement and recheck only. It does not change the effect of any clause of this document, does not constitute a new ruling, and neither adds to, removes from, revokes nor extends any decision in Sections 1–8. It states no normative requirement and is not a basis for a whitelist, an exemption or a freeze release.
+
+### 9.1 Supersede Anchor Recheck
+
+Recheck baseline: `origin/main = 7cb7c0a909162933f8b17610d94b33dd4fb50773` (2026-12-03 21:36:22 +0800).
+
+At that baseline the referenced file `14-ai-development/adr/OWNER-RULING-governance-subtraction-freeze-2026-12-03.md` has 140 body lines, pure LF, no BOM; `git show origin/main:<path>` decoded as UTF-8 and split on `\n` yields 141 segments (the last one empty).
+
+| Section 1.3 citation | Verbatim line at that number | Verdict |
+|---|---|---|
+| `:70` | **按测量时刻为空。** | match |
+| `:91` | 因此，测量时刻没有任何 OPEN PR 在修复 main 上红着的必需 check，白名单为空。不得为凑足白名单而列入上述任何 PR。 | match |
+| `:93` | 仓库存在持续性 PR 流量，测量窗口内 main 每 1–3 分钟有新合入。因此白名单采用动态实测准入，不采用固定 PR 编号作为永久资格。 | match |
+| `:124` | 本冻结只能由 `USER-PRINCIPAL-DELEGATED`（协调会话代为行使）以新的仓内决定记录解除，且该解除同样不构成独立批准。 | match |
+| `:130` | `EFFECTIVE UPON MERGE` | match |
+
+Method: `git show` is used to read the cited line of that file, which is then compared character by character with the quoted original in Section 1.3 (Python string equality). All five are equal. The same method returns the same result at `cbe4792cb4` (the merge commit of PR #2469) and at `5f0c45bd09`, so the anchors have been correct since the document landed. This appendix changes no anchor.
+
+On the claim that the original ruling "has only 99 lines" and that the real clauses sit at `:59`/`:74`/`:75`/`:89`/`:92`: that set of line numbers can be reproduced by one lossy transcode — passing the UTF-8 output of `git show` through a Windows PowerShell pipeline that decodes it with the local code page and writes it back as UTF-8 reduces the `\n` split from 141 segments to 100 (99 lines of text). In that text `:59` is "**按测量时刻为空。**", `:74`/`:75` are the two paragraphs at lines 91/93, `:89` is line 124 and `:92` is `EFFECTIVE UPON MERGE`. That 99-line text is not the repository blob (the blob is always the 141 segments tabulated above), so the judgement "the anchors are out of range and the supersede lapses" does not hold.
+
+### 9.2 Approval-Chain State (Recorded, Not Changed)
+
+On `origin/main = 7cb7c0a90` this document carries `decision_status: Draft`, `approver: null` and `approval_applicability: Not-Applicable-To-Current-Version`; that state was written by `5f0c45bd09` (2026-12-03 18:31:51 +0800, `fix(governance): record the two freeze rulings as unapproved drafts`) and still holds.
+
+Therefore the clause-level supersession in Sections 1.3–1.4 and the effective status declared in Section 5 have not taken effect on the approval chain. This appendix records that fact only and changes neither `decision_status`, `approver` nor the effective status.
+
+### 9.3 Execution Measurement During the Freeze
+
+Window: 2026-12-03 16:17:28 +0800 (the merge commit of this document, `95998a9e4f`, PR #2528, committed 16:17:27 +0800) to 2026-12-03 20:11:55 +0800 (the last governance-class change inside the window, `9bfebd4ba8`, PR #2609).
+
+Baseline: `origin/main = 7cb7c0a909162933f8b17610d94b33dd4fb50773`.
+
+Governance-class rule (taken from Section 2 of the original ruling): a commit counts as governance-class if and only if every file it changes lies under `.github/workflows/`, `00-governance/`, `14-ai-development/` or `scripts/ci/`, and no changed file is under `crates/**`. Method: walk the commits of `origin/main` inside the window, take each changed-file set with `git show --name-only` and apply the predicate; a `(#NNNN)` in the subject supplies the PR number, a subject without one is recorded as a direct push.
+
+| Metric | Measured result |
+|---|---|
+| Governance-class changes | 38 (37 PRs + 1 direct push `98ca483874`) |
+| Whitelist hits `#2504` / `#2508` | 0 |
+| Section 3.5 automatic exemptions | 2 (`#2570`, `#2593`) |
+| Not exempted | 36 |
+
+Evidence for zero whitelist hits: `#2504` merged at 2026-12-03T07:18:32Z (58 minutes 56 seconds before the window opened); `#2508` was closed unmerged at 2026-12-03T07:30:34Z (46 minutes 54 seconds before the window opened) and its head `a5f8f239` has zero check-runs. Neither exists inside the window, so neither is a whitelist hit.
+
+This appendix only records measurement and changes no clause's effect: the table neither confirms, exempts nor rejects any PR; the whitelist scope remains governed by Section 3, the automatic-exemption boundary by Section 3.5, and the release threshold by Section 4.
+
+### 9.4 Granularity of `.governance/supersession-index.json`
+
+That file is a read-only projection generated by `scripts/supersession_index.py --write`, and its first field declares `GENERATED FILE: DO NOT EDIT`; `--check` requires the key set to be exactly `marker`, `index_version` and `superseded_by` and compares the file byte for byte with the canonical rendering, so an added field fails with `unexpected keys` (measured locally: exit code 1).
+
+Clause-level supersession therefore is not written into that JSON: the clause-level granularity is enumerated item by item in Section 1.3 of this document and declared by Section 1.4 item 6, while the JSON records only the document-level `supersedes` links from frontmatter. This appendix records that division of labour and does not touch the generated artifact.

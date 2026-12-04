@@ -142,6 +142,7 @@ fn sqlite_store_read_current_builds_context_from_persisted_revision() {
         evidence_refs: claim.evidence_refs.clone(),
         epistemic_qualifiers: vec![format!("{:?}", claim.epistemic_status)],
         content_hash: read_back.content_digest.clone(),
+        taint: memory_domain::TaintSet::clean(),
     };
 
     let identity = context_identity(scope);

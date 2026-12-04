@@ -58,6 +58,7 @@ def run_gate(
     body: str = "",
     baseline: tuple[str, ...] = (),
     ratchet_baseline: tuple[str, ...] | None = None,
+    event: str = "pull_request",
 ) -> tuple[int, str]:
     """Run main() over a fixture repo with real-repository checks stubbed out."""
     baseline_path = root / "scripts" / "bilingual-baseline.txt"
@@ -81,7 +82,14 @@ def run_gate(
         patch.object(GATE, "_require_full_git_history"),
         patch.object(GATE, "check_prompt_library", return_value=[]),
         patch.object(GATE, "check_embedded_registration_history", return_value=[]),
-        patch.dict(os.environ, {"BASE_SHA": base, "HEAD_SHA": head, "PR_BODY": body}),
+        # GITHUB_EVENT_NAME is pinned: this suite also runs under the push
+        # trigger, where an inherited value would silently change the verdict.
+        patch.dict(os.environ, {
+            "BASE_SHA": base,
+            "HEAD_SHA": head,
+            "PR_BODY": body,
+            "GITHUB_EVENT_NAME": event,
+        }),
         patch.object(sys, "argv", ["check_bilingual_docs.py"]),
         contextlib.redirect_stdout(output),
         contextlib.redirect_stderr(errors),
@@ -212,6 +220,68 @@ class ChangedPathTests(unittest.TestCase):
             self.assertEqual(code, 1, combined)
             self.assertIn(rel, combined)
             self.assertIn("BILINGUAL-MANIFEST: COMPLETE", combined)
+
+
+class PushEventDeclarationTests(unittest.TestCase):
+    """A push carries no PR body; the declaration verdict must say so.
+
+    #2537 taught that a skipped check has to report NOT_APPLICABLE, never PASS.
+    0a48887f99 taught that judging a bodyless event's missing BILINGUAL-MANIFEST
+    turns this required context red on every merge into main.
+    """
+
+    REL = "14-ai-development/spec-fixture.md"
+
+    def _change(self, root: Path) -> tuple[str, str]:
+        base = make_repo(root)
+        return base, commit_file(root, self.REL)
+
+    def test_pull_request_without_manifest_still_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._change(root)
+            code, combined = run_gate(
+                root, base, head, baseline=(self.REL,), event="pull_request"
+            )
+        self.assertEqual(code, 1, combined)
+        self.assertIn("BILINGUAL-MANIFEST: COMPLETE", combined)
+
+    def test_push_without_manifest_is_not_applicable_not_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._change(root)
+            code, combined = run_gate(
+                root, base, head, baseline=(self.REL,), event="push"
+            )
+        self.assertEqual(code, 0, combined)
+        self.assertIn("NOT_APPLICABLE (push event)", combined)
+        self.assertNotIn("::error::", combined)
+
+    def test_push_declares_neither_manifest_nor_exception(self) -> None:
+        # The squash message GitHub writes is not the PR body, so neither the
+        # body nor the commit it lands can carry the declaration.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._change(root)
+            message = git(root, "log", "-1", "--format=%B", head)
+            code, combined = run_gate(
+                root, base, head, baseline=(self.REL,), event="push"
+            )
+        self.assertNotIn("BILINGUAL-MANIFEST", message)
+        self.assertEqual(code, 0, combined)
+        self.assertIn("NOT_APPLICABLE (push event)", combined)
+        self.assertIn(
+            "PR-body declarations NOT_APPLICABLE (push event)", combined
+        )
+
+    def test_push_still_fails_a_structural_violation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = make_repo(root)
+            head = commit_file(root, "docs/en/unpaired-fixture.md")
+            code, combined = run_gate(root, base, head, event="push")
+        self.assertEqual(code, 1, combined)
+        self.assertIn("requires all counterparts changed", combined)
 
 
 class BaselineCopyConsistencyTests(unittest.TestCase):

@@ -45,6 +45,7 @@ fn candidate(entry: &str, tier: ContextTier, content: &str) -> ContextCandidate 
         evidence_refs: vec![],
         epistemic_qualifiers: vec!["reported".into()],
         content_hash: content_hash_for(content),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -13,10 +14,17 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
+from git_ref_read import ReadState, read_text_at_ref
+
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "scripts" / "ci" / "crate_layers.json"
 CONFIG_REL = "scripts/ci/crate_layers.json"
 BASE_REF = "origin/main"
+BASE_ENV = "LCS_LAYERING_BASE_SHA"
+SHALLOW_HINT = (
+    "shallow clone or missing ref: set actions/checkout fetch-depth: 0, "
+    f"or pass --base / {BASE_ENV} with the PR base sha"
+)
 FEATURE_SETS = ("default", "all-features")
 DEP_SECTIONS = (
     ("normal", "dependencies"),
@@ -412,23 +420,37 @@ def evaluate_unsynced_dep_change(
 def unsynced_dep_change(
     root: Path,
     packages: dict[str, dict[str, Any]],
+    base_rev: str | None = None,
 ) -> dict[str, Any]:
     """Compare workspace dep declarations between merge-base and HEAD.
 
     Returns a status plus the per-crate diff so `main()` can print it. Nothing
     here reads the working tree: the unit of comparison is the committed diff,
-    so a dirty checkout cannot vouch for a PR.
+    so a dirty checkout cannot vouch for a PR. `base_rev` (or BASE_ENV) pins the
+    base explicitly; without it the gate falls back to `origin/main`, which a
+    shallow clone does not have.
+
+    A manifest that is *absent* at the base commit is a crate this PR adds, so
+    its declarations are new by construction. A manifest that cannot be *read*
+    is UNDETERMINED with a reason, never "everything was added".
     """
+    ref = base_rev or os.environ.get(BASE_ENV) or BASE_REF
     result: dict[str, Any] = {
         "status": "UNDETERMINED",
         "base": "",
+        "base_ref": ref,
         "ledger_changed": False,
         "changed": [],
+        "reason": "",
     }
 
     head = git(root, "rev-parse", "HEAD")
-    base = git(root, "merge-base", "HEAD", BASE_REF)
+    base = git(root, "merge-base", "HEAD", ref)
     if head.returncode or base.returncode or not base.stdout.strip():
+        result["reason"] = (
+            f"cannot compute merge-base of HEAD and {ref!r}: "
+            f"{(base.stderr or head.stderr or '').strip()[:200]}"
+        )
         return result
 
     base_sha = base.stdout.strip()
@@ -449,16 +471,37 @@ def unsynced_dep_change(
         relative = (
             Path(package["manifest_path"]).resolve().relative_to(root).as_posix()
         )
-        head_text = git(root, "show", f"HEAD:{relative}")
-        if head_text.returncode:
+        # A manifest that cannot be read is UNDETERMINED, never "every edge was
+        # added": flattening the read failure into an empty base manifest used
+        # to report a whole crate's dependencies as new.
+        head_read = read_text_at_ref(root, "HEAD", relative)
+        if head_read.state is not ReadState.READ_OK:
+            result["reason"] = (
+                f"cannot read {relative} at HEAD "
+                f"({head_read.state.value}): {head_read.detail}"
+            )
             return result
-        # A manifest absent at the base commit is a crate this PR adds.
-        base_text = git(root, "show", f"{base_sha}:{relative}")
+
+        base_read = read_text_at_ref(root, base_sha, relative)
+        if base_read.state in (
+            ReadState.UNRESOLVABLE,
+            ReadState.GIT_UNAVAILABLE,
+        ):
+            result["reason"] = (
+                f"cannot read {relative} at base {base_sha[:12]} "
+                f"({base_read.state.value}): {base_read.detail}"
+            )
+            return result
+
+        # ABSENT is a legal answer here: the crate did not exist at the base
+        # commit, so every declaration in it is new by construction.
         base_state = manifest_dependency_state(
-            crate, base_text.stdout if not base_text.returncode else "", workspace_names
+            crate,
+            base_read.text() if base_read.ok else "",
+            workspace_names,
         )
         head_state = manifest_dependency_state(
-            crate, head_text.stdout, workspace_names
+            crate, head_read.text(), workspace_names
         )
         if base_state != head_state:
             changed.append(
@@ -545,6 +588,10 @@ sqlite = ["dep:memory-storage-sqlite"]
     ):
         raise CheckError(
             "self-test failed: an undeterminable git state must not read as PASS"
+        )
+    if "fetch-depth: 0" not in SHALLOW_HINT:
+        raise CheckError(
+            "self-test failed: the UNDETERMINED hint must name the fetch-depth fix"
         )
 
 
@@ -686,14 +733,9 @@ def self_test(config: dict[str, Any]) -> int:
         )
 
     known = known_violation_map(config)
-    expected_known = (
-        "memory-compiler",
-        "memory-event-store-sqlite",
-        "DEP-ADAPTER-02",
-    )
-    if known.get(expected_known) != {"all-features"}:
+    if known:
         raise CheckError(
-            "self-test failed: RT-19 must remain ratcheted only for all-features"
+            "self-test failed: RT-19 ratchet must stay empty after the physical removal"
         )
 
     print(
@@ -701,7 +743,7 @@ def self_test(config: dict[str, Any]) -> int:
         "DEP-UP-01 direction; reverse L4->L0 allowed; "
         "DEP-UP-02 direction; DEP-PORT-01; DEP-ADAPTER-02; "
         "DEP-UP-04 narrowed to the single V3 edge agent-integration->memory-runtime; "
-        "RT-19 all-features ratchet; "
+        "RT-19 ratchet empty; "
         "cycle detection; "
         f"{len(workspace_dev)}-edge workspace DEV_AUDIT baseline derived from cargo metadata; "
         "UNSYNCED_DEP_CHANGE three-state wiring)"
@@ -769,6 +811,13 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("hard", "ratchet"), default="ratchet")
     parser.add_argument("--metadata", type=Path)
+    parser.add_argument(
+        "--base",
+        help=(
+            "git rev the dependency declarations are compared against; "
+            f"defaults to ${BASE_ENV}, then {BASE_REF}"
+        ),
+    )
     parser.add_argument("--report", type=Path)
     parser.add_argument("--list-rules", action="store_true")
     parser.add_argument("--self-test", action="store_true")
@@ -790,7 +839,7 @@ def main() -> int:
         metadata = load_json(args.metadata) if args.metadata else run_metadata()
         packages, layer_by_name = package_maps(metadata, config)
         baseline = config["baseline"]
-        unsynced = unsynced_dep_change(ROOT, packages)
+        unsynced = unsynced_dep_change(ROOT, packages, args.base)
 
         normal_declared = dependency_edges(packages, kind="normal")
         optional_declared = [
@@ -925,8 +974,11 @@ def main() -> int:
         if unsynced["status"] == "UNDETERMINED":
             print(
                 "[UNSYNCED_DEP_CHANGE] ERROR: unable to determine dependency "
-                "synchronization state."
+                f"synchronization state (base ref {unsynced['base_ref']!r})."
             )
+            if unsynced.get("reason"):
+                print(f"[UNSYNCED_DEP_CHANGE] REASON: {unsynced['reason']}")
+            print(f"[UNSYNCED_DEP_CHANGE] HINT: {SHALLOW_HINT}")
         elif unsynced["status"] == "UNSYNCED":
             print(
                 "[UNSYNCED_DEP_CHANGE] FAIL: workspace dependency declarations "

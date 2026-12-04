@@ -26,14 +26,7 @@
       ]
     }
   ],
-  "registered_pending": [
-    {
-      "path": "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs",
-      "reason": "Approved RT-16 acceptance test is not implemented: no cross-tenant fail-closed authorization test file exists yet (#2186).",
-      "owner_track": "RT-16",
-      "expires_on": "2027-01-31"
-    }
-  ],
+  "registered_pending": [],
   "gates": [
     {
       "id": "RT-01",
@@ -43,10 +36,9 @@
         "#2181",
         "#2182"
       ],
-      "status": "Passed",
+      "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_01_single_uow.rs",
-      "evidence_log_path": "scripts/ci/rt-evidence/rt-01-single-uow.log",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -56,7 +48,7 @@
         "#2181",
         "#2182"
       ],
-      "status": "Passed",
+      "status": "Pending",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs",
       "planned_test_paths": [
@@ -71,7 +63,6 @@
         "rt02_stale_when_cursor_advances_without_generation_change",
         "rebuild_uses_d_authority_and_refuses_local_sequence_only_evidence"
       ],
-      "evidence_log_path": "scripts/ci/rt-evidence/rt-02-planned-targets.log",
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -106,7 +97,7 @@
         "#2185"
       ],
       "status": "Passed",
-      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs",
       "planned_test_paths": [
@@ -149,7 +140,11 @@
         "same_epoch_is_idempotent",
         "unknown_domain_is_refused",
         "stale_permission_epoch_is_suppressed",
-        "final_handoff_rechecks_advanced_fence_epoch_and_regression"
+        "final_handoff_rechecks_advanced_fence_epoch_and_regression",
+        "permission_epoch_is_persisted_across_storage_reopen",
+        "stale_authorization_evidence_is_rejected_after_persisted_epoch_advance",
+        "concurrent_epoch_advance_and_evidence_check_fail_closed_after_advance",
+        "concurrent_advances_are_monotonic_and_grants_follow_the_epoch"
       ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
@@ -160,7 +155,7 @@
         "#2181"
       ],
       "status": "Passed",
-      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "unit_test",
       "planned_test_path": "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
       "case_names": [
@@ -241,6 +236,14 @@
       "status": "Pending",
       "verification_kind": "fault_injection",
       "planned_test_path": "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs",
+      "case_names": [
+        "t2_checkpoint_blocked_by_long_reader_reports_busy",
+        "t2_checkpoint_success_reports_truncated_wal",
+        "t2_checkpoint_succeeds_after_reader_releases",
+        "t2_retry_scheduler_alerts_and_returns_pending_when_reader_remains",
+        "t2_retry_scheduler_completes_after_reader_releases_during_backoff",
+        "t2_pending_cleanup_resumes_after_database_reopen"
+      ],
       "must_not_claim": "Do not claim PASS without a recorded run"
     },
     {
@@ -250,7 +253,7 @@
         "#2182"
       ],
       "status": "Passed",
-      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "integration_test",
       "planned_test_path": "crates/memory-event-store-sqlite/tests/rt_14_purge_state_audit.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -296,7 +299,7 @@
         "#2186"
       ],
       "status": "Passed",
-      "evidence_log_path": "scripts/ci/rt-evidence/RT_EVIDENCE.txt",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "ci_parity",
       "planned_test_path": "crates/bmcp-server/tests/rt_18_catalog_parity.rs",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -307,7 +310,8 @@
       "primary_issues": [
         "#2180"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "ci_parity",
       "planned_test_path": "scripts/ci/test_rt_19_crate_layering.py",
       "must_not_claim": "Do not claim PASS without a recorded run"
@@ -320,7 +324,8 @@
         "#2184",
         "#2186"
       ],
-      "status": "Pending",
+      "status": "Passed",
+      "evidence_run_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458",
       "verification_kind": "benchmark",
       "planned_test_path": "scripts/ci/test_rt_20_crate_graph.py",
       "must_not_claim": "Do not claim PASS without a recorded run"

@@ -81,6 +81,20 @@ New mode-aware records use the seven-column format. The legacy six-column table 
 
 | manifest | field | path | reference_mode | previous_pin | new_pin | repin_commit |
 |---|---|---|---|---|---|---|
+|14-ai-development/work-items/AID-2026-707/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-707/prompt-v1.md|current|484e56c9ca7ce6d7b446475caa9aa3c8e2637859b7a450418eb04bb4820c4581|fa5ac1fc9a259429a9c94bddf7f659cb21cbb1975ba691360284a5b7df8843a5|64331fca80bc77e1990e5cadf0a4552a879fac6d|
+|14-ai-development/work-items/AID-2026-707/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-707/prompt-v1.md|current|fa5ac1fc9a259429a9c94bddf7f659cb21cbb1975ba691360284a5b7df8843a5|484e56c9ca7ce6d7b446475caa9aa3c8e2637859b7a450418eb04bb4820c4581|e6fa679b8ea3f60dfecc5ccdbc0580fdea56463e|
+|14-ai-development/work-items/AID-2026-707/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-707/prompt-v1.md|current|484e56c9ca7ce6d7b446475caa9aa3c8e2637859b7a450418eb04bb4820c4581|fa5ac1fc9a259429a9c94bddf7f659cb21cbb1975ba691360284a5b7df8843a5|64331fca80bc77e1990e5cadf0a4552a879fac6d|
+|14-ai-development/work-items/AID-2026-707/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-707/prompt-v1.md|current|fa5ac1fc9a259429a9c94bddf7f659cb21cbb1975ba691360284a5b7df8843a5|484e56c9ca7ce6d7b446475caa9aa3c8e2637859b7a450418eb04bb4820c4581|e6fa679b8ea3f60dfecc5ccdbc0580fdea56463e|
+|14-ai-development/work-items/AID-2026-707/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-707/prompt-v1.md|current|14856|15586|64331fca80bc77e1990e5cadf0a4552a879fac6d|
+|14-ai-development/work-items/AID-2026-707/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-707/prompt-v1.md|current|15586|14856|e6fa679b8ea3f60dfecc5ccdbc0580fdea56463e|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb|3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747|64331fca80bc77e1990e5cadf0a4552a879fac6d|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747|e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb|e6fa679b8ea3f60dfecc5ccdbc0580fdea56463e|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|3982|3977|64331fca80bc77e1990e5cadf0a4552a879fac6d|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|3977|3982|e6fa679b8ea3f60dfecc5ccdbc0580fdea56463e|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb|3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747|64331fca80bc77e1990e5cadf0a4552a879fac6d|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|3cbbb630ace228808adead144a25a125feb96feda8b92ddce90598258053e747|e38abc9ecd1173abaee4dd4725a0aac938b90827ef04cfea1687d5b3bfa46cbb|e6fa679b8ea3f60dfecc5ccdbc0580fdea56463e|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|3982|3977|64331fca80bc77e1990e5cadf0a4552a879fac6d|
+|14-ai-development/work-items/AID-2026-822/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-822/prompt-v1.md|current|3977|3982|e6fa679b8ea3f60dfecc5ccdbc0580fdea56463e|
 
 ## Transition record: AID-2026-993 prompt pins restored to committed bytes
 
@@ -110,3 +124,54 @@ correction does not exist until the pull request is merged. The rows are appende
 resulting squash commit immediately after the merge, as `previous_pin` -> `new_pin` for the
 `current` reference mode of each identity. No transition fact recorded in this section may be
 edited, reordered or removed afterwards.
+
+## Transition record: AID-2026-965 remaining prompt pins restored to committed bytes
+
+Authority: AID-2026-965 (CI-REPAIR / R1), lane `lane-gov/blobpin-ledger`.
+Scope: the prompt pins of AID-2026-707, AID-2026-822, AID-2026-406 and AID-2026-950 only.
+
+`64331fca80` (AID-2026-964, #2386) repinned seven prompt declarations to the digests of the
+prompt revisions written by `6a33dd26ae` (#2121) and `c2b0031dd0` (#2212), after `73849eef16`
+(GAP-27, #2376) had already restored both prompt snapshots to their original immutable bytes.
+`e6fa679b8e` (#2463) restored those seven declarations to the restored bytes, and no ledger row
+recorded that transition until this record. `c7487d57ad` (#2388) backfilled the AID-2026-406 and
+AID-2026-950 manifests from claim records, so six further declarations carried claim-record
+digests whose bytes were never committed; AID-2026-965 corrects those six to the committed blobs.
+
+The transition of AID-2026-707 / AID-2026-822 is recorded by AID-2026-970 and is deliberately
+not duplicated here: two rows for one transition fail the checker as a duplicate ledger record.
+The six AID-2026-406 / AID-2026-950 rows are recorded as facts in this section and are appended as
+machine rows against the squash commit of this change, because a row may only name a `repin_commit`
+that exists on the target branch; the checker rejects a pull-request-branch SHA as
+`NON_ANCESTOR_REPIN`.
+
+| manifest | field | path | reference_mode | previous_pin | new_pin | repin_commit |
+|---|---|---|---|---|---|---|
+|14-ai-development/work-items/AID-2026-406/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-406/prompt-v1.md|current|e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4|bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-406/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-406/prompt-v1.md|current|e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4|bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-406/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-406/prompt-v1.md|current|3712|3447|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-950/manifest.yaml|prompt.top_level.prompt_file|14-ai-development/work-items/AID-2026-950/prompt-v1.md|current|9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85|af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-950/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-950/prompt-v1.md|current|9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85|af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+|14-ai-development/work-items/AID-2026-950/manifest.yaml|session_evidence[0].executed_prompt_snapshot_file|14-ai-development/work-items/AID-2026-950/prompt-v1.md|current|2880|2615|e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1|
+
+Appended machine rows for AID-2026-406 and AID-2026-950 (six identities, `current` mode), each
+`previous_pin` -> `new_pin` as stated in AID-2026-965 evidence rows 8-13. `repin_commit` is
+`e8f9f9a34cb2b9da5f571d0cc5019ea3a338bfa1`, the squash commit of #2581 that introduced every one
+of these transitions on the target branch:
+
+- `14-ai-development/work-items/AID-2026-406/manifest.yaml` `prompt.top_level.prompt_file` sha256:
+  `e85ca02684714e2f43f42961ef66b3066a1cf6cbd7eade1d719f1af693304fc4` ->
+  `bd585a9383a68cf57b09e5e54e6b6c91decc4abf33cb8e8783a87bfb5600bb19`.
+- `14-ai-development/work-items/AID-2026-406/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` sha256: same `from` -> same `to`.
+- `14-ai-development/work-items/AID-2026-406/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` bytes: `3712` -> `3447`.
+- `14-ai-development/work-items/AID-2026-950/manifest.yaml` `prompt.top_level.prompt_file` sha256:
+  `9d73fd209199e38aca6c85a5c8f61750beedcd4b9a81c639889937a3e1717c85` ->
+  `af4f735b3869cca42558fe44d17ba8e536423cc45a732edc6b860c1d788a2aab`.
+- `14-ai-development/work-items/AID-2026-950/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` sha256: same `from` -> same `to`.
+- `14-ai-development/work-items/AID-2026-950/manifest.yaml`
+  `session_evidence[0].executed_prompt_snapshot_file` bytes: `2880` -> `2615`.
+
+No transition fact recorded in this section may be edited, reordered or removed afterwards.

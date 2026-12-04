@@ -3,8 +3,7 @@ use memory_storage::{
     CommitRequest, CommitSequence, MemoryStorage, PrepareRequest, PublicationState, StorageError,
 };
 use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
-    SqliteMemoryStorage,
+    CanonicalAuthorityWatermarks, CanonicalFenceTargetKind, SqliteMemoryStorage,
 };
 use rusqlite::Connection;
 use std::fs;
@@ -24,6 +23,7 @@ fn scope() -> ScopeRef {
     }
 }
 
+#[allow(dead_code)]
 fn scope_other() -> ScopeRef {
     ScopeRef {
         scope_id: id("s2"),
@@ -103,24 +103,6 @@ fn commit_request(
         new_version: version_for(memory_id, version_id, version_number, parent),
         idempotency_key: key.into(),
         request_digest: digest.into(),
-    }
-}
-
-fn authoritative_fence(
-    memory_id: &str,
-    generation: u64,
-    cursor: u64,
-    epoch: u64,
-    reason_digest: &str,
-) -> AuthoritativeCanonicalFence {
-    AuthoritativeCanonicalFence {
-        target_kind: CanonicalFenceTargetKind::Memory,
-        target_id: id(memory_id),
-        memory_id: id(memory_id),
-        d_fence_generation: generation,
-        d_commit_cursor: cursor,
-        i_permission_epoch: epoch,
-        reason_digest: reason_digest.into(),
     }
 }
 
@@ -862,364 +844,6 @@ fn sc_10_read_your_writes_and_prepared_visibility() {
 }
 
 #[test]
-fn sc_11_storage_persists_d_issued_fence_without_advancing_it() {
-    let path = temp_db_path("sc11");
-
-    remove_db_files(&path);
-
-    let mut store = SqliteMemoryStorage::open(&path).expect("open file-backed store");
-
-    store
-        .create_memory(memory(), &[scope()])
-        .expect("create m1");
-
-    let fence = authoritative_fence("m1", 5, 9, 4, "sc11-reason");
-
-    let first = store
-        .apply_authoritative_forget_fence(&fence, &[scope()])
-        .expect("apply D-issued fence");
-
-    assert_eq!(
-        first,
-        CanonicalAuthorityWatermarks {
-            max_d_fence_generation: 5,
-            max_i_permission_epoch: 4,
-        }
-    );
-
-    let replay = store
-        .apply_authoritative_forget_fence(&fence, &[scope()])
-        .expect("replay identical D-issued fence");
-
-    assert_eq!(replay, first);
-
-    let connection = Connection::open(&path).expect("inspect authoritative fence table");
-
-    let count: i64 = connection
-        .query_row(
-            "SELECT COUNT(*) FROM authoritative_canonical_fences",
-            [],
-            |row| row.get(0),
-        )
-        .expect("count authoritative fence records");
-
-    assert_eq!(count, 1);
-
-    drop(connection);
-
-    store
-        .create_memory(memory_with_id("m2"), &[scope()])
-        .expect("create unrelated memory");
-
-    store
-        .commit_version(
-            commit_request(
-                "m2",
-                "v2",
-                1,
-                None,
-                None,
-                "sc11-unrelated",
-                "sc11-unrelated-digest",
-            ),
-            &[scope()],
-        )
-        .expect("commit unrelated memory");
-
-    assert_eq!(
-        store
-            .canonical_authority_watermarks()
-            .expect("read authority watermarks"),
-        first,
-        "ordinary storage commits must not advance D or I authority"
-    );
-
-    let conflicting = authoritative_fence("m1", 5, 9, 4, "sc11-different-reason");
-
-    assert_eq!(
-        store.apply_authoritative_forget_fence(&conflicting, &[scope()]),
-        Err(StorageError::IdempotencyConflict)
-    );
-
-    drop(store);
-    remove_db_files(&path);
-}
-
-#[test]
-fn sc_12_stale_fence_blocks_read_and_publication() {
-    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
-
-    store
-        .create_memory(memory(), &[scope()])
-        .expect("create m1");
-
-    store
-        .create_memory(memory_with_id("m2"), &[scope()])
-        .expect("create unrelated m2");
-
-    store
-        .commit_version(
-            commit_request(
-                "m1",
-                "v1",
-                1,
-                None,
-                None,
-                "sc12-commit",
-                "sc12-commit-digest",
-            ),
-            &[scope()],
-        )
-        .expect("commit m1");
-
-    store
-        .prepare_version(
-            PrepareRequest {
-                memory_id: id("m1"),
-                expected_current_version: Some(id("v1")),
-                new_version: version("v2", 2, Some("v1")),
-                idempotency_key: "sc12-prepare".into(),
-                request_digest: "sc12-prepare-digest".into(),
-                publication_id: "sc12-publication".into(),
-                generation: 2,
-            },
-            &[scope()],
-        )
-        .expect("prepare m1 v2");
-
-    store
-        .apply_authoritative_forget_fence(
-            &authoritative_fence("m1", 5, 9, 4, "sc12-reason"),
-            &[scope()],
-        )
-        .expect("apply fence to m1");
-
-    assert_eq!(
-        store
-            .read_current(&id("m1"), &[scope()])
-            .expect("read fenced current"),
-        None
-    );
-
-    assert_eq!(
-        store
-            .read_memory(&id("m1"), &[scope()])
-            .expect("read fenced memory"),
-        None
-    );
-
-    assert_eq!(
-        store.publish_prepared("sc12-publication", Some(id("v1")), &[scope()],),
-        Err(StorageError::Forgotten)
-    );
-
-    assert!(
-        store
-            .read_memory(&id("m2"), &[scope()])
-            .expect("read unrelated memory")
-            .is_some(),
-        "unrelated memory must remain readable"
-    );
-
-    assert_eq!(
-        store.apply_authoritative_forget_fence(
-            &authoritative_fence("m2", 4, 8, 3, "sc12-stale"),
-            &[scope()],
-        ),
-        Err(StorageError::StaleVersion)
-    );
-}
-
-#[test]
-fn sc_12_underscoped_fence_is_rejected() {
-    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
-
-    store
-        .create_memory(memory(), &[scope()])
-        .expect("create memory");
-
-    assert_eq!(
-        store.apply_authoritative_forget_fence(
-            &authoritative_fence("m1", 5, 9, 4, "sc12-underscoped"),
-            &[scope_other()],
-        ),
-        Err(StorageError::ScopeMismatch)
-    );
-
-    assert!(
-        store
-            .read_memory(&id("m1"), &[scope()])
-            .expect("read memory after rejected projection")
-            .is_some(),
-        "rejected underscoped projection must not hide the memory"
-    );
-
-    assert_eq!(
-        store
-            .canonical_authority_watermarks()
-            .expect("read watermarks"),
-        CanonicalAuthorityWatermarks {
-            max_d_fence_generation: 0,
-            max_i_permission_epoch: 0,
-        }
-    );
-}
-
-#[test]
-fn sc_13_stale_projection_cannot_roll_back_authority() {
-    let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
-
-    // Each projection target must be distinct when testing watermark regression:
-    // an existing target with different projection values returns IdempotencyConflict
-    // before the global watermark-regression check is reached.
-    store
-        .create_memory(memory_with_id("m1"), &[scope()])
-        .expect("create m1");
-
-    store
-        .create_memory(memory_with_id("m2"), &[scope()])
-        .expect("create m2");
-
-    store
-        .create_memory(memory_with_id("m3"), &[scope()])
-        .expect("create m3");
-
-    // First target establishes authority watermarks 5/4.
-    let m1_fence = authoritative_fence("m1", 5, 9, 4, "sc13-m1-reason");
-
-    let first = store
-        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
-        .expect("fence m1");
-
-    assert_eq!(
-        first,
-        CanonicalAuthorityWatermarks {
-            max_d_fence_generation: 5,
-            max_i_permission_epoch: 4,
-        }
-    );
-
-    assert_eq!(
-        store
-            .read_memory(&id("m1"), &[scope()])
-            .expect("read fenced m1"),
-        None
-    );
-
-    // A different target advances authority to 6/5.
-    let m2_fence = authoritative_fence("m2", 6, 10, 5, "sc13-m2-reason");
-
-    let advanced = store
-        .apply_authoritative_forget_fence(&m2_fence, &[scope()])
-        .expect("advance authority using m2");
-
-    assert_eq!(
-        advanced,
-        CanonicalAuthorityWatermarks {
-            max_d_fence_generation: 6,
-            max_i_permission_epoch: 5,
-        }
-    );
-
-    assert_eq!(
-        store
-            .read_memory(&id("m2"), &[scope()])
-            .expect("read fenced m2"),
-        None
-    );
-
-    // A third, previously unfenced target carrying the older authority
-    // values must be rejected as a stale projection.
-    let m3_stale_fence = authoritative_fence("m3", 5, 9, 4, "sc13-m3-stale-reason");
-
-    assert_eq!(
-        store.apply_authoritative_forget_fence(&m3_stale_fence, &[scope()]),
-        Err(StorageError::StaleVersion)
-    );
-
-    let after_rejection = store
-        .canonical_authority_watermarks()
-        .expect("read watermarks after stale rejection");
-
-    assert_eq!(
-        after_rejection,
-        CanonicalAuthorityWatermarks {
-            max_d_fence_generation: 6,
-            max_i_permission_epoch: 5,
-        },
-        "rejected stale projection must not move authority backwards"
-    );
-
-    assert!(
-        store
-            .read_memory(&id("m3"), &[scope()])
-            .expect("read m3 after rejected projection")
-            .is_some(),
-        "rejected stale projection must not hide m3"
-    );
-
-    // An exact replay of the original m1 projection remains idempotent.
-    // It must not resurrect the already fenced memory.
-    let replay = store
-        .apply_authoritative_forget_fence(&m1_fence, &[scope()])
-        .expect("replay original m1 projection");
-
-    assert_eq!(
-        replay,
-        CanonicalAuthorityWatermarks {
-            max_d_fence_generation: 6,
-            max_i_permission_epoch: 5,
-        }
-    );
-
-    assert_eq!(
-        store
-            .read_memory(&id("m1"), &[scope()])
-            .expect("read m1 after replay"),
-        None,
-        "replaying an old identical projection must not resurrect m1"
-    );
-
-    // A different projection for an already-fenced target conflicts
-    // before the global stale-watermark check.
-    let m2_conflict = authoritative_fence("m2", 5, 9, 4, "sc13-other-digest");
-
-    assert_eq!(
-        store.apply_authoritative_forget_fence(&m2_conflict, &[scope()]),
-        Err(StorageError::IdempotencyConflict)
-    );
-
-    assert_eq!(
-        store
-            .canonical_authority_watermarks()
-            .expect("read final authority watermarks"),
-        CanonicalAuthorityWatermarks {
-            max_d_fence_generation: 6,
-            max_i_permission_epoch: 5,
-        }
-    );
-
-    assert_eq!(
-        store
-            .read_memory(&id("m1"), &[scope()])
-            .expect("final m1 read"),
-        None
-    );
-
-    assert_eq!(
-        store
-            .read_memory(&id("m2"), &[scope()])
-            .expect("final m2 read"),
-        None
-    );
-
-    assert!(store
-        .read_memory(&id("m3"), &[scope()])
-        .expect("final m3 read")
-        .is_some());
-}
-
-#[test]
 fn sc_14_storage_persists_caller_supplied_identity() {
     let path = temp_db_path("sc14");
 
@@ -1334,12 +958,23 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     assert_eq!(first.commit_sequence, CommitSequence(1));
     assert_eq!(second.commit_sequence, CommitSequence(2));
 
-    let watermarks = source
-        .apply_authoritative_forget_fence(
-            &authoritative_fence("m2", 1, 1, 1, "sc18-fence"),
-            &scopes,
-        )
-        .expect("raise canonical watermarks through an unrelated memory");
+    let auth_conn = Connection::open(&path).expect("open auth conn");
+    let ev = memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id("m2"),
+            memory_id: id("m2"),
+            reason_digest: "sc18-fence".into(),
+        },
+    )
+    .expect("raise canonical watermarks through an unrelated memory");
+    drop(auth_conn);
+    let watermarks = CanonicalAuthorityWatermarks {
+        max_d_fence_generation: ev.d_fence_generation,
+        max_i_permission_epoch: ev.i_permission_epoch,
+    };
     assert_eq!(
         watermarks,
         CanonicalAuthorityWatermarks {

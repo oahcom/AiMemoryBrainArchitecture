@@ -41,15 +41,16 @@
 #   run, the gate stays silent. The durable fix is in the checker (treat
 #   "context absent from this observation" as not-stale), not in this file.
 #
+# 2026-12-03 (AID-2026-998): the "Test reachability" entry is deleted, not
+# reworded. The platform now requires that context, and exempting a required
+# context would exempt the gate itself; it is also green on every main commit
+# observed after #2436 (0aac829172), so the entry was stale by its own rule.
+#
 # Register owner: M20-BASE-HEALTH, tracking issue #2180.
 # Registered against main at bc0ff0a74212597ac9037fb7cf763df027a98ff5
 # (2026-12-03, feat(rt): make the V3 RT-01..RT-20 contract executable (#2450)).
 entries:
   - context: "Repository hygiene (hard gate)"
     reason: "Why red: eight unledgered pin transitions at 64331fca80bc77e1990e5cadf0a4552a879fac6d -- AID-2026-707 prompt-v1.md (14856 -> 15586 bytes) and AID-2026-822 prompt-v1.md (3982 -> 3977 bytes), each in both bytes and sha256 fields, with no matching record in scripts/ci/manifest-pin-ledger.md. Runs on every push, so the red is on every commit: real debt, not a scheduling artifact. Who clears: the AID-2026-707 and AID-2026-822 owners append the ledger records for the repin commits (check_manifest_blob_pins.py is the gate) and delete this entry in the change that observes green."
-    work_item_id: "#2180"
-    expires_on: "2026-12-17"
-  - context: "Test reachability"
-    reason: "Why red: the gate reports 1 of 137 test files executed by no workflow, and 1 gate-shaped script executed by no workflow and absent from scripts/ci/baselines/gate-wiring.txt -- a test exists that no job can run, and a gate exists that nothing invokes. Runs on every push. Who clears: wire the orphan test file (or delete it) and wire or baseline the orphan gate script, then delete this entry."
     work_item_id: "#2180"
     expires_on: "2026-12-17"

@@ -231,6 +231,19 @@ class GitFixture:
         self.git("reset", "-q", "--hard", "HEAD~1")
         return sha
 
+    def attest(self, work_item_id: str, attestation: dict) -> str:
+        """Point the claim ref at a commit that carries only the attestation.
+
+        Quarantine replaces records/<AID>.yaml with attestations/<AID>.yaml;
+        the two never coexist.
+        """
+        path = f"scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
+        self.write(path, yaml.safe_dump(attestation, sort_keys=False))
+        sha = self.commit(f"quarantine {work_item_id}")
+        self.git("update-ref", f"refs/heads/aid-claims/{work_item_id}", sha)
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        return sha
+
     def close(self) -> None:
         self._tmp.cleanup()
 
@@ -265,6 +278,22 @@ def record_for(work_item_id: str, **overrides) -> str:
 
 def manifest(work_item_id: str) -> str:
     return f"work_item_id: {work_item_id}\ntitle: t\n"
+
+
+def quarantine_for(work_item_id: str) -> dict:
+    """The attestation shape a quarantine commit publishes (AID-2026-566)."""
+    return {
+        "schema_version": 1,
+        "work_item_id": work_item_id,
+        "status": "QUARANTINED",
+        "authorization_established": False,
+        "approved_issue": "oahcom/AiMemoryBrainArchitecture#2204",
+        "attestation": {
+            "original_tip_sha": "8fa5cd42d3b12695e5586721822bdfe48819e34d",
+            "reason": "UNUSED_CLAIM_NO_PROJECTION",
+            "quarantined_at": "2026-12-02T10:33:57Z",
+        },
+    }
 
 def stage0_manifest(
     proposed_id: str,
@@ -1112,7 +1141,10 @@ class TreeOccupancyTests(unittest.TestCase):
 
         code, output = self.check(head)
         self.assertEqual(code, 0, output)
-        self.assertIn("PASS", output)
+        # The change holds no claim ref, so nothing was verified: the verdict
+        # must not read as a PASS. What this fixture proves is the absence of a
+        # tree mismatch, which is asserted directly.
+        self.assertNotIn("VIOLATION", output)
         self.assertNotIn("CLAIM_TREE_MISMATCH", output)
 
     def test_stage0_missing_proposed_id_is_rejected(self):
@@ -1171,7 +1203,8 @@ work_item:
 
         code, output = self.check(head)
         self.assertEqual(code, 0, output)
-        self.assertIn("PASS", output)
+        # No claim ref: nothing was verified, so no PASS may be printed.
+        self.assertNotIn("VIOLATION", output)
         self.assertNotIn("CLAIM_TREE_MISMATCH", output)
 
     def test_stage0_top_level_identity_ignores_unapproved_nested_identity(self):
@@ -1256,7 +1289,8 @@ repository:
 
         code, output = self.check(head)
         self.assertEqual(code, 0, output)
-        self.assertIn("PASS", output)
+        # No claim ref: nothing was verified, so no PASS may be printed.
+        self.assertNotIn("VIOLATION", output)
         self.assertNotIn("CLAIM_TREE_MISMATCH", output)
 
     def test_stage0_missing_identifier_status_fails_incomplete(self):
@@ -1965,6 +1999,91 @@ class LocalBlobTests(unittest.TestCase):
                 self.assertEqual(api.calls, 1)
 
 
+class QuarantineVerdictTests(unittest.TestCase):
+    """A quarantined id must not read as "no record at all" (defect 2)."""
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+        self.aid = "AID-2026-566"
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def run_checker(self) -> tuple[int, str]:
+        self.fixture.write(
+            f"14-ai-development/work-items/{self.aid}/manifest.yaml",
+            manifest(self.aid),
+        )
+        head = self.fixture.commit("add manifest")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(
+                base_ref=self.base,
+                head_ref=head,
+                remote=self.fixture.path,
+                pull_request=None,
+                verify_all=False,
+                repo=self.fixture.path,
+            )
+        return code, buffer.getvalue()
+
+    def test_quarantine_is_its_own_verdict_and_still_fails(self):
+        self.fixture.attest(self.aid, quarantine_for(self.aid))
+        code, output = self.run_checker()
+        # The direction is unchanged: a quarantined id never authorises a use.
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"QUARANTINED {self.aid}", output)
+        self.assertIn("reason=UNUSED_CLAIM_NO_PROJECTION", output)
+        self.assertIn("quarantined_at=2026-12-02T10:33:57Z", output)
+        self.assertIn("quarantined=1", output)
+        # The whole point: it is no longer the generic unreadable-record verdict.
+        self.assertNotIn(f"CLAIM_INVALID {self.aid}", output)
+
+    def test_unreadable_record_without_attestation_stays_claim_invalid(self):
+        self.fixture.write("other.txt", "x\n")
+        sha = self.fixture.commit("claim without record")
+        self.fixture.git("update-ref", f"refs/heads/aid-claims/{self.aid}", sha)
+        self.fixture.git("reset", "-q", "--hard", "HEAD~1")
+        code, output = self.run_checker()
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"CLAIM_INVALID {self.aid}", output)
+        self.assertNotIn("QUARANTINED", output)
+        self.assertIn("quarantined=0", output)
+
+
+class EmptyRunVerdictTests(unittest.TestCase):
+    """A run that checked nothing must not print PASS (defect 3)."""
+
+    def setUp(self):
+        self.fixture = GitFixture()
+        self.fixture.write("README.md", "base\n")
+        self.base = self.fixture.commit("base")
+
+    def tearDown(self):
+        self.fixture.close()
+
+    def test_empty_changed_set_is_not_applicable(self):
+        self.fixture.write("docs/note.md", "no work item here\n")
+        head = self.fixture.commit("unrelated")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = checker.check(
+                base_ref=self.base,
+                head_ref=head,
+                remote=self.fixture.path,
+                pull_request=None,
+                verify_all=False,
+                repo=self.fixture.path,
+            )
+        output = buffer.getvalue()
+        # Nothing to check is not a failure, but it is not a pass either.
+        self.assertEqual(code, 0, output)
+        self.assertIn("NOT_APPLICABLE (checked=0)", output)
+        self.assertNotIn("PASS", output)
+
+
 class WorkflowTests(unittest.TestCase):
     def test_required_wiring(self):
         workflow = (
@@ -1987,4 +2106,38 @@ class WorkflowTests(unittest.TestCase):
         triggers = data.get("on", data.get(True, {}))
         self.assertIn("pull_request", triggers)
         self.assertIn("merge_group", triggers)
+
+    def test_merge_group_actually_runs_the_job(self):
+        """A merge queue reports only merge_group runs (defect 1).
+
+        A job whose `if` excludes the event is skipped, and a skipped job
+        reports no context: the queue then validates the candidate with this
+        check absent, which is exactly the bypass this test forbids.
+        """
+        data = yaml.safe_load(
+            (
+                Path(__file__).resolve().parents[2]
+                / ".github/workflows/work-item-id-claim.yml"
+            ).read_text(encoding="utf-8")
+        )
+        job = data["jobs"]["work-item-id-claim"]
+        condition = job["if"]
+        self.assertIn("merge_group", condition)
+        self.assertIn("pull_request", condition)
+        self.assertNotIn("!=", condition)
+
+        triggers = data.get("on", data.get(True, {}))
+        self.assertEqual(triggers["merge_group"]["types"], ["checks_requested"])
+
+        steps = {step.get("name"): step for step in job["steps"]}
+        # merge_group has no pull_request object and no pull_requests array, so
+        # the queued number must be resolved, and the run must branch on the
+        # group's own base_sha rather than on a pull_request-only field.
+        resolver = steps["Resolve the pull request under test"]
+        self.assertIn("pr_context.py", resolver["run"])
+        self.assertIn("merge_group", resolver["if"])
+        verify = steps["Verify work-item ID claims"]
+        self.assertIn("merge_group", verify["run"])
+        self.assertIn("MERGE_GROUP_BASE_SHA", verify["env"])
+        self.assertNotIn("PR_NUMBER", verify["env"])
 

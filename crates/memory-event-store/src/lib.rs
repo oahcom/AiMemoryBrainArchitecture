@@ -178,3 +178,9 @@ pub mod acceptance;
 pub use acceptance::{decide_acceptance, AcceptanceDecision, ExistingAcceptance};
 
 pub mod admission;
+pub mod compiler_input;
+pub mod publication_fence;
+
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
+pub mod uow_ports;

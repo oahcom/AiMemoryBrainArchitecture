@@ -34,6 +34,7 @@ fn candidate(name: &str, content: &str) -> ContextCandidate {
         evidence_refs: vec![],
         epistemic_qualifiers: vec![],
         content_hash: format!("hash-{name}"),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

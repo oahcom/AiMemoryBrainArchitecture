@@ -79,10 +79,36 @@ The five cases all report `... ok`:
 - `rt_18_authz_parity_gates_every_identity_tool_fail_closed`
 - `rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids`
 
+## RT-19 / RT-20 — recorded CI run `47085642458`
+RT-19 (`scripts/ci/test_rt_19_crate_layering.py`) and RT-20
+(`scripts/ci/test_rt_20_crate_graph.py`) are graded by the `rt-gates` job itself,
+so their evidence is the run rather than a hand-captured log:
+`https://github.com/oahcom/AiMemoryBrainArchitecture/actions/runs/47085642458`
+(head `69fa6059826e790c30371d79e6b318543b578821`, branch `fix/rt19-base-ref`).
+That run prints:
+
+    RT-19   PASSED         ci_parity         scripts/ci/test_rt_19_crate_layering.py
+    RT-20   PASSED         benchmark         scripts/ci/test_rt_20_crate_graph.py
+    RT SUMMARY: passed=19 failed=0 not_runnable=0 path_missing=1 registered_pending=1
+
+The job still exits 5 because one unrelated gate had no candidate file in that
+tree; that is the four-state code for PATH_MISSING, not a failure of RT-19/20.
+Local re-runs on the same files: RT-19 `11 passed` rc=0, RT-20 `8 passed` rc=0.
+
 ## Gate status flip
-This record backs the `Passed` status of RT-05, RT-07, RT-14 and RT-18 in
-`scripts/ci/rt_gates.json`, each carrying `evidence_log_path` pointing at this
-file. RT-01 / RT-02 were flipped earlier by their own record (#2488); the
-remaining fourteen gates stay `Pending`. The flip is a pointer to this record
-only: the checker's PASSED state still comes from a live run
-(`check_rt_gates.py --run`), never from the registry's `status` string.
+This record backs the `Passed` status of RT-05, RT-07, RT-14, RT-18, RT-19 and
+RT-20 in `scripts/ci/rt_gates.json`. All six carry `evidence_run_url` pointing at
+run `47085642458`, the run whose own `rt-gates` job printed `PASSED` for each of
+them after executing the tests (`RT SUMMARY: passed=19 failed=0`). The other
+fourteen gates stay `Pending`, and `registered_pending` is empty.
+
+An earlier revision of this flip used `evidence_log_path` pointing at this file.
+#2583 (`449d0e391e`) reverted every row that carried only a log path on the
+grounds that the registry must not call a gate Passed that the registry itself
+never ran. That objection does not apply to these six: run `47085642458` ran
+them, and a `verification_kind: ci_parity` row is graded by that job. The flip
+therefore points at the run instead of at this prose record.
+
+The `status` string remains a pointer, never a verdict: `check_rt_gates.py`
+still derives PASSED only from a live `--run`, so a stale `Passed` here cannot
+turn a red CI job green.

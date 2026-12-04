@@ -5,7 +5,7 @@ Reachability is decided by `unittest discover` roots and by explicit
 references inside `.github/workflows/*.yml`. This is a structural check, not a
 YAML or shell interpreter: it never executes a workflow.
 
-The repository has 63 `test_*.py` files and all 63 are reachable today. That
+The repository has 142 `test_*.py` files and all 142 are reachable today. That
 number is the point. `repository-hygiene.yml` executes some of them from a
 hand-written list, which is an instance of the coverage; this script is the
 rule, so a new test file that no workflow runs fails the required gate instead
@@ -20,16 +20,22 @@ confusion is what let `tests/test_policy_inheritance.py` run while
 
 The unwired set is baselined in `scripts/ci/baselines/gate-wiring.txt` with the
 same doctrine as `scripts/ci/gate_ratchet.py`: a new unwired gate fails, and a
-baselined gate that becomes wired fails until the line is removed.
+baselined gate that becomes wired fails until the line is removed. Every
+baseline entry carries `expires_on=YYYY-MM-DD`; an expired entry that is still
+unwired fails, so an exemption is a dated debt instead of a permanent green.
 
 Two blind spots were closed after #1212. Workflows are read from both suffixes
 GitHub honours, `.yml` and `.yaml`, so a `.yaml` workflow's `discover` root is
 not invisible. And comments are stripped from the text both branches read, so a
 test name that appears only in a comment -- and a `discover` command that only
-appears in one -- is not executed by anything. Before that, Rule B's substring
-match over the raw file made a commented-out test name enough to report the file
-reachable, while the gate branch in the same file already stripped comments: two
-answers to one question, and the permissive one won.
+appears in one -- is not executed by anything.
+
+Two more were closed after the required-context review. Rule C used to be
+advisory: a test wired through a call form that collects nothing printed a
+warning and the gate stayed green. It now fails. And reachability was only ever
+file -> reference; a `run:` that pointed at a deleted or renamed script was
+invisible because the missing file was simply absent from the walk. Reference
+integrity now checks reference -> file, including local `uses: ./path` actions.
 """
 
 import fnmatch
@@ -37,6 +43,7 @@ import glob
 import os
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 GATE_NAME_RE = re.compile(r"^(?:check|audit|validate|verify)_.*\.py$")
@@ -44,14 +51,41 @@ RUN_KEY_RE = re.compile(r"^(?P<indent>[ ]*)(?:-\s+)?run:[ \t]*(?P<rest>.*)$")
 RUN_BLOCK_RE = re.compile(r"^[|>][+-]?\d*$")
 SHELL_SPLIT_RE = re.compile(r"[ \t\r\n;&|()<>]+")
 BASELINE = Path("scripts") / "ci" / "baselines" / "gate-wiring.txt"
+BASELINE_ENTRY_RE = re.compile(
+    r"^(?P<path>\S+)\s+expires_on=(?P<date>\d{4}-\d{2}-\d{2})$"
+)
 # GitHub reads both suffixes; globbing only `*.yml` made a `.yaml` workflow's
 # `discover` root and `run:` commands invisible.
 WORKFLOW_GLOBS = ("*.yml", "*.yaml")
 
 PYTHON_RE = re.compile(r"^(?:python(?:3(?:\.\d+)?)?(?:\.exe)?|py)$")
 MAIN_GUARD_RE = re.compile(r"if\s+__name__\s*==\s*['\"]__main__['\"]")
+SCRIPT_ENTRY_RE = re.compile(
+    r"if\s+__name__\s*==\s*['\"]__main__['\"]|unittest\.main\s*\("
+)
 TESTCASE_RE = re.compile(r"^\s*class\s+\w+\s*\(.*\bTestCase\b", re.M)
-PYTEST_FUNC_RE = re.compile(r"^def test_", re.M)
+LOAD_TESTS_RE = re.compile(r"^def load_tests\b", re.M)
+# What unittest and pytest each collect: a TestCase subclass, a pytest-style
+# `def test_*` function, a pytest-style `class Test*`, or unittest's load_tests
+# hook. A file with none of them collects zero cases under every runner.
+TEST_DEF_RE = re.compile(
+    r"^\s*class\s+\w+\s*\(.*\bTestCase\b"
+    r"|^\s*def test"
+    r"|^\s*class Test"
+    r"|^def load_tests\b",
+    re.M,
+)
+
+# A token is treated as a repository path reference when it starts under one of
+# these roots and ends in one of these suffixes. Globs, substitutions and
+# command substitutions are shell patterns, not paths, and are skipped.
+REFERENCE_ROOT_RE = re.compile(r"^(?:scripts|tests|\.github)/")
+REFERENCE_EXT = (
+    ".py", ".sh", ".ps1", ".json", ".yml", ".yaml",
+    ".toml", ".md", ".txt", ".cfg", ".ini",
+)
+REFERENCE_PATTERN_CHARS = set("*?[]{}" + "$`")
+LOCAL_USES_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<path>\./\S+)")
 
 DISCOVER_RE = re.compile(
     r"\bdiscover\b"
@@ -172,7 +206,7 @@ def is_reachable(test, root, workflow_text, rules):
 
     # ponytail: Rule B is substring matching, so a new test whose name is
     # contained in an existing wired name is reported as reachable when it is
-    # not — scripts/ci/test_check_fmt.py is hidden by scripts/test_check_fmt.
+    # not -- scripts/ci/test_check_fmt.py is hidden by scripts/test_check_fmt.
     # That is the deliberate trade: the alternative is parsing every `run:`
     # block, and a basename-only matcher was already the wrong answer twice
     # (#834 nearly reported two wired files as residual). The trade is bounded
@@ -263,7 +297,7 @@ def gate_wiring(gates, workflows, root):
 
 
 def collectability_calls(workflows):
-    """[(kind, path token)] for `python X.py` and `python -m unittest X.py`.
+    """[(kind, path token)] for python invocations that name a test file.
 
     The same structural reading of `run:` tokens gate_wiring uses: no YAML
     parse, no shell, nothing executed.
@@ -285,46 +319,148 @@ def collectability_calls(workflows):
                             for arg in rest[2:]
                             if arg.endswith(".py") and not arg.startswith("-")
                         )
+                    elif rest[:2] == ["-m", "pytest"]:
+                        calls.extend(
+                            ("PYTEST_ZERO", arg)
+                            for arg in rest[2:]
+                            if arg.endswith(".py") and not arg.startswith("-")
+                        )
                     elif rest and rest[0].endswith(".py"):
                         calls.append(("MISSING_ENTRYPOINT", rest[0]))
     return calls
 
 
-def execution_collectability(workflows, tests, root):
-    """Rule C (advisory): test files whose interpreter call collects zero tests.
+def execution_collectability(workflows, tests, root, reachable):
+    """Rule C (blocking): every reachable test file must collect at least one case.
 
-    `python X.py` collects nothing without a `__main__` guard or
-    `unittest.main()`; `python -m unittest X.py` collects nothing when X has no
-    TestCase subclass and only pytest-style `def test_` functions. `-m pytest`
-    is never reported, and neither is a plain script: a non-test file runs its
-    module body by design, so it is not a collection question.
+    A call site that cannot collect is a finding:
+
+    - `python X.py` collects nothing without a `__main__` guard or
+      `unittest.main()`.
+    - `python -m unittest X.py` collects nothing when X has no TestCase
+      subclass and no load_tests hook.
+    - `python -m pytest X.py` collects nothing when X defines no test at all.
+
+    Independently, a reachable test file with zero test definitions is a
+    finding unless a workflow runs it directly as a script (`python X.py`) --
+    that is the single-shot form, where the module body is the whole check.
+    Non-test scripts are never a collection question: they are not in `tests`
+    and are skipped by construction, so a check_*.py gate that runs once is not
+    misreported.
+
+    `-m pytest` over `def test_` is never reported, and neither is a plain
+    script.
     """
     known = {test.resolve() for test in tests}
-    findings = []
+    findings = {}
+    script_calls = set()
     for kind, raw in collectability_calls(workflows):
         path = (root / unquote(raw)).resolve()
         if path not in known:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if kind == "MISSING_ENTRYPOINT":
-            if MAIN_GUARD_RE.search(text) or "unittest.main(" in text:
+            script_calls.add(path)
+            if SCRIPT_ENTRY_RE.search(text):
                 continue
-        elif TESTCASE_RE.search(text) or not PYTEST_FUNC_RE.search(text):
+        elif kind == "ZERO_COLLECTION":
+            if TESTCASE_RE.search(text) or LOAD_TESTS_RE.search(text):
+                continue
+        elif kind == "PYTEST_ZERO":
+            if TEST_DEF_RE.search(text):
+                continue
+        findings.setdefault(path, kind)
+
+    for test in reachable:
+        path = test.resolve()
+        if path in findings or path in script_calls:
             continue
-        findings.append((kind, path.relative_to(root).as_posix()))
-    return sorted(set(findings))
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if TEST_DEF_RE.search(text):
+            continue
+        findings[path] = "NO_TESTS"
+
+    return sorted(
+        (kind, path.relative_to(root).as_posix())
+        for path, kind in findings.items()
+    )
+
+
+def referenced_paths(workflows, root):
+    """[(workflow, line, path)] for path-shaped references in a workflow.
+
+    Covers inline `run:`, block `run:`, and local `uses: ./path` actions. The
+    whole comment-stripped workflow is scanned so a reference keeps its line
+    number in the message; globs and `${{ }}` expressions are patterns, not
+    paths, and are skipped.
+    """
+    found = []
+    for workflow in workflows:
+        name = workflow.relative_to(root).as_posix()
+        for number, line in enumerate(workflow_text(workflow).splitlines(), 1):
+            uses = LOCAL_USES_RE.match(line)
+            if uses:
+                candidates = [uses.group("path")]
+            else:
+                candidates = [
+                    token.strip("'\"") for token in SHELL_SPLIT_RE.split(line)
+                ]
+            for token in candidates:
+                if not token or any(char in token for char in REFERENCE_PATTERN_CHARS):
+                    continue
+                path = token[2:] if token.startswith("./") else token
+                if uses:
+                    # A local action is any repo path, not only scripts/tests;
+                    # it may be a directory and need not carry a suffix.
+                    if path == token:
+                        continue
+                elif not path.endswith(REFERENCE_EXT):
+                    continue
+                if not uses and not REFERENCE_ROOT_RE.match(path):
+                    continue
+                found.append((name, number, path))
+    return found
+
+
+def dangling_references(workflows, root):
+    """Return [(workflow, line, path)] for references to files that are gone."""
+    missing = set()
+    for workflow, number, path in referenced_paths(workflows, root):
+        if not (root / path).exists():
+            missing.add((workflow, number, path))
+    return sorted(missing)
 
 
 def read_baseline(root):
+    """Return {path: expires_on date} for the gate-wiring baseline.
+
+    An entry without `expires_on=YYYY-MM-DD` is incomplete, not a pass: the
+    baseline is a dated debt list, and a line that cannot say when it expires is
+    exactly the permanent exemption this ratchet exists to prevent.
+    """
     path = root / BASELINE
     if not path.is_file():
         raise OSError("gate-wiring baseline not found: %s" % BASELINE.as_posix())
-    entries = []
+    entries = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
-        if stripped and not stripped.startswith("#"):
-            entries.append(stripped)
-    return set(entries)
+        if not stripped or stripped.startswith("#"):
+            continue
+        match = BASELINE_ENTRY_RE.match(stripped)
+        if not match:
+            raise OSError(
+                "gate-wiring baseline entry needs `expires_on=YYYY-MM-DD`: %r"
+                % stripped
+            )
+        try:
+            expires = date.fromisoformat(match.group("date"))
+        except ValueError:
+            raise OSError(
+                "gate-wiring baseline entry has an invalid expires_on: %r"
+                % stripped
+            )
+        entries[match.group("path")] = expires
+    return entries
 
 
 def main(argv):
@@ -358,18 +494,27 @@ def main(argv):
 
         rules = discovery_rules(workflows, root, directories)
 
+        reachable = [
+            test for test in tests
+            if is_reachable(test, root, text, rules)
+        ]
         unreachable = [
             test.relative_to(root).as_posix()
             for test in tests
-            if not is_reachable(test, root, text, rules)
+            if test not in reachable
         ]
 
         wired = gate_wiring(gates, workflows, root)
         baseline = read_baseline(root)
         unwired = sorted(path for path, ok in wired.items() if not ok)
         new_unwired = [path for path in unwired if path not in baseline]
-        stale = sorted(baseline - set(unwired))
-        collectability = execution_collectability(workflows, tests, root)
+        stale = sorted(set(baseline) - set(unwired))
+        expired = sorted(
+            path for path in unwired
+            if path in baseline and baseline[path] <= date.today()
+        )
+        collectability = execution_collectability(workflows, tests, root, reachable)
+        dangling = dangling_references(workflows, root)
     except (OSError, UnicodeError) as exc:
         print("::error::Test reachability could not be checked: %s" % exc, file=sys.stderr)
         return 2
@@ -404,16 +549,32 @@ def main(argv):
         )
         failed = True
 
-    # Rule C is advisory: it prints, and it never touches the exit code.
-    for kind, path in collectability:
-        print("::warning::Execution collectability (%s): %s" % (kind, path),
-              file=sys.stderr)
-    if collectability:
-        missing = sum(1 for named, _ in collectability if named == "MISSING_ENTRYPOINT")
+    for path in expired:
         print(
-            "::warning::Execution collectability: %d call site(s) collect zero tests "
-            "(MISSING_ENTRYPOINT=%d, ZERO_COLLECTION=%d)"
-            % (len(collectability), missing, len(collectability) - missing),
+            "::error::Gate wiring baseline entry expired (expires_on %s): %s. "
+            "Wire it or re-justify it with a new expires_on."
+            % (baseline[path].isoformat(), path),
+            file=sys.stderr,
+        )
+        failed = True
+
+    # Rule C blocks. A call site that collects zero tests is the "green but
+    # empty" shape this gate exists to prevent, so it cannot stay a warning.
+    for kind, path in collectability:
+        failed = True
+        print(
+            "::error::Execution collectability (%s): %s collects no tests under "
+            "the call form its workflow uses." % (kind, path),
+            file=sys.stderr,
+        )
+
+    # Reference integrity: reachability alone only proves file -> reference.
+    # A `run:` that points at a deleted or renamed script must fail too.
+    for workflow, number, path in dangling:
+        failed = True
+        print(
+            "::error::Reference integrity (REFERENCE_DANGLING): %s:%d references "
+            "%s, which does not exist." % (workflow, number, path),
             file=sys.stderr,
         )
 
@@ -422,12 +583,12 @@ def main(argv):
 
     print(
         "Test reachability: %d test files, %d reachable, 0 unreachable"
-        % (len(tests), len(tests)),
+        % (len(tests), len(reachable)),
         file=sys.stderr,
     )
     print(
-        "Gate wiring: %d gate scripts, %d unwired, %d baselined"
-        % (len(gates), len(unwired), len(baseline)),
+        "Gate wiring: %d gate scripts, %d unwired, %d baselined, %d expired"
+        % (len(gates), len(unwired), len(baseline), len(expired)),
         file=sys.stderr,
     )
     return 0

@@ -41,9 +41,14 @@ class ReachabilityTest(unittest.TestCase):
 
     def baseline(self, *entries):
         """Write the gate-wiring baseline the checker requires."""
+        self.baseline_raw(
+            "".join("%s expires_on=2099-01-01\n" % entry for entry in entries)
+        )
+
+    def baseline_raw(self, text):
         path = self.root / "scripts" / "ci" / "baselines" / "gate-wiring.txt"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("".join("%s\n" % entry for entry in entries), encoding="utf-8")
+        path.write_text(text, encoding="utf-8")
 
     def gate(self, relative="scripts/check_thing.py"):
         path = self.root / relative
@@ -62,7 +67,9 @@ class ReachabilityTest(unittest.TestCase):
 
     def test_discover_root_reaches_test(self):
         (self.root / "pkg").mkdir()
-        (self.root / "pkg" / "test_x.py").write_text("", encoding="utf-8")
+        (self.root / "pkg" / "test_x.py").write_text(
+            "def test_a():\n    pass\n", encoding="utf-8"
+        )
         self.workflow("      - run: python3 -m unittest discover -s pkg\n")
         code, out, err = run(self.root)
         self.assertEqual(code, 0, out + err)
@@ -80,21 +87,27 @@ class ReachabilityTest(unittest.TestCase):
 
     def test_quoted_pattern_is_unquoted(self):
         (self.root / "pkg").mkdir()
-        (self.root / "pkg" / "test_a.py").write_text("", encoding="utf-8")
+        (self.root / "pkg" / "test_a.py").write_text(
+            "def test_a():\n    pass\n", encoding="utf-8"
+        )
         self.workflow('      - run: python -m unittest discover -s pkg -p "test_*.py" -v\n')
         code, out, err = run(self.root)
         self.assertEqual(code, 0, out + err)
 
     def test_explicit_module_path_reaches_test(self):
         (self.root / "pkg").mkdir()
-        (self.root / "pkg" / "test_x.py").write_text("", encoding="utf-8")
+        (self.root / "pkg" / "test_x.py").write_text(
+            "class T(unittest.TestCase):\n    pass\n", encoding="utf-8"
+        )
         self.workflow("      - run: python3 -m unittest pkg.test_x\n")
         code, out, err = run(self.root)
         self.assertEqual(code, 0, out + err)
 
     def test_explicit_script_path_reaches_test(self):
         (self.root / "pkg").mkdir()
-        (self.root / "pkg" / "test_x.py").write_text("", encoding="utf-8")
+        (self.root / "pkg" / "test_x.py").write_text(
+            "if __name__ == '__main__':\n    pass\n", encoding="utf-8"
+        )
         self.workflow("      - run: python3 pkg/test_x.py\n")
         code, out, err = run(self.root)
         self.assertEqual(code, 0, out + err)
@@ -104,7 +117,7 @@ class ReachabilityTest(unittest.TestCase):
         # 08-bmcp-protocol/tests/conformance/.
         deep = self.root / "a" / "b" / "conformance" / "provider_outcome"
         deep.mkdir(parents=True)
-        (deep / "test_p.py").write_text("", encoding="utf-8")
+        (deep / "test_p.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
         self.workflow("      - run: python3 -m unittest discover -s provider_outcome\n")
         code, out, err = run(self.root)
         self.assertEqual(code, 0, out + err)
@@ -141,7 +154,9 @@ class ReachabilityTest(unittest.TestCase):
         for parent, name in (("scripts", "test_a.py"), ("scripts/ci", "test_b.py")):
             directory = self.root / parent
             directory.mkdir(parents=True, exist_ok=True)
-            (directory / name).write_text("", encoding="utf-8")
+            (directory / name).write_text(
+                "if __name__ == '__main__':\n    pass\n", encoding="utf-8"
+            )
         self.workflow(
             "      - run: python3 scripts/test_a.py\n"
             "      - run: python3 scripts/ci/test_b.py\n"
@@ -322,7 +337,9 @@ class ReachabilityTest(unittest.TestCase):
         """A `.yaml` workflow reaches tests and wires gates like a `.yml` one."""
         gate = self.gate()
         (self.root / "pkg").mkdir()
-        (self.root / "pkg" / "test_x.py").write_text("", encoding="utf-8")
+        (self.root / "pkg" / "test_x.py").write_text(
+            "def test_a():\n    pass\n", encoding="utf-8"
+        )
         self.workflow(
             "      - run: python3 -m unittest discover -s pkg\n"
             "      - run: python3 %s\n" % gate,
@@ -334,27 +351,52 @@ class ReachabilityTest(unittest.TestCase):
         self.assertIn("1 gate scripts, 0 unwired", err)
 
 
-    # --- Rule C: execution collectability (advisory) ---------------------
+    # --- Rule C: execution collectability (blocking) ---------------------
 
     def write_test(self, body):
         (self.root / "pkg").mkdir(exist_ok=True)
         (self.root / "pkg" / "test_x.py").write_text(body, encoding="utf-8")
 
-    def test_script_call_without_entrypoint_warns_missing_entrypoint(self):
+    def test_script_call_without_entrypoint_fails(self):
         self.write_test("class T(unittest.TestCase):\n    def test_a(self):\n        pass\n")
         self.workflow("      - run: python3 pkg/test_x.py\n")
         code, out, err = run(self.root)
-        self.assertEqual(code, 0, out + err)
-        self.assertIn("MISSING_ENTRYPOINT=1, ZERO_COLLECTION=0", err)
+        self.assertEqual(code, 1, out + err)
         self.assertIn("(MISSING_ENTRYPOINT): pkg/test_x.py", err)
 
-    def test_unittest_call_over_pytest_functions_warns_zero_collection(self):
+    def test_unittest_call_over_pytest_functions_fails(self):
         self.write_test("def test_a():\n    assert True\n")
         self.workflow("      - run: python3 -m unittest pkg/test_x.py\n")
         code, out, err = run(self.root)
-        self.assertEqual(code, 0, out + err)
-        self.assertIn("MISSING_ENTRYPOINT=0, ZERO_COLLECTION=1", err)
+        self.assertEqual(code, 1, out + err)
         self.assertIn("(ZERO_COLLECTION): pkg/test_x.py", err)
+
+    def test_pytest_call_over_no_tests_fails(self):
+        self.write_test("VALUE = 1\n")
+        self.workflow("      - run: python3 -m pytest pkg/test_x.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("(PYTEST_ZERO): pkg/test_x.py", err)
+
+    def test_reachable_test_with_no_tests_fails_without_a_script_call(self):
+        # Under discover the file is reachable but contributes zero cases; the
+        # gate used to say nothing at all about this shape.
+        self.write_test("VALUE = 1\n")
+        self.workflow("      - run: python3 -m unittest discover -s pkg\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("(NO_TESTS): pkg/test_x.py", err)
+
+    def test_single_shot_script_is_not_a_collection_question(self):
+        # A test-shaped script whose whole check is its module body: no test
+        # definitions, but a __main__ guard and a direct `python X.py` call.
+        self.write_test(
+            "import sys\nassert True\nif __name__ == '__main__':\n    sys.exit(0)\n"
+        )
+        self.workflow("      - run: python3 pkg/test_x.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("Execution collectability", err)
 
     def test_collecting_call_forms_are_not_reported(self):
         # A `__main__` guard collects under `python X.py`; a TestCase collects
@@ -377,14 +419,89 @@ class ReachabilityTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertNotIn("Execution collectability", err)
 
-    def test_rule_c_never_changes_a_failing_exit_code_into_passing(self):
-        # Advisory means add-only: a red gate stays red, a green one stays green.
+    def test_rule_c_finding_is_red_even_when_everything_else_is_green(self):
+        # The blind spot: this used to be a warning on an exit-0 run.
         self.write_test("def test_a():\n    pass\n")
-        (self.root / "pkg" / "test_y.py").write_text("", encoding="utf-8")
         self.workflow("      - run: python3 pkg/test_x.py\n")
         code, out, err = run(self.root)
-        self.assertEqual(code, 1, out + err)  # test_y.py is unwired; Rule C adds a line
-        self.assertIn("MISSING_ENTRYPOINT=1", err)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("MISSING_ENTRYPOINT", err)
+
+
+    # --- Reference integrity (REFERENCE_DANGLING) ------------------------
+
+    def test_reference_to_deleted_script_fails(self):
+        # The C2/DEL experiment: the file is gone, the run: still names it.
+        self.workflow("      - run: python3 scripts/ci/gone.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("REFERENCE_DANGLING", err)
+        self.assertIn("scripts/ci/gone.py", err)
+        self.assertIn("w.yml:1", err)
+
+    def test_renamed_script_leaves_a_dangling_reference(self):
+        self.gate("scripts/ci/check_thing.py")
+        self.workflow("      - run: python3 scripts/ci/check_thing.py\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        (self.root / "scripts" / "ci" / "check_thing.py").rename(
+            self.root / "scripts" / "ci" / "thing_tool.py"
+        )
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("REFERENCE_DANGLING", err)
+        self.assertIn("scripts/ci/check_thing.py", err)
+
+    def test_reference_in_a_block_run_is_checked(self):
+        self.workflow(
+            "      - run: |\n"
+            "          python3 scripts/ci/one.py\n"
+            "          bash scripts/ci/two.sh\n"
+        )
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("scripts/ci/one.py", err)
+        self.assertIn("scripts/ci/two.sh", err)
+
+    def test_local_action_must_exist(self):
+        self.workflow("      - uses: ./missing-action\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("REFERENCE_DANGLING", err)
+        self.assertIn("missing-action", err)
+
+    def test_glob_tokens_are_not_references(self):
+        self.workflow("      - run: cp -r .github/* /tmp/x\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+
+
+    # --- gate-wiring baseline expiry -------------------------------------
+
+    def test_baseline_entry_without_expiry_fails_closed(self):
+        self.gate()
+        self.baseline_raw("scripts/check_thing.py\n")
+        self.workflow("      - run: echo hi\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("expires_on", err)
+
+    def test_expired_baseline_entry_fails(self):
+        gate = self.gate()
+        self.baseline_raw("%s expires_on=2000-01-01\n" % gate)
+        self.workflow("      - run: echo hi\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("expired", err)
+        self.assertIn(gate, err)
+
+    def test_future_baseline_entry_is_tolerated(self):
+        gate = self.gate()
+        self.baseline_raw("%s expires_on=2099-01-01\n" % gate)
+        self.workflow("      - run: echo hi\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("1 gate scripts, 1 unwired, 1 baselined, 0 expired", err)
 
 
 if __name__ == "__main__":

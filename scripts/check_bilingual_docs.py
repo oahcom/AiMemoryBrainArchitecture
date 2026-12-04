@@ -35,6 +35,16 @@ OUTSIDE_ROOT_EXCLUSIONS: dict[str, tuple[str, str]] = {
         "基准测试包的使用说明与框架注记描述离线实验机制，而非架构契约或决策；"
         "GOV-DOC-002 范围登记表已将 benchmarks 根目录明确排除为非架构文档。",
     ),
+    "benchmarks/brain-bench/CALIBRATION.md": (
+        "This file documents the reproducible measurement procedure for the "
+        "brain-bench benchmark only. Its thresholds remain provisional and "
+        "explicitly require human review; it does not establish architecture "
+        "contracts, production defaults, or approved SLAs. The benchmarks root "
+        "is excluded as not-documentation in the GOV-DOC-002 scope registry.",
+        "本文件仅记录 brain-bench 的可复现实测流程；其中阈值仍为暂定值，明确要求人工审查，"
+        "不建立架构契约、生产默认值或获批 SLA。GOV-DOC-002 范围登记表将 benchmarks "
+        "根目录排除为非架构文档。",
+    ),
 }
 
 
@@ -1358,11 +1368,29 @@ def _is_normative_root_path(path: str) -> bool:
     return len(parts) >= 2 and parts[0] in NORMATIVE_ROOTS
 
 
+PUSH_DECLARATION_NOT_APPLICABLE = (
+    "NOT_APPLICABLE (push event): BILINGUAL-MANIFEST and BILINGUAL-EXCEPTION are "
+    "pull-request body declarations and a push payload carries no body to read. "
+    "The required pull_request run judges them; the structural checks below still "
+    "run, so an unpaired or unregistered change still fails."
+)
+
+
+def declaration_applicable() -> bool:
+    """False only for a push, the one event that cannot carry a PR body.
+
+    Every other event, and every unset or unknown event name, keeps the
+    fail-closed path: an absent declaration is an error, not a skip.
+    """
+    return os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push"
+
+
 def manifest_status(body: str) -> tuple[bool, bool]:
     """Return (COMPLETE manifest declared, fully documented exception approved).
 
     A push event has no PR body, so a push caller passes "": both values are
-    false and every body-dependent exemption is absent, not skipped.
+    false, and main() reports the declaration check as NOT_APPLICABLE for that
+    event instead of reading that absence as an error.
     """
     complete = "BILINGUAL-MANIFEST: COMPLETE" in body
     return complete, approved_exception(body)
@@ -1375,9 +1403,10 @@ def declaration_errors(
 ) -> list[str]:
     """Report changes whose required PR-body declaration is absent.
 
-    This is the rule a bodyless event (push) must still be judged by: with no
-    body there is no COMPLETE manifest and no approved exception, so a
-    documentation or normative source change fails instead of passing unjudged.
+    Strict by construction: with no COMPLETE manifest and no approved exception,
+    a documentation or normative source change fails. main() decides whether the
+    event can carry a body at all; a push cannot, so that event reports
+    NOT_APPLICABLE instead of calling this.
     """
     errors: list[str] = []
 
@@ -1943,7 +1972,16 @@ def main() -> int:
     # A language-pair change must update both sides in the same PR.
     errors.extend(check_mirror_pairing(changed, statuses, exception))
 
-    errors.extend(declaration_errors(changed, complete, exception))
+    push_event = not declaration_applicable()
+    if push_event:
+        # A push that lands a merged pull request carries no body, so judging
+        # the absence of BILINGUAL-MANIFEST failed this required context on
+        # every merge into main -- while the required pull_request run had
+        # already judged the same change with its body. Say NOT_APPLICABLE out
+        # loud rather than passing silently.
+        print(PUSH_DECLARATION_NOT_APPLICABLE)
+    else:
+        errors.extend(declaration_errors(changed, complete, exception))
 
     # A normative source-spec change requires paired reader/spec documents
     # or a formally approved, time-bounded exception.
@@ -1986,7 +2024,15 @@ def main() -> int:
         return 1
 
     print(f"exemptions: {len(EMBEDDED_BILINGUAL_SOURCES)}")
-    print(f"Bilingual documentation and prompt-library gate: PASS ({len(changed)} changed paths inspected).")
+    scope = (
+        " PR-body declarations NOT_APPLICABLE (push event)."
+        if push_event
+        else ""
+    )
+    print(
+        f"Bilingual documentation and prompt-library gate: PASS "
+        f"({len(changed)} changed paths inspected).{scope}"
+    )
     print("This is a structural gate only; semantic parity requires independent review.")
     return 0
 

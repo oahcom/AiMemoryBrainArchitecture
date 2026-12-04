@@ -139,8 +139,24 @@
         "to": "bmcp-protocol"
       },
       {
+        "from": "bmcp-server",
+        "to": "memory-domain"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-storage-sqlite"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-store"
+      },
+      {
         "from": "brain-cli",
         "to": "agent-integration"
+      },
+      {
+        "from": "brain-cli",
+        "to": "memory-authorization"
       },
       {
         "from": "brain-cli",
@@ -164,15 +180,15 @@
       },
       {
         "from": "brain-cli",
+        "to": "memory-runtime"
+      },
+      {
+        "from": "brain-cli",
         "to": "memory-storage"
       },
       {
         "from": "brain-cli",
         "to": "memory-storage-sqlite"
-      },
-      {
-        "from": "brain-cli",
-        "to": "memory-runtime"
       },
       {
         "from": "brain-cli",
@@ -193,6 +209,10 @@
       {
         "from": "memory-compiler",
         "to": "memory-event-store"
+      },
+      {
+        "from": "memory-compiler",
+        "to": "memory-store"
       },
       {
         "from": "memory-context",
@@ -224,7 +244,7 @@
       },
       {
         "from": "memory-runtime",
-        "to": "memory-storage"
+        "to": "memory-store"
       },
       {
         "from": "memory-storage",
@@ -232,7 +252,16 @@
       },
       {
         "from": "memory-storage-sqlite",
+        "to": "memory-authorization"
+      },
+      {
+        "from": "memory-storage-sqlite",
         "to": "memory-domain"
+      },
+      {
+        "from": "memory-storage-sqlite",
+        "to": "memory-event-store",
+        "reason": "RT-01: the five capability Ports are defined in the backend-neutral memory-event-store (L1); this L2 adapter implements them over ActiveWriteTx. L2 -> L1 is downward and adds no cycle."
       },
       {
         "from": "memory-storage-sqlite",
@@ -251,24 +280,19 @@
         "to": "memory-storage"
       }
     ],
-    "declared_optional_edges": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite"
-      },
-      {
-        "from": "memory-compiler",
-        "to": "memory-store"
-      }
-    ],
+    "declared_optional_edges": [],
     "dev_edges": [
+      {
+        "from": "bmcp-server",
+        "to": "agent-integration"
+      },
       {
         "from": "bmcp-server",
         "to": "memory-authorization"
       },
       {
         "from": "bmcp-server",
-        "to": "memory-domain"
+        "to": "memory-context"
       },
       {
         "from": "bmcp-server",
@@ -276,7 +300,7 @@
       },
       {
         "from": "bmcp-server",
-        "to": "memory-storage-sqlite"
+        "to": "memory-storage"
       },
       {
         "from": "brain-bench",
@@ -308,6 +332,11 @@
       },
       {
         "from": "memory-compiler",
+        "to": "memory-event-store",
+        "reason": "V3 freeze matrix: `memory-compiler` L4 depends on `memory-domain`, `memory-context`, `memory-authorization`, `memory-store`, and `memory-event-store`. This dev-only entry activates the `features = [\"testing\"]` test-double surface of `memory-event-store`; it is absent from the default and production graphs."
+      },
+      {
+        "from": "memory-compiler",
         "to": "memory-storage-sqlite"
       },
       {
@@ -331,16 +360,6 @@
         "to": "memory-storage-sqlite"
       }
     ],
-    "known_violations": [
-      {
-        "from": "memory-compiler",
-        "to": "memory-event-store-sqlite",
-        "rule_id": "DEP-ADAPTER-02",
-        "feature_sets": [
-          "all-features"
-        ],
-        "reason": "RT-19 pending remediation: the optional compiler dependency on memory-event-store-sqlite is explicitly forbidden by DEP-ADAPTER-02. Ratcheted only for all-features because the current optional dependency is not activated by default. Remove this entry when RT-19 eliminates the dependency."
-      }
-    ]
+    "known_violations": []
   }
 }

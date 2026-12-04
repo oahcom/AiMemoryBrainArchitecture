@@ -28,13 +28,35 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "ci"))
 
 import check_crate_layering as layering  # noqa: E402
+from git_ref_read import ReadState, read_text_at_ref  # noqa: E402
 
 BASELINE_PATH = ROOT / "scripts" / "ci" / "rt19_pending_removal.json"
 BASELINE_REL = "scripts/ci/rt19_pending_removal.json"
+MANIFEST_REL = "crates/memory-compiler/Cargo.toml"
 PACKAGE = "memory-compiler"
 # Direct dependencies the V3 matrix bans regardless of feature activation.
 # ``optional = true`` gates feature activation, not the architecture edge.
 V3_BANNED_TARGETS = ("rusqlite", "memory-event-store-sqlite")
+
+
+def base_ref():
+    """The commit the ratchet compares against: env pin, then origin/main."""
+    return (
+        os.environ.get("RT19_BASE_SHA")
+        or os.environ.get("GITHUB_BASE_SHA")
+        or "origin/main"
+    )
+
+
+def not_runnable(probe, what):
+    """The gate never got to compare anything; say what and why."""
+    return (
+        f"NOT_RUNNABLE: cannot read {what} at base ref {probe.ref!r} "
+        f"({probe.state.value}): {probe.detail}. This is not a content "
+        "failure; the base commit was never available to compare against. "
+        "Set RT19_BASE_SHA to the pull request's base sha (or check out with "
+        "fetch-depth: 0) and re-run."
+    )
 
 
 def load_baseline(text):
@@ -56,22 +78,6 @@ def ratchet_errors(actual, baseline, base_baseline):
     if expanded:
         errors.append(f"baseline expanded over the base branch: {expanded}")
     return errors
-
-
-def git_show(path, ref):
-    result = subprocess.run(
-        ["git", "show", f"{ref}:{path}"],
-        cwd=ROOT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        check=False,
-    )
-    if result.returncode:
-        raise AssertionError(f"cannot read {path} at {ref}: {result.stderr}")
-    return result.stdout
 
 
 def compile_tree(feature_flag=None):
@@ -96,6 +102,19 @@ def compile_tree(feature_flag=None):
 class Rt19CompilerDependencyParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Resolve the base ref before anything else. On a depth-1 pull-request
+        # checkout `origin/main` does not exist, and every comparison below
+        # would be a comparison against nothing. That is NOT_RUNNABLE, not
+        # FAILED: skipping the class is how this file says "I could not look"
+        # so pytest reports `skipped` instead of an assertion error.
+        cls.base_ref = base_ref()
+        cls.base_probe = read_text_at_ref(ROOT, cls.base_ref, BASELINE_REL)
+        if cls.base_probe.state in (
+            ReadState.UNRESOLVABLE,
+            ReadState.GIT_UNAVAILABLE,
+        ):
+            raise unittest.SkipTest(not_runnable(cls.base_probe, BASELINE_REL))
+
         cls.config = layering.load_json(layering.CONFIG_PATH)
         cls.metadata = layering.run_metadata()
         cls.packages, cls.layer_by_name = layering.package_maps(
@@ -150,27 +169,31 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
                         unexpected.append(f"{source} -> {target} [{rule_id}] {feature_set}")
         self.assertEqual(unexpected, [], "unexempted reverse layer edges")
 
-    def test_all_features_really_activates_feature_gated_dependencies(self):
-        """Prove the graph came from --all-features, not from default features."""
-        features = self.manifest.get("features", {})
-        self.assertEqual(features.get("default"), [], "compiler default features changed")
-        self.assertNotIn(
-            "sqlite",
-            features.get("default", []),
-            "the sqlite feature must stay non-default for this proof",
+    def test_compiler_declares_no_banned_dependency_or_feature(self):
+        """The removal is physical: no optional entry and no `sqlite` feature."""
+        self.assertEqual(
+            self.manifest.get("features", {}),
+            {},
+            "the compiler must not carry feature switches after RT-19",
         )
         optional = {
             name
             for name, dependency in self.manifest.get("dependencies", {}).items()
             if isinstance(dependency, dict) and dependency.get("optional", False)
         }
-        self.assertTrue(optional, "the compiler declares no optional dependency")
-        for name in sorted(optional):
-            self.assertRegex(
+        self.assertEqual(
+            optional, set(), "the compiler must declare no optional dependency"
+        )
+        for name in V3_BANNED_TARGETS:
+            self.assertNotIn(
+                name,
+                self.manifest.get("dependencies", {}),
+                f"{name} must not appear in the compiler manifest at all",
+            )
+            self.assertNotRegex(
                 self.all_features_tree,
                 rf"(?m)(?:^|\s){re.escape(name)} v",
-                f"{name} is optional but missing from --all-features: the graph "
-                "was not resolved with all features",
+                f"{name} must not resolve into the compiler dependency tree",
             )
 
     def test_actual_banned_edges_equal_the_registered_baseline(self):
@@ -194,29 +217,32 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
         )
 
     def test_head_baseline_is_subset_of_base_branch_baseline(self):
-        base_ref = (
-            os.environ.get("RT19_BASE_SHA")
-            or os.environ.get("GITHUB_BASE_SHA")
-            or "origin/main"
-        )
-        try:
-            base = load_baseline(git_show(BASELINE_REL, base_ref))
-        except AssertionError:
+        ref = self.base_ref
+        probe = self.base_probe
+
+        if probe.state is ReadState.READ_OK:
+            base = load_baseline(probe.text())
+        elif probe.state is ReadState.ABSENT:
             # Bootstrap: this PR introduces the baseline file, so the base
-            # commit has no registration yet. The base commit's own manifest
-            # is the ground truth for which bans already existed there.
-            base_manifest = tomllib.loads(
-                git_show("crates/memory-compiler/Cargo.toml", base_ref)
-            )
+            # commit has no registration yet. The base commit's own manifest is
+            # the ground truth for which bans already existed there.
+            base_manifest = read_text_at_ref(ROOT, ref, MANIFEST_REL)
+            if base_manifest.state is not ReadState.READ_OK:
+                self.skipTest(not_runnable(base_manifest, MANIFEST_REL))
             base = {
                 (PACKAGE, name)
-                for name in base_manifest.get("dependencies", {})
+                for name in tomllib.loads(base_manifest.text()).get(
+                    "dependencies", {}
+                )
                 if name in V3_BANNED_TARGETS
             }
+        else:
+            self.skipTest(not_runnable(probe, BASELINE_REL))
+
         self.assertEqual(
             ratchet_errors(self.baseline, self.baseline, base),
             [],
-            f"head baseline is not a subset of {base_ref}: expanding the "
+            f"head baseline is not a subset of {ref}: expanding the "
             "baseline to hide a new edge is not admissible",
         )
 
@@ -260,9 +286,16 @@ class Rt19CompilerDependencyParityTests(unittest.TestCase):
         self.assertEqual(offenders, [], "rusqlite references survive in the compiler")
 
     def test_default_graph_activates_neither_the_adapter_nor_rusqlite(self):
-        """`default = []` is only real if the default graph stays adapter-free."""
+        """No feature table is only real if the default graph stays adapter-free."""
         features = self.manifest.get("features", {})
-        self.assertEqual(features.get("default"), [], "default features must stay empty")
+        self.assertEqual(
+            features,
+            {},
+            "the compiler must not carry a feature table after RT-19",
+        )
+        self.assertNotIn(
+            "default", features, "the compiler must not declare a default feature"
+        )
         default_tree = compile_tree()
         for banned in V3_BANNED_TARGETS:
             self.assertNotRegex(

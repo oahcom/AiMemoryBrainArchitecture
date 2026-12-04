@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Tests for the repository hygiene and new-file admission gates."""
 
 import os
@@ -3012,6 +3012,49 @@ class RepositoryHygieneTests(unittest.TestCase):
             "unrecognized=0 violations=0",
             result.stdout,
         )
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SKIP_DIRECTORIES = frozenset({".git", "target", "node_modules", ".venv"})
+UTF8_BOM = b"\xef\xbb\xbf"
+
+
+def utf8_bom_python_sources(root):
+    """Repository-relative paths of .py files that start with a UTF-8 BOM.
+
+    A BOM is legal Python at import time, so nothing notices it until a tool
+    reads the file as text and calls compile()/ast.parse(): the BOM then
+    arrives as U+FEFF and the parse fails. #2610 stripped the three files that
+    carried one; this is the rule that keeps a fourth from landing.
+    """
+    offenders = []
+    for path in sorted(Path(root).rglob("*.py")):
+        if SKIP_DIRECTORIES.intersection(path.relative_to(root).parts):
+            continue
+        if path.read_bytes()[:3] == UTF8_BOM:
+            offenders.append(path.relative_to(root).as_posix())
+    return offenders
+
+
+class PythonSourceEncodingTests(unittest.TestCase):
+    def test_no_python_source_starts_with_a_utf8_bom(self):
+        offenders = utf8_bom_python_sources(REPO_ROOT)
+        self.assertEqual(
+            offenders,
+            [],
+            msg=(
+                "these .py files start with a UTF-8 BOM; strip it with "
+                "UTF8Encoding(false) so text-read + compile() consumers can "
+                "parse them: " + ", ".join(offenders)
+            ),
+        )
+
+    def test_the_bom_detector_flags_a_fixture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "clean.py").write_text("print(1)\n", encoding="utf-8")
+            (root / "bom.py").write_bytes(UTF8_BOM + b"print(1)\n")
+            self.assertEqual(utf8_bom_python_sources(root), ["bom.py"])
 
 
 if __name__ == "__main__":

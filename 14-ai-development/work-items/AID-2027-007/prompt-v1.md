@@ -40,7 +40,7 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2027-001 RT-11 slice 2: whole-turn High-Cache tail rotation
+# AID-2027-007 RT-11 slice 2: whole-turn High-Cache tail rotation
 
 ## Task as dispatched to this lane
 

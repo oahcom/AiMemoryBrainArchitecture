@@ -5,7 +5,7 @@
 //! external authorization and publication gates have succeeded.
 
 use memory_domain::{
-    scope_set_contains_all, ActorRef, DomainError, MemoryLifecycle, OpaqueId, ScopeRef,
+    scope_set_contains_all, ActorRef, DomainError, MemoryLifecycle, OpaqueId, ScopeRef, TaintSet,
     TemporalRef, TimeValue,
 };
 use serde::{Deserialize, Serialize};
@@ -82,6 +82,8 @@ pub struct ContextCandidate {
     pub evidence_refs: Vec<OpaqueId>,
     pub epistemic_qualifiers: Vec<String>,
     pub content_hash: String,
+    /// Trust-boundary taint inherited from the retrieved source.
+    pub taint: TaintSet,
 }
 
 impl ContextCandidate {
@@ -112,6 +114,22 @@ impl ContextCandidate {
         }
         Ok(())
     }
+
+    /// Constructs a transformed candidate from this candidate.
+    ///
+    /// The transformation may change content, but cannot clear source taint.
+    pub fn derive_rendered_content(&self, rendered_content: String) -> Result<Self, ContextError> {
+        if rendered_content.trim().is_empty() {
+            return Err(ContextError::EmptyField("rendered_content"));
+        }
+
+        let mut derived = self.clone();
+        derived.taint = TaintSet::derived_from([self.taint]);
+        derived.content_hash = content_hash_for(&rendered_content);
+        derived.rendered_content = rendered_content;
+
+        Ok(derived)
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -128,6 +146,8 @@ pub struct ContextEntry {
     pub epistemic_qualifiers: Vec<String>,
     pub content_hash: String,
     pub rendered_bytes: usize,
+    /// Taint survives context materialization and subsequent edits.
+    pub taint: TaintSet,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -941,7 +961,10 @@ fn apply_change_operation(
             {
                 return Err(ContextError::ImmutableMemoryVersion);
             }
-            snapshot.entries[index] = updated.clone();
+            let mut replacement = updated.clone();
+            replacement.taint =
+                TaintSet::derived_from([snapshot.entries[index].taint, replacement.taint]);
+            snapshot.entries[index] = replacement;
         }
         ChangeSetOperation::Remove {
             operation_id,
@@ -1001,6 +1024,8 @@ fn apply_change_operation(
             }
             if let Some(index) = position {
                 let old = snapshot.entries.remove(index);
+                let mut next_entry = replacement.clone();
+                next_entry.taint = TaintSet::derived_from([old.taint, next_entry.taint]);
                 append_tombstone(
                     snapshot,
                     &old,
@@ -1008,7 +1033,7 @@ fn apply_change_operation(
                     reason,
                     TombstoneKind::Replaced,
                 );
-                snapshot.entries.insert(index, replacement.clone());
+                snapshot.entries.insert(index, next_entry);
             } else {
                 snapshot.entries.push(replacement.clone());
             }
@@ -1741,6 +1766,7 @@ pub fn build_context_with_selection(
             epistemic_qualifiers: candidate.epistemic_qualifiers,
             content_hash,
             rendered_bytes: bytes,
+            taint: candidate.taint,
         });
     }
 
@@ -2685,6 +2711,7 @@ mod tests {
             evidence_refs: vec![],
             epistemic_qualifiers: vec!["reported".into()],
             content_hash: content_hash_for(content),
+            taint: memory_domain::TaintSet::clean(),
         }
     }
 
@@ -3906,6 +3933,7 @@ mod changeset_tests {
                 evidence_refs: vec![],
                 epistemic_qualifiers: vec![],
                 content_hash: content_hash_for(content),
+                taint: memory_domain::TaintSet::clean(),
             })
             .collect();
         build_context(
@@ -4275,6 +4303,7 @@ mod sufficiency_tests {
             epistemic_qualifiers: vec![],
             content_hash: content_hash_for("grounded content"),
             rendered_bytes: "grounded content".len(),
+            taint: memory_domain::TaintSet::clean(),
         };
         ContextSnapshot {
             identity,
@@ -4543,6 +4572,7 @@ mod pr433_tests {
             evidence_refs: vec![],
             epistemic_qualifiers: vec!["reported".into()],
             content_hash: content_hash_for(content),
+            taint: memory_domain::TaintSet::clean(),
         }
     }
 

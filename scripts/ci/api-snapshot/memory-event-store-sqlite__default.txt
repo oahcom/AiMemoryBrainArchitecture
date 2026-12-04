@@ -111,10 +111,15 @@ pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence:
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::projection_for(&self, &str) -> core::result::Result<core::option::Option<memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection>, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::projections(&self) -> core::result::Result<alloc::vec::Vec<memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceProjection>, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::restore_backup_with_gate(&self, impl core::convert::AsRef<std::path::Path>, impl core::convert::AsRef<std::path::Path>, &memory_event_store_sqlite::authoritative_fence::AuthorityRestoreGate) -> core::result::Result<usize, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
+pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::restore_gate_from_persisted_state(&self) -> core::result::Result<memory_event_store_sqlite::authoritative_fence::AuthorityRestoreGate, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
+pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::target_projection_for(&self, memory_domain::domain_value_objects::CanonicalFenceTargetKind, &str) -> core::result::Result<core::option::Option<memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection>, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
+pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::target_projections(&self) -> core::result::Result<alloc::vec::Vec<memory_event_store_sqlite::authoritative_fence::AuthoritativeTargetFenceProjection>, memory_event_store_sqlite::authoritative_fence::AuthoritativeFenceError>
 impl core::clone::Clone for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::clone(&self) -> Self
 impl core::fmt::Debug for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl memory_event_store::publication_fence::PublicationFencePort for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
+pub fn memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence::fence_projection(&self, &str) -> core::result::Result<core::option::Option<memory_event_store::publication_fence::FenceProjection>, memory_event_store::publication_fence::FenceLookupError>
 impl core::marker::Forget for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 impl core::marker::Freeze for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
 impl core::marker::Move for memory_event_store_sqlite::authoritative_fence::AuthoritativeForgetFence
@@ -561,6 +566,12 @@ pub fn memory_event_store_sqlite::PendingCompileIntent::eq(&self, &Self) -> bool
 impl core::fmt::Debug for memory_event_store_sqlite::PendingCompileIntent
 pub fn memory_event_store_sqlite::PendingCompileIntent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for memory_event_store_sqlite::PendingCompileIntent
+impl memory_event_store::compiler_input::CompileIntent for memory_event_store_sqlite::PendingCompileIntent
+pub fn memory_event_store_sqlite::PendingCompileIntent::envelope_payload_digest(&self) -> &str
+pub fn memory_event_store_sqlite::PendingCompileIntent::event_id(&self) -> &str
+pub fn memory_event_store_sqlite::PendingCompileIntent::payload_bytes(&self) -> alloc::vec::Vec<u8>
+pub fn memory_event_store_sqlite::PendingCompileIntent::receipt_id(&self) -> &str
+pub fn memory_event_store_sqlite::PendingCompileIntent::receipt_payload_digest(&self) -> &str
 impl core::marker::Forget for memory_event_store_sqlite::PendingCompileIntent
 impl core::marker::Freeze for memory_event_store_sqlite::PendingCompileIntent
 impl core::marker::Move for memory_event_store_sqlite::PendingCompileIntent
@@ -645,9 +656,71 @@ impl<T> core::convert::From<T> for memory_event_store_sqlite::SqliteAdmissionLed
 pub fn memory_event_store_sqlite::SqliteAdmissionLedger::from(T) -> T
 impl<T> typenum::type_operators::Same for memory_event_store_sqlite::SqliteAdmissionLedger
 pub type memory_event_store_sqlite::SqliteAdmissionLedger::Output = T
+pub struct memory_event_store_sqlite::SqliteCompileOutbox
+impl memory_event_store::uow_ports::CompileOutboxPort<memory_storage_sqlite::uow::ActiveWriteTx<'_>> for memory_event_store_sqlite::SqliteCompileOutbox
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::enqueue_compile(&self, &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, i64) -> core::result::Result<i64, memory_event_store::uow_ports::UowPortError>
+impl core::marker::Forget for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::marker::Freeze for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::marker::Move for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::marker::Send for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::marker::Sync for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::marker::Unpin for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::marker::UnsafeUnpin for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store_sqlite::SqliteCompileOutbox
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store_sqlite::SqliteCompileOutbox
+impl<T, U> core::convert::Into<U> for memory_event_store_sqlite::SqliteCompileOutbox where U: core::convert::From<T>
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store_sqlite::SqliteCompileOutbox where U: core::convert::Into<T>
+pub type memory_event_store_sqlite::SqliteCompileOutbox::Error = never
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store_sqlite::SqliteCompileOutbox where U: core::convert::TryFrom<T>
+pub type memory_event_store_sqlite::SqliteCompileOutbox::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_event_store_sqlite::SqliteCompileOutbox where T: 'static + ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store_sqlite::SqliteCompileOutbox where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store_sqlite::SqliteCompileOutbox where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_event_store_sqlite::SqliteCompileOutbox
+pub fn memory_event_store_sqlite::SqliteCompileOutbox::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_event_store_sqlite::SqliteCompileOutbox
+pub type memory_event_store_sqlite::SqliteCompileOutbox::Output = T
+pub struct memory_event_store_sqlite::SqliteEventAcceptance
+impl memory_event_store::uow_ports::EventAcceptancePort<memory_storage_sqlite::uow::ActiveWriteTx<'_>> for memory_event_store_sqlite::SqliteEventAcceptance
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::accept_event(&self, &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &memory_event_store::uow_ports::EventAcceptanceDraft) -> core::result::Result<i64, memory_event_store::uow_ports::UowPortError>
+impl core::marker::Forget for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::marker::Freeze for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::marker::Move for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::marker::Send for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::marker::Sync for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::marker::Unpin for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::marker::UnsafeUnpin for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::panic::unwind_safe::RefUnwindSafe for memory_event_store_sqlite::SqliteEventAcceptance
+impl core::panic::unwind_safe::UnwindSafe for memory_event_store_sqlite::SqliteEventAcceptance
+impl<T, U> core::convert::Into<U> for memory_event_store_sqlite::SqliteEventAcceptance where U: core::convert::From<T>
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_event_store_sqlite::SqliteEventAcceptance where U: core::convert::Into<T>
+pub type memory_event_store_sqlite::SqliteEventAcceptance::Error = never
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_event_store_sqlite::SqliteEventAcceptance where U: core::convert::TryFrom<T>
+pub type memory_event_store_sqlite::SqliteEventAcceptance::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_event_store_sqlite::SqliteEventAcceptance where T: 'static + ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_event_store_sqlite::SqliteEventAcceptance where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_event_store_sqlite::SqliteEventAcceptance where T: ?core::marker::Sized
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_event_store_sqlite::SqliteEventAcceptance
+pub fn memory_event_store_sqlite::SqliteEventAcceptance::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_event_store_sqlite::SqliteEventAcceptance
+pub type memory_event_store_sqlite::SqliteEventAcceptance::Output = T
 pub struct memory_event_store_sqlite::SqliteEventStore
 impl memory_event_store_sqlite::SqliteEventStore
+pub fn memory_event_store_sqlite::SqliteEventStore::accept_event_row_in_transaction(&memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_event_store::EventEnvelope, &[memory_domain::ScopeRef]) -> core::result::Result<i64, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::accept_in_transaction(&memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_event_store::EventEnvelope, &[memory_domain::ScopeRef]) -> core::result::Result<memory_event_store::AcceptedReceipt, memory_event_store::EventStoreError>
+pub fn memory_event_store_sqlite::SqliteEventStore::enqueue_compile_in_transaction(&memory_storage_sqlite::uow::ActiveWriteTx<'_>, i64) -> core::result::Result<i64, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::in_memory() -> core::result::Result<Self, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::open(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<Self, memory_event_store::EventStoreError>
 pub fn memory_event_store_sqlite::SqliteEventStore::pending_compile_intents(&self) -> core::result::Result<alloc::vec::Vec<memory_event_store_sqlite::PendingCompileIntent>, memory_event_store::EventStoreError>

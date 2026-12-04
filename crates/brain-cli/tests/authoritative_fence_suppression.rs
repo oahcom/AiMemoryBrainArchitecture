@@ -1,5 +1,3 @@
-#![cfg(feature = "sqlite")]
-
 use memory_compiler::authoritative_fence::{
     AuthoritativeCompilerFenceError, AuthoritativeCompilerFenceGate,
     AuthoritativeFencePublicationAuthority,
@@ -132,8 +130,9 @@ fn authority(
     scopes: Vec<ScopeRef>,
     d_generation: u64,
     i_epoch: u64,
-) -> AuthoritativeFencePublicationAuthority<DummyAuthority> {
-    let gate = AuthoritativeCompilerFenceGate::open(path).unwrap();
+) -> AuthoritativeFencePublicationAuthority<DummyAuthority, AuthoritativeForgetFence> {
+    let gate =
+        AuthoritativeCompilerFenceGate::from_fence(AuthoritativeForgetFence::open(path).unwrap());
     AuthoritativeFencePublicationAuthority::new(inner, gate, scopes, d_generation, i_epoch)
 }
 
@@ -233,7 +232,8 @@ fn stale_observed_watermarks_fail_closed() {
 #[test]
 fn empty_scope_list_fails_closed() {
     let path = temp_path("empty");
-    let gate = AuthoritativeCompilerFenceGate::open(&path).unwrap();
+    let gate =
+        AuthoritativeCompilerFenceGate::from_fence(AuthoritativeForgetFence::open(&path).unwrap());
 
     assert!(matches!(
         gate.evaluate_scopes(&[], 0, 0),
