@@ -167,12 +167,19 @@ class CandidatePR:
 
 UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
+DEFAULT_SESSION_DB = "/var/lib/so-mcp/work-items.sqlite3"
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
+_FENCED_CODE_RE = re.compile(r"```.*?```", re.DOTALL)
+_INLINE_CODE_RE = re.compile(r"`[^`]*`")
 _VERDICT_KV_LINE_RE = re.compile(
-    r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|最终裁决|裁决)\s*[:：]\s*(.+?)\s*$",
+    r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,
 )
 _VERDICT_JSON_RE = re.compile(r'"verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
+_GLOBAL_CONFLICT_RE = re.compile(
+    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
+    re.IGNORECASE,
+)
 _STANDALONE_VERDICT_TOKENS = frozenset({
     "APPROVE",
     "REJECT",
@@ -194,15 +201,19 @@ def _normalize_verdict_value(raw: str) -> str:
 
 
 def parse_strict_final_verdict(reply_text: str) -> Tuple[bool, str]:
-    """Fail-Closed parser: accepts ONLY an explicit, unambiguous final APPROVE verdict."""
+    """Fail-Closed parser: accepts ONLY an explicit, unambiguous final APPROVE verdict with zero global conflicts."""
     if not reply_text or not reply_text.strip():
         return False, "empty review reply"
 
+    stripped_code = _INLINE_CODE_RE.sub("", _FENCED_CODE_RE.sub("", reply_text))
+    if _GLOBAL_CONFLICT_RE.search(stripped_code):
+        return False, "global negative or conditional verdict phrase detected"
+
     declarations: List[str] = []
-    for m in _VERDICT_JSON_RE.finditer(reply_text):
+    for m in _VERDICT_JSON_RE.finditer(stripped_code):
         declarations.append(_normalize_verdict_value(m.group(1)))
 
-    for raw_line in reply_text.splitlines():
+    for raw_line in stripped_code.splitlines():
         plain_line = _HTML_TAG_RE.sub("", raw_line).strip()
         if not plain_line:
             continue
@@ -239,7 +250,10 @@ def _resolve_verified_raw_reply(
         ap = Path(archive_path)
         if not ap.is_file():
             return None, f"{role} {sid} archive_path missing: {archive_path}"
-        reply_bytes = ap.read_bytes()
+        try:
+            reply_bytes = ap.read_bytes()
+        except OSError as exc:
+            return None, f"{role} {sid} archive read error: {exc}"
         if hashlib.sha256(reply_bytes).hexdigest() != expected_sha256:
             return None, f"{role} {sid} archive SHA256 tampered"
         return reply_bytes.decode("utf-8", errors="replace"), "archive_path"
@@ -302,14 +316,14 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
                         return False, f"{role} {sid} lacks cold-start session.create record in so-mcp"
 
                     send_rows = con.execute(
-                        "SELECT arguments_json, result_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded'",
+                        "SELECT arguments_json, result_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded' ORDER BY rowid DESC",
                         (sid,),
                     ).fetchall()
                     if not send_rows:
                         return False, f"{role} {sid} has no succeeded session.send record in so-mcp"
 
-                    matched_digest: Optional[str] = None
-                    last_err = f"{role} {sid} has no succeeded session.send prompt bound to head {min_sha}"
+                    # Select the LATEST SHA-bound session.send turn only (never allow an older APPROVE to override a newer REJECT).
+                    latest_res_obj: Optional[Dict[str, Any]] = None
                     for raw_args, raw_res in send_rows:
                         try:
                             args_obj = json.loads(raw_args or "{}")
@@ -319,39 +333,33 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
                         if not isinstance(args_obj, dict) or not isinstance(res_obj, dict):
                             continue
                         prompt_text = str(args_obj.get("prompt") or "")
-                        if not (head_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text)):
-                            continue
-                        if res_obj.get("reply_state") != "captured" or not res_obj.get("receipt_durable"):
-                            last_err = f"{role} {sid} reply is not durably captured"
-                            continue
-                        r_sha = str(res_obj.get("reply_sha256") or "").strip()
-                        if not r_sha:
-                            last_err = f"{role} {sid} missing reply_sha256 in durable receipt"
-                            continue
-                        ev_r_sha = str(evidence.get(f"{role}_reply_sha256") or "").strip()
-                        if ev_r_sha and ev_r_sha != r_sha:
-                            last_err = f"{role} {sid} reply_sha256 mismatch"
-                            continue
-                        reply_text, src_or_err = _resolve_verified_raw_reply(
-                            db_path=db_path,
-                            role=role,
-                            sid=sid,
-                            expected_sha256=r_sha,
-                            res_obj=res_obj,
-                            evidence=evidence,
-                        )
-                        if reply_text is None:
-                            last_err = src_or_err
-                            continue
-                        ok_verdict, v_reason = parse_strict_final_verdict(reply_text)
-                        if not ok_verdict:
-                            last_err = f"{role} {sid} strict verdict check failed: {v_reason}"
-                            continue
-                        matched_digest = r_sha
-                        break
-                    if not matched_digest:
-                        return False, last_err
-                    reply_digests[role] = matched_digest
+                        if head_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
+                            latest_res_obj = res_obj
+                            break
+                    if latest_res_obj is None:
+                        return False, f"{role} {sid} has no succeeded session.send prompt bound to head {min_sha}"
+                    if latest_res_obj.get("reply_state") != "captured" or not latest_res_obj.get("receipt_durable"):
+                        return False, f"{role} {sid} latest reply is not durably captured"
+                    r_sha = str(latest_res_obj.get("reply_sha256") or "").strip()
+                    if not r_sha:
+                        return False, f"{role} {sid} missing reply_sha256 in durable receipt"
+                    ev_r_sha = str(evidence.get(f"{role}_reply_sha256") or "").strip()
+                    if ev_r_sha and ev_r_sha != r_sha:
+                        return False, f"{role} {sid} reply_sha256 mismatch"
+                    reply_text, src_or_err = _resolve_verified_raw_reply(
+                        db_path=db_path,
+                        role=role,
+                        sid=sid,
+                        expected_sha256=r_sha,
+                        res_obj=latest_res_obj,
+                        evidence=evidence,
+                    )
+                    if reply_text is None:
+                        return False, src_or_err
+                    ok_verdict, v_reason = parse_strict_final_verdict(reply_text)
+                    if not ok_verdict:
+                        return False, f"{role} {sid} strict verdict check failed: {v_reason}"
+                    reply_digests[role] = r_sha
 
                 if reply_digests["reviewer_1"] == reply_digests["reviewer_2"]:
                     return False, "reviewer_1 and reviewer_2 share identical reply_sha256 (duplicated review output)"
@@ -851,7 +859,7 @@ def run_release_train(
     require_review_evidence: bool = True,
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
-    session_db: Optional[str] = None,
+    session_db: Optional[str] = DEFAULT_SESSION_DB,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
@@ -866,13 +874,21 @@ def run_release_train(
         tag_base = daily_release_tag()
         gh = GitHubCLI(repo, dry_run=dry_run)
         prs = gh.list_ready_prs(today_branch=today_branch)
-        sess_verifier = make_sqlite_session_verifier(Path(session_db)) if session_db else None
+        if require_review_evidence:
+            if not session_db or not str(session_db).strip():
+                raise RuntimeError("Strict release mode requires --session-db (Fail-Closed: cannot skip SQLite provenance verification)")
+            db_p = Path(session_db)
+            if not db_p.is_file():
+                raise RuntimeError(f"Strict release mode session provenance DB missing at {db_p} (Fail-Closed)")
+            sess_verifier = make_sqlite_session_verifier(db_p)
+        else:
+            sess_verifier = make_sqlite_session_verifier(Path(session_db)) if (session_db and Path(session_db).is_file()) else None
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
         if dry_run:
             advisory_warnings: List[Dict[str, Any]] = []
             for p in eligible:
-                ok_rev, rev_reason = verify_review_evidence(p.comments, p.head_sha)
+                ok_rev, rev_reason = verify_review_evidence(p.comments, p.head_sha, session_verifier=sess_verifier)
                 if not ok_rev:
                     advisory_warnings.append({"number": p.number, "warning": rev_reason})
             return {
@@ -1351,7 +1367,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--require-review-evidence", action="store_true", default=True, help="Enforce strict 3-session AIMBA_REVIEW_EVIDENCE hard gate (default: enabled)")
     parser.add_argument("--chatgpt-eval-cmd", default=None, help="Stateless command reading Owner prompt on stdin and printing ChatGPT response on stdout")
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
-    parser.add_argument("--session-db", default=None, help="Read-only path to so-mcp work-items.sqlite3 for reviewer session provenance verification")
+    parser.add_argument("--session-db", default=DEFAULT_SESSION_DB, help="Read-only path to so-mcp work-items.sqlite3 (mandatory in strict mode)")
     args = parser.parse_args(argv)
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))

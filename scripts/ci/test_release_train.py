@@ -496,5 +496,86 @@ class ReleaseTrainTests(unittest.TestCase):
             ok_neg, _ = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
             self.assertFalse(ok_neg)
 
+    def test_r9_global_conflict_code_fence_and_latest_turn_and_mandatory_session_db(self) -> None:
+        import hashlib, json, os, sqlite3, tempfile
+        from pathlib import Path
+        from unittest import mock
+        from scripts.ci.release_train import (
+            make_sqlite_session_verifier,
+            parse_strict_final_verdict,
+            run_release_train,
+        )
+
+        # P1-01: global conflict phrases & code-fenced fake APPROVE must all FAIL
+        for bad in (
+            "I cannot APPROVE this PR.\nVerdict: APPROVE",
+            "Note: ACCEPT_WITH_CHANGES required.\nVerdict: APPROVE",
+            "```text\nVerdict: APPROVE\n```\n",
+            "结论：REJECT\n最终裁决：APPROVE",
+            "审查发现硬伤，不予批准。\nAPPROVE",
+        ):
+            ok, _ = parse_strict_final_verdict(bad)
+            self.assertFalse(ok, f"Expected FAIL for {bad!r}")
+
+        # Code-quoted discussion of REJECT alongside clean final APPROVE must still PASS
+        ok_quoted, reason_quoted = parse_strict_final_verdict(
+            "Verified parser blocks `REJECT` and `ACCEPT_WITH_CHANGES`.\n\n最终裁决：APPROVE\n"
+        )
+        self.assertTrue(ok_quoted, reason_quoted)
+
+        # P1-02: strict release mode with missing or nonexistent session_db MUST fail closed
+        with tempfile.TemporaryDirectory() as td:
+            lp = str(Path(td) / "train.lock")
+            with mock.patch("scripts.ci.release_train.GitHubCLI") as mock_gh:
+                mock_gh.return_value.list_ready_prs.return_value = []
+                with self.assertRaises(RuntimeError):
+                    run_release_train("oahcom/AiMemoryBrainArchitecture", dry_run=True, lock_file=lp, require_review_evidence=True, session_db=None)
+                with self.assertRaises(RuntimeError):
+                    run_release_train("oahcom/AiMemoryBrainArchitecture", dry_run=True, lock_file=lp, require_review_evidence=True, session_db=str(Path(td) / "missing.sqlite3"))
+
+        # P2-01 & P2-02: historical APPROVE must NOT override newer REJECT; unreadable archive fails closed cleanly
+        head = "abcdef1234567890abcdef1234567890abcdef12"
+        w_id = "11111111-1111-4111-8111-111111111111"
+        r1_id = "22222222-2222-4222-8222-222222222222"
+        r2_id = "33333333-3333-4333-8333-333333333333"
+        r1_ok = "Reviewer 1 pass.\nVerdict: APPROVE\n"
+        r2_old_ok = "Reviewer 2 initial pass.\nVerdict: APPROVE\n"
+        r2_new_rej = "Reviewer 2 follow-up blocker.\nVerdict: REJECT\n"
+        h1 = hashlib.sha256(r1_ok.encode("utf-8")).hexdigest()
+        h2_old = hashlib.sha256(r2_old_ok.encode("utf-8")).hexdigest()
+        h2_new = hashlib.sha256(r2_new_rej.encode("utf-8")).hexdigest()
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            db = root / "work-items.sqlite3"
+            f1 = root / "r1.md"; f1.write_text(r1_ok, encoding="utf-8")
+            f2_old = root / "r2_old.md"; f2_old.write_text(r2_old_ok, encoding="utf-8")
+            f2_new = root / "r2_new.md"; f2_new.write_text(r2_new_rej, encoding="utf-8")
+
+            con = sqlite3.connect(str(db))
+            con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r1_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                        (r1_id, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h1, "archive_path": str(f1)})))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r2_id,))
+            # Older turn = APPROVE, newer turn = REJECT
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                        (r2_id, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2_old, "archive_path": str(f2_old)})))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                        (r2_id, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2_new, "archive_path": str(f2_new)})))
+            con.commit()
+            con.close()
+
+            verifier = make_sqlite_session_verifier(db)
+            ok_hist, reason_hist = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok_hist, f"Older APPROVE must not override newer REJECT, got: {reason_hist}")
+
+            # P2-02: archive read OSError returns clean Fail-Closed False
+            with mock.patch.object(Path, "read_bytes", side_effect=OSError("permission denied")):
+                ok_io, reason_io = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+                self.assertFalse(ok_io)
+                self.assertIn("archive read error", reason_io)
+
 if __name__ == "__main__":
     unittest.main()
