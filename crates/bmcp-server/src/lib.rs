@@ -9,10 +9,12 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
+pub mod composition;
 pub mod memory_read;
 #[cfg(test)]
 mod memory_read_tests;
 mod response_writer;
+mod sqlite_memory_read;
 mod tool_catalog;
 mod transport_auth;
 

@@ -213,6 +213,105 @@ impl AuthoritativeForgetFence {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    pub fn target_projections(
+        &self,
+    ) -> Result<Vec<AuthoritativeTargetFenceProjection>, AuthoritativeFenceError> {
+        let conn = self.connect()?;
+
+        let mut stmt = conn.prepare(
+            "SELECT target_kind, target_id, namespace_key, issuer,
+                    d_fence_generation, d_commit_cursor,
+                    i_permission_epoch, reason_digest
+             FROM authoritative_target_fences
+             ORDER BY target_kind, target_id",
+        )?;
+
+        let rows = stmt
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, String>(3)?,
+                    row.get::<_, i64>(4)?,
+                    row.get::<_, i64>(5)?,
+                    row.get::<_, i64>(6)?,
+                    row.get::<_, String>(7)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+
+        rows.into_iter()
+            .map(
+                |(
+                    kind,
+                    target_id,
+                    namespace_key,
+                    issuer,
+                    generation,
+                    cursor,
+                    epoch,
+                    reason_digest,
+                )| {
+                    let target_kind = match kind.as_str() {
+                        "Memory" => CanonicalFenceTargetKind::Memory,
+                        "Version" => CanonicalFenceTargetKind::Version,
+                        _ => {
+                            return Err(AuthoritativeFenceError::InvalidProjection(
+                                "unknown canonical target kind",
+                            ));
+                        }
+                    };
+
+                    let generation = u64::try_from(generation).map_err(|_| {
+                        AuthoritativeFenceError::InvalidProjection(
+                            "negative target D fence generation",
+                        )
+                    })?;
+                    let cursor = u64::try_from(cursor).map_err(|_| {
+                        AuthoritativeFenceError::InvalidProjection(
+                            "negative target D commit cursor",
+                        )
+                    })?;
+                    let epoch = u64::try_from(epoch).map_err(|_| {
+                        AuthoritativeFenceError::InvalidProjection(
+                            "negative target I permission epoch",
+                        )
+                    })?;
+
+                    Ok(AuthoritativeTargetFenceProjection {
+                        target_kind,
+                        target_id,
+                        namespace_key,
+                        issuer,
+                        d_fence_generation: generation,
+                        d_commit_cursor: cursor,
+                        i_permission_epoch: epoch,
+                        reason_digest,
+                    })
+                },
+            )
+            .collect()
+    }
+
+    pub fn restore_gate_from_persisted_state(
+        &self,
+    ) -> Result<AuthorityRestoreGate, AuthoritativeFenceError> {
+        let required_projections = self.projections()?;
+        let required_targets = self.target_projections()?;
+
+        if required_projections.is_empty() && required_targets.is_empty() {
+            return Err(AuthoritativeFenceError::StaleProjection(
+                "persisted authority state has no restore requirements",
+            ));
+        }
+
+        Ok(AuthorityRestoreGate {
+            required_projections,
+            required_targets,
+        })
+    }
+
     pub fn is_namespace_fenced(
         &self,
         namespace_key: &str,

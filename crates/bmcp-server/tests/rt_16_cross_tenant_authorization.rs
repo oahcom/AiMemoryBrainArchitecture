@@ -1,4 +1,5 @@
 use bmcp_server::{
+    composition::ProductionMemoryReadComposition,
     handle_request_body_with_transport_authenticator_and_memory_port,
     AuthenticatedTransportIdentity, ContentTrustDto, MemoryCandidateDto, MemoryReadPort,
     MemoryReadPortError, ProvenanceBindingKindDto, ProvenanceRecordDto, ProvenanceSourceLevelDto,
@@ -6,6 +7,11 @@ use bmcp_server::{
     SearchCandidatesRequest, SearchCandidatesResponse, TaintSetDto, TransportAuthenticationError,
     TransportAuthenticator,
 };
+use memory_domain::{
+    Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
+};
+use memory_storage::{CommitRequest, MemoryStorage};
+use memory_storage_sqlite::SqliteMemoryStorage;
 use serde_json::Value;
 use std::sync::Mutex;
 
@@ -221,6 +227,7 @@ fn rt_16_missing_scope_or_capability_fails_closed() {
 // ---------------------------------------------------------------------------
 
 const LEAK_CREDENTIAL: &[u8] = b"tenant-a-credential";
+const TENANT_B_CREDENTIAL: &[u8] = b"tenant-b-credential";
 const TENANT_B_SECRET_PAYLOAD: &str = "tenant-b-secret-payload";
 const TENANT_B_SECRET_CANDIDATE: &str = "candidate-owned-by-tenant-b";
 const SAME_TENANT_CANDIDATE: &str = "candidate-owned-by-tenant-a";
@@ -235,7 +242,13 @@ impl TransportAuthenticator for TenantAuthenticator {
         &self,
         credential: &[u8],
     ) -> Result<AuthenticatedTransportIdentity, TransportAuthenticationError> {
-        if credential != LEAK_CREDENTIAL {
+        let expected_credential: &[u8] = match self.tenant_id {
+            "tenant-a" => b"tenant-a-credential",
+            "tenant-b" => b"tenant-b-credential",
+            _ => return Err(TransportAuthenticationError::InvalidCredential),
+        };
+
+        if credential != expected_credential {
             return Err(TransportAuthenticationError::InvalidCredential);
         }
 
@@ -477,4 +490,319 @@ fn rt_16_missing_tenant_is_rejected_at_the_transport_boundary() {
         !read.to_string().contains(SAME_TENANT_CONTENT),
         "an identity without a tenant must not read content"
     );
+}
+
+const SQLITE_TENANT_A_CONTENT: &str = "tenant-a-only-secret-content";
+const SQLITE_TENANT_B_CONTENT: &str = "tenant-b-only-secret-content";
+
+fn sqlite_id(value: &str) -> OpaqueId {
+    OpaqueId::new(value).expect("test identifiers must be valid")
+}
+
+fn sqlite_tenant_scope(tenant_id: &str) -> ScopeRef {
+    ScopeRef {
+        scope_id: sqlite_id(tenant_id),
+        scope_kind: ScopeKind::Project,
+        namespace_key: "tenant".to_owned(),
+    }
+}
+
+fn sqlite_seed_tenant_record(
+    storage: &mut SqliteMemoryStorage,
+    tenant_id: &str,
+    memory_id: &str,
+    version_id: &str,
+    claim_id: &str,
+    content: &str,
+) {
+    let scope = sqlite_tenant_scope(tenant_id);
+    let memory_id = sqlite_id(memory_id);
+    let version_id = sqlite_id(version_id);
+
+    storage
+        .create_memory(
+            Memory {
+                memory_id: memory_id.clone(),
+                memory_kind: "tenant-isolation-test".to_owned(),
+                scope_refs: vec![scope.clone()],
+                current_version_id: None,
+                lifecycle_state: MemoryLifecycle::Active,
+                retention_class: "test".to_owned(),
+                sensitivity: "test".to_owned(),
+                created_at: "2026-12-03T00:00:00Z".to_owned(),
+                updated_at: "2026-12-03T00:00:00Z".to_owned(),
+            },
+            std::slice::from_ref(&scope),
+        )
+        .expect("create tenant-scoped memory");
+
+    let claim = Claim {
+        claim_id: sqlite_id(claim_id),
+        subject_ref: sqlite_id(&format!("{}-subject", memory_id.as_str())),
+        predicate: "test-content".to_owned(),
+        object_value: content.to_owned(),
+        polarity: "positive".to_owned(),
+        epistemic_status: EpistemicStatus::Observed,
+        confidence: None,
+        temporal_ref: None,
+        asserted_at: "2026-12-03T00:00:00Z".to_owned(),
+        scope_refs: vec![scope.clone()],
+        qualifiers: Vec::new(),
+        evidence_refs: Vec::new(),
+    };
+
+    storage
+        .commit_version(
+            CommitRequest {
+                memory_id: memory_id.clone(),
+                expected_current_version: None,
+                new_version: MemoryVersion {
+                    memory_version_id: version_id,
+                    memory_id,
+                    version_number: 1,
+                    parent_version_id: None,
+                    created_at: "2026-12-03T00:00:00Z".to_owned(),
+                    author_kind: "rt-16-test".to_owned(),
+                    change_reason: "seed tenant isolation test".to_owned(),
+                    claims: vec![claim],
+                    entity_refs: Vec::new(),
+                    relation_refs: Vec::new(),
+                    source_refs: Vec::new(),
+                    provenance_refs: Vec::new(),
+                    content_digest: format!("digest-{tenant_id}"),
+                    schema_version: "1".to_owned(),
+                },
+                idempotency_key: format!("rt16-{tenant_id}-commit"),
+                request_digest: format!("rt16-{tenant_id}-digest"),
+            },
+            std::slice::from_ref(&scope),
+        )
+        .expect("commit tenant-scoped version");
+}
+
+fn sqlite_candidate_id(memory_id: &str, version_id: &str) -> String {
+    format!("{memory_id}|{version_id}")
+}
+
+fn sqlite_request(method: &str, arguments: Value) -> Vec<u8> {
+    serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1601,
+        "method": "tools/call",
+        "params": {
+            "name": method,
+            "tenant_id": "tenant-b",
+            "principal_id": "tenant-b-principal",
+            "arguments": arguments
+        }
+    })
+    .to_string()
+    .into_bytes()
+}
+
+fn call_with_composition(
+    body: &[u8],
+    credential: &[u8],
+    auth: &dyn TransportAuthenticator,
+    composition: &ProductionMemoryReadComposition,
+) -> Value {
+    let outcome = composition.handle_request(body, credential, auth);
+
+    let body = match outcome {
+        RequestOutcome::Responded { body } => body,
+        other => panic!("expected a JSON-RPC response, got {other:?}"),
+    };
+
+    serde_json::from_str(&body).expect("response should be valid JSON")
+}
+
+fn remove_sqlite_test_files(path: &std::path::Path) {
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(path.with_extension("db-wal"));
+    let _ = std::fs::remove_file(path.with_extension("db-shm"));
+}
+
+#[test]
+fn rt_16_sqlite_search_and_read_are_isolated_by_authenticated_tenant() {
+    let path = std::env::temp_dir().join(format!(
+        "rt16-cross-tenant-{}-{}.db",
+        std::process::id(),
+        std::thread::current().name().unwrap_or("test")
+    ));
+
+    {
+        let mut storage = SqliteMemoryStorage::open(&path).expect("open real SQLite database");
+
+        sqlite_seed_tenant_record(
+            &mut storage,
+            "tenant-a",
+            "memory-a",
+            "version-a",
+            "claim-a",
+            SQLITE_TENANT_A_CONTENT,
+        );
+        sqlite_seed_tenant_record(
+            &mut storage,
+            "tenant-b",
+            "memory-b",
+            "version-b",
+            "claim-b",
+            SQLITE_TENANT_B_CONTENT,
+        );
+    }
+
+    let composition =
+        ProductionMemoryReadComposition::open(&path).expect("open production composition");
+
+    let auth_a = TenantAuthenticator {
+        tenant_id: "tenant-a",
+    };
+    let auth_b = TenantAuthenticator {
+        tenant_id: "tenant-b",
+    };
+
+    let foreign_search = call_with_composition(
+        &sqlite_request(
+            "memory.search_candidates",
+            serde_json::json!({"query": SQLITE_TENANT_B_CONTENT}),
+        ),
+        LEAK_CREDENTIAL,
+        &auth_a,
+        &composition,
+    );
+
+    assert_eq!(foreign_search["id"], 1601);
+    assert_eq!(foreign_search["result"]["isError"], false);
+
+    let foreign_search_text = foreign_search["result"]["content"][0]["text"]
+        .as_str()
+        .expect("foreign search result should be text");
+    let foreign_search_result: Value =
+        serde_json::from_str(foreign_search_text).expect("foreign search result should be JSON");
+
+    assert!(
+        foreign_search_result["candidates"]
+            .as_array()
+            .unwrap()
+            .is_empty(),
+        "tenant-A search must not return tenant-B candidates: {foreign_search_result}"
+    );
+    assert!(!foreign_search.to_string().contains("memory-b"));
+    assert!(!foreign_search.to_string().contains("version-b"));
+    assert!(!foreign_search.to_string().contains(SQLITE_TENANT_B_CONTENT));
+
+    let cross_tenant_read = call_with_composition(
+        &sqlite_request(
+            "memory.read_verified",
+            serde_json::json!({
+                "candidate_id": sqlite_candidate_id("memory-b", "version-b")
+            }),
+        ),
+        LEAK_CREDENTIAL,
+        &auth_a,
+        &composition,
+    );
+
+    assert_eq!(cross_tenant_read["id"], 1601);
+    assert_eq!(tool_error_code(&cross_tenant_read), "NotFound");
+    assert!(!cross_tenant_read.to_string().contains("memory-b"));
+    assert!(!cross_tenant_read.to_string().contains("version-b"));
+    assert!(!cross_tenant_read
+        .to_string()
+        .contains(SQLITE_TENANT_B_CONTENT));
+
+    let own_search = call_with_composition(
+        &sqlite_request(
+            "memory.search_candidates",
+            serde_json::json!({"query": SQLITE_TENANT_A_CONTENT}),
+        ),
+        LEAK_CREDENTIAL,
+        &auth_a,
+        &composition,
+    );
+
+    assert_eq!(own_search["id"], 1601);
+    assert_eq!(own_search["result"]["isError"], false);
+
+    let own_search_text = own_search["result"]["content"][0]["text"]
+        .as_str()
+        .expect("tenant-A search result should be text");
+    let own_search_result: Value =
+        serde_json::from_str(own_search_text).expect("tenant-A search result should be JSON");
+
+    let own_candidate = own_search_result["candidates"][0]["candidate_id"]
+        .as_str()
+        .expect("tenant-A candidate ID should be present")
+        .to_owned();
+
+    assert_eq!(own_candidate, sqlite_candidate_id("memory-a", "version-a"));
+
+    let own_read = call_with_composition(
+        &sqlite_request(
+            "memory.read_verified",
+            serde_json::json!({"candidate_id": own_candidate}),
+        ),
+        LEAK_CREDENTIAL,
+        &auth_a,
+        &composition,
+    );
+
+    assert_eq!(own_read["id"], 1601);
+    assert_eq!(own_read["result"]["isError"], false);
+
+    let own_read_text = own_read["result"]["content"][0]["text"]
+        .as_str()
+        .expect("tenant-A read result should be text");
+    let own_read_result: Value =
+        serde_json::from_str(own_read_text).expect("tenant-A read result should be JSON");
+
+    assert_eq!(
+        own_read_result["candidate_id"],
+        sqlite_candidate_id("memory-a", "version-a")
+    );
+    assert_eq!(own_read_result["content"], SQLITE_TENANT_A_CONTENT);
+    assert_eq!(own_read_result["trust"], "Unverified");
+    assert_eq!(own_read_result["provenance"]["source_level"], "Unknown");
+    assert_eq!(
+        own_read_result["provenance"]["signature_status"],
+        "Unchecked"
+    );
+    assert_eq!(own_read_result["provenance"]["signature_ref"], Value::Null);
+    assert_eq!(own_read_result["taint"]["untrusted_source"], true);
+    assert_eq!(own_read_result["taint"]["derived_from_untrusted"], true);
+
+    let tenant_b_search = call_with_composition(
+        &sqlite_request(
+            "memory.search_candidates",
+            serde_json::json!({"query": SQLITE_TENANT_B_CONTENT}),
+        ),
+        TENANT_B_CREDENTIAL,
+        &auth_b,
+        &composition,
+    );
+
+    assert_eq!(tenant_b_search["id"], 1601);
+    assert_eq!(tenant_b_search["result"]["isError"], false);
+
+    let tenant_b_search_text = tenant_b_search["result"]["content"][0]["text"]
+        .as_str()
+        .expect("tenant-B search result should be text");
+    let tenant_b_search_result: Value =
+        serde_json::from_str(tenant_b_search_text).expect("tenant-B search result should be JSON");
+
+    let tenant_b_candidate = tenant_b_search_result["candidates"][0]["candidate_id"]
+        .as_str()
+        .expect("tenant-B candidate ID should be present");
+
+    assert_eq!(
+        tenant_b_candidate,
+        sqlite_candidate_id("memory-b", "version-b")
+    );
+
+    assert!(!tenant_b_search
+        .to_string()
+        .contains(SQLITE_TENANT_A_CONTENT));
+
+    drop(composition);
+    remove_sqlite_test_files(&path);
 }

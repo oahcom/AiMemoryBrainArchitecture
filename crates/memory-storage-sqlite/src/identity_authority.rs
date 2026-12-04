@@ -3,8 +3,9 @@
 //! This module deliberately provides no write API. Identity and grant
 //! provisioning remains an independently governed management operation.
 
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
 
+use memory_authorization::AuthorizationEvidence;
 use memory_storage::StorageError;
 
 /// Fail-closed result classification for persisted authority lookups.
@@ -16,6 +17,8 @@ pub enum AuthorityLookupError {
     Unavailable,
     /// A persisted row exists but violates the authority contract.
     Invalid,
+    /// The evidence was issued under an earlier permission epoch.
+    Stale,
 }
 
 /// Persisted identity status.
@@ -225,6 +228,92 @@ impl super::SqliteMemoryStorage {
         expected_tenant_id: &str,
     ) -> Result<AuthorizationSnapshot, AuthorityLookupError> {
         Self::read_authorization_snapshot_on(&self.connection, principal_id, expected_tenant_id)
+    }
+
+    /// Atomically advances the persisted epoch for one principal's memory
+    /// grant domain and moves every grant row to that same epoch.
+    pub fn advance_authorization_epoch(
+        &self,
+        principal_id: &str,
+        tenant_id: &str,
+    ) -> Result<u64, AuthorityLookupError> {
+        if !validate_non_empty(principal_id) || !validate_non_empty(tenant_id) {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        let tx = Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        let next_epoch: Option<i64> = tx
+            .query_row(
+                "
+                UPDATE memory_authorization_epochs
+                SET epoch = epoch + 1
+                WHERE principal_id = ?1
+                  AND tenant_id = ?2
+                  AND grant_domain = 'memory'
+                  AND epoch < 9223372036854775807
+                RETURNING epoch
+                ",
+                params![principal_id, tenant_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        let next_epoch = next_epoch.ok_or(AuthorityLookupError::Unknown)?;
+        if next_epoch < 1 {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        tx.execute(
+            "
+            UPDATE memory_authorization_grants
+            SET epoch = ?3
+            WHERE principal_id = ?1
+              AND tenant_id = ?2
+              AND grant_domain = 'memory'
+            ",
+            params![principal_id, tenant_id, next_epoch],
+        )
+        .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        tx.commit().map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        u64::try_from(next_epoch).map_err(|_| AuthorityLookupError::Invalid)
+    }
+
+    /// Revalidates issuer-minted evidence against the current persisted
+    /// principal, tenant, grant epoch, and granted scopes.
+    pub fn validate_authorization_evidence_current(
+        &self,
+        evidence: &AuthorizationEvidence,
+    ) -> Result<(), AuthorityLookupError> {
+        let tx = Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        let snapshot = Self::read_authorization_snapshot_on(
+            &tx,
+            evidence.principal().as_str(),
+            evidence.tenant().as_str(),
+        )?;
+
+        if snapshot.epoch != evidence.permission_epoch().value() {
+            return Err(AuthorityLookupError::Stale);
+        }
+
+        if evidence.scopes().iter().any(|requested| {
+            !snapshot
+                .scopes
+                .iter()
+                .any(|granted| granted.scope_id == requested.scope_id.as_str())
+        }) {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        tx.commit().map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        Ok(())
     }
 
     /// The snapshot read itself, bound to a caller-supplied connection so the

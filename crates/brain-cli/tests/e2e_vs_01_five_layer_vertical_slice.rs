@@ -162,6 +162,7 @@ fn candidate(
         evidence_refs: vec![oid(&format!("source-{memory_name}"))],
         epistemic_qualifiers: vec![],
         content_hash: format!("sha256:{memory_name}"),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 
@@ -321,10 +322,19 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
         reason_digest: "sha256:forget-memory-secret".into(),
     };
 
-    SqliteMemoryStorage::open(&db_path)
-        .unwrap()
-        .apply_authoritative_forget_fence(&canonical_fence, std::slice::from_ref(&fenced))
-        .expect("project authoritative fence onto canonical storage");
+    let _ = &fenced;
+    let auth_conn = rusqlite::Connection::open(&db_path).unwrap();
+    memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: canonical_fence.target_kind,
+            target_id: canonical_fence.target_id.clone(),
+            memory_id: canonical_fence.memory_id.clone(),
+            reason_digest: canonical_fence.reason_digest.clone(),
+        },
+    )
+    .expect("project authoritative fence onto canonical storage");
 
     // Stage 4: Verify suppression, canonical deletion, and delivery revocation.
     assert!(matches!(
@@ -437,10 +447,19 @@ fn e2e_vs_01_five_layer_write_compile_deliver_forget_revoke_and_restore_anti_res
         )
         .expect("restore with sufficient authority");
 
-    SqliteMemoryStorage::open(&restored_path)
-        .unwrap()
-        .apply_authoritative_forget_fence(&canonical_fence, std::slice::from_ref(&fenced))
-        .expect("re-project authoritative fence after restore");
+    let _ = &fenced;
+    let auth_conn = rusqlite::Connection::open(&restored_path).unwrap();
+    memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: canonical_fence.target_kind,
+            target_id: canonical_fence.target_id.clone(),
+            memory_id: canonical_fence.memory_id.clone(),
+            reason_digest: canonical_fence.reason_digest.clone(),
+        },
+    )
+    .expect("re-project authoritative fence after restore");
 
     let restored = MemoryStore::new(SqliteMemoryStorage::open(&restored_path).unwrap());
 

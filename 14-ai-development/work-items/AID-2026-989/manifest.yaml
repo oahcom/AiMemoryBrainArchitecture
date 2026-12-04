@@ -23,7 +23,7 @@ base_commit_sha: "dc2d8c723b7154248cd232ba15e86fc62d8b3cd5"
 prompt_file: "14-ai-development/work-items/AID-2026-989/prompt-v1.md"
 prompt_sha256: "05781262d7c5324d3e0672687344a8b694da39f5f84b045e3df8cbd03c0686e9"
 prompt_file_blob_sha: "5d42420b8b89e4de1ecc3a7ebed04d75c10c0632"
-prompt_file_bytes: 34431
+prompt_bytes: 34431
 prompt_commit_trace_initial_registration: true
 
 scope:

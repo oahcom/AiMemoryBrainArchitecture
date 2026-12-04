@@ -1,3 +1,18 @@
+//! RT-01 compile-time boundary:
+//!
+//! Event acceptance and compile outbox writes are available only through
+//! `ActiveWriteTx`. A bare SQLite connection cannot be used as a write handle.
+//!
+//! ```compile_fail,E0277
+//! use memory_event_store::uow_ports::CompileOutboxPort;
+//! use memory_event_store_sqlite::SqliteCompileOutbox;
+//! use rusqlite::Connection;
+//!
+//! fn enqueue_on_a_bare_connection(connection: &mut Connection) {
+//!     let _ = SqliteCompileOutbox.enqueue_compile(connection, 1);
+//! }
+//! ```
+
 //! SQLite adapter for durable Phase 1 Event acceptance receipts.
 //! The payload extension persists raw payload bytes with a SHA-256 digest verified
 //! on append and re-verified on ordered reads. Payload custody is implemented by
@@ -12,6 +27,9 @@ pub use admission_ledger::{AdmissionWriteTx, SqliteAdmissionLedger};
 pub use admission_schema::initialize_admission_schema;
 
 use memory_domain::{scopes_intersect, OpaqueId, ScopeRef};
+use memory_event_store::uow_ports::{
+    CompileOutboxPort, EventAcceptanceDraft, EventAcceptancePort, UowPortError,
+};
 use memory_event_store::{
     AcceptedReceipt, EventEnvelope, EventStore, EventStoreError, ProcessingState,
 };
@@ -452,18 +470,19 @@ impl SqliteEventStore {
         Ok(intents)
     }
 
-    pub fn accept_in_transaction(
+    pub fn accept_event_row_in_transaction(
         tx: &ActiveWriteTx<'_>,
         envelope: EventEnvelope,
         scope: &[ScopeRef],
-    ) -> Result<AcceptedReceipt, EventStoreError> {
+    ) -> Result<i64, EventStoreError> {
         Self::validate_envelope(&envelope, scope)?;
 
         let existing = tx
             .query_row(
-                "SELECT event_row, payload_digest, scope_json, accepted_at, processing_state_json
+                "SELECT event_row, payload_digest, scope_json
                  FROM accepted_events
-                 WHERE producer_actor_ref = ?1 AND idempotency_key = ?2",
+                 WHERE producer_actor_ref = ?1
+                   AND idempotency_key = ?2",
                 params![
                     envelope.producer_actor_ref.as_str(),
                     envelope.idempotency_key
@@ -473,22 +492,20 @@ impl SqliteEventStore {
                         row.get::<_, i64>(0)?,
                         row.get::<_, String>(1)?,
                         row.get::<_, String>(2)?,
-                        row.get::<_, String>(3)?,
-                        row.get::<_, String>(4)?,
                     ))
                 },
             )
             .optional()
             .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
-        if let Some((row_id, digest, scope_json, accepted_at, state_json)) = existing {
+        if let Some((row_id, digest, scope_json)) = existing {
             Self::scope_allowed(&scope_json, scope)?;
 
             if digest != envelope.payload_digest {
                 return Err(EventStoreError::IdempotencyConflict);
             }
 
-            return Self::receipt(row_id, accepted_at, digest, &state_json);
+            return Ok(row_id);
         }
 
         let accepted_at = Self::now();
@@ -498,7 +515,15 @@ impl SqliteEventStore {
 
         tx.execute(
             "INSERT INTO accepted_events
-             (producer_actor_ref, idempotency_key, payload_digest, scope_json, envelope_json, accepted_at, processing_state_json)
+             (
+                 producer_actor_ref,
+                 idempotency_key,
+                 payload_digest,
+                 scope_json,
+                 envelope_json,
+                 accepted_at,
+                 processing_state_json
+             )
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 envelope.producer_actor_ref.as_str(),
@@ -512,16 +537,126 @@ impl SqliteEventStore {
         )
         .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
-        let row_id = tx.last_insert_rowid();
+        tx.query_row("SELECT last_insert_rowid()", [], |row| row.get::<_, i64>(0))
+            .map_err(|_| EventStoreError::TransactionUnavailable)
+    }
+
+    pub fn enqueue_compile_in_transaction(
+        tx: &ActiveWriteTx<'_>,
+        accepted_event_row: i64,
+    ) -> Result<i64, EventStoreError> {
+        if accepted_event_row <= 0 {
+            return Err(EventStoreError::NotFoundOrNotVisible);
+        }
+
+        let accepted_at: String = tx
+            .query_row(
+                "SELECT accepted_at
+                 FROM accepted_events
+                 WHERE event_row = ?1",
+                params![accepted_event_row],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| EventStoreError::TransactionUnavailable)?
+            .ok_or(EventStoreError::NotFoundOrNotVisible)?;
 
         tx.execute(
-            "INSERT INTO compile_outbox (event_row, intent_kind, created_at)
-             VALUES (?1, 'compile', ?2)",
-            params![row_id, accepted_at],
+            "INSERT INTO compile_outbox
+             (event_row, intent_kind, created_at)
+             VALUES (?1, 'compile', ?2)
+             ON CONFLICT(event_row) DO NOTHING",
+            params![accepted_event_row, accepted_at],
         )
         .map_err(|_| EventStoreError::TransactionUnavailable)?;
 
-        Self::receipt(row_id, accepted_at, envelope.payload_digest, &state_json)
+        tx.query_row(
+            "SELECT outbox_row
+             FROM compile_outbox
+             WHERE event_row = ?1",
+            params![accepted_event_row],
+            |row| row.get::<_, i64>(0),
+        )
+        .map_err(|_| EventStoreError::TransactionUnavailable)
+    }
+
+    pub fn accept_in_transaction(
+        tx: &ActiveWriteTx<'_>,
+        envelope: EventEnvelope,
+        scope: &[ScopeRef],
+    ) -> Result<AcceptedReceipt, EventStoreError> {
+        let row_id = Self::accept_event_row_in_transaction(tx, envelope, scope)?;
+
+        Self::enqueue_compile_in_transaction(tx, row_id)?;
+
+        let (accepted_at, digest, state_json): (String, String, String) = tx
+            .query_row(
+                "SELECT accepted_at,
+                        payload_digest,
+                        processing_state_json
+                 FROM accepted_events
+                 WHERE event_row = ?1",
+                params![row_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .map_err(|_| EventStoreError::TransactionUnavailable)?;
+
+        Self::receipt(row_id, accepted_at, digest, &state_json)
+    }
+}
+
+pub struct SqliteEventAcceptance;
+
+pub struct SqliteCompileOutbox;
+
+fn map_uow_error(error: EventStoreError) -> UowPortError {
+    match error {
+        EventStoreError::InvalidEnvelope
+        | EventStoreError::IdempotencyConflict
+        | EventStoreError::ScopeMismatch
+        | EventStoreError::PermissionDenied
+        | EventStoreError::NotFoundOrNotVisible => UowPortError::Rejected(
+            "event acceptance or compile outbox validation refused the write",
+        ),
+        _ => UowPortError::StorageUnavailable,
+    }
+}
+
+impl EventAcceptancePort<ActiveWriteTx<'_>> for SqliteEventAcceptance {
+    fn accept_event(
+        &self,
+        tx: &mut ActiveWriteTx<'_>,
+        draft: &EventAcceptanceDraft,
+    ) -> Result<i64, UowPortError> {
+        let envelope: EventEnvelope = serde_json::from_str(&draft.envelope_json)
+            .map_err(|_| UowPortError::Rejected("invalid event envelope JSON"))?;
+
+        let scope: Vec<ScopeRef> = serde_json::from_str(&draft.scope_json)
+            .map_err(|_| UowPortError::Rejected("invalid event scope JSON"))?;
+
+        if envelope.producer_actor_ref.as_str() != draft.producer_actor_ref
+            || envelope.idempotency_key != draft.idempotency_key
+            || envelope.payload_digest != draft.payload_digest
+            || envelope.scope_refs != scope
+        {
+            return Err(UowPortError::Rejected(
+                "event acceptance draft does not match its envelope",
+            ));
+        }
+
+        SqliteEventStore::accept_event_row_in_transaction(tx, envelope, &scope)
+            .map_err(map_uow_error)
+    }
+}
+
+impl CompileOutboxPort<ActiveWriteTx<'_>> for SqliteCompileOutbox {
+    fn enqueue_compile(
+        &self,
+        tx: &mut ActiveWriteTx<'_>,
+        accepted_event_row: i64,
+    ) -> Result<i64, UowPortError> {
+        SqliteEventStore::enqueue_compile_in_transaction(tx, accepted_event_row)
+            .map_err(map_uow_error)
     }
 }
 

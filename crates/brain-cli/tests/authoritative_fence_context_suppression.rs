@@ -189,6 +189,7 @@ fn compile(
                 evidence_refs: claim.evidence_refs.clone(),
                 epistemic_qualifiers: vec![],
                 content_hash: current.content_digest.clone(),
+                taint: memory_domain::TaintSet::clean(),
             }]
         })
         .unwrap_or_default();
@@ -224,10 +225,19 @@ fn apply_storage_fence(
         reason_digest: reason_digest.to_owned(),
     };
 
-    SqliteMemoryStorage::open(db_path)
-        .expect("open SQLite storage for authoritative fence")
-        .apply_authoritative_forget_fence(&canonical_fence, std::slice::from_ref(fenced))
-        .expect("apply authoritative fence to memory storage");
+    let _ = (canonical_fence, fenced);
+    let auth_conn = rusqlite::Connection::open(db_path).expect("open auth conn");
+    memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id(memory_id),
+            memory_id: id(memory_id),
+            reason_digest: reason_digest.to_owned(),
+        },
+    )
+    .expect("advance authoritative fence in memory storage");
 }
 
 fn apply_event_fence(
