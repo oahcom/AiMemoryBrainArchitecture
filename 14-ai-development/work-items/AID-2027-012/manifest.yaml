@@ -1,0 +1,116 @@
+work_item_id: AID-2027-012
+title: "Track 3 S1-01A: repair two unreachable sibling-import CI self-checks"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change only adds test-module-local import path initialization to two
+  existing Python self-checks. It does not modify production code, assertions,
+  fixtures, CI workflows, governance policy, or runtime behavior. The risk is
+  limited to test discovery and module import resolution.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-05"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "1a23a8f2b1ffeffe2bfe2c891882c3585036c68d"
+prompt_file: "14-ai-development/work-items/AID-2027-012/prompt-v1.md"
+prompt_sha256: "deb8b7141df7e02660d39227dab4bcf538c7de5d9aedaaff886c8de271319e0e"
+prompt_bytes: 1594
+prompt_file_blob_sha: "281479edcdf78f63ade8f1ef9d1bcdfc1e81cc22"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Repair exactly two repository-hygiene Python self-checks whose bare sibling
+    imports fail when invoked as unittest modules from the repository root.
+  in_scope:
+    - "scripts/ci/test_bind_gov_doc_001_input.py"
+    - "scripts/ci/test_red_required_merges_debt.py"
+    - "14-ai-development/work-items/AID-2027-012/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-012/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-012/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "All production Python modules."
+    - "All assertions, fixtures, test behavior, and test data."
+    - ".github/workflows/**"
+    - "All governance documents and approval metadata."
+    - "All existing work-item manifests (including AID-2026-1013)."
+    - "CI baselines, exemptions, ratchets, and required contexts."
+  contract:
+    - "Each test module must resolve its sibling implementation module when invoked from repository root."
+    - "The test module's own directory must be inserted at sys.path index zero before the sibling import."
+    - "No assertion, fixture, or test behavior may change."
+    - "The two original ModuleNotFoundError failures must be reproducible when the path initialization is reverted."
+
+evidence:
+  - type: local_test
+    description: "python -X utf8 -m unittest scripts.ci.test_bind_gov_doc_001_input: Ran 55 tests OK (rc=0)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 -m unittest scripts.ci.test_red_required_merges_debt: Ran 26 tests OK (rc=0)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Combined post-restore unittest run: Ran 81 tests OK (rc=0)."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Negative mutation probes (reverting sys.path.insert per file) reproduced ModuleNotFoundError for bind_gov_doc_001_input and check_red_required_merges (rc=1) before restore."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-012/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-012/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-012/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/test_bind_gov_doc_001_input.py"
+    relationship: implementation
+  - path: "scripts/ci/test_red_required_merges_debt.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b12ef70-1bc0-83e8-9c7f-9d39d28dba2e"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-012/prompt-v1.md"
+    executed_prompt_sha256: "deb8b7141df7e02660d39227dab4bcf538c7de5d9aedaaff886c8de271319e0e"
+    executed_prompt_bytes: 1594
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-012/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Adds test-module-local sys.path initialization to two unreachable repository-hygiene
+    self-check modules (test_bind_gov_doc_001_input.py, test_red_required_merges_debt.py)
+    without altering production code, assertions, fixtures, or unrelated manifests.
+  files_changed:
+    - "scripts/ci/test_bind_gov_doc_001_input.py"
+    - "scripts/ci/test_red_required_merges_debt.py"
+    - "14-ai-development/work-items/AID-2027-012/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-012/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-012/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: python -X utf8 -m unittest scripts.ci.test_bind_gov_doc_001_input (55 tests, OK)"
+    - "PASS: python -X utf8 -m unittest scripts.ci.test_red_required_merges_debt (26 tests, OK)"
+    - "RED (proof): reverting sys.path.insert reproduces ModuleNotFoundError on both files (rc=1)"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT acct10 session 6b12ef70-1bc0-83e8-9c7f-9d39d28dba2e; coordinator mechanical application"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
