@@ -8,6 +8,7 @@ Closes #2691 (vYYYY.MM.DD Tag + GitHub Release notes + main lock),
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import fcntl
 import json
@@ -35,9 +36,30 @@ REQUIRED_CHECKS: Tuple[str, ...] = (
     "crate-layering",
 )
 
-BLOCKING_LABELS = ("release-train-ejected", "do-not-merge", "needs-owner-triage")
 READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
+BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "do-not-merge", "needs-owner-triage")
+REQUIRED_CHECKS_APP_ID = 15368
+
+
+def load_required_checks(repo_root: Optional[Path] = None) -> Tuple[str, ...]:
+    """Load authoritative required check contexts from main-required-contexts.json."""
+    candidates: List[Path] = []
+    if repo_root is not None:
+        candidates.append(repo_root / "scripts" / "ci" / "config" / "main-required-contexts.json")
+    candidates.append(Path(__file__).resolve().parent / "config" / "main-required-contexts.json")
+    for cfg_path in candidates:
+        if cfg_path.is_file():
+            try:
+                data = json.loads(cfg_path.read_text(encoding="utf-8"))
+                invs = data.get("inventories") or []
+                active = [inv for inv in invs if inv.get("effective_until") is None]
+                chosen = active[-1] if active else (invs[-1] if invs else None)
+                if chosen and isinstance(chosen.get("contexts"), list) and chosen["contexts"]:
+                    return tuple(str(c) for c in chosen["contexts"])
+            except Exception:
+                pass
+    return REQUIRED_CHECKS
 CST = timezone(timedelta(hours=8))
 
 # Machine-verifiable 2/2 independent review evidence marker in PR comments:
@@ -251,8 +273,40 @@ class GitHubCLI:
             cwd=cwd,
         )
         if proc.returncode != 0:
-            raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
+            safe_args = [a if "AUTHORIZATION:" not in a else "<redacted-auth-header>" for a in args]
+            raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(safe_args)}\n{proc.stderr.strip()}")
         return proc.stdout
+
+    def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None) -> str:
+        """Run a remote git command with in-memory GH_TOKEN header (zero disk credentials)."""
+        token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
+        cmd = ["git"]
+        if token:
+            b64 = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
+            cmd.extend(["-c", "credential.helper=", "-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {b64}"])
+        cmd.extend(subargs)
+        return self._run(cmd, cwd=cwd)
+
+    def reconcile_main_protection(self, required_checks: Sequence[str], *, locked: bool = True) -> None:
+        """Declaratively reconcile main branch protection against the authoritative required contexts."""
+        if self.dry_run:
+            return
+        payload = {
+            "required_status_checks": {
+                "strict": True,
+                "checks": [{"context": c, "app_id": REQUIRED_CHECKS_APP_ID} for c in required_checks],
+            },
+            "enforce_admins": True,
+            "required_pull_request_reviews": None,
+            "restrictions": None,
+            "allow_force_pushes": False,
+            "allow_deletions": False,
+            "lock_branch": locked,
+        }
+        self._run(
+            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/main/protection", "--input", "-"],
+            input_text=json.dumps(payload),
+        )
 
     def ensure_branch(self, branch: str, sha: str) -> None:
         if self.dry_run:
@@ -498,51 +552,173 @@ def run_release_train(
         release_tag: Optional[str] = None
         with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir:
             repo_url = f"https://github.com/{repo}.git"
-            gh._run(["git", "clone", "--no-tags", "--branch", "main", repo_url, tmpdir])
+            gh._git_remote(["clone", "--no-tags", "--branch", "main", repo_url, tmpdir])
             gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
             gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
 
+            active_required = load_required_checks(Path(tmpdir))
+            gh.reconcile_main_protection(active_required, locked=True)
+
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
             last_good_sha = main_sha
-
             staging_branch = today_branch.replace("release/", "release-staging/", 1)
-            gh.ensure_branch(today_branch, main_sha)
-            gh.protect_and_lock_release_branch(today_branch)
             gh._run(["git", "checkout", "-B", staging_branch, main_sha], cwd=tmpdir)
 
-            # 1. Fetch eligible PR heads & perform Pre-Merge Rehearsal before touching official release/*
-            rehearsed_prs: List[CandidatePR] = []
-            for pr in eligible:
-                gh._run(["git", "fetch", "origin", f"pull/{pr.number}/head:pr-{pr.number}"], cwd=tmpdir)
-                pr_sha = gh._run(["git", "rev-parse", f"pr-{pr.number}"], cwd=tmpdir).strip()
-                if pr_sha != pr.head_sha:
-                    gh.eject_pr(pr.number, f"PR HEAD moved after check verification ({pr.head_sha[:9]} -> {pr_sha[:9]})")
-                    ejected.append({"number": pr.number, "reason": "head_moved"})
-                    continue
-                gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
-                rehearsal = subprocess.run(
-                    ["git", "merge", "--no-commit", "--no-ff", f"pr-{pr.number}"],
-                    cwd=tmpdir,
-                    text=True,
-                    capture_output=True,
-                )
-                subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
-                gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
-                if rehearsal.returncode != 0:
-                    gh.eject_pr(pr.number, f"Failed pre-merge rehearsal against {today_branch} (merge conflict)")
-                    ejected.append({"number": pr.number, "reason": "pre_merge_rehearsal_conflict"})
-                    continue
-                rehearsed_prs.append(pr)
+            promoted = False
+            approval_decision: Optional[ra.ApprovalGateDecision] = None
+            impacted_module_owners: List[str] = []
+            chief_owner = "A"
+            surviving_prs: List[CandidatePR] = []
 
-            # 2. Speculative batch integration + fallback bisect on temporary staging branch (never force-push official release/*)
-            step = max(1, batch_size)
-            for idx in range(0, len(rehearsed_prs), step):
-                chunk = rehearsed_prs[idx : idx + step]
-                batch_base = last_good_sha
+            try:
+                # Phase 1A: Fetch eligible PR heads & perform Pre-Merge Rehearsal strictly on staging (never touch official release/*)
+                rehearsed_prs: List[CandidatePR] = []
+                for pr in eligible:
+                    gh._git_remote(["fetch", "origin", f"pull/{pr.number}/head:pr-{pr.number}"], cwd=tmpdir)
+                    pr_sha = gh._run(["git", "rev-parse", f"pr-{pr.number}"], cwd=tmpdir).strip()
+                    if pr_sha != pr.head_sha:
+                        gh.eject_pr(pr.number, f"PR HEAD moved after check verification ({pr.head_sha[:9]} -> {pr_sha[:9]})")
+                        ejected.append({"number": pr.number, "reason": "head_moved"})
+                        continue
+                    gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
+                    rehearsal = subprocess.run(
+                        ["git", "merge", "--no-commit", "--no-ff", f"pr-{pr.number}"],
+                        cwd=tmpdir,
+                        text=True,
+                        capture_output=True,
+                    )
+                    subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                    gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
+                    if rehearsal.returncode != 0:
+                        gh.eject_pr(pr.number, f"Failed pre-merge rehearsal against {today_branch} (merge conflict)")
+                        ejected.append({"number": pr.number, "reason": "pre_merge_rehearsal_conflict"})
+                        continue
+                    rehearsed_prs.append(pr)
 
-                def test_subset(subset: Sequence[CandidatePR]) -> Tuple[bool, List[str]]:
-                    gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
-                    for item in subset:
+                # Phase 1B: Speculative batch integration + fallback bisect on temporary staging branch
+                step = max(1, batch_size)
+                for idx in range(0, len(rehearsed_prs), step):
+                    chunk = rehearsed_prs[idx : idx + step]
+                    batch_base = last_good_sha
+
+                    def test_subset(subset: Sequence[CandidatePR]) -> Tuple[bool, List[str]]:
+                        gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                        for item in subset:
+                            mproc = subprocess.run(
+                                ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
+                                cwd=tmpdir,
+                                text=True,
+                                capture_output=True,
+                            )
+                            if mproc.returncode != 0:
+                                subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                                gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                                return False, [f"merge conflict on PR #{item.number}"]
+                        cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+                        gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                        return wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
+
+                    ok_items, bad_items = bisect_batch(chunk, test_subset)
+                    for bad_pr, reasons in bad_items:
+                        reason_str = "; ".join(reasons) or "failed release checks"
+                        gh.eject_pr(bad_pr.number, reason_str)
+                        ejected.append({"number": bad_pr.number, "reason": reason_str})
+
+                    if ok_items:
+                        gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                        for item in ok_items:
+                            gh._run(
+                                ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
+                                cwd=tmpdir,
+                            )
+                        last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+                        surviving_prs.extend(ok_items)
+
+                # Phase 1C: Canonical A-I Approval Gate on staging (with reject -> eject -> rebuild -> re-verify loop)
+                owners_cfg = ra.load_release_owners(Path(tmpdir) / "scripts" / "ci" / "config" / "release-owners.json")
+                max_approval_rounds = max(1, len(surviving_prs))
+                for _round in range(max_approval_rounds):
+                    if not surviving_prs or last_good_sha == main_sha:
+                        break
+                    accepted = [p.number for p in surviving_prs]
+                    changed_files = [
+                        line.strip()
+                        for line in gh._run(["git", "diff", "--name-only", f"{main_sha}..{last_good_sha}"], cwd=tmpdir).splitlines()
+                        if line.strip()
+                    ]
+                    diff_summary = gh._run(["git", "diff", "--stat", f"{main_sha}..{last_good_sha}"], cwd=tmpdir)
+                    impacted_module_owners, chief_owner = ra.resolve_impacted_owners(changed_files, owners_cfg)
+
+                    collected: List[ra.OwnerApproval] = []
+                    if chatgpt_eval_cmd:
+                        eval_argv = shlex.split(chatgpt_eval_cmd)
+                        stage1_ok = True
+                        for oid in impacted_module_owners:
+                            prompt = ra.build_owner_review_prompt(
+                                Path(tmpdir),
+                                oid,
+                                owners_cfg,
+                                release_branch=today_branch,
+                                release_sha=last_good_sha,
+                                pr_numbers=accepted,
+                                changed_files=changed_files,
+                                diff_summary=diff_summary,
+                            )
+                            raw_reply = ra.dispatch_chatgpt_owner_eval(eval_argv, prompt)
+                            parsed, _ = ra.parse_owner_approval(raw_reply, expected_owner=oid, expected_sha=last_good_sha)
+                            if parsed is not None:
+                                collected.append(parsed)
+                            if parsed is None or parsed.verdict != "APPROVE":
+                                stage1_ok = False
+                        if stage1_ok:
+                            chief_prompt = ra.build_owner_review_prompt(
+                                Path(tmpdir),
+                                chief_owner,
+                                owners_cfg,
+                                release_branch=today_branch,
+                                release_sha=last_good_sha,
+                                pr_numbers=accepted,
+                                changed_files=changed_files,
+                                diff_summary=diff_summary,
+                                prior_module_approvals=collected,
+                            )
+                            raw_chief = ra.dispatch_chatgpt_owner_eval(eval_argv, chief_prompt)
+                            parsed_chief, _ = ra.parse_owner_approval(raw_chief, expected_owner=chief_owner, expected_sha=last_good_sha)
+                            if parsed_chief is not None:
+                                collected.append(parsed_chief)
+
+                    if approval_issue is not None:
+                        raw_comments = json.loads(gh._run(["gh", "api", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
+                        for c in raw_comments:
+                            body = str(c.get("body") or "")
+                            for oid in impacted_module_owners + [chief_owner]:
+                                parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
+                                if parsed is not None:
+                                    collected.append(parsed)
+
+                    approval_decision = ra.verify_all_owner_approvals(
+                        impacted_module_owners,
+                        chief_owner,
+                        collected,
+                        expected_sha=last_good_sha,
+                    )
+                    if approval_decision.approved:
+                        break
+                    rejected_set = set(approval_decision.rejected_prs)
+                    if not rejected_set:
+                        break
+                    for bad_pr_num in sorted(rejected_set):
+                        gh.eject_pr(bad_pr_num, f"Rejected by A-I Release Approval Gate: {approval_decision.reason}")
+                        ejected.append({"number": bad_pr_num, "reason": approval_decision.reason})
+                    surviving_prs = [p for p in surviving_prs if p.number not in rejected_set]
+                    accepted = [p.number for p in surviving_prs]
+                    if not surviving_prs:
+                        last_good_sha = main_sha
+                        break
+                    # Rebuild staging from clean main_sha with surviving PRs and re-verify CI before next approval round
+                    gh._run(["git", "reset", "--hard", main_sha], cwd=tmpdir)
+                    rebuild_ok = True
+                    for item in surviving_prs:
                         mproc = subprocess.run(
                             ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
                             cwd=tmpdir,
@@ -551,106 +727,33 @@ def run_release_train(
                         )
                         if mproc.returncode != 0:
                             subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
-                            gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
-                            return False, [f"merge conflict on PR #{item.number}"]
-                    cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                    gh._run(["git", "push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
-                    return wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_per_pr)
-
-                ok_items, bad_items = bisect_batch(chunk, test_subset)
-                for bad_pr, reasons in bad_items:
-                    reason_str = "; ".join(reasons) or "failed release checks"
-                    gh.eject_pr(bad_pr.number, reason_str)
-                    ejected.append({"number": bad_pr.number, "reason": reason_str})
-
-                if ok_items:
-                    gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
-                    for item in ok_items:
-                        gh._run(
-                            ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
-                            cwd=tmpdir,
-                        )
+                            rebuild_ok = False
+                            break
+                    if not rebuild_ok:
+                        last_good_sha = main_sha
+                        break
                     last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                    accepted.extend(p.number for p in ok_items)
+                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    ci_ok, _ci_bad = wait_for_required_checks(gh.get_check_runs, last_good_sha, required=active_required, timeout_seconds=timeout_per_pr)
+                    if not ci_ok:
+                        last_good_sha = main_sha
+                        break
 
-            # 3. Fast-forward official release/YYYY-MM-DD (no force-push) and delete staging branch
-            if last_good_sha != main_sha:
-                with gh.brief_unlock(today_branch, allow_force_push=False):
-                    gh._run(["git", "push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
-            subprocess.run(["git", "push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, capture_output=True)
-
-            # 4. Canonical A-I Module Owners -> Chief Owner A Approval Gate (Fail-Closed)
-            promoted = False
-            approval_decision: Optional[ra.ApprovalGateDecision] = None
-            impacted_module_owners: List[str] = []
-            chief_owner = "A"
-            if last_good_sha != main_sha:
-                changed_files = [
-                    line.strip()
-                    for line in gh._run(["git", "diff", "--name-only", f"{main_sha}..{last_good_sha}"], cwd=tmpdir).splitlines()
-                    if line.strip()
-                ]
-                diff_summary = gh._run(["git", "diff", "--stat", f"{main_sha}..{last_good_sha}"], cwd=tmpdir)
-                owners_cfg = ra.load_release_owners(Path(tmpdir) / "scripts" / "ci" / "config" / "release-owners.json")
-                impacted_module_owners, chief_owner = ra.resolve_impacted_owners(changed_files, owners_cfg)
-
-                collected: List[ra.OwnerApproval] = []
-                if chatgpt_eval_cmd:
-                    eval_argv = shlex.split(chatgpt_eval_cmd)
-                    stage1_ok = True
-                    for oid in impacted_module_owners:
-                        prompt = ra.build_owner_review_prompt(
-                            Path(tmpdir),
-                            oid,
-                            owners_cfg,
-                            release_branch=today_branch,
-                            release_sha=last_good_sha,
-                            pr_numbers=accepted,
-                            changed_files=changed_files,
-                            diff_summary=diff_summary,
+                # Phase 2: Atomic Commit to Official Branches ONLY after both CI & A-I Approval succeed
+                if approval_decision is not None and approval_decision.approved and last_good_sha != main_sha:
+                    # TOCTOU guard: verify origin/main has not moved during approval
+                    gh._git_remote(["fetch", "origin", "main"], cwd=tmpdir)
+                    live_main_sha = gh._run(["git", "rev-parse", "origin/main"], cwd=tmpdir).strip()
+                    if live_main_sha != main_sha:
+                        raise RuntimeError(
+                            f"TOCTOU abort: main moved during approval ({main_sha[:12]} -> {live_main_sha[:12]}); official branches untouched"
                         )
-                        raw_reply = ra.dispatch_chatgpt_owner_eval(eval_argv, prompt)
-                        parsed, _ = ra.parse_owner_approval(raw_reply, expected_owner=oid, expected_sha=last_good_sha)
-                        if parsed is not None:
-                            collected.append(parsed)
-                        if parsed is None or parsed.verdict != "APPROVE":
-                            stage1_ok = False
-                    if stage1_ok:
-                        chief_prompt = ra.build_owner_review_prompt(
-                            Path(tmpdir),
-                            chief_owner,
-                            owners_cfg,
-                            release_branch=today_branch,
-                            release_sha=last_good_sha,
-                            pr_numbers=accepted,
-                            changed_files=changed_files,
-                            diff_summary=diff_summary,
-                            prior_module_approvals=collected,
-                        )
-                        raw_chief = ra.dispatch_chatgpt_owner_eval(eval_argv, chief_prompt)
-                        parsed_chief, _ = ra.parse_owner_approval(raw_chief, expected_owner=chief_owner, expected_sha=last_good_sha)
-                        if parsed_chief is not None:
-                            collected.append(parsed_chief)
-
-                if approval_issue is not None:
-                    raw_comments = json.loads(gh._run(["gh", "api", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
-                    for c in raw_comments:
-                        body = str(c.get("body") or "")
-                        for oid in impacted_module_owners + [chief_owner]:
-                            parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
-                            if parsed is not None:
-                                collected.append(parsed)
-
-                approval_decision = ra.verify_all_owner_approvals(
-                    impacted_module_owners,
-                    chief_owner,
-                    collected,
-                    expected_sha=last_good_sha,
-                )
-
-                if approval_decision.approved:
                     with gh.brief_unlock("main", allow_force_push=False):
-                        gh._run(["git", "push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
+                        gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
+                    gh.ensure_branch(today_branch, main_sha)
+                    gh.protect_and_lock_release_branch(today_branch)
+                    with gh.brief_unlock(today_branch, allow_force_push=False):
+                        gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
                     promoted = True
                     notes = format_release_notes(
                         tag=tag_base,
@@ -668,10 +771,11 @@ def run_release_train(
                             f"- Owner `{ap.owner}`: `{ap.verdict}` (session `{ap.session_id}`) — {ap.summary}"
                         )
                     release_tag = gh.create_github_release(tag_base, last_good_sha, notes + "\n".join(approval_lines) + "\n")
-                else:
-                    for bad_pr_num in approval_decision.rejected_prs:
-                        gh.eject_pr(bad_pr_num, f"Rejected by A-I Release Approval Gate: {approval_decision.reason}")
-                        ejected.append({"number": bad_pr_num, "reason": approval_decision.reason})
+            finally:
+                try:
+                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir)
+                except Exception:
+                    pass
 
             next_base = last_good_sha if promoted else main_sha
             gh.ensure_branch(next_branch, next_base)
@@ -697,17 +801,28 @@ def run_release_train(
 
 
 def ensure_branch_locks(repo: str, *, now: Optional[datetime] = None) -> Dict[str, Any]:
-    """Idempotent watchdog ensuring main and daily release/* branches stay locked."""
+    """Declarative reconciler ensuring main protection (exact 6 checks + strict + lock) and daily release/* locks."""
     gh = GitHubCLI(repo, dry_run=False)
+    required_checks = load_required_checks()
     today_branch, next_branch = daily_release_branches(now)
     locked: List[str] = []
-    for br in ("main", today_branch, next_branch):
+    try:
+        gh.reconcile_main_protection(required_checks, locked=True)
+        locked.append("main")
+    except Exception:
+        pass
+    for br in (today_branch, next_branch):
         try:
             gh.set_branch_lock(br, True)
             locked.append(br)
         except Exception:
             pass
-    return {"mode": "ensure_locks", "repo": repo, "locked_branches": locked}
+    return {
+        "mode": "ensure_locks",
+        "repo": repo,
+        "locked_branches": locked,
+        "reconciled_main_checks": list(required_checks),
+    }
 
 
 

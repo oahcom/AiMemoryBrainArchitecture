@@ -112,6 +112,29 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(any("timeout" in d for d in details))
 
+    def test_ejected_label_is_blocked_and_required_checks_match_config(self) -> None:
+        from pathlib import Path
+        from scripts.ci.release_train import BLOCKING_LABELS, EJECTED_LABEL, load_required_checks
+
+        self.assertIn(EJECTED_LABEL, BLOCKING_LABELS)
+        checks = load_required_checks(Path(__file__).resolve().parents[2])
+        self.assertEqual(len(checks), 6)
+        self.assertIn("Test reachability", checks)
+        pr_ejected = CandidatePR(
+            number=999,
+            title="ejected pr",
+            head_sha="a" * 40,
+            created_at="2026-12-04T00:00:00Z",
+            is_draft=False,
+            labels=[EJECTED_LABEL],
+            checks={c: "success" for c in checks},
+            comments=[],
+        )
+        eligible, skipped = select_eligible_prs([pr_ejected], required=checks)
+        self.assertEqual(eligible, [])
+        self.assertEqual(skipped[0][0], 999)
+        self.assertIn(EJECTED_LABEL, skipped[0][1])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,13 +6,7 @@ on:
   merge_group:
     types: [checks_requested]
   push:
-    branches: [main, "release/*"]
-    paths:
-      - "crates/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "scripts/ci/**"
-      - ".github/workflows/arch-gates.yml"
+    branches: [main, "release/*", "release-staging/*"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || (github.event_name == 'workflow_dispatch' && github.run_id) || github.sha }}

@@ -31,6 +31,7 @@ from typing import Any, Mapping, Sequence
 API_VERSION = "2022-11-28"
 USER_AGENT = "aimba-claim-issue/1.0"
 CLAIM_LABEL = "in-progress"
+DEFAULT_CLAIM_TTL_HOURS = 24.0
 CLAIM_MARKER_RE = re.compile(r"<!--\s*aimba-issue-claim:session=([^\s>]+)\s*-->")
 RELEASE_MARKER_RE = re.compile(r"<!--\s*aimba-issue-release:session=([^\s>]+)\s*-->")
 
@@ -138,8 +139,32 @@ class GitHubClaimClient:
         return base64.b64decode(encoded).decode("utf-8")
 
 
-def active_claims(comments: Sequence[Mapping[str, Any]]) -> list[tuple[int, str]]:
-    """Return active (comment_id, session_id) pairs ordered by ascending comment_id."""
+def _is_comment_expired(
+    comment: Mapping[str, Any],
+    *,
+    ttl_hours: float | None,
+    now: datetime | None,
+) -> bool:
+    if ttl_hours is None or ttl_hours <= 0:
+        return False
+    raw_ts = str(comment.get("created_at") or "").strip()
+    if not raw_ts:
+        return False
+    try:
+        ts = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    ref_now = now or datetime.now(timezone.utc)
+    return (ref_now - ts).total_seconds() > ttl_hours * 3600.0
+
+
+def active_claims(
+    comments: Sequence[Mapping[str, Any]],
+    *,
+    ttl_hours: float | None = DEFAULT_CLAIM_TTL_HOURS,
+    now: datetime | None = None,
+) -> list[tuple[int, str]]:
+    """Return active unexpired (comment_id, session_id) pairs ordered by ascending comment_id."""
     released_sessions: set[str] = set()
     claims: list[tuple[int, str]] = []
     ordered = sorted(
@@ -156,6 +181,8 @@ def active_claims(comments: Sequence[Mapping[str, Any]]) -> list[tuple[int, str]
             continue
         clm = CLAIM_MARKER_RE.search(body)
         if clm:
+            if _is_comment_expired(comment, ttl_hours=ttl_hours, now=now):
+                continue
             sid = clm.group(1)
             released_sessions.discard(sid)
             claims.append((cid, sid))
