@@ -165,3 +165,48 @@ cargo test --workspace --no-fail-fast                      exit 0
 cargo clippy -p bmcp-server --all-targets -- -D warnings   exit 0
 cargo fmt --all --check                                    exit 0
 ```
+
+## 8. Round 5 closeout: ownership stays server-side only
+
+`tenant_id` is added to the two response DTOs as an **internal comparison
+input**, never as response material.
+
+- The DTOs are not serde types. `MemoryCandidateDto` and `ReadVerifiedResponse`
+  are plain structs whose only wire form is the hand-written `to_json()`, and
+  neither serializer emits `tenant_id`, so there is no `#[serde(skip)]` to add
+  and no decode path that could be broken by one. `#[serde(skip)]` on a struct
+  that derives nothing would be inert; the guard is behavioural instead.
+- Two assertions now pin the shape permanently:
+  `search_result["candidates"][0].get("tenant_id").is_none()` and
+  `read_result.get("tenant_id").is_none()` (`rt_16_same_tenant_resource_is_returned_with_exact_facts`).
+- `Debug` is the only other derivation on those structs, and no response path
+  writes a DTO's `Debug` form: the error text is
+  `{"error":"<code>"}` from `tool_error_text()`, and the success text is
+  `to_json()`. The resource's owning tenant therefore never reaches the caller
+  inside the tool result the tests read.
+- Fail-closed on a caller with no tenant is covered at both levels.
+  `authorize()` refuses a blank caller tenant (`tool_catalog.rs:302`,
+  `TenantMismatch`) and the new dispatch-level unit test
+  `tool_catalog::tests::blank_tenant_binding_is_rejected_before_dispatch`
+  builds such a caller inside the crate — `from_verified_claims` refuses it
+  from outside — and asserts `TenantMismatch` for both memory tools. The
+  integration case still covers the transport entry only, and its comment says
+  so.
+- `api-snapshot`: `--mode update` was run on this host and stopped in
+  `libsqlite3-sys v0.40.0` (`failed to find tool "x86_64-unknown-linux-gnu-gcc"`);
+  the pinned generator target is `x86_64-unknown-linux-gnu`, which this Windows
+  host has no C cross toolchain for. Nothing in this round touches a non-test
+  item — the only edits are inside `#[cfg(test)] mod tests` and in an
+  integration test file — so the public surface is byte-identical to the head
+  that produced the two committed snapshots. They are left as generated rather
+  than hand-edited; the linux CI run of the same generator remains the
+  authority for those two files.
+
+Gates re-run at this head, all exit 0:
+
+```text
+cargo test -p bmcp-server                                  exit 0 (7 rt_16 cases + the dispatch guard)
+cargo test --workspace --no-fail-fast                      exit 0
+cargo clippy -p bmcp-server --all-targets -- -D warnings   exit 0
+cargo fmt --all --check                                    exit 0
+```

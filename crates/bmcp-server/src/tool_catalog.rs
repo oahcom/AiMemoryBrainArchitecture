@@ -1142,6 +1142,34 @@ mod tests {
     }
 
     #[test]
+    fn blank_tenant_binding_is_rejected_before_dispatch() {
+        // `from_verified_claims` rejects a blank tenant, so this caller can
+        // only be built inside the crate. It proves the dispatch-side guard
+        // still fails closed if such a value ever reaches it.
+        let caller = AuthenticatedCaller {
+            principal_id: "test-principal".to_owned(),
+            tenant_id: "   ".to_owned(),
+            principal_class: "memory_reader".to_owned(),
+            scopes: vec![
+                "memory.candidates.read".to_owned(),
+                "memory.verified.read".to_owned(),
+            ],
+            capabilities: vec![
+                "memory.search_candidates".to_owned(),
+                "memory.read_verified".to_owned(),
+            ],
+        };
+
+        for name in ["memory.search_candidates", "memory.read_verified"] {
+            assert_eq!(
+                dispatch(name, None, Some(&caller)),
+                Err(ToolError::TenantMismatch),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
     fn memory_tools_fail_unauthenticated_before_not_wired() {
         for name in ["memory.search_candidates", "memory.read_verified"] {
             assert_eq!(

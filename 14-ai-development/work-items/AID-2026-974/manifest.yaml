@@ -95,7 +95,9 @@ implementation:
     fault-injection cases that answer a tenant-a request with tenant-b
     resources and prove the server refuses (they fail on the unfixed code),
     that a same-tenant read still returns the exact values, and that an
-    identity without a tenant never reaches dispatch.
+    identity without a tenant never reaches dispatch. The resource tenant is a
+    comparison input only: neither response serializer emits it, and two
+    assertions keep it out of the tool output.
   files_changed:
     - "crates/bmcp-server/src/tool_catalog.rs"
     - "crates/bmcp-server/src/memory_read.rs"
@@ -112,6 +114,7 @@ implementation:
     - "PASS: cargo test --workspace --no-fail-fast -- exit 0."
     - "PASS: cargo clippy -p bmcp-server --all-targets -- -D warnings -- exit 0."
     - "PASS: cargo fmt --all --check -- exit 0."
+    - "PASS: tool_catalog::tests::blank_tenant_binding_is_rejected_before_dispatch -- blank caller tenant yields TenantMismatch at dispatch for both memory tools."
     - "MUTATION: disabling only the two ownership comparisons makes the cross-tenant case fail with isError=false and the tenant-b payload present."
 
 review:

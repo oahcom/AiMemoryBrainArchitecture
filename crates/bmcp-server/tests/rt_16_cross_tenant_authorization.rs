@@ -438,6 +438,7 @@ fn rt_16_same_tenant_resource_is_returned_with_exact_facts() {
         search_result["candidates"][0]["provenance"]["source_subject"],
         "rt-16-source"
     );
+    assert!(search_result["candidates"][0].get("tenant_id").is_none());
 
     let read = call_with_port(owned_read_request(), &auth, &port);
 
