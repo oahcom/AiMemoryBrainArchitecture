@@ -178,6 +178,25 @@ class ClaimIssueTestCase(unittest.TestCase):
             with mock.patch("scripts.ci.claim_issue.subprocess.run", return_value=fake_proc):
                 self.assertEqual(claim_issue._resolve_github_token(), "gho_fallback_token")
 
+    def test_expired_claim_is_ignored_by_lease_ttl(self) -> None:
+        from datetime import datetime, timezone
+
+        comments = [
+            {
+                "id": 10,
+                "body": "<!-- aimba-issue-claim:session=stale-worker -->",
+                "created_at": "2026-12-01T00:00:00Z",
+            },
+            {
+                "id": 20,
+                "body": "<!-- aimba-issue-claim:session=fresh-worker -->",
+                "created_at": "2026-12-04T09:00:00Z",
+            },
+        ]
+        now = datetime(2026, 12, 4, 10, 0, 0, tzinfo=timezone.utc)
+        active = claim_issue.active_claims(comments, ttl_hours=24.0, now=now)
+        self.assertEqual(active, [(20, "fresh-worker")])
+
 
 if __name__ == "__main__":
     unittest.main()
