@@ -467,9 +467,13 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let barrier = Arc::new(Barrier::new(4));
     let published = Arc::new(AtomicBool::new(false));
     let done = Arc::new(AtomicBool::new(false));
-    let post_publish_reads = Arc::new(AtomicUsize::new(0));
+    let post_publish_fts_reads = Arc::new(AtomicUsize::new(0));
+    let post_publish_lexical_reads = Arc::new(AtomicUsize::new(0));
+    let post_publish_current_reads = Arc::new(AtomicUsize::new(0));
+    let post_publish_memory_reads = Arc::new(AtomicUsize::new(0));
     let pre_publish_index_attempts = Arc::new(AtomicUsize::new(0));
-    let post_publish_index_attempts = Arc::new(AtomicUsize::new(0));
+    let post_publish_upsert_attempts = Arc::new(AtomicUsize::new(0));
+    let post_publish_rebuild_attempts = Arc::new(AtomicUsize::new(0));
 
     let forget_barrier = Arc::clone(&barrier);
     let forget_published = Arc::clone(&published);
@@ -498,7 +502,10 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let read_barrier = Arc::clone(&barrier);
     let read_done = Arc::clone(&done);
     let read_published = Arc::clone(&published);
-    let read_post_publish_reads = Arc::clone(&post_publish_reads);
+    let read_post_publish_fts = Arc::clone(&post_publish_fts_reads);
+    let read_post_publish_lexical = Arc::clone(&post_publish_lexical_reads);
+    let read_post_publish_current = Arc::clone(&post_publish_current_reads);
+    let read_post_publish_memory = Arc::clone(&post_publish_memory_reads);
     let read_path = fx.path.clone();
     let read_thread = thread::spawn(move || {
         let store = SqliteMemoryStorage::open(&read_path).expect("open read store");
@@ -508,7 +515,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             let fts_started_after_publish =
                 read_published.load(Ordering::Acquire);
             if fts_started_after_publish {
-                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+                read_post_publish_fts.fetch_add(1, Ordering::Relaxed);
             }
             let fts = store.retrieve(RetrievalMode::Fts5, &request(TOKEN), &[scope()]);
             let fts = fts.expect("FTS read");
@@ -516,7 +523,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             let lexical_started_after_publish =
                 read_published.load(Ordering::Acquire);
             if lexical_started_after_publish {
-                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+                read_post_publish_lexical.fetch_add(1, Ordering::Relaxed);
             }
             let lexical = store.retrieve(
                 RetrievalMode::LexicalFallback,
@@ -528,7 +535,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             let current_started_after_publish =
                 read_published.load(Ordering::Acquire);
             if current_started_after_publish {
-                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+                read_post_publish_current.fetch_add(1, Ordering::Relaxed);
             }
             let current = store.read_current(&id(VICTIM), &[scope()]);
             let current = current.expect("read current");
@@ -536,7 +543,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             let memory_started_after_publish =
                 read_published.load(Ordering::Acquire);
             if memory_started_after_publish {
-                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+                read_post_publish_memory.fetch_add(1, Ordering::Relaxed);
             }
             let memory = store.read_memory(&id(VICTIM), &[scope()]);
             let memory = memory.expect("read memory");
@@ -590,7 +597,8 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let index_done = Arc::clone(&done);
     let index_published = Arc::clone(&published);
     let index_pre_publish_attempts = Arc::clone(&pre_publish_index_attempts);
-    let index_post_publish_attempts = Arc::clone(&post_publish_index_attempts);
+    let index_post_publish_upsert = Arc::clone(&post_publish_upsert_attempts);
+    let index_post_publish_rebuild = Arc::clone(&post_publish_rebuild_attempts);
     let index_path = fx.path.clone();
     let index_thread = thread::spawn(move || {
         let mut store = SqliteMemoryStorage::open(&index_path).expect("open index store");
@@ -600,7 +608,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             let upsert_started_after_publish =
                 index_published.load(Ordering::Acquire);
             if upsert_started_after_publish {
-                index_post_publish_attempts.fetch_add(1, Ordering::Relaxed);
+                index_post_publish_upsert.fetch_add(1, Ordering::Relaxed);
             } else {
                 index_pre_publish_attempts.fetch_add(1, Ordering::Relaxed);
             }
@@ -634,7 +642,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             let rebuild_started_after_publish =
                 index_published.load(Ordering::Acquire);
             if rebuild_started_after_publish {
-                index_post_publish_attempts.fetch_add(1, Ordering::Relaxed);
+                index_post_publish_rebuild.fetch_add(1, Ordering::Relaxed);
             } else {
                 index_pre_publish_attempts.fetch_add(1, Ordering::Relaxed);
             }
@@ -658,12 +666,28 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     index_thread.join().expect("index thread panicked");
 
     assert!(
-        post_publish_reads.load(Ordering::Acquire) > 0,
-        "no reads were sampled after forget_t1 publication"
+        post_publish_fts_reads.load(Ordering::Acquire) > 0,
+        "no FTS reads were sampled after forget_t1 publication"
     );
     assert!(
-        post_publish_index_attempts.load(Ordering::Acquire) > 0,
-        "no index operations were sampled after forget_t1 publication"
+        post_publish_lexical_reads.load(Ordering::Acquire) > 0,
+        "no lexical reads were sampled after forget_t1 publication"
+    );
+    assert!(
+        post_publish_current_reads.load(Ordering::Acquire) > 0,
+        "no current reads were sampled after forget_t1 publication"
+    );
+    assert!(
+        post_publish_memory_reads.load(Ordering::Acquire) > 0,
+        "no memory reads were sampled after forget_t1 publication"
+    );
+    assert!(
+        post_publish_upsert_attempts.load(Ordering::Acquire) > 0,
+        "no FTS upsert attempts were sampled after forget_t1 publication"
+    );
+    assert!(
+        post_publish_rebuild_attempts.load(Ordering::Acquire) > 0,
+        "no FTS rebuild attempts were sampled after forget_t1 publication"
     );
     assert!(
         pre_publish_index_attempts.load(Ordering::Acquire) > 0,

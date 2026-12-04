@@ -228,6 +228,28 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::StaleVersion);
         }
 
+        if binding.d_commit_cursor < anchor.d_commit_cursor {
+            return Err(StorageError::StaleVersion);
+        }
+
+        let canonical_cursor: Option<i64> = connection
+            .query_row(
+                "SELECT max_d_commit_cursor FROM canonical_commit_authority WHERE singleton=1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::InvalidSchema)?;
+
+        if let Some(cursor) = canonical_cursor {
+            if cursor < 0 {
+                return Err(StorageError::InvalidSchema);
+            }
+            if cursor > 0 && (cursor as u64) < anchor.d_commit_cursor {
+                return Err(StorageError::StaleVersion);
+            }
+        }
+
         let max_sequence = Self::latest_committed_sequence(&connection)
             .map_err(|_| StorageError::InvalidSchema)?;
 

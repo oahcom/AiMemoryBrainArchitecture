@@ -378,6 +378,26 @@ fn assert_anti_rollback_matrix(
 
 }
 
+fn assert_isolated_cursor_rollback(
+    store: &mut SqliteMemoryStorage,
+    snapshot: &Path,
+    anchor_path: &Path,
+    t1_sequence: i64,
+) {
+    let anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-anchor".into(),
+        d_fence_generation: t1_sequence as u64,
+        i_permission_epoch: 1,
+        d_commit_cursor: 2,
+    };
+    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &anchor).unwrap();
+    assert_eq!(
+        store.restore_backup_with_gate(snapshot, anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
+}
+
 fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence: i64) {
     let mut target_name = snapshot.as_os_str().to_os_string();
     target_name.push("-equal-target");
@@ -457,6 +477,7 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     assert_eq!(file_canary_hits(&paths.snapshot, CANARY_V2.as_bytes()), 0);
     assert_integrity_ok(&paths.snapshot);
     assert_snapshot_has_d_fence(&paths.snapshot, t1_sequence);
+    assert_isolated_cursor_rollback(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
     assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence);
 }
 
@@ -691,6 +712,7 @@ fn rt14_physical_purge_evidence_matrix() {
 
     assert_integrity_ok(&paths.snapshot);
     assert_snapshot_has_d_fence(&paths.snapshot, t1_sequence);
+    assert_isolated_cursor_rollback(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
     assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence);
 
     let snapshot_clean_integrity_and_d_fenced =
