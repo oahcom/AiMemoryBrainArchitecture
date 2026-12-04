@@ -88,6 +88,10 @@ documentation:
     relationship: code
   - path: "scripts/measure_attention_context_cost.py"
     relationship: code
+  - path: "scripts/governance/session_evidence/validate.py"
+    relationship: code
+  - path: "tests/session_evidence/test_validate.py"
+    relationship: code
 
 session_evidence:
   - role: implementation_authoring
@@ -116,6 +120,8 @@ implementation:
     - "scripts/measure_attention_context_cost.py"
     - "scripts/ci/test_work_item_id_width.py"
     - "00-governance/registry-adjudications/schema.json"
+    - "scripts/governance/session_evidence/validate.py"
+    - "tests/session_evidence/test_validate.py"
     - "14-ai-development/work-items/AID-2026-1010/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-1010/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-1010/session-evidence.md"
@@ -123,6 +129,7 @@ implementation:
   tests:
     - "PASS: check_traceability.py --index-only, exit 0, 0 errors."
     - "PASS: test_work_item_id_width.py, 7 tests OK."
+    - "PASS: tests.session_evidence.test_validate, 165 tests OK."
     - "PASS: test_bind_claim_to_pull_request.py, 26 tests OK."
     - "PASS: check_owner_governance_traceability.py --baseline ..., exit 0."
     - "PASS: render_work_item_index.py --check, exit 0."
