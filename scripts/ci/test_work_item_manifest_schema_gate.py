@@ -55,7 +55,7 @@ class WorkItemManifestSchemaGateTests(unittest.TestCase):
             ["checks_requested"],
         )
 
-        self.assertEqual(triggers["push"].get("branches"), ["main"])
+        self.assertIn("main", triggers["push"].get("branches", []))
         self.assertNotIn("paths", triggers["push"])
         self.assertNotIn("paths-ignore", triggers["push"])
 

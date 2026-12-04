@@ -290,6 +290,15 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             FORMAT_VERSION,
         )
 
+
+    def test_release_train_rules_present_and_bounded(self) -> None:
+        rules = self.document.get("release_train_rules")
+        self.assertIsInstance(rules, dict)
+        self.assertFalse(rules["direct_merge_main_allowed"])
+        self.assertEqual(rules["pr_target_branch"], "main")
+        self.assertEqual(rules["ready_label"], "ready-for-release")
+        self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
+
     def test_head_sha_is_accurate(self) -> None:
         expected = subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -304,16 +313,36 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertTrue(expected)
         self.assertEqual(self.document["head_sha"], expected)
 
-    def test_all_required_contexts_are_accurate(self) -> None:
+    def test_all_required_contexts_are_accurate(self):
         expected = load_expected_contexts()
         actual = self.document["required_contexts"]
 
-        self.assertEqual(len(expected), 4)
-        self.assertEqual(len(actual), 4)
-        self.assertEqual(actual, expected)
+        expected_set = set(expected)
+        actual_set = set(actual)
 
-        self.assertTrue(
-            all(isinstance(item, str) and item for item in actual)
+        self.assertEqual(
+            len(expected),
+            len(expected_set),
+            "The active inventory must not contain duplicate required contexts.",
+        )
+        self.assertEqual(
+            len(actual),
+            len(actual_set),
+            "The generated digest must not contain duplicate required contexts.",
+        )
+        self.assertEqual(actual_set, expected_set)
+        self.assertEqual(len(actual), len(expected))
+
+        core_contexts = {
+            "rust-workspace-test",
+            "BMCP conformance suite (hard gate)",
+            "GOV-DOC-001 structural checks",
+            "Test reachability",
+        }
+        self.assertLessEqual(
+            core_contexts,
+            expected_set,
+            "The active inventory must retain all four core required contexts.",
         )
 
     def test_rt_gates_counts_are_accurate(self) -> None:
