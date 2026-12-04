@@ -1165,7 +1165,7 @@ def check(
             # A malformed event for an unrelated AID must not red this candidate.
             event_problems_by_id: dict[str, list[str]] = {}
             for problem in event_problems:
-                match = re.match(r"CLAIM_EVENT_INVALID (AID-[0-9]{4}-[0-9]{3})/", problem)
+                match = re.match(r"CLAIM_EVENT_INVALID (AID-[0-9]{4}-[0-9]{3,4})/", problem)
                 if match:
                     event_problems_by_id.setdefault(match.group(1), []).append(problem)
         else:
