@@ -1,8 +1,7 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::{
-    AntiRollbackAnchor, AuthoritativeCanonicalFence, CanonicalFenceTargetKind, RestoreOutcome,
-    SqliteMemoryStorage,
+    AntiRollbackAnchor, CanonicalFenceTargetKind, RestoreOutcome, SqliteMemoryStorage,
 };
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
@@ -119,27 +118,25 @@ fn initial_anchor() -> AntiRollbackAnchor {
 fn current_anchor() -> AntiRollbackAnchor {
     AntiRollbackAnchor {
         anchor_id: "anchor-1".into(),
-        d_fence_generation: 3,
-        i_permission_epoch: 2,
-        d_commit_cursor: 2,
+        d_fence_generation: 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: 1,
     }
 }
 
-fn apply_fence(store: &mut SqliteMemoryStorage) {
-    store
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Memory,
-                target_id: id("m1"),
-                memory_id: id("m1"),
-                d_fence_generation: 3,
-                d_commit_cursor: 2,
-                i_permission_epoch: 2,
-                reason_digest: "forget-reason".into(),
-            },
-            &[scope()],
-        )
-        .unwrap();
+fn apply_fence(db: &Path) {
+    let auth_conn = rusqlite::Connection::open(db).unwrap();
+    memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id("m1"),
+            memory_id: id("m1"),
+            reason_digest: "forget-reason".into(),
+        },
+    )
+    .unwrap();
 }
 
 #[test]
@@ -157,7 +154,7 @@ fn pre_fence_backup_cannot_resurrect_forgotten_data() {
     copy_closed(&db, &backup);
 
     let mut store = open_store(&db);
-    apply_fence(&mut store);
+    apply_fence(&db);
     store.bind_restore_anchor(&current_anchor()).unwrap();
     SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 
@@ -243,7 +240,7 @@ fn restore_of_matching_backup_activates_and_preserves_watermarks() {
         let mut store = open_store(&db);
         commit_one(&mut store);
         store.bind_restore_anchor(&initial_anchor()).unwrap();
-        apply_fence(&mut store);
+        apply_fence(&db);
         store.bind_restore_anchor(&current_anchor()).unwrap();
     }
 
@@ -257,8 +254,8 @@ fn restore_of_matching_backup_activates_and_preserves_watermarks() {
     );
 
     let watermarks = live.canonical_authority_watermarks().unwrap();
-    assert_eq!(watermarks.max_d_fence_generation, 3);
-    assert_eq!(watermarks.max_i_permission_epoch, 2);
+    assert_eq!(watermarks.max_d_fence_generation, 1);
+    assert_eq!(watermarks.max_i_permission_epoch, 1);
     assert_eq!(
         live.restore_anchor_binding().unwrap().unwrap().anchor_id,
         "anchor-1"
@@ -285,7 +282,7 @@ fn rejected_restore_leaves_live_database_unchanged() {
     copy_closed(&db, &backup);
 
     let mut live = open_store(&db);
-    apply_fence(&mut live);
+    apply_fence(&db);
     live.bind_restore_anchor(&current_anchor()).unwrap();
     SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 

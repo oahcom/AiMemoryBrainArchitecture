@@ -12,7 +12,7 @@ document_metadata:
         value: "72d1a9f695494b6f86e78f3331a2e537fbc0e73785bfa7f4ce58e3eeb063cc71"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-089"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "设计阶段架构契约与 Storage & Persistence Owner 指派已于 2026-12-02 批准；CR-P1-01 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null

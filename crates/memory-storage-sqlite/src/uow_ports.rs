@@ -1,22 +1,11 @@
-//! SQLite adapters for the five RT-01 ports (`memory-event-store::uow_ports`).
+//! SQLite adapters for the storage-owned RT-01 ports.
 //!
-//! Every write runs on the caller's `&mut ActiveWriteTx`: no adapter opens a
-//! transaction, opens a connection, or commits. Existing production statements
-//! are proxied through the extracted `*_in` helpers; `accepted_events` /
-//! `compile_outbox` live in `memory-event-store-sqlite`, so those two ports
-//! return [`UowPortError::Unsupported`] instead of a synthetic success.
+//! Event acceptance and compile outbox are owned by
+//! `memory-event-store-sqlite`. All adapters receive the caller's
+//! `ActiveWriteTx` and never open a connection or commit independently.
 //!
-//! Compile-time half of RT-01: only `ActiveWriteTx<'_>` implements
+//! Compile-time half of RT-01: only `ActiveWriteTx` implements
 //! `UnitOfWorkWriteTx`, so a bare connection is rejected by the compiler.
-//!
-//! ```compile_fail,E0277
-//! use memory_event_store::uow_ports::CompileOutboxPort;
-//! use memory_storage_sqlite::uow_ports::SqliteCompileOutbox;
-//!
-//! fn enqueue_on_a_bare_connection(connection: &mut rusqlite::Connection) {
-//!     let _ = SqliteCompileOutbox.enqueue_compile(connection, 1);
-//! }
-//! ```
 
 use crate::authority::{DAuthorityPort, SqliteDAuthority};
 use crate::gid_ledger::{ParticipantIdentity, TerminalDecision};
@@ -24,9 +13,9 @@ use crate::uow::ActiveWriteTx;
 use crate::SqliteMemoryStorage;
 use memory_domain::OpaqueId;
 use memory_event_store::uow_ports::{
-    CanonicalCommitPort, CompileOutboxPort, EventAcceptanceDraft, EventAcceptancePort,
-    GidDecisionPort, GidParticipantPrepare, GidTerminalDecision, GidTerminalVerdict,
-    PublicationDecisionPort, StorageProjectionWrite, UnitOfWorkWriteTx, UowPortError,
+    CanonicalCommitPort, GidDecisionPort, GidParticipantPrepare, GidTerminalDecision,
+    GidTerminalVerdict, PublicationDecisionPort, StorageProjectionWrite, UnitOfWorkWriteTx,
+    UowPortError,
 };
 use memory_storage::StorageError;
 use rusqlite::params;
@@ -40,37 +29,6 @@ fn port_error(error: StorageError) -> UowPortError {
         | StorageError::StaleVersion
         | StorageError::IdempotencyConflict => UowPortError::Rejected("storage refused the write"),
         _ => UowPortError::StorageUnavailable,
-    }
-}
-
-pub struct SqliteEventAcceptance;
-
-impl EventAcceptancePort<ActiveWriteTx<'_>> for SqliteEventAcceptance {
-    fn accept_event(
-        &self,
-        _tx: &mut ActiveWriteTx<'_>,
-        _draft: &EventAcceptanceDraft,
-    ) -> Result<i64, UowPortError> {
-        // `accepted_events` / `event_payloads` are created by
-        // `memory-event-store-sqlite` on its own connection. Writing them from
-        // this transaction would cross databases or duplicate the schema.
-        Err(UowPortError::Unsupported(
-            "#2181: accepted_events schema ownership must move onto the single UoW",
-        ))
-    }
-}
-
-pub struct SqliteCompileOutbox;
-
-impl CompileOutboxPort<ActiveWriteTx<'_>> for SqliteCompileOutbox {
-    fn enqueue_compile(
-        &self,
-        _tx: &mut ActiveWriteTx<'_>,
-        _accepted_event_row: i64,
-    ) -> Result<i64, UowPortError> {
-        Err(UowPortError::Unsupported(
-            "#2181: compile_outbox is created by memory-event-store-sqlite",
-        ))
     }
 }
 

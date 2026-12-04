@@ -72,6 +72,7 @@ fn snapshot(version: u64, content: &str) -> ContextSnapshot {
         evidence_refs: vec![id("evidence-1")],
         epistemic_qualifiers: vec![],
         content_hash: "sha256:test-content-hash".into(),
+        taint: memory_domain::TaintSet::clean(),
     };
     build_context(
         identity,

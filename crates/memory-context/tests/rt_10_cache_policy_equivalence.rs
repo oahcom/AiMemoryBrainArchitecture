@@ -53,6 +53,7 @@ fn candidate(name: &str, lifecycle: MemoryLifecycle, scopes: Vec<ScopeRef>) -> C
         evidence_refs: vec![id(&format!("evidence-{name}"))],
         epistemic_qualifiers: vec!["reported".into()],
         content_hash: content_hash_for(&format!("content-{name}")),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

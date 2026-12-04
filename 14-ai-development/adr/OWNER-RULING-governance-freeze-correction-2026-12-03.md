@@ -600,3 +600,58 @@ README 的 guide 职责与 coverage 文档的 work-record 职责继续按各自�
 **最终状态：**
 
 `RECORDED — SUPERSEDES THE NAMED CLAUSES ON MERGE`
+
+## 9. 执行事实附录（2026-12-03 复核）
+
+### 9.0 附录性质
+
+本附录只记录测量与复核，不改变本文件任何条款的效力，不构成新的裁决，也不增删、撤销或扩张第 1–8 节的任何决定。本附录不含规范性要求，不是白名单、豁免或解冻依据。
+
+### 9.1 Supersede 锚点复核
+
+复核基线：`origin/main = 7cb7c0a909162933f8b17610d94b33dd4fb50773`（2026-12-03 21:36:22 +0800）。
+
+被引用文件 `14-ai-development/adr/OWNER-RULING-governance-subtraction-freeze-2026-12-03.md` 在该基线上为 140 行正文、纯 LF、无 BOM；`git show origin/main:<path>` 以 UTF-8 解码后按 `\n` 切分得到 141 段（末段为空）。
+
+| 第 1.3 节引用 | 该行逐字原文 | 判定 |
+|---|---|---|
+| `:70` | **按测量时刻为空。** | 一致 |
+| `:91` | 因此，测量时刻没有任何 OPEN PR 在修复 main 上红着的必需 check，白名单为空。不得为凑足白名单而列入上述任何 PR。 | 一致 |
+| `:93` | 仓库存在持续性 PR 流量，测量窗口内 main 每 1–3 分钟有新合入。因此白名单采用动态实测准入，不采用固定 PR 编号作为永久资格。 | 一致 |
+| `:124` | 本冻结只能由 `USER-PRINCIPAL-DELEGATED`（协调会话代为行使）以新的仓内决定记录解除，且该解除同样不构成独立批准。 | 一致 |
+| `:130` | `EFFECTIVE UPON MERGE` | 一致 |
+
+复核方法：以 `git show` 取该文件指定行，与第 1.3 节引用原文做逐字符比较（Python 字符串相等），五处全部相等；同一方法在 `cbe4792cb4`（PR #2469 合并提交）与 `5f0c45bd09` 上得到相同结果，故锚点自落地起即正确。本附录不修改任何锚点。
+
+关于「原裁决只有 99 行、真实条款在 `:59`/`:74`/`:75`/`:89`/`:92`」的说法：该组行号可由一次有损转码复现——把 `git show` 的 UTF-8 输出经 Windows PowerShell 管道按本地代码页解码后以 UTF-8 落盘，按 `\n` 切分由 141 段降为 100 段（99 行文本）；该文本的 `:59` 为「按测量时刻为空」、`:74`/`:75` 为第 91/93 行两段、`:89` 为第 124 行、`:92` 为 `EFFECTIVE UPON MERGE`。该 99 行文本不是仓库内 blob（blob 恒为上表 141 段），以它为依据的「锚点越界、supersede 落空」判断不成立。
+
+### 9.2 批准链状态（只记录，不改动）
+
+本文件在 `origin/main = 7cb7c0a90` 上为 `decision_status: Draft`、`approver: null`、`approval_applicability: Not-Applicable-To-Current-Version`；该状态由 `5f0c45bd09`（2026-12-03 18:31:51 +0800，`fix(governance): record the two freeze rulings as unapproved drafts`）写入并保持。
+
+因此，第 1.3–1.4 节的条款级 supersede 与第 5 节声明的生效状态在批准链上尚未生效。本附录只记录该事实，不改变 `decision_status`、`approver` 或生效状态。
+
+### 9.3 冻结期执行实测
+
+窗口：2026-12-03 16:17:28 +0800（本文件合入提交 `95998a9e4f`，PR #2528，提交时间 16:17:27 +0800）至 2026-12-03 20:11:55 +0800（窗口内最后一笔治理类改动 `9bfebd4ba8`，PR #2609）。
+
+基线：`origin/main = 7cb7c0a909162933f8b17610d94b33dd4fb50773`。
+
+治理类口径（沿用原裁决第 2 节）：一次提交计入治理类，当且仅当其全部改动文件位于 `.github/workflows/`、`00-governance/`、`14-ai-development/`、`scripts/ci/` 之内，且不含 `crates/**`。判定方法：遍历窗口内 `origin/main` 的提交，逐笔以 `git show --name-only` 取改动文件集合套用上述谓词；提交主题中的 `(#NNNN)` 作为 PR 编号，无编号者记为直推。
+
+| 指标 | 实测结果 |
+|---|---|
+| 治理类改动 | 38（37 个 PR + 1 次直推 `98ca483874`） |
+| 命中白名单 `#2504` / `#2508` | 0 |
+| 命中第 3.5 节自动豁免 | 2（`#2570`、`#2593`） |
+| 未豁免 | 36 |
+
+白名单命中为 0 的事实依据：`#2504` 于 2026-12-03T07:18:32Z 合并（窗口开始前 58 分 56 秒）；`#2508` 于 2026-12-03T07:30:34Z 关闭且未合并（窗口开始前 46 分 54 秒），其 head `a5f8f239` 的 check-runs 总数为 0。两者在窗口内均不存在，故不构成白名单命中。
+
+本附录只记录测量，不改变任何条款效力：上表不追认、不豁免、不否定任何 PR；白名单范围仍由第 3 节决定，自动豁免边界仍由第 3.5 节决定，解冻阈值仍由第 4 节决定。
+
+### 9.4 `.governance/supersession-index.json` 的粒度
+
+该文件是 `scripts/supersession_index.py --write` 生成的只读投影，首字段即声明 `GENERATED FILE: DO NOT EDIT`；`--check` 要求键集恰为 `marker`、`index_version`、`superseded_by`，并与规范渲染逐字节比对，新增字段会以 `unexpected keys` 判错（本地实测退出码 1）。
+
+因此「条款级取代 + 被取代行号」不写入该 JSON：条款级粒度由本文件第 1.3 节逐条列明、由第 1.4 节第 6 项声明，JSON 只登记 frontmatter `supersedes` 的文档级链接。本附录记录该分工，不改动该生成物。

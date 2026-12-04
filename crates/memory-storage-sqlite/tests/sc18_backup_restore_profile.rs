@@ -1,8 +1,8 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{CommitRequest, MemoryStorage};
 use memory_storage_sqlite::{
-    AntiRollbackAnchor, AuthoritativeCanonicalFence, CanonicalFenceTargetKind, RecoveryProfile,
-    RecoveryReport, RestoreOutcome, SqliteMemoryStorage,
+    AntiRollbackAnchor, CanonicalFenceTargetKind, RecoveryProfile, RecoveryReport, RestoreOutcome,
+    SqliteMemoryStorage,
 };
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
@@ -117,28 +117,26 @@ fn create_workload(store: &mut SqliteMemoryStorage, count: u64) {
     }
 }
 
-fn fence_and_bind(store: &mut SqliteMemoryStorage, cursor: u64) -> AntiRollbackAnchor {
+fn fence_and_bind(store: &mut SqliteMemoryStorage, db: &Path, cursor: u64) -> AntiRollbackAnchor {
+    let auth_conn = rusqlite::Connection::open(db).unwrap();
+    let ev = memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: CanonicalFenceTargetKind::Memory,
+            target_id: id("m1"),
+            memory_id: id("m1"),
+            reason_digest: "sc18-forget".into(),
+        },
+    )
+    .unwrap();
+    let _ = cursor;
     let anchor = AntiRollbackAnchor {
         anchor_id: "anchor-sc18".into(),
-        d_fence_generation: 3,
-        i_permission_epoch: 2,
-        d_commit_cursor: cursor,
+        d_fence_generation: ev.d_fence_generation,
+        i_permission_epoch: ev.i_permission_epoch,
+        d_commit_cursor: ev.d_commit_cursor,
     };
-
-    store
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Memory,
-                target_id: id("m1"),
-                memory_id: id("m1"),
-                d_fence_generation: anchor.d_fence_generation,
-                d_commit_cursor: cursor,
-                i_permission_epoch: anchor.i_permission_epoch,
-                reason_digest: "sc18-forget".into(),
-            },
-            &[scope()],
-        )
-        .unwrap();
 
     store.bind_restore_anchor(&anchor).unwrap();
     anchor
@@ -148,7 +146,7 @@ fn prepare_backup(db: &Path, backup: &Path, anchor_file: &Path, count: u64) -> A
     let anchor = {
         let mut store = open_store(db);
         create_workload(&mut store, count);
-        fence_and_bind(&mut store, count)
+        fence_and_bind(&mut store, db, count)
     };
 
     copy_closed(db, backup);
@@ -230,7 +228,7 @@ fn replica_rollback_is_detected_and_refused() {
             )
             .unwrap();
 
-        fence_and_bind(&mut store, 3)
+        fence_and_bind(&mut store, &db, 3)
     };
 
     SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_file, &anchor).unwrap();

@@ -139,8 +139,24 @@
         "to": "bmcp-protocol"
       },
       {
+        "from": "bmcp-server",
+        "to": "memory-domain"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-storage-sqlite"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-store"
+      },
+      {
         "from": "brain-cli",
         "to": "agent-integration"
+      },
+      {
+        "from": "brain-cli",
+        "to": "memory-authorization"
       },
       {
         "from": "brain-cli",
@@ -228,11 +244,15 @@
       },
       {
         "from": "memory-runtime",
-        "to": "memory-storage"
+        "to": "memory-store"
       },
       {
         "from": "memory-storage",
         "to": "memory-domain"
+      },
+      {
+        "from": "memory-storage-sqlite",
+        "to": "memory-authorization"
       },
       {
         "from": "memory-storage-sqlite",
@@ -264,11 +284,15 @@
     "dev_edges": [
       {
         "from": "bmcp-server",
+        "to": "agent-integration"
+      },
+      {
+        "from": "bmcp-server",
         "to": "memory-authorization"
       },
       {
         "from": "bmcp-server",
-        "to": "memory-domain"
+        "to": "memory-context"
       },
       {
         "from": "bmcp-server",
@@ -276,7 +300,7 @@
       },
       {
         "from": "bmcp-server",
-        "to": "memory-storage-sqlite"
+        "to": "memory-storage"
       },
       {
         "from": "brain-bench",
