@@ -450,3 +450,197 @@ fn write_lock_wait_is_bounded_and_reported_without_partial_state() {
         "the same call must succeed once the lock is free"
     );
 }
+
+#[test]
+fn rt03_concurrent_forget_read_index_zero_split_brain() {
+    use memory_storage_sqlite::forget::RetrievalMode;
+    use std::sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Barrier,
+    };
+    use std::thread;
+    use std::time::Duration;
+
+    let fx = fixture("rt03-concurrent-forget-read-index");
+    let _seeded = seeded(&fx, VICTIM);
+
+    let barrier = Arc::new(Barrier::new(4));
+    let published = Arc::new(AtomicBool::new(false));
+    let done = Arc::new(AtomicBool::new(false));
+
+    let forget_barrier = Arc::clone(&barrier);
+    let forget_published = Arc::clone(&published);
+    let forget_done = Arc::clone(&done);
+    let forget_path = fx.path.clone();
+    let forget_thread = thread::spawn(move || {
+        let mut store = SqliteMemoryStorage::open(&forget_path).expect("open forget store");
+        forget_barrier.wait();
+        thread::sleep(Duration::from_millis(5));
+
+        loop {
+            match store.forget_t1(&id(VICTIM), "rt03-reason", &[scope()]) {
+                Ok(_) => break,
+                Err(StorageError::WriteLockBusy { .. }) => {
+                    thread::sleep(Duration::from_millis(2));
+                }
+                Err(error) => panic!("forget_t1 failed unexpectedly: {error:?}"),
+            }
+        }
+
+        forget_published.store(true, Ordering::Release);
+        thread::sleep(Duration::from_millis(20));
+        forget_done.store(true, Ordering::Release);
+    });
+
+    let read_barrier = Arc::clone(&barrier);
+    let read_done = Arc::clone(&done);
+    let read_published = Arc::clone(&published);
+    let read_path = fx.path.clone();
+    let read_thread = thread::spawn(move || {
+        let store = SqliteMemoryStorage::open(&read_path).expect("open read store");
+        read_barrier.wait();
+
+        while !read_done.load(Ordering::Acquire) {
+            let started_after_publish = read_published.load(Ordering::Acquire);
+
+            let fts = store
+                .retrieve(RetrievalMode::Fts5, &request(TOKEN), &[scope()]);
+            let lexical = store
+                .retrieve(RetrievalMode::LexicalFallback, &request(TOKEN), &[scope()]);
+            let current = store.read_current(&id(VICTIM), &[scope()]);
+            let memory = store.read_memory(&id(VICTIM), &[scope()]);
+
+            let fts = fts.expect("FTS read");
+            let lexical = lexical.expect("lexical read");
+            let current = current.expect("read current");
+            let memory = memory.expect("read memory");
+
+            // Validate each read independently; separate SQLite queries may observe
+            // different sides of the concurrent forget transaction.
+            if let Some(ref v) = current {
+                assert!(!v.claims.is_empty(), "current version has no claims");
+            }
+
+            if let Some(ref m) = memory {
+                assert_ne!(
+                    m.lifecycle_state,
+                    MemoryLifecycle::Forgotten,
+                    "forgotten memory remained visible"
+                );
+            }
+
+            assert!(
+                fts.hits.iter().all(|h| !h.content_text.is_empty()),
+                "FTS returned a hit with empty content"
+            );
+
+            if started_after_publish {
+                assert!(
+                    !fts.hits.iter().any(|hit| hit.memory_id == VICTIM),
+                    "FTS returned the victim after forget_t1 returned"
+                );
+                assert!(
+                    !lexical.hits.iter().any(|hit| hit.memory_id == VICTIM),
+                    "lexical fallback returned the victim after forget_t1 returned"
+                );
+                assert!(
+                    current.is_none(),
+                    "current version remained visible after forget_t1 returned"
+                );
+                assert!(
+                    memory.is_none(),
+                    "memory remained visible after forget_t1 returned"
+                );
+            }
+        }
+    });
+
+    let index_barrier = Arc::clone(&barrier);
+    let index_done = Arc::clone(&done);
+    let index_path = fx.path.clone();
+    let index_thread = thread::spawn(move || {
+        let mut store = SqliteMemoryStorage::open(&index_path).expect("open index store");
+        index_barrier.wait();
+
+        while !index_done.load(Ordering::Acquire) {
+            let upsert = store.upsert_fts5_entry(
+                VICTIM,
+                "rt03-victim-version",
+                TOKEN,
+                &[scope()],
+            );
+            assert!(
+                matches!(
+                    upsert,
+                    Ok(())
+                        | Err(StorageError::Forgotten)
+                        | Err(StorageError::WriteLockBusy { .. })
+                ),
+                "unexpected FTS upsert result: {upsert:?}"
+            );
+
+            let rebuild = store.rebuild_fts5_index("rt03-partition", 0, 0);
+            assert!(
+                matches!(
+                    rebuild,
+                    Ok(())
+                        | Err(StorageError::Forgotten)
+                        | Err(StorageError::WriteLockBusy { .. })
+                ),
+                "unexpected FTS rebuild result: {rebuild:?}"
+            );
+        }
+    });
+
+    barrier.wait();
+    forget_thread.join().expect("forget thread panicked");
+    read_thread.join().expect("read thread panicked");
+    index_thread.join().expect("index thread panicked");
+
+    let mut store = SqliteMemoryStorage::open(&fx.path).expect("reopen for T2");
+    let t2 = store
+        .forget_t2(&id(VICTIM), TOKEN.as_bytes())
+        .expect("complete forget T2");
+    assert_eq!(t2.cleanup_state, "done");
+    assert_eq!(t2.canary_hits, 0);
+
+    let conn = Connection::open(&fx.path).expect("open final verification connection");
+    let d_fence_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM authoritative_canonical_fences",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count D fences");
+    assert!(d_fence_count > 0, "D Authority fence missing");
+
+    let memory_json: String = conn
+        .query_row(
+            "SELECT memory_json FROM memories WHERE memory_id = ?1",
+            [VICTIM],
+            |row| row.get(0),
+        )
+        .expect("read final memory JSON");
+    let memory: Memory =
+        serde_json::from_str::<Memory>(&memory_json).expect("decode final memory");
+    assert_eq!(memory.lifecycle_state, MemoryLifecycle::Forgotten);
+
+    let fts_docs: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM fts5_documents WHERE memory_id = ?1",
+            [VICTIM],
+            |row| row.get(0),
+        )
+        .expect("count remaining FTS documents");
+    assert_eq!(fts_docs, 0);
+    let cleanup_state: String = conn
+        .query_row(
+            "SELECT state FROM forget_cleanup_tasks WHERE memory_id = ?1",
+            [VICTIM],
+            |row| row.get(0),
+        )
+        .expect("read cleanup task state");
+    assert_eq!(cleanup_state, "done");
+
+    println!("RT03_CONCURRENT_FORGET_READ_INDEX_OK");
+}
