@@ -20,6 +20,7 @@ pub use forget_fence_activation::{
     ForgetFenceBinding, SchemaArtifactFacts,
 };
 pub mod lock_arbiter;
+pub mod worker_isolation;
 pub use memory_domain::{AggregateRevision, ForgetFenceGeneration, GenerationFormatError};
 
 use std::collections::BTreeSet;
