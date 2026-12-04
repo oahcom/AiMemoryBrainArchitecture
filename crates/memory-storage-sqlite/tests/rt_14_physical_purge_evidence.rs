@@ -398,6 +398,72 @@ fn assert_isolated_cursor_rollback(
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
 }
 
+fn assert_canonical_commit_authority_gate(
+    store: &mut SqliteMemoryStorage,
+    snapshot: &Path,
+    anchor_path: &Path,
+    t1_sequence: i64,
+) {
+    let mut missing_name = snapshot.as_os_str().to_os_string();
+    missing_name.push("-missing-auth");
+    let missing_auth = PathBuf::from(missing_name);
+    std::fs::copy(snapshot, &missing_auth).unwrap();
+
+    {
+        let conn = Connection::open(&missing_auth).unwrap();
+        conn.execute("DELETE FROM canonical_commit_authority", []).unwrap();
+    }
+
+    let matching_anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-anchor".into(),
+        d_fence_generation: t1_sequence as u64,
+        i_permission_epoch: 1,
+        d_commit_cursor: 1,
+    };
+    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &matching_anchor).unwrap();
+
+    assert_eq!(
+        store.restore_backup_with_gate(&missing_auth, anchor_path),
+        Err(StorageError::InvalidSchema)
+    );
+    assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
+    remove_database_files(&missing_auth);
+
+    let mut lower_name = snapshot.as_os_str().to_os_string();
+    lower_name.push("-lower-canonical");
+    let lower_canonical = PathBuf::from(lower_name);
+    std::fs::copy(snapshot, &lower_canonical).unwrap();
+
+    {
+        let conn = Connection::open(&lower_canonical).unwrap();
+        conn.execute(
+            "UPDATE restore_anchor_binding SET d_commit_cursor = 2 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    }
+
+    let higher_anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-anchor".into(),
+        d_fence_generation: t1_sequence as u64,
+        i_permission_epoch: 1,
+        d_commit_cursor: 2,
+    };
+    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &higher_anchor).unwrap();
+
+    assert_eq!(
+        store.restore_backup_with_gate(&lower_canonical, anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
+    remove_database_files(&lower_canonical);
+}
+
 fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence: i64) {
     let mut target_name = snapshot.as_os_str().to_os_string();
     target_name.push("-equal-target");
@@ -478,6 +544,7 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     assert_integrity_ok(&paths.snapshot);
     assert_snapshot_has_d_fence(&paths.snapshot, t1_sequence);
     assert_isolated_cursor_rollback(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
+    assert_canonical_commit_authority_gate(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
     assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence);
 }
 
@@ -713,6 +780,7 @@ fn rt14_physical_purge_evidence_matrix() {
     assert_integrity_ok(&paths.snapshot);
     assert_snapshot_has_d_fence(&paths.snapshot, t1_sequence);
     assert_isolated_cursor_rollback(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
+    assert_canonical_commit_authority_gate(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
     assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence);
 
     let snapshot_clean_integrity_and_d_fenced =
