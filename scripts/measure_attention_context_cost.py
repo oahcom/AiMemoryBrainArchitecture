@@ -21,7 +21,7 @@ ROOTS = (
     "reviews", "tests", "crates", "experiments", "prompts", "recovery", "tools",
 )
 MANIFEST_RE = re.compile(
-    r"^14-ai-development/work-items/(AID-2026-(\d{3}))/manifest\.yaml$"
+    r"^14-ai-development/work-items/(AID-2026-(\d{3,4}))/manifest\.yaml$"
 )
 SCOPE_LISTS = {"changes", "files_to_create", "files_to_modify", "files_changed"}
 
