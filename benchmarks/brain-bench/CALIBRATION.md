@@ -190,17 +190,36 @@ unsupported, or otherwise not a valid measurement.
 
 ## 5. Failure and Skip Semantics
 
-`ScenarioOutcome::Failed` represents a scenario failure. The NT-10 harness
-reports the failure and terminates the benchmark process with a non-zero
-exit status. Such a run must not be treated as a successful measurement.
+`ScenarioOutcome::Failed` represents a scenario failure. If the initial
+scenario invocation returns `Failed` before Criterion measurement, the
+harness reports the failure and terminates the benchmark process with exit
+status 1. If a scenario invocation returns `Failed` during the Criterion
+measurement loop, the harness reports the measurement-time failure and
+terminates the process with exit status 1. Neither case is a successful
+measurement.
 
 `ScenarioOutcome::Unsupported` represents a scenario that cannot currently
-be expressed using the available APIs. The harness reports it as
-`SKIPPED` and does not include it in Criterion timing. A skipped scenario
-is neither a passing test nor a successful performance measurement.
+be expressed using the available APIs.
 
-Only `ScenarioOutcome::Measured` produces scenario timing data. Even a
-measured result is not, by itself, a calibration conclusion.
+If the initial scenario invocation returns `Unsupported` before Criterion
+measurement begins, the harness reports:
+
+`SKIPPED <benchmark_name>: unsupported before Criterion measurement: <reason>`
+
+The scenario is not registered for Criterion timing. A skipped scenario is
+neither a passing test nor a successful performance measurement.
+
+If a subsequent scenario invocation returns `Unsupported` after Criterion
+measurement has begun, the harness reports that the scenario became
+unsupported during Criterion measurement and terminates the process with
+exit status 1. It does not report this transition as `SKIPPED`, and the
+interrupted benchmark run must not be treated as a valid measurement.
+
+Only `ScenarioOutcome::Measured` produces scenario timing samples. The
+stability diagnostic is calculated from the samples collected within the
+Criterion measurement loop. It does not establish stability across
+independent process-level repetitions. Even a measured result or an
+in-run `Stable` verdict is not, by itself, a calibration conclusion.
 
 ## 6. Prohibited Interpretations
 

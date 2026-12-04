@@ -242,7 +242,7 @@ RT_EVIDENCE_CAPTURE_RE = re.compile(
 # constant -- pinning it to one value would reject next year's first item,
 # which is a rule nobody would remember to edit.
 WORK_ITEM_MANIFEST_RE = re.compile(
-    r"14-ai-development/work-items/AID-\d{4}-\d{3}/manifest\.yaml"
+    r"14-ai-development/work-items/AID-\d{4}-\d{3,4}/manifest\.yaml"
 )
 
 # The schema registry is the one file directly under work-items/ that is not a

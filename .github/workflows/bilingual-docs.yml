@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/*"]
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   # Merge queue: the queue only reports checks produced by `merge_group`, so a
