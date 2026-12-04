@@ -2272,6 +2272,35 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
+    def test_approval_record_admission_allows_canonical_record(self):
+        # B13: Admit a canonical approval record required by the provenance gate.
+        base = self.seed_base()
+        head = self.commit({
+            "09-security-governance/approval-records/APR-2026-0001.yaml": (
+                "record_id: APR-2026-0001\n"
+            ),
+        })
+
+        self.assert_admission_passes(base, head)
+
+    def test_approval_record_admission_rejects_noncanonical_paths(self):
+        # B13: Reject arbitrary YAML, malformed identifiers, and nested records.
+        invalid_paths = (
+            "09-security-governance/approval-records/notes.yaml",
+            "09-security-governance/approval-records/APR-2026-1.yaml",
+            "09-security-governance/approval-records/sub/APR-2026-0001.yaml",
+        )
+
+        base = self.seed_base()
+        head = self.commit({
+            path: "record_id: invalid\n"
+            for path in invalid_paths
+        })
+
+        for path in invalid_paths:
+            with self.subTest(path=path):
+                self.assert_admission_fails(base, head, path)
+
     # M21: the same directory, a different YAML filename, is not the registry
     # file. A prefix rule would admit this; the anchored shape does not.
     def test_other_yaml_in_work_item_directory_is_rejected(self):
@@ -2690,7 +2719,8 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-03.2 "
+            "Work-item manifest consistency version="
+            f"{check_repository_hygiene.CHECK_VERSION} "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2735,7 +2765,8 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-03.2 "
+            "Work-item manifest consistency version="
+            f"{check_repository_hygiene.CHECK_VERSION} "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2784,7 +2815,8 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-03.2 "
+            "Work-item manifest consistency version="
+            f"{check_repository_hygiene.CHECK_VERSION} "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
