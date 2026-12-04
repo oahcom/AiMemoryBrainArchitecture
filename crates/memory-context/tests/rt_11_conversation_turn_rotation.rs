@@ -161,6 +161,8 @@ fn max_turns_one_drops_oldest_two_complete_turns_and_keeps_newest() {
             .all(|dropped| outcome.kept.iter().all(|kept| dropped != kept)),
         "no dropped turn may also appear in kept"
     );
+
+    println!("RT11_COMPLETE_CONVERSATION_TURN_ROTATION");
 }
 
 #[test]
