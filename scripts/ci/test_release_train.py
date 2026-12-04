@@ -166,6 +166,34 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertEqual(captured["env"].get("GIT_CONFIG_COUNT"), "2")
         self.assertIn("AUTHORIZATION: basic ", captured["env"].get("GIT_CONFIG_VALUE_1", ""))
 
+    def test_evaluate_checks_ignores_spoofed_app_id_and_checkpoint_roundtrip(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import (
+            _clear_tx_checkpoint,
+            _load_tx_checkpoint,
+            _write_tx_checkpoint,
+            evaluate_checks,
+        )
+
+        spoofed = [{"name": "rust-workspace-test", "status": "completed", "conclusion": "success", "app": {"id": 99999}}]
+        state, missing = evaluate_checks(spoofed, required=("rust-workspace-test",))
+        self.assertEqual(state, "PENDING")
+        self.assertEqual(missing, ["rust-workspace-test:missing"])
+
+        real = [{"name": "rust-workspace-test", "status": "completed", "conclusion": "success", "app": {"id": 15368}}]
+        state2, missing2 = evaluate_checks(real, required=("rust-workspace-test",))
+        self.assertEqual(state2, "SUCCESS")
+        self.assertEqual(missing2, [])
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "train.lock"
+            _write_tx_checkpoint(lp, {"target_sha": "abc123", "main_before": "def456"})
+            loaded = _load_tx_checkpoint(lp)
+            self.assertEqual(loaded["target_sha"], "abc123")
+            _clear_tx_checkpoint(lp)
+            self.assertIsNone(_load_tx_checkpoint(lp))
+
 
 if __name__ == "__main__":
     unittest.main()

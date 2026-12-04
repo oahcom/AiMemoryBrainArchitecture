@@ -41,26 +41,55 @@ READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
 BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "do-not-merge", "needs-owner-triage")
 REQUIRED_CHECKS_APP_ID = 15368
+MAX_LOCK_HOLD_SECONDS = 5400
 
 
 def load_required_checks(repo_root: Optional[Path] = None) -> Tuple[str, ...]:
-    """Load authoritative required check contexts from main-required-contexts.json."""
+    """Load authoritative required check contexts from main-required-contexts.json (Fail-Closed on corrupt file)."""
     candidates: List[Path] = []
     if repo_root is not None:
         candidates.append(repo_root / "scripts" / "ci" / "config" / "main-required-contexts.json")
     candidates.append(Path(__file__).resolve().parent / "config" / "main-required-contexts.json")
     for cfg_path in candidates:
         if cfg_path.is_file():
-            try:
-                data = json.loads(cfg_path.read_text(encoding="utf-8"))
-                invs = data.get("inventories") or []
-                active = [inv for inv in invs if inv.get("effective_until") is None]
-                chosen = active[-1] if active else (invs[-1] if invs else None)
-                if chosen and isinstance(chosen.get("contexts"), list) and chosen["contexts"]:
-                    return tuple(str(c) for c in chosen["contexts"])
-            except Exception:
-                pass
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+            invs = data.get("inventories") or []
+            active = [inv for inv in invs if inv.get("effective_until") is None]
+            chosen = active[-1] if active else (invs[-1] if invs else None)
+            if not (chosen and isinstance(chosen.get("contexts"), list) and chosen["contexts"]):
+                raise RuntimeError(f"Invalid main-required-contexts.json at {cfg_path}: missing contexts")
+            return tuple(str(c) for c in chosen["contexts"])
     return REQUIRED_CHECKS
+
+
+def _tx_checkpoint_path(lock_path: Path) -> Path:
+    return lock_path.with_suffix(lock_path.suffix + ".tx.json")
+
+
+def _write_tx_checkpoint(lock_path: Path, payload: Dict[str, Any]) -> Path:
+    cp = _tx_checkpoint_path(lock_path)
+    cp.parent.mkdir(parents=True, exist_ok=True)
+    tmp = cp.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, cp)
+    return cp
+
+
+def _load_tx_checkpoint(lock_path: Path) -> Optional[Dict[str, Any]]:
+    cp = _tx_checkpoint_path(lock_path)
+    if not cp.is_file():
+        return None
+    data = json.loads(cp.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not data.get("target_sha"):
+        raise RuntimeError(f"Corrupt Phase 2 checkpoint at {cp}")
+    return data
+
+
+def _clear_tx_checkpoint(lock_path: Path) -> None:
+    try:
+        _tx_checkpoint_path(lock_path).unlink(missing_ok=True)
+    except OSError:
+        pass
 CST = timezone(timedelta(hours=8))
 
 # Machine-verifiable 2/2 independent review evidence marker in PR comments:
@@ -126,6 +155,10 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
         name = run.get("name") or ""
         if name not in required:
             continue
+        app_info = run.get("app")
+        if isinstance(app_info, dict) and app_info.get("id") is not None:
+            if int(app_info["id"]) != REQUIRED_CHECKS_APP_ID:
+                continue
         status = (run.get("status") or "").lower()
         conclusion = (run.get("conclusion") or "").lower()
         latest[name] = (status, conclusion)
@@ -556,6 +589,51 @@ def run_release_train(
                 "review_evidence_warnings": advisory_warnings,
             }
 
+        # Cross-process crash recovery: if an unfinished Phase 2 checkpoint exists, resume it first!
+        pending_tx = _load_tx_checkpoint(lock_path)
+        if pending_tx is not None:
+            with tempfile.TemporaryDirectory(prefix="aimba-release-recover-") as rdir:
+                repo_url = f"https://github.com/{repo}.git"
+                gh._git_remote(["clone", "--no-tags", "--branch", "main", repo_url, rdir])
+                gh._git_remote(["fetch", "origin", pending_tx["target_sha"]], cwd=rdir)
+                live_main = gh._run(["git", "rev-parse", "HEAD"], cwd=rdir).strip()
+                target_sha = str(pending_tx["target_sha"])
+                main_before = str(pending_tx["main_before"])
+                if live_main not in (main_before, target_sha):
+                    raise RuntimeError(
+                        f"Phase 2 recovery aborted: main diverged ({live_main[:12]} not in {main_before[:12]}, {target_sha[:12]})"
+                    )
+                if live_main != target_sha:
+                    with gh.brief_unlock("main", allow_force_push=False):
+                        gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/main"], cwd=rdir)
+                rec_today = str(pending_tx["today_branch"])
+                rec_next = str(pending_tx["next_branch"])
+                gh.ensure_branch(rec_today, main_before)
+                gh.protect_and_lock_release_branch(rec_today)
+                gh._git_remote(["fetch", "origin", rec_today], cwd=rdir)
+                live_today = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=rdir).strip()
+                if live_today != target_sha:
+                    with gh.brief_unlock(rec_today, allow_force_push=False):
+                        gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/{rec_today}"], cwd=rdir)
+                rec_tag = gh.create_github_release(
+                    str(pending_tx["tag_base"]),
+                    target_sha,
+                    str(pending_tx.get("release_notes") or f"Recovered release {pending_tx['tag_base']}"),
+                )
+                gh.ensure_branch(rec_next, target_sha)
+                gh.protect_and_lock_release_branch(rec_next)
+                _clear_tx_checkpoint(lock_path)
+                return {
+                    "mode": "recovered_phase2",
+                    "repo": repo,
+                    "today_branch": rec_today,
+                    "next_branch": rec_next,
+                    "release_tag": rec_tag,
+                    "main_before": main_before,
+                    "main_after": target_sha,
+                    "promoted": True,
+                }
+
         # Enforce freeze on main before starting.
         gh.set_branch_lock("main", True)
 
@@ -753,24 +831,6 @@ def run_release_train(
 
                 # Phase 2: Atomic Commit to Official Branches ONLY after both CI & A-I Approval succeed
                 if approval_decision is not None and approval_decision.approved and last_good_sha != main_sha:
-                    # TOCTOU guard: verify origin/main has not moved during approval
-                    gh._git_remote(["fetch", "origin", "main"], cwd=tmpdir)
-                    live_main_sha = gh._run(["git", "rev-parse", "origin/main"], cwd=tmpdir).strip()
-                    if live_main_sha not in (main_sha, last_good_sha):
-                        raise RuntimeError(
-                            f"TOCTOU abort: main moved during approval ({main_sha[:12]} -> {live_main_sha[:12]}); official branches untouched"
-                        )
-                    if live_main_sha != last_good_sha:
-                        with gh.brief_unlock("main", allow_force_push=False):
-                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
-                    gh.ensure_branch(today_branch, main_sha)
-                    gh.protect_and_lock_release_branch(today_branch)
-                    gh._git_remote(["fetch", "origin", today_branch], cwd=tmpdir)
-                    live_today_sha = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=tmpdir).strip()
-                    if live_today_sha != last_good_sha:
-                        with gh.brief_unlock(today_branch, allow_force_push=False):
-                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
-                    promoted = True
                     notes = format_release_notes(
                         tag=tag_base,
                         today_branch=today_branch,
@@ -786,7 +846,41 @@ def run_release_train(
                         approval_lines.append(
                             f"- Owner `{ap.owner}`: `{ap.verdict}` (session `{ap.session_id}`) — {ap.summary}"
                         )
-                    release_tag = gh.create_github_release(tag_base, last_good_sha, notes + "\n".join(approval_lines) + "\n")
+                    full_notes = notes + "\n".join(approval_lines) + "\n"
+                    # TOCTOU guard: verify origin/main has not moved during approval
+                    gh._git_remote(["fetch", "origin", "main"], cwd=tmpdir)
+                    live_main_sha = gh._run(["git", "rev-parse", "origin/main"], cwd=tmpdir).strip()
+                    if live_main_sha not in (main_sha, last_good_sha):
+                        raise RuntimeError(
+                            f"TOCTOU abort: main moved during approval ({main_sha[:12]} -> {live_main_sha[:12]}); official branches untouched"
+                        )
+                    # Persist cross-process Phase 2 recovery checkpoint before mutating official refs
+                    _write_tx_checkpoint(
+                        lock_path,
+                        {
+                            "repo": repo,
+                            "today_branch": today_branch,
+                            "next_branch": next_branch,
+                            "tag_base": tag_base,
+                            "main_before": main_sha,
+                            "target_sha": last_good_sha,
+                            "accepted": accepted,
+                            "release_notes": full_notes,
+                        },
+                    )
+                    if live_main_sha != last_good_sha:
+                        with gh.brief_unlock("main", allow_force_push=False):
+                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
+                    gh.ensure_branch(today_branch, main_sha)
+                    gh.protect_and_lock_release_branch(today_branch)
+                    gh._git_remote(["fetch", "origin", today_branch], cwd=tmpdir)
+                    live_today_sha = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=tmpdir).strip()
+                    if live_today_sha != last_good_sha:
+                        with gh.brief_unlock(today_branch, allow_force_push=False):
+                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    promoted = True
+                    release_tag = gh.create_github_release(tag_base, last_good_sha, full_notes)
+                    _clear_tx_checkpoint(lock_path)
             finally:
                 try:
                     gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir)
@@ -832,10 +926,16 @@ def ensure_branch_locks(
             try:
                 fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
+                hold_age = time.time() - lp.stat().st_mtime
+                if hold_age > MAX_LOCK_HOLD_SECONDS:
+                    raise RuntimeError(
+                        f"Watchdog alert: release train lock {lp} held for {int(hold_age)}s (> {MAX_LOCK_HOLD_SECONDS}s)"
+                    )
                 return {
                     "mode": "ensure_locks",
                     "repo": repo,
                     "status": "skipped_train_active",
+                    "lock_hold_seconds": int(hold_age),
                     "locked_branches": [],
                 }
 
@@ -856,7 +956,11 @@ def ensure_branch_locks(
                 text=True,
             )
             if chk.returncode != 0:
-                continue  # branch not created yet
+                err_txt = (chk.stderr or chk.stdout or "").lower()
+                if "404" in err_txt or "not found" in err_txt:
+                    continue  # branch not created yet
+                errors.append(f"{br} lookup failed: {err_txt.strip()}")
+                continue
             try:
                 gh.set_branch_lock(br, True)
                 locked.append(br)
