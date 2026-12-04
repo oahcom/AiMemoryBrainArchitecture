@@ -26,6 +26,7 @@ import os
 import subprocess
 import tempfile
 import time
+import urllib.parse
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -167,12 +168,12 @@ class GitHubCLI:
             "allow_fork_syncing": False,
         }
         self._run(
-            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{branch}/protection", "--input", "-"],
+            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection", "--input", "-"],
             input_text=json.dumps(payload),
         )
 
     def get_branch_protection(self, branch: str) -> Dict[str, Any]:
-        out = self._run(["gh", "api", f"repos/{self.repo}/branches/{branch}/protection"])
+        out = self._run(["gh", "api", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection"])
         return json.loads(out)
 
     def set_branch_lock(self, branch: str, locked: bool) -> None:
@@ -198,7 +199,7 @@ class GitHubCLI:
             "allow_fork_syncing": bool((cur.get("allow_fork_syncing") or {}).get("enabled", False)),
         }
         self._run(
-            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{branch}/protection", "--input", "-"],
+            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection", "--input", "-"],
             input_text=json.dumps(payload),
         )
 
@@ -225,7 +226,7 @@ class GitHubCLI:
             "allow_fork_syncing": bool((cur.get("allow_fork_syncing") or {}).get("enabled", False)),
         }
         self._run(
-            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{branch}/protection", "--input", "-"],
+            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection", "--input", "-"],
             input_text=json.dumps(payload),
         )
 
