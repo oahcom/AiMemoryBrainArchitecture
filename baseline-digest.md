@@ -80,7 +80,7 @@
     "total_lines": 120
   },
   "format_version": 1,
-  "head_sha": "1cdd5aef49ebbd6b7099fc0b624e8c9e72f8c31a",
+  "head_sha": "61c54e4cc52f9cc49cd4ac8a90a3a15e1eb30efa",
   "release_train_rules": {
     "claim_cli": "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
     "daily_window_cst": "22:00",
@@ -114,7 +114,7 @@
     },
     "crates": {
       "files": 264,
-      "lines": 149514
+      "lines": 149727
     }
   }
 }
