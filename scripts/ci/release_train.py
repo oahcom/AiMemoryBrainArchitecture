@@ -379,7 +379,6 @@ def verify_owner_session_in_sqlite(
     expected_approval: ra.OwnerApproval,
     comment_body: str = "",
     expected_prompt_sha256: Optional[str] = None,
-    expected_baseline_prompt: Optional[str] = None,
 ) -> Tuple[bool, str]:
     """Read-only end-to-end verification that an Owner approval session in so-mcp matches owner, SHA, reply_sha256, and real approval block."""
     if not UUID_SESSION_RE.match(session_id or ""):
@@ -424,9 +423,6 @@ def verify_owner_session_in_sqlite(
                 actual_p_sha = hashlib.sha256(latest_prompt.encode("utf-8")).hexdigest()
                 if actual_p_sha != expected_prompt_sha256:
                     return False, f"owner session {session_id} prompt SHA256 mismatch against canonical main_sha prompt"
-            if expected_baseline_prompt:
-                if expected_baseline_prompt.strip() not in latest_prompt:
-                    return False, f"owner session {session_id} prompt missing canonical main_sha baseline Owner {expected_owner} prompt"
             if latest_res_obj.get("reply_state") != "captured" or not latest_res_obj.get("receipt_durable"):
                 return False, f"owner session {session_id} latest reply not durably captured"
             r_sha = str(latest_res_obj.get("reply_sha256") or "").strip()
@@ -1348,16 +1344,26 @@ def run_release_train(
                             for c in (item if isinstance(item, list) else [item])
                             if isinstance(c, dict)
                         ]
-                        for c in raw_comments:
-                            body = str(c.get("body") or "")
-                            for oid in impacted_module_owners + [chief_owner]:
+                        stage1_backup_collected: List[ra.OwnerApproval] = []
+                        stage1_backup_ok = True
+                        for oid in impacted_module_owners:
+                            expected_p = ra.build_owner_review_prompt(
+                                Path(tmpdir),
+                                oid,
+                                owners_cfg,
+                                release_branch=today_branch,
+                                release_sha=last_good_sha,
+                                pr_numbers=accepted,
+                                changed_files=changed_files,
+                                diff_summary=diff_summary,
+                                trusted_ref=main_sha,
+                            )
+                            expected_p_sha = hashlib.sha256(expected_p.encode("utf-8")).hexdigest()
+                            oid_approvals: List[ra.OwnerApproval] = []
+                            for c in raw_comments:
+                                body = str(c.get("body") or "")
                                 parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
                                 if parsed is not None:
-                                    baseline_p = ra._read_repo_file(
-                                        Path(tmpdir),
-                                        owners_cfg["owners"][oid]["prompt_path"],
-                                        trusted_ref=main_sha,
-                                    ).strip()
                                     ok_os, _ = verify_owner_session_in_sqlite(
                                         Path(session_db),
                                         parsed.session_id,
@@ -1365,10 +1371,50 @@ def run_release_train(
                                         expected_owner=oid,
                                         expected_approval=parsed,
                                         comment_body=body,
-                                        expected_baseline_prompt=baseline_p,
+                                        expected_prompt_sha256=expected_p_sha,
                                     )
                                     if ok_os:
                                         collected.append(parsed)
+                                        oid_approvals.append(parsed)
+                            if not oid_approvals or any(ap.verdict != "APPROVE" for ap in oid_approvals):
+                                stage1_backup_ok = False
+                            else:
+                                seen_sids: set[str] = set()
+                                for ap in oid_approvals:
+                                    if ap.session_id not in seen_sids:
+                                        seen_sids.add(ap.session_id)
+                                        stage1_backup_collected.append(ap)
+                        if stage1_backup_ok:
+                            expected_chief_p = ra.build_owner_review_prompt(
+                                Path(tmpdir),
+                                chief_owner,
+                                owners_cfg,
+                                release_branch=today_branch,
+                                release_sha=last_good_sha,
+                                pr_numbers=accepted,
+                                changed_files=changed_files,
+                                diff_summary=diff_summary,
+                                prior_module_approvals=stage1_backup_collected,
+                                trusted_ref=main_sha,
+                            )
+                            expected_chief_sha = hashlib.sha256(expected_chief_p.encode("utf-8")).hexdigest()
+                            for c in raw_comments:
+                                body = str(c.get("body") or "")
+                                parsed_c, _ = ra.parse_owner_approval(
+                                    body, expected_owner=chief_owner, expected_sha=last_good_sha
+                                )
+                                if parsed_c is not None:
+                                    ok_cs, _ = verify_owner_session_in_sqlite(
+                                        Path(session_db),
+                                        parsed_c.session_id,
+                                        last_good_sha,
+                                        expected_owner=chief_owner,
+                                        expected_approval=parsed_c,
+                                        comment_body=body,
+                                        expected_prompt_sha256=expected_chief_sha,
+                                    )
+                                    if ok_cs:
+                                        collected.append(parsed_c)
 
                     pr_worker_sessions: List[str] = []
                     for p in surviving_prs:
