@@ -15,10 +15,15 @@ import re
 import subprocess
 import tempfile
 import time
+import shlex
+import sys
 import urllib.parse
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_approval as ra
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 REQUIRED_CHECKS: Tuple[str, ...] = (
@@ -437,6 +442,8 @@ def run_release_train(
     timeout_per_pr: int = 2700,
     batch_size: int = 4,
     require_review_evidence: bool = True,
+    chatgpt_eval_cmd: Optional[str] = None,
+    approval_issue: Optional[int] = None,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -480,28 +487,39 @@ def run_release_train(
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
             last_good_sha = main_sha
 
+            staging_branch = today_branch.replace("release/", "release-staging/", 1)
             gh.ensure_branch(today_branch, main_sha)
             gh.protect_and_lock_release_branch(today_branch)
+            gh._run(["git", "checkout", "-B", staging_branch, main_sha], cwd=tmpdir)
 
-            gh._run(["git", "checkout", "-B", today_branch, main_sha], cwd=tmpdir)
-            with gh.brief_unlock(today_branch, allow_force_push=True):
-                gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
-
-            # Fetch all eligible PR heads upfront and reject any whose HEAD moved after check verification
-            verified_prs: List[CandidatePR] = []
+            # 1. Fetch eligible PR heads & perform Pre-Merge Rehearsal before touching official release/*
+            rehearsed_prs: List[CandidatePR] = []
             for pr in eligible:
                 gh._run(["git", "fetch", "origin", f"pull/{pr.number}/head:pr-{pr.number}"], cwd=tmpdir)
                 pr_sha = gh._run(["git", "rev-parse", f"pr-{pr.number}"], cwd=tmpdir).strip()
                 if pr_sha != pr.head_sha:
                     gh.eject_pr(pr.number, f"PR HEAD moved after check verification ({pr.head_sha[:9]} -> {pr_sha[:9]})")
                     ejected.append({"number": pr.number, "reason": "head_moved"})
-                else:
-                    verified_prs.append(pr)
+                    continue
+                gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
+                rehearsal = subprocess.run(
+                    ["git", "merge", "--no-commit", "--no-ff", f"pr-{pr.number}"],
+                    cwd=tmpdir,
+                    text=True,
+                    capture_output=True,
+                )
+                subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
+                if rehearsal.returncode != 0:
+                    gh.eject_pr(pr.number, f"Failed pre-merge rehearsal against {today_branch} (merge conflict)")
+                    ejected.append({"number": pr.number, "reason": "pre_merge_rehearsal_conflict"})
+                    continue
+                rehearsed_prs.append(pr)
 
-            # Process in speculative batches with automatic bisect on failure (#2698)
+            # 2. Speculative batch integration + fallback bisect on temporary staging branch (never force-push official release/*)
             step = max(1, batch_size)
-            for idx in range(0, len(verified_prs), step):
-                chunk = verified_prs[idx : idx + step]
+            for idx in range(0, len(rehearsed_prs), step):
+                chunk = rehearsed_prs[idx : idx + step]
                 batch_base = last_good_sha
 
                 def test_subset(subset: Sequence[CandidatePR]) -> Tuple[bool, List[str]]:
@@ -518,8 +536,7 @@ def run_release_train(
                             gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
                             return False, [f"merge conflict on PR #{item.number}"]
                     cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                    with gh.brief_unlock(today_branch, allow_force_push=True):
-                        gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    gh._run(["git", "push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     return wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_per_pr)
 
                 ok_items, bad_items = bisect_batch(chunk, test_subset)
@@ -529,7 +546,6 @@ def run_release_train(
                     ejected.append({"number": bad_pr.number, "reason": reason_str})
 
                 if ok_items:
-                    # Ensure HEAD is exactly batch_base + ok_items and pushed to today_branch
                     gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
                     for item in ok_items:
                         gh._run(
@@ -537,33 +553,110 @@ def run_release_train(
                             cwd=tmpdir,
                         )
                     last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                    with gh.brief_unlock(today_branch, allow_force_push=True):
-                        gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
                     accepted.extend(p.number for p in ok_items)
-                else:
-                    # Revert today_branch cleanly to last_good_sha
-                    gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
-                    with gh.brief_unlock(today_branch, allow_force_push=True):
-                        gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
 
-            promoted = False
+            # 3. Fast-forward official release/YYYY-MM-DD (no force-push) and delete staging branch
             if last_good_sha != main_sha:
-                with gh.brief_unlock("main", allow_force_push=False):
-                    gh._run(["git", "push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
-                promoted = True
-                notes = format_release_notes(
-                    tag=tag_base,
-                    today_branch=today_branch,
-                    next_branch=next_branch,
-                    main_before=main_sha,
-                    main_after=last_good_sha,
-                    accepted=accepted,
-                    ejected=ejected,
-                    skipped=skipped,
-                )
-                release_tag = gh.create_github_release(tag_base, last_good_sha, notes)
+                with gh.brief_unlock(today_branch, allow_force_push=False):
+                    gh._run(["git", "push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
+            subprocess.run(["git", "push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, capture_output=True)
 
-            gh.ensure_branch(next_branch, last_good_sha)
+            # 4. Canonical A-I Module Owners -> Chief Owner A Approval Gate (Fail-Closed)
+            promoted = False
+            approval_decision: Optional[ra.ApprovalGateDecision] = None
+            impacted_module_owners: List[str] = []
+            chief_owner = "A"
+            if last_good_sha != main_sha:
+                changed_files = [
+                    line.strip()
+                    for line in gh._run(["git", "diff", "--name-only", f"{main_sha}..{last_good_sha}"], cwd=tmpdir).splitlines()
+                    if line.strip()
+                ]
+                diff_summary = gh._run(["git", "diff", "--stat", f"{main_sha}..{last_good_sha}"], cwd=tmpdir)
+                owners_cfg = ra.load_release_owners(Path(tmpdir) / "scripts" / "ci" / "config" / "release-owners.json")
+                impacted_module_owners, chief_owner = ra.resolve_impacted_owners(changed_files, owners_cfg)
+
+                collected: List[ra.OwnerApproval] = []
+                if chatgpt_eval_cmd:
+                    eval_argv = shlex.split(chatgpt_eval_cmd)
+                    stage1_ok = True
+                    for oid in impacted_module_owners:
+                        prompt = ra.build_owner_review_prompt(
+                            Path(tmpdir),
+                            oid,
+                            owners_cfg,
+                            release_branch=today_branch,
+                            release_sha=last_good_sha,
+                            pr_numbers=accepted,
+                            changed_files=changed_files,
+                            diff_summary=diff_summary,
+                        )
+                        raw_reply = ra.dispatch_chatgpt_owner_eval(eval_argv, prompt)
+                        parsed, _ = ra.parse_owner_approval(raw_reply, expected_owner=oid, expected_sha=last_good_sha)
+                        if parsed is not None:
+                            collected.append(parsed)
+                        if parsed is None or parsed.verdict != "APPROVE":
+                            stage1_ok = False
+                    if stage1_ok:
+                        chief_prompt = ra.build_owner_review_prompt(
+                            Path(tmpdir),
+                            chief_owner,
+                            owners_cfg,
+                            release_branch=today_branch,
+                            release_sha=last_good_sha,
+                            pr_numbers=accepted,
+                            changed_files=changed_files,
+                            diff_summary=diff_summary,
+                            prior_module_approvals=collected,
+                        )
+                        raw_chief = ra.dispatch_chatgpt_owner_eval(eval_argv, chief_prompt)
+                        parsed_chief, _ = ra.parse_owner_approval(raw_chief, expected_owner=chief_owner, expected_sha=last_good_sha)
+                        if parsed_chief is not None:
+                            collected.append(parsed_chief)
+
+                if approval_issue is not None:
+                    raw_comments = json.loads(gh._run(["gh", "api", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
+                    for c in raw_comments:
+                        body = str(c.get("body") or "")
+                        for oid in impacted_module_owners + [chief_owner]:
+                            parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
+                            if parsed is not None:
+                                collected.append(parsed)
+
+                approval_decision = ra.verify_all_owner_approvals(
+                    impacted_module_owners,
+                    chief_owner,
+                    collected,
+                    expected_sha=last_good_sha,
+                )
+
+                if approval_decision.approved:
+                    with gh.brief_unlock("main", allow_force_push=False):
+                        gh._run(["git", "push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
+                    promoted = True
+                    notes = format_release_notes(
+                        tag=tag_base,
+                        today_branch=today_branch,
+                        next_branch=next_branch,
+                        main_before=main_sha,
+                        main_after=last_good_sha,
+                        accepted=accepted,
+                        ejected=ejected,
+                        skipped=skipped,
+                    )
+                    approval_lines = ["", "## Canonical Owner Approvals (B-I -> A)", ""]
+                    for ap in approval_decision.approvals:
+                        approval_lines.append(
+                            f"- Owner `{ap.owner}`: `{ap.verdict}` (session `{ap.session_id}`) — {ap.summary}"
+                        )
+                    release_tag = gh.create_github_release(tag_base, last_good_sha, notes + "\n".join(approval_lines) + "\n")
+                else:
+                    for bad_pr_num in approval_decision.rejected_prs:
+                        gh.eject_pr(bad_pr_num, f"Rejected by A-I Release Approval Gate: {approval_decision.reason}")
+                        ejected.append({"number": bad_pr_num, "reason": approval_decision.reason})
+
+            next_base = last_good_sha if promoted else main_sha
+            gh.ensure_branch(next_branch, next_base)
             gh.protect_and_lock_release_branch(next_branch)
 
         return {
@@ -573,23 +666,97 @@ def run_release_train(
             "next_branch": next_branch,
             "release_tag": release_tag,
             "main_before": main_sha,
-            "main_after": last_good_sha,
+            "main_after": last_good_sha if promoted else main_sha,
+            "candidate_release_sha": last_good_sha,
             "promoted": promoted,
+            "impacted_module_owners": impacted_module_owners,
+            "chief_owner": chief_owner,
+            "approval_status": approval_decision.reason if approval_decision else "no_changes",
             "accepted_prs": accepted,
             "ejected_prs": ejected,
             "skipped_prs": [{"number": n, "reason": r} for n, r in skipped],
         }
 
 
+def ensure_branch_locks(repo: str, *, now: Optional[datetime] = None) -> Dict[str, Any]:
+    """Idempotent watchdog ensuring main and daily release/* branches stay locked."""
+    gh = GitHubCLI(repo, dry_run=False)
+    today_branch, next_branch = daily_release_branches(now)
+    locked: List[str] = []
+    for br in ("main", today_branch, next_branch):
+        try:
+            gh.set_branch_lock(br, True)
+            locked.append(br)
+        except Exception:
+            pass
+    return {"mode": "ensure_locks", "repo": repo, "locked_branches": locked}
+
+
+
+def emergency_revert_tag(
+    repo: str,
+    tag: str,
+    *,
+    timeout_seconds: int = 2700,
+) -> Dict[str, Any]:
+    """Forward-revert a released tag without rewriting main history."""
+    gh = GitHubCLI(repo, dry_run=False)
+    staging = f"release-staging/revert-{tag}"
+    revert_tag = f"{tag}-revert.1"
+    with tempfile.TemporaryDirectory(prefix="aimba-revert-") as tmpdir:
+        repo_url = f"https://github.com/{repo}.git"
+        gh._run(["git", "clone", "--branch", "main", repo_url, tmpdir])
+        gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
+        gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
+        gh._run(["git", "fetch", "origin", "tag", tag], cwd=tmpdir)
+        main_before = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+        target_sha = gh._run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=tmpdir).strip()
+        parent_sha = gh._run(["git", "rev-parse", f"{target_sha}^1"], cwd=tmpdir).strip()
+
+        gh._run(["git", "checkout", "-B", staging, main_before], cwd=tmpdir)
+        gh._run(["git", "revert", "--no-edit", "-m", "1", f"{parent_sha}..{target_sha}"], cwd=tmpdir)
+        cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+        gh._run(["git", "push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
+
+        ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_seconds)
+        subprocess.run(["git", "push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, capture_output=True)
+        if not ok:
+            raise RuntimeError(f"Emergency revert checks failed for {tag}: {failed}")
+
+        with gh.brief_unlock("main", allow_force_push=False):
+            gh._run(["git", "push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
+        notes = f"## Emergency Forward Revert `{revert_tag}`\n\n- Reverted release tag: `{tag}` (`{target_sha[:12]}`)\n- Main: `{main_before[:12]}` -> `{cand_sha[:12]}`\n"
+        created_tag = gh.create_github_release(revert_tag, cand_sha, notes)
+
+    return {
+        "mode": "emergency_revert",
+        "repo": repo,
+        "reverted_tag": tag,
+        "revert_tag": created_tag,
+        "main_before": main_before,
+        "main_after": cand_sha,
+    }
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Run daily AIMBA release train (release/YYYY-MM-DD -> main)")
     parser.add_argument("--repo", default="oahcom/AiMemoryBrainArchitecture")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
+    parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
     parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--skip-review-evidence", action="store_true")
+    parser.add_argument("--chatgpt-eval-cmd", default=None, help="Stateless command reading Owner prompt on stdin and printing ChatGPT response on stdout")
+    parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     args = parser.parse_args(argv)
+    if args.ensure_locks:
+        print(json.dumps(ensure_branch_locks(args.repo), ensure_ascii=False, indent=2))
+        return 0
+    if args.revert_tag:
+        print(json.dumps(emergency_revert_tag(args.repo, args.revert_tag, timeout_seconds=args.timeout_per_pr), ensure_ascii=False, indent=2))
+        return 0
     summary = run_release_train(
         args.repo,
         dry_run=args.dry_run,
@@ -597,6 +764,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         timeout_per_pr=args.timeout_per_pr,
         batch_size=args.batch_size,
         require_review_evidence=not args.skip_review_evidence,
+        chatgpt_eval_cmd=args.chatgpt_eval_cmd,
+        approval_issue=args.approval_issue,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
