@@ -241,6 +241,77 @@ SKIPPED_DIRECTORY_NAMES = frozenset(
 
 RUN_TIMEOUT_SECONDS = 1800
 
+DIAGNOSTIC_TAIL_LINES = 40
+
+
+def _combined_process_output(completed: subprocess.CompletedProcess) -> str:
+    """Combine stdout and stderr without discarding either stream."""
+    stdout = completed.stdout or ""
+    stderr = completed.stderr or ""
+
+    if isinstance(stdout, bytes):
+        stdout = stdout.decode("utf-8", errors="replace")
+
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode("utf-8", errors="replace")
+
+    return (
+        "[stdout]\n"
+        + stdout
+        + "\n[stderr]\n"
+        + stderr
+    )
+
+
+def report_subprocess_failure(
+    relative: str,
+    completed: subprocess.CompletedProcess,
+) -> None:
+    """Persist complete failed subprocess output and print its final 40 lines."""
+    output = _combined_process_output(completed)
+
+    diagnostic_path: str | None = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            errors="replace",
+            prefix="rt-gate-failure-",
+            suffix=".log",
+            delete=False,
+        ) as diagnostic_file:
+            diagnostic_file.write(output)
+            diagnostic_file.flush()
+            diagnostic_path = diagnostic_file.name
+    except OSError as exc:
+        print(
+            f"RT DIAGNOSTIC: unable to persist subprocess output: {exc}",
+            file=sys.stderr,
+        )
+
+    print(
+        f"RT SUBPROCESS FAILED: {relative} "
+        f"exit_code={completed.returncode}",
+        file=sys.stderr,
+    )
+
+    if diagnostic_path is not None:
+        print(
+            f"RT FULL OUTPUT: {diagnostic_path}",
+            file=sys.stderr,
+        )
+
+    lines = output.splitlines()
+
+    print(
+        f"RT OUTPUT TAIL (last {DIAGNOSTIC_TAIL_LINES} lines):",
+        file=sys.stderr,
+    )
+
+    for line in lines[-DIAGNOSTIC_TAIL_LINES:]:
+        print(line, file=sys.stderr)
+
 
 def _error(code: str, message: str) -> str:
     """Create a stable, machine-greppable validation diagnostic."""
@@ -1128,6 +1199,10 @@ def run_rust_target(
         )
 
     duration_ms = int((time.monotonic() - started) * 1000)
+
+    if completed.returncode != 0:
+        report_subprocess_failure(relative, completed)
+
     executed = set(PASSED_CASE_PATTERN.findall(completed.stdout or ""))
 
     if not cases:
@@ -1222,6 +1297,9 @@ def run_python_target(
         )
 
     duration_ms = int((time.monotonic() - started) * 1000)
+
+    if completed.returncode != 0:
+        report_subprocess_failure(relative, completed)
 
     if completed.returncode != 0:
         return (
