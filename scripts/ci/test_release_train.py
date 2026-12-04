@@ -243,5 +243,68 @@ class ReleaseTrainTests(unittest.TestCase):
             os.close(fd1)
             self.assertGreater(age, 5400)
 
+    def test_verify_review_evidence_rejects_forged_and_accepts_provenance_verified_sessions(self) -> None:
+        import sqlite3, tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import make_sqlite_session_verifier
+
+        w_id = "11111111-1111-4111-8111-111111111111"
+        r1_id = "22222222-2222-4222-8222-222222222222"
+        r2_id = "33333333-3333-4333-8333-333333333333"
+        head = "abcdef1234567890"
+
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "work-items.sqlite3"
+            con = sqlite3.connect(db)
+            con.execute(
+                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT)"
+            )
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
+                (r1_id, json.dumps({"prompt": f"Review head {head[:9]}"})),
+            )
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
+                (r2_id, json.dumps({"prompt": f"Second review {head[:9]}"})),
+            )
+            con.commit()
+            con.close()
+
+            verifier = make_sqlite_session_verifier(db)
+            # Forged self-declared reviewer_2 not in DB MUST fail
+            forged = _ev_comment(head, w=w_id, r1=r1_id, r2="44444444-4444-4444-8444-444444444444")
+            ok_forged, reason_forged = verify_review_evidence([forged], head, session_verifier=verifier)
+            self.assertFalse(ok_forged)
+            self.assertIn("provenance failed", reason_forged)
+
+            # Real provenance-verified sessions bound to head MUST pass
+            valid = _ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)
+            ok_valid, _ = verify_review_evidence([valid], head, session_verifier=verifier)
+            self.assertTrue(ok_valid)
+
+    def test_write_tx_checkpoint_enforces_file_fsync_replace_dir_fsync_order(self) -> None:
+        import os, tempfile
+        from pathlib import Path
+        from unittest import mock
+        from scripts.ci.release_train import _write_tx_checkpoint
+
+        events: list[str] = []
+        real_fsync = os.fsync
+        real_replace = os.replace
+
+        def track_fsync(fd):
+            events.append("fsync")
+            return real_fsync(fd)
+
+        def track_replace(src, dst):
+            events.append("replace")
+            return real_replace(src, dst)
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "train.lock"
+            with mock.patch("scripts.ci.release_train.os.fsync", side_effect=track_fsync),                  mock.patch("scripts.ci.release_train.os.replace", side_effect=track_replace):
+                _write_tx_checkpoint(lp, {"target_sha": "abc1234", "main_before": "def5678"})
+        self.assertEqual(events, ["fsync", "replace", "fsync"])
+
 if __name__ == "__main__":
     unittest.main()
