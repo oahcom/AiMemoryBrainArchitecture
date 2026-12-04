@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261204T045815Z-6653c29c0927
+work_item_id: AID-2026-974
+actor: oahcom
+created_at: '2026-12-04T04:58:37Z'
+reason: 'RT-16 closeout: PR #2666 carries the single-session-identity repair for the
+  work item merged in #2660.'
+related_pr: 2666
+claim_ref_sha: 6373f232dcc666aca5ba25b72a88242a788538ec
+issue_number: 2186
+source_branch: fix/2186-rt16-cross-tenant-authorization
+repository: oahcom/AiMemoryBrainArchitecture
