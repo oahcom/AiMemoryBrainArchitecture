@@ -56,6 +56,10 @@ ChatGPT session reference:
 
 `6b1133dc-ecc8-83e8-abf9-a8238bcfe0dd`
 
+implementing_ai_session: 6b1133dc-ecc8-83e8-abf9-a8238bcfe0dd
+
+The implementing lane was a subagent (RT-09 lane) dispatched by the coordinator session; the identifier above is the recorded session of the design conversation that produced this contract.
+
 ## Actual AI input
 
 The implementation request specified:
