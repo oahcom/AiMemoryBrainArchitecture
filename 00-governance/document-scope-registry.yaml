@@ -99,6 +99,19 @@ governed_files:
 # `scripts/ci/check_manifest_blob_pins.py` 独立判定，本豁免不触碰它。
 evidence_exemptions:
 
+  "14-ai-development/work-items/AID-2026-117/prompt-v1.md":
+    exemption_kind: immutable-prompt-evidence
+    exempt_rule_codes:
+      - DM-01
+      - DM-02
+      - DM-15
+    pinned_by:
+      - prompt_sha256
+      - prompt_bytes
+      - prompt_file_blob_sha
+    reason: "An immutable execution-prompt snapshot: the task book is recorded verbatim, so the bytes that were run are pinned by the sibling manifest (prompt_sha256, executed_prompt_bytes, prompt_file_blob_sha). Prepending document metadata to satisfy DM-01 would stop the file from being the prompt that was executed. The exemption is registered here, path by path, so the file stays inside the governed scan set and its bytes stay under the independent blob-pin gate."
+    reason_zh: "不可变的执行提示词快照：任务书逐字记录，被执行的字节由同目录 manifest 的 prompt_sha256、executed_prompt_bytes、prompt_file_blob_sha 固定。为满足 DM-01 而在文件前插入文档元数据，会使该文件不再是实际执行的提示词。豁免在此逐路径登记，文件仍留在受治理扫描集内，其字节仍受独立的 blob-pin 门禁约束。"
+
   "14-ai-development/work-items/AID-2026-707/prompt-v1.md":
     exemption_kind: immutable-prompt-evidence
     exempt_rule_codes:
