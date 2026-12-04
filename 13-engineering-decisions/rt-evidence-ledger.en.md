@@ -477,11 +477,15 @@ Run: `python -m pytest scripts/ci/test_rt_20_crate_graph.py -q` → `5 passed in
 |---|---|---|
 | Full 14-crate (+ `brain-bench`) dependency graph | 5 passed; asserts `len(members) == EXPECTED_LAYERED_PACKAGES + 1` and `out_of_scope == {"brain-bench"}` | Met (graph and membership) |
 | Dependency-matrix reconciliation: `DEP-UP-04` narrowed to a single-edge exception | `scripts/ci/crate_layers.json`: `rules_version 4`; `DEP-UP-04` is `kind: layer`, `L3 -> L4`, with exactly one `exceptions` entry `agent-integration -> memory-runtime` ("This single edge is permitted by ruling; every other L3 -> L4 edge stays forbidden.") | Met (single-edge exception landed) |
-| concurrent stress checks pass CI | `test_rt_20_crate_graph.py` states "The stress half of RT-20 is not covered here and is not claimed."; `benchmarks/brain-bench` has no tests; `.github/workflows/` never references `brain-bench` or `stress` | `NO-EVIDENCE` |
+| concurrent stress checks pass CI | Added `.github/workflows/bench.yml` with job `brain-bench`, triggered on `pull_request` (`branches: [main]`) and `push` (`branches: [main]`) for changes under `benchmarks/**`, `crates/**`, `Cargo.toml`, `Cargo.lock`, and the workflow file itself. The job runs `cargo bench -p brain-bench --no-run` to compile every bench target, then `cargo bench -p brain-bench --bench core -- --test` as the smoke, and uploads the `target/criterion/` artifact. Locally, `cargo bench -p brain-bench --no-run` → `exit 0` (3m26s) and `cargo bench -p brain-bench --bench core -- --test` → `exit 0` (15.0s; six benchmarks each reported `Success`, with no measurements collected) | Partial (CI compilation and smoke-execution evidence now exists; this is not concurrent stress-testing evidence and not performance-calibration evidence) |
 
-**Gap**: the graph and 14+1 membership are pinned by tests and the `DEP-UP-04` single-edge exception has landed; the concurrency-stress half (concurrent Forget/Read/Index, multi-tenant scans, oversized scopes, long-reader WAL growth, T1/T2 latency, crash recovery, idempotent retry) has no CI evidence and `brain-bench` is not wired into CI.
+**Gap**: The 14-crate + `brain-bench` membership and the `DEP-UP-04` single-edge exception already have test evidence; the `brain-bench` job in `bench.yml` adds the two CI facts that were missing — bench targets compile (`--no-run` covers every target) and bench functions actually execute (Criterion `--test` mode ran the six `core` benchmarks and each reported `Success`). This does not establish that concurrent stress checks pass: stress validation of concurrent Forget/Read/Index, multi-tenant scans, oversized scopes, long-reader WAL growth, T1/T2 latency, crash recovery, and idempotent retries is still unsupported by evidence, and performance calibration has not started. The requirement therefore remains `PARTIAL`.
 
-**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
+The job sets no performance budget and gates no measured value: CPU, I/O, and resource contention on shared runners fluctuate, so gating on raw measurements would only produce flaky failures. To introduce a budget later, first accumulate N Criterion runs on the `main` branch in a stable, comparable environment, verify environment-fingerprint consistency and result distributions, establish a baseline and tolerance band, and only then introduce a numerical gate after independent review of the thresholds.
+
+`brain-bench` is a non-required job; it is not added to the six existing required contexts and requires no branch-protection change.
+
+**Last verified**: `fa3028e3c11b38b3c8d87709e00ef35f1b64fd73` @ 2026-12-04
 
 ## 4. Summary
 
@@ -506,7 +510,7 @@ Run: `python -m pytest scripts/ci/test_rt_20_crate_graph.py -q` → `5 passed in
 | `RT-17` | `Pending` (no evidence) | `PARTIAL` | 5 envelope-fidelity cases ran ok; Search/Read/Compression/Projection propagation has none |
 | `RT-18` | `Pending` (no evidence) | `PARTIAL` | Schema-drift / inventory parity tests exist; Dispatch↔Authz, OutputSchema↔Return, unknown-tool deny have none |
 | `RT-19` | `Pending` (no evidence) | `PARTIAL` | `default = []`, `rusqlite` removal and the 8-table DDL move are done; `memory-event-store-sqlite` is not removed |
-| `RT-20` | `Pending` (no evidence) | `PARTIAL` | 14+1 graph test passes and the `DEP-UP-04` single-edge exception landed; the concurrency-stress half has no evidence |
+| `RT-20` | `Pending` (no evidence) | `PARTIAL` | 14+1 graph test passes and the `DEP-UP-04` single-edge exception landed; CI now has `brain-bench` compilation and `core` smoke evidence, but concurrent stress testing and performance calibration remain unsupported |
 
 - `PROVEN`: 2 (RT-07, RT-15, both with quoted test output)
 - `PARTIAL`: 10 (RT-01, 02, 03, 05, 12, 14, 17, 18, 19, 20)
