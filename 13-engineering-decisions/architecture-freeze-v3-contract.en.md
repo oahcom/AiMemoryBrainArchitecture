@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "user-authorized operator (delegated by account owner)"
       decision_date: "2026-12-02"
       approved_version:

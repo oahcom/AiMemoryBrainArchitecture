@@ -1214,6 +1214,41 @@ YES
         result, output = self.capture_validator()
         self.assertEqual(result, 0, output)
 
+    def test_declared_four_digit_work_item_id_is_accepted(self):
+        identifier = "AID-2026-1007"
+        body = f"- Work Item ID: {identifier}\n"
+
+        self.assertEqual(
+            validate._manifest_path_from_pr(body),
+            f"14-ai-development/work-items/{identifier}/manifest.yaml",
+        )
+
+    def test_declared_three_digit_work_item_id_remains_accepted(self):
+        identifier = "AID-2026-001"
+        body = f"- Work Item ID: {identifier}\n"
+
+        self.assertEqual(
+            validate._manifest_path_from_pr(body),
+            f"14-ai-development/work-items/{identifier}/manifest.yaml",
+        )
+
+    def test_declared_work_item_id_rejects_invalid_suffix_widths(self):
+        for identifier in ("AID-2026-12", "AID-2026-10000"):
+            with self.subTest(identifier=identifier):
+                with self.assertRaises(validate.ValidationError):
+                    validate._manifest_path_from_pr(
+                        f"- Work Item ID: {identifier}\n"
+                    )
+
+    def test_four_digit_work_item_id_is_found_by_legacy_body_fallback(self):
+        identifier = "AID-2026-1007"
+        body = f"Work was tracked under {identifier}.\n"
+
+        self.assertEqual(
+            validate._manifest_path_from_pr(body),
+            f"14-ai-development/work-items/{identifier}/manifest.yaml",
+        )
+
     def test_work_item_id_none_with_no_declaration_passes_and_says_the_manifest_was_skipped(
         self,
     ):
