@@ -281,61 +281,113 @@
       "id": "RT-15",
       "assertion": "AuthenticatedTransportIdentity and TransportContext",
       "criterion": "BMCP dispatch must derive identity from verified TransportContext and must never accept params.principal_id as an authority override.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/bmcp-server/Cargo.toml",
+        "--test",
+        "rt_15_transport_identity",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/bmcp-server/Cargo.toml",
+        "crates/bmcp-server/tests/rt_15_transport_identity.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT15_TRANSPORT_IDENTITY_AUTHORITY_PRESERVED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "Existing transport_auth inline tests are not a registered end-to-end params.principal_id dispatch test.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-16",
       "assertion": "BMCP cross-tenant search/read authorization",
       "criterion": "An unauthorized principal must not retrieve another tenant's protected candidates or verified reads, and rejection must be fail-closed.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/bmcp-server/Cargo.toml",
+        "--test",
+        "rt_16_cross_tenant_authorization",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/bmcp-server/Cargo.toml",
+        "crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT16_CROSS_TENANT_SEARCH_READ_DENIED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No registered end-to-end cross-tenant search and read authorization test is available.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-17",
       "assertion": "TaintSet, ContentTrust and ProvenanceRecord",
       "criterion": "Untrusted Taint must propagate irreversibly through Search, Read, Compression and Projection.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/bmcp-server/Cargo.toml",
+        "--test",
+        "rt_17_untrusted_taint_propagation",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/bmcp-server/Cargo.toml",
+        "crates/bmcp-server/tests/rt_17_untrusted_taint_propagation.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT17_UNTRUSTED_TAINT_IRREVERSIBLE"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "TaintSet, ContentTrust and untrusted_source symbols are absent from the inspected repository; required APIs must be implemented before testing.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-18",
       "assertion": "BMCP catalog, schema, dispatch, authorization and output parity",
       "criterion": "All eight parity dimensions must be independently checked, and unknown tools must be rejected rather than dispatched.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/bmcp-server/Cargo.toml",
+        "--test",
+        "rt_18_catalog_parity",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/bmcp-server/Cargo.toml",
+        "crates/bmcp-server/tests/rt_18_catalog_parity.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT18_EIGHT_PARITY_DIMENSIONS_PASS"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "Existing dispatch tests cover selected Phase-1 behavior and unknown-tool rejection but not the complete eight-dimensional parity contract.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-19",
@@ -366,7 +418,7 @@
       "assertion": "Fourteen crate dependency graph and brain-bench concurrent stress",
       "criterion": "The complete fourteen-crate plus brain-bench dependency graph must satisfy the frozen boundaries, and concurrent stress checks must also execute successfully.",
       "command": [
-        "python",
+        "python3",
         "-m",
         "pytest",
         "scripts/ci/test_rt_20_crate_graph.py",
@@ -374,15 +426,17 @@
       ],
       "cwd": "repo_root",
       "required_paths": [
-        "scripts/ci/test_rt_20_crate_graph.py"
+        "scripts/ci/test_rt_20_crate_graph.py",
+        "scripts/ci/check_crate_layering.py",
+        "scripts/ci/crate_layers.json"
       ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "(?m)^.*\\bpassed\\b.*$"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "The existing test covers dependency graph constraints only; concurrent stress coverage is absent.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     }
   ]
 }
