@@ -268,6 +268,8 @@ If the current GitHub plan/visibility does not support required controls for thi
 BMCP conformance suite (hard gate)
 GOV-DOC-001 structural checks
 Test reachability
+crate-layering
+rt-gates
 rust-workspace-test
 ```
 
