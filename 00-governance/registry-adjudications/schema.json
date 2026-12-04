@@ -13,7 +13,7 @@
   "properties": {
     "work_item_id": {
       "type": "string",
-      "pattern": "^(?:AID-[0-9]{4}-[0-9]{3}|FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*)$"
+      "pattern": "^(?:AID-[0-9]{4}-[0-9]{3,4}|FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*)$"
     },
     "source_tree": {
       "type": "string",
