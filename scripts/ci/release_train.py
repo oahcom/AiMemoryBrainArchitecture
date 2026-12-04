@@ -170,29 +170,69 @@ HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
 DEFAULT_SESSION_DB = "/var/lib/so-mcp/work-items.sqlite3"
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-_INLINE_CODE_RE = re.compile(r"`[^`]*`")
+_HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+_HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
+
+
+def _strip_inline_code_spans(text: str) -> str:
+    """Strip single- and multi-line backtick inline code spans (Fail-Closed on unclosed backticks)."""
+    out: List[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] == "`":
+            j = i
+            while j < n and text[j] == "`":
+                j += 1
+            ticks = j - i
+            close_pat = "`" * ticks
+            k = j
+            found = -1
+            while True:
+                pos = text.find(close_pat, k)
+                if pos == -1:
+                    break
+                before_ok = pos == 0 or text[pos - 1] != "`"
+                after_ok = (pos + ticks) >= n or text[pos + ticks] != "`"
+                if before_ok and after_ok:
+                    found = pos
+                    break
+                k = pos + 1
+            if found == -1:
+                break
+            i = found + ticks
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
 
 
 def _strip_markdown_code(text: str) -> str:
-    """Strip CommonMark fenced code blocks (backtick or tilde, closed or unclosed) and inline code spans."""
+    """Strip blockquotes, fenced code blocks (backtick/tilde/unclosed), HTML pre/code, and multi-line inline code."""
     out_lines: List[str] = []
     in_fence_char: Optional[str] = None
     in_fence_len = 0
-    for line in text.splitlines():
-        m = _FENCE_LINE_RE.match(line)
+    for line in (text or "").splitlines():
         if in_fence_char is None:
+            if line.lstrip().startswith(">"):
+                continue
+            m = _FENCE_LINE_RE.match(line)
             if m:
                 fence = m.group(1)
                 in_fence_char = fence[0]
                 in_fence_len = len(fence)
                 continue
-            out_lines.append(_INLINE_CODE_RE.sub("", line))
+            out_lines.append(line)
         else:
+            m = _FENCE_LINE_RE.match(line)
             if m and m.group(1)[0] == in_fence_char and len(m.group(1)) >= in_fence_len and not m.group(2).strip():
                 in_fence_char = None
                 in_fence_len = 0
             continue
-    return "\n".join(out_lines)
+    joined = "\n".join(out_lines)
+    joined = _HTML_PRE_CODE_CLOSED_RE.sub("", joined)
+    joined = _HTML_PRE_CODE_UNCLOSED_RE.sub("", joined)
+    return _strip_inline_code_spans(joined)
 _VERDICT_KV_LINE_RE = re.compile(
     r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,
@@ -1093,8 +1133,13 @@ def run_release_train(
                                 changed_files=changed_files,
                                 diff_summary=diff_summary,
                             )
-                            raw_reply = ra.dispatch_chatgpt_owner_eval(eval_argv, prompt)
-                            parsed, _ = ra.parse_owner_approval(raw_reply, expected_owner=oid, expected_sha=last_good_sha)
+                            raw_reply, dispatched_sid = ra.dispatch_chatgpt_owner_eval_with_session(eval_argv, prompt)
+                            parsed, _ = ra.parse_owner_approval(
+                                raw_reply,
+                                expected_owner=oid,
+                                expected_sha=last_good_sha,
+                                expected_session_id=dispatched_sid,
+                            )
                             if parsed is not None:
                                 collected.append(parsed)
                             if parsed is None or parsed.verdict != "APPROVE":
@@ -1111,8 +1156,13 @@ def run_release_train(
                                 diff_summary=diff_summary,
                                 prior_module_approvals=collected,
                             )
-                            raw_chief = ra.dispatch_chatgpt_owner_eval(eval_argv, chief_prompt)
-                            parsed_chief, _ = ra.parse_owner_approval(raw_chief, expected_owner=chief_owner, expected_sha=last_good_sha)
+                            raw_chief, chief_sid = ra.dispatch_chatgpt_owner_eval_with_session(eval_argv, chief_prompt)
+                            parsed_chief, _ = ra.parse_owner_approval(
+                                raw_chief,
+                                expected_owner=chief_owner,
+                                expected_sha=last_good_sha,
+                                expected_session_id=chief_sid,
+                            )
                             if parsed_chief is not None:
                                 collected.append(parsed_chief)
 
