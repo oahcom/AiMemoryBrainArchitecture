@@ -752,13 +752,16 @@ pub fn memory_storage::PreparedCommitReceipt::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage::PreparedCommitReceipt where T: for<'de> serde_core::de::Deserialize<'de>
 pub trait memory_storage::MemoryStorage
 pub fn memory_storage::MemoryStorage::commit_version(&mut self, memory_storage::CommitRequest, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::CommitReceipt, memory_storage::StorageError>
+pub fn memory_storage::MemoryStorage::commit_version_with_trust(&mut self, memory_storage::CommitRequest, memory_domain::trust::ContentTrustState, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::CommitReceipt, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::create_memory(&mut self, memory_domain::Memory, &[memory_domain::ScopeRef]) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::forget_memory(&mut self, &memory_domain::OpaqueId, &str, &[memory_domain::ScopeRef]) -> core::result::Result<i64, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::forget_version(&mut self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &str, &[memory_domain::ScopeRef]) -> core::result::Result<i64, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::list_changes(&self, core::option::Option<memory_storage::CommitSequence>, &[memory_domain::ScopeRef], usize) -> core::result::Result<memory_storage::ChangePage, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::prepare_version(&mut self, memory_storage::PrepareRequest, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::PreparedCommitReceipt, memory_storage::StorageError>
+pub fn memory_storage::MemoryStorage::prepare_version_with_trust(&mut self, memory_storage::PrepareRequest, memory_domain::trust::ContentTrustState, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::PreparedCommitReceipt, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::publication_state(&self, &str, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_storage::PublicationState>, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::publish_prepared(&mut self, &str, core::option::Option<memory_domain::OpaqueId>, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::CommitReceipt, memory_storage::StorageError>
+pub fn memory_storage::MemoryStorage::read_content_trust(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::trust::ContentTrustState>, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::read_current(&self, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::MemoryVersion>, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::read_memory(&self, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::Memory>, memory_storage::StorageError>
 pub fn memory_storage::MemoryStorage::read_version(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::MemoryVersion>, memory_storage::StorageError>

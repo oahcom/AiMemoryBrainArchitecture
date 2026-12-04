@@ -3551,6 +3551,57 @@ impl<T> core::clone::CloneToUninit for memory_domain::ConflictSetRegistry where 
 pub unsafe fn memory_domain::ConflictSetRegistry::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_domain::ConflictSetRegistry
 pub fn memory_domain::ConflictSetRegistry::from(T) -> T
+pub struct memory_domain::ContentTrustState
+pub memory_domain::ContentTrustState::taint: memory_domain::TaintSet
+pub memory_domain::ContentTrustState::trust: memory_domain::ContentTrust
+impl memory_domain::ContentTrustState
+pub const fn memory_domain::ContentTrustState::new(memory_domain::ContentTrust, memory_domain::TaintSet) -> Self
+pub const fn memory_domain::ContentTrustState::undeclared() -> Self
+impl core::clone::Clone for memory_domain::ContentTrustState
+pub fn memory_domain::ContentTrustState::clone(&self) -> Self
+impl core::cmp::Eq for memory_domain::ContentTrustState
+impl core::cmp::PartialEq for memory_domain::ContentTrustState
+pub fn memory_domain::ContentTrustState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_domain::ContentTrustState
+pub fn memory_domain::ContentTrustState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_domain::ContentTrustState
+impl core::marker::StructuralPartialEq for memory_domain::ContentTrustState
+impl serde_core::ser::Serialize for memory_domain::ContentTrustState
+pub fn memory_domain::ContentTrustState::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_domain::ContentTrustState
+pub fn memory_domain::ContentTrustState::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_domain::ContentTrustState
+impl core::marker::Freeze for memory_domain::ContentTrustState
+impl core::marker::Move for memory_domain::ContentTrustState
+impl core::marker::Send for memory_domain::ContentTrustState
+impl core::marker::Sync for memory_domain::ContentTrustState
+impl core::marker::Unpin for memory_domain::ContentTrustState
+impl core::marker::UnsafeUnpin for memory_domain::ContentTrustState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_domain::ContentTrustState
+impl core::panic::unwind_safe::UnwindSafe for memory_domain::ContentTrustState
+impl<T, U> core::convert::Into<U> for memory_domain::ContentTrustState where U: core::convert::From<T>
+pub fn memory_domain::ContentTrustState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_domain::ContentTrustState where U: core::convert::Into<T>
+pub type memory_domain::ContentTrustState::Error = never
+pub fn memory_domain::ContentTrustState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_domain::ContentTrustState where U: core::convert::TryFrom<T>
+pub type memory_domain::ContentTrustState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_domain::ContentTrustState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_domain::ContentTrustState where T: core::clone::Clone
+pub type memory_domain::ContentTrustState::Owned = T
+pub fn memory_domain::ContentTrustState::clone_into(&self, &mut T)
+pub fn memory_domain::ContentTrustState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_domain::ContentTrustState where T: 'static + ?core::marker::Sized
+pub fn memory_domain::ContentTrustState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_domain::ContentTrustState where T: ?core::marker::Sized
+pub fn memory_domain::ContentTrustState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_domain::ContentTrustState where T: ?core::marker::Sized
+pub fn memory_domain::ContentTrustState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_domain::ContentTrustState where T: core::clone::Clone
+pub unsafe fn memory_domain::ContentTrustState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_domain::ContentTrustState
+pub fn memory_domain::ContentTrustState::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_domain::ContentTrustState where T: for<'de> serde_core::de::Deserialize<'de>
 pub struct memory_domain::ContextEntry
 pub memory_domain::ContextEntry::context_id: memory_domain::OpaqueId
 pub memory_domain::ContextEntry::entry_id: memory_domain::OpaqueId
