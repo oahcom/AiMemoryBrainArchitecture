@@ -692,11 +692,58 @@ def ensure_branch_locks(repo: str, *, now: Optional[datetime] = None) -> Dict[st
     return {"mode": "ensure_locks", "repo": repo, "locked_branches": locked}
 
 
+
+def emergency_revert_tag(
+    repo: str,
+    tag: str,
+    *,
+    timeout_seconds: int = 2700,
+) -> Dict[str, Any]:
+    """Forward-revert a released tag without rewriting main history."""
+    gh = GitHubCLI(repo, dry_run=False)
+    staging = f"release-staging/revert-{tag}"
+    revert_tag = f"{tag}-revert.1"
+    with tempfile.TemporaryDirectory(prefix="aimba-revert-") as tmpdir:
+        repo_url = f"https://github.com/{repo}.git"
+        gh._run(["git", "clone", "--branch", "main", repo_url, tmpdir])
+        gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
+        gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
+        gh._run(["git", "fetch", "origin", "tag", tag], cwd=tmpdir)
+        main_before = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+        target_sha = gh._run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=tmpdir).strip()
+        parent_sha = gh._run(["git", "rev-parse", f"{target_sha}^1"], cwd=tmpdir).strip()
+
+        gh._run(["git", "checkout", "-B", staging, main_before], cwd=tmpdir)
+        gh._run(["git", "revert", "--no-edit", "-m", "1", f"{parent_sha}..{target_sha}"], cwd=tmpdir)
+        cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+        gh._run(["git", "push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
+
+        ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_seconds)
+        subprocess.run(["git", "push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, capture_output=True)
+        if not ok:
+            raise RuntimeError(f"Emergency revert checks failed for {tag}: {failed}")
+
+        with gh.brief_unlock("main", allow_force_push=False):
+            gh._run(["git", "push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
+        notes = f"## Emergency Forward Revert `{revert_tag}`\n\n- Reverted release tag: `{tag}` (`{target_sha[:12]}`)\n- Main: `{main_before[:12]}` -> `{cand_sha[:12]}`\n"
+        created_tag = gh.create_github_release(revert_tag, cand_sha, notes)
+
+    return {
+        "mode": "emergency_revert",
+        "repo": repo,
+        "reverted_tag": tag,
+        "revert_tag": created_tag,
+        "main_before": main_before,
+        "main_after": cand_sha,
+    }
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Run daily AIMBA release train (release/YYYY-MM-DD -> main)")
     parser.add_argument("--repo", default="oahcom/AiMemoryBrainArchitecture")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
+    parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
     parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
     parser.add_argument("--batch-size", type=int, default=4)
@@ -706,6 +753,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo), ensure_ascii=False, indent=2))
+        return 0
+    if args.revert_tag:
+        print(json.dumps(emergency_revert_tag(args.repo, args.revert_tag, timeout_seconds=args.timeout_per_pr), ensure_ascii=False, indent=2))
         return 0
     summary = run_release_train(
         args.repo,
