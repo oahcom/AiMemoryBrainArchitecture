@@ -996,10 +996,11 @@ def emergency_revert_tag(
     revert_tag = f"{tag}-revert.1"
     with tempfile.TemporaryDirectory(prefix="aimba-revert-") as tmpdir:
         repo_url = f"https://github.com/{repo}.git"
-        gh._run(["git", "clone", "--branch", "main", repo_url, tmpdir])
+        gh._git_remote(["clone", "--branch", "main", repo_url, tmpdir])
         gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
         gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
-        gh._run(["git", "fetch", "origin", "tag", tag], cwd=tmpdir)
+        active_required = load_required_checks(Path(tmpdir))
+        gh._git_remote(["fetch", "origin", "tag", tag], cwd=tmpdir)
         main_before = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
         target_sha = gh._run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=tmpdir).strip()
         parent_sha = gh._run(["git", "rev-parse", f"{target_sha}^1"], cwd=tmpdir).strip()
@@ -1007,15 +1008,22 @@ def emergency_revert_tag(
         gh._run(["git", "checkout", "-B", staging, main_before], cwd=tmpdir)
         gh._run(["git", "revert", "--no-edit", "-m", "1", f"{parent_sha}..{target_sha}"], cwd=tmpdir)
         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-        gh._run(["git", "push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
+        gh._git_remote(["push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
 
-        ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_seconds)
-        subprocess.run(["git", "push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, capture_output=True)
+        try:
+            ok, failed = wait_for_required_checks(
+                gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_seconds
+            )
+        finally:
+            try:
+                gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir)
+            except Exception:
+                pass
         if not ok:
             raise RuntimeError(f"Emergency revert checks failed for {tag}: {failed}")
 
         with gh.brief_unlock("main", allow_force_push=False):
-            gh._run(["git", "push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
+            gh._git_remote(["push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
         notes = f"## Emergency Forward Revert `{revert_tag}`\n\n- Reverted release tag: `{tag}` (`{target_sha[:12]}`)\n- Main: `{main_before[:12]}` -> `{cand_sha[:12]}`\n"
         created_tag = gh.create_github_release(revert_tag, cand_sha, notes)
 
