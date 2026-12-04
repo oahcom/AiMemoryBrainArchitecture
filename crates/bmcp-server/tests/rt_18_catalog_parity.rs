@@ -268,6 +268,19 @@ fn rt_18_published_catalog_matches_the_pinned_contract() {
     }
 }
 
+fn rt18_probe_with_unexpected_member(arguments: &str) -> String {
+    let mut probe: Value =
+        serde_json::from_str(arguments).expect("pinned arguments must be valid JSON");
+    probe
+        .as_object_mut()
+        .expect("pinned arguments must be a JSON object")
+        .insert(
+            "__rt18_unexpected".to_owned(),
+            Value::String("probe".to_owned()),
+        );
+    probe.to_string()
+}
+
 #[test]
 fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
     // Every published tool declares `additionalProperties: false`, so the
@@ -275,16 +288,7 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
     for pin in PINNED_CATALOG {
         // Start from a schema-valid object so the only violation is the
         // unexpected member; a missing required member would mask it.
-        let mut probe: Value =
-            serde_json::from_str(pin.valid_arguments).expect("pinned arguments must be valid JSON");
-        probe
-            .as_object_mut()
-            .expect("pinned arguments must be a JSON object")
-            .insert(
-                "__rt18_unexpected".to_owned(),
-                Value::String("probe".to_owned()),
-            );
-        let probe = probe.to_string();
+        let probe = rt18_probe_with_unexpected_member(pin.valid_arguments);
 
         let response = call_authenticated(1801, &TestAuthenticator::full(), pin.name, &probe);
         assert_eq!(response["error"]["code"], -32602, "{}", pin.name);
@@ -297,6 +301,24 @@ fn rt_18_schema_dispatch_parity_rejects_arguments_the_schema_forbids() {
             pin.name
         );
     }
+
+    // Explicit regression coverage: an empty nested object must remain intact
+    // when the unexpected member is inserted into the outer argument object.
+    let nested_probe = rt18_probe_with_unexpected_member(r#"{"message":{}}"#);
+    let response = call_authenticated(
+        1804,
+        &TestAuthenticator::full(),
+        "validate_bmcp_message",
+        &nested_probe,
+    );
+    assert_eq!(response["error"]["code"], -32602);
+    let message = response["error"]["message"]
+        .as_str()
+        .expect("error message is a string");
+    assert!(
+        message.contains("unexpected argument: __rt18_unexpected"),
+        "validate_bmcp_message accepted an unexpected argument with an empty nested object: {message}"
+    );
 
     // Missing required members fail closed with the member named.
     let response = call_authenticated(

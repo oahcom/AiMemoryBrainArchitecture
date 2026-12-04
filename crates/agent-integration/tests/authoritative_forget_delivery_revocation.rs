@@ -88,6 +88,7 @@ fn candidate(memory_id: &str, entry_id: &str, content: &str) -> ContextCandidate
         evidence_refs: vec![id("evidence-1")],
         epistemic_qualifiers: vec![],
         content_hash: format!("sha256:{memory_id}"),
+        taint: memory_domain::TaintSet::clean(),
     }
 }
 

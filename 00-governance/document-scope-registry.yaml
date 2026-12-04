@@ -125,6 +125,32 @@ evidence_exemptions:
     reason: "An immutable execution-prompt snapshot: the bytes that were run are pinned by the sibling manifest (prompt_sha256, prompt_bytes, prompt_file_blob_sha). Document metadata would have to be prepended to satisfy DM-01, and the file would then no longer be the prompt that was executed. The exemption is registered here, path by path, so the file stays inside the governed scan set and its bytes stay under the independent blob-pin gate."
     reason_zh: "不可变执行提示词快照：被执行的就是这份字节，由同目录 manifest 的 prompt_sha256、prompt_bytes、prompt_file_blob_sha 钉死。要满足 DM-01 就必须在前面补上文档元数据，而那样它就不再是被执行的提示词。豁免逐条登记在本表中，因此该文件仍留在受治理扫描集合内，其字节仍受独立 blob-pin 门禁约束。"
 
+  "14-ai-development/work-items/AID-2026-933/prompt-v1.md":
+    exemption_kind: immutable-prompt-evidence
+    exempt_rule_codes:
+      - DM-01
+      - DM-02
+      - DM-15
+    pinned_by:
+      - prompt_sha256
+      - prompt_bytes
+      - prompt_file_blob_sha
+    reason: "An immutable execution-prompt snapshot: the bytes that were run are pinned by the sibling manifest (prompt_sha256, prompt_bytes, prompt_file_blob_sha). Document metadata would have to be prepended to satisfy DM-01, and the file would then no longer be the prompt that was executed. The exemption is registered here, path by path, so the file stays inside the governed scan set and its bytes stay under the independent blob-pin gate."
+    reason_zh: "不可变执行提示词快照：被执行的就是这份字节，由同目录 manifest 的 prompt_sha256、prompt_bytes、prompt_file_blob_sha 钉死。要满足 DM-01 就必须在前面补上文档元数据，而那样它就不再是被执行的提示词。豁免逐条登记在本表中，因此该文件仍留在受治理扫描集合内，其字节仍受独立 blob-pin 门禁约束。"
+
+  "14-ai-development/work-items/AID-2026-939/prompt-v1.md":
+    exemption_kind: immutable-prompt-evidence
+    exempt_rule_codes:
+      - DM-01
+      - DM-02
+      - DM-15
+    pinned_by:
+      - prompt_sha256
+      - prompt_bytes
+      - prompt_file_blob_sha
+    reason: "An immutable execution-prompt snapshot: the bytes that were run are pinned by the sibling manifest (prompt_sha256, executed_prompt_bytes, prompt_file_blob_sha). The work item was renamed from FIX-2026-FENCE-ALLOWLIST to an AID-* directory, and the snapshot bytes were deliberately left unchanged so the recorded digest still describes the prompt that ran. Document metadata would have to be prepended to satisfy DM-01, and the file would then no longer be the prompt that was executed. The exemption is registered here, path by path, so the file stays inside the governed scan set and its bytes stay under the independent blob-pin gate."
+    reason_zh: "不可变执行提示词快照：被执行的就是这份字节，由同目录 manifest 的 prompt_sha256、executed_prompt_bytes、prompt_file_blob_sha 钉死。该 Work Item 已由 FIX-2026-FENCE-ALLOWLIST 改名为 AID-* 目录，快照字节被刻意保持不变，使已记录的摘要仍然描述真正跑过的那份提示词。要满足 DM-01 就必须在前面补上文档元数据，而那样它就不再是被执行的提示词。豁免逐条登记在本表中，因此该文件仍留在受治理扫描集合内，其字节仍受独立 blob-pin 门禁约束。"
+
 # Backlog: architecture documents that ARE scanned and ARE counted, and simply
 # have not been classified yet. This is not a third kind of exclusion -- it is
 # the opposite of one. DM-14 requires a document count per entry, so the number
@@ -341,6 +367,8 @@ categorized_scopes:
       - "14-ai-development/work-items/AID-2026-046/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-047/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-049/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2026-1000/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2026-1000/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-576/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-730/prompt-v1.md"
@@ -382,6 +410,8 @@ categorized_scopes:
       - "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-838/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-838/session-evidence.md"
+      - "14-ai-development/work-items/AID-2026-839/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2026-839/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-846/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-846/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-853/prompt-v1.md"
@@ -412,10 +442,17 @@ categorized_scopes:
       - "14-ai-development/work-items/AID-2026-964/evidence.md"
       - "14-ai-development/work-items/AID-2026-964/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-964/session-evidence.md"
+      - "14-ai-development/work-items/AID-2026-965/evidence.md"
+      - "14-ai-development/work-items/AID-2026-965/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2026-965/session-evidence.md"
+      - "14-ai-development/work-items/AID-2026-970/evidence.md"
+      - "14-ai-development/work-items/AID-2026-970/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2026-970/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-973/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-978/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-979/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-979/session-evidence.md"
+      - "14-ai-development/work-items/AID-2026-981/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-982/prompt-v1.md"
       - "14-ai-development/work-items/AID-2026-984/session-evidence.md"
       - "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
@@ -433,7 +470,6 @@ categorized_scopes:
       - "14-ai-development/work-items/D-OWNER-DECISION-PARTICIPANT-ADMISSION-001.zh-CN.md"
       - "14-ai-development/work-items/E2E-CHAIN-001.md"
       - "14-ai-development/work-items/E2E-CHAIN-001.zh-CN.md"
-      - "14-ai-development/work-items/FIX-2026-FENCE-ALLOWLIST/prompt-v1.md"
       - "14-ai-development/work-items/FIX-2026-P1-GATE-ROOTS-001/audit-record.md"
       - "14-ai-development/work-items/FIX-2026-P1-MANIFEST-YAML-001/audit-record.md"
       - "14-ai-development/work-items/FIX-2026-P1-MANIFEST-YAML-001/registration-record.md"

@@ -610,13 +610,52 @@ def reconcile_summary_contexts(
     return {**summary_fingerprint, "contexts": list(full)}
 
 
+def reconcile_with_required_contexts_config(
+    fingerprint_contexts: list[str],
+    config_path: str | Path,
+) -> list[str]:
+    """Cross-file single source: a written baseline must agree with the config.
+
+    The required-context list lives in config/main-required-contexts.json and is
+    mirrored into the generated baseline. Writing the mirror without reading the
+    source is how the two drifted apart (#2579-style, 4 != 3). A missing config is
+    INCOMPLETE, never a silent pass. Comparison is by set: the config keeps a
+    semantic order, the baseline keeps normalize_contexts' sorted order.
+    """
+    path = Path(config_path)
+    if not path.is_file():
+        raise IncompleteError(
+            f"required-contexts config {path} is missing; cannot reconcile the "
+            f"{len(fingerprint_contexts)} context(s) {sorted(fingerprint_contexts)!r} "
+            "returned by /protection against it"
+        )
+    inventory = load_active_required_contexts(path)
+    if set(inventory) != set(fingerprint_contexts):
+        missing_from_protection = sorted(set(inventory) - set(fingerprint_contexts))
+        missing_from_config = sorted(set(fingerprint_contexts) - set(inventory))
+        raise IncompleteError(
+            "refusing to write a baseline that contradicts the required-contexts "
+            f"config {path}: config has {len(inventory)} context(s) {sorted(inventory)!r} "
+            f"but /protection returned {len(fingerprint_contexts)} "
+            f"{sorted(fingerprint_contexts)!r}; "
+            f"missing_from_protection={missing_from_protection!r}, "
+            f"missing_from_config={missing_from_config!r}"
+        )
+    return list(fingerprint_contexts)
+
+
 def stable_baseline_bytes(
     fingerprint: dict[str, Any],
     experiment: dict[str, str],
     summary_fingerprint: dict[str, Any] | None = None,
+    required_contexts_config: str | Path | None = None,
 ) -> bytes:
     if summary_fingerprint is None:
         raise IncompleteError("schema-v4 writes require summary_fingerprint")
+    if required_contexts_config is not None:
+        reconcile_with_required_contexts_config(
+            fingerprint["contexts"], required_contexts_config
+        )
     summary_fingerprint = reconcile_summary_contexts(fingerprint, summary_fingerprint)
     document = {
         "schema_version": SCHEMA_VERSION,
@@ -653,11 +692,15 @@ def write_baseline(
     fingerprint: dict[str, Any],
     experiment: dict[str, str],
     summary_fingerprint: dict[str, Any] | None = None,
+    required_contexts_config: str | Path | None = None,
 ) -> None:
     if summary_fingerprint is None:
         raise IncompleteError("schema-v4 writes require summary_fingerprint")
     _atomic_write(
-        path, stable_baseline_bytes(fingerprint, experiment, summary_fingerprint)
+        path,
+        stable_baseline_bytes(
+            fingerprint, experiment, summary_fingerprint, required_contexts_config
+        ),
     )
 
 
@@ -666,6 +709,7 @@ def write_baseline_section(
     section: str,
     live: dict[str, Any],
     experiment: dict[str, str],
+    required_contexts_config: str | Path | None = None,
 ) -> None:
     """Update one endpoint's section while preserving the other section's JSON value."""
     try:
@@ -684,7 +728,10 @@ def write_baseline_section(
     _atomic_write(
         path,
         stable_baseline_bytes(
-            merged_fingerprint, dict(experiment), merged_summary
+            merged_fingerprint,
+            dict(experiment),
+            merged_summary,
+            required_contexts_config,
         ),
     )
 
@@ -787,7 +834,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--repo", default=DEFAULT_REPO)
     parser.add_argument("--branch", default=DEFAULT_BRANCH)
     parser.add_argument("--fingerprint", default=DEFAULT_FINGERPRINT)
-    parser.add_argument("--required-contexts", default=None)
+    parser.add_argument(
+        "--required-contexts",
+        default=None,
+        help=(
+            "Required-context inventory path. In check mode it is compared against "
+            "the baseline and the live endpoints; in --write mode the baseline write "
+            "is refused when its contexts disagree with the active inventory."
+        ),
+    )
     parser.add_argument(
         "--endpoint", choices=("auto", "full", "summary"), default="auto"
     )
@@ -809,12 +864,15 @@ def _write_live_baseline(
     token: str,
     summary_payload_fetcher: Callable[[str, str, str], dict[str, Any]],
     payload_fetcher: Callable[[str, str, str], dict[str, Any]],
+    required_contexts_config: str | Path | None = None,
 ) -> None:
     """Write a section, creating a complete v4 baseline when the file is absent."""
     destination = Path(path)
     if destination.exists():
         section = "fingerprint" if endpoint == "full" else "summary_fingerprint"
-        write_baseline_section(path, section, live, experiment)
+        write_baseline_section(
+            path, section, live, experiment, required_contexts_config
+        )
         return
 
     # A schema-v4 baseline requires both independently sourced sections.
@@ -822,7 +880,9 @@ def _write_live_baseline(
     if endpoint == "full":
         summary_payload = summary_payload_fetcher(repo, branch, token)
         summary_live = extract_summary_fingerprint(summary_payload)
-        write_baseline(path, live, experiment, summary_live)
+        write_baseline(
+            path, live, experiment, summary_live, required_contexts_config
+        )
         return
 
     if not token:
@@ -832,7 +892,7 @@ def _write_live_baseline(
         )
     full_payload = payload_fetcher(repo, branch, token)
     full_live = extract_fingerprint(full_payload)
-    write_baseline(path, full_live, experiment, live)
+    write_baseline(path, full_live, experiment, live, required_contexts_config)
 
 
 def main(
@@ -956,6 +1016,9 @@ def main(
                 token,
                 summary_payload_fetcher,
                 payload_fetcher,
+                # Write-time cross-file gate: the baseline mirror must agree with
+                # the config that owns the list. Absent config is INCOMPLETE.
+                args.required_contexts or DEFAULT_REQUIRED_CONTEXTS_CONFIG,
             )
             if selected_endpoint == "full":
                 print(

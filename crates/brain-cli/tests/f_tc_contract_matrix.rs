@@ -6,9 +6,7 @@ use memory_event_store_sqlite::authoritative_fence::{
     AuthorityRestoreGate, D_AUTHORITY_ISSUER,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
-use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
-};
+use memory_storage_sqlite::{CanonicalFenceTargetKind, SqliteMemoryStorage};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -137,85 +135,6 @@ fn commit_memory(
         .expect("commit version");
 }
 
-fn canonical_fence(
-    memory_id: &OpaqueId,
-    generation: u64,
-    cursor: u64,
-    epoch: u64,
-    reason: &str,
-) -> AuthoritativeCanonicalFence {
-    AuthoritativeCanonicalFence {
-        target_kind: CanonicalFenceTargetKind::Memory,
-        target_id: memory_id.clone(),
-        memory_id: memory_id.clone(),
-        d_fence_generation: generation,
-        d_commit_cursor: cursor,
-        i_permission_epoch: epoch,
-        reason_digest: digest(reason),
-    }
-}
-
-#[test]
-fn f_tc_01_02_03_authoritative_fence_rejects_regression_and_conflict() {
-    let path = temp_path("regression");
-    let s = scope("user:alice");
-    let memory_id = opaque("m-regression");
-    let other_id = opaque("m-other");
-
-    let mut storage = SqliteMemoryStorage::open(&path).expect("open store");
-
-    commit_memory(
-        &mut storage,
-        &memory_id,
-        &s,
-        &opaque("v-reg"),
-        1,
-        None,
-        "secret",
-    );
-    commit_memory(
-        &mut storage,
-        &other_id,
-        &s,
-        &opaque("v-other"),
-        1,
-        None,
-        "other",
-    );
-
-    let original = canonical_fence(&memory_id, 5, 100, 3, "original");
-
-    assert!(storage
-        .apply_authoritative_forget_fence(&original, std::slice::from_ref(&s))
-        .is_ok());
-
-    assert!(storage
-        .apply_authoritative_forget_fence(&original, std::slice::from_ref(&s))
-        .is_ok());
-
-    let conflict = canonical_fence(&memory_id, 5, 100, 3, "conflicting");
-    assert!(matches!(
-        storage.apply_authoritative_forget_fence(&conflict, std::slice::from_ref(&s)),
-        Err(StorageError::IdempotencyConflict)
-    ));
-
-    let generation_regression = canonical_fence(&other_id, 4, 101, 3, "generation");
-
-    assert!(matches!(
-        storage.apply_authoritative_forget_fence(&generation_regression, std::slice::from_ref(&s)),
-        Err(StorageError::StaleVersion)
-    ));
-
-    let epoch_regression = canonical_fence(&other_id, 6, 101, 2, "epoch");
-    assert!(matches!(
-        storage.apply_authoritative_forget_fence(&epoch_regression, std::slice::from_ref(&s)),
-        Err(StorageError::StaleVersion)
-    ));
-
-    drop(storage);
-    cleanup(&path);
-}
-
 #[test]
 fn f_tc_04_version_level_authoritative_forget_isolates_sibling_version() {
     let path = temp_path("version-isolation");
@@ -237,19 +156,18 @@ fn f_tc_04_version_level_authoritative_forget_isolates_sibling_version() {
         "version two",
     );
 
-    let forget = AuthoritativeCanonicalFence {
-        target_kind: CanonicalFenceTargetKind::Version,
-        target_id: v1.clone(),
-        memory_id: memory_id.clone(),
-        d_fence_generation: 3,
-        d_commit_cursor: 30,
-        i_permission_epoch: 2,
-        reason_digest: digest("forget-v1"),
-    };
-
-    storage
-        .apply_authoritative_forget_fence(&forget, std::slice::from_ref(&s))
-        .expect("forget v1");
+    let auth_conn = rusqlite::Connection::open(&path).expect("open auth conn");
+    memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
+        &memory_storage_sqlite::authority::SqliteDAuthority,
+        &auth_conn,
+        &memory_storage_sqlite::authority::AdvanceFenceRequest {
+            target_kind: CanonicalFenceTargetKind::Version,
+            target_id: v1.clone(),
+            memory_id: memory_id.clone(),
+            reason_digest: digest("forget-v1"),
+        },
+    )
+    .expect("forget v1");
 
     assert!(storage
         .read_version(&memory_id, &v1, std::slice::from_ref(&s))
@@ -282,10 +200,38 @@ fn f_tc_05_post_forget_commit_against_forgotten_memory_fails_closed() {
 
     commit_memory(&mut storage, &memory_id, &s, &v1, 1, None, "version one");
 
-    let forget = canonical_fence(&memory_id, 5, 100, 3, "lock-memory");
-
+    {
+        let auth_conn = rusqlite::Connection::open(&path).expect("open auth conn");
+        auth_conn.execute(
+            "INSERT OR IGNORE INTO memory_transport_identities (principal_id, tenant_id, principal_class, status, created_at, revoked_at) VALUES ('ftc-principal', 'ftc-tenant', 'service', 'active', '2026-12-03T00:00:00Z', NULL)",
+            [],
+        ).unwrap();
+        auth_conn.execute(
+            "INSERT OR REPLACE INTO memory_authorization_epochs (principal_id, tenant_id, grant_domain, epoch) VALUES ('ftc-principal', 'ftc-tenant', 'memory', 1)",
+            [],
+        ).unwrap();
+        auth_conn.execute(
+            "INSERT OR IGNORE INTO memory_authorization_grants (principal_id, tenant_id, grant_domain, scope_id, epoch, status) VALUES ('ftc-principal', 'ftc-tenant', 'memory', 'memory:forget', 1, 'active')",
+            [],
+        ).unwrap();
+    }
+    let required = vec![
+        "memory:forget".to_owned(),
+        format!("memory:forget:{}", memory_id.as_str()),
+    ];
+    let auth = memory_storage_sqlite::forget::ForgetAuthorization {
+        principal_id: "ftc-principal",
+        tenant_id: "ftc-tenant",
+        nonce: "nonce-ftc-05",
+        required_scopes: &required,
+    };
     storage
-        .apply_authoritative_forget_fence(&forget, std::slice::from_ref(&s))
+        .forget_t1_authorized(
+            &memory_id,
+            &digest("lock-memory"),
+            std::slice::from_ref(&s),
+            &auth,
+        )
         .expect("forget memory");
 
     let v = version(&memory_id, &v2, 2, Some(v1.clone()), &s, "version two");

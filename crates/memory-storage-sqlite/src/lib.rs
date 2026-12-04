@@ -10,12 +10,15 @@ pub mod fts5;
 pub mod identity_authority;
 mod path_preflight;
 pub mod uow;
-
 pub use path_preflight::{preflight_database_path, SqliteDatabasePathError};
+pub mod uow_ports;
 pub mod vector_index;
 
 #[cfg(test)]
 mod forget_wiring_tests;
+
+#[cfg(test)]
+mod authoritative_fence_tests;
 
 #[cfg(test)]
 mod forget_authorized_tests;
@@ -3475,7 +3478,7 @@ mod tests {
             reason_digest: "sha256:test-d".into(),
         };
         store
-            .apply_authoritative_forget_fence(&fence, &[scope()])
+            .apply_authoritative_forget_fence_inner(&fence, &[scope()])
             .unwrap();
     }
 
@@ -3495,7 +3498,7 @@ mod tests {
             reason_digest: "sha256:test-d".into(),
         };
         store
-            .apply_authoritative_forget_fence(&fence, &[scope()])
+            .apply_authoritative_forget_fence_inner(&fence, &[scope()])
             .unwrap();
     }
 

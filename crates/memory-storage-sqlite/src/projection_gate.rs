@@ -52,6 +52,28 @@ impl super::SqliteMemoryStorage {
         payload_digest: &str,
         scope: &[ScopeRef],
     ) -> Result<(), StorageError> {
+        Self::record_projection_in(
+            &self.connection,
+            projection_key,
+            generation,
+            d_commit_cursor,
+            d_fence_generation,
+            payload_digest,
+            scope,
+        )
+    }
+
+    /// The projection upsert itself, on a connection the caller already owns.
+    /// Shared by [`Self::record_projection`] and `PublicationDecisionPort`.
+    pub(crate) fn record_projection_in(
+        connection: &Connection,
+        projection_key: &str,
+        generation: u64,
+        d_commit_cursor: u64,
+        d_fence_generation: u64,
+        payload_digest: &str,
+        scope: &[ScopeRef],
+    ) -> Result<(), StorageError> {
         Self::validate_scope_set(scope)?;
         if projection_key.trim().is_empty()
             || payload_digest.trim().is_empty()
@@ -64,8 +86,7 @@ impl super::SqliteMemoryStorage {
         }
 
         let scope_json = Self::encode(&scope)?;
-        let existing: Option<(i64, i64, i64)> = self
-            .connection
+        let existing: Option<(i64, i64, i64)> = connection
             .query_row(
                 "SELECT generation, d_commit_cursor, d_fence_generation
                  FROM storage_projections WHERE projection_key=?1",
@@ -84,7 +105,7 @@ impl super::SqliteMemoryStorage {
             }
         }
 
-        self.connection
+        connection
             .execute(
                 "INSERT INTO storage_projections
                     (projection_key, generation, d_commit_cursor,

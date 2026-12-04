@@ -7,7 +7,6 @@
 
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage_sqlite::SqliteMemoryStorage;
-use memory_storage_sqlite::{AuthoritativeCanonicalFence, CanonicalFenceTargetKind};
 use memory_store::{MemoryStore, RevisionWrite};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -107,21 +106,40 @@ fn seed(store_path: &Path, memory_id: &str, canary: &str) -> ScopeRef {
 
 /// Applies the authoritative fence the way the library forget facade does.
 fn fence(store_path: &Path, memory_id: &str, s: &ScopeRef) {
+    {
+        let auth_conn = rusqlite::Connection::open(store_path).expect("open auth conn");
+        auth_conn.execute(
+            "INSERT OR IGNORE INTO memory_transport_identities (principal_id, tenant_id, principal_class, status, created_at, revoked_at) VALUES ('t2-principal', 't2-tenant', 'service', 'active', '2026-12-03T00:00:00Z', NULL)",
+            [],
+        ).unwrap();
+        auth_conn.execute(
+            "INSERT OR REPLACE INTO memory_authorization_epochs (principal_id, tenant_id, grant_domain, epoch) VALUES ('t2-principal', 't2-tenant', 'memory', 1)",
+            [],
+        ).unwrap();
+        auth_conn.execute(
+            "INSERT OR IGNORE INTO memory_authorization_grants (principal_id, tenant_id, grant_domain, scope_id, epoch, status) VALUES ('t2-principal', 't2-tenant', 'memory', 'memory:forget', 1, 'active')",
+            [],
+        ).unwrap();
+    }
+    let required = vec![
+        "memory:forget".to_owned(),
+        format!("memory:forget:{memory_id}"),
+    ];
+    let auth = memory_storage_sqlite::forget::ForgetAuthorization {
+        principal_id: "t2-principal",
+        tenant_id: "t2-tenant",
+        nonce: &format!("nonce-t2-{memory_id}"),
+        required_scopes: &required,
+    };
     SqliteMemoryStorage::open(store_path)
         .expect("open store")
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Memory,
-                target_id: id(memory_id),
-                memory_id: id(memory_id),
-                d_fence_generation: 1,
-                d_commit_cursor: 1,
-                i_permission_epoch: 1,
-                reason_digest: "sha256:cli-forget-t2".into(),
-            },
+        .forget_t1_authorized(
+            &id(memory_id),
+            "sha256:t2-fence",
             std::slice::from_ref(s),
+            &auth,
         )
-        .expect("apply authoritative fence");
+        .expect("forget_t1_authorized");
 }
 
 /// Is the durable T2 debt for `memory_id` still open?

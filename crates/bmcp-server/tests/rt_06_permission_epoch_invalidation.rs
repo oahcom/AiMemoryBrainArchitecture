@@ -1,240 +1,261 @@
-//! RT-06: advancing the permission epoch invalidates stale evidence.
-//!
-//! Every negative case pairs with a same-shape positive one, so a gate that
-//! simply rejects everything cannot pass. The registry is the authority the
-//! decision must be rechecked against; `VerifiedReadAuthority::verify` alone
-//! only compares the evidence it is handed.
+use std::path::PathBuf;
+use std::sync::{Arc, Barrier};
+use std::thread;
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use memory_authorization::forget_fence::FenceOperation;
 use memory_authorization::{
-    issue_for_test as issue_authorization_for_test, AuthorizationEvidence, AuthorizationOperation,
-    CurrencyAssessment, EpochError, InvalidationEvent, InvalidationSeq, PermissionEpoch,
-    PermissionEpochRegistry, PolicyDomain, Timestamp,
+    issue_for_test, AuthorizationEvidence, AuthorizationOperation, PermissionEpoch,
 };
-use memory_domain::{IssuerId, OpaqueId, ScopeKind, ScopeRef};
-use memory_runtime::{
-    issue_commit_for_test, issue_fence_for_test, CommitEvidence, EvidenceVerificationError,
-    ForgetFenceEvidence, VerifiedReadAuthority,
-};
+use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
+use memory_storage_sqlite::{identity_authority::AuthorityLookupError, SqliteMemoryStorage};
+use rusqlite::params;
 
-const STALE_EPOCH: u64 = 2;
-const CURRENT_EPOCH: u64 = 3;
-const FENCE: u64 = 20;
-const COMMIT: u64 = 100;
+fn database_path(label: &str) -> PathBuf {
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock must be after UNIX epoch")
+        .as_nanos();
 
-fn opaque(value: &str) -> OpaqueId {
-    OpaqueId::new(value).expect("valid opaque id")
+    std::env::temp_dir().join(format!(
+        "rt06-{label}-{}-{nonce}.sqlite",
+        std::process::id()
+    ))
 }
 
-fn domain() -> PolicyDomain {
-    PolicyDomain::new(
-        opaque("tenant-a"),
-        opaque("grant-domain-a"),
-        IssuerId::new(memory_domain::I_DEV_BASELINE_ISSUER).expect("valid issuer"),
-    )
+fn cleanup_database(path: &PathBuf) {
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(path.with_extension("sqlite-wal"));
+    let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
 }
 
-fn registry_at(epoch: u64) -> PermissionEpochRegistry {
-    let registry = PermissionEpochRegistry::new();
-    registry
-        .register_domain(domain(), PermissionEpoch::new(epoch))
-        .expect("register domain");
-    registry
-}
-
-fn advance_to(registry: &PermissionEpochRegistry, epoch: u64, sequence: u64) {
-    registry
-        .advance_epoch(InvalidationEvent {
-            domain: domain(),
-            epoch: PermissionEpoch::new(epoch),
-            sequence: InvalidationSeq::new(sequence),
-        })
-        .expect("advance epoch");
-}
-
-fn scope(id: &str) -> ScopeRef {
+fn scope() -> ScopeRef {
     ScopeRef {
-        scope_id: opaque(id),
+        scope_id: OpaqueId::new("scope-1").expect("valid scope ID"),
         scope_kind: ScopeKind::User,
         namespace_key: "user".to_owned(),
     }
 }
 
-fn authorization(epoch: u64) -> AuthorizationEvidence {
-    issue_authorization_for_test(
-        "alice",
-        "tenant-a",
-        vec![scope("scope-a")],
-        AuthorizationOperation::MemoryWriteVersion,
+fn evidence(epoch: u64) -> AuthorizationEvidence {
+    issue_for_test(
+        "principal-1",
+        "tenant-1",
+        vec![scope()],
+        AuthorizationOperation::MemoryReadVersion,
         PermissionEpoch::new(epoch),
     )
-    .expect("valid authorization evidence")
+    .expect("test evidence must be minted by the test issuer")
 }
 
-fn fence(epoch: u64) -> ForgetFenceEvidence {
-    issue_fence_for_test(
-        memory_authorization::AuthorizationResourceRef::new("memory-a").expect("valid resource"),
-        FenceOperation::Write,
-        PermissionEpoch::new(epoch),
-        FENCE,
-    )
-    .expect("valid fence evidence")
-}
+fn seed_persisted_authority(path: &PathBuf) {
+    drop(SqliteMemoryStorage::open(path).expect("storage schema initialization"));
 
-fn commit(epoch: u64) -> CommitEvidence {
-    issue_commit_for_test(
-        "memory-a",
-        "version-a",
-        "idempotency-a",
-        "alice",
-        "tenant-a",
-        vec![scope("scope-a")],
-        AuthorizationOperation::MemoryWriteVersion,
-        PermissionEpoch::new(epoch),
-        FENCE,
-        COMMIT,
-    )
-    .expect("valid commit evidence")
+    let connection = rusqlite::Connection::open(path).expect("open fixture database");
+
+    connection
+        .execute(
+            "
+            INSERT INTO memory_transport_identities (
+                principal_id, tenant_id, principal_class, status,
+                created_at, revoked_at
+            ) VALUES (?1, ?2, 'service', 'active', '2026-12-03T00:00:00Z', NULL)
+            ",
+            params!["principal-1", "tenant-1"],
+        )
+        .expect("insert identity");
+
+    connection
+        .execute(
+            "
+            INSERT INTO memory_authorization_epochs (
+                principal_id, tenant_id, grant_domain, epoch
+            ) VALUES (?1, ?2, 'memory', 7)
+            ",
+            params!["principal-1", "tenant-1"],
+        )
+        .expect("insert initial epoch");
+
+    connection
+        .execute(
+            "
+            INSERT INTO memory_authorization_grants (
+                principal_id, tenant_id, grant_domain, scope_id, epoch, status
+            ) VALUES (?1, ?2, 'memory', ?3, 7, 'active')
+            ",
+            params!["principal-1", "tenant-1", "scope-1"],
+        )
+        .expect("insert initial grant");
 }
 
 #[test]
-fn evidence_at_the_current_epoch_is_accepted() {
-    // Positive control: the stale-epoch cases below must not be green merely
-    // because the decision surface rejects everything.
-    let registry = registry_at(CURRENT_EPOCH);
+fn permission_epoch_is_persisted_across_storage_reopen() {
+    let path = database_path("persistence");
+    seed_persisted_authority(&path);
+
+    let storage = SqliteMemoryStorage::open(&path).expect("open storage");
+    assert_eq!(
+        storage
+            .read_authorization_snapshot("principal-1", "tenant-1")
+            .unwrap()
+            .epoch,
+        7
+    );
 
     assert_eq!(
-        registry.authorize_at_current_epoch(&domain(), PermissionEpoch::new(CURRENT_EPOCH)),
-        Ok(PermissionEpoch::new(CURRENT_EPOCH))
+        storage
+            .advance_authorization_epoch("principal-1", "tenant-1")
+            .unwrap(),
+        8
     );
-    assert_eq!(
-        registry.assess_currency(&domain(), PermissionEpoch::new(CURRENT_EPOCH)),
-        CurrencyAssessment::Current
-    );
-    assert!(VerifiedReadAuthority::verify(
-        &authorization(CURRENT_EPOCH),
-        &fence(CURRENT_EPOCH),
-        &commit(CURRENT_EPOCH),
-    )
-    .is_ok());
+    drop(storage);
+
+    let reopened = SqliteMemoryStorage::open(&path).expect("reopen storage");
+    let snapshot = reopened
+        .read_authorization_snapshot("principal-1", "tenant-1")
+        .expect("persisted authority must remain readable");
+
+    assert_eq!(snapshot.epoch, 8);
+    assert_eq!(snapshot.scopes.len(), 1);
+    assert_eq!(snapshot.scopes[0].scope_id, "scope-1");
+
+    cleanup_database(&path);
 }
 
 #[test]
-fn an_advanced_epoch_invalidates_previously_valid_evidence() {
-    let registry = registry_at(STALE_EPOCH);
+fn stale_authorization_evidence_is_rejected_after_persisted_epoch_advance() {
+    let path = database_path("stale-evidence");
+    seed_persisted_authority(&path);
 
-    // Before the advance the very same evidence is current and verifies.
-    assert_eq!(
-        registry.authorize_at_current_epoch(&domain(), PermissionEpoch::new(STALE_EPOCH)),
-        Ok(PermissionEpoch::new(STALE_EPOCH))
-    );
-    assert!(VerifiedReadAuthority::verify(
-        &authorization(STALE_EPOCH),
-        &fence(STALE_EPOCH),
-        &commit(STALE_EPOCH),
-    )
-    .is_ok());
-
-    advance_to(&registry, CURRENT_EPOCH, 1);
-
-    // After the advance the same evidence is refused, and the refusal names
-    // epoch staleness: a generic "denied" would not distinguish a revoked
-    // grant from a malformed decision.
-    assert_eq!(
-        registry.authorize_at_current_epoch(&domain(), PermissionEpoch::new(STALE_EPOCH)),
-        Err(EpochError::Regression)
-    );
-    assert_eq!(
-        registry.assess_currency(&domain(), PermissionEpoch::new(STALE_EPOCH)),
-        CurrencyAssessment::Stale {
-            current_epoch: PermissionEpoch::new(CURRENT_EPOCH)
-        }
-    );
-    // The registry watermark itself moved; a decision cannot read the old one.
-    assert_eq!(
-        registry.watermark(&domain()),
-        Ok((PermissionEpoch::new(CURRENT_EPOCH), InvalidationSeq::new(1)))
-    );
-}
-
-#[test]
-fn a_stale_epoch_fails_linearization_as_stale_not_as_a_clock_error() {
-    let registry = registry_at(STALE_EPOCH);
-    advance_to(&registry, CURRENT_EPOCH, 1);
+    let stale = evidence(7);
+    let storage = SqliteMemoryStorage::open(&path).expect("open storage");
 
     assert_eq!(
-        registry.recheck_linearization(
-            &domain(),
-            PermissionEpoch::new(STALE_EPOCH),
-            Timestamp::new("2026-01-01T00:00:01Z").expect("valid timestamp"),
-        ),
-        Err(EpochError::LinearizationStale)
-    );
-    assert_eq!(
-        registry.recheck_linearization(
-            &domain(),
-            PermissionEpoch::new(CURRENT_EPOCH),
-            Timestamp::new("2026-01-01T00:00:01Z").expect("valid timestamp"),
-        ),
+        storage.validate_authorization_evidence_current(&stale),
         Ok(())
     );
+
+    assert_eq!(
+        storage
+            .advance_authorization_epoch("principal-1", "tenant-1")
+            .unwrap(),
+        8
+    );
+
+    assert_eq!(
+        storage.validate_authorization_evidence_current(&stale),
+        Err(AuthorityLookupError::Stale)
+    );
+
+    let current = evidence(8);
+    assert_eq!(
+        storage.validate_authorization_evidence_current(&current),
+        Ok(())
+    );
+
+    cleanup_database(&path);
 }
 
 #[test]
-fn an_epoch_ahead_of_the_registry_is_refused() {
-    // The registry never assumes a decision it has not reached is valid.
-    let registry = registry_at(STALE_EPOCH);
+fn concurrent_epoch_advance_and_evidence_check_fail_closed_after_advance() {
+    let path = database_path("concurrent");
+    seed_persisted_authority(&path);
+
+    let stale = evidence(7);
+    let barrier = Arc::new(Barrier::new(3));
+
+    let advance_path = path.clone();
+    let advance_barrier = Arc::clone(&barrier);
+    let advance = thread::spawn(move || {
+        let storage = SqliteMemoryStorage::open(&advance_path).expect("open advancing connection");
+        advance_barrier.wait();
+        storage.advance_authorization_epoch("principal-1", "tenant-1")
+    });
+
+    let validate_path = path.clone();
+    let validate_barrier = Arc::clone(&barrier);
+    let validate = thread::spawn(move || {
+        let storage =
+            SqliteMemoryStorage::open(&validate_path).expect("open validating connection");
+        validate_barrier.wait();
+        storage.validate_authorization_evidence_current(&stale)
+    });
+
+    barrier.wait();
+
+    let advanced_epoch = advance
+        .join()
+        .expect("advance worker must not panic")
+        .expect("serialized epoch advance must succeed");
+
+    let racing_validation = validate.join().expect("validation worker must not panic");
+
+    assert_eq!(advanced_epoch, 8);
+    assert!(
+        matches!(racing_validation, Ok(()) | Err(AuthorityLookupError::Stale)),
+        "concurrent validation must not fail open or corrupt authority: {racing_validation:?}"
+    );
+
+    let reopened = SqliteMemoryStorage::open(&path).expect("reopen after concurrent operations");
 
     assert_eq!(
-        registry.authorize_at_current_epoch(&domain(), PermissionEpoch::new(CURRENT_EPOCH)),
-        Err(EpochError::EpochAhead)
+        reopened.validate_authorization_evidence_current(&evidence(7)),
+        Err(AuthorityLookupError::Stale),
+        "once epoch 8 is committed, epoch-7 evidence must always fail closed"
     );
+
     assert_eq!(
-        registry.assess_currency(&domain(), PermissionEpoch::new(CURRENT_EPOCH)),
-        CurrencyAssessment::Stale {
-            current_epoch: PermissionEpoch::new(STALE_EPOCH)
-        }
+        reopened
+            .read_authorization_snapshot("principal-1", "tenant-1")
+            .unwrap()
+            .epoch,
+        8
     );
+
+    cleanup_database(&path);
 }
 
 #[test]
-fn an_unregistered_domain_is_indeterminate_never_current() {
-    let registry = registry_at(STALE_EPOCH);
-    let missing = PolicyDomain::new(
-        opaque("tenant-missing"),
-        opaque("grant-domain-a"),
-        IssuerId::new(memory_domain::I_DEV_BASELINE_ISSUER).expect("valid issuer"),
-    );
+fn concurrent_advances_are_monotonic_and_grants_follow_the_epoch() {
+    let path = database_path("concurrent-advances");
+    seed_persisted_authority(&path);
 
-    assert_eq!(
-        registry.authorize_at_current_epoch(&missing, PermissionEpoch::new(STALE_EPOCH)),
-        Err(EpochError::UnknownDomain)
-    );
-    assert_eq!(
-        registry.assess_currency(&missing, PermissionEpoch::new(STALE_EPOCH)),
-        CurrencyAssessment::Indeterminate(EpochError::UnknownDomain)
-    );
-}
+    let barrier = Arc::new(Barrier::new(3));
 
-#[test]
-fn mixed_epoch_evidence_is_rejected_as_expired() {
-    // Authorization was minted before the advance; fence and commit after it.
-    // The verification entrance must name expiry, and must not collapse into
-    // the same error a same-height mismatch produces.
-    assert_eq!(
-        VerifiedReadAuthority::verify(
-            &authorization(STALE_EPOCH),
-            &fence(CURRENT_EPOCH),
-            &commit(CURRENT_EPOCH),
-        ),
-        Err(EvidenceVerificationError::EpochExpired)
-    );
-    assert_eq!(
-        VerifiedReadAuthority::verify(
-            &authorization(STALE_EPOCH),
-            &fence(CURRENT_EPOCH),
-            &commit(STALE_EPOCH),
-        ),
-        Err(EvidenceVerificationError::PermissionEpochMismatch)
-    );
+    let mut workers = Vec::new();
+    for _ in 0..2 {
+        let worker_path = path.clone();
+        let worker_barrier = Arc::clone(&barrier);
+
+        workers.push(thread::spawn(move || {
+            let storage =
+                SqliteMemoryStorage::open(&worker_path).expect("open advancing connection");
+            worker_barrier.wait();
+            storage.advance_authorization_epoch("principal-1", "tenant-1")
+        }));
+    }
+
+    barrier.wait();
+
+    let mut epochs = Vec::new();
+    for worker in workers {
+        epochs.push(
+            worker
+                .join()
+                .expect("advance worker must not panic")
+                .expect("concurrent advance must serialize"),
+        );
+    }
+
+    epochs.sort_unstable();
+    assert_eq!(epochs, vec![8, 9]);
+
+    let reopened = SqliteMemoryStorage::open(&path).expect("reopen after advances");
+    let snapshot = reopened
+        .read_authorization_snapshot("principal-1", "tenant-1")
+        .expect("final authority snapshot must be valid");
+
+    assert_eq!(snapshot.epoch, 9);
+    assert_eq!(snapshot.scopes.len(), 1);
+
+    cleanup_database(&path);
 }

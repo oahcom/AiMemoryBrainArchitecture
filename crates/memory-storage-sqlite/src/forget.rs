@@ -14,6 +14,7 @@
 //! FTS5 is never the default: callers must pass [`RetrievalMode::Fts5`].
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::authoritative_fence::CanonicalFenceTargetKind;
 use crate::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
@@ -76,6 +77,47 @@ pub struct ForgetT2Outcome {
     pub cleanup_state: &'static str,
 }
 
+/// Bounded retry policy for T2 when a WAL reader prevents TRUNCATE.
+///
+/// Attempts includes the initial attempt. Backoff doubles after each
+/// contention result and is capped at `max_backoff`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ForgetT2RetryPolicy {
+    pub max_attempts: u32,
+    pub initial_backoff: Duration,
+    pub max_backoff: Duration,
+}
+
+impl Default for ForgetT2RetryPolicy {
+    fn default() -> Self {
+        Self {
+            max_attempts: 5,
+            initial_backoff: Duration::from_millis(100),
+            max_backoff: Duration::from_secs(1),
+        }
+    }
+}
+
+/// Operator-visible T2 contention alert.
+///
+/// `retry_in` is `None` when the retry budget is exhausted. The final alert
+/// is emitted before returning the last `WalCheckpointBusy` error.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ForgetT2RetryAlert {
+    pub memory_id: String,
+    pub attempt: u32,
+    pub max_attempts: u32,
+    pub busy: i64,
+    pub retry_in: Option<Duration>,
+}
+
+/// Result of a T2 retry run. `attempts` is the number of actual T2 calls.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ForgetT2RetryReport {
+    pub attempts: u32,
+    pub outcome: ForgetT2Outcome,
+}
+
 /// Validates the result returned by `PRAGMA wal_checkpoint(TRUNCATE)`.
 ///
 /// SQLite reports checkpoint contention in the first result column rather
@@ -104,6 +146,39 @@ impl SqliteMemoryStorage {
              );",
         )
         .map_err(|_| StorageError::TransactionUnavailable)
+    }
+
+    /// Flips one memory's canonical lifecycle to `Forgotten` on `connection`.
+    /// The caller owns the transaction; nothing is committed here.
+    pub(crate) fn fence_memory_lifecycle_in_tx(
+        connection: &Connection,
+        memory_id: &OpaqueId,
+    ) -> Result<(), StorageError> {
+        let memory_json: String = connection
+            .query_row(
+                "SELECT memory_json FROM memories WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?
+            .ok_or(StorageError::NotFoundOrNotVisible)?;
+
+        let mut memory = Self::decode::<memory_domain::Memory>(&memory_json)?;
+        if memory.lifecycle_state == MemoryLifecycle::Forgotten {
+            return Ok(());
+        }
+        memory.lifecycle_state = MemoryLifecycle::Forgotten;
+        let updated_memory_json = Self::encode(&memory)?;
+
+        connection
+            .execute(
+                "UPDATE memories SET memory_json = ?1 WHERE memory_id = ?2",
+                params![updated_memory_json, memory_id.as_str()],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(())
     }
 
     /// T1: advance D authority, invalidate indexes, and enqueue durable
@@ -223,16 +298,7 @@ impl SqliteMemoryStorage {
         let sequence =
             i64::try_from(evidence.d_fence_generation).map_err(|_| StorageError::InvalidSchema)?;
 
-        let mut memory = Self::decode::<memory_domain::Memory>(&memory_json)?;
-        memory.lifecycle_state = MemoryLifecycle::Forgotten;
-        let updated_memory_json = Self::encode(&memory)?;
-
-        tx.connection()
-            .execute(
-                "UPDATE memories SET memory_json = ?1 WHERE memory_id = ?2",
-                params![updated_memory_json, memory_id.as_str()],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+        Self::fence_memory_lifecycle_in_tx(tx.connection(), memory_id)?;
 
         // No `canonical_forget_fences` insert: the D fence written by
         // `advance_fence_for_target` is the only authority record.
@@ -358,6 +424,66 @@ impl SqliteMemoryStorage {
             canary_hits,
             cleanup_state: "done",
         })
+    }
+
+    /// Runs T2 with bounded exponential backoff for WAL checkpoint contention.
+    ///
+    /// Only `WalCheckpointBusy` is retried. Other storage errors are returned
+    /// immediately. A canary mismatch is an `Ok` outcome with
+    /// `cleanup_state == "pending"` and is not retried as reader contention.
+    pub fn forget_t2_with_retry<F>(
+        &mut self,
+        memory_id: &OpaqueId,
+        canary: &[u8],
+        policy: ForgetT2RetryPolicy,
+        mut on_alert: F,
+    ) -> Result<ForgetT2RetryReport, StorageError>
+    where
+        F: FnMut(&ForgetT2RetryAlert),
+    {
+        if policy.max_attempts == 0 || policy.initial_backoff > policy.max_backoff {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let mut backoff = policy.initial_backoff;
+
+        for attempt in 1..=policy.max_attempts {
+            match self.forget_t2(memory_id, canary) {
+                Ok(outcome) => {
+                    return Ok(ForgetT2RetryReport {
+                        attempts: attempt,
+                        outcome,
+                    });
+                }
+                Err(error @ StorageError::WalCheckpointBusy { busy }) => {
+                    let retry_in = if attempt < policy.max_attempts {
+                        Some(backoff)
+                    } else {
+                        None
+                    };
+
+                    let alert = ForgetT2RetryAlert {
+                        memory_id: memory_id.as_str().to_owned(),
+                        attempt,
+                        max_attempts: policy.max_attempts,
+                        busy,
+                        retry_in,
+                    };
+
+                    on_alert(&alert);
+
+                    let Some(delay) = retry_in else {
+                        return Err(error);
+                    };
+
+                    std::thread::sleep(delay);
+                    backoff = backoff.saturating_mul(2).min(policy.max_backoff);
+                }
+                Err(error) => return Err(error),
+            }
+        }
+
+        unreachable!("a non-zero retry budget always returns from the loop")
     }
 
     /// Lists cleanup work still owed by T2.

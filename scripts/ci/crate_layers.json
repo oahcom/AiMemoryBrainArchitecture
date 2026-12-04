@@ -139,6 +139,18 @@
         "to": "bmcp-protocol"
       },
       {
+        "from": "bmcp-server",
+        "to": "memory-domain"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-storage-sqlite"
+      },
+      {
+        "from": "bmcp-server",
+        "to": "memory-store"
+      },
+      {
         "from": "brain-cli",
         "to": "agent-integration"
       },
@@ -232,7 +244,7 @@
       },
       {
         "from": "memory-runtime",
-        "to": "memory-storage"
+        "to": "memory-store"
       },
       {
         "from": "memory-storage",
@@ -240,7 +252,16 @@
       },
       {
         "from": "memory-storage-sqlite",
+        "to": "memory-authorization"
+      },
+      {
+        "from": "memory-storage-sqlite",
         "to": "memory-domain"
+      },
+      {
+        "from": "memory-storage-sqlite",
+        "to": "memory-event-store",
+        "reason": "RT-01: the five capability Ports are defined in the backend-neutral memory-event-store (L1); this L2 adapter implements them over ActiveWriteTx. L2 -> L1 is downward and adds no cycle."
       },
       {
         "from": "memory-storage-sqlite",
@@ -263,11 +284,15 @@
     "dev_edges": [
       {
         "from": "bmcp-server",
+        "to": "agent-integration"
+      },
+      {
+        "from": "bmcp-server",
         "to": "memory-authorization"
       },
       {
         "from": "bmcp-server",
-        "to": "memory-domain"
+        "to": "memory-context"
       },
       {
         "from": "bmcp-server",
@@ -275,7 +300,7 @@
       },
       {
         "from": "bmcp-server",
-        "to": "memory-storage-sqlite"
+        "to": "memory-storage"
       },
       {
         "from": "brain-bench",
@@ -307,7 +332,8 @@
       },
       {
         "from": "memory-compiler",
-        "to": "memory-event-store"
+        "to": "memory-event-store",
+        "reason": "V3 freeze matrix: `memory-compiler` L4 depends on `memory-domain`, `memory-context`, `memory-authorization`, `memory-store`, and `memory-event-store`. This dev-only entry activates the `features = [\"testing\"]` test-double surface of `memory-event-store`; it is absent from the default and production graphs."
       },
       {
         "from": "memory-compiler",

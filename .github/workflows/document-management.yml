@@ -210,6 +210,23 @@ jobs:
             }
           fi
 
+      # Approved status is not proof of approval by itself. Every Approved
+      # document must have an immutable provenance record, and the baseline
+      # may only shrink relative to the event's actual base revision.
+      - name: Verify approved-status provenance
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          BASELINE_BASE="${PR_BASE_SHA:-${MERGE_GROUP_BASE_SHA:-${PUSH_BEFORE:-}}}"
+          if [[ ! "$BASELINE_BASE" =~ ^[0-9a-fA-F]{40}$ ]] || [[ "$BASELINE_BASE" == "0000000000000000000000000000000000000000" ]]; then
+            echo "::error::approved-status provenance requires a valid event base SHA"
+            exit 2
+          fi
+          python3 scripts/ci/check_approved_status_provenance.py --baseline-base "$BASELINE_BASE"
+
       # This is a full-tree derivation, independent of PR diffs and event
       # payloads. #1606 demonstrated that the pull request payload is absent
       # for merge_group, and a github.sha fallback can produce an empty diff.

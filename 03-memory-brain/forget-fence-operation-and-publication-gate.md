@@ -12,7 +12,7 @@ document_metadata:
         value: "6ad3fceca6b20f8433358e02ebbbf2304f99297fba03eb25baec1397295e3108"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Source body matches source blob; design-stage contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
