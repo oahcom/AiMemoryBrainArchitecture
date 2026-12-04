@@ -241,12 +241,12 @@ RT_EVIDENCE_CAPTURE_RE = re.compile(
 # under work-items/, the literal name manifest.yaml, no nesting, no case
 # variants.
 #
-# The ID segment is a four-digit year, a hyphen, and a three-digit sequence.
-# It is not an arbitrary alnum run: AID-<anything> would admit spellings the
-# registry cannot allocate, so a typo in a directory name would create a work
-# item the index step then cannot resolve. The year is a shape, not a
-# constant -- pinning it to one value would reject next year's first item,
-# which is a rule nobody would remember to edit.
+# The ID segment is a four-digit year, a hyphen, and a three- or four-digit
+# sequence. It is not an arbitrary alnum run: AID-<anything> would admit
+# spellings the registry cannot allocate, so a typo in a directory name would
+# create a work item the index step then cannot resolve. The year is a shape,
+# not a constant -- pinning it to one value would reject next year's first
+# item, which is a rule nobody would remember to edit.
 WORK_ITEM_MANIFEST_RE = re.compile(
     r"14-ai-development/work-items/AID-\d{4}-\d{3,4}/manifest\.yaml"
 )
