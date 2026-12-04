@@ -12,7 +12,7 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-03"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "f2c8228a1c07626fc2f4a0ddc2f89fc169bfb5b4"
+base_commit_sha: "2f1128586b2d2a015a80ea1eca76c4f7531b6c38"
 tracking_issue: "#2184"
 prompt_file: "14-ai-development/work-items/AID-2026-1003/prompt-v1.md"
 prompt_sha256: "02793d4139e8a015f8581805847218c6095a17ee78767ca6636e0e68f6665e3d"
@@ -118,8 +118,6 @@ documentation:
     relationship: implementation
   - path: "benchmarks/brain-bench/CALIBRATION.md"
     relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-1000/session-evidence.md"
-    relationship: evidence
   - path: "scripts/ci/bind_claim_to_pull_request.py"
     relationship: implementation
   - path: "scripts/ci/check_repository_hygiene.py"
@@ -141,7 +139,7 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1003/prompt-v1.md"
     executed_prompt_sha256: "02793d4139e8a015f8581805847218c6095a17ee78767ca6636e0e68f6665e3d"
     executed_prompt_blob_sha: "af5531e3bb4b7ff6a4d11a609a5877eb958fd1e4"
-    executed_prompt_bytes: null
+    executed_prompt_bytes: 65670
     executed_prompt_provenance: RECORDED_SNAPSHOT
 
 review:
