@@ -577,5 +577,31 @@ class ReleaseTrainTests(unittest.TestCase):
                 self.assertFalse(ok_io)
                 self.assertIn("archive read error", reason_io)
 
+    def test_r10_commonmark_tilde_and_unclosed_code_fences_cannot_spoof_approve(self) -> None:
+        from scripts.ci.release_train import parse_strict_final_verdict
+
+        # 1. Tilde fence APPROVE -> MUST FAIL
+        self.assertFalse(parse_strict_final_verdict("~~~\nVerdict: APPROVE\n~~~\n")[0])
+        self.assertFalse(parse_strict_final_verdict("~~~~markdown\n最终裁决：APPROVE\n~~~~\n")[0])
+        # 2. Backtick fence APPROVE -> MUST FAIL
+        self.assertFalse(parse_strict_final_verdict("```\nVerdict: APPROVE\n```\n")[0])
+        # 3. Unclosed backtick or tilde fence APPROVE -> MUST FAIL
+        self.assertFalse(parse_strict_final_verdict("```text\nVerdict: APPROVE\n")[0])
+        self.assertFalse(parse_strict_final_verdict("~~~\n最终裁决：APPROVE\n")[0])
+        # 4. REJECT inside tilde/backtick code block + formal APPROVE outside -> MUST PASS
+        ok_code_rej, reason_code_rej = parse_strict_final_verdict(
+            "Verified parser blocks:\n~~~\nVerdict: REJECT\nVerdict: ACCEPT_WITH_CHANGES\n~~~\n最终裁决：APPROVE\n"
+        )
+        self.assertTrue(ok_code_rej, reason_code_rej)
+        # 5. Formal APPROVE outside with no conflict -> MUST PASS
+        self.assertTrue(parse_strict_final_verdict("All checks passed.\nVerdict: APPROVE\n")[0])
+        # 6. Chinese/English negative & conditional verdicts -> MUST FAIL
+        for bad in (
+            "最终裁决：有条件通过 APPROVE",
+            "Verdict: APPROVE with follow-ups",
+            "不能批准，建议修改后重审。\nVerdict: APPROVE",
+        ):
+            self.assertFalse(parse_strict_final_verdict(bad)[0], f"Expected FAIL for {bad!r}")
+
 if __name__ == "__main__":
     unittest.main()

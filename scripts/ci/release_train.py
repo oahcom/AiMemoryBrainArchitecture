@@ -169,8 +169,30 @@ UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
 DEFAULT_SESSION_DB = "/var/lib/so-mcp/work-items.sqlite3"
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
-_FENCED_CODE_RE = re.compile(r"```.*?```", re.DOTALL)
+_FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _INLINE_CODE_RE = re.compile(r"`[^`]*`")
+
+
+def _strip_markdown_code(text: str) -> str:
+    """Strip CommonMark fenced code blocks (backtick or tilde, closed or unclosed) and inline code spans."""
+    out_lines: List[str] = []
+    in_fence_char: Optional[str] = None
+    in_fence_len = 0
+    for line in text.splitlines():
+        m = _FENCE_LINE_RE.match(line)
+        if in_fence_char is None:
+            if m:
+                fence = m.group(1)
+                in_fence_char = fence[0]
+                in_fence_len = len(fence)
+                continue
+            out_lines.append(_INLINE_CODE_RE.sub("", line))
+        else:
+            if m and m.group(1)[0] == in_fence_char and len(m.group(1)) >= in_fence_len and not m.group(2).strip():
+                in_fence_char = None
+                in_fence_len = 0
+            continue
+    return "\n".join(out_lines)
 _VERDICT_KV_LINE_RE = re.compile(
     r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,
@@ -205,7 +227,7 @@ def parse_strict_final_verdict(reply_text: str) -> Tuple[bool, str]:
     if not reply_text or not reply_text.strip():
         return False, "empty review reply"
 
-    stripped_code = _INLINE_CODE_RE.sub("", _FENCED_CODE_RE.sub("", reply_text))
+    stripped_code = _strip_markdown_code(reply_text)
     if _GLOBAL_CONFLICT_RE.search(stripped_code):
         return False, "global negative or conditional verdict phrase detected"
 
