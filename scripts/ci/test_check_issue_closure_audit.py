@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import subprocess
@@ -15,6 +16,8 @@ from unittest.mock import patch
 import yaml
 
 from check_issue_closure_audit import (
+    MAX_ISSUE_LIST_PAGES,
+    PER_PAGE,
     AuditState,
     FixtureClient,
     GitHubClient,
@@ -26,6 +29,7 @@ from check_issue_closure_audit import (
     _parse_link_header,
     _validate_repo,
     audit_issue,
+    main,
 )
 
 
@@ -264,6 +268,25 @@ class AuditGenerationTestCase(unittest.TestCase):
         self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
         self.assertIn("missing a valid id", result.error)
 
+    def test_cross_referenced_event_without_id_preserves_closure_generation(self):
+        cross_reference = {
+            "event": "cross-referenced",
+            "source": {"issue": {"number": 99}},
+        }
+        result = audit_issue(
+            FixtureClient(
+                make_fixture(events=[cross_reference, make_closed_event()])
+            ),
+            "owner/repo",
+            42,
+        )
+
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(
+            result.closure_generation["latest_closed_event_id"],
+            1001,
+        )
+
     def test_missing_event_timestamp_fails_closed(self):
         event = make_closed_event()
         event.pop("created_at")
@@ -349,6 +372,44 @@ class TimelinePaginationTestCase(unittest.TestCase):
         self.assertEqual(links["next"].split("page=")[-1], "2")
         self.assertEqual(links["last"].split("page=")[-1], "5")
 
+    def test_same_origin_accepts_explicit_default_port(self):
+        client = GitHubClient(token="test-token")
+        self.assertEqual(
+            client._validate_next_page_url(
+                "https://api.github.com:443/repos/o/r/issues?page=2"
+            ),
+            "https://api.github.com:443/repos/o/r/issues?page=2",
+        )
+
+    def test_timeline_skips_non_closed_event_without_id(self):
+        client = GitHubClient(token="test-token")
+        responses = [
+            (
+                [
+                    {"event": "cross-referenced", "source": {}},
+                    make_closed_event(),
+                ],
+                None,
+            )
+        ]
+
+        with patch.object(client, "_request", side_effect=responses):
+            evidence = client.get_timeline("owner/repo", 42)
+
+        self.assertEqual(len(evidence.events), 2)
+        self.assertEqual(evidence.events_seen, 2)
+        self.assertEqual(evidence.duplicate_events_skipped, 0)
+
+    def test_timeline_rejects_non_integer_closed_event_id(self):
+        client = GitHubClient(token="test-token")
+        with patch.object(
+            client,
+            "_request",
+            return_value=([{"id": "123", "event": "closed"}], None),
+        ):
+            with self.assertRaises(PermanentAuditError):
+                client.get_timeline("owner/repo", 42)
+
     def test_next_page_url_returns_none_without_next_relation(self):
         self.assertIsNone(
             _next_page_url(
@@ -428,6 +489,94 @@ class TimelinePaginationTestCase(unittest.TestCase):
         self.assertEqual(evidence.duplicate_events_skipped, 1)
         self.assertEqual(len(evidence.events), 1)
 
+    def test_timeline_rejects_cross_origin_next_link_before_second_request(self):
+        client = GitHubClient(token="sensitive-test-token")
+        response = (
+            [make_closed_event()],
+            '<https://attacker.example/steal?page=2>; rel="next"',
+        )
+
+        with patch.object(client, "_request", return_value=response) as request:
+            with self.assertRaises(PermanentAuditError):
+                client.get_timeline("owner/repo", 42)
+
+        self.assertEqual(request.call_count, 1)
+
+    def test_closed_issue_list_uses_fixed_page_size_of_100(self):
+        client = GitHubClient(token="test-token")
+        first_page = [
+            {
+                "number": index,
+                "state": "closed",
+                "pull_request": {"url": "https://api.github.com/pulls/1"},
+            }
+            for index in range(97)
+        ] + [
+            {"number": 98, "state": "closed"},
+            {"number": 99, "state": "closed"},
+            {"number": 100, "state": "closed"},
+        ]
+        second_page = [{"number": 101, "state": "closed"}]
+        responses = [
+            (
+                first_page,
+                '<https://api.github.com/repos/o/r/issues?page=2>; rel="next"',
+            ),
+            (second_page, None),
+        ]
+
+        with patch.object(client, "_request", side_effect=responses) as request:
+            issues = client.list_closed_issues("owner/repo", 4)
+
+        self.assertEqual([issue["number"] for issue in issues], [98, 99, 100, 101])
+        self.assertIn("per_page=100", request.call_args_list[0].args[0])
+        self.assertEqual(request.call_count, 2)
+
+    def test_closed_issue_list_stops_after_maximum_page_count(self):
+        client = GitHubClient(token="test-token")
+        full_page = [
+            {
+                "number": index,
+                "state": "closed",
+                "pull_request": {"url": "https://api.github.com/pulls/1"},
+            }
+            for index in range(PER_PAGE)
+        ]
+        responses = [
+            (
+                full_page,
+                f'<https://api.github.com/repos/o/r/issues?page={page + 1}>; rel="next"',
+            )
+            for page in range(MAX_ISSUE_LIST_PAGES)
+        ]
+
+        with patch.object(client, "_request", side_effect=responses) as request:
+            issues = client.list_closed_issues("owner/repo", 10)
+
+        self.assertEqual(issues, [])
+        self.assertEqual(request.call_count, MAX_ISSUE_LIST_PAGES)
+
+    def test_closed_issue_list_rejects_cross_origin_next_link_before_second_request(self):
+        client = GitHubClient(token="sensitive-test-token")
+        full_page = [
+            {
+                "number": index,
+                "state": "closed",
+                "pull_request": {"url": "https://api.github.com/pulls/1"},
+            }
+            for index in range(PER_PAGE)
+        ]
+        response = (
+            full_page,
+            '<https://attacker.example/steal?page=2>; rel="next"',
+        )
+
+        with patch.object(client, "_request", return_value=response) as request:
+            with self.assertRaises(PermanentAuditError):
+                client.list_closed_issues("owner/repo", 10)
+
+        self.assertEqual(request.call_count, 1)
+
 
 class HttpClientContractTestCase(unittest.TestCase):
     def test_request_object_is_explicitly_get_only(self):
@@ -439,6 +588,27 @@ class HttpClientContractTestCase(unittest.TestCase):
 
         request = urlopen.call_args.args[0]
         self.assertEqual(request.get_method(), "GET")
+
+    def test_incomplete_read_is_retryable_and_cli_exits_two(self):
+        client = GitHubClient(token="test-token")
+        incomplete = http.client.IncompleteRead(b"partial response", 100)
+
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=incomplete,
+        ):
+            result = audit_issue(client, "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_RETRYABLE_FAILURE)
+
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=http.client.IncompleteRead(b"partial response", 100),
+        ):
+            self.assertEqual(
+                main(["--repo", "owner/repo", "--issue-number", "42"]),
+                2,
+            )
 
     def test_http_429_is_retryable(self):
         client = GitHubClient(token="test-token")
