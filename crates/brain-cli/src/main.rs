@@ -2090,11 +2090,14 @@ fn recall_tokens_from_text(text: &str) -> Result<Vec<String>, String> {
 ///
 /// A Memory contributes at most one ContextCandidate. The first stored Claim
 /// is retained as the entry representation, matching the previous CLI
-/// behavior.
+/// behavior. `trust` is the revision's persisted declaration; `None` means no
+/// boundary declared one and projects the same fail-closed taint as the read
+/// adapter, never a clean value.
 fn candidate_from_revision(
     revision: &MemoryVersion,
     memory_lifecycle: &MemoryLifecycle,
     activation_reason: String,
+    trust: Option<memory_domain::ContentTrustState>,
 ) -> Result<ContextCandidate, String> {
     let claim = revision
         .claims
@@ -2118,7 +2121,13 @@ fn candidate_from_revision(
         source_refs: revision.source_refs.clone(),
         evidence_refs: claim.evidence_refs.clone(),
         epistemic_qualifiers: claim.qualifiers.clone(),
-        taint: memory_domain::TaintSet::clean(),
+        taint: trust.map_or(
+            memory_domain::TaintSet {
+                untrusted_source: true,
+                derived_from_untrusted: true,
+            },
+            |declared| declared.taint,
+        ),
     })
 }
 
@@ -2324,10 +2333,15 @@ fn collect_lexical_candidates_until(
                 continue;
             }
 
+            let trust = store
+                .read_content_trust(&memory_id, &current.memory_version_id, &identity.scope_refs)
+                .map_err(|error| format!("read_content_trust failed: {error:?}"))?;
+
             let candidate = candidate_from_revision(
                 &current,
                 &memory.lifecycle_state,
                 format!("lexical recall matched {matched_tokens} query term(s)"),
+                trust,
             )?;
 
             matched.push((

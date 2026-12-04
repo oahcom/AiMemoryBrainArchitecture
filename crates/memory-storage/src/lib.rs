@@ -154,6 +154,34 @@ pub trait MemoryStorage {
         request: PrepareRequest,
         scope: &[ScopeRef],
     ) -> Result<PreparedCommitReceipt, StorageError>;
+    /// Commit a version and persist the trust declaration issued by the caller's
+    /// trusted boundary, atomically with the version row.
+    fn commit_version_with_trust(
+        &mut self,
+        request: CommitRequest,
+        trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<CommitReceipt, StorageError>;
+    /// Stage a version with its trust declaration. The declaration is durable
+    /// before publication and is not advanced by `publish_prepared`.
+    fn prepare_version_with_trust(
+        &mut self,
+        request: PrepareRequest,
+        trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<PreparedCommitReceipt, StorageError>;
+    /// Returns the persisted trust declaration for a visible version.
+    ///
+    /// Visibility is exactly `read_version`: absent, unpublished, forgotten, or
+    /// non-intersecting scope yields `Ok(None)`. `Ok(None)` also means the
+    /// boundary declared nothing for that version; callers must project
+    /// `ContentTrustState::undeclared()`, never a clean state.
+    fn read_content_trust(
+        &self,
+        memory_id: &OpaqueId,
+        version_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<Option<memory_domain::ContentTrustState>, StorageError>;
     /// Authorize a prepared version: allocate the canonical sequence, advance the
     /// current pointer and append the change record, all in one transaction.
     fn publish_prepared(

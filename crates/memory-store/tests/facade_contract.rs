@@ -168,6 +168,42 @@ impl MemoryStorage for TestStorage {
         self.inner.borrow_mut().prepare_version(request, scope)
     }
 
+    fn commit_version_with_trust(
+        &mut self,
+        request: CommitRequest,
+        trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<CommitReceipt, StorageError> {
+        self.inner
+            .borrow_mut()
+            .commit_version_with_trust(request, trust, scope)
+    }
+
+    fn prepare_version_with_trust(
+        &mut self,
+        request: PrepareRequest,
+        trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<PreparedCommitReceipt, StorageError> {
+        if self.fail_prepare.get() {
+            return Err(StorageError::TransactionUnavailable);
+        }
+        self.inner
+            .borrow_mut()
+            .prepare_version_with_trust(request, trust, scope)
+    }
+
+    fn read_content_trust(
+        &self,
+        memory_id: &OpaqueId,
+        version_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<Option<memory_domain::ContentTrustState>, StorageError> {
+        self.inner
+            .borrow()
+            .read_content_trust(memory_id, version_id, scope)
+    }
+
     fn publish_prepared(
         &mut self,
         publication_id: &str,
