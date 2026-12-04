@@ -245,7 +245,7 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 
 ### 冻结决策一：D Authority 的唯一事实来源
 
-`memory-event-store-sqlite` 通过 `DAuthorityPort` 和 `AuthoritativeForgetFence` 持有 D Fence/Cursor 的**唯一持久化权威**。
+`memory-event-store-sqlite` 通过 `DAuthorityPort` 和 `AuthoritativeForgetFence` 持有 D Fence/Cursor 的**唯一持久化权威**；架构约束规定 D 是唯一 Fence/Cursor 签发者，但当前生产实现仍存在本节登记的 S1、S2 两处本地铸造债务。
 
 以下 `memory-storage-sqlite` 对象严格属于只读/派生投影：
 
@@ -306,6 +306,115 @@ Lock timeout、busy retry limits、WAL init、migration write locks 和 full-tab
 ### 验收门禁
 
 `RT-01`、`RT-02`、`RT-03`、`RT-04`、`RT-05`、`RT-06`、`RT-07`，以及 `NT-01`、`NT-05`、`NT-06`。
+
+## 已知债务：D Fence/Cursor 本地铸造（KNOWN DEBT）
+
+### 1. 债务定义与违反的架构约束
+
+V3 架构契约规定：**D 是唯一 Fence/Cursor 签发者**。D Fence 和 D Commit Cursor 必须由 D Authority 签发，Storage 层只能消费、验证和投影 D 签发的权威值，不得自行生成 D 值。
+
+当前实现仍存在两处生产路径上的本地铸造行为，与上述约束不一致。本节将其正式登记为已知架构债务，不代表该债务已经修复，也不构成对当前实现的合规豁免。
+
+### 2. 两处具名债务
+
+**S1 — 本地铸造 D Commit Cursor**
+
+位置：`crates/memory-storage-sqlite/src/authority.rs:220-246`。
+
+核心 SQL 位于 `:223-224`：
+
+```sql
+UPDATE canonical_commit_authority
+SET max_d_commit_cursor = max_d_commit_cursor + 1
+WHERE singleton = 1
+```
+
+`advance_commit_cursor()` 通过本地 `max_d_commit_cursor` 自增生成新的 D Commit Cursor，而不是接收 D Authority 签发的 Cursor。
+
+生产调用方：
+
+- `crates/memory-storage-sqlite/src/lib.rs:601`
+- `crates/memory-storage-sqlite/src/lib.rs:1042`
+- 经 `uow_ports.rs:38-40` 的 `advance_commit_cursor(tx)` 调用。
+
+**S2 — 本地铸造 D Fence Generation**
+
+位置：`crates/memory-storage-sqlite/src/authority.rs:307-315`。
+
+核心逻辑：
+
+```rust
+let current = crate::SqliteMemoryStorage::read_watermarks(connection)?;
+let generation = current
+    .max_d_fence_generation
+    .checked_add(1)
+    .ok_or(StorageError::InvalidSchema)?;
+```
+
+`advance_fence_for_target()` 从本地 watermark 读取 `max_d_fence_generation`，再通过 `checked_add(1)` 生成新的 D Fence Generation。
+
+生产调用方：
+
+- `crates/memory-storage-sqlite/src/forget.rs:289`
+- `crates/memory-storage-sqlite/src/lib.rs:1206`
+
+两处均属于生产路径，而非仅存在于测试代码中的遗留实现。
+
+### 3. 当前不能删除的原因
+
+目前真正由 D 签发、不在 Storage 层本地铸造 D 值的通路尚未接入生产调用链：
+
+1. `DAuthorityPort::advance_fence(tx, &AuthoritativeCanonicalFence)`（`authority.rs:52`、`:132` 所涉及的接口与实现边界）目前只有测试调用，没有生产调用方。
+2. `AuthoritativeForgetFence::apply_projection(...)`（`crates/memory-event-store-sqlite/src/authoritative_fence.rs:330`）目前只有测试调用，没有生产调用方。
+3. CLI 不提供操作员输入 D 权威值的替代通道。`crates/brain-cli/src/main.rs:1615-1622` 对 `--d-fence-generation`、`--d-commit-cursor` 和 `--i-permission-epoch` 一律拒绝，并明确要求 D signing channel。
+4. 当前生产 Forget 路径仍依赖本地生成的 Fence。`crates/memory-storage-sqlite/src/forget.rs:344` 在找不到对应 fence sequence 时返回 `StorageError::InvalidReference`，实施 fail-closed，而不是允许绕过 Fence 继续执行。
+
+因此，现在直接删除 S1、S2 会破坏现有生产调用链，而不能自动形成完整的 D 权威签发与消费流程。
+
+这两处必须继续作为显式债务存在，不能将其描述为已经符合唯一 D 签发者约束。
+
+### 4. 债务删除条件
+
+只有以下七项条件全部满足，才允许删除 S1、S2 的本地铸造实现：
+
+1. **D 签发通道上线**：建立 `DAuthorityPort::advance_fence` 的 D 签名生产者，生产路径实际接收 D 签发的 Fence/Cursor，不再依赖 Storage 本地生成。
+2. **签名验证**：D 签发的 Fence/Cursor 必须能够被验证，并具有不可伪造性；未经验证的值必须 fail closed。
+3. **幂等与重放防护**：重复投递和重放不得产生新的 D 值，也不得造成权威状态重复推进或回退。
+4. **跨进程一致性**：多进程、多连接并发场景下，D 值必须保持单调且唯一，不得出现重复签发或 split-brain。
+5. **Restore 防回滚**：备份恢复不得使 D Fence Generation 或 D Commit Cursor 倒退，不得使已生效的 D 权威失效。
+6. **Watermark 迁移**：将现存 `max_d_*` 本地值迁移到 D 权威账本，保证迁移前后权威连续性，不能因迁移产生重复或倒退的 D 值。
+7. **SC-11 证据**：上述迁移、签发、验证、幂等、并发和恢复防回滚要求必须具有完整、可审计的 SC-11 验收证据。
+
+不得以单独上线签名通道、修改接口定义、增加测试或改变本地 SQL 实现等单项工作代替全部删除条件。
+
+### 5. CI 门禁与债务可见性
+
+`scripts/ci/check_fence_issuer.py` 必须继续使用具名 `KNOWN_DEBT` 管理上述两处债务。
+
+当前登记必须保持以下精确匹配条件：
+
+| 项目 | Path | 行区间 | Shape | Anchor |
+|---|---|---|---|---|
+| S1 | `crates/memory-storage-sqlite/src/authority.rs` | 224-224 | `max_d_commit_cursor_mint` | `SET max_d_commit_cursor = max_d_commit_cursor + 1` |
+| S2 | `crates/memory-storage-sqlite/src/authority.rs` | 313-313 | `max_d_fence_generation_mint` | `.max_d_fence_generation` |
+
+匹配必须同时满足 path、行区间、shape 和 anchor 精确一致。普通 `ALLOWLIST` 必须继续为空，不得通过扩大通用白名单掩盖新的本地铸造行为。
+
+门禁必须保持以下行为：
+
+- 两处已登记债务仍存在且精确匹配时，输出对应的 `KNOWN_DEBT`，允许检查通过（`exit 0`）。
+- 任意其他位置出现同形状的本地铸造行为，必须作为未授权 violation 报告并失败。
+- 已登记债务消失，但对应 `KNOWN_DEBT` 条目仍存在时，必须输出 `STALE KNOWN_DEBT` 并返回 `exit 1`，要求同步清理债务登记。
+
+本门禁的通过只表示已知债务受到精确、可见的约束，不表示债务已经解决。
+
+### 6. 状态声明
+
+**S1 和 S2 均为尚未解决的生产架构债务。**
+
+本节的目的，是使 V3 规范根准确记录当前实现与目标架构之间的差距，并明确后续删除债务所需的完整条件。
+
+在七项删除条件全部得到实现和 SC-11 证据验证之前，不得删除这两项 `KNOWN_DEBT`，不得宣称 D 已经成为生产路径中实际唯一的 Fence/Cursor 签发者，也不得将当前本地铸造实现描述为已修复。
 
 ## 3.3 `#2182` — Two-Stage Forget（`T1`/`T2`）、`L1`–`L4` Assurance 与强制 Lexical Fallback
 
@@ -866,7 +975,7 @@ Parity CI 必须检查以下一致性：
 
 ## 5.1 单一权威与单一事务
 
-1. D Fence/Cursor 的唯一持久化权威是 `memory-event-store-sqlite`。
+1. D Fence/Cursor 的目标唯一持久化权威是 `memory-event-store-sqlite`；D 是唯一 Fence/Cursor 签发者的约束持续有效，但 S1、S2 两处生产本地铸造仍作为已登记债务存在，必须满足 §3.2 的全部删除条件后才能移除。
 2. `StorageFenceProjection <= AuthorityFence` 必须持续成立。
 3. Forget/Canonical/Index 写入必须共享同一个 `SqliteUnitOfWork` 和 `&mut ActiveWriteTx`。
 4. 禁止第二连接、嵌套事务及独立提交。
