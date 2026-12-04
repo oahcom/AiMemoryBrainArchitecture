@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261204T073525Z-454e933d4167
+work_item_id: AID-2027-007
+actor: oahcom
+created_at: '2026-12-04T07:35:39Z'
+reason: 'RT-11 slice 2: whole-turn High-Cache tail rotation; PR #2713'
+related_pr: 2713
+claim_ref_sha: 9545345391accda8ec2846de8a881c758281a6a7
+issue_number: 2184
+source_branch: lane/rt-11-whole-turn-rotation
+repository: oahcom/AiMemoryBrainArchitecture
