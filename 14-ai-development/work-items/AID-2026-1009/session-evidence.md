@@ -52,7 +52,7 @@ All commands ran in `D:\code\wt-prA` on the Windows toolchain, with
    -p memory-storage-sqlite -p memory-store --all-targets --offline` — exit 0.
 4. `cargo +1.100.1-x86_64-pc-windows-gnu test -p memory-domain -p memory-storage
    -p memory-storage-sqlite -p memory-store -p bmcp-server -p brain-cli --offline`
-   — exit 0, 89 suites `test result: ok`, zero failures.
+   — exit 0, 90 suites `test result: ok`, zero failures.
 5. `cargo +1.100.1-x86_64-pc-windows-gnu clippy -p memory-storage-sqlite
    -p bmcp-server -p brain-cli --all-targets --offline -- -D warnings` — exit 0.
 6. `cargo +1.100.1-x86_64-pc-windows-gnu fmt --all -- --check` — exit 0 after one

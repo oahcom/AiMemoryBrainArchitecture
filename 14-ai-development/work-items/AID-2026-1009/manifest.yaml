@@ -61,7 +61,7 @@ evidence:
     description: >-
       cargo +1.100.1-x86_64-pc-windows-gnu test -p memory-domain -p memory-storage
       -p memory-storage-sqlite -p memory-store -p bmcp-server -p brain-cli --offline
-      exited 0 with 89 test suites reported ok and zero failures.
+      exited 0 with 90 test suites reported ok and zero failures.
     path: "crates/memory-storage-sqlite"
     verification_status: VERIFIED
   - type: gate
@@ -98,8 +98,7 @@ session_evidence:
   - role: implementation_authoring
     implementing_ai_session: "NOT_RECORDED"
     session_reference_status: NOT_RECORDED
-    issue_refs:
-      - "#2184"
+    issue_refs: []
     session_evidence_ref: "14-ai-development/work-items/AID-2026-1009/session-evidence.md"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1009/prompt-v1.md"
     executed_prompt_sha256: "cb3000eebccbd7f1aaec78fbcd4df43dba93a72267706094ea9162d56750e7f0"
@@ -162,7 +161,7 @@ implementation:
     - "14-ai-development/work-items/AID-2026-1009/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "PASS: cargo +1.100.1-x86_64-pc-windows-gnu test -p memory-domain -p memory-storage -p memory-storage-sqlite -p memory-store -p bmcp-server -p brain-cli --offline (89 suites ok, 0 failed)."
+    - "PASS: cargo +1.100.1-x86_64-pc-windows-gnu test -p memory-domain -p memory-storage -p memory-storage-sqlite -p memory-store -p bmcp-server -p brain-cli --offline (90 suites ok, 0 failed)."
     - "PASS: T1 trust_row_is_written_in_the_same_uow_as_the_version."
     - "PASS: T2 undeclared_version_reads_back_as_none_not_clean."
     - "PASS: T3 declared_clean_survives_read_and_is_not_inflated."
