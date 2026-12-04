@@ -536,4 +536,94 @@ mod tests {
             .unwrap();
         assert_eq!((count, payload_count), (1, 1));
     }
+
+    #[test]
+    fn rejected_accept_does_not_consume_sequence_and_cursor_is_exclusive() {
+        let mut store = SqliteEventStore::in_memory().unwrap();
+
+        let first = store
+            .accept_with_payload(
+                envelope("sequence-1", b"first"),
+                b"first",
+                &[scope()],
+            )
+            .unwrap();
+
+        assert_eq!(
+            store.accept_with_payload(
+                envelope("rejected", b"rejected"),
+                b"rejected",
+                &[],
+            ),
+            Err(EventStoreError::ScopeMismatch)
+        );
+
+        let second = store
+            .accept_with_payload(
+                envelope("sequence-2", b"second"),
+                b"second",
+                &[scope()],
+            )
+            .unwrap();
+
+        let first_sequence = first
+            .event_id
+            .as_str()
+            .strip_prefix("event:")
+            .unwrap()
+            .parse::<i64>()
+            .unwrap();
+
+        let second_sequence = second
+            .event_id
+            .as_str()
+            .strip_prefix("event:")
+            .unwrap()
+            .parse::<i64>()
+            .unwrap();
+
+        let first_event_row = SqliteEventStore::row_id(&first.event_id).unwrap();
+        let second_event_row = SqliteEventStore::row_id(&second.event_id).unwrap();
+
+        assert!(first_sequence > 0);
+        assert_eq!(second_sequence, first_sequence + 1);
+
+        // The physical AUTOINCREMENT sequence must not advance on rejection.
+        assert_eq!(second_event_row, first_event_row + 1);
+
+        let after_first = store
+            .read_after(first_sequence, 10, &[scope()])
+            .unwrap();
+
+        assert_eq!(after_first.len(), 1);
+        assert_eq!(after_first[0].sequence, second_sequence);
+
+        // read_after uses an exclusive cursor: the cursor row itself is excluded.
+        let after_second = store
+            .read_after(second_sequence, 10, &[scope()])
+            .unwrap();
+
+        assert!(after_second.is_empty());
+
+        let accepted_count: i64 = store
+            .connection
+            .query_row(
+                "SELECT COUNT(*) FROM accepted_events",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        let payload_count: i64 = store
+            .connection
+            .query_row(
+                "SELECT COUNT(*) FROM event_payloads",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(accepted_count, 2);
+        assert_eq!(payload_count, 2);
+    }
 }
