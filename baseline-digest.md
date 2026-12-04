@@ -80,7 +80,7 @@
     "total_lines": 120
   },
   "format_version": 1,
-  "head_sha": "6e937faed9c96da17e66b4fe7a927e7e7b53ed73",
+  "head_sha": "0381930a303e536d2559bdc34d935c35fa68ef04",
   "release_train_rules": {
     "claim_cli": "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
     "daily_window_cst": "22:00",
