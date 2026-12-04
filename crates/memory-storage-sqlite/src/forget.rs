@@ -726,7 +726,7 @@ impl SqliteMemoryStorage {
         connection
             .execute(
                 "INSERT INTO forget_cleanup_tasks (memory_id, fence_sequence, requested_at, state)
-                 VALUES (?1, ?2, ?3, 'pending')
+                 VALUES (?1, ?2, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'pending')
                  ON CONFLICT(memory_id) DO UPDATE SET
                      fence_sequence = MAX(forget_cleanup_tasks.fence_sequence, excluded.fence_sequence),
                      requested_at = excluded.requested_at,
@@ -735,7 +735,7 @@ impl SqliteMemoryStorage {
                          WHEN forget_cleanup_tasks.state = 'done' THEN 'done'
                          ELSE 'pending'
                      END",
-                params![memory_id, sequence, Self::recorded_at()],
+                params![memory_id, sequence],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
@@ -930,5 +930,41 @@ mod tests {
                 .expect("complete current fence task")
         );
         assert_eq!(cleanup_task(&connection, memory_id), (12, "done".into()));
+    }
+    #[test]
+    fn db_clock_is_used_by_enqueue_cleanup_task() {
+        let connection = cleanup_connection();
+        connection
+            .execute_batch(
+                "CREATE TRIGGER db_clock_guard BEFORE INSERT ON forget_cleanup_tasks
+             WHEN NEW.requested_at IS NOT strftime('%Y-%m-%dT%H:%M:%fZ','now')
+             BEGIN SELECT RAISE(ABORT, 'DB clock mismatch'); END;",
+            )
+            .expect("install DB-clock trigger");
+        SqliteMemoryStorage::enqueue_cleanup_task_in_tx(&connection, "db-clock-memory", 7)
+            .expect("enqueue cleanup task");
+        let value: String = connection
+            .query_row(
+                "SELECT requested_at FROM forget_cleanup_tasks WHERE memory_id='db-clock-memory'",
+                [],
+                |r| r.get(0),
+            )
+            .expect("read requested_at");
+        let b = value.as_bytes();
+        assert!(
+            value.len() == 24
+                && value[..4].parse::<u32>().is_ok_and(|y| y >= 2000)
+                && [0..4, 5..7, 8..10, 11..13, 14..16, 17..19, 20..23]
+                    .iter()
+                    .all(|r| b[r.clone()].iter().all(u8::is_ascii_digit))
+                && b[4] == b'-'
+                && b[7] == b'-'
+                && b[10] == b'T'
+                && b[13] == b':'
+                && b[16] == b':'
+                && b[19] == b'.'
+                && b[23] == b'Z',
+            "requested_at is not YYYY-MM-DDTHH:MM:SS.sssZ: {value}"
+        );
     }
 }

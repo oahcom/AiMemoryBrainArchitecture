@@ -278,3 +278,41 @@ fn t6_granted_forget_fences_projects_and_enqueues_cleanup() {
         .expect("cleanup state");
     assert_eq!(state, "pending");
 }
+#[test]
+fn db_clock_is_used_for_forget_nonce_consumed_at() {
+    let (mut store, memory_id) = store_with_memory();
+    grants(&store, 7, &[("memory:forget", 7, "active")]);
+    store
+        .connection
+        .execute_batch(
+            "CREATE TRIGGER db_clock_guard BEFORE INSERT ON memory_forget_nonces
+         WHEN NEW.consumed_at IS NOT strftime('%Y-%m-%dT%H:%M:%fZ','now')
+         BEGIN SELECT RAISE(ABORT, 'DB clock mismatch'); END;",
+        )
+        .expect("install DB-clock trigger");
+    forget(&mut store, &memory_id, "db-clock-nonce").expect("authorized forget");
+    let value: String = store
+        .connection
+        .query_row(
+            "SELECT consumed_at FROM memory_forget_nonces WHERE nonce='db-clock-nonce'",
+            [],
+            |r| r.get(0),
+        )
+        .expect("read consumed_at");
+    let b = value.as_bytes();
+    assert!(
+        value.len() == 24
+            && value[..4].parse::<u32>().is_ok_and(|y| y >= 2000)
+            && [0..4, 5..7, 8..10, 11..13, 14..16, 17..19, 20..23]
+                .iter()
+                .all(|r| b[r.clone()].iter().all(u8::is_ascii_digit))
+            && b[4] == b'-'
+            && b[7] == b'-'
+            && b[10] == b'T'
+            && b[13] == b':'
+            && b[16] == b':'
+            && b[19] == b'.'
+            && b[23] == b'Z',
+        "consumed_at is not YYYY-MM-DDTHH:MM:SS.sssZ: {value}"
+    );
+}

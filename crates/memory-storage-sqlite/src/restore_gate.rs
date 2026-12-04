@@ -123,7 +123,8 @@ impl super::SqliteMemoryStorage {
                 "INSERT INTO restore_anchor_binding
                     (singleton, anchor_id, d_fence_generation,
                      i_permission_epoch, d_commit_cursor, bound_at)
-                 VALUES (1, ?1, ?2, ?3, ?4, ?5)
+                 VALUES (1, ?1, ?2, ?3, ?4,
+                         strftime('%Y-%m-%dT%H:%M:%fZ','now'))
                  ON CONFLICT(singleton) DO UPDATE SET
                     d_fence_generation=excluded.d_fence_generation,
                     i_permission_epoch=excluded.i_permission_epoch,
@@ -134,7 +135,6 @@ impl super::SqliteMemoryStorage {
                     binding.d_fence_generation as i64,
                     binding.i_permission_epoch as i64,
                     binding.d_commit_cursor as i64,
-                    Self::recorded_at(),
                 ],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;

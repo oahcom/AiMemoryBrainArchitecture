@@ -381,6 +381,8 @@ fn t2_retry_scheduler_completes_after_reader_releases_during_backoff() {
             .any(|task| task.memory_id == memory_id.as_str()),
         "successful scheduled retry must discharge the cleanup task"
     );
+
+    println!("RT13_MAINTENANCE_RETRY_AFTER_READER_RELEASE");
 }
 
 #[test]

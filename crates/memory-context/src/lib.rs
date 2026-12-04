@@ -4878,6 +4878,8 @@ mod pr433_tests {
     }
 }
 
+pub mod conversation;
+
 pub mod delivery_ledger;
 
 pub use delivery_ledger::{
