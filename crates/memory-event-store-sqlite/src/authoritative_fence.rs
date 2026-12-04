@@ -492,6 +492,40 @@ impl AuthoritativeForgetFence {
         )?)
     }
 
+    /// Read the D-issued projection recorded for one canonical target, if any.
+    ///
+    /// Monotonicity is per target: a read of one target says nothing about any
+    /// other target, and callers that need to vouch for a target on restore
+    /// must use exactly this row rather than a namespace projection.
+    pub fn target_projection_for(
+        &self,
+        target_kind: CanonicalFenceTargetKind,
+        target_id: &str,
+    ) -> Result<Option<AuthoritativeTargetFenceProjection>, AuthoritativeFenceError> {
+        let conn = self.connect()?;
+        Ok(conn
+            .query_row(
+                "SELECT namespace_key, issuer, d_fence_generation, d_commit_cursor,
+                        i_permission_epoch, reason_digest
+                 FROM authoritative_target_fences
+                 WHERE target_kind=?1 AND target_id=?2",
+                params![target_kind.as_str(), target_id],
+                |row| {
+                    Ok(AuthoritativeTargetFenceProjection {
+                        target_kind,
+                        target_id: target_id.to_owned(),
+                        namespace_key: row.get(0)?,
+                        issuer: row.get(1)?,
+                        d_fence_generation: row.get::<_, i64>(2)? as u64,
+                        d_commit_cursor: row.get::<_, i64>(3)? as u64,
+                        i_permission_epoch: row.get::<_, i64>(4)? as u64,
+                        reason_digest: row.get(5)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
     /// Record a D-issued projection for one canonical target.
     ///
     /// Monotonicity is per target, exactly like the namespace projections: a
@@ -843,10 +877,14 @@ impl AuthoritativeForgetFence {
             }
         }
 
+        // Memory and Version fences share this purge path. A Version fence is a
+        // canonical target too, so a backup that predates it must not resurrect
+        // that version. Matching stays exact on target_id, so sibling versions
+        // of the same memory are not touched.
         let memory_target_fences: Vec<(String, String)> = target_fences
             .into_iter()
             .filter_map(|(target_kind, target_id, namespace_key)| {
-                if target_kind == "Memory" {
+                if target_kind == "Memory" || target_kind == "Version" {
                     Some((target_id, namespace_key))
                 } else {
                     None
@@ -1703,5 +1741,321 @@ mod tests {
         let _ = std::fs::remove_file(&fence_path);
         let _ = std::fs::remove_file(&backup);
         let _ = std::fs::remove_file(&live);
+    }
+
+    #[test]
+    fn restore_gate_rejects_gate_without_requirements() {
+        let fence_path = temp("no-requirements-fence");
+        let backup = temp("no-requirements-backup");
+        let live = temp("no-requirements-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        fs::write(&backup, b"backup").unwrap();
+        fs::write(&live, b"live").unwrap();
+
+        let result = store.restore_backup_with_gate(
+            &backup,
+            &live,
+            &AuthorityRestoreGate {
+                required_projections: Vec::new(),
+                required_targets: Vec::new(),
+            },
+        );
+
+        assert!(matches!(
+            result,
+            Err(AuthoritativeFenceError::StaleProjection(
+                "restore gate has no requirements"
+            ))
+        ));
+        assert_eq!(fs::read(&live).unwrap(), b"live");
+
+        drop(store);
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
+    }
+
+    #[test]
+    fn restore_gate_rejects_required_target_absent_from_store() {
+        let fence_path = temp("required-target-missing-fence");
+        let backup = temp("required-target-missing-backup");
+        let live = temp("required-target-missing-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        fs::write(&backup, b"backup").unwrap();
+        fs::write(&live, b"live").unwrap();
+
+        let result = store.restore_backup_with_gate(
+            &backup,
+            &live,
+            &AuthorityRestoreGate {
+                required_projections: Vec::new(),
+                required_targets: vec![target_projection(
+                    CanonicalFenceTargetKind::Memory,
+                    "memory-404",
+                    "ns-shared",
+                    1,
+                    1,
+                    "digest-memory-404",
+                )],
+            },
+        );
+
+        assert!(matches!(
+            result,
+            Err(AuthoritativeFenceError::StaleProjection(
+                "required canonical target projection is missing"
+            ))
+        ));
+        assert_eq!(fs::read(&live).unwrap(), b"live");
+
+        drop(store);
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
+    }
+
+    fn version_restore_fixture(
+        label: &str,
+    ) -> (PathBuf, PathBuf, PathBuf, AuthoritativeForgetFence) {
+        let fence_path = temp(&format!("{label}-fence"));
+        let backup = temp(&format!("{label}-backup"));
+        let live = temp(&format!("{label}-live"));
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        store
+            .apply_target_projection(&target_projection(
+                CanonicalFenceTargetKind::Version,
+                "version-001",
+                "ns-versions",
+                1,
+                1,
+                "digest-version-001",
+            ))
+            .unwrap();
+
+        let conn = Connection::open(&backup).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE accepted_events (
+                event_row INTEGER PRIMARY KEY,
+                scope_json TEXT NOT NULL,
+                envelope_json TEXT NOT NULL
+             );
+             CREATE TABLE event_payloads (event_row INTEGER PRIMARY KEY, payload BLOB);
+             CREATE TABLE compile_outbox (event_row INTEGER PRIMARY KEY, payload TEXT);",
+        )
+        .unwrap();
+
+        // Two versions of one memory in one namespace: fencing one must not
+        // disturb the other, so the sibling event is the boundary witness.
+        for (event_row, version_id) in [(1_i64, "version-001"), (2_i64, "version-002")] {
+            let scope = serde_json::json!([{
+                "scope_id": event_row,
+                "scope_kind": "namespace",
+                "namespace_key": "ns-versions"
+            }]);
+
+            let envelope = serde_json::json!({
+                "source_id": version_id,
+                "payload_ref": format!("payload-{version_id}")
+            });
+
+            conn.execute(
+                "INSERT INTO accepted_events (event_row, scope_json, envelope_json)
+                 VALUES (?1, ?2, ?3)",
+                params![event_row, scope.to_string(), envelope.to_string()],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO event_payloads(event_row, payload) VALUES (?1, ?2)",
+                params![event_row, format!("payload-{version_id}")],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO compile_outbox(event_row, payload) VALUES (?1, ?2)",
+                params![event_row, version_id],
+            )
+            .unwrap();
+        }
+        drop(conn);
+
+        (fence_path, backup, live, store)
+    }
+
+    fn version_restore_gate() -> AuthorityRestoreGate {
+        AuthorityRestoreGate {
+            required_projections: Vec::new(),
+            required_targets: vec![target_projection(
+                CanonicalFenceTargetKind::Version,
+                "version-001",
+                "ns-versions",
+                1,
+                1,
+                "digest-version-001",
+            )],
+        }
+    }
+
+    #[test]
+    fn restore_purges_version_target_fence_and_blocks_resurrection() {
+        let (fence_path, backup, live, store) = version_restore_fixture("version-purge");
+
+        let purged = store
+            .restore_backup_with_gate(&backup, &live, &version_restore_gate())
+            .unwrap();
+
+        assert_eq!(purged, 1, "the fenced version's event must be purged");
+
+        let restored = Connection::open(&live).unwrap();
+        let resurrected: i64 = restored
+            .query_row(
+                "SELECT COUNT(*) FROM accepted_events
+                 WHERE json_extract(envelope_json, '$.source_id') = 'version-001'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(resurrected, 0, "a fenced version must not come back");
+
+        drop(restored);
+        drop(store);
+
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
+    }
+
+    #[test]
+    fn restore_gate_accepts_required_target_covered_by_store() {
+        let fence_path = temp("required-target-covered-fence");
+        let backup = temp("required-target-covered-backup");
+        let live = temp("required-target-covered-live");
+
+        let store = AuthoritativeForgetFence::open(&fence_path).unwrap();
+        let required = target_projection(
+            CanonicalFenceTargetKind::Memory,
+            "memory-001",
+            "ns-shared",
+            1,
+            1,
+            "digest-memory-001",
+        );
+        store.apply_target_projection(&required).unwrap();
+
+        let conn = Connection::open(&backup).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE accepted_events (
+                event_row INTEGER PRIMARY KEY,
+                scope_json TEXT NOT NULL,
+                envelope_json TEXT NOT NULL
+             );
+             CREATE TABLE event_payloads (event_row INTEGER PRIMARY KEY, payload BLOB);
+             CREATE TABLE compile_outbox (event_row INTEGER PRIMARY KEY, payload TEXT);",
+        )
+        .unwrap();
+        let scope = serde_json::json!([{
+            "scope_id": 1,
+            "scope_kind": "namespace",
+            "namespace_key": "ns-shared"
+        }]);
+        let envelope = serde_json::json!({
+            "source_id": "memory-001",
+            "payload_ref": "payload-memory-001"
+        });
+        conn.execute(
+            "INSERT INTO accepted_events (event_row, scope_json, envelope_json)
+             VALUES (1, ?1, ?2)",
+            params![scope.to_string(), envelope.to_string()],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO event_payloads (event_row) VALUES (1)", [])
+            .unwrap();
+        conn.execute("INSERT INTO compile_outbox (event_row) VALUES (1)", [])
+            .unwrap();
+        drop(conn);
+
+        let purged = store
+            .restore_backup_with_gate(
+                &backup,
+                &live,
+                &AuthorityRestoreGate {
+                    required_projections: Vec::new(),
+                    required_targets: vec![required],
+                },
+            )
+            .unwrap();
+
+        assert_eq!(purged, 1);
+
+        let restored = Connection::open(&live).unwrap();
+        let rows: i64 = restored
+            .query_row("SELECT COUNT(*) FROM accepted_events", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(rows, 0);
+        drop(restored);
+
+        drop(store);
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
+    }
+
+    #[test]
+    fn restore_version_target_fence_preserves_sibling_version() {
+        let (fence_path, backup, live, store) = version_restore_fixture("version-sibling");
+
+        let purged = store
+            .restore_backup_with_gate(&backup, &live, &version_restore_gate())
+            .unwrap();
+
+        // Exactly one, so the purge cannot have widened to the whole namespace.
+        assert_eq!(purged, 1);
+
+        let restored = Connection::open(&live).unwrap();
+        let sibling: i64 = restored
+            .query_row(
+                "SELECT COUNT(*) FROM accepted_events
+                 WHERE json_extract(envelope_json, '$.source_id') = 'version-002'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(sibling, 1, "the sibling version must still be restored");
+
+        let sibling_payload: i64 = restored
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM event_payloads
+                 WHERE event_row IN (
+                     SELECT event_row FROM accepted_events
+                     WHERE json_extract(envelope_json, '$.source_id') = 'version-002'
+                 )",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(sibling_payload, 1);
+
+        let sibling_outbox: i64 = restored
+            .query_row(
+                "SELECT COUNT(*)
+                 FROM compile_outbox
+                 WHERE event_row IN (
+                     SELECT event_row FROM accepted_events
+                     WHERE json_extract(envelope_json, '$.source_id') = 'version-002'
+                 )",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(sibling_outbox, 1);
+
+        drop(restored);
+        drop(store);
+
+        let _ = fs::remove_file(fence_path);
+        let _ = fs::remove_file(backup);
+        let _ = fs::remove_file(live);
     }
 }
