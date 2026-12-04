@@ -305,13 +305,30 @@ fn disk_sqlite_ingest_reopen_consolidate_deliver_and_bmcp_ingress() {
         "protocol.diagnostics must return result: {diag}"
     );
 
+    // Unauthenticated calls MUST fail closed with MCP isError=true and Unauthenticated payload.
     let search = bmcp_call(
         r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"memory.search_candidates","arguments":{}}}"#,
     );
-    assert!(search.get("result").is_some() || search.get("error").is_some());
+    assert_eq!(
+        search.get("result").and_then(|r| r.get("isError")).and_then(Value::as_bool),
+        Some(true),
+        "unauthenticated memory.search_candidates must fail closed with isError=true: {search}"
+    );
+    assert!(
+        search.to_string().contains("Unauthenticated"),
+        "unauthenticated memory.search_candidates must report Unauthenticated: {search}"
+    );
 
     let read_verified = bmcp_call(
         r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"memory.read_verified","arguments":{}}}"#,
     );
-    assert!(read_verified.get("result").is_some() || read_verified.get("error").is_some());
+    assert_eq!(
+        read_verified.get("result").and_then(|r| r.get("isError")).and_then(Value::as_bool),
+        Some(true),
+        "unauthenticated memory.read_verified must fail closed with isError=true: {read_verified}"
+    );
+    assert!(
+        read_verified.to_string().contains("Unauthenticated"),
+        "unauthenticated memory.read_verified must report Unauthenticated: {read_verified}"
+    );
 }
