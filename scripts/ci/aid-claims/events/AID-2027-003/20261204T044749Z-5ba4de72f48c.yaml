@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261204T044749Z-5ba4de72f48c
+work_item_id: AID-2027-003
+actor: oahcom
+created_at: '2026-12-04T04:47:54Z'
+reason: rt09-pr-bound
+related_pr: 2664
+claim_ref_sha: fc7b0f544760a5ab786a407977c3e1cc25777f17
+issue_number: 2183
+source_branch: test/2026-12-03-rt09-thinking-readback
+repository: oahcom/AiMemoryBrainArchitecture
