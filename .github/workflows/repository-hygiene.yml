@@ -415,7 +415,7 @@ jobs:
             tests/test_check_bilingual_docs_full.py \
             tests/test_policy_inheritance.py; do
             echo "Running $f"
-            python3 -m unittest "$f"
+            PYTHONPATH="$(dirname "$f")${PYTHONPATH:+:$PYTHONPATH}" python3 -m unittest "$f"
           done
 
       - name: Run unreachable self-checks that require their own directory
