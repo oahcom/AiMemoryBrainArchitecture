@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)
-- 源版本： 9da4341d9a15b1d3185570c70c0afe887abc7204
+- 源版本： 9522806bf127d26d23cfb1202e3a9b9dabb1e37b
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；校准和不确定时间表示部分为 OPEN
 - Owner：Memory Domain Model（MB-01）
