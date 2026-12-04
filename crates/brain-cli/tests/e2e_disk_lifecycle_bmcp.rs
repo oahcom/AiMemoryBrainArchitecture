@@ -310,7 +310,10 @@ fn disk_sqlite_ingest_reopen_consolidate_deliver_and_bmcp_ingress() {
         r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"memory.search_candidates","arguments":{}}}"#,
     );
     assert_eq!(
-        search.get("result").and_then(|r| r.get("isError")).and_then(Value::as_bool),
+        search
+            .get("result")
+            .and_then(|r| r.get("isError"))
+            .and_then(Value::as_bool),
         Some(true),
         "unauthenticated memory.search_candidates must fail closed with isError=true: {search}"
     );
@@ -323,7 +326,10 @@ fn disk_sqlite_ingest_reopen_consolidate_deliver_and_bmcp_ingress() {
         r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"memory.read_verified","arguments":{}}}"#,
     );
     assert_eq!(
-        read_verified.get("result").and_then(|r| r.get("isError")).and_then(Value::as_bool),
+        read_verified
+            .get("result")
+            .and_then(|r| r.get("isError"))
+            .and_then(Value::as_bool),
         Some(true),
         "unauthenticated memory.read_verified must fail closed with isError=true: {read_verified}"
     );
