@@ -81,7 +81,7 @@ ALLOWED_SKIPS = {
 }
 
 # Aggregate contract: 404 executed and skipped test cases.
-EXPECTED_AGGREGATE = 421
+EXPECTED_AGGREGATE = 423
 
 
 def doc(body: str) -> str:
