@@ -626,5 +626,26 @@ class ReleaseTrainTests(unittest.TestCase):
         )
         self.assertTrue(ok_quoted_rej, reason)
 
+    def test_r12_backup_approval_issue_owner_session_sqlite_provenance(self) -> None:
+        import json, sqlite3, tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import verify_owner_session_in_sqlite
+
+        sha = "0019079f8a2066873917ba0f2d59ad53e986c514"
+        good_sid = "11111111-1111-4111-8111-111111111111"
+        fake_sid = "99999999-9999-4999-8999-999999999999"
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "work-items.sqlite3"
+            con = sqlite3.connect(str(db))
+            con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (good_sid,))
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                (good_sid, json.dumps({"prompt": f"Owner B review for {sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True})),
+            )
+            con.commit(); con.close()
+            self.assertTrue(verify_owner_session_in_sqlite(db, good_sid, sha)[0])
+            self.assertFalse(verify_owner_session_in_sqlite(db, fake_sid, sha)[0])
+
 if __name__ == "__main__":
     unittest.main()
