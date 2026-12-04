@@ -280,6 +280,43 @@ impl std::fmt::Display for TaintedInputError {
 
 impl std::error::Error for TaintedInputError {}
 
+/// The trust declaration recorded for one content version.
+///
+/// A declaration is issued by a trusted boundary (the commit or prepare entry
+/// point that accepted the content), never inferred from the content itself.
+/// `undeclared()` is the fail-closed projection of "no declaration exists" and
+/// is never clean: authorization to read is not evidence of trustworthy content.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ContentTrustState {
+    /// Verification state recorded by the declaring boundary.
+    pub trust: ContentTrust,
+
+    /// Taint recorded by the declaring boundary.
+    pub taint: TaintSet,
+}
+
+impl ContentTrustState {
+    /// Constructs a declaration from the two values the boundary decided.
+    pub const fn new(trust: ContentTrust, taint: TaintSet) -> Self {
+        Self { trust, taint }
+    }
+
+    /// The projection of a version whose boundary declared nothing.
+    ///
+    /// Every read that finds no declaration must project this value instead of
+    /// a clean one; `Unverified` plus both taint bits is the conservative side
+    /// of the hard gate, and a false clean is unrecoverable downstream.
+    pub const fn undeclared() -> Self {
+        Self {
+            trust: ContentTrust::Unverified,
+            taint: TaintSet {
+                untrusted_source: true,
+                derived_from_untrusted: true,
+            },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -514,5 +551,24 @@ mod tests {
         }"#;
 
         assert!(serde_json::from_str::<ProvenanceRecord>(json).is_err());
+    }
+
+    #[test]
+    fn undeclared_trust_is_never_clean() {
+        let undeclared = ContentTrustState::undeclared();
+
+        assert_eq!(undeclared.trust, ContentTrust::Unverified);
+        assert!(undeclared.taint.is_tainted());
+        assert_ne!(undeclared, ContentTrustState::new(ContentTrust::Trusted, TaintSet::clean()));
+    }
+
+    #[test]
+    fn declared_trust_round_trips_without_inflation() {
+        let declared = ContentTrustState::new(ContentTrust::Trusted, TaintSet::clean());
+        let json = serde_json::to_string(&declared).unwrap();
+
+        let decoded: ContentTrustState = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded, declared);
+        assert!(!decoded.taint.is_tainted());
     }
 }

@@ -23,7 +23,8 @@ mod authoritative_fence_tests;
 mod forget_authorized_tests;
 
 use memory_domain::{
-    scope_set_contains_all, scopes_intersect, Memory, MemoryVersion, OpaqueId, ScopeRef,
+    scope_set_contains_all, scopes_intersect, ContentTrust, ContentTrustState, Memory,
+    MemoryVersion, OpaqueId, ScopeRef, TaintSet,
 };
 use memory_storage::{
     ChangePage, ChangeRecord, CommitReceipt, CommitRequest, CommitSequence, MemoryStorage,
@@ -183,7 +184,18 @@ impl SqliteMemoryStorage {
                    reason_digest TEXT NOT NULL,
                    recorded_at TEXT NOT NULL,
                    PRIMARY KEY (target_kind, target_id)
-                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor >= 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0); CREATE TABLE IF NOT EXISTS canonical_commit_authority (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_commit_cursor INTEGER NOT NULL CHECK(max_d_commit_cursor >= 0)); INSERT OR IGNORE INTO canonical_commit_authority(singleton, max_d_commit_cursor) VALUES (1, 0);",
+                 ); CREATE TABLE IF NOT EXISTS authoritative_canonical_fences (target_kind TEXT NOT NULL CHECK(target_kind IN ('Memory','Version')), target_id TEXT NOT NULL, d_fence_generation INTEGER NOT NULL CHECK(d_fence_generation > 0), d_commit_cursor INTEGER NOT NULL CHECK(d_commit_cursor >= 0), i_permission_epoch INTEGER NOT NULL CHECK(i_permission_epoch > 0), reason_digest TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (target_kind, target_id)); CREATE TABLE IF NOT EXISTS canonical_authority_watermarks (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_fence_generation INTEGER NOT NULL CHECK(max_d_fence_generation >= 0), max_i_permission_epoch INTEGER NOT NULL CHECK(max_i_permission_epoch >= 0)); INSERT OR IGNORE INTO canonical_authority_watermarks(singleton, max_d_fence_generation, max_i_permission_epoch) VALUES (1, 0, 0); CREATE TABLE IF NOT EXISTS canonical_commit_authority (singleton INTEGER PRIMARY KEY CHECK(singleton=1), max_d_commit_cursor INTEGER NOT NULL CHECK(max_d_commit_cursor >= 0)); INSERT OR IGNORE INTO canonical_commit_authority(singleton, max_d_commit_cursor) VALUES (1, 0);
+                 CREATE TABLE IF NOT EXISTS version_content_trust (
+                   version_id TEXT PRIMARY KEY REFERENCES versions(version_id),
+                   memory_id TEXT NOT NULL REFERENCES memories(memory_id),
+                   trust TEXT NOT NULL CHECK (trust IN ('Trusted','Unverified','Rejected')),
+                   untrusted_source INTEGER NOT NULL CHECK (untrusted_source IN (0,1)),
+                   derived_from_untrusted INTEGER NOT NULL CHECK (derived_from_untrusted IN (0,1)),
+                   declared_at TEXT NOT NULL,
+                   declared_by TEXT NOT NULL
+                 );
+                 CREATE INDEX IF NOT EXISTS version_content_trust_memory_idx
+                   ON version_content_trust(memory_id);",
             )
             .map_err(|_| StorageError::TransactionUnavailable)
     }
@@ -340,169 +352,63 @@ impl SqliteMemoryStorage {
             None => Ok(None),
         }
     }
-}
 
-impl MemoryStorage for SqliteMemoryStorage {
-    fn create_memory(&mut self, memory: Memory, scope: &[ScopeRef]) -> Result<(), StorageError> {
-        Self::validate_scope_set(scope)?;
-        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
-        if memory.current_version_id.is_some() {
-            // Creation cannot point at a version that this operation does not persist.
-            return Err(StorageError::InvalidReference);
+    fn trust_label(trust: ContentTrust) -> &'static str {
+        match trust {
+            ContentTrust::Trusted => "Trusted",
+            ContentTrust::Unverified => "Unverified",
+            ContentTrust::Rejected => "Rejected",
         }
-        Self::scope_allowed(&Self::encode(&memory.scope_refs)?, scope)?;
-        if Self::is_fenced(&self.connection, "Memory", memory.memory_id.as_str())? {
-            return Err(StorageError::Forgotten);
+    }
+
+    fn trust_from_label(label: &str) -> Result<ContentTrust, StorageError> {
+        match label {
+            "Trusted" => Ok(ContentTrust::Trusted),
+            "Unverified" => Ok(ContentTrust::Unverified),
+            "Rejected" => Ok(ContentTrust::Rejected),
+            _ => Err(StorageError::InvalidSchema),
         }
-        let scope_json = Self::encode(&memory.scope_refs)?;
-        let memory_json = Self::encode(&memory)?;
-        self.connection
+    }
+
+    /// Writes the trust declaration in the caller's transaction, so the version
+    /// row and its declaration become visible together or not at all.
+    fn insert_content_trust(
+        connection: &Connection,
+        memory_id: &OpaqueId,
+        version_id: &OpaqueId,
+        trust: ContentTrustState,
+        declared_by: &str,
+    ) -> Result<(), StorageError> {
+        connection
             .execute(
-                "INSERT INTO memories(memory_id, scope_json, current_version_id, memory_json)
-                 VALUES (?1, ?2, ?3, ?4)",
+                "INSERT INTO version_content_trust(version_id, memory_id, trust,
+                    untrusted_source, derived_from_untrusted, declared_at, declared_by)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![
-                    memory.memory_id.as_str(),
-                    scope_json,
-                    memory.current_version_id.as_ref().map(OpaqueId::as_str),
-                    memory_json
+                    version_id.as_str(),
+                    memory_id.as_str(),
+                    Self::trust_label(trust.trust),
+                    i64::from(trust.taint.untrusted_source as u8),
+                    i64::from(trust.taint.derived_from_untrusted as u8),
+                    Self::recorded_at(),
+                    declared_by
                 ],
             )
             .map_err(|_| StorageError::InvalidReference)?;
         Ok(())
     }
+}
 
-    fn read_memory(
-        &self,
-        memory_id: &OpaqueId,
-        scope: &[ScopeRef],
-    ) -> Result<Option<Memory>, StorageError> {
-        Self::validate_scope_set(scope)?;
-        let row = self
-            .connection
-            .query_row(
-                "SELECT scope_json, memory_json FROM memories WHERE memory_id = ?1",
-                params![memory_id.as_str()],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        let Some((scope_json, memory_json)) = row else {
-            return Ok(None);
-        };
-        match Self::scope_allowed(&scope_json, scope) {
-            Ok(()) => {}
-            Err(StorageError::ScopeMismatch) => return Ok(None),
-            Err(error) => return Err(error),
-        }
-        // A forgotten memory is invisible on every read path, not only on version reads.
-        if Self::is_fenced(&self.connection, "Memory", memory_id.as_str())? {
-            return Ok(None);
-        }
-        let mut memory: Memory = Self::decode(&memory_json)?;
-        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
-        if &memory.memory_id != memory_id {
-            return Err(StorageError::InvalidSchema);
-        }
-        // Disclose only the scopes the caller actually holds. The intersection is
-        // non-empty because `scope_allowed` already succeeded, so the reduced
-        // value still satisfies `Memory::validate`.
-        memory.scope_refs.retain(|stored| scope.contains(stored));
-        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
-        Ok(Some(memory))
-    }
-
-    fn read_current(
-        &self,
-        memory_id: &OpaqueId,
-        scope: &[ScopeRef],
-    ) -> Result<Option<MemoryVersion>, StorageError> {
-        Self::validate_scope_set(scope)?;
-        let row = self
-            .connection
-            .query_row(
-                "SELECT scope_json, current_version_id FROM memories WHERE memory_id = ?1",
-                params![memory_id.as_str()],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        let Some((scope_json, current)) = row else {
-            return Ok(None);
-        };
-        match Self::scope_allowed(&scope_json, scope) {
-            Ok(()) => {}
-            Err(StorageError::ScopeMismatch) => return Ok(None),
-            Err(error) => return Err(error),
-        }
-        let Some(current) = current else {
-            return Ok(None);
-        };
-        let version_id = OpaqueId::new(current).map_err(|_| StorageError::InvalidSchema)?;
-        self.read_version_row(memory_id, &version_id, scope)
-    }
-
-    fn read_version(
-        &self,
-        memory_id: &OpaqueId,
-        version_id: &OpaqueId,
-        scope: &[ScopeRef],
-    ) -> Result<Option<MemoryVersion>, StorageError> {
-        Self::validate_scope_set(scope)?;
-        self.read_version_row(memory_id, version_id, scope)
-    }
-
-    fn publication_state(
-        &self,
-        publication_id: &str,
-        scope: &[ScopeRef],
-    ) -> Result<Option<PublicationState>, StorageError> {
-        Self::validate_scope_set(scope)?;
-        let row = self
-            .connection
-            .query_row(
-                "SELECT v.scope_json, v.memory_id, v.version_id, p.state
-                 FROM publication_preparations p
-                 JOIN versions v ON v.version_id = p.version_id
-                 WHERE p.publication_id = ?1",
-                params![publication_id],
-                |row| {
-                    Ok((
-                        row.get::<_, String>(0)?,
-                        row.get::<_, String>(1)?,
-                        row.get::<_, String>(2)?,
-                        row.get::<_, String>(3)?,
-                    ))
-                },
-            )
-            .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        let Some((scope_json, memory_id, version_id, state)) = row else {
-            return Ok(None);
-        };
-        match Self::scope_allowed(&scope_json, scope) {
-            Ok(()) => {}
-            Err(StorageError::ScopeMismatch) => return Ok(None),
-            Err(error) => return Err(error),
-        }
-        // Forgotten targets are invisible on every read path, exactly as
-        // `read_version_row` excludes fenced versions.
-        if Self::is_fenced(&self.connection, "Memory", &memory_id)?
-            || Self::is_fenced(&self.connection, "Version", &version_id)?
-        {
-            return Ok(None);
-        }
-        let state = match state.as_str() {
-            "PreparedHidden" => PublicationState::PreparedHidden,
-            "Published" => PublicationState::Published,
-            "Suppressed" => PublicationState::Suppressed,
-            _ => return Err(StorageError::InvalidSchema),
-        };
-        Ok(Some(state))
-    }
-
-    fn commit_version(
+impl SqliteMemoryStorage {
+    /// Shared write path for `commit_version` and `commit_version_with_trust`.
+    ///
+    /// `None` means the caller declared nothing: no row is written, so
+    /// `read_content_trust` answers `Ok(None)` for it and callers project
+    /// `ContentTrustState::undeclared()`.
+    fn commit_version_inner(
         &mut self,
         request: CommitRequest,
+        trust: Option<ContentTrustState>,
         scope: &[ScopeRef],
     ) -> Result<CommitReceipt, StorageError> {
         Self::validate_scope_set(scope)?;
@@ -627,6 +533,16 @@ impl MemoryStorage for SqliteMemoryStorage {
             )
             .map_err(|_| StorageError::InvalidReference)?;
 
+        if let Some(trust) = trust {
+            Self::insert_content_trust(
+                tx.connection(),
+                &request.memory_id,
+                &request.new_version.memory_version_id,
+                trust,
+                "commit_version",
+            )?;
+        }
+
         let mut updated_memory: Memory = Self::decode(
             &tx.connection()
                 .query_row(
@@ -679,9 +595,13 @@ impl MemoryStorage for SqliteMemoryStorage {
         Ok(receipt)
     }
 
-    fn prepare_version(
+    /// Shared write path for `prepare_version` and `prepare_version_with_trust`.
+    /// The declaration is durable before publication and is not advanced by
+    /// `publish_prepared`.
+    fn prepare_version_inner(
         &mut self,
         request: PrepareRequest,
+        trust: Option<ContentTrustState>,
         scope: &[ScopeRef],
     ) -> Result<PreparedCommitReceipt, StorageError> {
         Self::validate_scope_set(scope)?;
@@ -874,6 +794,16 @@ impl MemoryStorage for SqliteMemoryStorage {
             )
             .map_err(|_| StorageError::InvalidReference)?;
 
+        if let Some(trust) = trust {
+            Self::insert_content_trust(
+                tx.connection(),
+                &request.memory_id,
+                &request.new_version.memory_version_id,
+                trust,
+                "prepare_version",
+            )?;
+        }
+
         tx.connection()
             .execute(
                 "INSERT INTO publication_preparations(version_id, memory_id, publication_id, generation,
@@ -899,6 +829,259 @@ impl MemoryStorage for SqliteMemoryStorage {
             generation: request.generation,
             idempotency_key: request.idempotency_key,
         })
+    }
+}
+
+impl MemoryStorage for SqliteMemoryStorage {
+    fn create_memory(&mut self, memory: Memory, scope: &[ScopeRef]) -> Result<(), StorageError> {
+        Self::validate_scope_set(scope)?;
+        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
+        if memory.current_version_id.is_some() {
+            // Creation cannot point at a version that this operation does not persist.
+            return Err(StorageError::InvalidReference);
+        }
+        Self::scope_allowed(&Self::encode(&memory.scope_refs)?, scope)?;
+        if Self::is_fenced(&self.connection, "Memory", memory.memory_id.as_str())? {
+            return Err(StorageError::Forgotten);
+        }
+        let scope_json = Self::encode(&memory.scope_refs)?;
+        let memory_json = Self::encode(&memory)?;
+        self.connection
+            .execute(
+                "INSERT INTO memories(memory_id, scope_json, current_version_id, memory_json)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    memory.memory_id.as_str(),
+                    scope_json,
+                    memory.current_version_id.as_ref().map(OpaqueId::as_str),
+                    memory_json
+                ],
+            )
+            .map_err(|_| StorageError::InvalidReference)?;
+        Ok(())
+    }
+
+    fn read_memory(
+        &self,
+        memory_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<Option<Memory>, StorageError> {
+        Self::validate_scope_set(scope)?;
+        let row = self
+            .connection
+            .query_row(
+                "SELECT scope_json, memory_json FROM memories WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let Some((scope_json, memory_json)) = row else {
+            return Ok(None);
+        };
+        match Self::scope_allowed(&scope_json, scope) {
+            Ok(()) => {}
+            Err(StorageError::ScopeMismatch) => return Ok(None),
+            Err(error) => return Err(error),
+        }
+        // A forgotten memory is invisible on every read path, not only on version reads.
+        if Self::is_fenced(&self.connection, "Memory", memory_id.as_str())? {
+            return Ok(None);
+        }
+        let mut memory: Memory = Self::decode(&memory_json)?;
+        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
+        if &memory.memory_id != memory_id {
+            return Err(StorageError::InvalidSchema);
+        }
+        // Disclose only the scopes the caller actually holds. The intersection is
+        // non-empty because `scope_allowed` already succeeded, so the reduced
+        // value still satisfies `Memory::validate`.
+        memory.scope_refs.retain(|stored| scope.contains(stored));
+        memory.validate().map_err(|_| StorageError::InvalidSchema)?;
+        Ok(Some(memory))
+    }
+
+    fn read_current(
+        &self,
+        memory_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<Option<MemoryVersion>, StorageError> {
+        Self::validate_scope_set(scope)?;
+        let row = self
+            .connection
+            .query_row(
+                "SELECT scope_json, current_version_id FROM memories WHERE memory_id = ?1",
+                params![memory_id.as_str()],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?)),
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let Some((scope_json, current)) = row else {
+            return Ok(None);
+        };
+        match Self::scope_allowed(&scope_json, scope) {
+            Ok(()) => {}
+            Err(StorageError::ScopeMismatch) => return Ok(None),
+            Err(error) => return Err(error),
+        }
+        let Some(current) = current else {
+            return Ok(None);
+        };
+        let version_id = OpaqueId::new(current).map_err(|_| StorageError::InvalidSchema)?;
+        self.read_version_row(memory_id, &version_id, scope)
+    }
+
+    fn read_version(
+        &self,
+        memory_id: &OpaqueId,
+        version_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<Option<MemoryVersion>, StorageError> {
+        Self::validate_scope_set(scope)?;
+        self.read_version_row(memory_id, version_id, scope)
+    }
+
+    fn publication_state(
+        &self,
+        publication_id: &str,
+        scope: &[ScopeRef],
+    ) -> Result<Option<PublicationState>, StorageError> {
+        Self::validate_scope_set(scope)?;
+        let row = self
+            .connection
+            .query_row(
+                "SELECT v.scope_json, v.memory_id, v.version_id, p.state
+                 FROM publication_preparations p
+                 JOIN versions v ON v.version_id = p.version_id
+                 WHERE p.publication_id = ?1",
+                params![publication_id],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, String>(3)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        let Some((scope_json, memory_id, version_id, state)) = row else {
+            return Ok(None);
+        };
+        match Self::scope_allowed(&scope_json, scope) {
+            Ok(()) => {}
+            Err(StorageError::ScopeMismatch) => return Ok(None),
+            Err(error) => return Err(error),
+        }
+        // Forgotten targets are invisible on every read path, exactly as
+        // `read_version_row` excludes fenced versions.
+        if Self::is_fenced(&self.connection, "Memory", &memory_id)?
+            || Self::is_fenced(&self.connection, "Version", &version_id)?
+        {
+            return Ok(None);
+        }
+        let state = match state.as_str() {
+            "PreparedHidden" => PublicationState::PreparedHidden,
+            "Published" => PublicationState::Published,
+            "Suppressed" => PublicationState::Suppressed,
+            _ => return Err(StorageError::InvalidSchema),
+        };
+        Ok(Some(state))
+    }
+
+    fn commit_version(
+        &mut self,
+        request: CommitRequest,
+        scope: &[ScopeRef],
+    ) -> Result<CommitReceipt, StorageError> {
+        // A caller that declares nothing has declared nothing: no declaration
+        // row is written, so a read cannot mistake it for a clean state.
+        self.commit_version_inner(request, None, scope)
+    }
+
+    fn commit_version_with_trust(
+        &mut self,
+        request: CommitRequest,
+        trust: ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<CommitReceipt, StorageError> {
+        self.commit_version_inner(request, Some(trust), scope)
+    }
+
+    fn prepare_version(
+        &mut self,
+        request: PrepareRequest,
+        scope: &[ScopeRef],
+    ) -> Result<PreparedCommitReceipt, StorageError> {
+        // A caller that declares nothing has declared nothing: no declaration
+        // row is written, so a read cannot mistake it for a clean state.
+        self.prepare_version_inner(request, None, scope)
+    }
+
+    fn prepare_version_with_trust(
+        &mut self,
+        request: PrepareRequest,
+        trust: ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<PreparedCommitReceipt, StorageError> {
+        self.prepare_version_inner(request, Some(trust), scope)
+    }
+
+    fn read_content_trust(
+        &self,
+        memory_id: &OpaqueId,
+        version_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<Option<ContentTrustState>, StorageError> {
+        Self::validate_scope_set(scope)?;
+        // Visibility must be the same predicate read_version_row applies,
+        // fence clauses included: a forgotten version cannot still disclose
+        // its trust declaration.
+        let row = self
+            .connection
+            .query_row(
+                "SELECT v.scope_json, t.trust, t.untrusted_source, t.derived_from_untrusted
+                 FROM versions v
+                 JOIN version_content_trust t ON t.version_id = v.version_id
+                 LEFT JOIN publication_preparations p ON p.version_id = v.version_id
+                 WHERE v.memory_id = ?1 AND v.version_id = ?2
+                   AND (p.version_id IS NULL OR p.state = 'Published')
+                   AND NOT EXISTS (
+                       SELECT 1 FROM canonical_forget_fences f
+                       WHERE (f.target_kind = 'Memory' AND f.target_id = v.memory_id)
+                          OR (f.target_kind = 'Version' AND f.target_id = v.version_id)) AND NOT EXISTS (SELECT 1 FROM authoritative_canonical_fences af WHERE (af.target_kind = 'Memory' AND af.target_id = v.memory_id) OR (af.target_kind = 'Version' AND af.target_id = v.version_id)
+                   )",
+                params![memory_id.as_str(), version_id.as_str()],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let Some((scope_json, trust, untrusted_source, derived_from_untrusted)) = row else {
+            return Ok(None);
+        };
+
+        match Self::scope_allowed(&scope_json, scope) {
+            Ok(()) => {}
+            Err(StorageError::ScopeMismatch) => return Ok(None),
+            Err(error) => return Err(error),
+        }
+
+        Ok(Some(ContentTrustState {
+            trust: Self::trust_from_label(&trust)?,
+            taint: TaintSet {
+                untrusted_source: untrusted_source != 0,
+                derived_from_untrusted: derived_from_untrusted != 0,
+            },
+        }))
     }
 
     fn publish_prepared(

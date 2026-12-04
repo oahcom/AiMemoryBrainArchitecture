@@ -434,6 +434,27 @@ impl MemoryStorage for InMemoryStorage {
         self.commit_inner(request, scope)
     }
 
+    /// This in-memory double models storage guarantees, not trust semantics:
+    /// the declaration is accepted and discarded, and no read projects it.
+    /// Trust behaviour is owned by the SQLite adapter's contract tests.
+    fn commit_version_with_trust(
+        &mut self,
+        request: CommitRequest,
+        _trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<CommitReceipt, StorageError> {
+        self.commit_inner(request, scope)
+    }
+
+    fn read_content_trust(
+        &self,
+        _memory_id: &OpaqueId,
+        _version_id: &OpaqueId,
+        _scope: &[ScopeRef],
+    ) -> Result<Option<memory_domain::ContentTrustState>, StorageError> {
+        Ok(None)
+    }
+
     fn prepare_version(
         &mut self,
         request: PrepareRequest,
@@ -509,6 +530,16 @@ impl MemoryStorage for InMemoryStorage {
         );
 
         Ok(receipt)
+    }
+
+    /// Same boundary as `commit_version_with_trust`: accepted and discarded.
+    fn prepare_version_with_trust(
+        &mut self,
+        request: PrepareRequest,
+        _trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<PreparedCommitReceipt, StorageError> {
+        self.prepare_version(request, scope)
     }
 
     fn publish_prepared(

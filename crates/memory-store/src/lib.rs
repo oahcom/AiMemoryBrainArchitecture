@@ -154,6 +154,47 @@ impl<S: MemoryStorage> MemoryStore<S> {
         Ok(self.storage.prepare_version(request, scope)?)
     }
 
+    /// Commit a revision together with the trust declaration issued by the
+    /// caller's trusted boundary. The declaration lands in the same unit of
+    /// work as the version row.
+    pub fn commit_version_with_trust(
+        &mut self,
+        request: CommitRequest,
+        trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<CommitReceipt, MemoryStoreError> {
+        validate_scope(scope)?;
+        Ok(self
+            .storage
+            .commit_version_with_trust(request, trust, scope)?)
+    }
+
+    /// Stage a revision together with its trust declaration.
+    pub fn prepare_version_with_trust(
+        &mut self,
+        request: PrepareRequest,
+        trust: memory_domain::ContentTrustState,
+        scope: &[ScopeRef],
+    ) -> Result<PreparedCommitReceipt, MemoryStoreError> {
+        validate_scope(scope)?;
+        Ok(self
+            .storage
+            .prepare_version_with_trust(request, trust, scope)?)
+    }
+
+    /// The persisted trust declaration for a visible version, or `None` when
+    /// none was declared. `None` is not clean: project
+    /// `ContentTrustState::undeclared()`.
+    pub fn read_content_trust(
+        &self,
+        memory_id: &OpaqueId,
+        version_id: &OpaqueId,
+        scope: &[ScopeRef],
+    ) -> Result<Option<memory_domain::ContentTrustState>, MemoryStoreError> {
+        validate_scope(scope)?;
+        Ok(self.storage.read_content_trust(memory_id, version_id, scope)?)
+    }
+
     /// Publish a prepared revision.
     ///
     /// `expected_current_version` is the concurrency fence, not a hint: it must
@@ -441,6 +482,21 @@ mod tests {
             request: CommitRequest,
             scope: &[ScopeRef],
         ) -> Result<CommitReceipt, StorageError> {
+            let receipt = self.commit_version_with_trust(
+                request,
+                memory_domain::ContentTrustState::undeclared(),
+                scope,
+            )?;
+            Ok(receipt)
+        }
+
+        /// This double models receipt/sequence behaviour, not trust storage.
+        fn commit_version_with_trust(
+            &mut self,
+            request: CommitRequest,
+            _trust: memory_domain::ContentTrustState,
+            scope: &[ScopeRef],
+        ) -> Result<CommitReceipt, StorageError> {
             let memory = self
                 .memories
                 .get_mut(request.memory_id.as_str())
@@ -608,6 +664,25 @@ mod tests {
                 },
             );
             Ok(receipt)
+        }
+
+        /// Same boundary as `commit_version_with_trust`: accepted and discarded.
+        fn prepare_version_with_trust(
+            &mut self,
+            request: PrepareRequest,
+            _trust: memory_domain::ContentTrustState,
+            scope: &[ScopeRef],
+        ) -> Result<PreparedCommitReceipt, StorageError> {
+            self.prepare_version(request, scope)
+        }
+
+        fn read_content_trust(
+            &self,
+            _memory_id: &OpaqueId,
+            _version_id: &OpaqueId,
+            _scope: &[ScopeRef],
+        ) -> Result<Option<memory_domain::ContentTrustState>, StorageError> {
+            Ok(None)
         }
 
         fn publish_prepared(
