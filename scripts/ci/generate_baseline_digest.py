@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import hashlib
 import json
 import subprocess
@@ -316,6 +317,18 @@ def load_active_allowlist(
                 "work_item_id and expires_on fields."
             )
 
+        try:
+            parsed_expires_on = date.fromisoformat(expires_on)
+        except ValueError as exc:
+            raise ValueError(
+                "Allowlist expires_on must be a valid ISO YYYY-MM-DD date."
+            ) from exc
+
+        if len(expires_on) != 10 or parsed_expires_on.isoformat() != expires_on:
+            raise ValueError(
+                "Allowlist expires_on must use the canonical YYYY-MM-DD format."
+            )
+
         result.append(
             {
                 "context": context,
@@ -366,7 +379,7 @@ def generate_digest(repo_root: Path) -> bytes:
             repo_root
         ),
         "rt_gates": load_gate_counts(repo_root),
-        "active_exemptions": {
+        "allowlist_entries": {
             "count": len(exemptions),
             "entries": exemptions,
         },

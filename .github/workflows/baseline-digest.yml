@@ -38,7 +38,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install PyYAML
-        run: python3 -m pip install --disable-pip-version-check pyyaml
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
 
       - name: Run baseline digest unit tests
         run: python3 -m unittest discover -s scripts/ci -p 'test_generate_baseline_digest.py' -v
