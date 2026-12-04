@@ -5,7 +5,7 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-11-23"
       approved_version:
@@ -268,6 +268,8 @@ If the current GitHub plan/visibility does not support required controls for thi
 BMCP conformance suite (hard gate)
 GOV-DOC-001 structural checks
 Test reachability
+crate-layering
+rt-gates
 rust-workspace-test
 ```
 

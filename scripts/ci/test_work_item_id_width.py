@@ -24,6 +24,8 @@ import check_work_item_registry as registry
 import check_work_item_manifest_schema as manifest_schema
 import claim_work_item as legacy_claim
 import render_work_item_index as index_renderer
+import bind_claim_to_pull_request as claim_binding
+import check_repository_hygiene as hygiene
 
 
 SCHEMA_PATH = (
@@ -240,6 +242,32 @@ class AIDIdentifierWidthTests(unittest.TestCase):
             )
             self.assertTrue(
                 claim_tool.AID_RE.fullmatch(work_item_id)
+            )
+
+    def test_claim_binding_accepts_four_digit_suffix(self):
+        for work_item_id in ("AID-2026-1000", "AID-2026-9999"):
+            self.assertTrue(
+                claim_binding.AID_RE.fullmatch(work_item_id)
+            )
+
+        for work_item_id in ("AID-2026-99", "AID-2026-10000"):
+            self.assertIsNone(
+                claim_binding.AID_RE.fullmatch(work_item_id)
+            )
+
+    def test_new_file_admission_accepts_four_digit_manifest(self):
+        for work_item_id in ("AID-2026-1000", "AID-2026-9999"):
+            path = f"{ROOT}/{work_item_id}/manifest.yaml"
+
+            self.assertTrue(
+                hygiene.WORK_ITEM_MANIFEST_RE.fullmatch(path)
+            )
+
+        for work_item_id in ("AID-2026-99", "AID-2026-10000"):
+            path = f"{ROOT}/{work_item_id}/manifest.yaml"
+
+            self.assertIsNone(
+                hygiene.WORK_ITEM_MANIFEST_RE.fullmatch(path)
             )
 
 
