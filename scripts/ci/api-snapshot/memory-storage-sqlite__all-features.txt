@@ -1278,6 +1278,292 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority
 pub unsafe fn memory_storage_sqlite::identity_authority::TransportIdentity::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::TransportIdentity
 pub fn memory_storage_sqlite::identity_authority::TransportIdentity::from(T) -> T
+pub mod memory_storage_sqlite::platform_fence
+pub enum memory_storage_sqlite::platform_fence::FilesystemKind
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Btrfs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Cifs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::ExFat
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Ext2
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Ext3
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Ext4
+pub memory_storage_sqlite::platform_fence::FilesystemKind::F2fs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Fat32
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Fuse
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Jfs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Nfs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::NineP
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Ntfs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Other
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Overlay
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Smb
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Tmpfs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Unknown
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Xfs
+pub memory_storage_sqlite::platform_fence::FilesystemKind::Zfs
+impl core::clone::Clone for memory_storage_sqlite::platform_fence::FilesystemKind
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::cmp::PartialEq for memory_storage_sqlite::platform_fence::FilesystemKind
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::platform_fence::FilesystemKind
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::Forget for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::Freeze for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::Move for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::Send for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::Sync for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::Unpin for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::platform_fence::FilesystemKind
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::platform_fence::FilesystemKind
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::platform_fence::FilesystemKind where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::platform_fence::FilesystemKind where U: core::convert::From<T>
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::platform_fence::FilesystemKind where U: core::convert::Into<T>
+pub type memory_storage_sqlite::platform_fence::FilesystemKind::Error = never
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::platform_fence::FilesystemKind where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::platform_fence::FilesystemKind::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::platform_fence::FilesystemKind where T: core::clone::Clone
+pub type memory_storage_sqlite::platform_fence::FilesystemKind::Owned = T
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::platform_fence::FilesystemKind where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::platform_fence::FilesystemKind where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::FilesystemKind where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::FilesystemKind where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::platform_fence::FilesystemKind::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::FilesystemKind
+pub fn memory_storage_sqlite::platform_fence::FilesystemKind::from(T) -> T
+pub enum memory_storage_sqlite::platform_fence::PlatformFenceError
+pub memory_storage_sqlite::platform_fence::PlatformFenceError::FileLockUnavailable(alloc::string::String)
+pub memory_storage_sqlite::platform_fence::PlatformFenceError::NonLocalFilesystem(memory_storage_sqlite::platform_fence::FilesystemKind)
+pub memory_storage_sqlite::platform_fence::PlatformFenceError::ProbeFailed(alloc::string::String)
+pub memory_storage_sqlite::platform_fence::PlatformFenceError::RecoveryFenced(alloc::string::String)
+pub memory_storage_sqlite::platform_fence::PlatformFenceError::UnsupportedPlatform(memory_storage_sqlite::platform_fence::PlatformTarget)
+impl core::clone::Clone for memory_storage_sqlite::platform_fence::PlatformFenceError
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::cmp::PartialEq for memory_storage_sqlite::platform_fence::PlatformFenceError
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::fmt::Debug for memory_storage_sqlite::platform_fence::PlatformFenceError
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_storage_sqlite::platform_fence::PlatformFenceError
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::marker::Forget for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::marker::Freeze for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::marker::Move for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::marker::Send for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::marker::Sync for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::marker::Unpin for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::platform_fence::PlatformFenceError
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::platform_fence::PlatformFenceError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::platform_fence::PlatformFenceError where U: core::convert::From<T>
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::platform_fence::PlatformFenceError where U: core::convert::Into<T>
+pub type memory_storage_sqlite::platform_fence::PlatformFenceError::Error = never
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::platform_fence::PlatformFenceError where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::platform_fence::PlatformFenceError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::platform_fence::PlatformFenceError where T: core::clone::Clone
+pub type memory_storage_sqlite::platform_fence::PlatformFenceError::Owned = T
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_storage_sqlite::platform_fence::PlatformFenceError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_storage_sqlite::platform_fence::PlatformFenceError where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::platform_fence::PlatformFenceError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::PlatformFenceError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::PlatformFenceError where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::platform_fence::PlatformFenceError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformFenceError
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::from(T) -> T
+pub enum memory_storage_sqlite::platform_fence::PlatformFenceState
+pub memory_storage_sqlite::platform_fence::PlatformFenceState::Operational
+pub memory_storage_sqlite::platform_fence::PlatformFenceState::RecoveryFenced
+pub memory_storage_sqlite::platform_fence::PlatformFenceState::RecoveryFenced::reason: alloc::string::String
+impl memory_storage_sqlite::platform_fence::PlatformFenceState
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::is_operational(&self) -> bool
+impl core::clone::Clone for memory_storage_sqlite::platform_fence::PlatformFenceState
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::cmp::PartialEq for memory_storage_sqlite::platform_fence::PlatformFenceState
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::platform_fence::PlatformFenceState
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::marker::Forget for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::marker::Freeze for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::marker::Move for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::marker::Send for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::marker::Sync for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::marker::Unpin for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::platform_fence::PlatformFenceState
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::platform_fence::PlatformFenceState where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::platform_fence::PlatformFenceState where U: core::convert::From<T>
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::platform_fence::PlatformFenceState where U: core::convert::Into<T>
+pub type memory_storage_sqlite::platform_fence::PlatformFenceState::Error = never
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::platform_fence::PlatformFenceState where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::platform_fence::PlatformFenceState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::platform_fence::PlatformFenceState where T: core::clone::Clone
+pub type memory_storage_sqlite::platform_fence::PlatformFenceState::Owned = T
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::platform_fence::PlatformFenceState where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::platform_fence::PlatformFenceState where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::PlatformFenceState where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::PlatformFenceState where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::platform_fence::PlatformFenceState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformFenceState
+pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::from(T) -> T
+pub enum memory_storage_sqlite::platform_fence::PlatformTarget
+pub memory_storage_sqlite::platform_fence::PlatformTarget::Bsd
+pub memory_storage_sqlite::platform_fence::PlatformTarget::Linux
+pub memory_storage_sqlite::platform_fence::PlatformTarget::MacOs
+pub memory_storage_sqlite::platform_fence::PlatformTarget::Other
+pub memory_storage_sqlite::platform_fence::PlatformTarget::Windows
+impl core::clone::Clone for memory_storage_sqlite::platform_fence::PlatformTarget
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::cmp::PartialEq for memory_storage_sqlite::platform_fence::PlatformTarget
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::platform_fence::PlatformTarget
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::Forget for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::Freeze for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::Move for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::Send for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::Sync for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::Unpin for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::platform_fence::PlatformTarget
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::platform_fence::PlatformTarget where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::platform_fence::PlatformTarget where U: core::convert::From<T>
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::platform_fence::PlatformTarget where U: core::convert::Into<T>
+pub type memory_storage_sqlite::platform_fence::PlatformTarget::Error = never
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::platform_fence::PlatformTarget where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::platform_fence::PlatformTarget::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::platform_fence::PlatformTarget where T: core::clone::Clone
+pub type memory_storage_sqlite::platform_fence::PlatformTarget::Owned = T
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::platform_fence::PlatformTarget where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::platform_fence::PlatformTarget where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::PlatformTarget where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::PlatformTarget where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::platform_fence::PlatformTarget::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformTarget
+pub fn memory_storage_sqlite::platform_fence::PlatformTarget::from(T) -> T
+pub struct memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl memory_storage_sqlite::platform_fence::PlatformProbe for memory_storage_sqlite::platform_fence::NativePlatformProbe
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::filesystem_kind(&self, &std::path::Path) -> core::result::Result<memory_storage_sqlite::platform_fence::FilesystemKind, memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::probe_lock(&self, &std::path::Path) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::target(&self) -> memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::marker::Forget for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::marker::Freeze for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::marker::Move for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::marker::Send for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::marker::Sync for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::marker::Unpin for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::platform_fence::NativePlatformProbe
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::platform_fence::NativePlatformProbe where U: core::convert::From<T>
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::platform_fence::NativePlatformProbe where U: core::convert::Into<T>
+pub type memory_storage_sqlite::platform_fence::NativePlatformProbe::Error = never
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::platform_fence::NativePlatformProbe where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::platform_fence::NativePlatformProbe::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_storage_sqlite::platform_fence::NativePlatformProbe where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::platform_fence::NativePlatformProbe where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::NativePlatformProbe where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::NativePlatformProbe
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::from(T) -> T
+pub struct memory_storage_sqlite::platform_fence::PlatformFence
+impl memory_storage_sqlite::platform_fence::PlatformFence
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::ensure_operational(&self) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::filesystem(&self) -> memory_storage_sqlite::platform_fence::FilesystemKind
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::for_directory(impl core::convert::AsRef<std::path::Path>) -> Self
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::guard_db_open(&self, impl core::convert::AsRef<std::path::Path>) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::guard_persistence(&self) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::initialize<P: memory_storage_sqlite::platform_fence::PlatformProbe>(&P, impl core::convert::AsRef<std::path::Path>) -> Self
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::state(&self) -> &memory_storage_sqlite::platform_fence::PlatformFenceState
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::target(&self) -> memory_storage_sqlite::platform_fence::PlatformTarget
+impl core::fmt::Debug for memory_storage_sqlite::platform_fence::PlatformFence
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::marker::Freeze for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::marker::Move for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::marker::Send for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::marker::Sync for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::marker::Unpin for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::platform_fence::PlatformFence
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::platform_fence::PlatformFence
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::platform_fence::PlatformFence where U: core::convert::From<T>
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::platform_fence::PlatformFence where U: core::convert::Into<T>
+pub type memory_storage_sqlite::platform_fence::PlatformFence::Error = never
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::platform_fence::PlatformFence where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::platform_fence::PlatformFence::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_storage_sqlite::platform_fence::PlatformFence where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::platform_fence::PlatformFence where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::PlatformFence where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformFence
+pub fn memory_storage_sqlite::platform_fence::PlatformFence::from(T) -> T
+pub trait memory_storage_sqlite::platform_fence::PlatformProbe: core::marker::Send + core::marker::Sync
+pub fn memory_storage_sqlite::platform_fence::PlatformProbe::filesystem_kind(&self, &std::path::Path) -> core::result::Result<memory_storage_sqlite::platform_fence::FilesystemKind, memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::PlatformProbe::probe_lock(&self, &std::path::Path) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::PlatformProbe::target(&self) -> memory_storage_sqlite::platform_fence::PlatformTarget
+impl memory_storage_sqlite::platform_fence::PlatformProbe for memory_storage_sqlite::platform_fence::NativePlatformProbe
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::filesystem_kind(&self, &std::path::Path) -> core::result::Result<memory_storage_sqlite::platform_fence::FilesystemKind, memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::probe_lock(&self, &std::path::Path) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
+pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::target(&self) -> memory_storage_sqlite::platform_fence::PlatformTarget
 pub mod memory_storage_sqlite::recovery_cas
 pub enum memory_storage_sqlite::recovery_cas::CasOpKind
 pub memory_storage_sqlite::recovery_cas::CasOpKind::Restore
