@@ -13,7 +13,7 @@ document_metadata:
         value: "0503980e90b7d7e422513c3205cd3afdc8232a24467341c819cdc240752e2be7"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: Core distinctions DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 17c09d546a0b7d3eec910f3f59d3494af6ce34e5."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-EPISTEMIC-TEMPORAL-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/epistemic-and-temporal-semantics.md)
-- Source revision: 9da4341d9a15b1d3185570c70c0afe887abc7204
+- Source revision: 9522806bf127d26d23cfb1202e3a9b9dabb1e37b
 - Chinese counterpart: [认知与时间语义](../../zh-CN/02-domain-model/epistemic-and-temporal-semantics.md)
 - Status: Core distinctions DECIDED; calibration and uncertain-time representation partly OPEN
 - Owner: Memory Domain Model (MB-01)

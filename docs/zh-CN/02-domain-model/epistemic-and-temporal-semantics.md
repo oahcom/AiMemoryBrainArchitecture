@@ -13,7 +13,7 @@ document_metadata:
         value: "452257540daf626aae9bddc2acfcde1850921a22d558356745065cd256e5f21c"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: Core distinctions DECIDED）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：0d90727ffdf1800463e8089135f8d0de2a96f48d。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)
-- 源版本： 9da4341d9a15b1d3185570c70c0afe887abc7204
+- 源版本： 9522806bf127d26d23cfb1202e3a9b9dabb1e37b
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；校准和不确定时间表示部分为 OPEN
 - Owner：Memory Domain Model（MB-01）
