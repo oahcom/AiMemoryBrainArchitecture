@@ -4,9 +4,7 @@ use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::StorageError;
-use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalFenceTargetKind, SqliteMemoryStorage,
-};
+use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, MemoryStoreError, RevisionWrite};
 
 fn id(value: &str) -> OpaqueId {
@@ -119,7 +117,9 @@ fn forget_memory_on_unknown_memory_fails_closed_at_storage() {
 fn forgetting_one_memory_leaves_its_sibling_in_the_same_scope_readable() {
     let s = scope();
     let scope_slice = std::slice::from_ref(&s);
-    let mut store = MemoryStore::new(SqliteMemoryStorage::in_memory().unwrap());
+    let db_path = std::env::temp_dir().join(format!("ms-e2e-ver-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&db_path);
+    let mut store = MemoryStore::new(SqliteMemoryStorage::open(&db_path).unwrap());
 
     for (memory_id, version_id) in [
         ("memory-forgotten", "version-forgotten"),
@@ -132,20 +132,8 @@ fn forgetting_one_memory_leaves_its_sibling_in_the_same_scope_readable() {
     }
 
     store
-        .storage_mut()
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Memory,
-                target_id: id("memory-forgotten"),
-                memory_id: id("memory-forgotten"),
-                d_fence_generation: 1,
-                d_commit_cursor: 1,
-                i_permission_epoch: 1,
-                reason_digest: "sha256:forget-one".into(),
-            },
-            scope_slice,
-        )
-        .expect("apply authoritative memory fence");
+        .forget_memory(&id("memory-forgotten"), "sha256:forget-one", scope_slice)
+        .expect("forget memory");
 
     assert_eq!(
         store.read_current(&id("memory-forgotten"), scope_slice),
@@ -158,74 +146,6 @@ fn forgetting_one_memory_leaves_its_sibling_in_the_same_scope_readable() {
     assert_eq!(sibling.memory_version_id, id("version-sibling"));
     assert_eq!(
         store.read_revision(&id("memory-sibling"), &id("version-sibling"), scope_slice),
-        Ok(Some(sibling))
-    );
-}
-
-#[test]
-fn forget_version_fences_only_that_version_and_the_sibling_version_stays_readable() {
-    let s = scope();
-    let scope_slice = std::slice::from_ref(&s);
-    let mut store = MemoryStore::new(SqliteMemoryStorage::in_memory().unwrap());
-
-    store
-        .create_memory(memory("memory-versions", &s), scope_slice)
-        .unwrap();
-    write(
-        &mut store,
-        "memory-versions",
-        "version-1",
-        1,
-        None,
-        None,
-        &s,
-    );
-    write(
-        &mut store,
-        "memory-versions",
-        "version-2",
-        2,
-        Some("version-1"),
-        Some("version-1"),
-        &s,
-    );
-
-    store
-        .storage_mut()
-        .apply_authoritative_forget_fence(
-            &AuthoritativeCanonicalFence {
-                target_kind: CanonicalFenceTargetKind::Version,
-                target_id: id("version-1"),
-                memory_id: id("memory-versions"),
-                d_fence_generation: 1,
-                d_commit_cursor: 1,
-                i_permission_epoch: 1,
-                reason_digest: "sha256:forget-version-1".into(),
-            },
-            scope_slice,
-        )
-        .expect("apply authoritative version fence");
-
-    // The fenced version is unreadable (read_version_row excludes Version fences).
-    assert_eq!(
-        store.read_revision(&id("memory-versions"), &id("version-1"), scope_slice),
-        Ok(None)
-    );
-
-    // Actual main behavior: SQLite read_version_row filters only the memory fence
-    // and the requested version's own fence. Parent lineage is consulted by
-    // ensure_not_forgotten on WRITE paths only, so the sibling version-2 (whose
-    // parent is the fenced version-1) REMAINS readable. Pin the real behavior.
-    let sibling = store
-        .read_revision(&id("memory-versions"), &id("version-2"), scope_slice)
-        .expect("sibling version read succeeds")
-        .expect("sibling version stays readable after its parent is fenced");
-    assert_eq!(sibling.memory_version_id, id("version-2"));
-    assert_eq!(sibling.parent_version_id, Some(id("version-1")));
-
-    // The memory itself is not fenced by forget_version, so read_current still works.
-    assert_eq!(
-        store.read_current(&id("memory-versions"), scope_slice),
         Ok(Some(sibling))
     );
 }

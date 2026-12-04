@@ -570,7 +570,7 @@ mod tests {
         );
         let conversion_authority = crate::verified_read::test_authority_for(&conversion_request);
         let persisted = [
-            memory_storage::IndexWatermark {
+            crate::IndexWatermark {
                 partition_id: "fts".to_owned(),
                 partition_kind: IndexPartitionKind::Fts5,
                 applied_through: CanonicalCommitCursor::new(COMMIT),
@@ -581,7 +581,7 @@ mod tests {
                 schema_version: None,
                 has_gap: false,
             },
-            memory_storage::IndexWatermark {
+            crate::IndexWatermark {
                 partition_id: "vector".to_owned(),
                 partition_kind: IndexPartitionKind::Vector,
                 applied_through: CanonicalCommitCursor::new(COMMIT),

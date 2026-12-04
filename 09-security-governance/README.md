@@ -13,7 +13,7 @@ document_metadata:
         value: "d4a0062e9bd57b7786c32291694e78ef255318943ffd3faf03ab373336aba369"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "AID-2026-109 bounded I source-root recovery"
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Navigation index only; each of the five linked contracts declares canonical_status: Canonical in its own frontmatter; normative_status remains Informative."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null

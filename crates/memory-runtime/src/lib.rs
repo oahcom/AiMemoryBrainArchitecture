@@ -27,9 +27,9 @@ pub use memory_domain::{
     CanonicalCommitCursor, ForgetFenceCursor, LifecycleEventCursor, PermissionEpoch,
 };
 
-/// `IndexWatermark` and `IndexPartitionKind` have one definition, in
-/// `memory-storage` (V3:36); these re-exports keep the runtime paths stable.
-pub use memory_storage::{IndexPartitionKind, IndexWatermark};
+/// `IndexWatermark` and `IndexPartitionKind` are owned by `memory-storage`
+/// and exposed through the L3 `memory-store` facade (V3:36).
+pub use memory_store::{IndexPartitionKind, IndexWatermark};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RetrievalScopeFilter {
@@ -301,7 +301,7 @@ mod verified_suppression_pipeline_tests {
         let request = request();
         let authority = crate::verified_read::test_authority_for(&request);
         let raw = [
-            memory_storage::IndexWatermark {
+            IndexWatermark {
                 partition_id: FTS5_ID.to_owned(),
                 partition_kind: IndexPartitionKind::Fts5,
                 applied_through: CanonicalCommitCursor::new(100),
@@ -312,7 +312,7 @@ mod verified_suppression_pipeline_tests {
                 schema_version: None,
                 has_gap: false,
             },
-            memory_storage::IndexWatermark {
+            IndexWatermark {
                 partition_id: VECTOR_ID.to_owned(),
                 partition_kind: IndexPartitionKind::Vector,
                 applied_through: CanonicalCommitCursor::new(100),

@@ -343,6 +343,34 @@ pub enum AuthorizationOperation {
     EventReplay,
 }
 
+/// Canonical persisted scope IDs for the `memory` grant domain.
+///
+/// Persisted `scope_id` values are opaque strings at the storage boundary, so
+/// these constants are the in-tree source of truth a caller must pass down
+/// instead of re-typing a literal.
+pub mod scope {
+    pub const MEMORY_READ: &str = "memory:read";
+    pub const MEMORY_WRITE: &str = "memory:write";
+    pub const MEMORY_FORGET: &str = "memory:forget";
+}
+
+/// Returns whether one persisted grant scope authorizes forgetting `target`.
+///
+/// The grant table has no target column, so a target-scoped forget grant is
+/// encoded in the scope ID: either the bare [`scope::MEMORY_FORGET`] (any
+/// target in the tenant) or `memory:forget:<target_id>`.
+pub fn forget_scope_matches(scope_id: &str, target: &str) -> bool {
+    if target.is_empty() {
+        return false;
+    }
+
+    match scope_id.strip_prefix(scope::MEMORY_FORGET) {
+        Some("") => true,
+        Some(rest) => rest.strip_prefix(':') == Some(target),
+        None => false,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Authorization request
 // ---------------------------------------------------------------------------
@@ -2006,5 +2034,21 @@ mod timestamp_instant_tests {
             make(expires_at, issued_at),
             Err(AuthorizationError::DecisionExpired)
         );
+    }
+}
+
+#[cfg(test)]
+mod forget_scope_tests {
+    use super::forget_scope_matches;
+
+    #[test]
+    fn forget_scope_matches_bare_and_target_scoped_grants_only() {
+        assert!(forget_scope_matches("memory:forget", "memory-1"));
+        assert!(forget_scope_matches("memory:forget:memory-1", "memory-1"));
+        assert!(!forget_scope_matches("memory:forget:memory-2", "memory-1"));
+        assert!(!forget_scope_matches("memory:forget-memory-1", "memory-1"));
+        assert!(!forget_scope_matches("memory:forget", ""));
+        assert!(!forget_scope_matches("memory:read", "memory-1"));
+        assert!(!forget_scope_matches("memory:write", "memory-1"));
     }
 }

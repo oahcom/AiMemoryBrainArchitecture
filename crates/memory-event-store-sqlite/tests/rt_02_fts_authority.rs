@@ -114,6 +114,7 @@ fn request(query: &str) -> Fts5SearchRequest {
     }
 }
 
+#[allow(dead_code)]
 fn fence(kind: CanonicalFenceTargetKind, target_id: &str) -> AuthoritativeCanonicalFence {
     AuthoritativeCanonicalFence {
         target_kind: kind,
@@ -342,12 +343,42 @@ fn production_fence_writer_retires_the_target_in_the_same_transaction() {
     let (memory_id, version_id) = seed(&mut fx, "rt02-writer", "rt02writertoken");
     let scopes = [scope("s1")];
 
-    fx.store
-        .apply_authoritative_forget_fence(
-            &fence(CanonicalFenceTargetKind::Memory, "rt02-writer"),
-            &scopes,
+    {
+        let conn = fx.raw();
+        conn.execute(
+            "INSERT OR IGNORE INTO memory_transport_identities
+             (principal_id, tenant_id, principal_class, status, created_at, revoked_at)
+             VALUES ('rt02-principal', 'rt02-tenant', 'service', 'active', '2026-12-03T00:00:00Z', NULL)",
+            [],
         )
-        .expect("apply D fence");
+        .expect("insert identity");
+        conn.execute(
+            "INSERT OR REPLACE INTO memory_authorization_epochs (principal_id, tenant_id, grant_domain, epoch)
+             VALUES ('rt02-principal', 'rt02-tenant', 'memory', 1)",
+            [],
+        )
+        .expect("insert epoch");
+        conn.execute(
+            "INSERT OR IGNORE INTO memory_authorization_grants
+             (principal_id, tenant_id, grant_domain, scope_id, epoch, status)
+             VALUES ('rt02-principal', 'rt02-tenant', 'memory', 'memory:forget', 1, 'active')",
+            [],
+        )
+        .expect("insert grant");
+    }
+    let required = vec![
+        "memory:forget".to_owned(),
+        "memory:forget:rt02-writer".to_owned(),
+    ];
+    let auth = memory_storage_sqlite::forget::ForgetAuthorization {
+        principal_id: "rt02-principal",
+        tenant_id: "rt02-tenant",
+        nonce: "nonce-rt02-writer",
+        required_scopes: &required,
+    };
+    fx.store
+        .forget_t1_authorized(&memory_id, "sha256:rt02-writer", &scopes, &auth)
+        .expect("forget_t1_authorized");
 
     // The production entry point is a full forget, not a bare fence row.
     assert!(fx

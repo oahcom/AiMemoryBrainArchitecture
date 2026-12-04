@@ -3,7 +3,10 @@
 //! This module deliberately provides no write API. Identity and grant
 //! provisioning remains an independently governed management operation.
 
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
+
+use memory_authorization::AuthorizationEvidence;
+use memory_storage::StorageError;
 
 /// Fail-closed result classification for persisted authority lookups.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -14,6 +17,8 @@ pub enum AuthorityLookupError {
     Unavailable,
     /// A persisted row exists but violates the authority contract.
     Invalid,
+    /// The evidence was issued under an earlier permission epoch.
+    Stale,
 }
 
 /// Persisted identity status.
@@ -122,6 +127,14 @@ impl super::SqliteMemoryStorage {
                     epoch,
                     status
                 );
+
+            CREATE TABLE IF NOT EXISTS memory_forget_nonces (
+                principal_id TEXT NOT NULL,
+                tenant_id    TEXT NOT NULL,
+                nonce        TEXT NOT NULL,
+                consumed_at  TEXT NOT NULL,
+                PRIMARY KEY (principal_id, tenant_id, nonce)
+            );
             ",
         )
     }
@@ -134,12 +147,18 @@ impl super::SqliteMemoryStorage {
         &self,
         principal_id: &str,
     ) -> Result<TransportIdentity, AuthorityLookupError> {
+        Self::read_transport_identity_on(&self.connection, principal_id)
+    }
+
+    fn read_transport_identity_on(
+        connection: &rusqlite::Connection,
+        principal_id: &str,
+    ) -> Result<TransportIdentity, AuthorityLookupError> {
         if !validate_non_empty(principal_id) {
             return Err(AuthorityLookupError::Invalid);
         }
 
-        let row = self
-            .connection
+        let row = connection
             .query_row(
                 "
                 SELECT
@@ -208,11 +227,107 @@ impl super::SqliteMemoryStorage {
         principal_id: &str,
         expected_tenant_id: &str,
     ) -> Result<AuthorizationSnapshot, AuthorityLookupError> {
+        Self::read_authorization_snapshot_on(&self.connection, principal_id, expected_tenant_id)
+    }
+
+    /// Atomically advances the persisted epoch for one principal's memory
+    /// grant domain and moves every grant row to that same epoch.
+    pub fn advance_authorization_epoch(
+        &self,
+        principal_id: &str,
+        tenant_id: &str,
+    ) -> Result<u64, AuthorityLookupError> {
+        if !validate_non_empty(principal_id) || !validate_non_empty(tenant_id) {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        let tx = Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        let next_epoch: Option<i64> = tx
+            .query_row(
+                "
+                UPDATE memory_authorization_epochs
+                SET epoch = epoch + 1
+                WHERE principal_id = ?1
+                  AND tenant_id = ?2
+                  AND grant_domain = 'memory'
+                  AND epoch < 9223372036854775807
+                RETURNING epoch
+                ",
+                params![principal_id, tenant_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        let next_epoch = next_epoch.ok_or(AuthorityLookupError::Unknown)?;
+        if next_epoch < 1 {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        tx.execute(
+            "
+            UPDATE memory_authorization_grants
+            SET epoch = ?3
+            WHERE principal_id = ?1
+              AND tenant_id = ?2
+              AND grant_domain = 'memory'
+            ",
+            params![principal_id, tenant_id, next_epoch],
+        )
+        .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        tx.commit().map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        u64::try_from(next_epoch).map_err(|_| AuthorityLookupError::Invalid)
+    }
+
+    /// Revalidates issuer-minted evidence against the current persisted
+    /// principal, tenant, grant epoch, and granted scopes.
+    pub fn validate_authorization_evidence_current(
+        &self,
+        evidence: &AuthorizationEvidence,
+    ) -> Result<(), AuthorityLookupError> {
+        let tx = Transaction::new_unchecked(&self.connection, TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        let snapshot = Self::read_authorization_snapshot_on(
+            &tx,
+            evidence.principal().as_str(),
+            evidence.tenant().as_str(),
+        )?;
+
+        if snapshot.epoch != evidence.permission_epoch().value() {
+            return Err(AuthorityLookupError::Stale);
+        }
+
+        if evidence.scopes().iter().any(|requested| {
+            !snapshot
+                .scopes
+                .iter()
+                .any(|granted| granted.scope_id == requested.scope_id.as_str())
+        }) {
+            return Err(AuthorityLookupError::Invalid);
+        }
+
+        tx.commit().map_err(|_| AuthorityLookupError::Unavailable)?;
+
+        Ok(())
+    }
+
+    /// The snapshot read itself, bound to a caller-supplied connection so the
+    /// same rules run inside an open write transaction.
+    fn read_authorization_snapshot_on(
+        connection: &rusqlite::Connection,
+        principal_id: &str,
+        expected_tenant_id: &str,
+    ) -> Result<AuthorizationSnapshot, AuthorityLookupError> {
         if !validate_non_empty(principal_id) || !validate_non_empty(expected_tenant_id) {
             return Err(AuthorityLookupError::Invalid);
         }
 
-        let identity = self.read_transport_identity(principal_id)?;
+        let identity = Self::read_transport_identity_on(connection, principal_id)?;
 
         if identity.status != IdentityStatus::Active {
             return Err(AuthorityLookupError::Unknown);
@@ -222,8 +337,7 @@ impl super::SqliteMemoryStorage {
             return Err(AuthorityLookupError::Invalid);
         }
 
-        let epoch_row = self
-            .connection
+        let epoch_row = connection
             .query_row(
                 "
                 SELECT principal_id, tenant_id, grant_domain, epoch
@@ -248,8 +362,7 @@ impl super::SqliteMemoryStorage {
         let epoch_row = match epoch_row {
             Some(row) => row,
             None => {
-                let has_orphaned_grants: bool = self
-                    .connection
+                let has_orphaned_grants: bool = connection
                     .query_row(
                         "
                         SELECT EXISTS(
@@ -285,8 +398,7 @@ impl super::SqliteMemoryStorage {
 
         let epoch = u64::try_from(epoch_value).map_err(|_| AuthorityLookupError::Invalid)?;
 
-        let mut statement = self
-            .connection
+        let mut statement = connection
             .prepare(
                 "
                 SELECT
@@ -352,6 +464,70 @@ impl super::SqliteMemoryStorage {
             epoch,
             scopes,
         })
+    }
+
+    /// Re-reads identity, epoch and grants on the caller's open write
+    /// transaction, then consumes `nonce`.
+    ///
+    /// Reading through `connection` is the whole point: the authorization
+    /// check and the forget writes share one transaction, so a revocation
+    /// committed after this check cannot land between check and write.
+    ///
+    /// `required_scopes` is an exact-match set. Target scoping is decided by
+    /// the caller from `memory_authorization::scope` constants, so this
+    /// boundary does no string parsing.
+    pub(crate) fn authorize_forget_in_tx(
+        connection: &rusqlite::Connection,
+        principal_id: &str,
+        tenant_id: &str,
+        nonce: &str,
+        required_scopes: &[String],
+    ) -> Result<(), StorageError> {
+        if nonce.trim().is_empty() || required_scopes.is_empty() {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let snapshot = Self::read_authorization_snapshot_on(connection, principal_id, tenant_id)
+            .map_err(|_| StorageError::PermissionDenied)?;
+
+        let granted = snapshot
+            .scopes
+            .iter()
+            .any(|grant| required_scopes.iter().any(|scope| scope == &grant.scope_id));
+
+        if !granted {
+            return Err(StorageError::PermissionDenied);
+        }
+
+        let consumed: bool = connection
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM memory_forget_nonces
+                    WHERE principal_id = ?1 AND tenant_id = ?2 AND nonce = ?3
+                 )",
+                params![principal_id, tenant_id, nonce],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        if consumed {
+            return Err(StorageError::IdempotencyConflict);
+        }
+
+        connection
+            .execute(
+                "INSERT INTO memory_forget_nonces (principal_id, tenant_id, nonce, consumed_at)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    principal_id,
+                    tenant_id,
+                    nonce,
+                    crate::SqliteMemoryStorage::recorded_at()
+                ],
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(())
     }
 }
 

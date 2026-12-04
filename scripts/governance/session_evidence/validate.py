@@ -2217,7 +2217,10 @@ def parse_pr_issue_table(
         stripped = lines[index].strip()
 
         if not stripped.startswith("|"):
-            if result:
+            # A blank line or other non-table line terminates the
+            # mapping table once its separator has been encountered.
+            # Before the separator, allow spacing around the header.
+            if result or separator_seen:
                 break
             index += 1
             continue

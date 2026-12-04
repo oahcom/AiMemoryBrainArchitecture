@@ -88,6 +88,12 @@ struct RegistryState {
     domains: HashMap<PolicyDomain, DomainState>,
 }
 
+/// Process-local model of per-domain epoch progression.
+///
+/// This registry is useful for sequencing, monotonicity, and concurrency
+/// checks within one process. It is not durable authorization authority:
+/// resource boundaries must compare evidence against their persisted
+/// PermissionEpoch source before accepting an operation.
 #[derive(Debug, Default)]
 pub struct PermissionEpochRegistry {
     state: Mutex<RegistryState>,

@@ -1059,6 +1059,7 @@ mod tests {
                     epistemic_qualifiers: vec![],
                     content_hash: (*content_hash).into(),
                     rendered_bytes: *rendered_bytes,
+                    taint: memory_domain::TaintSet::clean(),
                 },
             )
             .collect::<Vec<_>>();
@@ -1150,6 +1151,7 @@ mod tests {
             evidence_refs: vec![],
             epistemic_qualifiers: vec![],
             content_hash: "test-hash".into(),
+            taint: memory_domain::TaintSet::clean(),
         };
         build_context(
             identity,

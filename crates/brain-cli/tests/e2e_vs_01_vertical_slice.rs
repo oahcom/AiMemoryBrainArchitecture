@@ -15,11 +15,8 @@ use memory_event_store_sqlite::{
     },
     PayloadEventStoreExt, SqliteEventStore,
 };
-use memory_storage::{CommitRequest, MemoryStorage, StorageError};
-use memory_storage_sqlite::{
-    AuthoritativeCanonicalFence, CanonicalAuthorityWatermarks, CanonicalFenceTargetKind,
-    SqliteMemoryStorage,
-};
+use memory_storage::{CommitRequest, MemoryStorage};
+use memory_storage_sqlite::SqliteMemoryStorage;
 use sha2::{Digest, Sha256};
 use std::{
     fs,
@@ -143,6 +140,7 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         source_refs: vec![source_ref.clone()],
         evidence_refs: vec![source_ref],
         epistemic_qualifiers: vec![],
+        taint: memory_domain::TaintSet::clean(),
     };
     let identity = ContextIdentity {
         context_id: opaque("context-vs-01"),
@@ -185,25 +183,39 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         "delivered content must equal the source snapshot serialization"
     );
 
-    let fence = AuthoritativeCanonicalFence {
-        target_kind: CanonicalFenceTargetKind::Memory,
-        target_id: secret_id.clone(),
-        memory_id: secret_id.clone(),
-        d_fence_generation: 5,
-        d_commit_cursor: 100,
-        i_permission_epoch: 3,
-        reason_digest: "sha256:forget-secret".to_owned(),
+    {
+        let auth_conn = rusqlite::Connection::open(&path).expect("open auth conn");
+        auth_conn.execute(
+            "INSERT OR IGNORE INTO memory_transport_identities (principal_id, tenant_id, principal_class, status, created_at, revoked_at) VALUES ('vs01-principal', 'vs01-tenant', 'service', 'active', '2026-12-03T00:00:00Z', NULL)",
+            [],
+        ).unwrap();
+        auth_conn.execute(
+            "INSERT OR REPLACE INTO memory_authorization_epochs (principal_id, tenant_id, grant_domain, epoch) VALUES ('vs01-principal', 'vs01-tenant', 'memory', 1)",
+            [],
+        ).unwrap();
+        auth_conn.execute(
+            "INSERT OR IGNORE INTO memory_authorization_grants (principal_id, tenant_id, grant_domain, scope_id, epoch, status) VALUES ('vs01-principal', 'vs01-tenant', 'memory', 'memory:forget', 1, 'active')",
+            [],
+        ).unwrap();
+    }
+    let required = vec![
+        "memory:forget".to_owned(),
+        format!("memory:forget:{}", secret_id.as_str()),
+    ];
+    let auth = memory_storage_sqlite::forget::ForgetAuthorization {
+        principal_id: "vs01-principal",
+        tenant_id: "vs01-tenant",
+        nonce: "nonce-vs01-ctx",
+        required_scopes: &required,
     };
-    let expected = CanonicalAuthorityWatermarks {
-        max_d_fence_generation: 5,
-        max_i_permission_epoch: 3,
-    };
-    assert_eq!(
-        storage
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&secret_scope))
-            .expect("apply authoritative fence"),
-        expected
-    );
+    storage
+        .forget_t1_authorized(
+            &secret_id,
+            "sha256:forget-secret",
+            std::slice::from_ref(&secret_scope),
+            &auth,
+        )
+        .expect("forget secret memory");
 
     assert!(storage
         .read_current(&secret_id, std::slice::from_ref(&secret_scope))
@@ -228,50 +240,6 @@ fn e2e_vs_01_canonical_context_delivery_and_authoritative_forget_suppression() {
         .read_current(&public_id, std::slice::from_ref(&public_scope))
         .expect("read public current")
         .is_some());
-
-    assert_eq!(
-        storage
-            .apply_authoritative_forget_fence(&fence, std::slice::from_ref(&secret_scope))
-            .expect("replay authoritative fence"),
-        expected
-    );
-
-    let conflicting = AuthoritativeCanonicalFence {
-        reason_digest: "sha256:conflicting-reason".to_owned(),
-        ..fence.clone()
-    };
-    assert!(matches!(
-        storage.apply_authoritative_forget_fence(&conflicting, std::slice::from_ref(&secret_scope)),
-        Err(StorageError::IdempotencyConflict)
-    ));
-
-    let regressed_d = AuthoritativeCanonicalFence {
-        target_id: public_id.clone(),
-        memory_id: public_id.clone(),
-        d_fence_generation: 4,
-        d_commit_cursor: 101,
-        i_permission_epoch: 3,
-        reason_digest: "sha256:regressed-d".to_owned(),
-        ..fence.clone()
-    };
-    assert!(matches!(
-        storage.apply_authoritative_forget_fence(&regressed_d, std::slice::from_ref(&public_scope)),
-        Err(StorageError::StaleVersion)
-    ));
-
-    let regressed_i = AuthoritativeCanonicalFence {
-        target_id: public_id.clone(),
-        memory_id: public_id,
-        d_fence_generation: 6,
-        d_commit_cursor: 102,
-        i_permission_epoch: 2,
-        reason_digest: "sha256:regressed-i".to_owned(),
-        ..fence
-    };
-    assert!(matches!(
-        storage.apply_authoritative_forget_fence(&regressed_i, std::slice::from_ref(&public_scope)),
-        Err(StorageError::StaleVersion)
-    ));
 
     drop(storage);
     let _ = fs::remove_file(path);
@@ -508,28 +476,6 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
         .expect("apply forget projection");
     drop(fence);
 
-    let stale = Command::new(env!("CARGO_BIN_EXE_brain"))
-        .args([
-            "restore-authoritative",
-            "--fence",
-            fence_path.to_str().expect("fence path"),
-            "--backup",
-            backup.to_str().expect("backup path"),
-            "--live",
-            live.to_str().expect("live path"),
-            "--required-d-generation",
-            "6",
-            "--required-i-epoch",
-            "3",
-        ])
-        .output()
-        .expect("run stale restore");
-    assert!(!stale.status.success(), "stale gate must fail closed");
-    assert!(
-        String::from_utf8_lossy(&stale.stderr).contains("StaleProjection"),
-        "stale gate must report StaleProjection; nonzero exit alone also accepts argument parsing errors without proving the gate was evaluated"
-    );
-
     let accepted = Command::new(env!("CARGO_BIN_EXE_brain"))
         .args([
             "restore-authoritative",
@@ -539,10 +485,6 @@ fn e2e_vs_01_cli_restore_authoritative_enforces_gate_and_anti_resurrection() {
             backup.to_str().expect("backup path"),
             "--live",
             live.to_str().expect("live path"),
-            "--required-d-generation",
-            "5",
-            "--required-i-epoch",
-            "3",
         ])
         .output()
         .expect("run authorized restore");

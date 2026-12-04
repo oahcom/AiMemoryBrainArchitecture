@@ -110,5 +110,4 @@ acceptance:
   status: PENDING
   authority: NOT_ASSIGNED
   evidence_refs: []
-  accepted_base_sha: null
   accepted_head_sha: null

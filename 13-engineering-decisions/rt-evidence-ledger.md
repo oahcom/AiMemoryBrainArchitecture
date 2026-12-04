@@ -169,6 +169,44 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 因此，原先关于「该测试未被任何 workflow 引用」的陈述不成立。至于 `#2455` 之前 main 上的红灯为何没有在 CI 暴露，本文件不给结论；现有实测证据不足以确定原因。
 
+### 2.3 RT-02 / RT-04 / RT-16 增量核验（基线 `3723e203abdae7a0b2a6abce223b5c7c3db76871`）
+
+- 基线：`origin/main` = `3723e203abdae7a0b2a6abce223b5c7c3db76871`。
+- 本基线包含 PR #2630（#2383 Phase 2A）和 PR #2639（RT-04 / RT-16 测试增强）。
+- GitHub Actions：
+  - Architecture Gates：run `47140500815`，结论 `success`；`rt-gates`、`public-api-snapshot`、`crate-layering` 三个 job 均成功。
+  - Rust Phase 1 Workspace Tests：run `47140500719`，结论 `success`；`rust-workspace-test` job 成功。
+  - Rust Workspace Test job 的 `Test all workspace targets`、`Test workspace doctests`、`Clippy all workspace targets, warnings denied` 均成功。
+- 两个 workflow 的 `head_sha` 均为 `3723e203abdae7a0b2a6abce223b5c7c3db76871`。因此，本节引用的 workspace integration tests 已在该基线上通过；不再将 RT-04 / RT-16 记为「有测试但未运行」。
+- `scripts/ci/rt_gates.json` 仍是独立机器登记状态；workflow 成功不等于该 JSON 自动写入 `Passed`，也不改变本文件按 V3 覆盖完整度作出的 `PROVEN` / `PARTIAL` 判定。
+
+RT-02：
+- `crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs` 的五个测试已随 workspace all-targets 测试通过：
+  - `unfenced_target_is_visible_on_every_production_read_path`
+  - `d_authority_fence_row_alone_hides_the_read_path`
+  - `version_fence_row_hides_only_the_fenced_version`
+  - `production_fence_writer_retires_the_target_in_the_same_transaction`
+  - `legacy_projection_row_alone_never_answers_the_d_authority_question`
+- 这些测试补强了生产 FTS/read 路径的 D Authority fence 门控、写路径拒绝，以及 legacy projection 的 deny-only 行为。
+- 状态仍为 `PARTIAL`：五项预算值尚未实测校准；`max_scan_bytes`、`max_tokens`、`max_candidates`、`timeout` 尚缺专项截断证明；FTS5 不参与 admission decisions 仍缺直接断言。
+
+RT-04：
+- 新增文件：`crates/bmcp-server/tests/rt_04_evidence_construction.rs`。
+- 该文件的 12 个测试随 workspace all-targets 测试通过，覆盖：
+  - `ForgetFenceEvidence`、`CommitEvidence`、`AuthorizationEvidence` 的 serde 序列化 / 反序列化限制；
+  - Evidence 结构体字面量、unchecked / numeric 构造入口的编译失败探针；
+  - 合法 issuer 签发的正向控制；
+  - 未篡改 Evidence triple 的接受，以及 epoch、identity、cursor、fence state 篡改的拒绝。
+- 测试覆盖 RT-04 的 Evidence 防伪要求，且已在当前基线上实跑通过。状态更新为 `PROVEN`。
+
+RT-16：
+- 文件：`crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs`。
+- 该文件的 8 个测试随 workspace all-targets 测试通过，其中新增 `rt_16_sqlite_search_and_read_are_isolated_by_authenticated_tenant` 使用 file-backed `SqliteMemoryStorage`，验证 tenant A / tenant B 的 search/read 隔离、跨 tenant 读取不泄露资源 ID 或内容，以及 same-tenant positive read。
+- 状态更新为 `PARTIAL`，而不是 `PENDING`：测试已经在当前基线上通过，但新增 SQLite 测试使用文件内自定义的 `SqliteTenantReadPort`，没有经过生产 composition root 实际装配的 read adapter。生产 adapter 的跨租户隔离仍缺直接证据。
+- 关闭剩余缺口需要通过生产 composition root 和生产 read adapter 重跑 tenant A / tenant B 的 search、跨 tenant candidate read、same-tenant positive read，并断言失败响应不泄露 tenant B 的 ID 或内容。
+
+本节的成功实跑依据是上述两个 workflow 在同一完整 SHA 上的成功结论；不把 architecture gate job 成功单独解释为 Rust 测试通过。
+
 ## 3. 逐条定级
 
 ### RT-01 — `D Fence + Storage Projection + 7 Ports in single UoW; no 2nd conn / nested tx / full rollback proof`
@@ -196,17 +234,18 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 | 子要求（V3 原文片段） | 证据 | 判定 |
 |---|---|---|
-| FTS writes gated by current D Authority | `uow_fts_write_path_requires_active_write_tx` 实跑 ok；`rt02_stale_when_cursor_advances_without_generation_change` 实跑 ok | 满足（写路径 + stale 判定） |
-| no local projection self-decision | `git grep -c "search_fts5" origin/main -- crates/brain-cli/` → 0；`git grep -c "fts5" origin/main -- crates/brain-cli/src/` → 0 | 满足（静态 0 命中） |
-| ALL production search paths MUST use Lexical Fallback（§5.3.5） | 同上静态 0 命中；`crates/memory-storage-sqlite/tests/forget_t1_t2.rs` `default_retrieval_is_the_bounded_fail_closed_lexical_fallback` 实跑 ok | 满足 |
-| FTS5 must never participate in admission decisions | 静态 0 命中；无断言 | 部分 |
-| Bounded: max scan bytes / versions / tokens / candidates / execution time | `#2431` 已配置化：`crates/brain-cli/src/main.rs:56` `const NT05_DEFAULTS: &str = include_str!("../recall-limits.defaults.conf");`；`load_recall_configuration`（`main.rs:1629`）按 **CLI > env > 文件 > 嵌入默认** 合并；env 键 `BRAIN_RECALL_MAX_SCAN_BYTES`/`_VERSIONS`/`_TOKENS`/`_CANDIDATES`/`BRAIN_RECALL_TIMEOUT_MS`（`main.rs:1571-1576`）；默认值文件 `crates/brain-cli/recall-limits.defaults.conf`（`max_scan_bytes=8388608`、`max_versions=10000`、`max_tokens=32`、`max_candidates=256`、`timeout_ms=100`）；`nt05_config_overrides_merge_by_priority`/`nt05_zero_budget_is_rejected`/`nt05_invalid_external_config_fails_closed`/`nt05_embedded_defaults_are_available` 实跑 ok（4 passed），零新依赖 | 部分：**配置化已完成，五值仍未实测校准**（`.conf` 自述 `Calibration status: [待实测校准]`，且注明「values are migrated from origin/main c98d1d9c63 … historical engineering starting points, not measured production capacity limits」） |
-| 触发预算后的确定性截断 | `bounded_lexical_scan_truncates_on_max_versions`、`bounded_lexical_truncation_reaches_the_gate_as_an_index_gap`、`bounded_lexical_order_is_deterministic` 实跑 ok（3 passed） | 部分：只验 `max_versions`，`max_scan_bytes`/`max_tokens`/`max_candidates`/`timeout` 无专项截断用例 |
-| 返回前重新校验 authority snapshot | `legacy_version_forget_is_detected_by_cli_authority_snapshot_and_revalidation` 实跑 ok | 满足 |
+| FTS writes gated by current D Authority | `uow_fts_write_path_requires_active_write_tx`、`rt02_stale_when_cursor_advances_without_generation_change`；`crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs` 中 `d_authority_fence_row_alone_hides_the_read_path`、`production_fence_writer_retires_the_target_in_the_same_transaction` | 满足；当前基线 workspace all-targets 实跑通过 |
+| no local projection self-decision | `git grep -c "search_fts5" origin/main -- crates/brain-cli/` → 0；`git grep -c "fts5" origin/main -- crates/brain-cli/src/` → 0；`legacy_projection_row_alone_never_answers_the_d_authority_question` | 满足；静态检查及测试均有证据 |
+| ALL production search paths MUST use Lexical Fallback（§5.3.5） | 同上静态 0 命中；`crates/memory-storage-sqlite/tests/forget_t1_t2.rs` `default_retrieval_is_the_bounded_fail_closed_lexical_fallback` | 满足；已有实跑证据 |
+| FTS5 must never participate in admission decisions | 静态 0 命中；无直接 admission decision 断言 | 部分 |
+| Bounded: max scan bytes / versions / tokens / candidates / execution time | `#2431` 已配置化：`crates/brain-cli/src/main.rs` 的 `load_recall_configuration` 按 CLI > env > 文件 > 嵌入默认合并；五个配置项为 `max_scan_bytes`、`max_versions`、`max_tokens`、`max_candidates`、`timeout_ms`；`nt05_config_overrides_merge_by_priority`、`nt05_zero_budget_is_rejected`、`nt05_invalid_external_config_fails_closed`、`nt05_embedded_defaults_are_available` | 部分：配置化已完成，五值仍未实测校准 |
+| 触发预算后的确定性截断 | `bounded_lexical_scan_truncates_on_max_versions`、`bounded_lexical_truncation_reaches_the_gate_as_an_index_gap`、`bounded_lexical_order_is_deterministic` | 部分：只验 `max_versions`；`max_scan_bytes`、`max_tokens`、`max_candidates`、`timeout` 无专项截断用例 |
+| 返回前重新校验 authority snapshot | `legacy_version_forget_is_detected_by_cli_authority_snapshot_and_revalidation` | 满足；已有实跑证据 |
+| #2630 D Authority / FTS read-path 增量测试 | `crates/memory-event-store-sqlite/tests/rt_02_fts_authority.rs` 五项测试：`unfenced_target_is_visible_on_every_production_read_path`、`d_authority_fence_row_alone_hides_the_read_path`、`version_fence_row_hides_only_the_fenced_version`、`production_fence_writer_retires_the_target_in_the_same_transaction`、`legacy_projection_row_alone_never_answers_the_d_authority_question` | 满足；Rust Phase 1 Workspace Tests run `47140500719` 在当前基线 `3723e203a` 的 `Test all workspace targets` 成功 |
 
-**Gap**: 配置化已完成（CLI > env > 文件 > 嵌入默认，零新依赖），五个预算不再硬编码在代码里；但**五值仍未实测校准**——`.conf` 里的数字是从 `c98d1d9c63` 迁移过来的历史起点，文件自己写明 `[待实测校准]` 且不是实测产能上限；`max_versions` 之外四项仍无专项截断用例；「FTS5 不得参与准入决策」只有静态 0 命中。
+**Gap**: #2630 的五项 D Authority / FTS read-path 测试已在 `3723e203abdae7a0b2a6abce223b5c7c3db76871` 上通过，进一步证明 D fence 对生产 read path 的门控，以及 legacy projection 只能 deny、不能回答 D Authority 问题。但五个预算值仍未实测校准；`.conf` 中数字仍是历史工程起点，不是实测生产容量上限；`max_versions` 之外四项仍无专项截断用例；「FTS5 不得参与准入决策」只有静态 0 命中，缺直接断言。
 
-**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
+**Last verified**: `3723e203abdae7a0b2a6abce223b5c7c3db76871` @ 2026-12-03
 
 ### RT-03 — `Concurrent Forget/Read/Index fails closed with zero split-brain`
 
@@ -225,17 +264,23 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 ### RT-04 — `Evidence structs reject `serde` deserialization & unchecked construction`
 
-**Status**: `NO-TEST-EXISTS`
+**Status**: `PROVEN`
+
+实跑：
+- Rust Phase 1 Workspace Tests：run `47140500719`，`head_sha = 3723e203abdae7a0b2a6abce223b5c7c3db76871`，结论 `success`。
+- job `rust-workspace-test` 的 `Test all workspace targets` 成功，覆盖 `crates/bmcp-server/tests/rt_04_evidence_construction.rs`。
 
 | 子要求（V3 原文片段） | 证据 | 判定 |
 |---|---|---|
-| reject `serde` deserialization | `git grep -l "AuthorizationEvidence\|ForgetFenceEvidence\|CommitEvidence" origin/main -- crates/*/tests/` → NONE；`Deserialize` 在 `crates/bmcp-protocol/tests/` → NONE | `NO-EVIDENCE` |
-| reject unchecked construction | 无 `new_unchecked` / `From<u64>` 拒绝性用例 | `NO-EVIDENCE` |
-| 计划测试文件 | `crates/bmcp-protocol/tests/rt_04_evidence_construction.rs` 不存在（`PATH_MISSING`） | `NO-EVIDENCE` |
+| reject `serde` deserialization | `untrusted_json_cannot_deserialize_evidence`、`all_authority_evidence_types_reject_serde_round_trips`；覆盖 `ForgetFenceEvidence`、`CommitEvidence`、`AuthorizationEvidence` | 满足；当前基线实跑通过 |
+| reject unchecked construction | `no_unchecked_or_numeric_evidence_constructors_exist`、`authorization_evidence_cannot_be_forged_outside_its_issuer` | 满足；当前基线实跑通过 |
+| reject direct struct construction | `struct_literals_cannot_construct_either_evidence_type`、`authorization_evidence_cannot_be_forged_outside_its_issuer` | 满足；当前基线实跑通过 |
+| valid issuer construction remains available | `authorization_evidence_cannot_be_forged_outside_its_issuer` 的 `support::accepts` 正向控制；`an_untampered_triple_is_accepted` | 满足；当前基线实跑通过 |
+| tampering rejected by verification entrance | `a_tampered_epoch_is_rejected_as_expired`、`tampered_identity_dimensions_are_rejected_individually`、`tampered_cursor_and_canonical_commit_are_rejected`、`tampered_fence_state_is_rejected` | 满足；当前基线实跑通过 |
 
-**Gap**: 计划测试文件不存在，且全仓测试目录对三个 Evidence 类型零引用；该门禁没有任何测试覆盖。
+**Gap**: 无 RT-04 剩余缺口。三种 authority Evidence 的 serde 限制、直接构造限制、合法签发正向控制及验证入口 tampering 测试均已在当前基线上通过。
 
-**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
+**Last verified**: `3723e203abdae7a0b2a6abce223b5c7c3db76871` @ 2026-12-03
 
 ### RT-05 — `Four cursor/epoch domains isolated; cross-principal/tenant/scope replay rejected`
 
@@ -398,16 +443,26 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 
 ### RT-16 — `Unauthorized principal blocked from cross-tenant search/read (fail-closed)`
 
-**Status**: `NO-TEST-EXISTS`
+**Status**: `PARTIAL`
+
+实跑：
+- Rust Phase 1 Workspace Tests：run `47140500719`，`head_sha = 3723e203abdae7a0b2a6abce223b5c7c3db76871`，结论 `success`。
+- job `rust-workspace-test` 的 `Test all workspace targets` 成功，覆盖 `crates/bmcp-server/tests/rt_16_cross_tenant_authorization.rs`。
 
 | 子要求（V3 原文片段） | 证据 | 判定 |
 |---|---|---|
-| cross-tenant search/read 被拒 | `git grep -l "cross_tenant\|cross-tenant" origin/main -- crates/bmcp-server/tests/` → NONE；`-- crates/bmcp-server/src/` → NONE | `NO-EVIDENCE` |
-| fail-closed | 计划文件 `rt_16_cross_tenant_authorization.rs` 不存在 | `NO-EVIDENCE` |
+| transport tenant / principal spoofing rejected | `rt_16_cross_tenant_spoofing_never_reaches_port`、`rt_16_argument_tenant_and_principal_spoofing_is_rejected` | 满足；当前基线实跑通过 |
+| missing / invalid credentials fail closed | `rt_16_missing_or_invalid_credentials_fail_closed`、`rt_16_missing_tenant_is_rejected_at_the_transport_boundary` | 满足；当前基线实跑通过 |
+| missing scope / capability fail closed | `rt_16_missing_scope_or_capability_fails_closed` | 满足；当前基线实跑通过 |
+| cross-tenant resource rejected without disclosure | `rt_16_cross_tenant_resource_is_rejected_without_disclosure`；`rt_16_sqlite_search_and_read_are_isolated_by_authenticated_tenant` 使用 file-backed `SqliteMemoryStorage` 验证跨 tenant search/read 不泄露 ID 或内容 | 满足；当前基线实跑通过 |
+| same-tenant access remains available | `rt_16_same_tenant_resource_is_returned_with_exact_facts`；新增 SQLite 测试验证 tenant A 自己的候选项和内容可正常读取 | 满足；当前基线实跑通过 |
+| production read adapter is tenant-isolated | 新增 SQLite 测试使用测试文件内自定义的 `SqliteTenantReadPort`，不是生产 composition root 实际装配的 read adapter | `NO-EVIDENCE` |
 
-**Gap**: 计划测试文件不存在，`bmcp-server` 的 src 与 tests 均无 cross-tenant 字样；无任何覆盖。
+**Gap**: #2639 已补入 file-backed SQLite 双 tenant 测试，且全部 RT-16 测试已在当前基线上实跑通过；因此不再是「无测试」或「测试未运行」。但新增测试自行实现 `SqliteTenantReadPort`，租户 scope 选择和 SQLite 读取逻辑属于测试 adapter，尚未经过生产 composition root 实际装配的 read adapter。测试通过不能证明生产 adapter 本身执行相同的 tenant 隔离。
 
-**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
+关闭剩余缺口需要用生产 composition root 和生产 read adapter 重跑 tenant A / tenant B 的 search、跨 tenant candidate read、same-tenant positive read，并断言失败响应不泄露 tenant B 的 ID 或内容。
+
+**Last verified**: `3723e203abdae7a0b2a6abce223b5c7c3db76871` @ 2026-12-03
 
 ### RT-17 — `Untrusted` Taint persists across Search, Read, Compression, Projection
 
@@ -484,9 +539,9 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 | 门禁 | 此前 | 现在 | 依据 |
 |---|---|---|---|
 | `RT-01` | `Pending`（无证据） | `PARTIAL` | 单 UoW 回滚 + busy-retry 有用例；`#2474` 把 FTS 一条写路径并入调用方事务；七 Port 单 UoW 无测试；14 处自开事务未消除（`begin_nested` 已 0） |
-| `RT-02` | `Pending`（无证据） | `PARTIAL` | 生产路径无 FTS5 + D Authority 写门控、截断、确定性、authority 复验有用例；`#2431` 已完成配置化（CLI > env > 文件 > 嵌入默认），五值仍未实测校准，四项无专项截断用例 |
+| `RT-02` | `Pending`（无证据） | `PARTIAL` | #2630 五项 D Authority / FTS read-path 测试已在 `3723e203a` workspace all-targets 实跑通过；预算校准、四项专项截断及 FTS5 admission 直接断言仍缺 |
 | `RT-03` | `Pending`（无证据） | `PARTIAL` | 仅 Forget/Read 两方并发一致；无 Index、无 fail-closed、无 split-brain 断言 |
-| `RT-04` | `Pending`（无证据） | `NO-TEST-EXISTS` | 计划文件不存在，三个 Evidence 类型在测试目录零引用 |
+| `RT-04` | `Pending`（无证据） | `PROVEN` | #2639 的三种 Evidence serde / 构造防伪、合法签发正向控制和 tampering 测试已在 `3723e203a` workspace all-targets 实跑通过，覆盖 V3 要求 |
 | `RT-05` | `Pending`（无证据） | `PARTIAL` | 四 domain 不可互换已由编译期 harness 固定；跨 principal/tenant/scope 重放无用例 |
 | `RT-06` | `Pending`（无证据） | `NO-TEST-EXISTS` | 计划文件不存在，`PermissionEpoch` 零引用 |
 | `RT-07` | `Pending`（无证据） | `PROVEN` | 6 项实跑 ok，覆盖唯一转换、纯函数、gap 保留、unknown 保留 |
@@ -498,14 +553,14 @@ python -m pytest scripts/ci/test_rt_20_crate_graph.py -q     -> 5 passed in 0.14
 | `RT-13` | `Pending`（无证据） | `NO-TEST-EXISTS` | 计划文件不存在；retry 用例只在 UoW 层 |
 | `RT-14` | `Pending`（无证据） | `PARTIAL` | DB/WAL/SHM 回收有用例；Journal/Backup 与 purge state 审计无证据 |
 | `RT-15` | `Pending`（无证据） | `PROVEN` | 2 项实跑 ok：传输身份覆盖伪造参数、无效凭据 fail-closed 且不触达 memory port |
-| `RT-16` | `Pending`（无证据） | `NO-TEST-EXISTS` | 计划文件不存在，src/tests 均无 cross-tenant 字样 |
+| `RT-16` | `Pending`（无证据） | `PARTIAL` | #2639 file-backed SQLite 双 tenant search/read 测试已在 `3723e203a` workspace all-targets 实跑通过；测试使用自定义 `SqliteTenantReadPort`，生产 composition root read adapter 路径仍缺 |
 | `RT-17` | `Pending`（无证据） | `PARTIAL` | 协议信封保真 5 项实跑 ok；Search/Read/Compression/Projection 传播无用例 |
 | `RT-18` | `Pending`（无证据） | `PARTIAL` | 有 schema drift / inventory parity 测试；Dispatch↔Authz、OutputSchema↔Return、unknown-tool deny 无用例 |
 | `RT-19` | `Pending`（无证据） | `PARTIAL` | `default = []`、`rusqlite` 移除、8 表 DDL 移交已完成；`memory-event-store-sqlite` 未移除 |
 | `RT-20` | `Pending`（无证据） | `PARTIAL` | 14+1 图测试通过、`DEP-UP-04` 单边例外已落地；并发压力半场无证据 |
 
-- `PROVEN`：2 项（RT-07、RT-15，均附实跑输出）
-- `PARTIAL`：10 项（RT-01、02、03、05、12、14、17、18、19、20）
-- `NO-TEST-EXISTS`：8 项（RT-04、06、08、09、10、11、13、16）
+- `PROVEN`：3 项（RT-04、RT-07、RT-15，均附实跑证据）
+- `PARTIAL`：11 项（RT-01、RT-02、RT-03、RT-05、RT-12、RT-14、RT-16、RT-17、RT-18、RT-19、RT-20）
+- `NO-TEST-EXISTS`：6 项（RT-06、RT-08、RT-09、RT-10、RT-11、RT-13）
 - `PENDING`：0 项
-- 结论：**只有 RT-07 与 RT-15 被判为 `PROVEN`，两者都附实跑输出**（RT-07 为 `cargo test -p memory-runtime --test rt_07_watermark_conversion` 的 6 passed；RT-15 为 `cargo test -p bmcp-server --test rt_15_transport_identity` 的 2 passed）。其余一律不是 `PROVEN`；所有 `PARTIAL` 均逐条列出缺口，无证据子条一律写 `NO-EVIDENCE`。
+- 结论：**RT-04、RT-07、RT-15 被判为 `PROVEN`，均附实跑证据。** RT-04 的三种 authority Evidence 防伪与验证入口 tampering 测试已在 `3723e203a` 上通过。RT-02 的 #2630 增量测试已在该基线上通过，但预算校准、专项截断及 FTS5 admission 直接断言仍缺，故保持 `PARTIAL`。RT-16 的 file-backed SQLite 双 tenant 测试已在该基线上通过，但尚未经过生产 composition root read adapter，故保持 `PARTIAL`。其余 `PARTIAL` 均逐条列出缺口；无证据子条一律写 `NO-EVIDENCE`。

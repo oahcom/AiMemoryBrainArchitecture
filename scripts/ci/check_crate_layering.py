@@ -14,6 +14,8 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
+from git_ref_read import ReadState, read_text_at_ref
+
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "scripts" / "ci" / "crate_layers.json"
 CONFIG_REL = "scripts/ci/crate_layers.json"
@@ -427,6 +429,10 @@ def unsynced_dep_change(
     so a dirty checkout cannot vouch for a PR. `base_rev` (or BASE_ENV) pins the
     base explicitly; without it the gate falls back to `origin/main`, which a
     shallow clone does not have.
+
+    A manifest that is *absent* at the base commit is a crate this PR adds, so
+    its declarations are new by construction. A manifest that cannot be *read*
+    is UNDETERMINED with a reason, never "everything was added".
     """
     ref = base_rev or os.environ.get(BASE_ENV) or BASE_REF
     result: dict[str, Any] = {
@@ -435,11 +441,16 @@ def unsynced_dep_change(
         "base_ref": ref,
         "ledger_changed": False,
         "changed": [],
+        "reason": "",
     }
 
     head = git(root, "rev-parse", "HEAD")
     base = git(root, "merge-base", "HEAD", ref)
     if head.returncode or base.returncode or not base.stdout.strip():
+        result["reason"] = (
+            f"cannot compute merge-base of HEAD and {ref!r}: "
+            f"{(base.stderr or head.stderr or '').strip()[:200]}"
+        )
         return result
 
     base_sha = base.stdout.strip()
@@ -460,16 +471,37 @@ def unsynced_dep_change(
         relative = (
             Path(package["manifest_path"]).resolve().relative_to(root).as_posix()
         )
-        head_text = git(root, "show", f"HEAD:{relative}")
-        if head_text.returncode:
+        # A manifest that cannot be read is UNDETERMINED, never "every edge was
+        # added": flattening the read failure into an empty base manifest used
+        # to report a whole crate's dependencies as new.
+        head_read = read_text_at_ref(root, "HEAD", relative)
+        if head_read.state is not ReadState.READ_OK:
+            result["reason"] = (
+                f"cannot read {relative} at HEAD "
+                f"({head_read.state.value}): {head_read.detail}"
+            )
             return result
-        # A manifest absent at the base commit is a crate this PR adds.
-        base_text = git(root, "show", f"{base_sha}:{relative}")
+
+        base_read = read_text_at_ref(root, base_sha, relative)
+        if base_read.state in (
+            ReadState.UNRESOLVABLE,
+            ReadState.GIT_UNAVAILABLE,
+        ):
+            result["reason"] = (
+                f"cannot read {relative} at base {base_sha[:12]} "
+                f"({base_read.state.value}): {base_read.detail}"
+            )
+            return result
+
+        # ABSENT is a legal answer here: the crate did not exist at the base
+        # commit, so every declaration in it is new by construction.
         base_state = manifest_dependency_state(
-            crate, base_text.stdout if not base_text.returncode else "", workspace_names
+            crate,
+            base_read.text() if base_read.ok else "",
+            workspace_names,
         )
         head_state = manifest_dependency_state(
-            crate, head_text.stdout, workspace_names
+            crate, head_read.text(), workspace_names
         )
         if base_state != head_state:
             changed.append(
@@ -944,6 +976,8 @@ def main() -> int:
                 "[UNSYNCED_DEP_CHANGE] ERROR: unable to determine dependency "
                 f"synchronization state (base ref {unsynced['base_ref']!r})."
             )
+            if unsynced.get("reason"):
+                print(f"[UNSYNCED_DEP_CHANGE] REASON: {unsynced['reason']}")
             print(f"[UNSYNCED_DEP_CHANGE] HINT: {SHALLOW_HINT}")
         elif unsynced["status"] == "UNSYNCED":
             print(
