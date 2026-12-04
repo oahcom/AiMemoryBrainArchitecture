@@ -48,6 +48,8 @@ This record documents the repair of `scripts/ci/rt_contract.json` gate `RT-02`
 (`SqliteDAuthority::advance_fence and ActiveWriteTx`), whose registered command
 named a test case that no longer exists. Issues `#2181` / `#2182` own the gate.
 
+implementing_ai_session: 0d7693cd-7c8c-449a-a43c-6e70178f4e22
+
 The repository base is `origin/main` at:
 
 ```text
@@ -84,6 +86,32 @@ Measured snapshot properties (recomputed from the committed bytes):
 The snapshot records both turns actually executed: the defect statement and
 execution steps, then the collision release that allowed the delivery steps. The
 single session identifier for this run is `0d7693cd-7c8c-449a-a43c-6e70178f4e22`.
+
+## AI-visible output
+
+The recorded verification output included the following observations.
+
+Pre-fix exact-filter invocation:
+
+```text
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out
+```
+
+Post-fix exact-filter invocation:
+
+```text
+running 1 test
+test rt02_d_fence_advanced_in_same_tx_fails_closed ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+The recorded contract unit-test output:
+
+```text
+Ran 14 tests
+OK
+```
 
 ## Evidence
 
