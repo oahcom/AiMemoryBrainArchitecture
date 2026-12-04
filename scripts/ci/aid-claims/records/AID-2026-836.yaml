@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-836
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2721
+  source_branch: fix/2026-12-04-aid-width-v2
+  created_at: "2026-12-04T08:05:18Z"
+  expires_at: "2026-12-18T08:05:18Z"
+  nonce: "4dde73b550e5e548524268350ef9ef81"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-836/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-836
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
