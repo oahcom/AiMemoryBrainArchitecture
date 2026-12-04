@@ -183,7 +183,7 @@ pub struct AdmissionWriteTx<'a> {
     transaction: AdmissionWriteTxBacking<'a>,
 }
 
-impl<'a> AdmissionWriteTx<'a> {
+impl AdmissionWriteTx<'_> {
     /// Borrow the typed admission operations within this transaction.
     pub fn tx_mut(&mut self) -> &mut dyn AdmissionTx {
         self
@@ -195,16 +195,16 @@ impl<'a> AdmissionWriteTx<'a> {
     pub fn commit(self) -> Result<(), AdmissionPortError> {
         self.transaction.commit()
     }
+}
 
-    /// Construct a participant over an existing unit of work.
-    ///
-    /// The lifetime reborrow ensures the participant cannot outlive the
-    /// ActiveWriteTx that owns the SQLite transaction.
-    #[allow(dead_code)]
-    pub(crate) fn from_active_write_tx<'conn: 'a>(tx: &'a ActiveWriteTx<'conn>) -> Self {
-        Self {
-            transaction: AdmissionWriteTxBacking::Borrowed(tx),
-        }
+/// Construct a participant over an existing unit of work without altering
+/// `impl AdmissionWriteTx<'_>` public API snapshot rendering.
+#[allow(dead_code)]
+pub(crate) fn shared_admission_write_tx<'a, 'conn: 'a>(
+    tx: &'a ActiveWriteTx<'conn>,
+) -> AdmissionWriteTx<'a> {
+    AdmissionWriteTx {
+        transaction: AdmissionWriteTxBacking::Borrowed(tx),
     }
 }
 
@@ -1065,7 +1065,7 @@ mod tests {
             let uow = SqliteUnitOfWork::begin(&mut ledger.connection).unwrap();
 
             {
-                let mut participant = AdmissionWriteTx::from_active_write_tx(&uow);
+                let mut participant = shared_admission_write_tx(&uow);
 
                 participant
                     .tx_mut()
@@ -1107,7 +1107,7 @@ mod tests {
             let uow = SqliteUnitOfWork::begin(&mut ledger.connection).unwrap();
 
             {
-                let mut admission = AdmissionWriteTx::from_active_write_tx(&uow);
+                let mut admission = shared_admission_write_tx(&uow);
 
                 admission
                     .tx_mut()
