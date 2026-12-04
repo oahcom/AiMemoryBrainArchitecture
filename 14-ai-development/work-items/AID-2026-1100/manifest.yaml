@@ -1,4 +1,4 @@
-work_item_id: AID-2026-1003
+work_item_id: AID-2026-1100
 title: "Converge post-merge fixes for AID-2026-1000 and extend four-digit AID admission"
 class: BENCH/TEST
 risk: R2
@@ -14,9 +14,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "2f1128586b2d2a015a80ea1eca76c4f7531b6c38"
 tracking_issue: "#2184"
-prompt_file: "14-ai-development/work-items/AID-2026-1003/prompt-v1.md"
-prompt_sha256: "02793d4139e8a015f8581805847218c6095a17ee78767ca6636e0e68f6665e3d"
-prompt_file_blob_sha: "af5531e3bb4b7ff6a4d11a609a5877eb958fd1e4"
+prompt_file: "14-ai-development/work-items/AID-2026-1100/prompt-v1.md"
+prompt_sha256: "64b2ad3b37cdb257b73ff9860660f992ad9cd1e12518d1027cc8a9a7ca6d69d8"
+prompt_file_blob_sha: "ffc5798d3f8540f9393774dcdbe35c7439e1d28c"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -38,7 +38,7 @@ scope:
     - "scripts/ci/bind_claim_to_pull_request.py"
     - "scripts/ci/check_repository_hygiene.py"
     - "scripts/ci/test_work_item_id_width.py"
-    - "14-ai-development/work-items/AID-2026-1003/"
+    - "14-ai-development/work-items/AID-2026-1100/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Modification of files under crates/."
@@ -124,9 +124,9 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/test_work_item_id_width.py"
     relationship: implementation
-  - path: "14-ai-development/work-items/AID-2026-1003/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-1100/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-1003/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-1100/session-evidence.md"
     relationship: evidence
 
 session_evidence:
@@ -135,10 +135,10 @@ session_evidence:
     session_reference_status: RECORDED
     issue_refs:
       - "#2184"
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-1003/session-evidence.md"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1003/prompt-v1.md"
-    executed_prompt_sha256: "02793d4139e8a015f8581805847218c6095a17ee78767ca6636e0e68f6665e3d"
-    executed_prompt_blob_sha: "af5531e3bb4b7ff6a4d11a609a5877eb958fd1e4"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1100/session-evidence.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1100/prompt-v1.md"
+    executed_prompt_sha256: "64b2ad3b37cdb257b73ff9860660f992ad9cd1e12518d1027cc8a9a7ca6d69d8"
+    executed_prompt_blob_sha: "ffc5798d3f8540f9393774dcdbe35c7439e1d28c"
     executed_prompt_bytes: 65670
     executed_prompt_provenance: RECORDED_SNAPSHOT
 
@@ -156,7 +156,7 @@ review:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Delivered the AID-2026-1003 convergence corrections for the post-merge
+    Delivered the AID-2026-1100 convergence corrections for the post-merge
     defects associated with AID-2026-1000 and PR #2595.
 
     Corrected the AID-2026-1000 session evidence prompt identifiers and
@@ -184,9 +184,9 @@ implementation:
     - "scripts/ci/bind_claim_to_pull_request.py"
     - "scripts/ci/check_repository_hygiene.py"
     - "scripts/ci/test_work_item_id_width.py"
-    - "14-ai-development/work-items/AID-2026-1003/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-1003/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-1003/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-1100/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1100/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1100/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PENDING: cargo check -p brain-bench --all-targets --offline."

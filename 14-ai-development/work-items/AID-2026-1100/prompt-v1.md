@@ -1,8 +1,8 @@
-# AID-2026-1003 executed prompt snapshot (prompt-v1)
+# AID-2026-1100 executed prompt snapshot (prompt-v1)
 
 This file is a verbatim snapshot of the prompts dispatched to the implementing
 ChatGPT session `6b0ffd99-d1f4-83e9-bde1-59fe4c5805f5` for work item
-`AID-2026-1003` under tracking issue `#2184`. The two dispatches are
+`AID-2026-1100` under tracking issue `#2184`. The two dispatches are
 concatenated in dispatch order, each introduced by a single heading line.
 Nothing else is added, removed or reworded.
 
@@ -922,7 +922,7 @@ be approved:
 
 ## Dispatch 2 of 2: corrected files for the post-merge defects and the four-digit AID admission fix
 
-# 任务：AID-2026-1003 收敛修正（PR #2595 合并后遗留缺陷 + 4 位 AID 准入）
+# 任务：AID-2026-1100 收敛修正（PR #2595 合并后遗留缺陷 + 4 位 AID 准入）
 
 AID-2026-1000 的 PR #2595 已被合并进 `main`，但合并快照里留下两类真实缺陷。现在由你产出修正内容，我机械落盘。
 
@@ -1390,18 +1390,18 @@ Criterion intervals, or calibration values were collected.
 
 与新 `bench_scenario` 行为逐字对齐；只输出这一节的全文（从 `## 5.` 到 `## 6.` 之前）。
 
-### 4. `14-ai-development/work-items/AID-2026-1003/manifest.yaml` 完整文件
+### 4. `14-ai-development/work-items/AID-2026-1100/manifest.yaml` 完整文件
 
 - 结构照抄上面的模板，顶层键一个不少、一个不多。
-- `work_item_id: AID-2026-1003`，`tracking_issue: "#2184"`。
+- `work_item_id: AID-2026-1100`，`tracking_issue: "#2184"`。
 - `base_commit_sha: "__BASE_COMMIT_SHA__"`、`prompt_sha256: "__PROMPT_SHA256__"`、`prompt_file_blob_sha: "__PROMPT_BLOB_SHA__"` 三个令牌逐字保留。
-- `prompt_file: "14-ai-development/work-items/AID-2026-1003/prompt-v1.md"`。
-- `scope.in_scope` 精确列出：`benchmarks/brain-bench/benches/calibration/stability.rs`、`benchmarks/brain-bench/benches/nt10.rs`、`benchmarks/brain-bench/CALIBRATION.md`、`14-ai-development/work-items/AID-2026-1000/session-evidence.md`、`scripts/ci/bind_claim_to_pull_request.py`、`scripts/ci/check_repository_hygiene.py`、`scripts/ci/test_work_item_id_width.py`、`14-ai-development/work-items/AID-2026-1003/`、`14-ai-development/work-items/INDEX.md`。
+- `prompt_file: "14-ai-development/work-items/AID-2026-1100/prompt-v1.md"`。
+- `scope.in_scope` 精确列出：`benchmarks/brain-bench/benches/calibration/stability.rs`、`benchmarks/brain-bench/benches/nt10.rs`、`benchmarks/brain-bench/CALIBRATION.md`、`14-ai-development/work-items/AID-2026-1000/session-evidence.md`、`scripts/ci/bind_claim_to_pull_request.py`、`scripts/ci/check_repository_hygiene.py`、`scripts/ci/test_work_item_id_width.py`、`14-ai-development/work-items/AID-2026-1100/`、`14-ai-development/work-items/INDEX.md`。
 - `class: BENCH/TEST`，`risk: R2`，`status: DISPATCHED`，`id_status: PROVISIONAL`，`review.status: PENDING`，`implementation.status: IMPLEMENTED`。
 - `evidence` 只写已发生的真实事实：本机的 check/clippy/fmt 结果由操作者提供前请用 `verification_status: PENDING`，不要伪造 VERIFIED；`AID-2026-1000` 治理记录令牌修复与 4 位 AID 准入属结构性修复，可写为 VERIFIED 但描述要精确到文件。
 - 不得出现 em dash。
 
-### 5. `14-ai-development/work-items/AID-2026-1003/session-evidence.md` 完整文件
+### 5. `14-ai-development/work-items/AID-2026-1100/session-evidence.md` 完整文件
 
 结构照抄模板，必须包含：
 
