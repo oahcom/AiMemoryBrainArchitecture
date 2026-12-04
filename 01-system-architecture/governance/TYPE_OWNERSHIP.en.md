@@ -5,15 +5,13 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Draft"
       approver: null
       decision_date: null
-      approved_version:
-        scheme: "git"
-        value: "2f1128586b2d2a015a80ea1eca76c4f7531b6c38"
+      approved_version: null
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: null
       evidence_reference: []
       revocation: null
     evidence_verification:
