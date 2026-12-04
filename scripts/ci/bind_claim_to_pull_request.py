@@ -238,7 +238,7 @@ def bind(api: GitHub, *, work_item_id: str, pull_request: int,
          event_id: str | None = None,
          now: str | None = None) -> dict:
     if not AID_RE.fullmatch(work_item_id):
-        raise ApiError("work_item_id must match AID-YYYY-NNN")
+        raise ApiError("work_item_id must match AID-YYYY-NNN or AID-YYYY-NNNN")
     if pull_request <= 0:
         raise ApiError("pull_request must be a positive integer")
     if not reason.strip():
