@@ -446,5 +446,62 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         p3, r3 = ra.parse_owner_approval(comment_with_backtick, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
         self.assertIsNone(p3, msg=f"expected None when trailing rejection follows closed comment with backtick, got {r3}")
 
+
+    def test_r20_p1_01_02_03_leading_lines_reject_tail_and_underscore_final_verdict(self) -> None:
+        from scripts.ci.release_approval import parse_owner_approval
+        sha = "c" * 40
+        sid = "55555555-5555-4555-8555-555555555555"
+        lead_kv = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "decision: REJECT\n"
+            "owner: B\n"
+            f"release_sha: {sha}\n"
+            f"session_id: {sid}\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: ok\n"
+        )
+        self.assertIsNone(parse_owner_approval(lead_kv, expected_owner="B", expected_sha=sha)[0])
+
+        lead_prose = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "cannot approve due to security bug\n"
+            "owner: B\n"
+            f"release_sha: {sha}\n"
+            f"session_id: {sid}\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: ok\n"
+        )
+        self.assertIsNone(parse_owner_approval(lead_prose, expected_owner="B", expected_sha=sha)[0])
+
+        legit_rej = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: B\n"
+            f"release_sha: {sha}\n"
+            f"session_id: {sid}\n"
+            "verdict: REJECT\n"
+            "rejected_prs: #2775\n"
+            "summary: broken gate\n"
+            "Final Verdict: REJECT — cannot approve until #2775 is fixed.\n"
+        )
+        ap3, reason3 = parse_owner_approval(legit_rej, expected_owner="B", expected_sha=sha)
+        self.assertIsNotNone(ap3, reason3)
+        assert ap3 is not None
+        self.assertEqual(ap3.verdict, "REJECT")
+        self.assertEqual(ap3.rejected_prs, (2775,))
+
+        underscore_rej = (
+            "FINAL_VERDICT: REJECT\n\n"
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: B\n"
+            f"release_sha: {sha}\n"
+            f"session_id: {sid}\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: ok\n"
+        )
+        self.assertIsNone(parse_owner_approval(underscore_rej, expected_owner="B", expected_sha=sha)[0])
+
 if __name__ == "__main__":
     unittest.main()

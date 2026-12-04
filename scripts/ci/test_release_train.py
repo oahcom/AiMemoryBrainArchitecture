@@ -1303,5 +1303,15 @@ class ReleaseTrainTests(unittest.TestCase):
         ok2, _ = parse_strict_final_verdict(payload2)
         self.assertFalse(ok2)
 
+
+    def test_r20_p1_03_underscore_final_verdict_conflict_fail_closed(self) -> None:
+        from scripts.ci.release_train import parse_strict_final_verdict
+        ok1, _ = parse_strict_final_verdict("FINAL_VERDICT: REJECT\nVerdict: APPROVE\n")
+        self.assertFalse(ok1)
+        ok2, _ = parse_strict_final_verdict('{"final_verdict": "REJECT"}\nVerdict: APPROVE\n')
+        self.assertFalse(ok2)
+        ok3, reason3 = parse_strict_final_verdict("All checks clean.\nFINAL_VERDICT: APPROVE\n")
+        self.assertTrue(ok3, reason3)
+
 if __name__ == "__main__":
     unittest.main()

@@ -40,7 +40,7 @@ _HTML_COMMENT_CLOSED_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _HTML_COMMENT_UNCLOSED_RE = re.compile(r"<!--.*$", re.DOTALL)
 _DISPATCH_SESSION_RE = re.compile(r"verified_conversation_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.IGNORECASE)
 _OWNER_BODY_CONFLICT_RE = re.compile(
-    r"(?:^\s*(?:[#>*_\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：][*_\s]*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
+    r"(?:^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：][*_\s]*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
     r"|\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b"
     r"|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
     re.IGNORECASE | re.MULTILINE,
@@ -358,31 +358,29 @@ def _parse_single_approval_block(
     require_expected_session_id: bool = False,
 ) -> tuple[OwnerApproval | None, str]:
     fields: dict[str, str] = {}
-    trailing_lines: list[str] = []
+    extra_lines: list[str] = []
     seen_non_kv_after_fields = False
     for line in body.splitlines():
         if not line.strip():
             continue
         m = KV_RE.match(line)
         if not m:
+            extra_lines.append(line)
             if fields:
                 seen_non_kv_after_fields = True
-                trailing_lines.append(line)
             continue
         key = m.group(1).strip().lower()
         if key not in _ALLOWED_APPROVAL_KEYS:
+            extra_lines.append(line)
             if fields:
                 seen_non_kv_after_fields = True
-                trailing_lines.append(line)
             continue
         if key in fields:
             return None, f"Owner {expected_owner}: duplicate field {key!r} in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
         if seen_non_kv_after_fields:
-            trailing_lines.append(line)
+            extra_lines.append(line)
             continue
         fields[key] = m.group(2).strip().strip("`")
-    if trailing_lines and _OWNER_BODY_CONFLICT_RE.search("\n".join(trailing_lines)):
-        return None, f"Owner {expected_owner}: conflicting rejection phrase in approval block tail (Fail-Closed)"
 
     owner = fields.get("owner", "").upper()
     sha = fields.get("release_sha", "")
@@ -408,6 +406,8 @@ def _parse_single_approval_block(
     if raw_rejected and raw_rejected.lower() not in ("none", "n/a", "-"):
         for token in PR_NUM_RE.findall(raw_rejected):
             rejected_prs.append(int(token))
+    if verdict == "APPROVE" and extra_lines and _OWNER_BODY_CONFLICT_RE.search("\n".join(extra_lines)):
+        return None, f"Owner {expected_owner}: conflicting rejection phrase in approval block extra lines (Fail-Closed)"
     if verdict == "APPROVE" and _OWNER_BODY_CONFLICT_RE.search(summary):
         return None, f"Owner {expected_owner}: conflicting rejection phrase in summary (Fail-Closed)"
     if verdict == "APPROVE" and rejected_prs:
