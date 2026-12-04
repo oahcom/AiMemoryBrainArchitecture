@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Unit tests for canonical A-I Owner release approval gate (scripts/ci/release_approval.py)."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_approval as ra  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SHA = "a" * 40
+
+
+class ReleaseApprovalTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.config = ra.load_release_owners()
+
+    def test_all_nine_baseline_owner_prompts_exist(self) -> None:
+        self.assertEqual(set(self.config["owners"].keys()), set("ABCDEFGHI"))
+        for owner_id, spec in self.config["owners"].items():
+            prompt_path = REPO_ROOT / spec["prompt_path"]
+            self.assertTrue(
+                prompt_path.is_file(),
+                f"Missing baseline prompt for Owner {owner_id}: {prompt_path}",
+            )
+
+    def test_resolve_impacted_owners_maps_crates_and_bilateral_i(self) -> None:
+        module_owners, chief = ra.resolve_impacted_owners(
+            [
+                "crates/memory-domain/src/lib.rs",
+                "crates/memory-storage-sqlite/src/forget_fence.rs",
+                "crates/bmcp-server/src/main.rs",
+                "scripts/ci/release_train.py",
+            ],
+            self.config,
+        )
+        self.assertEqual(chief, "A")
+        # B (memory-domain), D (memory-storage-sqlite), H (bmcp-server),
+        # I (bilateral forget/fence co-trigger).
+        self.assertEqual(module_owners, ["B", "D", "H", "I"])
+
+    def test_build_prompt_reuses_baseline_prompt_and_exact_sha(self) -> None:
+        prompt = ra.build_owner_review_prompt(
+            REPO_ROOT,
+            "D",
+            self.config,
+            release_branch="release/2026-12-04",
+            release_sha=SHA,
+            pr_numbers=[2705],
+            changed_files=["crates/memory-store/src/lib.rs"],
+            diff_summary="1 file changed, 10 insertions(+)",
+        )
+        self.assertIn(SHA, prompt)
+        self.assertIn("AIMBA_RELEASE_APPROVAL:", prompt)
+        self.assertIn("Owner D", prompt)
+
+    def test_parse_owner_approval_strict_sha_and_reject_prs(self) -> None:
+        good_text = (
+            "Reviewed diff.\n\n"
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: D\n"
+            f"release_sha: {SHA}\n"
+            "session_id: chatgpt-owner-d-001\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: Storage persistence and invariants verified.\n"
+        )
+        parsed, status = ra.parse_owner_approval(
+            good_text, expected_owner="D", expected_sha=SHA
+        )
+        self.assertEqual(status, "OK")
+        assert parsed is not None
+        self.assertEqual(parsed.verdict, "APPROVE")
+
+        # SHA mismatch must Fail-Closed
+        bad_sha, status = ra.parse_owner_approval(
+            good_text, expected_owner="D", expected_sha="b" * 40
+        )
+        self.assertIsNone(bad_sha)
+        self.assertIn("release_sha mismatch", status)
+
+        # REJECT extracts offending PR numbers
+        reject_text = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: I\n"
+            f"release_sha: {SHA}\n"
+            "session_id: chatgpt-owner-i-002\n"
+            "verdict: REJECT\n"
+            "rejected_prs: #2710, #2712\n"
+            "summary: Missing fence check.\n"
+        )
+        rej, status = ra.parse_owner_approval(
+            reject_text, expected_owner="I", expected_sha=SHA
+        )
+        self.assertEqual(status, "OK")
+        assert rej is not None
+        self.assertEqual(rej.verdict, "REJECT")
+        self.assertEqual(rej.rejected_prs, (2710, 2712))
+
+    def test_verify_all_owners_requires_bi_plus_chief_a_distinct_sessions(self) -> None:
+        approvals = [
+            ra.OwnerApproval("B", SHA, "sess-b", "APPROVE", (), "ok"),
+            ra.OwnerApproval("D", SHA, "sess-d", "APPROVE", (), "ok"),
+            ra.OwnerApproval("A", SHA, "sess-a", "APPROVE", (), "ok"),
+        ]
+        ok = ra.verify_all_owner_approvals(
+            ["B", "D"], "A", approvals, expected_sha=SHA, forbidden_sessions=["worker-1"]
+        )
+        self.assertTrue(ok.approved)
+
+        # Missing Chief Owner A must block
+        no_a = ra.verify_all_owner_approvals(
+            ["B", "D"], "A", approvals[:2], expected_sha=SHA
+        )
+        self.assertFalse(no_a.approved)
+        self.assertEqual(no_a.missing_owners, ("A",))
+
+        # Reused session across owners must block
+        dup = [
+            ra.OwnerApproval("B", SHA, "sess-same", "APPROVE", (), "ok"),
+            ra.OwnerApproval("D", SHA, "sess-same", "APPROVE", (), "ok"),
+            ra.OwnerApproval("A", SHA, "sess-a", "APPROVE", (), "ok"),
+        ]
+        dup_res = ra.verify_all_owner_approvals(["B", "D"], "A", dup, expected_sha=SHA)
+        self.assertFalse(dup_res.approved)
+
+        # Any owner REJECT blocks and returns offending PRs
+        rej = [
+            ra.OwnerApproval("B", SHA, "sess-b", "APPROVE", (), "ok"),
+            ra.OwnerApproval("D", SHA, "sess-d", "REJECT", (2715,), "conflict"),
+            ra.OwnerApproval("A", SHA, "sess-a", "APPROVE", (), "ok"),
+        ]
+        rej_res = ra.verify_all_owner_approvals(["B", "D"], "A", rej, expected_sha=SHA)
+        self.assertFalse(rej_res.approved)
+        self.assertEqual(rej_res.rejected_owners, ("D",))
+        self.assertEqual(rej_res.rejected_prs, (2715,))
+
+
+if __name__ == "__main__":
+    unittest.main()
