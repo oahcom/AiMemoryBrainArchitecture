@@ -20,6 +20,10 @@ assert SPEC is not None and SPEC.loader is not None
 GATE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(GATE)
 
+PUSH_DECLARATION_NOTICE = (
+    "::notice::push event: PR body manifest requirement is not applicable; pairing checks still enforced"
+)
+
 
 def git(root: Path, *args: str) -> str:
     result = subprocess.run(
@@ -254,7 +258,7 @@ class PushEventDeclarationTests(unittest.TestCase):
                 root, base, head, baseline=(self.REL,), event="push"
             )
         self.assertEqual(code, 0, combined)
-        self.assertIn("NOT_APPLICABLE (push event)", combined)
+        self.assertIn(PUSH_DECLARATION_NOTICE, combined.splitlines())
         self.assertNotIn("::error::", combined)
 
     def test_push_declares_neither_manifest_nor_exception(self) -> None:
@@ -269,7 +273,7 @@ class PushEventDeclarationTests(unittest.TestCase):
             )
         self.assertNotIn("BILINGUAL-MANIFEST", message)
         self.assertEqual(code, 0, combined)
-        self.assertIn("NOT_APPLICABLE (push event)", combined)
+        self.assertIn(PUSH_DECLARATION_NOTICE, combined.splitlines())
         self.assertIn(
             "PR-body declarations NOT_APPLICABLE (push event)", combined
         )
