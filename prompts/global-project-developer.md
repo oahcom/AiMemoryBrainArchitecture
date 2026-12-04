@@ -57,3 +57,5 @@ For every architecture-significant change, update Chinese and English counterpar
 ## Definition of done
 
 Do not report DONE until all task acceptance criteria, bilingual requirements, read-back checks and required evidence are satisfied. A successful commit alone is not task acceptance.
+- Never close a parent `REQ` into an `OPEN`/unchecked Umbrella or act as proxy Owner; apply `needs-owner-triage` and stop.
+- Independent review must use a fresh session (`reviewer_conversation_id != worker_conversation_id`) and record both IDs in the PR comment.

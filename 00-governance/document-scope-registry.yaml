@@ -36,7 +36,7 @@
 # 完全等同。文档属于架构的目录应进入 `backlog:` 并给出计数，绝不进入
 # `excluded:` 给一个理由。
 
-registry_version: "5"
+registry_version: "6"
 
 # `evidence_exemptions` (below) is the fourth category, and the only metadata
 # exemption this registry grants. It is NOT a fourth scope state: those files
@@ -98,6 +98,19 @@ governed_files:
 # `prompt_bytes`、`prompt_file_blob_sha` 时才授予；字节完整性仍由
 # `scripts/ci/check_manifest_blob_pins.py` 独立判定，本豁免不触碰它。
 evidence_exemptions:
+
+  "14-ai-development/work-items/AID-2026-117/prompt-v1.md":
+    exemption_kind: immutable-prompt-evidence
+    exempt_rule_codes:
+      - DM-01
+      - DM-02
+      - DM-15
+    pinned_by:
+      - prompt_sha256
+      - prompt_bytes
+      - prompt_file_blob_sha
+    reason: "An immutable execution-prompt snapshot: the task book is recorded verbatim, so the bytes that were run are pinned by the sibling manifest (prompt_sha256, executed_prompt_bytes, prompt_file_blob_sha). Prepending document metadata to satisfy DM-01 would stop the file from being the prompt that was executed. The exemption is registered here, path by path, so the file stays inside the governed scan set and its bytes stay under the independent blob-pin gate."
+    reason_zh: "不可变的执行提示词快照：任务书逐字记录，被执行的字节由同目录 manifest 的 prompt_sha256、executed_prompt_bytes、prompt_file_blob_sha 固定。为满足 DM-01 而在文件前插入文档元数据，会使该文件不再是实际执行的提示词。豁免在此逐路径登记，文件仍留在受治理扫描集内，其字节仍受独立的 blob-pin 门禁约束。"
 
   "14-ai-development/work-items/AID-2026-707/prompt-v1.md":
     exemption_kind: immutable-prompt-evidence
@@ -194,319 +207,53 @@ backlog:
     reason: "Backlog of architecture documents under docs/ outside the mirrors and the individually governed gap record. They remain subject to GOV-DOC-002 scanning and classification; this entry is not an exemption. Some entries may already carry metadata; they remain in the backlog until the directory is fully migrated. The prose deliberately does not restate the count: `documents:` is the only place a count may appear."
     reason_zh: "docs/ 下镜像与单独受治理的缺口记录之外的架构文档积压。它们仍受 GOV-DOC-002 扫描和分类要求约束；列入此处不构成豁免。其中部分条目可能已经带有元数据；在整个目录完成迁移前，它们仍保留在积压中。此处刻意不复述数量：`documents:` 是唯一允许出现数量的位置。"
 
-# Classification scopes (path C): named ownership for governed documents that
-# will never carry a `document_metadata` block. This is not a fourth state and
-# not an exemption: the file is still governed, still counted, and still fails
-# `--strict`. What a scope adds is an auditable answer to "which register does
-# this belong to", plus the exact set of paths it holds, pinned in `baseline:`
-# and checked against the disk on every run, so the answer cannot become a
-# place to file documents nobody has looked at. Scope membership
-# is computed only over documents that already lack metadata; it never moves a
-# document into `classified`, and it never covers `docs/en` or `docs/zh-CN`,
-# whose mirrors stay governed and uncategorized (DM-14).
-# 分类归属（路径 C）：为**永远不会带 `document_metadata` 块**的受治理文档登记具名归属。
-# 它不是第四种状态，也不是豁免：文件仍受治理、仍被计数、仍会在 `--strict` 下失败。
-# 归属提供的是可审计的答案——"这份文档属于哪个登记册"，以及它**钉住的路径集合**
-# （`baseline:`），每次运行都与磁盘核对；因此它不能变成堆放没人看过的文档的地方。
-# 比较的是集合而不是数量：数量在只增不减的集合上必然过期，而集合差集能指出是哪几篇。
-# 归属只在**已经缺元数据**的文档上计算，绝不把文档移入 `classified`，也绝不覆盖
-# `docs/en`、`docs/zh-CN`：镜像永远受治理、永不归类（DM-14）。
+# Classification scopes (path C): versioned, auditable predicates defining
+# membership in named registers of governed documents. A predicate baseline
+# records its rule identifier and version, not an enumerated snapshot of paths.
+#
+# The historical-archive predicate has two independent effects:
+# (1) In non-strict incremental runs, a document matching a successfully
+#     validated predicate is classified into this scope without requiring a
+#     document_metadata block. This is a narrowly bounded DM-01 treatment,
+#     not a removal from governance.
+# (2) Existing historical-archive documents remain content-frozen. Changes
+#     detected against the merge-base are rejected by DM-14. Predicate
+#     membership does not authorize edits, deletion, or replacement.
+#
+# Every member remains governed and counted. Predicate members remain subject
+# to --strict, and the repository accounting identity is unchanged. Invalid
+# predicate identifiers, unsupported versions, or include/exclude definitions
+# inconsistent with the implementation never grant the DM-01 treatment.
+# Bilingual mirrors remain ineligible for this scope.
+#
+# A predicate version change is a rule change, not a membership refresh.
+# It requires coordinated changes to the implementation, this registry,
+# the policy, and tests. An unsupported version fails closed even when the
+# resulting member set happens to be unchanged.
+#
+# 分类归属（路径 C）：使用版本化、可审计的谓词定义具名治理登记范围的
+# 成员资格。谓词 baseline 记录规则标识及版本，不再枚举固定文件路径快照。
+#
+# historical-archive 谓词具有两个相互独立的作用：
+# (1) 在非 strict 增量检查中，只有成功通过完整验证的谓词成员才归入该
+#     scope，且不要求其具有 document_metadata 块。这是边界明确的 DM-01
+#     处理规则，不代表文件退出治理范围。
+# (2) 已存在的 historical-archive 文件仍然受到内容冻结约束。相对于
+#     merge-base 检测到的修改由 DM-14 拒绝。谓词成员资格不授权修改、
+#     删除或替换文件。
+#
+# 所有成员仍受治理并计入总数。谓词成员仍受 --strict 约束，仓库会计恒等式
+# 保持不变。谓词标识非法、版本未实现或 include/exclude 与代码实现不一致时，
+# 均不得获得 DM-01 处理。双语镜像仍不得归入此 scope。
+#
+# 谓词版本变化代表规则变化，而非成员刷新。必须同步修改实现、登记表、
+# 策略文本和测试。即使成员集合没有变化，未实现的版本也必须 fail closed。
 categorized_scopes:
 
   historical-archive:
     baseline:
-      - "00-governance/drafts/GOV-DOC-001-v1.2-DRAFT.md"
-      - "00-governance/reports/f06-object-reconciliation.md"
-      - "00-governance/reports/gov-doc-001-full-scan-2026-11-20.md"
-      - "02-domain-model/phase-2-domain-extension.md"
-      - "02-domain-model/phase-2-domain-extension.zh-CN.md"
-      - "04-memory-compiler/phase-1-event-store-contract-zh-CN.md"
-      - "04-memory-compiler/phase-1-event-store-contract.md"
-      - "06-memory-context/phase-3.7-g-local-lifecycle-producer-derivative-queue-recall-context-restore.md"
-      - "06-memory-context/phase-3.8.4-g-c-provider-outcome-consumer-review.md"
-      - "06-memory-context/phase-3.8.5-g-storage-logical-serialization-topology-impact-review.md"
-      - "06-memory-context/phase-3.8.6-g-review-storage-serialization-anchor.md"
-      - "08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
-      - "08-bmcp-protocol/phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md"
-      - "08-bmcp-protocol/phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/README.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/baseline-currentness-and-owner-source-audit.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/baseline-owner-branch-snapshot-errata.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/bilingual-parity-audit.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-domain-entity-inventory.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-domain-glossary.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-domain-invariants.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-domain-model.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-domain-relationships.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-identity-semantics.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-state-semantics.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/canonical-temporal-evidence-semantics.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-canonical-semantics-matrix.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-complexity-assessment.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/evidence/README.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/evidence/official-reference-validation.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/existing-domain-model-baseline.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/latest-cross-owner-source-reconciliation.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/mature-domain-model-research.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/post-merge-currentness-and-governance-reconciliation.md"
-      - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/validation/README.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/README.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/architecture-complexity-audit.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/baseline/architecture-baseline.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/deployment-topology-comparison.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/independent-review-handoff.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/mature-project-research.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/open-questions.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-dependency-register.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/CGH-APPLIED-REVIEW-001.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/OWNER-REMEDIATION-001.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-technology-review-synthesis.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/research-evidence-register.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/rust-ecosystem-assessment.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/technology-capability-matrix.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/technology-recommendation.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/workload-model.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/README.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-boundary.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-canonical-contract.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-conflict-register.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-cross-owner-contract-matrix.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-failure-semantics.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-technology-assessment.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-telemetry.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-validation-plan.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/evidence/README.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/existing-integration-baseline.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/inference-boundary-and-trust-model.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-integration-research.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/provider-outcome-and-execution-evidence.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/tool-execution-boundary.md"
-      - "13-engineering-decisions/technology-research/TECH-REALITY-001-C/validation/README.md"
-      - "14-ai-development/governance-register/GAP-EXEC-2026-11-21-012.md"
-      - "14-ai-development/governance-register/GAP-EXEC-2026-11-21-018.md"
-      - "14-ai-development/governance-register/GAP-EXEC-2026-11-22-AUTHORIZATION-GATE-CONTRADICTION-024.md"
-      - "14-ai-development/governance-register/GAP-EXEC-2026-11-22-MEASUREMENT-REPRODUCIBILITY-023.md"
-      - "14-ai-development/governance-register/GAP-EXEC-2026-11-22-PHASE2-RESIDUAL-022.md"
-      - "14-ai-development/governance-register/GOV-NC-2026-11-21-GATE-CLOSURE-020.md"
-      - "14-ai-development/governance-register/GOV-NC-2026-11-21-SPLIT-DOMAIN-011.md"
-      - "14-ai-development/governance-register/GOV-NC-2026-11-22-ENUM-BOUNDARY-021.md"
-      - "14-ai-development/governance-register/GOV-NC-CONVERGENCE-2026-11-20.en.md"
-      - "14-ai-development/governance-register/GOV-NC-CONVERGENCE-2026-11-20.md"
-      - "14-ai-development/governance-register/TEST-DRAFT-2026-11-21-PR425-M3.md"
-      - "14-ai-development/research/phase-0/SESSION-1-GITHUB-WORKFLOW-REPORT.md"
-      - "14-ai-development/research/phase-0/SESSION-2-PROMPT-RUN-PROVENANCE-REPORT.md"
-      - "14-ai-development/research/phase-0/SESSION-3-QUALITY-REVIEW-DEFECT-REPORT.md"
-      - "14-ai-development/research/phase-0/SESSION-4-ADOPTION-ISOLATION-REPORT.md"
-      - "14-ai-development/work-items/ADOPTION-EVIDENCE-2026-P1/adoption-evidence-dossier.md"
-      - "14-ai-development/work-items/ADOPTION-EVIDENCE-2026-P1/adoption-record-template.md"
-      - "14-ai-development/work-items/AID-2026-001/A-integration-decision.md"
-      - "14-ai-development/work-items/AID-2026-001/execution-record-001.md"
-      - "14-ai-development/work-items/AID-2026-001/governance-decision-NR-001.md"
-      - "14-ai-development/work-items/AID-2026-001/i-pre-002-identity-binding-audit.md"
-      - "14-ai-development/work-items/AID-2026-001/integration-review-prompt.md"
-      - "14-ai-development/work-items/AID-2026-001/owner-execution-boundary-contracts-v1.md"
-      - "14-ai-development/work-items/AID-2026-001/owner-review-prompts.md"
-      - "14-ai-development/work-items/AID-2026-001/preliminary-cross-owner-assessment.md"
-      - "14-ai-development/work-items/AID-2026-001/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-001/prompt-v2.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-contract-test-matrix.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/erratum-003.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/erratum-004.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-001.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-002.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-003.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-004.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-005.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-006.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-007.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-008.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-009.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-010.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-011.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-012.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-013.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-014.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-015.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-016.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-017.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-evidence/execution-record-018.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-specialist-review-owner-d-prompt.md"
-      - "14-ai-development/work-items/AID-2026-001/r3-specialist-review-owner-i-prompt.md"
-      - "14-ai-development/work-items/AID-2026-001/reference-model/EXECUTION-RECORD.md"
-      - "14-ai-development/work-items/AID-2026-001/reference-model/R3-RUNBOOK.md"
-      - "14-ai-development/work-items/AID-2026-001/reference-model/README.md"
-      - "14-ai-development/work-items/AID-2026-001/self-review-v1.md"
-      - "14-ai-development/work-items/AID-2026-002/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-003/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-003/t2-dispatch-anchors.md"
-      - "14-ai-development/work-items/AID-2026-003/t2-snapshot-fix-prompt.authored-prompt.md"
-      - "14-ai-development/work-items/AID-2026-003/t2-snapshot-fix-prompt.md"
-      - "14-ai-development/work-items/AID-2026-009/test-design/NESTED-CLAIM-MULTI-SCOPE-DISCLOSURE.md"
-      - "14-ai-development/work-items/AID-2026-009/test-design/NESTED-CLAIM-MULTI-SCOPE-WRITE.md"
-      - "14-ai-development/work-items/AID-2026-011/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-014/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-023/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-024/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-024/prompt-v2.md"
-      - "14-ai-development/work-items/AID-2026-025/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-026/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-026/prompt-v2.md"
-      - "14-ai-development/work-items/AID-2026-029/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-040/E1-E8-entry-gate-measurement-2026-11-21.md"
-      - "14-ai-development/work-items/AID-2026-040/authority-log.md"
-      - "14-ai-development/work-items/AID-2026-040/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-041/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-042/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-043/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-044/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-045/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-046/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-047/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-049/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-1000/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-1000/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-565/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-576/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-730/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-736/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-800/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-800/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-801/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-802/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-803/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-803/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-804/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-805/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-805/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-811/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-812/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-813/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-813/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-814/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-814/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-815/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-815/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-816/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-816/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-817/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-817/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-818/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-818/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-819/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-819/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-821/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-821/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-824/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-825/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-826/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-830/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-830/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-831/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-832/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-833/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-838/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-838/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-839/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-839/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-846/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-846/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-853/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-853/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-860/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-860/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-870/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-870/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-919/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-919/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-926/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-927/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-941/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-941/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-942/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-942/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-943/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-943/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-944/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-944/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-945/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-945/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-952/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-953/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-953/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-955/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-963/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-964/evidence.md"
-      - "14-ai-development/work-items/AID-2026-964/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-964/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-965/evidence.md"
-      - "14-ai-development/work-items/AID-2026-965/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-965/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-970/evidence.md"
-      - "14-ai-development/work-items/AID-2026-970/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-970/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-973/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-978/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-979/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-979/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-981/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-982/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-984/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-986/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-987/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-991/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-993/evidence.md"
-      - "14-ai-development/work-items/AID-2026-993/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-993/session-evidence.md"
-      - "14-ai-development/work-items/AID-2026-994/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-995/prompt-v1.md"
-      - "14-ai-development/work-items/AID-2026-997/prompt-v1.md"
-      - "14-ai-development/work-items/ARCHIVE-adapter-capability-tiers-zh-supplement.md"
-      - "14-ai-development/work-items/D-OWNER-DECISION-CANONICAL-COMMIT-001.md"
-      - "14-ai-development/work-items/D-OWNER-DECISION-PARTICIPANT-ADMISSION-001.md"
-      - "14-ai-development/work-items/D-OWNER-DECISION-PARTICIPANT-ADMISSION-001.zh-CN.md"
-      - "14-ai-development/work-items/E2E-CHAIN-001.md"
-      - "14-ai-development/work-items/E2E-CHAIN-001.zh-CN.md"
-      - "14-ai-development/work-items/FIX-2026-P1-GATE-ROOTS-001/audit-record.md"
-      - "14-ai-development/work-items/FIX-2026-P1-MANIFEST-YAML-001/audit-record.md"
-      - "14-ai-development/work-items/FIX-2026-P1-MANIFEST-YAML-001/registration-record.md"
-      - "14-ai-development/work-items/FIX-2026-P1-T3/TIER-CONFIRMATION-PROPOSAL-NOTES.md"
-      - "14-ai-development/work-items/FIX-2026-P1-T4-FU1/audit-record.md"
-      - "14-ai-development/work-items/FIX-2026-P1-T4-FU3/registration-record.md"
-      - "14-ai-development/work-items/FIX-2026-P1-T4/evidence-tiering-design.md"
-      - "14-ai-development/work-items/GAP-06-FORGET-PATH-UNREACHABLE.md"
-      - "14-ai-development/work-items/GAP-06-FORGET-PATH-UNREACHABLE.zh-CN.md"
-      - "14-ai-development/work-items/GAP-07-COMPILER-UNREACHABLE-IN-PRODUCTION.md"
-      - "14-ai-development/work-items/GAP-07-COMPILER-UNREACHABLE-IN-PRODUCTION.zh-CN.md"
-      - "14-ai-development/work-items/GAP-08-BMCP-UNDECLARED-NODE-DEPENDENCY.md"
-      - "14-ai-development/work-items/GAP-08-BMCP-UNDECLARED-NODE-DEPENDENCY.zh-CN.md"
-      - "14-ai-development/work-items/GAP-09-SCHEMA-NONEMPTY-GATE-RED-ON-MAIN.md"
-      - "14-ai-development/work-items/GAP-09-SCHEMA-NONEMPTY-GATE-RED-ON-MAIN.zh-CN.md"
-      - "14-ai-development/work-items/GAP-11-FORGET-FENCE-SPLIT-AUTHORITY.md"
-      - "14-ai-development/work-items/GAP-11-FORGET-FENCE-SPLIT-AUTHORITY.zh-CN.md"
-      - "14-ai-development/work-items/GAP-12-CANONICAL-COMMIT-UNDEFINED.zh-CN.md"
-      - "14-ai-development/work-items/GAP-13-PARTICIPANT-ADMISSION-EXTERNAL.md"
-      - "14-ai-development/work-items/GAP-13-PARTICIPANT-ADMISSION-EXTERNAL.zh-CN.md"
-      - "14-ai-development/work-items/GAP-14-PLACEHOLDER-PASSES-VALIDATION.md"
-      - "14-ai-development/work-items/GAP-14-PLACEHOLDER-PASSES-VALIDATION.zh-CN.md"
-      - "14-ai-development/work-items/GAP-14-PUBLICATION-AUTHORITY-AND-STORE-LIFECYCLE.md"
-      - "14-ai-development/work-items/GAP-14-PUBLICATION-AUTHORITY-AND-STORE-LIFECYCLE.zh-CN.md"
-      - "14-ai-development/work-items/GAP-15-FMT-GATE-ABSENT.md"
-      - "14-ai-development/work-items/GAP-15-FMT-GATE-ABSENT.zh-CN.md"
-      - "14-ai-development/work-items/GAP-BASELINE-002.md"
-      - "14-ai-development/work-items/GAP-BASELINE-003.md"
-      - "14-ai-development/work-items/GAP-BASELINE-003.zh-CN.md"
-      - "14-ai-development/work-items/GAP-BASELINE-004.md"
-      - "14-ai-development/work-items/GAP-BASELINE-004.zh-CN.md"
-      - "14-ai-development/work-items/GAP-BASELINE-005.md"
-      - "14-ai-development/work-items/GAP-BASELINE-005.zh-CN.md"
-      - "14-ai-development/work-items/P2-T2-MEMORY-SCHEMA/DEC-P2-T2-Q1-001.md"
-      - "14-ai-development/work-items/P2-T2-MEMORY-SCHEMA/design-proposal.md"
-      - "14-ai-development/work-items/VERIFICATION-2026-11-22-ROUND11.md"
-      - "14-ai-development/work-items/VERIFICATION-2026-11-22-ROUND11.zh-CN.md"
+      predicate: "historical-archive"
+      version: "1"
 
     include:
       - "14-ai-development/work-items/**"

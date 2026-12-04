@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import subprocess
@@ -15,6 +16,8 @@ from unittest.mock import patch
 import yaml
 
 from check_issue_closure_audit import (
+    MAX_ISSUE_LIST_PAGES,
+    PER_PAGE,
     AuditState,
     FixtureClient,
     GitHubClient,
@@ -26,6 +29,7 @@ from check_issue_closure_audit import (
     _parse_link_header,
     _validate_repo,
     audit_issue,
+    main,
 )
 
 
@@ -97,6 +101,7 @@ class AuditGenerationTestCase(unittest.TestCase):
             result.closure_generation,
             {
                 "latest_closed_event_id": 1001,
+                "issue_closed_at": "2026-12-03T12:00:00.000000Z",
                 "closed_at": "2026-12-03T12:00:00.000000Z",
                 "actor_id": 7,
             },
@@ -148,6 +153,14 @@ class AuditGenerationTestCase(unittest.TestCase):
             result.end_generation["closed_at"],
             "2026-12-03T13:00:00.000000Z",
         )
+        self.assertEqual(
+            result.start_generation["issue_closed_at"],
+            "2026-12-03T12:00:00.000000Z",
+        )
+        self.assertEqual(
+            result.end_generation["issue_closed_at"],
+            "2026-12-03T13:00:00.000000Z",
+        )
 
     def test_same_timestamp_but_new_event_id_is_stale(self):
         fixture = make_fixture(
@@ -192,18 +205,76 @@ class AuditGenerationTestCase(unittest.TestCase):
         self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
         self.assertIn("no closed event", result.error)
 
-    def test_issue_closed_at_must_match_latest_timeline_event(self):
+    def test_issue_closed_at_one_second_before_latest_event_is_verified(self):
         fixture = make_fixture(
+            issue=make_issue(closed_at="2026-12-03T12:00:00Z"),
             events=[
                 make_closed_event(
-                    created_at="2026-12-03T11:59:00Z",
+                    created_at="2026-12-03T12:00:01Z",
                 )
             ],
         )
         result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
 
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(
+            result.closure_generation["issue_closed_at"],
+            "2026-12-03T12:00:00.000000Z",
+        )
+        self.assertEqual(
+            result.closure_generation["closed_at"],
+            "2026-12-03T12:00:01.000000Z",
+        )
+
+    def test_multiple_closed_events_keep_issue_closed_at_and_select_latest(self):
+        fixture = make_fixture(
+            issue=make_issue(closed_at="2026-12-03T11:15:28Z"),
+            events=[
+                make_closed_event(
+                    event_id=38078555678,
+                    created_at="2026-12-03T11:15:29Z",
+                ),
+                make_closed_event(
+                    event_id=38081882863,
+                    created_at="2026-12-03T11:50:54Z",
+                ),
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(
+            result.closure_generation["latest_closed_event_id"],
+            38081882863,
+        )
+        self.assertEqual(
+            result.closure_generation["issue_closed_at"],
+            "2026-12-03T11:15:28.000000Z",
+        )
+        self.assertEqual(
+            result.closure_generation["closed_at"],
+            "2026-12-03T11:50:54.000000Z",
+        )
+
+    def test_reopened_event_after_latest_closed_event_fails_permanently(self):
+        fixture = make_fixture(
+            events=[
+                make_closed_event(
+                    created_at="2026-12-03T12:00:00Z",
+                ),
+                {
+                    "event": "reopened",
+                    "created_at": "2026-12-03T12:00:01Z",
+                },
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
         self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
-        self.assertIn("does not match", result.error)
+        self.assertEqual(result.verdict, "PERMANENT_FAILURE")
+        self.assertIn("reopened event", result.error)
 
     def test_latest_closed_event_is_selected_by_timestamp(self):
         events = [
@@ -263,6 +334,25 @@ class AuditGenerationTestCase(unittest.TestCase):
 
         self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
         self.assertIn("missing a valid id", result.error)
+
+    def test_cross_referenced_event_without_id_preserves_closure_generation(self):
+        cross_reference = {
+            "event": "cross-referenced",
+            "source": {"issue": {"number": 99}},
+        }
+        result = audit_issue(
+            FixtureClient(
+                make_fixture(events=[cross_reference, make_closed_event()])
+            ),
+            "owner/repo",
+            42,
+        )
+
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(
+            result.closure_generation["latest_closed_event_id"],
+            1001,
+        )
 
     def test_missing_event_timestamp_fails_closed(self):
         event = make_closed_event()
@@ -349,6 +439,44 @@ class TimelinePaginationTestCase(unittest.TestCase):
         self.assertEqual(links["next"].split("page=")[-1], "2")
         self.assertEqual(links["last"].split("page=")[-1], "5")
 
+    def test_same_origin_accepts_explicit_default_port(self):
+        client = GitHubClient(token="test-token")
+        self.assertEqual(
+            client._validate_next_page_url(
+                "https://api.github.com:443/repos/o/r/issues?page=2"
+            ),
+            "https://api.github.com:443/repos/o/r/issues?page=2",
+        )
+
+    def test_timeline_skips_non_closed_event_without_id(self):
+        client = GitHubClient(token="test-token")
+        responses = [
+            (
+                [
+                    {"event": "cross-referenced", "source": {}},
+                    make_closed_event(),
+                ],
+                None,
+            )
+        ]
+
+        with patch.object(client, "_request", side_effect=responses):
+            evidence = client.get_timeline("owner/repo", 42)
+
+        self.assertEqual(len(evidence.events), 2)
+        self.assertEqual(evidence.events_seen, 2)
+        self.assertEqual(evidence.duplicate_events_skipped, 0)
+
+    def test_timeline_rejects_non_integer_closed_event_id(self):
+        client = GitHubClient(token="test-token")
+        with patch.object(
+            client,
+            "_request",
+            return_value=([{"id": "123", "event": "closed"}], None),
+        ):
+            with self.assertRaises(PermanentAuditError):
+                client.get_timeline("owner/repo", 42)
+
     def test_next_page_url_returns_none_without_next_relation(self):
         self.assertIsNone(
             _next_page_url(
@@ -428,6 +556,94 @@ class TimelinePaginationTestCase(unittest.TestCase):
         self.assertEqual(evidence.duplicate_events_skipped, 1)
         self.assertEqual(len(evidence.events), 1)
 
+    def test_timeline_rejects_cross_origin_next_link_before_second_request(self):
+        client = GitHubClient(token="sensitive-test-token")
+        response = (
+            [make_closed_event()],
+            '<https://attacker.example/steal?page=2>; rel="next"',
+        )
+
+        with patch.object(client, "_request", return_value=response) as request:
+            with self.assertRaises(PermanentAuditError):
+                client.get_timeline("owner/repo", 42)
+
+        self.assertEqual(request.call_count, 1)
+
+    def test_closed_issue_list_uses_fixed_page_size_of_100(self):
+        client = GitHubClient(token="test-token")
+        first_page = [
+            {
+                "number": index,
+                "state": "closed",
+                "pull_request": {"url": "https://api.github.com/pulls/1"},
+            }
+            for index in range(97)
+        ] + [
+            {"number": 98, "state": "closed"},
+            {"number": 99, "state": "closed"},
+            {"number": 100, "state": "closed"},
+        ]
+        second_page = [{"number": 101, "state": "closed"}]
+        responses = [
+            (
+                first_page,
+                '<https://api.github.com/repos/o/r/issues?page=2>; rel="next"',
+            ),
+            (second_page, None),
+        ]
+
+        with patch.object(client, "_request", side_effect=responses) as request:
+            issues = client.list_closed_issues("owner/repo", 4)
+
+        self.assertEqual([issue["number"] for issue in issues], [98, 99, 100, 101])
+        self.assertIn("per_page=100", request.call_args_list[0].args[0])
+        self.assertEqual(request.call_count, 2)
+
+    def test_closed_issue_list_stops_after_maximum_page_count(self):
+        client = GitHubClient(token="test-token")
+        full_page = [
+            {
+                "number": index,
+                "state": "closed",
+                "pull_request": {"url": "https://api.github.com/pulls/1"},
+            }
+            for index in range(PER_PAGE)
+        ]
+        responses = [
+            (
+                full_page,
+                f'<https://api.github.com/repos/o/r/issues?page={page + 1}>; rel="next"',
+            )
+            for page in range(MAX_ISSUE_LIST_PAGES)
+        ]
+
+        with patch.object(client, "_request", side_effect=responses) as request:
+            issues = client.list_closed_issues("owner/repo", 10)
+
+        self.assertEqual(issues, [])
+        self.assertEqual(request.call_count, MAX_ISSUE_LIST_PAGES)
+
+    def test_closed_issue_list_rejects_cross_origin_next_link_before_second_request(self):
+        client = GitHubClient(token="sensitive-test-token")
+        full_page = [
+            {
+                "number": index,
+                "state": "closed",
+                "pull_request": {"url": "https://api.github.com/pulls/1"},
+            }
+            for index in range(PER_PAGE)
+        ]
+        response = (
+            full_page,
+            '<https://attacker.example/steal?page=2>; rel="next"',
+        )
+
+        with patch.object(client, "_request", return_value=response) as request:
+            with self.assertRaises(PermanentAuditError):
+                client.list_closed_issues("owner/repo", 10)
+
+        self.assertEqual(request.call_count, 1)
+
 
 class HttpClientContractTestCase(unittest.TestCase):
     def test_request_object_is_explicitly_get_only(self):
@@ -439,6 +655,27 @@ class HttpClientContractTestCase(unittest.TestCase):
 
         request = urlopen.call_args.args[0]
         self.assertEqual(request.get_method(), "GET")
+
+    def test_incomplete_read_is_retryable_and_cli_exits_two(self):
+        client = GitHubClient(token="test-token")
+        incomplete = http.client.IncompleteRead(b"partial response", 100)
+
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=incomplete,
+        ):
+            result = audit_issue(client, "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_RETRYABLE_FAILURE)
+
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=http.client.IncompleteRead(b"partial response", 100),
+        ):
+            self.assertEqual(
+                main(["--repo", "owner/repo", "--issue-number", "42"]),
+                2,
+            )
 
     def test_http_429_is_retryable(self):
         client = GitHubClient(token="test-token")
@@ -613,7 +850,7 @@ class WorkflowContractTestCase(unittest.TestCase):
         job_permissions = data["jobs"]["audit"]["permissions"]
         self.assertEqual(
             job_permissions,
-            {"contents": "read", "issues": "read"},
+            {"contents": "read", "issues": "write"},
         )
 
     def test_workflow_runs_tests_before_audit(self):
@@ -622,18 +859,19 @@ class WorkflowContractTestCase(unittest.TestCase):
         names = [step.get("name", "") for step in steps]
 
         self.assertIn("Self-test", names)
-        self.assertIn("Run read-only issue closure audit", names)
+        self.assertIn("Run issue closure audit", names)
         self.assertLess(
             names.index("Self-test"),
-            names.index("Run read-only issue closure audit"),
+            names.index("Run issue closure audit"),
         )
 
-    def test_workflow_does_not_grant_write_permissions(self):
+    def test_workflow_scopes_write_permissions_to_issues_only(self):
         source = WORKFLOW.read_text(encoding="utf-8")
         self.assertNotRegex(
             source,
-            r"(?im)^\s*(contents|issues|pull-requests)\s*:\s*write\s*$",
+            r"(?im)^\s*(contents|pull-requests)\s*:\s*write\s*$",
         )
+        self.assertIn("--enforce", source)
 
     def test_workflow_references_only_existing_repository_paths(self):
         source = WORKFLOW.read_text(encoding="utf-8")
@@ -646,6 +884,120 @@ class WorkflowContractTestCase(unittest.TestCase):
         for relative_path in paths:
             with self.subTest(path=relative_path):
                 self.assertTrue((ROOT / relative_path).is_file())
+
+
+
+
+class ActiveEnforcementTestCase(unittest.TestCase):
+    def _base_fixture(self, **overrides):
+        fixture = {
+            "issue": {
+                "number": 2692,
+                "state": "closed",
+                "closed_at": "2026-12-04T06:00:00Z",
+                "labels": [],
+            },
+            "timeline_pages": [
+                [
+                    {
+                        "id": 777001,
+                        "event": "closed",
+                        "created_at": "2026-12-04T06:00:00Z",
+                        "actor": {"id": 42},
+                    }
+                ]
+            ],
+        }
+        fixture.update(overrides)
+        return fixture
+
+    def test_enforce_reopens_issue_without_evidence(self):
+        client = FixtureClient(self._base_fixture())
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(client.reopened_issues, [2692])
+        self.assertEqual(client.added_labels, [(2692, ["closure-audit-reopened"])])
+        self.assertEqual(len(client.comments), 1)
+        self.assertIn("aimba-closure-audit:gen=777001", client.comments[0]["body"])
+
+    def test_enforce_keeps_closed_when_commit_evidence_present(self):
+        fixture = self._base_fixture(
+            timeline_pages=[
+                [
+                    {
+                        "id": 777002,
+                        "event": "closed",
+                        "created_at": "2026-12-04T06:00:00Z",
+                        "actor": {"id": 42},
+                        "commit_id": "abc123def456",
+                    }
+                ]
+            ]
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
+        self.assertEqual(client.reopened_issues, [])
+
+    def test_enforce_keeps_closed_when_waiver_label_present(self):
+        fixture = self._base_fixture()
+        fixture["issue"]["labels"] = [{"name": "closure-waived"}]
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "ENFORCE_WAIVED")
+        self.assertEqual(client.reopened_issues, [])
+
+    def test_enforce_is_idempotent_for_same_generation(self):
+        fixture = self._base_fixture(
+            comments=[
+                {"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}
+            ]
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "SKIPPED_ALREADY_ENFORCED")
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(len(client.comments), 1)
+
+    def test_enforce_aborts_when_stale_before_write(self):
+        fixture = self._base_fixture(
+            pre_write_issue={
+                "number": 2692,
+                "state": "open",
+                "closed_at": None,
+            }
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertTrue(result.stale_generation)
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+
+    def test_enforce_rolls_back_marker_comment_when_reopen_fails(self):
+        fixture = self._base_fixture(simulate_error={"reopen": "http_503"})
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(len(client.deleted_comment_ids), 1)
+        self.assertEqual(client.comments, [])
 
 
 if __name__ == "__main__":

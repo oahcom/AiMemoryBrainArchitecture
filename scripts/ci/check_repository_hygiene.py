@@ -87,7 +87,15 @@ from pathlib import Path, PurePosixPath
 # NT-05 budget defaults that brain-cli embeds with include_str!. The path is
 # exact, not a `.conf` suffix allowance, so other configuration files remain
 # refused.
-CHECK_VERSION = "2026-12-03.1"
+# 2026-12-03.2 admits two explicitly named RT evidence capture families
+# directly under scripts/ci/rt-evidence/: numbered rt-NN-<slug>.log files
+# and batch m09-rtNN-NN-run.log / m09-rtNN-NN-verdict.txt files.
+# These are the repository's recurring RT execution capture artifacts.
+# This is not a directory-wide LOG/TXT allowance: the anchored filename
+# grammar, fixed directory, lowercase spelling, two-digit identifiers and
+# fixed suffixes exclude arbitrary logs, text files, nested files and other
+# extensions. Root-level gate-output.log remains refused.
+CHECK_VERSION = "2026-12-03.2"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -191,6 +199,36 @@ CLAIM_CARRIER_DATA_PATH = (
 
 REQUIREMENTS_FILE_RE = re.compile(r"requirements(?:-[A-Za-z0-9_.-]+)?\.txt\Z")
 FULL_SHA_RE = re.compile(r"[0-9a-fA-F]{40}\Z")
+
+# RT evidence capture admission (2026-12-03.2).
+#
+# The RT execution workflow repeatedly produces two repository evidence
+# families: individually numbered raw test logs and m09 batch capture pairs.
+# These files are retained as reviewable execution records, not as RT gate
+# verdict inputs. The RT registry continues to require its existing evidence
+# contract; admission here does not make a gate Passed.
+#
+# Keep this grammar deliberately narrower than a directory-wide LOG/TXT
+# allowance:
+# - one exact directory level;
+# - lowercase filenames only;
+# - rt-NN-<slug>.log for individual captures;
+# - m09-rtNN-NN-run.log or m09-rtNN-NN-verdict.txt for batch captures;
+# - fixed two-digit RT identifiers and fixed extensions.
+#
+# The numeric batch range is intentionally not pinned to today's batches:
+# future batches such as m09-rt21-27 use the same reviewed naming contract.
+# Arbitrary logs, arbitrary TXT files, nested files and other extensions
+# remain refused. In particular, root-level gate-output.log remains refused.
+RT_EVIDENCE_CAPTURE_RE = re.compile(
+    r"scripts/ci/rt-evidence/"
+    r"(?:"
+    r"rt-[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.log"
+    r"|"
+    r"m09-rt[0-9]{2}-[0-9]{2}-(?:run\.log|verdict\.txt)"
+    r")\Z"
+)
+
 # Work-item manifests are YAML, so no suffix rule can admit them without
 # widening .yaml globally. This anchored path shape admits exactly the
 # registry's own file and nothing else: one AID-YYYY-NNN directory level
@@ -204,7 +242,7 @@ FULL_SHA_RE = re.compile(r"[0-9a-fA-F]{40}\Z")
 # constant -- pinning it to one value would reject next year's first item,
 # which is a rule nobody would remember to edit.
 WORK_ITEM_MANIFEST_RE = re.compile(
-    r"14-ai-development/work-items/AID-\d{4}-\d{3}/manifest\.yaml"
+    r"14-ai-development/work-items/AID-\d{4}-\d{3,4}/manifest\.yaml"
 )
 
 # The schema registry is the one file directly under work-items/ that is not a
@@ -488,6 +526,9 @@ def is_allowed_new_path(path):
         return True
 
     if BASELINE_FILE_RE.fullmatch(path):
+        return True
+
+    if RT_EVIDENCE_CAPTURE_RE.fullmatch(path):
         return True
 
     if GOV_DOC_001_INHERITANCE_RE.fullmatch(path):

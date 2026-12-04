@@ -137,13 +137,29 @@ class TestWorkItemManifestSchemaWorkflow(unittest.TestCase):
             validate_workflow(mutated)
 
     def test_missing_push_main_is_rejected(self):
-        mutated = self.source.replace(
-            "  push:\n    branches: [main]\n",
-            "",
-            1,
+        without_push = load_workflow(self.source)
+        del without_push["on"]["push"]
+
+        without_push_source = yaml.safe_dump(
+            without_push,
+            sort_keys=False,
         )
-        with self.assertRaises(AssertionError):
-            validate_workflow(mutated)
+
+        push_without_main = load_workflow(self.source)
+        push_without_main["on"]["push"]["branches"] = ["release/*"]
+
+        push_without_main_source = yaml.safe_dump(
+            push_without_main,
+            sort_keys=False,
+        )
+
+        with self.subTest("missing push event"):
+            with self.assertRaises(AssertionError):
+                validate_workflow(without_push_source)
+
+        with self.subTest("push does not target main"):
+            with self.assertRaises(AssertionError):
+                validate_workflow(push_without_main_source)
 
     def test_workflow_path_filter_is_rejected(self):
         mutated = self.source.replace(

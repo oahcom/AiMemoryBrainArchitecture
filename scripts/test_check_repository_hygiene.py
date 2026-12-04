@@ -1368,6 +1368,106 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, "gate-output.log")
 
+    def test_rt_evidence_capture_families_are_admitted(self):
+        paths = (
+            "scripts/ci/rt-evidence/rt-01-single-uow.log",
+            "scripts/ci/rt-evidence/rt-02-planned-targets.log",
+            "scripts/ci/rt-evidence/rt-05-replay-rejection.log",
+            "scripts/ci/rt-evidence/rt-07-watermark-conversion.log",
+            "scripts/ci/rt-evidence/rt-14-purge-state-audit.log",
+            "scripts/ci/rt-evidence/rt-18-catalog-parity.log",
+            "scripts/ci/rt-evidence/rt-19-removal-proof.log",
+            "scripts/ci/rt-evidence/rt-20-concurrent-stress.log",
+            "scripts/ci/rt-evidence/m09-rt01-07-run.log",
+            "scripts/ci/rt-evidence/m09-rt01-07-verdict.txt",
+            "scripts/ci/rt-evidence/m09-rt08-14-run.log",
+            "scripts/ci/rt-evidence/m09-rt08-14-verdict.txt",
+            "scripts/ci/rt-evidence/m09-rt15-20-run.log",
+            "scripts/ci/rt-evidence/m09-rt15-20-verdict.txt",
+            "scripts/ci/rt-evidence/m09-rt21-27-run.log",
+            "scripts/ci/rt-evidence/m09-rt21-27-verdict.txt",
+        )
+        base = self.seed_base()
+        head = self.commit({
+            path: "captured RT evidence\n"
+            for path in paths
+        })
+
+        for path in paths:
+            self.assertIsNotNone(
+                check_repository_hygiene.RT_EVIDENCE_CAPTURE_RE.fullmatch(
+                    path
+                ),
+                msg=f"expected RT evidence admission match: {path}",
+            )
+
+        self.assert_admission_passes(base, head)
+
+    def test_rt_evidence_capture_pattern_rejects_unapproved_shapes(self):
+        rejected_by_rt_pattern = (
+            "gate-output.log",
+            "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log",
+            "scripts/ci/rt-evidence/M09-RT08-14-RUN.LOG",
+            "scripts/ci/rt-evidence/m09-rt08-14-run.json",
+            "scripts/ci/rt-evidence/notes.md",
+            "scripts/ci/rt-evidence/../rt-evidence/x.log",
+            "scripts/ci/rt-evidence/",
+            "scripts/ci/rt-evidence-m09-rt08-14-run.log",
+        )
+
+        for path in rejected_by_rt_pattern:
+            self.assertIsNone(
+                check_repository_hygiene.RT_EVIDENCE_CAPTURE_RE.fullmatch(
+                    path
+                ),
+                msg=f"unexpected RT evidence admission match: {path}",
+            )
+
+        # Existing global Markdown admission remains unchanged. The RT
+        # evidence regex must not be mistaken for the Markdown policy.
+        self.assertTrue(
+            check_repository_hygiene.is_allowed_new_path(
+                "scripts/ci/rt-evidence/notes.md"
+            )
+        )
+
+        # These paths must also be refused by the complete admission policy.
+        self.assertFalse(
+            check_repository_hygiene.is_allowed_new_path(
+                "scripts/ci/rt-evidence/sub/m09-rt08-14-run.log"
+            )
+        )
+        self.assertFalse(
+            check_repository_hygiene.is_allowed_new_path(
+                "scripts/ci/rt-evidence/M09-RT08-14-RUN.LOG"
+            )
+        )
+        self.assertFalse(
+            check_repository_hygiene.is_allowed_new_path(
+                "scripts/ci/rt-evidence/m09-rt08-14-run.json"
+            )
+        )
+        self.assertFalse(
+            check_repository_hygiene.is_allowed_new_path(
+                "scripts/ci/rt-evidence/../rt-evidence/x.log"
+            )
+        )
+        self.assertFalse(
+            check_repository_hygiene.is_allowed_new_path(
+                "scripts/ci/rt-evidence/"
+            )
+        )
+        self.assertFalse(
+            check_repository_hygiene.is_allowed_new_path(
+                "scripts/ci/rt-evidence-m09-rt08-14-run.log"
+            )
+        )
+        self.assertFalse(
+            check_repository_hygiene.is_allowed_new_path(
+                "gate-output.log"
+            )
+        )
+
     def test_new_unapproved_json_snapshot_fails(self):
         base = self.seed_base()
         head = self.commit({
@@ -2309,13 +2409,28 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_fails(base, head, path)
 
-    # M31: the sequence is exactly three digits. Four is a different ID.
-    def test_four_digit_sequence_is_rejected(self):
+    # M31: four-digit sequences are valid work-item IDs and must be admitted.
+    # The existing five-digit boundary test continues to cover rejection of
+    # suffixes wider than four digits.
+    def test_four_digit_sequence_is_admitted(self):
         base = self.seed_base()
-        path = "14-ai-development/work-items/AID-2026-0555/manifest.yaml"
-        head = self.commit({path: "work_item_id: AID-2026-0555\n"})
+        head = self.commit({
+            "14-ai-development/work-items/AID-2026-0555/manifest.yaml": (
+                "work_item_id: AID-2026-0555\n"
+                "review:\n"
+                "  required: true\n"
+                "  status: PENDING\n"
+                "  implementation_identity: NOT_AVAILABLE\n"
+                "  reviewer_identity: NOT_ASSIGNED\n"
+                "  evidence_refs: []\n"
+                "  blocker_reason: null\n"
+                "  exception_ref: null\n"
+                "  reviewed_base_sha: null\n"
+                "  reviewed_head_sha: null\n"
+            ),
+        })
 
-        self.assert_admission_fails(base, head, path)
+        self.assert_admission_passes(base, head)
 
     # M32: the year is a shape, not a constant. Pinning it to the year the
     # rule was written would reject next year's first work item, and nobody
@@ -2575,7 +2690,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-03.1 "
+            "Work-item manifest consistency version=2026-12-03.2 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2620,7 +2735,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-03.1 "
+            "Work-item manifest consistency version=2026-12-03.2 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,
@@ -2669,7 +2784,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         result = self.run_checker_args("--head-tree-only")
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn(
-            "Work-item manifest consistency version=2026-12-03.1 "
+            "Work-item manifest consistency version=2026-12-03.2 "
             "manifests=1 in_scope=1 excluded_by_record_type=0 "
             "unrecognized=0 violations=0",
             result.stdout,

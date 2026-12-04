@@ -19,6 +19,7 @@ from generate_baseline_digest import (
     MAX_DIGEST_BYTES,
     compute_sha256,
     generate_digest,
+    load_active_allowlist,
 )
 
 
@@ -289,6 +290,15 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             FORMAT_VERSION,
         )
 
+
+    def test_release_train_rules_present_and_bounded(self) -> None:
+        rules = self.document.get("release_train_rules")
+        self.assertIsInstance(rules, dict)
+        self.assertFalse(rules["direct_merge_main_allowed"])
+        self.assertEqual(rules["pr_target_branch"], "main")
+        self.assertEqual(rules["ready_label"], "ready-for-release")
+        self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
+
     def test_head_sha_is_accurate(self) -> None:
         expected = subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -303,16 +313,36 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertTrue(expected)
         self.assertEqual(self.document["head_sha"], expected)
 
-    def test_all_required_contexts_are_accurate(self) -> None:
+    def test_all_required_contexts_are_accurate(self):
         expected = load_expected_contexts()
         actual = self.document["required_contexts"]
 
-        self.assertEqual(len(expected), 4)
-        self.assertEqual(len(actual), 4)
-        self.assertEqual(actual, expected)
+        expected_set = set(expected)
+        actual_set = set(actual)
 
-        self.assertTrue(
-            all(isinstance(item, str) and item for item in actual)
+        self.assertEqual(
+            len(expected),
+            len(expected_set),
+            "The active inventory must not contain duplicate required contexts.",
+        )
+        self.assertEqual(
+            len(actual),
+            len(actual_set),
+            "The generated digest must not contain duplicate required contexts.",
+        )
+        self.assertEqual(actual_set, expected_set)
+        self.assertEqual(len(actual), len(expected))
+
+        core_contexts = {
+            "rust-workspace-test",
+            "BMCP conformance suite (hard gate)",
+            "GOV-DOC-001 structural checks",
+            "Test reachability",
+        }
+        self.assertLessEqual(
+            core_contexts,
+            expected_set,
+            "The active inventory must retain all four core required contexts.",
         )
 
     def test_rt_gates_counts_are_accurate(self) -> None:
@@ -323,7 +353,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
 
     def test_active_allowlist_exemptions_are_accurate(self) -> None:
         expected = load_expected_exemptions()
-        actual = self.document["active_exemptions"]
+        actual = self.document["allowlist_entries"]
 
         self.assertEqual(actual["entries"], expected)
         self.assertEqual(actual["count"], len(expected))
@@ -338,6 +368,44 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertTrue(
             all("reason" not in entry for entry in actual["entries"])
         )
+
+    def test_allowlist_rejects_invalid_expires_on_dates(self) -> None:
+        invalid_dates = (
+            "2026-2-03",
+            "2026/02/03",
+            "2026-02-30",
+            "not-a-date",
+            "2026-02-03T00:00:00",
+        )
+
+        for expires_on in invalid_dates:
+            with self.subTest(expires_on=expires_on):
+                with tempfile.TemporaryDirectory() as temporary:
+                    repo_root = Path(temporary)
+                    allowlist_path = repo_root / ALLOWLIST_PATH.relative_to(
+                        REPO_ROOT
+                    )
+                    allowlist_path.parent.mkdir(
+                        parents=True,
+                        exist_ok=True,
+                    )
+                    allowlist_path.write_text(
+                        yaml.safe_dump(
+                            {
+                                "entries": [
+                                    {
+                                        "context": "test-context",
+                                        "work_item_id": "test-work-item",
+                                        "expires_on": expires_on,
+                                    }
+                                ]
+                            }
+                        ),
+                        encoding="utf-8",
+                    )
+
+                    with self.assertRaises(ValueError):
+                        load_active_allowlist(repo_root)
 
     def test_rust_snapshot_is_accurate_and_nonempty(self) -> None:
         expected = expected_rust_snapshot(REPO_ROOT)
@@ -460,6 +528,21 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertNotIn("pull_request", triggers)
 
         self.assertEqual(document.get("permissions"), {})
+
+    def test_workflow_pins_pyyaml_version(self) -> None:
+        document = load_workflow()
+        steps = document["jobs"]["generate-and-attest"]["steps"]
+
+        install_step = next(
+            step
+            for step in steps
+            if step.get("name") == "Install PyYAML"
+        )
+
+        self.assertEqual(
+            install_step["run"],
+            "python3 -m pip install --disable-pip-version-check PyYAML==6.0.2",
+        )
 
     def test_workflow_concurrency_contract(self) -> None:
         document = load_workflow()

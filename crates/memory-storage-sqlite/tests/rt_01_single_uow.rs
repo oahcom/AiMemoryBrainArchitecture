@@ -607,3 +607,124 @@ fn gid_decisions_land_on_the_callers_transaction() {
         "the GID decision carries the cursor minted in the same transaction"
     );
 }
+
+/// (f) The one-attempt arm of the retry loop. With `max_attempts: 1` the
+/// coordinator reports the first `SQLITE_BUSY` as `WriteLockBusy` without
+/// sleeping for a backoff and without spending a second attempt.
+///
+/// This is the policy `SqliteUnitOfWork::begin` derives from the connection's
+/// own busy timeout (`config_from_connection`), so the arm is reachable in
+/// production and not only through an explicit config.
+#[test]
+fn single_attempt_config_reports_busy_without_a_second_attempt() {
+    use std::time::Duration;
+
+    let mut fx = fixture("single-attempt");
+    seed(&mut fx.store);
+
+    // Hold the writer slot the contender will contend for.
+    let tx = fx.store.begin_write().expect("BEGIN IMMEDIATE");
+
+    let mut contender = Connection::open(&fx.path).expect("contending connection");
+    let original_busy_timeout: i64 = contender
+        .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+        .expect("read busy_timeout");
+
+    let per_attempt_ms = 400;
+    let backoff_ms = 200;
+    let config = UowRetryConfig {
+        max_attempts: 1,
+        per_attempt_busy_timeout: Duration::from_millis(per_attempt_ms),
+        retry_backoff: Duration::from_millis(backoff_ms),
+    };
+
+    let started = Instant::now();
+    let result = SqliteUnitOfWork::begin_with_config(&mut contender, config);
+    let elapsed = started.elapsed();
+
+    let (attempts, timeout_ms) = match result {
+        Err(StorageError::WriteLockBusy {
+            attempts,
+            timeout_ms,
+        }) => (attempts, timeout_ms),
+        Ok(_) => panic!("the contended begin must not succeed"),
+        Err(other) => panic!("contended begin must fail closed with WriteLockBusy, got {other:?}"),
+    };
+    // The `Err` payload is Copy, so the match above only read `result`; drop it
+    // to release its mutable borrow of `contender` before inspecting it.
+    drop(result);
+
+    assert_eq!(attempts, 1, "one attempt configured, exactly one spent");
+    assert_eq!(
+        timeout_ms, per_attempt_ms,
+        "a single attempt's budget carries no backoff term"
+    );
+
+    // The one attempt really waited out its busy timeout...
+    assert!(
+        elapsed >= Duration::from_millis(per_attempt_ms),
+        "the single attempt must wait its own busy timeout, took {elapsed:?}"
+    );
+    // ...and nothing else: a second attempt would cost another full attempt
+    // plus the backoff, i.e. at least per_attempt + backoff more.
+    assert!(
+        elapsed < Duration::from_millis(per_attempt_ms * 2),
+        "a second attempt would have doubled the wait, took {elapsed:?}"
+    );
+
+    // The failed acquisition leaves the contender in autocommit with its
+    // caller-configured timeout restored, not the per-attempt one.
+    assert!(
+        contender.is_autocommit(),
+        "a refused begin must not leave a transaction open"
+    );
+    let restored_busy_timeout: i64 = contender
+        .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+        .expect("read restored busy_timeout");
+    assert_eq!(
+        restored_busy_timeout, original_busy_timeout,
+        "the caller's busy timeout must be restored on the failure path"
+    );
+
+    drop(tx);
+}
+
+/// The `attempts` field in `WriteLockBusy` is the number of attempts actually
+/// spent, so an `attempts == 1` under contention means no retry was performed.
+/// Pinning both ends of the same code path (1 and 3) keeps that reading honest:
+/// the field tracks the configured maximum instead of being constant.
+#[test]
+fn retry_attempt_count_equals_configured_max_attempts() {
+    use std::time::Duration;
+
+    for max_attempts in [1_u32, 3_u32] {
+        let mut fx = fixture(&format!("attempts-{max_attempts}"));
+        seed(&mut fx.store);
+
+        let tx = fx.store.begin_write().expect("BEGIN IMMEDIATE");
+        let mut contender = Connection::open(&fx.path).expect("contending connection");
+
+        let result = SqliteUnitOfWork::begin_with_config(
+            &mut contender,
+            UowRetryConfig {
+                max_attempts,
+                per_attempt_busy_timeout: Duration::from_millis(50),
+                retry_backoff: Duration::from_millis(10),
+            },
+        );
+
+        match result {
+            Err(StorageError::WriteLockBusy { attempts, .. }) => assert_eq!(
+                attempts, max_attempts,
+                "configured {max_attempts} attempt(s), the error must report the same count"
+            ),
+            Ok(_) => panic!("the contended begin must not succeed (max_attempts={max_attempts})"),
+            Err(other) => panic!(
+                "contended begin must fail closed with WriteLockBusy, got {other:?} \
+                 (max_attempts={max_attempts})"
+            ),
+        }
+
+        drop(tx);
+    }
+}

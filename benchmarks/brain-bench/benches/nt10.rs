@@ -488,11 +488,15 @@ fn bench_scenario(
                                 samples.push(sample);
                             }
                             ScenarioOutcome::Failed { reason, .. } => {
-                                eprintln!("{benchmark_name} failed: {reason}");
+                                eprintln!(
+                                    "{benchmark_name} failed during Criterion measurement; terminating with exit status 1: {reason}"
+                                );
                                 std::process::exit(1);
                             }
                             ScenarioOutcome::Unsupported { reason, .. } => {
-                                eprintln!("{benchmark_name} became unsupported: {reason}");
+                                eprintln!(
+                                    "{benchmark_name} became unsupported during Criterion measurement; terminating with exit status 1: {reason}"
+                                );
                                 std::process::exit(1);
                             }
                         }
@@ -509,11 +513,15 @@ fn bench_scenario(
             });
         }
         ScenarioOutcome::Failed { reason, .. } => {
-            eprintln!("{benchmark_name} failed before Criterion measurement: {reason}");
+            eprintln!(
+                "{benchmark_name} failed before Criterion measurement; terminating with exit status 1: {reason}"
+            );
             std::process::exit(1);
         }
         ScenarioOutcome::Unsupported { reason, .. } => {
-            eprintln!("SKIPPED {benchmark_name}: unsupported: {reason}");
+            eprintln!(
+                "SKIPPED {benchmark_name}: unsupported before Criterion measurement: {reason}"
+            );
         }
     }
 }
