@@ -209,35 +209,98 @@ def _strip_inline_code_spans(text: str) -> str:
     return "".join(out)
 
 
-def _strip_markdown_code(text: str) -> str:
-    """Strip blockquotes, fenced code blocks (backtick/tilde/unclosed), HTML pre/code, and multi-line inline code."""
-    out_lines: List[str] = []
-    in_fence_char: Optional[str] = None
-    in_fence_len = 0
-    for line in (text or "").splitlines():
-        if in_fence_char is None:
+_HTML_PRE_CODE_OPEN_RE = re.compile(r"<(pre|code)\b[^>]*>", re.IGNORECASE)
+_HTML_PRE_CLOSE_RE = re.compile(r"</pre\s*>", re.IGNORECASE)
+_HTML_CODE_CLOSE_RE = re.compile(r"</code\s*>", re.IGNORECASE)
+
+
+def _strip_non_authoritative_text(text: str) -> str:
+    """Single-pass left-to-right scanner stripping blockquotes, fences, HTML comments, <pre>/<code>, and inline backticks."""
+    s = text or ""
+    n = len(s)
+    out: list[str] = []
+    i = 0
+    while i < n:
+        at_line_start = i == 0 or s[i - 1] == "\n"
+        if at_line_start:
+            line_end = s.find("\n", i)
+            if line_end == -1:
+                line_end = n
+            line = s[i:line_end]
             if line.lstrip().startswith(">"):
+                i = line_end + 1 if line_end < n else n
                 continue
-            m = _FENCE_LINE_RE.match(line)
-            if m:
-                fence = m.group(1)
-                in_fence_char = fence[0]
-                in_fence_len = len(fence)
+            fm = _FENCE_LINE_RE.match(line)
+            if fm:
+                fence = fm.group(1)
+                fchar = fence[0]
+                flen = len(fence)
+                pos = line_end + 1 if line_end < n else n
+                while pos < n:
+                    next_end = s.find("\n", pos)
+                    if next_end == -1:
+                        next_end = n
+                    cur_line = s[pos:next_end]
+                    cm = _FENCE_LINE_RE.match(cur_line)
+                    pos = next_end + 1 if next_end < n else n
+                    if cm and cm.group(1)[0] == fchar and len(cm.group(1)) >= flen and not cm.group(2).strip():
+                        break
+                else:
+                    # Unclosed fence: Fail-Closed strip through EOF
+                    i = n
+                    break
+                i = pos
                 continue
-            out_lines.append(line)
-        else:
-            m = _FENCE_LINE_RE.match(line)
-            if m and m.group(1)[0] == in_fence_char and len(m.group(1)) >= in_fence_len and not m.group(2).strip():
-                in_fence_char = None
-                in_fence_len = 0
+
+        if s.startswith("<!--", i):
+            end = s.find("-->", i + 4)
+            if end == -1:
+                break
+            i = end + 3
             continue
-    joined = "\n".join(out_lines)
-    joined = _HTML_PRE_CODE_CLOSED_RE.sub("", joined)
-    joined = _HTML_PRE_CODE_UNCLOSED_RE.sub("", joined)
-    joined = _strip_inline_code_spans(joined)
-    joined = _HTML_COMMENT_CLOSED_RE.sub("", joined)
-    joined = _HTML_COMMENT_UNCLOSED_RE.sub("", joined)
-    return joined
+
+        pm = _HTML_PRE_CODE_OPEN_RE.match(s, i)
+        if pm:
+            tag = pm.group(1).lower()
+            close_re = _HTML_PRE_CLOSE_RE if tag == "pre" else _HTML_CODE_CLOSE_RE
+            cm = close_re.search(s, pm.end())
+            if cm is None:
+                break
+            i = cm.end()
+            continue
+
+        if s[i] == "`":
+            j = i
+            while j < n and s[j] == "`":
+                j += 1
+            ticks = j - i
+            close_pat = "`" * ticks
+            k = j
+            found = -1
+            while True:
+                pos = s.find(close_pat, k)
+                if pos == -1:
+                    break
+                before_ok = pos == 0 or s[pos - 1] != "`"
+                after_ok = (pos + ticks) >= n or s[pos + ticks] != "`"
+                if before_ok and after_ok:
+                    found = pos
+                    break
+                k = pos + 1
+            if found == -1:
+                break
+            i = found + ticks
+            continue
+
+        out.append(s[i])
+        i += 1
+    return "".join(out)
+
+
+def _strip_markdown_code(text: str) -> str:
+    """Strip blockquotes, fenced code blocks, HTML comments, HTML pre/code, and inline backticks in scan order."""
+    return _strip_non_authoritative_text(text)
+
 _VERDICT_KV_LINE_RE = re.compile(
     r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,

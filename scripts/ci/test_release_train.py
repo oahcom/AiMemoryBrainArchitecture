@@ -1293,5 +1293,15 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertFalse(parse_strict_final_verdict("<!--\nFinal Verdict: APPROVE")[0])
         self.assertTrue(parse_strict_final_verdict("Checked `<!--` handling.\nFinal Verdict: APPROVE")[0])
 
+
+    def test_r19_p1_02_closed_html_comment_with_backtick_does_not_truncate_reject(self) -> None:
+        from scripts.ci.release_train import parse_strict_final_verdict
+        payload = "Final Verdict: APPROVE\n<!-- note: `foo -->\nFinal Verdict: REJECT"
+        ok, _ = parse_strict_final_verdict(payload)
+        self.assertFalse(ok)
+        payload2 = "Final Verdict: APPROVE\n<!-- see <code> -->\nFinal Verdict: REJECT"
+        ok2, _ = parse_strict_final_verdict(payload2)
+        self.assertFalse(ok2)
+
 if __name__ == "__main__":
     unittest.main()
