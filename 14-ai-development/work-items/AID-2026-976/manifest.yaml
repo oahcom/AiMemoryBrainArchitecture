@@ -44,7 +44,7 @@ scope:
     - "Any schema migration or new column."
     - "Pushing, opening further PRs, or touching other lanes' branches."
   contract:
-    - "forget_memory/forget_version return the D-issued generation or FenceAuthorityRequired."
+    - "Historically, forget_memory/forget_version were specified to return the D-issued generation or FenceAuthorityRequired; the current implementation returns StorageError::InvalidReference in crates/memory-storage-sqlite/src/forget.rs:344-346."
     - "canonical_forget_fences is read-only and never returns its own sequence."
     - "Legacy restore fails closed and names the authoritative gate."
     - "brain forget fails closed and names forget-authoritative."
@@ -100,7 +100,7 @@ session_evidence:
 
 implementation:
   status: IMPLEMENTED
-  summary: "Storage no longer mints canonical forget-fence sequences. forget_memory/forget_version read and return the D-issued authoritative_canonical_fences.d_fence_generation and fail closed with StorageError::FenceAuthorityRequired when the D record is missing; legacy canonical_forget_fences stays read-only as a tombstone. brain forget fails closed toward forget-authoritative, and the legacy ForgetFence::restore_backup fails closed toward AuthoritativeForgetFence::restore_backup_with_gate. V-03 (commit_log cursor self-allocation) is deliberately not included."
+  summary: "Storage no longer mints canonical forget-fence sequences. Historically, forget_memory/forget_version were specified to read and return the D-issued authoritative_canonical_fences.d_fence_generation and fail closed with StorageError::FenceAuthorityRequired when the D record was missing; the current implementation returns StorageError::InvalidReference in crates/memory-storage-sqlite/src/forget.rs:344-346; legacy canonical_forget_fences stays read-only as a tombstone. brain forget fails closed toward forget-authoritative, and the legacy ForgetFence::restore_backup fails closed toward AuthoritativeForgetFence::restore_backup_with_gate. V-03 (commit_log cursor self-allocation) is deliberately not included."
   files_changed:
     - "crates/brain-cli/src/main.rs"
     - "crates/brain-cli/tests/compile_persists_store.rs"

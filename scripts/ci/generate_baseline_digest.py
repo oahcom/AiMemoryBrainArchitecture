@@ -385,6 +385,15 @@ def generate_digest(repo_root: Path) -> bytes:
         },
         "rust_snapshot": rust_snapshot,
         "calibration_marker": marker_statistics,
+        "release_train_rules": {
+            "claim_cli": "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
+            "daily_window_cst": "22:00",
+            "direct_merge_main_allowed": False,
+            "guide": "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
+            "pr_target_branch": "main",
+            "ready_label": "ready-for-release",
+            "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker, reviewer_1, reviewer_2; 2 consecutive cold-start APPROVE matching head_sha)",
+        },
     }
 
     output = (

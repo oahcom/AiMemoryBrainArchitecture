@@ -14,6 +14,8 @@
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
       "Test reachability",
+      "crate-layering",
+      "rt-gates",
       "rust-workspace-test"
     ],
     "enforce_admins": true,
@@ -30,6 +32,8 @@
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
       "Test reachability",
+      "crate-layering",
+      "rt-gates",
       "rust-workspace-test"
     ],
     "enabled": true,
