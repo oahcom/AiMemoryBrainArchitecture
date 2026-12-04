@@ -5930,6 +5930,19 @@ def run_unbound_emissions() -> None:
 
 def run_steward_baseline_ratchet() -> None:
     """DM-15b: a changed census cannot leave the committed missing list stale."""
+    committed_baseline = (
+        Path(__file__).resolve().parents[1]
+        / "14-ai-development/reports/steward-adoption-baseline.json"
+    )
+    committed_payload = json.loads(
+        committed_baseline.read_text(encoding="utf-8")
+    )
+    record(
+        "DM-15b committed baseline contains only pin and missing",
+        set(committed_payload) == {"pin", "missing"},
+        f"  keys: {sorted(committed_payload)!r}",
+    )
+
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         record("DM-15b absent baseline is bootstrap-safe",
@@ -5937,11 +5950,17 @@ def run_steward_baseline_ratchet() -> None:
         baseline = root / "14-ai-development/reports/steward-adoption-baseline.json"
         baseline.parent.mkdir(parents=True)
         baseline.write_text(
-            '{"pin":"base","governed":2,"classified":2,"present":1,"missing":["a.md"]}',
+            '{"pin":"base","governed":9999,"classified":9999,'
+            '"present":9999,"normative_status":{"Informative":9999,'
+            '"Normative":9999},"missing":["a.md"]}',
             encoding="utf-8",
         )
         record("DM-15b matching baseline passes",
                steward_baseline_errors(root, ["a.md"]) == [])
+        record(
+            "DM-15b arbitrary derived census counts are not gate inputs",
+            steward_baseline_errors(root, ["a.md"]) == [],
+        )
         record("DM-15b baseline not synchronized after reduction fails",
                bool(steward_baseline_errors(root, [])))
         record("DM-15b new missing path fails",
