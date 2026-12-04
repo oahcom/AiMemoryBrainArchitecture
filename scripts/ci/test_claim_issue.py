@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Unit tests for scripts/ci/claim_issue.py (#2696)."""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import claim_issue  # noqa: E402
+
+
+class FakeClaimClient:
+    def __init__(
+        self,
+        *,
+        state: str = "open",
+        comments: list[dict] | None = None,
+        inject_race_comment: dict | None = None,
+        baseline_text: str | None = "# Baseline Digest\nsha=abc123\n",
+    ) -> None:
+        self.state = state
+        self.comments: list[dict] = list(comments or [])
+        self.inject_race_comment = inject_race_comment
+        self.baseline_text = baseline_text
+        self.deleted: list[int] = []
+        self.labels_added: list[str] = []
+        self.labels_removed: list[str] = []
+        self._next_id = 500
+
+    def get_issue(self, repo: str, issue_number: int) -> dict:
+        del repo
+        return {"number": issue_number, "state": self.state}
+
+    def list_comments(self, repo: str, issue_number: int) -> list[dict]:
+        del repo, issue_number
+        return [dict(c) for c in self.comments]
+
+    def create_comment(self, repo: str, issue_number: int, body: str) -> int:
+        del repo, issue_number
+        if self.inject_race_comment is not None:
+            self.comments.append(dict(self.inject_race_comment))
+            self.inject_race_comment = None
+        self._next_id += 1
+        cid = self._next_id
+        self.comments.append({"id": cid, "body": body})
+        return cid
+
+    def delete_comment(self, repo: str, comment_id: int) -> None:
+        del repo
+        self.deleted.append(comment_id)
+        self.comments = [c for c in self.comments if c.get("id") != comment_id]
+
+    def add_labels(self, repo: str, issue_number: int, labels: list[str]) -> None:
+        del repo, issue_number
+        self.labels_added.extend(labels)
+
+    def remove_label(self, repo: str, issue_number: int, label: str) -> None:
+        del repo, issue_number
+        self.labels_removed.append(label)
+
+    def fetch_baseline_digest(self, repo: str) -> str:
+        del repo
+        if self.baseline_text is None:
+            raise claim_issue.ClaimError("network offline")
+        return self.baseline_text
+
+
+class ClaimIssueTestCase(unittest.TestCase):
+    def test_clean_claim_and_fail_open_baseline_sync(self) -> None:
+        client = FakeClaimClient()
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "baseline_digest.md"
+            result = claim_issue.claim_issue(
+                client,
+                "oahcom/AiMemoryBrainArchitecture",
+                2696,
+                "opencode-sess-1",
+                sync_baseline_path=dest,
+            )
+            self.assertEqual(result.action, "CLAIMED")
+            self.assertTrue(result.baseline_synced)
+            self.assertIn("sha=abc123", dest.read_text(encoding="utf-8"))
+            self.assertIn("in-progress", client.labels_added)
+
+    def test_baseline_sync_failure_is_fail_open(self) -> None:
+        client = FakeClaimClient(baseline_text=None)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "baseline_digest.md"
+            result = claim_issue.claim_issue(
+                client,
+                "oahcom/AiMemoryBrainArchitecture",
+                2696,
+                "opencode-sess-1",
+                sync_baseline_path=dest,
+            )
+            self.assertEqual(result.action, "CLAIMED")
+            self.assertFalse(result.baseline_synced)
+
+    def test_already_claimed_by_other_session_is_rejected(self) -> None:
+        client = FakeClaimClient(
+            comments=[
+                {"id": 100, "body": "<!-- aimba-issue-claim:session=other-agent -->"}
+            ]
+        )
+        with self.assertRaises(claim_issue.ClaimError):
+            claim_issue.claim_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2696, "opencode-sess-2"
+            )
+
+    def test_concurrent_race_loser_rolls_back_own_comment(self) -> None:
+        # Another agent wins with a lower comment ID (450 < 501) during our write.
+        client = FakeClaimClient(
+            inject_race_comment={
+                "id": 450,
+                "body": "<!-- aimba-issue-claim:session=winner-agent -->",
+            }
+        )
+        with self.assertRaises(claim_issue.ClaimError) as ctx:
+            claim_issue.claim_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2696, "loser-agent"
+            )
+        self.assertIn("winner-agent", str(ctx.exception))
+        self.assertEqual(client.deleted, [501])
+        self.assertEqual(client.labels_added, [])
+
+    def test_release_allows_next_session_to_claim(self) -> None:
+        client = FakeClaimClient(
+            comments=[
+                {"id": 100, "body": "<!-- aimba-issue-claim:session=sess-a -->"}
+            ]
+        )
+        rel = claim_issue.release_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2696, "sess-a"
+        )
+        self.assertEqual(rel.action, "RELEASED")
+        self.assertIn("in-progress", client.labels_removed)
+
+        next_claim = claim_issue.claim_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2696, "sess-b"
+        )
+        self.assertEqual(next_claim.action, "CLAIMED")
+
+
+if __name__ == "__main__":
+    unittest.main()

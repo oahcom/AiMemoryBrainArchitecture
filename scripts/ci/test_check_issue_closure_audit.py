@@ -850,7 +850,7 @@ class WorkflowContractTestCase(unittest.TestCase):
         job_permissions = data["jobs"]["audit"]["permissions"]
         self.assertEqual(
             job_permissions,
-            {"contents": "read", "issues": "read"},
+            {"contents": "read", "issues": "write"},
         )
 
     def test_workflow_runs_tests_before_audit(self):
@@ -859,18 +859,19 @@ class WorkflowContractTestCase(unittest.TestCase):
         names = [step.get("name", "") for step in steps]
 
         self.assertIn("Self-test", names)
-        self.assertIn("Run read-only issue closure audit", names)
+        self.assertIn("Run issue closure audit", names)
         self.assertLess(
             names.index("Self-test"),
-            names.index("Run read-only issue closure audit"),
+            names.index("Run issue closure audit"),
         )
 
-    def test_workflow_does_not_grant_write_permissions(self):
+    def test_workflow_scopes_write_permissions_to_issues_only(self):
         source = WORKFLOW.read_text(encoding="utf-8")
         self.assertNotRegex(
             source,
-            r"(?im)^\s*(contents|issues|pull-requests)\s*:\s*write\s*$",
+            r"(?im)^\s*(contents|pull-requests)\s*:\s*write\s*$",
         )
+        self.assertIn("--enforce", source)
 
     def test_workflow_references_only_existing_repository_paths(self):
         source = WORKFLOW.read_text(encoding="utf-8")
@@ -883,6 +884,120 @@ class WorkflowContractTestCase(unittest.TestCase):
         for relative_path in paths:
             with self.subTest(path=relative_path):
                 self.assertTrue((ROOT / relative_path).is_file())
+
+
+
+
+class ActiveEnforcementTestCase(unittest.TestCase):
+    def _base_fixture(self, **overrides):
+        fixture = {
+            "issue": {
+                "number": 2692,
+                "state": "closed",
+                "closed_at": "2026-12-04T06:00:00Z",
+                "labels": [],
+            },
+            "timeline_pages": [
+                [
+                    {
+                        "id": 777001,
+                        "event": "closed",
+                        "created_at": "2026-12-04T06:00:00Z",
+                        "actor": {"id": 42},
+                    }
+                ]
+            ],
+        }
+        fixture.update(overrides)
+        return fixture
+
+    def test_enforce_reopens_issue_without_evidence(self):
+        client = FixtureClient(self._base_fixture())
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(client.reopened_issues, [2692])
+        self.assertEqual(client.added_labels, [(2692, ["closure-audit-reopened"])])
+        self.assertEqual(len(client.comments), 1)
+        self.assertIn("aimba-closure-audit:gen=777001", client.comments[0]["body"])
+
+    def test_enforce_keeps_closed_when_commit_evidence_present(self):
+        fixture = self._base_fixture(
+            timeline_pages=[
+                [
+                    {
+                        "id": 777002,
+                        "event": "closed",
+                        "created_at": "2026-12-04T06:00:00Z",
+                        "actor": {"id": 42},
+                        "commit_id": "abc123def456",
+                    }
+                ]
+            ]
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "ENFORCE_EVIDENCE_OK")
+        self.assertEqual(client.reopened_issues, [])
+
+    def test_enforce_keeps_closed_when_waiver_label_present(self):
+        fixture = self._base_fixture()
+        fixture["issue"]["labels"] = [{"name": "closure-waived"}]
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "ENFORCE_WAIVED")
+        self.assertEqual(client.reopened_issues, [])
+
+    def test_enforce_is_idempotent_for_same_generation(self):
+        fixture = self._base_fixture(
+            comments=[
+                {"id": 100, "body": "<!-- aimba-closure-audit:gen=777001 -->"}
+            ]
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "SKIPPED_ALREADY_ENFORCED")
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(len(client.comments), 1)
+
+    def test_enforce_aborts_when_stale_before_write(self):
+        fixture = self._base_fixture(
+            pre_write_issue={
+                "number": 2692,
+                "state": "open",
+                "closed_at": None,
+            }
+        )
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertTrue(result.stale_generation)
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+
+    def test_enforce_rolls_back_marker_comment_when_reopen_fails(self):
+        fixture = self._base_fixture(simulate_error={"reopen": "http_503"})
+        client = FixtureClient(fixture)
+        result = audit_issue(
+            client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+        )
+        self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(len(client.deleted_comment_ids), 1)
+        self.assertEqual(client.comments, [])
 
 
 if __name__ == "__main__":
