@@ -9,6 +9,7 @@ pub mod forget;
 pub mod fts5;
 pub mod identity_authority;
 mod path_preflight;
+pub mod platform_fence;
 pub mod recovery_cas;
 pub mod runtime_gate_hardening;
 pub mod uow;
