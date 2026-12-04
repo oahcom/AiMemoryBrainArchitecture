@@ -49,7 +49,7 @@
         "crates/memory-storage-sqlite/Cargo.toml",
         "--test",
         "rt02_single_uow_fence",
-        "rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected",
+        "rt02_d_fence_advanced_in_same_tx_fails_closed",
         "--",
         "--exact",
         "--nocapture"
@@ -61,7 +61,7 @@
       ],
       "expected": {
         "exit_code": 0,
-        "stdout_regex": "(?m)^test rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected \\.\\.\\. ok$"
+        "stdout_regex": "(?m)^test rt02_d_fence_advanced_in_same_tx_fails_closed \\.\\.\\. ok$"
       },
       "on_missing_path": "UNVERIFIED",
       "unverified_reason": "The existing test name establishes same-transaction fence behavior but does not independently prove every FTS write is gated by current D Authority.",
