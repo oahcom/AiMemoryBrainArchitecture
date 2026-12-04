@@ -495,6 +495,7 @@ impl<T> core::convert::From<T> for memory_store::composition::ComposedView
 pub fn memory_store::composition::ComposedView::from(T) -> T
 pub struct memory_store::MemoryStore<S: memory_storage::MemoryStorage>
 impl<S: memory_storage::MemoryStorage> memory_store::MemoryStore<S>
+pub fn memory_store::MemoryStore<S>::commit_version_with_trust(&mut self, memory_storage::CommitRequest, memory_domain::trust::ContentTrustState, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::CommitReceipt, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::create_memory(&mut self, memory_domain::Memory, &[memory_domain::ScopeRef]) -> core::result::Result<(), memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::forget_memory(&mut self, &memory_domain::OpaqueId, &str, &[memory_domain::ScopeRef]) -> core::result::Result<i64, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::forget_version(&mut self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &str, &[memory_domain::ScopeRef]) -> core::result::Result<i64, memory_store::MemoryStoreError>
@@ -502,8 +503,10 @@ pub fn memory_store::MemoryStore<S>::into_storage(self) -> S
 pub fn memory_store::MemoryStore<S>::list_changes(&self, core::option::Option<memory_storage::CommitSequence>, &[memory_domain::ScopeRef], usize) -> core::result::Result<memory_storage::ChangePage, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::new(S) -> Self
 pub fn memory_store::MemoryStore<S>::prepare_version(&mut self, memory_storage::PrepareRequest, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::PreparedCommitReceipt, memory_store::MemoryStoreError>
+pub fn memory_store::MemoryStore<S>::prepare_version_with_trust(&mut self, memory_storage::PrepareRequest, memory_domain::trust::ContentTrustState, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::PreparedCommitReceipt, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::publication_state(&self, &str, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_storage::PublicationState>, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::publish_prepared(&mut self, &str, core::option::Option<memory_domain::OpaqueId>, &[memory_domain::ScopeRef]) -> core::result::Result<memory_storage::CommitReceipt, memory_store::MemoryStoreError>
+pub fn memory_store::MemoryStore<S>::read_content_trust(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::trust::ContentTrustState>, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::read_current(&self, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_store::MemoryRevision>, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::read_memory(&self, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_domain::Memory>, memory_store::MemoryStoreError>
 pub fn memory_store::MemoryStore<S>::read_revision(&self, &memory_domain::OpaqueId, &memory_domain::OpaqueId, &[memory_domain::ScopeRef]) -> core::result::Result<core::option::Option<memory_store::MemoryRevision>, memory_store::MemoryStoreError>

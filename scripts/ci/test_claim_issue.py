@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import os
+
 import sys
 import tempfile
 import unittest
@@ -167,6 +169,44 @@ class ClaimIssueTestCase(unittest.TestCase):
                 result.baseline_summary["architecture_red_lines"]["ghost_modules_owner_crate"],
                 "memory-runtime",
             )
+
+    def test_resolve_github_token_falls_back_to_gh_cli(self) -> None:
+        from unittest import mock
+
+        fake_proc = mock.Mock(returncode=0, stdout="gho_fallback_token\n")
+        with mock.patch.dict(os.environ, {}, clear=True):
+            with mock.patch("scripts.ci.claim_issue.subprocess.run", return_value=fake_proc):
+                self.assertEqual(claim_issue._resolve_github_token(), "gho_fallback_token")
+
+    def test_expired_claim_is_ignored_by_lease_ttl(self) -> None:
+        from datetime import datetime, timezone
+
+        comments = [
+            {
+                "id": 10,
+                "body": "<!-- aimba-issue-claim:session=stale-worker -->",
+                "created_at": "2026-12-01T00:00:00Z",
+            },
+            {
+                "id": 20,
+                "body": "<!-- aimba-issue-claim:session=fresh-worker -->",
+                "created_at": "2026-12-04T09:00:00Z",
+            },
+        ]
+        now = datetime(2026, 12, 4, 10, 0, 0, tzinfo=timezone.utc)
+        active = claim_issue.active_claims(comments, ttl_hours=24.0, now=now)
+        self.assertEqual(active, [(20, "fresh-worker")])
+
+    def test_list_comments_paginates_beyond_100(self) -> None:
+        from unittest import mock
+
+        client = claim_issue.GitHubClaimClient(token="tok")
+        page1 = [{"id": i, "body": f"c{i}"} for i in range(1, 101)]
+        page2 = [{"id": 101, "body": "c101"}]
+        with mock.patch.object(client, "_request", side_effect=[page1, page2]) as req:
+            out = client.list_comments("oahcom/AiMemoryBrainArchitecture", 42)
+        self.assertEqual(len(out), 101)
+        self.assertEqual(req.call_count, 2)
 
 
 if __name__ == "__main__":

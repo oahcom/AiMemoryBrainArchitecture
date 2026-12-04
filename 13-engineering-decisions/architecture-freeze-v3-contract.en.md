@@ -225,7 +225,7 @@ These scenarios must exercise the runtime and authorized transaction boundaries.
 
 ### 1. Sole D Fence Authority
 
-`memory-event-store-sqlite` is the sole physical authority for D Fence state, exposed through `AuthoritativeForgetFence` and `DAuthorityPort`.
+`memory-event-store-sqlite` is the sole persistence authority for D Fence/Cursor state, exposed through `AuthoritativeForgetFence` and `DAuthorityPort`. The architectural constraint requires D to be the sole Fence/Cursor issuer; however, the current production implementation still contains the two local-minting debt items S1 and S2 registered in this section.
 
 The following structures in `memory-storage-sqlite` are strictly read-only, derived projections:
 
@@ -284,6 +284,117 @@ The persisted `memory-storage::IndexWatermark` and runtime-verified `memory-runt
 There must be one auditable, explicit, pure conversion boundary between them. The conversion must preserve gaps and unknown states rather than fabricating a verified generation or defaulting `has_gap` to `false`.
 
 Neither type may be substituted for the other, and a persisted watermark alone must not be treated as proof of verified index freshness.
+
+## Known Debt: Local Minting of D Fence/Cursor Values (KNOWN DEBT)
+
+### 1. Debt Definition and Violated Architectural Constraint
+
+The V3 architecture contract establishes that **D is the sole issuer of Fence/Cursor values**. D Fence and D Commit Cursor values must be issued by D Authority. The Storage layer may consume, validate, and project D-issued authoritative values, but must not independently mint D values.
+
+The current implementation still contains two local minting paths in production code. These paths are inconsistent with the above architectural constraint.
+
+They are formally recorded here as known architectural debt. This registration does not mean that either issue has been fixed, nor does it grant an exemption from the normative architecture constraint.
+
+### 2. The Two Named Debt Items
+
+**S1 — Local Minting of D Commit Cursor**
+
+Location: `crates/memory-storage-sqlite/src/authority.rs:220-246`.
+
+The core SQL is at `:223-224`:
+
+```sql
+UPDATE canonical_commit_authority
+SET max_d_commit_cursor = max_d_commit_cursor + 1
+WHERE singleton = 1
+```
+
+`advance_commit_cursor()` generates a new D Commit Cursor by incrementing the local `max_d_commit_cursor`, rather than receiving a Cursor issued by D Authority.
+
+Production callers:
+
+- `crates/memory-storage-sqlite/src/lib.rs:601`
+- `crates/memory-storage-sqlite/src/lib.rs:1042`
+- These calls go through `advance_commit_cursor(tx)` at `uow_ports.rs:38-40`.
+
+**S2 — Local Minting of D Fence Generation**
+
+Location: `crates/memory-storage-sqlite/src/authority.rs:307-315`.
+
+The core logic is:
+
+```rust
+let current = crate::SqliteMemoryStorage::read_watermarks(connection)?;
+let generation = current
+    .max_d_fence_generation
+    .checked_add(1)
+    .ok_or(StorageError::InvalidSchema)?;
+```
+
+`advance_fence_for_target()` reads `max_d_fence_generation` from the local watermark and generates a new D Fence Generation using `checked_add(1)`.
+
+Production callers:
+
+- `crates/memory-storage-sqlite/src/forget.rs:289`
+- `crates/memory-storage-sqlite/src/lib.rs:1206`
+
+Both items therefore affect production execution paths; they are not merely legacy implementations confined to tests.
+
+### 3. Why These Items Cannot Yet Be Deleted
+
+The actual D-issued path, which consumes D-issued values rather than minting them locally in Storage, is not yet connected to production callers:
+
+1. `DAuthorityPort::advance_fence(tx, &AuthoritativeCanonicalFence)` (the relevant interface and implementation boundary at `authority.rs:52` and `:132`) currently has test callers only and no production caller.
+2. `AuthoritativeForgetFence::apply_projection(...)` at `crates/memory-event-store-sqlite/src/authoritative_fence.rs:330` also has test callers only and no production caller.
+3. The CLI does not provide an alternative operator-supplied D-authority value channel. At `crates/brain-cli/src/main.rs:1615-1622`, `--d-fence-generation`, `--d-commit-cursor`, and `--i-permission-epoch` are all rejected. The CLI explicitly requires a D signing channel.
+4. The current production Forget path still depends on locally generated Fence values. At `crates/memory-storage-sqlite/src/forget.rs:344`, the absence of a corresponding fence sequence results in `StorageError::InvalidReference`. The path fails closed instead of allowing execution to proceed without a Fence.
+
+Consequently, simply deleting S1 and S2 now would break existing production call paths without establishing a complete D-authoritative issuance and consumption flow.
+
+Both items must remain explicitly registered as debt. Their existence must not be represented as compliance with the sole D issuer constraint.
+
+### 4. Conditions Required Before Debt Removal
+
+Both local minting implementations may be deleted only after **all seven** conditions below have been satisfied:
+
+1. **D signing channel is operational:** A production D signer for `DAuthorityPort::advance_fence` must be available. Production paths must consume D-issued Fence/Cursor values instead of generating them locally in Storage.
+2. **Signature verification:** D-issued Fence/Cursor values must be verifiable and unforgeable. Unverified values must fail closed.
+3. **Idempotency and replay protection:** Duplicate delivery and replay must not generate new D values or cause duplicate authority advancement or rollback.
+4. **Cross-process consistency:** D values must remain monotonic and unique across concurrent processes and connections. Duplicate issuance and split-brain must be prevented.
+5. **Restore anti-rollback:** Backup restoration must not cause D Fence Generation or D Commit Cursor to move backwards or invalidate previously effective D authority.
+6. **Watermark migration:** Existing local `max_d_*` values must be migrated into the D-authoritative ledger while preserving continuity. Migration must not create duplicate or regressing D values.
+7. **SC-11 evidence:** Complete, auditable SC-11 acceptance evidence must cover migration, issuance, verification, idempotency, concurrency, and restore anti-rollback.
+
+No individual activity, including deploying a signing channel, changing interface definitions, adding tests, or modifying the local SQL implementation, is sufficient to satisfy the complete deletion requirements.
+
+### 5. CI Gate and Debt Visibility
+
+`scripts/ci/check_fence_issuer.py` must continue to manage both items through named `KNOWN_DEBT` entries.
+
+The existing registrations must preserve these exact matching conditions:
+
+| Item | Path | Line interval | Shape | Anchor |
+|---|---|---|---|---|
+| S1 | `crates/memory-storage-sqlite/src/authority.rs` | 224-224 | `max_d_commit_cursor_mint` | `SET max_d_commit_cursor = max_d_commit_cursor + 1` |
+| S2 | `crates/memory-storage-sqlite/src/authority.rs` | 313-313 | `max_d_fence_generation_mint` | `.max_d_fence_generation` |
+
+Matching must require exact agreement on path, line interval, shape, and anchor. The ordinary `ALLOWLIST` must remain empty. A broader generic allowlist must not be used to conceal new local minting behavior.
+
+The gate must preserve the following behavior:
+
+- While both registered debt items remain present and match exactly, the checker prints their corresponding `KNOWN_DEBT` entries and may pass (`exit 0`).
+- Any similarly shaped local minting behavior at any other location must be reported as an unauthorized violation and fail the check.
+- If a registered debt item disappears while its `KNOWN_DEBT` entry remains, the checker must print `STALE KNOWN_DEBT` and return `exit 1`, requiring the stale registration to be removed.
+
+Passing this gate means only that known debt remains precisely registered and visible. It does not mean that the debt has been resolved.
+
+### 6. Status Declaration
+
+**S1 and S2 remain unresolved production architectural debt.**
+
+This section records the actual gap between the current implementation and the target architecture in the V3 normative root, and specifies the complete requirements for eventual debt removal.
+
+Until all seven deletion conditions have been implemented and supported by verified SC-11 evidence, neither `KNOWN_DEBT` entry may be removed. The production implementation must not be represented as already having D as its actual sole Fence/Cursor issuer, and the existing local minting behavior must not be described as fixed.
 
 ## #2182 — Two-Stage Forget, Physical Erasure and Lexical Fallback
 
@@ -692,7 +803,7 @@ Lifting the architecture review freeze authorizes execution. It does not cancel,
 
 The following constraints remain in effect:
 
-1. **Single authority and transaction boundary:** D Fence authority remains in `memory-event-store-sqlite`, and the applicable canonical, projection, and index-invalidation writes must share the single `SqliteUnitOfWork` transaction boundary.
+1. **Single authority and transaction boundary:** The target D Fence/Cursor persistence authority is `memory-event-store-sqlite`, and D remains the sole intended Fence/Cursor issuer. The registered S1 and S2 production local-minting debt remains unresolved until all deletion conditions in the Known Debt section are satisfied. Applicable canonical, projection, and index-invalidation writes must share the single `SqliteUnitOfWork` transaction boundary.
 2. **No independent adapter authority:** Storage projections remain read-only and derived. FTS5 or other adapters must not use local projections as independent authority decisions.
 3. **Immediate Forget visibility:** Once T1 commits, affected reads and writes must fail closed. T1 must not wait for T2 physical cleanup.
 4. **No unsupported erasure claims:** Plaintext SQLite must never claim L4 Media-Level Irrecoverability.

@@ -528,11 +528,15 @@ RT-16：
 |---|---|---|
 | Full 14-crate (+ `brain-bench`) dependency graph | 5 passed；断言 `len(members) == EXPECTED_LAYERED_PACKAGES + 1` 与 `out_of_scope == {"brain-bench"}` | 满足（图与成员） |
 | 依赖矩阵对账：`DEP-UP-04` 单边例外 | `scripts/ci/crate_layers.json`：`rules_version 4`；`DEP-UP-04` 为 `kind: layer`、`L3 -> L4`，`exceptions` 仅一条 `agent-integration -> memory-runtime`（理由写明「This single edge is permitted by ruling; every other L3 -> L4 edge stays forbidden.」） | 满足（单边例外已落地） |
-| concurrent stress checks pass CI | `test_rt_20_crate_graph.py` 自述「The stress half of RT-20 is not covered here and is not claimed.」；`benchmarks/brain-bench` 无 tests；`.github/workflows/` 无 `brain-bench` / `stress` 引用 | `NO-EVIDENCE` |
+| concurrent stress checks pass CI | 新增 `.github/workflows/bench.yml`，job `brain-bench`：在 `pull_request`（`branches: [main]`）与 `push`（`branches: [main]`）上，对 `benchmarks/**`、`crates/**`、`Cargo.toml`、`Cargo.lock` 及自身 workflow 文件的变更触发；先 `cargo bench -p brain-bench --no-run` 编译全部 bench target，再 `cargo bench -p brain-bench --bench core -- --test` 执行 smoke，并上传 `target/criterion/` artifact。本机实跑 `cargo bench -p brain-bench --no-run` → `exit 0`（3m26s）；`cargo bench -p brain-bench --bench core -- --test` → `exit 0`（15.0s，6 个 benchmark 逐个报 `Success`，未采集任何测量值） | 部分（已有 CI 编译与 smoke 执行证据；非并发压力测试、非性能校准证据） |
 
-**Gap**: 图与 14+1 成员已由测试固定、`DEP-UP-04` 单边例外已落地；并发压力半场（并发 Forget/Read/Index、多租户扫描、超大 scope、长读者 WAL 增长、T1/T2 时延、崩溃恢复、幂等重试）无任何 CI 证据，`brain-bench` 未接入 CI。
+**Gap**: 14-crate + `brain-bench` 成员关系与 `DEP-UP-04` 单边例外已有测试证据；`bench.yml` 的 `brain-bench` job 补上了「bench target 能被编译」与「bench 函数真的被执行」两类 CI 证据（`--no-run` 覆盖全部 target，Criterion `--test` 模式实际执行 `core` 的 6 个 benchmark 后逐个报 `Success`）。这不构成并发压力通过：并发 Forget/Read/Index、多租户扫描、超大 scope、长读者 WAL 增长、T1/T2 时延、崩溃恢复、幂等重试的压力验证仍缺证据，性能校准同样未开始，故本项保持 `PARTIAL`。
 
-**Last verified**: `d35d47bf53784a91292239d6aa83e6f5c42f10f6` @ 2026-12-03
+本 job 不设 performance budget，也不 gate 任何测量数值：共享 runner 的 CPU、I/O 与资源竞争会抖动，把测量值直接当门禁只会制造 flaky 失败。将来要立 budget 时，先在稳定可比环境积累 N 次 main 分支的 Criterion 结果，核对环境指纹与分布，再定基线与容忍带，最后经独立评审确定阈值后才引入数值门禁。
+
+`brain-bench` 是非 required job，不进入现有 6 条 required 上下文，不需要改动 branch protection。
+
+**Last verified**: `fa3028e3c11b38b3c8d87709e00ef35f1b64fd73` @ 2026-12-04
 
 ## 4. 汇总
 
@@ -557,7 +561,7 @@ RT-16：
 | `RT-17` | `Pending`（无证据） | `PARTIAL` | 协议信封保真 5 项实跑 ok；Search/Read/Compression/Projection 传播无用例 |
 | `RT-18` | `Pending`（无证据） | `PARTIAL` | 有 schema drift / inventory parity 测试；Dispatch↔Authz、OutputSchema↔Return、unknown-tool deny 无用例 |
 | `RT-19` | `Pending`（无证据） | `PARTIAL` | `default = []`、`rusqlite` 移除、8 表 DDL 移交已完成；`memory-event-store-sqlite` 未移除 |
-| `RT-20` | `Pending`（无证据） | `PARTIAL` | 14+1 图测试通过、`DEP-UP-04` 单边例外已落地；并发压力半场无证据 |
+| `RT-20` | `Pending`（无证据） | `PARTIAL` | 14+1 图测试通过、`DEP-UP-04` 单边例外已落地；CI 已有 `brain-bench` 编译与 `core` smoke 证据，但并发压力测试与性能校准仍缺 |
 
 - `PROVEN`：3 项（RT-04、RT-07、RT-15，均附实跑证据）
 - `PARTIAL`：11 项（RT-01、RT-02、RT-03、RT-05、RT-12、RT-14、RT-16、RT-17、RT-18、RT-19、RT-20）
