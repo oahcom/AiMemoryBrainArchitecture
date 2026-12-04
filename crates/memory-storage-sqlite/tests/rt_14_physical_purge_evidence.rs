@@ -462,6 +462,43 @@ fn assert_canonical_commit_authority_gate(
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
     remove_database_files(&lower_canonical);
+
+    let mut zero_name = snapshot.as_os_str().to_os_string();
+    zero_name.push("-zero-canonical");
+    let zero_canonical = PathBuf::from(zero_name);
+    std::fs::copy(snapshot, &zero_canonical).unwrap();
+    Connection::open(&zero_canonical)
+        .unwrap()
+        .execute(
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 0 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &matching_anchor).unwrap();
+    assert_eq!(
+        store.restore_backup_with_gate(&zero_canonical, anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
+    remove_database_files(&zero_canonical);
+
+    let mut neg_name = snapshot.as_os_str().to_os_string();
+    neg_name.push("-neg-binding");
+    let neg_binding = PathBuf::from(neg_name);
+    std::fs::copy(snapshot, &neg_binding).unwrap();
+    Connection::open(&neg_binding)
+        .unwrap()
+        .execute(
+            "UPDATE restore_anchor_binding SET d_commit_cursor = -1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    assert_eq!(
+        store.restore_backup_with_gate(&neg_binding, anchor_path),
+        Err(StorageError::InvalidSchema)
+    );
+    assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
+    remove_database_files(&neg_binding);
 }
 
 fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence: i64) {
@@ -538,6 +575,13 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     assert_anti_rollback_matrix(&mut store, &paths.backup, &paths.anchor, t1_sequence);
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
 
+    Connection::open(&paths.database)
+        .unwrap()
+        .execute(
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
     checkpoint_and_copy(&paths.database, &paths.snapshot);
     assert_eq!(file_canary_hits(&paths.snapshot, CANARY.as_bytes()), 0);
     assert_eq!(file_canary_hits(&paths.snapshot, CANARY_V2.as_bytes()), 0);
@@ -756,6 +800,13 @@ fn rt14_physical_purge_evidence_matrix() {
         .unwrap();
     assert!(search.hits.is_empty());
 
+    Connection::open(&paths.database)
+        .unwrap()
+        .execute(
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
     checkpoint_and_copy(&paths.database, &paths.snapshot);
 
     let snapshot_conn = Connection::open(&paths.snapshot).unwrap();
