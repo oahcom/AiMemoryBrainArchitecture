@@ -167,23 +167,110 @@ class CandidatePR:
 
 UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
-APPROVE_VERDICT_RE = re.compile(r"\bAPPROVE\b")
-REJECT_VERDICT_RE = re.compile(r"\b(REJECT|ACCEPT_WITH_CHANGES)\b")
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_VERDICT_KV_LINE_RE = re.compile(
+    r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|最终裁决|裁决)\s*[:：]\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
+_VERDICT_JSON_RE = re.compile(r'"verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
+_STANDALONE_VERDICT_TOKENS = frozenset({
+    "APPROVE",
+    "REJECT",
+    "ACCEPT_WITH_CHANGES",
+    "CHANGES_REQUESTED",
+    "BLOCK",
+    "FAIL",
+    "NOT_APPROVE",
+    "NO_APPROVE",
+    "NEEDS_CHANGES",
+})
+
+
+def _normalize_verdict_value(raw: str) -> str:
+    cleaned = _HTML_TAG_RE.sub("", raw or "").strip()
+    cleaned = cleaned.strip("*_`#\"'[]()（）【】 	")
+    cleaned = cleaned.rstrip(".。!！;；,，")
+    return cleaned.strip()
+
+
+def parse_strict_final_verdict(reply_text: str) -> Tuple[bool, str]:
+    """Fail-Closed parser: accepts ONLY an explicit, unambiguous final APPROVE verdict."""
+    if not reply_text or not reply_text.strip():
+        return False, "empty review reply"
+
+    declarations: List[str] = []
+    for m in _VERDICT_JSON_RE.finditer(reply_text):
+        declarations.append(_normalize_verdict_value(m.group(1)))
+
+    for raw_line in reply_text.splitlines():
+        plain_line = _HTML_TAG_RE.sub("", raw_line).strip()
+        if not plain_line:
+            continue
+        kv_match = _VERDICT_KV_LINE_RE.match(plain_line)
+        if kv_match:
+            declarations.append(_normalize_verdict_value(kv_match.group(1)))
+            continue
+        norm_line = _normalize_verdict_value(plain_line)
+        if norm_line.upper() in _STANDALONE_VERDICT_TOKENS:
+            declarations.append(norm_line.upper())
+
+    if not declarations:
+        return False, "no explicit final verdict declaration found"
+
+    for val in declarations:
+        if val.upper() != "APPROVE":
+            return False, f"non-APPROVE or ambiguous verdict declaration {val!r}"
+
+    return True, "ok"
+
+
+def _resolve_verified_raw_reply(
+    *,
+    db_path: Path,
+    role: str,
+    sid: str,
+    expected_sha256: str,
+    res_obj: Dict[str, Any],
+    evidence: Dict[str, str],
+) -> Tuple[Optional[str], str]:
+    """Resolve raw reply text from a verifiable source and require exact SHA256 match (Fail-Closed)."""
+    archive_path = str(res_obj.get("archive_path") or "").strip()
+    if archive_path:
+        ap = Path(archive_path)
+        if not ap.is_file():
+            return None, f"{role} {sid} archive_path missing: {archive_path}"
+        reply_bytes = ap.read_bytes()
+        if hashlib.sha256(reply_bytes).hexdigest() != expected_sha256:
+            return None, f"{role} {sid} archive SHA256 tampered"
+        return reply_bytes.decode("utf-8", errors="replace"), "archive_path"
+
+    conv_log = db_path.parent / "chatgpt-session-ops" / "logs" / "conversations" / f"{sid}.jsonl"
+    if conv_log.is_file():
+        try:
+            for line in conv_log.read_text(encoding="utf-8", errors="replace").splitlines():
+                if not line.strip():
+                    continue
+                entry = json.loads(line)
+                if not isinstance(entry, dict):
+                    continue
+                candidate = entry.get("reply")
+                if isinstance(candidate, str) and candidate:
+                    if hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected_sha256:
+                        return candidate, "conversation_jsonl"
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    inline_reply = evidence.get(f"{role}_reply")
+    if isinstance(inline_reply, str) and inline_reply:
+        if hashlib.sha256(inline_reply.encode("utf-8")).hexdigest() != expected_sha256:
+            return None, f"{role} {sid} inline reply SHA256 mismatch against so-mcp receipt"
+        return inline_reply, "inline_evidence"
+
+    return None, f"{role} {sid} missing verifiable raw reply text for reply_sha256 {expected_sha256[:12]}"
 
 
 def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str], Tuple[bool, str]]:
-    """Return a read-only end-to-end provenance verifier against so-mcp SQLite (mode=ro, zero writes).
-
-    Verifies:
-      1. worker_session, reviewer_1, reviewer_2 are all valid distinct UUIDs present in so-mcp.
-      2. reviewer_1 and reviewer_2 each have a succeeded `session.create` (cold-start) AND a succeeded
-         `session.send` whose structured prompt binds to >=12-char head_sha and whose durable result
-         has `reply_state == 'captured'`, `receipt_durable == True`, and non-empty `reply_sha256`.
-      3. reviewer_1 and reviewer_2 have distinct `reply_sha256` (no single-review duplication).
-      4. If evidence specifies `reviewer_1_reply_sha256` / `reviewer_2_reply_sha256`, they must match.
-      5. If `archive_path` is recorded in `result_json`, its SHA256 must match `reply_sha256` and
-         the actual archived reply must contain an `APPROVE` verdict without `REJECT`/`ACCEPT_WITH_CHANGES`.
-    """
+    """Return a read-only end-to-end provenance verifier against so-mcp SQLite (mode=ro, zero writes)."""
     def _verify(evidence: Dict[str, str], head_sha: str) -> Tuple[bool, str]:
         worker = evidence.get("worker_session", "")
         rev1 = evidence.get("reviewer_1", "")
@@ -197,7 +284,6 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
         try:
             con = sqlite3.connect(uri, uri=True, timeout=5.0)
             try:
-                # 1. Verify worker_session exists as a real succeeded so-mcp session
                 w_row = con.execute(
                     "SELECT 1 FROM chatgpt_jobs WHERE conversation_id = ? AND status = 'succeeded' LIMIT 1",
                     (worker,),
@@ -205,7 +291,6 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
                 if not w_row:
                     return False, f"worker_session {worker} has no succeeded execution record in so-mcp"
 
-                # 2. Verify both reviewers: cold-start session.create + SHA-bound session.send + captured durable reply
                 min_sha = head_sha[:12] if len(head_sha) >= 12 else head_sha
                 reply_digests: Dict[str, str] = {}
                 for role, sid in (("reviewer_1", rev1), ("reviewer_2", rev2)):
@@ -247,20 +332,21 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
                         if ev_r_sha and ev_r_sha != r_sha:
                             last_err = f"{role} {sid} reply_sha256 mismatch"
                             continue
-                        archive_path = str(res_obj.get("archive_path") or "").strip()
-                        if archive_path:
-                            ap = Path(archive_path)
-                            if not ap.is_file():
-                                last_err = f"{role} {sid} archive_path missing: {archive_path}"
-                                continue
-                            reply_bytes = ap.read_bytes()
-                            if hashlib.sha256(reply_bytes).hexdigest() != r_sha:
-                                last_err = f"{role} {sid} archive SHA256 tampered"
-                                continue
-                            reply_text = reply_bytes.decode("utf-8", errors="replace")
-                            if REJECT_VERDICT_RE.search(reply_text) or not APPROVE_VERDICT_RE.search(reply_text):
-                                last_err = f"{role} {sid} archived reply does not contain clean APPROVE verdict"
-                                continue
+                        reply_text, src_or_err = _resolve_verified_raw_reply(
+                            db_path=db_path,
+                            role=role,
+                            sid=sid,
+                            expected_sha256=r_sha,
+                            res_obj=res_obj,
+                            evidence=evidence,
+                        )
+                        if reply_text is None:
+                            last_err = src_or_err
+                            continue
+                        ok_verdict, v_reason = parse_strict_final_verdict(reply_text)
+                        if not ok_verdict:
+                            last_err = f"{role} {sid} strict verdict check failed: {v_reason}"
+                            continue
                         matched_digest = r_sha
                         break
                     if not matched_digest:
@@ -320,6 +406,8 @@ def verify_review_evidence(
                     "reviewer_2": rev2,
                     "reviewer_1_reply_sha256": str(obj.get("reviewer_1_reply_sha256") or "").strip(),
                     "reviewer_2_reply_sha256": str(obj.get("reviewer_2_reply_sha256") or "").strip(),
+                    "reviewer_1_reply": str(obj.get("reviewer_1_reply") or ""),
+                    "reviewer_2_reply": str(obj.get("reviewer_2_reply") or ""),
                 }
                 ok_s, s_reason = session_verifier(ev_map, head_sha)
                 if not ok_s:

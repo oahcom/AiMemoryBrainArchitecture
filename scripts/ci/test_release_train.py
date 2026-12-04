@@ -260,9 +260,9 @@ class ReleaseTrainTests(unittest.TestCase):
             r1_file = tdir / "r1.md"
             r2_file = tdir / "r2.md"
             rej_file = tdir / "rej.md"
-            r1_file.write_text("Review 1 complete. Verdict: APPROVE", encoding="utf-8")
-            r2_file.write_text("Review 2 independent pass. Verdict: APPROVE", encoding="utf-8")
-            rej_file.write_text("Found blocker. Verdict: REJECT", encoding="utf-8")
+            r1_file.write_text("Review 1 complete.\nVerdict: APPROVE", encoding="utf-8")
+            r2_file.write_text("Review 2 independent pass.\nVerdict: APPROVE", encoding="utf-8")
+            rej_file.write_text("Found blocker.\nVerdict: REJECT", encoding="utf-8")
             h1 = hashlib.sha256(r1_file.read_bytes()).hexdigest()
             h2 = hashlib.sha256(r2_file.read_bytes()).hexdigest()
             h_rej = hashlib.sha256(rej_file.read_bytes()).hexdigest()
@@ -400,6 +400,101 @@ class ReleaseTrainTests(unittest.TestCase):
         state3, _ = evaluate_checks(newer_ok_older_fail, required=("rust-workspace-test",))
         self.assertEqual(state3, "SUCCESS")
 
+
+    def test_r8_strict_verdict_parser_rejects_negation_ambiguity_and_conflicts(self) -> None:
+        from scripts.ci.release_train import parse_strict_final_verdict
+
+        for good in (
+            "All 6 dimensions pass.\n\n### 最终裁决\n**APPROVE**\n",
+            "Summary ok.\nVerdict: APPROVE",
+            "Summary ok.\n最终裁决：APPROVE",
+            '{"verdict": "APPROVE"}',
+        ):
+            ok, reason = parse_strict_final_verdict(good)
+            self.assertTrue(ok, f"Expected PASS for {good!r}, got {reason}")
+
+        for bad in (
+            "I cannot APPROVE this PR due to missing tests.",
+            "Do not APPROVE yet.",
+            "Verdict: cannot APPROVE",
+            "最终裁决：不予 APPROVE",
+            "Verdict: APPROVE with minor changes",
+            "Verdict: APPROVE / ACCEPT_WITH_CHANGES / REJECT",
+            "Verdict: ACCEPT_WITH_CHANGES",
+            "Verdict: REJECT\nVerdict: APPROVE",
+            "Looks good to me, no issues found.",
+            "",
+        ):
+            ok, reason = parse_strict_final_verdict(bad)
+            self.assertFalse(ok, f"Expected FAIL for {bad!r}, got PASS")
+
+    def test_r8_missing_raw_reply_fails_closed_and_verified_sources_pass(self) -> None:
+        import hashlib, json, sqlite3, tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import make_sqlite_session_verifier
+
+        head = "abcdef1234567890abcdef1234567890abcdef12"
+        w_id = "11111111-1111-4111-8111-111111111111"
+        r1_id = "22222222-2222-4222-8222-222222222222"
+        r2_id = "33333333-3333-4333-8333-333333333333"
+        r1_text = "Reviewer 1 independent audit.\n最终裁决：APPROVE\n"
+        r2_text = "Reviewer 2 independent audit.\nVerdict: APPROVE\n"
+        neg_text = "I cannot APPROVE this PR until fixed.\n"
+        h1 = hashlib.sha256(r1_text.encode("utf-8")).hexdigest()
+        h2 = hashlib.sha256(r2_text.encode("utf-8")).hexdigest()
+        h_neg = hashlib.sha256(neg_text.encode("utf-8")).hexdigest()
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            db = root / "work-items.sqlite3"
+            con = sqlite3.connect(str(db))
+            con.execute(
+                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)"
+            )
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            for sid, h in ((r1_id, h1), (r2_id, h2)):
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                    (sid, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h})),
+                )
+            con.commit()
+            con.close()
+            verifier = make_sqlite_session_verifier(db)
+
+            ok_missing, reason_missing = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok_missing)
+            self.assertIn("missing verifiable raw reply", reason_missing)
+
+            tampered_ev = "<!-- AIMBA_REVIEW_EVIDENCE: " + json.dumps({
+                "head_sha": head, "worker_session": w_id, "reviewer_1": r1_id, "reviewer_2": r2_id,
+                "verdict": "APPROVE_2X", "reviewer_1_reply": "Verdict: APPROVE", "reviewer_2_reply": r2_text,
+            }) + " -->"
+            ok_tampered, _ = verify_review_evidence([tampered_ev], head, session_verifier=verifier)
+            self.assertFalse(ok_tampered)
+
+            valid_inline_ev = "<!-- AIMBA_REVIEW_EVIDENCE: " + json.dumps({
+                "head_sha": head, "worker_session": w_id, "reviewer_1": r1_id, "reviewer_2": r2_id,
+                "verdict": "APPROVE_2X", "reviewer_1_reply": r1_text, "reviewer_2_reply": r2_text,
+            }) + " -->"
+            ok_inline, reason_inline = verify_review_evidence([valid_inline_ev], head, session_verifier=verifier)
+            self.assertTrue(ok_inline, reason_inline)
+
+            conv_dir = root / "chatgpt-session-ops" / "logs" / "conversations"
+            conv_dir.mkdir(parents=True, exist_ok=True)
+            (conv_dir / f"{r1_id}.jsonl").write_text(json.dumps({"reply": r1_text, "reply_sha256": h1}) + "\n", encoding="utf-8")
+            (conv_dir / f"{r2_id}.jsonl").write_text(json.dumps({"reply": r2_text, "reply_sha256": h2}) + "\n", encoding="utf-8")
+            ok_jsonl, reason_jsonl = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertTrue(ok_jsonl, reason_jsonl)
+
+            con = sqlite3.connect(str(db))
+            con.execute("UPDATE chatgpt_jobs SET result_json = ? WHERE conversation_id = ? AND operation = 'session.send'",
+                        (json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h_neg}), r2_id))
+            con.commit()
+            con.close()
+            (conv_dir / f"{r2_id}.jsonl").write_text(json.dumps({"reply": neg_text, "reply_sha256": h_neg}) + "\n", encoding="utf-8")
+            ok_neg, _ = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok_neg)
 
 if __name__ == "__main__":
     unittest.main()
