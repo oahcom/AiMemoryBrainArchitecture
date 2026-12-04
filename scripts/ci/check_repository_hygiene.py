@@ -95,7 +95,13 @@ from pathlib import Path, PurePosixPath
 # grammar, fixed directory, lowercase spelling, two-digit identifiers and
 # fixed suffixes exclude arbitrary logs, text files, nested files and other
 # extensions. Root-level gate-output.log remains refused.
-CHECK_VERSION = "2026-12-03.2"
+#
+# Version 2026-12-04.1:
+# Added a narrowly scoped admission rule for canonical approval records
+# under 09-security-governance/approval-records/.
+# The rule admits only direct APR-YYYY-NNNN.yaml files and does not
+# introduce a general YAML admission exception.
+CHECK_VERSION = "2026-12-04.1"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -275,13 +281,13 @@ CONFORMANCE_PACKAGE_FILES_RE = re.compile(
 # directory. The filename must end in .source.txt; nested directories and
 # other work-item ID families are not admitted.
 AID_SOURCE_SNAPSHOT_RE = re.compile(
-    r"14-ai-development/work-items/AID-[0-9]{4}-[0-9]{3}/[^/]+\.source\.txt"
+    r"14-ai-development/work-items/AID-[0-9]{4}-[0-9]{3,4}/[^/]+\.source\.txt"
 )
 
 # D20: only the reference-model .gitignore directly under an AID work item
 # is admitted. No other nested .gitignore path is covered.
 AID_REFERENCE_MODEL_GITIGNORE_RE = re.compile(
-    r"14-ai-development/work-items/AID-[0-9]{4}-[0-9]{3}/reference-model/\.gitignore"
+    r"14-ai-development/work-items/AID-[0-9]{4}-[0-9]{3,4}/reference-model/\.gitignore"
 )
 
 # A1: protocol schema files live directly under schemas/. One level only;
@@ -368,6 +374,18 @@ WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE = re.compile(
     r"00-governance/schemas/fixtures/[^/]+\.(?:yaml|expected\.json)"
 )
 REMOTE_WORKER_INVENTORY_RE = re.compile(r"14-ai-development/remote-worker-inventory\.yaml")
+
+# B13: Canonical approval records required by the approved-status provenance gate.
+# The storage location is fixed by the schema enforced in
+# check_approved_status_provenance.py: records must live directly under
+# 09-security-governance/approval-records/.
+# Filenames are constrained to the APR-YYYY-NNNN format, using [0-9]{4}
+# explicitly rather than \d to admit only ASCII decimal digits.
+# Admit only this narrow direct-file shape. This is not a directory-level
+# relaxation and must not allow arbitrary YAML files into the repository.
+APPROVAL_RECORD_ADMISSION_RE = re.compile(
+    r"^09-security-governance/approval-records/APR-[0-9]{4}-[0-9]{4}\.yaml$"
+)
 
 
 def error(message):
@@ -562,6 +580,9 @@ def is_allowed_new_path(path):
         return True
 
     if REMOTE_WORKER_INVENTORY_RE.fullmatch(path):
+        return True
+
+    if APPROVAL_RECORD_ADMISSION_RE.fullmatch(path):
         return True
 
     return False

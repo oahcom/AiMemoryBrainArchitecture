@@ -46,6 +46,7 @@ class ClaimResult:
     comment_id: int | None = None
     winner_session: str | None = None
     baseline_synced: bool = False
+    baseline_summary: dict[str, Any] | None = None
 
 
 class GitHubClaimClient:
@@ -179,6 +180,22 @@ def sync_baseline_fail_open(
         return False
 
 
+def _extract_baseline_summary(path: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return None
+        return {
+            "head_sha": data.get("head_sha"),
+            "release_train_rules": data.get("release_train_rules"),
+            "architecture_red_lines": data.get("architecture_red_lines"),
+            "bilingual_and_ci_rules": data.get("bilingual_and_ci_rules"),
+            "active_prompts": data.get("active_prompts"),
+        }
+    except Exception:
+        return None
+
+
 def claim_issue(
     client: Any,
     repo: str,
@@ -190,8 +207,11 @@ def claim_issue(
 ) -> ClaimResult:
     """Atomically claim an open GitHub Issue using first-writer-wins comment ordering."""
     baseline_synced = False
+    baseline_summary: dict[str, Any] | None = None
     if sync_baseline_path is not None:
         baseline_synced = sync_baseline_fail_open(client, repo, sync_baseline_path)
+        if sync_baseline_path.is_file():
+            baseline_summary = _extract_baseline_summary(sync_baseline_path)
 
     issue = client.get_issue(repo, issue_number)
     if issue.get("state") != "open":
@@ -210,6 +230,7 @@ def claim_issue(
                 comment_id=winner_cid,
                 winner_session=winner_sid,
                 baseline_synced=baseline_synced,
+        baseline_summary=baseline_summary,
             )
         raise ClaimError(
             f"Issue #{issue_number} is already claimed by session {winner_sid!r} "
@@ -248,6 +269,7 @@ def claim_issue(
         comment_id=my_comment_id,
         winner_session=session_id,
         baseline_synced=baseline_synced,
+        baseline_summary=baseline_summary,
     )
 
 
@@ -323,6 +345,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "comment_id": res.comment_id,
                 "winner_session": res.winner_session,
                 "baseline_synced": res.baseline_synced,
+                "baseline_summary": res.baseline_summary,
             },
             indent=2,
             sort_keys=True,

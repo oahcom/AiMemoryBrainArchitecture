@@ -168,6 +168,20 @@ HISTORICAL_ARCHIVE_INCLUDE = (
 
 HISTORICAL_ARCHIVE_EXCLUDE = ()
 
+# DM-14 protects the human-governed body of a historical record. The work-item
+# index is not one: every row is derived from `AID-*/manifest.yaml` by
+# scripts/render_work_item_index.py, and the row set is already enforced as a
+# required check -- `.github/workflows/document-management.yml`, step
+# "Verify the generated work-item index is current"
+# (`python3 scripts/render_work_item_index.py --check`, currently line 247).
+# Freezing the file made every new work item unsatisfiable in one tree: the
+# membership relation in scripts/ci/check_repository_hygiene.py requires the
+# row for a new directory, and this rule rejected the commit that added it
+# (the contradiction was introduced by #2681). The exception is this one path
+# and only a modification: the rest of `work-items/**` stays frozen, and a
+# deletion, a type change or a rename of the index still fails here.
+GENERATED_WORK_ITEM_INDEX = "14-ai-development/work-items/INDEX.md"
+
 # The predicate is executable code, not a registry-authored glob expression.
 # Its declared include/exclude configuration must agree with this definition.
 SCOPE_PREDICATES = {
@@ -3214,6 +3228,11 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
         rel = fields[index]
         index += 1
         if status.startswith(("M", "D", "T")):
+            if rel == GENERATED_WORK_ITEM_INDEX and status.startswith("M"):
+                # Rendered content; its consistency is the required
+                # `render_work_item_index.py --check` step above, and the
+                # membership relation is enforced by repository hygiene.
+                continue
             if historical_archive_path(rel):
                 errors.append(
                     "DM-14 historical-archive content is frozen: "

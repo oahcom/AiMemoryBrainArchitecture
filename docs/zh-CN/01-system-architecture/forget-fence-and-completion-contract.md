@@ -12,7 +12,7 @@ document_metadata:
         value: "72d1a9f695494b6f86e78f3331a2e537fbc0e73785bfa7f4ce58e3eeb063cc71"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-089"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "设计阶段架构契约与 Storage & Persistence Owner 指派已于 2026-12-02 批准；CR-P1-01 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-FORGET-CONTRACT-001
 - 版本：1.0
 - 源分支：main
-- 源文件版本：0ca9235ddacaa1e797f898a08beb611238bba1b5
+- 源文件版本：c28f9f9722886a2a3c8d25968927270af2c7040e
 - 历史源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3（仅作来源证据）
 - 源规范：[01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md)；本文件和英文文件均为镜像。
 - 对应英文：[Canonical Forget Fence and Completion Contract](../../en/01-system-architecture/forget-fence-and-completion-contract.md)

@@ -26,6 +26,7 @@ import claim_work_item as legacy_claim
 import render_work_item_index as index_renderer
 import bind_claim_to_pull_request as claim_binding
 import check_repository_hygiene as hygiene
+import check_traceability as traceability
 
 
 SCHEMA_PATH = (
@@ -45,8 +46,10 @@ VALID_IDS = (
 )
 
 INVALID_IDS = (
+    "AID-2026-10",
     "AID-2026-99",
     "AID-2026-10000",
+    "AID-2026-10000x",
     "AID-20261000-001",
     "AID-026-001",
     "AID-02026-001",
@@ -113,6 +116,9 @@ class AIDIdentifierWidthTests(unittest.TestCase):
                 self.assertTrue(
                     legacy_claim.ID_RE.fullmatch(work_item_id)
                 )
+                self.assertTrue(
+                    traceability.AID_ID_RE.fullmatch(work_item_id)
+                )
 
                 self.assertTrue(
                     all(
@@ -161,6 +167,19 @@ class AIDIdentifierWidthTests(unittest.TestCase):
                         f"| [{work_item_id}]"
                     )
                 )
+                self.assertTrue(
+                    traceability.AID_LINK_RE.fullmatch(index_entry)
+                )
+                self.assertTrue(
+                    hygiene.AID_SOURCE_SNAPSHOT_RE.fullmatch(
+                        f"{ROOT}/{work_item_id}/snapshot.source.txt"
+                    )
+                )
+                self.assertTrue(
+                    hygiene.AID_REFERENCE_MODEL_GITIGNORE_RE.fullmatch(
+                        f"{ROOT}/{work_item_id}/reference-model/.gitignore"
+                    )
+                )
 
     def test_invalid_numeric_widths_are_rejected(self):
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -194,6 +213,19 @@ class AIDIdentifierWidthTests(unittest.TestCase):
                 )
                 self.assertFalse(
                     legacy_claim.ID_RE.fullmatch(work_item_id)
+                )
+                self.assertFalse(
+                    traceability.AID_ID_RE.fullmatch(work_item_id)
+                )
+                self.assertFalse(
+                    hygiene.AID_SOURCE_SNAPSHOT_RE.fullmatch(
+                        f"{ROOT}/{work_item_id}/snapshot.source.txt"
+                    )
+                )
+                self.assertFalse(
+                    hygiene.AID_REFERENCE_MODEL_GITIGNORE_RE.fullmatch(
+                        f"{ROOT}/{work_item_id}/reference-model/.gitignore"
+                    )
                 )
 
                 self.assertFalse(
@@ -242,6 +274,35 @@ class AIDIdentifierWidthTests(unittest.TestCase):
             )
             self.assertTrue(
                 claim_tool.AID_RE.fullmatch(work_item_id)
+            )
+
+    def test_four_digit_aid_parses_and_sorts_numerically(self):
+        text = "\n".join(
+            f"[{aid}]({aid}/manifest.yaml)"
+            for aid in ("AID-2026-1001", "AID-2026-999", "AID-2026-1000")
+        )
+
+        parsed = [
+            match.group(1)
+            for match in traceability.AID_LINK_RE.finditer(text)
+        ]
+        self.assertEqual(
+            parsed,
+            ["AID-2026-1001", "AID-2026-999", "AID-2026-1000"],
+        )
+        self.assertEqual(
+            sorted(parsed, key=lambda aid: int(aid.rsplit("-", 1)[1])),
+            ["AID-2026-999", "AID-2026-1000", "AID-2026-1001"],
+        )
+
+        for aid in parsed:
+            self.assertTrue(
+                traceability.AID_ID_RE.fullmatch(aid)
+            )
+            self.assertTrue(
+                traceability.AID_LINK_RE.fullmatch(
+                    f"[{aid}]({aid}/manifest.yaml)"
+                )
             )
 
     def test_claim_binding_accepts_four_digit_suffix(self):

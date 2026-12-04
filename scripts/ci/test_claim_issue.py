@@ -144,5 +144,30 @@ class ClaimIssueTestCase(unittest.TestCase):
         self.assertEqual(next_claim.action, "CLAIMED")
 
 
+
+    def test_claim_surfaces_parsed_baseline_summary(self) -> None:
+        digest_json = (
+            '{"head_sha":"deadbeef","release_train_rules":{"direct_merge_main_allowed":false},'
+            '"architecture_red_lines":{"ghost_modules_owner_crate":"memory-runtime"}}'
+        )
+        client = FakeClaimClient(baseline_text=digest_json)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "baseline_digest.md"
+            result = claim_issue.claim_issue(
+                client,
+                "oahcom/AiMemoryBrainArchitecture",
+                2696,
+                "opencode-sess-summary",
+                sync_baseline_path=dest,
+            )
+            self.assertIsNotNone(result.baseline_summary)
+            assert result.baseline_summary is not None
+            self.assertEqual(result.baseline_summary["head_sha"], "deadbeef")
+            self.assertEqual(
+                result.baseline_summary["architecture_red_lines"]["ghost_modules_owner_crate"],
+                "memory-runtime",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

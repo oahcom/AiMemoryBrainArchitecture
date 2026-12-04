@@ -1,3 +1,52 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: "architecture"
+  role: "reference"
+  lifecycle:
+    approval:
+      decision_status: "Approved"
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: "git"
+        value: "2f1128586b2d2a015a80ea1eca76c4f7531b6c38"
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: "Active"
+    modification_status: "Pending-Reapproval"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Public Type Ownership Registry"
+    canonical_scope_id: "architecture/public-type-ownership"
+    canonical_scope_keywords:
+      - "public-types"
+      - "type-ownership"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Normative"
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # Public Type Ownership Registry
 
 - Document ID: ARCH-TYPE-OWNERSHIP-001
