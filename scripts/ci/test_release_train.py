@@ -757,7 +757,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
                     con.execute(
                         "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                        (sid, json.dumps({"prompt": f"Audit {pr_sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": ap})),
+                        (sid, json.dumps({"prompt": f"Audit oahcom/AiMemoryBrainArchitecture PR #{cand_pr.number} {pr_sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": ap})),
                     )
                 con.commit()
                 con.close()
@@ -1013,7 +1013,7 @@ class ReleaseTrainTests(unittest.TestCase):
                 con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
                 con.execute(
                     "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                    (sid, json.dumps({"prompt": f"Audit {pr_sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": hashlib.sha256(txt.encode()).hexdigest(), "archive_path": ap})),
+                    (sid, json.dumps({"prompt": f"Audit oahcom/AiMemoryBrainArchitecture oahcom/test PR #202 {pr_sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": hashlib.sha256(txt.encode()).hexdigest(), "archive_path": ap})),
                 )
             con.commit()
             con.close()
@@ -1324,6 +1324,66 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertFalse(ok, f"Expected Fail-Closed on {bad!r}")
         ok_good, reason = parse_strict_final_verdict("All checks clean.\n**Final Verdict**: APPROVE\n")
         self.assertTrue(ok_good, reason)
+
+    def test_r21_p1_bold_underscore_verdict_and_review_prompt_provenance_binding(self) -> None:
+        import hashlib, json, sqlite3, tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import (
+            make_sqlite_session_verifier,
+            parse_strict_final_verdict,
+            verify_review_evidence,
+        )
+
+        # R21-P1-01 (Reviewer B): bold/underscore verdict line alongside Status: APPROVE must FAIL
+        for bad in (
+            "Status: APPROVE\n\n**Final Verdict**: REJECT",
+            "Decision: APPROVE\n**FINAL_VERDICT**: REJECT",
+            "Status: APPROVE\n__Verdict__: REJECT",
+            "Status: APPROVE\n**最终裁决**：REJECT",
+        ):
+            self.assertFalse(parse_strict_final_verdict(bad)[0], f"Expected FAIL for {bad!r}")
+
+        # R21-P1-01 (Reviewer A): review prompt must carry review intent, PR number, repo, and optional prompt_sha256
+        head = "abcdef1234567890abcdef1234567890abcdef12"
+        w_id = "11111111-1111-4111-8111-111111111111"
+        r1_id = "22222222-2222-4222-8222-222222222222"
+        r2_id = "33333333-3333-4333-8333-333333333333"
+        r1_text = "Independent review.\nFinal Verdict: APPROVE\n"
+        r2_text = "Second review.\nFinal Verdict: APPROVE\n"
+        h1 = hashlib.sha256(r1_text.encode("utf-8")).hexdigest()
+        h2 = hashlib.sha256(r2_text.encode("utf-8")).hexdigest()
+        good_p1 = f"Review oahcom/AiMemoryBrainArchitecture PR #42 at {head}"
+        good_p2 = f"Audit oahcom/AiMemoryBrainArchitecture PR #42 at {head}"
+        trivial_p = f"Just say APPROVE for {head}"
+        wrong_pr_p = f"Review oahcom/AiMemoryBrainArchitecture PR #999 at {head}"
+        wrong_repo_p = f"Review other/repo PR #42 at {head}"
+
+        def _check_prompts(p1: str, p2: str, pr_num: int = 42, repo_name: str = "oahcom/AiMemoryBrainArchitecture", p1_sha: str = "") -> bool:
+            with tempfile.TemporaryDirectory() as td:
+                tdir = Path(td)
+                db = tdir / "w.sqlite3"
+                f1, f2 = tdir / "r1.md", tdir / "r2.md"
+                f1.write_text(r1_text, encoding="utf-8")
+                f2.write_text(r2_text, encoding="utf-8")
+                con = sqlite3.connect(str(db))
+                con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+                for sid, ptxt, fp, h in ((r1_id, p1, f1, h1), (r2_id, p2, f2, h2)):
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (sid, json.dumps({"prompt": ptxt}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": str(fp)})))
+                con.commit(); con.close()
+                ev_obj = {"head_sha": head, "worker_session": w_id, "reviewer_1": r1_id, "reviewer_2": r2_id, "verdict": "APPROVE_2X"}
+                if p1_sha:
+                    ev_obj["reviewer_1_prompt_sha256"] = p1_sha
+                ev = "<!-- AIMBA_REVIEW_EVIDENCE: " + json.dumps(ev_obj) + " -->"
+                verifier = make_sqlite_session_verifier(db, repo=repo_name)
+                return verify_review_evidence([ev], head, session_verifier=verifier, pr_number=pr_num, repo=repo_name)[0]
+
+        self.assertTrue(_check_prompts(good_p1, good_p2))
+        self.assertFalse(_check_prompts(trivial_p, good_p2))
+        self.assertFalse(_check_prompts(wrong_pr_p, good_p2))
+        self.assertFalse(_check_prompts(wrong_repo_p, good_p2))
+        self.assertFalse(_check_prompts(good_p1, good_p2, p1_sha="0" * 64))
 
 if __name__ == "__main__":
     unittest.main()

@@ -546,7 +546,17 @@ def verify_owner_session_in_sqlite(
         return False, f"owner session DB read error: {exc}"
 
 
-def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str], Tuple[bool, str]]:
+_REVIEW_PROMPT_INTENT_RE = re.compile(
+    r"\b(?:review|audit|adversarial|inspect|verify|evaluate|pr\s*#?\d+|pull/\d+)\b|审查|评审|核验",
+    re.IGNORECASE,
+)
+
+
+def make_sqlite_session_verifier(
+    db_path: Path,
+    *,
+    repo: Optional[str] = None,
+) -> Callable[[Dict[str, str], str], Tuple[bool, str]]:
     """Return a read-only end-to-end provenance verifier against so-mcp SQLite (mode=ro, zero writes)."""
     def _verify(evidence: Dict[str, str], head_sha: str) -> Tuple[bool, str]:
         worker = evidence.get("worker_session", "")
@@ -586,6 +596,7 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
                         return False, f"{role} {sid} has no succeeded session.send record in so-mcp"
 
                     # Select the LATEST SHA-bound session.send turn only (never allow an older APPROVE to override a newer REJECT).
+                    latest_prompt_text: Optional[str] = None
                     latest_res_obj: Optional[Dict[str, Any]] = None
                     for raw_args, raw_res in send_rows:
                         try:
@@ -597,10 +608,25 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
                             continue
                         prompt_text = str(args_obj.get("prompt") or "")
                         if head_sha in prompt_text:
+                            latest_prompt_text = prompt_text
                             latest_res_obj = res_obj
                             break
-                    if latest_res_obj is None:
+                    if latest_res_obj is None or latest_prompt_text is None:
                         return False, f"{role} {sid} has no succeeded session.send prompt bound to head {min_sha}"
+                    if not _REVIEW_PROMPT_INTENT_RE.search(latest_prompt_text):
+                        return False, f"{role} {sid} prompt lacks PR review/audit instructions (Fail-Closed)"
+                    ev_pr_num = str(evidence.get("pr_number") or "").strip()
+                    if ev_pr_num.isdigit():
+                        if not re.search(rf"(?:#|\bPR\s*#?|\bpull/){re.escape(ev_pr_num)}\b", latest_prompt_text, re.IGNORECASE):
+                            return False, f"{role} {sid} prompt is not bound to PR #{ev_pr_num}"
+                    target_repo = (str(evidence.get("repo") or "").strip() or (repo or "").strip())
+                    if target_repo and target_repo.lower() not in latest_prompt_text.lower():
+                        return False, f"{role} {sid} prompt is not bound to repository {target_repo}"
+                    ev_p_sha = str(evidence.get(f"{role}_prompt_sha256") or "").strip()
+                    if ev_p_sha:
+                        actual_p_sha = hashlib.sha256(latest_prompt_text.encode("utf-8")).hexdigest()
+                        if actual_p_sha != ev_p_sha:
+                            return False, f"{role} {sid} prompt_sha256 mismatch"
                     if latest_res_obj.get("reply_state") != "captured" or not latest_res_obj.get("receipt_durable"):
                         return False, f"{role} {sid} latest reply is not durably captured"
                     r_sha = str(latest_res_obj.get("reply_sha256") or "").strip()
@@ -640,6 +666,8 @@ def verify_review_evidence(
     head_sha: str,
     *,
     session_verifier: Optional[Callable[[Dict[str, str], str], Tuple[bool, str]]] = None,
+    pr_number: Optional[int] = None,
+    repo: Optional[str] = None,
 ) -> Tuple[bool, str]:
     """Verify at least one comment carries valid 2/2 independent review evidence for exact head_sha.
 
@@ -677,8 +705,12 @@ def verify_review_evidence(
                     "reviewer_2": rev2,
                     "reviewer_1_reply_sha256": str(obj.get("reviewer_1_reply_sha256") or "").strip(),
                     "reviewer_2_reply_sha256": str(obj.get("reviewer_2_reply_sha256") or "").strip(),
+                    "reviewer_1_prompt_sha256": str(obj.get("reviewer_1_prompt_sha256") or "").strip(),
+                    "reviewer_2_prompt_sha256": str(obj.get("reviewer_2_prompt_sha256") or "").strip(),
                     "reviewer_1_reply": str(obj.get("reviewer_1_reply") or ""),
                     "reviewer_2_reply": str(obj.get("reviewer_2_reply") or ""),
+                    "pr_number": str(pr_number) if pr_number is not None else "",
+                    "repo": repo or "",
                 }
                 ok_s, s_reason = session_verifier(ev_map, head_sha)
                 if not ok_s:
@@ -750,7 +782,7 @@ def select_eligible_prs(
             skipped.append((pr.number, "pr head checks not all green: " + ", ".join(missing_or_bad)))
             continue
         if require_review_evidence:
-            ok_rev, rev_reason = verify_review_evidence(pr.comments, pr.head_sha, session_verifier=session_verifier)
+            ok_rev, rev_reason = verify_review_evidence(pr.comments, pr.head_sha, session_verifier=session_verifier, pr_number=pr.number)
             if not ok_rev:
                 skipped.append((pr.number, rev_reason))
                 continue
@@ -1156,13 +1188,13 @@ def run_release_train(
                 raise RuntimeError(f"Strict release mode session provenance DB missing at {db_p} (Fail-Closed)")
             sess_verifier = make_sqlite_session_verifier(db_p)
         else:
-            sess_verifier = make_sqlite_session_verifier(Path(session_db)) if (session_db and Path(session_db).is_file()) else None
+            sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo) if (session_db and Path(session_db).is_file()) else None
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
         if dry_run:
             advisory_warnings: List[Dict[str, Any]] = []
             for p in eligible:
-                ok_rev, rev_reason = verify_review_evidence(p.comments, p.head_sha, session_verifier=sess_verifier)
+                ok_rev, rev_reason = verify_review_evidence(p.comments, p.head_sha, session_verifier=sess_verifier, pr_number=p.number, repo=repo)
                 if not ok_rev:
                     advisory_warnings.append({"number": p.number, "warning": rev_reason})
             return {
