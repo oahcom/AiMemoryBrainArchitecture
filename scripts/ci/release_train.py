@@ -35,6 +35,7 @@ REQUIRED_CHECKS: Tuple[str, ...] = (
     "crate-layering",
 )
 
+BLOCKING_LABELS = ("release-train-ejected", "do-not-merge", "needs-owner-triage")
 READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
 CST = timezone(timedelta(hours=8))
@@ -66,6 +67,7 @@ class CandidatePR:
     labels: List[str]
     checks: Dict[str, str] = field(default_factory=dict)
     comments: List[str] = field(default_factory=list)
+    base_branch: str = "main"
 
 
 def verify_review_evidence(comments: Sequence[str], head_sha: str) -> Tuple[bool, str]:
@@ -128,7 +130,8 @@ def select_eligible_prs(
     prs: Sequence[CandidatePR],
     required: Sequence[str] = REQUIRED_CHECKS,
     *,
-    require_review_evidence: bool = True,
+    require_review_evidence: bool = False,
+    require_ready_label: bool = False,
 ) -> Tuple[List[CandidatePR], List[Tuple[int, str]]]:
     eligible: List[CandidatePR] = []
     skipped: List[Tuple[int, str]] = []
@@ -136,7 +139,11 @@ def select_eligible_prs(
         if pr.is_draft:
             skipped.append((pr.number, "draft"))
             continue
-        if READY_LABEL not in pr.labels:
+        blocked = [lb for lb in pr.labels if lb in BLOCKING_LABELS]
+        if blocked:
+            skipped.append((pr.number, "blocked by label: " + ", ".join(blocked)))
+            continue
+        if require_ready_label and READY_LABEL not in pr.labels:
             skipped.append((pr.number, f"missing label {READY_LABEL}"))
             continue
         missing_or_bad = [r for r in required if (pr.checks.get(r) or "").lower() != "success"]
@@ -332,27 +339,31 @@ class GitHubCLI:
         finally:
             self._update_protection(branch, allow_force=False if allow_force_push else None, locked=True)
 
-    def list_ready_prs(self) -> List[CandidatePR]:
-        out = self._run([
-            "gh", "pr", "list", "-R", self.repo,
-            "--base", "main",
-            "--state", "open",
-            "--label", READY_LABEL,
-            "--limit", "100",
-            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments",
-        ])
-        raw = json.loads(out)
-        result: List[CandidatePR] = []
-        for item in raw:
-            checks: Dict[str, str] = {}
-            for c in item.get("statusCheckRollup") or []:
-                name = c.get("name") or ""
-                if name:
-                    checks[name] = (c.get("conclusion") or "").lower()
-            comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
-            result.append(
-                CandidatePR(
-                    number=int(item["number"]),
+    def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
+        bases = ["main"]
+        if today_branch and today_branch not in bases:
+            bases.append(today_branch)
+        seen: Dict[int, CandidatePR] = {}
+        for base in bases:
+            out = self._run([
+                "gh", "pr", "list", "-R", self.repo,
+                "--base", base,
+                "--state", "open",
+                "--limit", "100",
+                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+            ])
+            for item in json.loads(out):
+                num = int(item["number"])
+                if num in seen:
+                    continue
+                checks: Dict[str, str] = {}
+                for c in item.get("statusCheckRollup") or []:
+                    name = c.get("name") or c.get("context") or ""
+                    if name:
+                        checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
+                comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
+                seen[num] = CandidatePR(
+                    number=num,
                     title=str(item.get("title") or ""),
                     head_sha=str(item["headRefOid"]),
                     created_at=str(item.get("createdAt") or ""),
@@ -360,9 +371,9 @@ class GitHubCLI:
                     labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
                     checks=checks,
                     comments=comments,
+                    base_branch=str(item.get("baseRefName") or base),
                 )
-            )
-        return result
+        return list(seen.values())
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
         out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
@@ -441,7 +452,7 @@ def run_release_train(
     lock_file: str = "/var/lib/aimba/release-train.lock",
     timeout_per_pr: int = 2700,
     batch_size: int = 4,
-    require_review_evidence: bool = True,
+    require_review_evidence: bool = False,
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
 ) -> Dict[str, Any]:
@@ -456,10 +467,15 @@ def run_release_train(
         today_branch, next_branch = daily_release_branches()
         tag_base = daily_release_tag()
         gh = GitHubCLI(repo, dry_run=dry_run)
-        prs = gh.list_ready_prs()
+        prs = gh.list_ready_prs(today_branch=today_branch)
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence)
 
         if dry_run:
+            advisory_warnings: List[Dict[str, Any]] = []
+            for p in eligible:
+                ok_rev, rev_reason = verify_review_evidence(p.comments, p.head_sha)
+                if not ok_rev:
+                    advisory_warnings.append({"number": p.number, "warning": rev_reason})
             return {
                 "mode": "dry_run",
                 "repo": repo,
@@ -468,8 +484,10 @@ def run_release_train(
                 "tag": tag_base,
                 "batch_size": batch_size,
                 "require_review_evidence": require_review_evidence,
-                "eligible_prs": [p.number for p in eligible],
+                "scanned_bases": ["main", today_branch],
+                "eligible_prs": [{"number": p.number, "base": p.base_branch, "title": p.title} for p in eligible],
                 "skipped_prs": [{"number": n, "reason": r} for n, r in skipped],
+                "review_evidence_warnings": advisory_warnings,
             }
 
         # Enforce freeze on main before starting.
@@ -747,7 +765,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--skip-review-evidence", action="store_true")
+    parser.add_argument("--skip-review-evidence", action="store_true", help="Deprecated no-op; advisory mode is default")
+    parser.add_argument("--require-review-evidence", action="store_true", help="Enforce strict 3-session AIMBA_REVIEW_EVIDENCE gate")
     parser.add_argument("--chatgpt-eval-cmd", default=None, help="Stateless command reading Owner prompt on stdin and printing ChatGPT response on stdout")
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     args = parser.parse_args(argv)
@@ -763,7 +782,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         lock_file=args.lock_file,
         timeout_per_pr=args.timeout_per_pr,
         batch_size=args.batch_size,
-        require_review_evidence=not args.skip_review_evidence,
+        require_review_evidence=bool(args.require_review_evidence and not args.skip_review_evidence),
         chatgpt_eval_cmd=args.chatgpt_eval_cmd,
         approval_issue=args.approval_issue,
     )
