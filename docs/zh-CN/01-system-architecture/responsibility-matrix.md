@@ -12,13 +12,13 @@ document_metadata:
         value: "5daf18d253b8325aed89d2deb4326e3e472df64ac74c45362b1e6021a3dd0697"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 4faff448e34b01963d5b04e1356d9ba8d1a08a85. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Subsystem responsibility matrix"

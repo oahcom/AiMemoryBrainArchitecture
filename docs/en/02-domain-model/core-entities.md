@@ -13,7 +13,7 @@ document_metadata:
         value: "38305f576267570a714b4d5ea9aff012045c10de7851d5f7f05055ce4af0f2e4"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED semantics unless marked otherwise). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 24ed93dcd5c3a27bcb79bb434b3c8ea8361cbc89. Translation mirror of 02-domain-model/core-entities.md. The Phase 3.6 / 3.8 constraint sections that #1988 delivered here first are now backfilled into that canonical source."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null

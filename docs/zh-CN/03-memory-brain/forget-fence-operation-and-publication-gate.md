@@ -12,7 +12,7 @@ document_metadata:
         value: "4d93b7336dc5734a536658eff75e7194cf2ffce4d6c9f623f7ba7f5faf5fa69d"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "源正文与源 blob 一致；Storage & Persistence Owner 指派可追溯至 `01-system-architecture/forget-fence-and-completion-contract.md` 的 `document_metadata.steward`（2026-12-02 批准）；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
