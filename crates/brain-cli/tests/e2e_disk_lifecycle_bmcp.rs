@@ -20,8 +20,7 @@ use memory_context::{
     build_context, ContextBudget, ContextCandidate, ContextIdentity, ContextTier,
 };
 use memory_domain::{
-    Claim, EpistemicStatus, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
-    TaintSet,
+    Claim, EpistemicStatus, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef, TaintSet,
 };
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::{MemoryStore, RevisionWrite};
@@ -144,7 +143,11 @@ fn disk_sqlite_ingest_reopen_consolidate_deliver_and_bmcp_ingress() {
         assert_eq!(mem.current_version_id, Some(oid(VERSION_1_ID)));
 
         let v1 = store
-            .read_revision(&oid(MEMORY_ID), &oid(VERSION_1_ID), std::slice::from_ref(&scope))
+            .read_revision(
+                &oid(MEMORY_ID),
+                &oid(VERSION_1_ID),
+                std::slice::from_ref(&scope),
+            )
             .expect("read_revision v1")
             .expect("persisted v1 revision must exist");
         assert_eq!(v1.claims.len(), 1);
@@ -206,7 +209,11 @@ fn disk_sqlite_ingest_reopen_consolidate_deliver_and_bmcp_ingress() {
     assert_eq!(mem_after.current_version_id, Some(oid(VERSION_2_ID)));
 
     let v2_after = reopened_store
-        .read_revision(&oid(MEMORY_ID), &oid(VERSION_2_ID), std::slice::from_ref(&scope))
+        .read_revision(
+            &oid(MEMORY_ID),
+            &oid(VERSION_2_ID),
+            std::slice::from_ref(&scope),
+        )
         .expect("read_revision v2 after reopen")
         .expect("v2 revision must survive handle close + reopen");
     let rendered = format!(
@@ -277,15 +284,26 @@ fn disk_sqlite_ingest_reopen_consolidate_deliver_and_bmcp_ingress() {
     // 4. Real BMCP JSON-RPC ingress round-trip (initialize -> tools/list -> tools/call).
     let init = bmcp_call(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#);
     assert_eq!(init["jsonrpc"], "2.0");
-    assert_eq!(init.pointer("/result/serverInfo/name"), Some(&Value::String("bmcp-server".into())));
+    assert_eq!(
+        init.pointer("/result/serverInfo/name"),
+        Some(&Value::String("bmcp-server".into()))
+    );
 
     let list = bmcp_call(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#);
-    assert_eq!(list.pointer("/result/tools").and_then(Value::as_array).map(Vec::len), Some(4));
+    assert_eq!(
+        list.pointer("/result/tools")
+            .and_then(Value::as_array)
+            .map(Vec::len),
+        Some(4)
+    );
 
     let diag = bmcp_call(
         r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"protocol.diagnostics","arguments":{}}}"#,
     );
-    assert!(diag.get("result").is_some(), "protocol.diagnostics must return result: {diag}");
+    assert!(
+        diag.get("result").is_some(),
+        "protocol.diagnostics must return result: {diag}"
+    );
 
     let search = bmcp_call(
         r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"memory.search_candidates","arguments":{}}}"#,
