@@ -1337,10 +1337,7 @@ mod tests {
         assert_eq!(restored_events[0].payload_bytes, original_bytes);
         assert_eq!(restored_events[0].sequence, event_row);
 
-        assert_eq!(
-            store.pending_compile_intents().unwrap().len(),
-            1,
-        );
+        assert_eq!(store.pending_compile_intents().unwrap().len(), 1,);
     }
 }
 
