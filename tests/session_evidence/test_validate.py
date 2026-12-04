@@ -1249,6 +1249,24 @@ YES
             f"14-ai-development/work-items/{identifier}/manifest.yaml",
         )
 
+    def test_declared_four_digit_work_item_id_is_resolved(self):
+        for declared in (
+            "AID-2026-999",
+            "AID-2026-1000",
+            "AID-2026-1001",
+        ):
+            with self.subTest(declared=declared):
+                body = f"- Work Item ID: {declared}\n"
+                self.assertEqual(
+                    validate._manifest_path_from_pr(body),
+                    f"14-ai-development/work-items/{declared}/manifest.yaml",
+                )
+
+    def test_declared_five_digit_work_item_id_is_rejected(self):
+        body = "- Work Item ID: AID-2026-10000\n"
+        with self.assertRaises(validate.ValidationError):
+            validate._manifest_path_from_pr(body)
+
     def test_work_item_id_none_with_no_declaration_passes_and_says_the_manifest_was_skipped(
         self,
     ):
