@@ -16,8 +16,8 @@
         "lines": 17
       },
       "14-ai-development": {
-        "files": 10,
-        "lines": 53
+        "files": 13,
+        "lines": 66
       },
       "benchmarks": {
         "files": 3,
@@ -32,15 +32,17 @@
         "lines": 4
       }
     },
-    "total_files": 21,
-    "total_lines": 107
+    "total_files": 24,
+    "total_lines": 120
   },
   "format_version": 1,
-  "head_sha": "cdb03af47907907ada6425aef7d5cda2c050f888",
+  "head_sha": "a325731f1eddef5a113f775452ee36871297b730",
   "required_contexts": [
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
     "Test reachability",
+    "crate-layering",
+    "rt-gates",
     "rust-workspace-test"
   ],
   "rt_gates": {
@@ -50,11 +52,11 @@
   "rust_snapshot": {
     "benchmarks/brain-bench": {
       "files": 7,
-      "lines": 1740
+      "lines": 1751
     },
     "crates": {
       "files": 256,
-      "lines": 146572
+      "lines": 146738
     }
   }
 }
