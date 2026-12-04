@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 404 executed and skipped test cases.
-EXPECTED_AGGREGATE = 423
+# Aggregate contract: 427 executed and skipped test cases.
+EXPECTED_AGGREGATE = 427
 
 
 def doc(body: str) -> str:
@@ -3177,6 +3177,226 @@ def run_historical_archive_p5() -> None:
             "DM14-P5 invalid include fails and does not exempt DM-01",
             ok,
             f"  exit: {code}\n  output:\n{output}",
+        )
+
+# --------------------------------------------------------------------------
+# DM-14 and the rendered work-item index (#2681)
+# --------------------------------------------------------------------------
+#
+# The membership relation in scripts/ci/check_repository_hygiene.py requires one
+# INDEX.md row per work-item directory; DM-14 used to reject the commit that
+# added that row, because `14-ai-development/work-items/**` is historical
+# archive and the index lives inside it. The exception is the single rendered
+# path, and these are its four boundaries: the rendered edit passes, a manual
+# edit is still caught (by the required renderer check), a sibling human
+# document is still frozen, and the membership relation is still enforced.
+
+INDEX_REL = "14-ai-development/work-items/INDEX.md"
+WORK_ITEMS_REL = "14-ai-development/work-items"
+
+def _work_item_index_fixture(root: Path, aids: list[str]) -> None:
+    """A work-items tree whose INDEX.md is the renderer's own output."""
+    import render_work_item_index as renderer
+
+    work_items = root / WORK_ITEMS_REL
+    work_items.mkdir(parents=True, exist_ok=True)
+    for aid in aids:
+        aid_dir = work_items / aid
+        aid_dir.mkdir(parents=True, exist_ok=True)
+        (aid_dir / "manifest.yaml").write_text(
+            f'title: "{aid}"\n'
+            'sponsor: "Architecture Governance"\n'
+            'class: "governance"\n'
+            'risk: "low"\n'
+            'status: "IN_PROGRESS"\n',
+            encoding="utf-8",
+        )
+    first = aids[0]
+    (work_items / "INDEX.md").write_text(
+        "| Work item | Title |\n| --- | --- |\n"
+        f"| [{first}]({first}/manifest.yaml) | {first} |\n",
+        encoding="utf-8",
+    )
+    (work_items / "INDEX.md").write_text(
+        renderer.render(root), encoding="utf-8"
+    )
+
+def _historical_archive_repo(tmp: str, aids: list[str]) -> Path:
+    import check_document_management as gate
+
+    root = _repo(tmp)
+    scopes = {"historical-archive": _historical_archive_fixture(gate)}
+    (root / "00-governance" / "document-scope-registry.yaml").write_text(
+        registry_text(ENFORCED_ROOTS, scopes=scopes),
+        encoding="utf-8",
+    )
+    _work_item_index_fixture(root, aids)
+    return root
+
+def _check_index(root: Path) -> tuple[int, str]:
+    """Run `render_work_item_index.py --check` with root as the cwd."""
+    import render_work_item_index as renderer
+
+    previous = Path.cwd()
+    out, err = io.StringIO(), io.StringIO()
+    os.chdir(root)
+    try:
+        with redirect_stdout(out), redirect_stderr(err):
+            code = renderer.main(["--check"])
+    finally:
+        os.chdir(previous)
+    return code, out.getvalue() + err.getvalue()
+
+def run_historical_archive_p6() -> None:
+    """DM14-P6: a renderer-generated INDEX.md edit is not a DM-14 violation."""
+    print("historical-archive predicate P6")
+    import check_document_management as gate
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        base = _seed_archive_git(root)
+
+        # The new work-item directory, and exactly the row the renderer derives.
+        _work_item_index_fixture(root, ["AID-2026-001", "AID-2026-002"])
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "render one row for a new work item")
+
+        errors = gate.historical_archive_change_errors(root, base)
+        index_errors = [error for error in errors if "INDEX.md" in error]
+        code, output = capture_gate(root, "--require-changed", base)
+        check_code, check_output = _check_index(root)
+        ok = (
+            not index_errors
+            and code == 0
+            and "DM-14" not in output
+            and check_code == 0
+        )
+        record(
+            "DM14-P6 renderer-generated INDEX.md change passes without DM-14",
+            ok,
+            (
+                f"  dm14 errors: {errors}\n"
+                f"  exit: {code}\n  output:\n{output}\n"
+                f"  render check exit: {check_code}\n{check_output}"
+            ),
+        )
+
+def run_historical_archive_p7() -> None:
+    """DM14-P7: a hand-edited index row is still refused, by the renderer."""
+    print("historical-archive predicate P7")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(
+            tmp, ["AID-2026-001", "AID-2026-002"]
+        )
+        index = root / INDEX_REL
+        text = index.read_text(encoding="utf-8")
+        tampered = text.replace("[AID-2026-002]", "[AID-2026-002-EDITED]")
+        edited = tampered != text
+        index.write_text(tampered, encoding="utf-8")
+
+        check_code, check_output = _check_index(root)
+        import render_work_item_index as renderer
+
+        drift = renderer.render(root) != tampered
+        ok = edited and drift and check_code == 1
+        record(
+            "DM14-P7 manual edit of a rendered row is still rejected",
+            ok,
+            (
+                f"  edit applied: {edited}\n"
+                f"  re-render differs: {drift}\n"
+                f"  render check exit: {check_code}\n{check_output}"
+            ),
+        )
+
+def run_historical_archive_p8() -> None:
+    """DM14-P8: the exception does not spread to the rest of work-items/."""
+    print("historical-archive predicate P8")
+    import check_document_management as gate
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(tmp, ["AID-2026-001"])
+        human = root / WORK_ITEMS_REL / "GAP-BASELINE-005.md"
+        human.write_text("# Gap\n", encoding="utf-8")
+        base = _seed_archive_git(root)
+
+        human.write_text("# Gap\nChanged governance prose\n", encoding="utf-8")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "edit a human work-items document")
+
+        errors = gate.historical_archive_change_errors(root, base)
+        ok = any(
+            "GAP-BASELINE-005.md" in error
+            and "DM-14 historical-archive content is frozen" in error
+            for error in errors
+        ) and not any("INDEX.md" in error for error in errors)
+        record(
+            "DM14-P8 sibling human work-items document stays frozen",
+            ok,
+            f"  errors: {errors}",
+        )
+
+def run_historical_archive_p9() -> None:
+    """DM14-P9: the index is still the membership side of the relation."""
+    print("historical-archive predicate P9")
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+    import check_repository_hygiene as hygiene
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _historical_archive_repo(
+            tmp, ["AID-2026-001", "AID-2026-002"]
+        )
+        _seed_archive_git(root)
+        commit = _git(root, "rev-parse", "HEAD")
+        paths = set(
+            _git(root, "ls-tree", "-r", "--name-only", commit).splitlines()
+        )
+
+        out = io.StringIO()
+        with redirect_stdout(out):
+            intact = hygiene.check_index_membership(root, commit, paths)
+        summary = out.getvalue()
+        counts_ok = "directories=2 linked=2" in summary
+
+        # A removed row is a membership violation and renderer drift.
+        index = root / INDEX_REL
+        text = index.read_text(encoding="utf-8")
+        row = "| [AID-2026-002]"
+        index.write_text(
+            "\n".join(
+                line for line in text.splitlines()
+                if not line.startswith(row)
+            ) + "\n",
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "drop a rendered row")
+        broken_commit = _git(root, "rev-parse", "HEAD")
+        broken_paths = set(
+            _git(root, "ls-tree", "-r", "--name-only", broken_commit)
+            .splitlines()
+        )
+        out = io.StringIO()
+        with redirect_stdout(out):
+            broken = hygiene.check_index_membership(
+                root, broken_commit, broken_paths
+            )
+        check_code, check_output = _check_index(root)
+        ok = (
+            not intact
+            and counts_ok
+            and any("AID-2026-002" in violation for violation in broken)
+            and check_code == 1
+        )
+        record(
+            "DM14-P9 index membership and renderer drift both still enforced",
+            ok,
+            (
+                f"  intact violations: {intact}\n  summary: {summary.strip()}\n"
+                f"  broken violations: {broken}\n"
+                f"  render check exit: {check_code}\n{check_output}"
+            ),
         )
 
 def run_kind_contract() -> None:
@@ -6443,6 +6663,10 @@ def main() -> int:
         run_historical_archive_p3,
         run_historical_archive_p4,
         run_historical_archive_p5,
+        run_historical_archive_p6,
+        run_historical_archive_p7,
+        run_historical_archive_p8,
+        run_historical_archive_p9,
         run_kind_contract,
         run_restored_guards,
         run_golden_corpus,
