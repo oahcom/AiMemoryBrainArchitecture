@@ -1375,6 +1375,10 @@ PUSH_DECLARATION_NOT_APPLICABLE = (
     "run, so an unpaired or unregistered change still fails."
 )
 
+PUSH_DECLARATION_NOTICE = (
+    "::notice::push event: PR body manifest requirement is not applicable; pairing checks still enforced"
+)
+
 
 def declaration_applicable() -> bool:
     """False only for a push, the one event that cannot carry a PR body.
@@ -1974,11 +1978,9 @@ def main() -> int:
 
     push_event = not declaration_applicable()
     if push_event:
-        # A push that lands a merged pull request carries no body, so judging
-        # the absence of BILINGUAL-MANIFEST failed this required context on
-        # every merge into main -- while the required pull_request run had
-        # already judged the same change with its body. Say NOT_APPLICABLE out
-        # loud rather than passing silently.
+        # A push has no PR body; report the declaration as not applicable.
+        # Structural pairing checks remain enforced.
+        print(PUSH_DECLARATION_NOTICE)
         print(PUSH_DECLARATION_NOT_APPLICABLE)
     else:
         errors.extend(declaration_errors(changed, complete, exception))
