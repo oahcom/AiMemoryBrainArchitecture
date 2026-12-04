@@ -27,6 +27,7 @@ import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -40,6 +41,16 @@ REQUIRED_CHECKS: Tuple[str, ...] = (
 )
 
 READY_LABEL = "ready-for-release"
+
+CST = timezone(timedelta(hours=8))
+
+
+def daily_release_branches(now: Optional[datetime] = None) -> Tuple[str, str]:
+    """Return (today_release_branch, next_release_branch) in CST (UTC+8)."""
+    cur = (now or datetime.now(CST)).astimezone(CST)
+    nxt = cur + timedelta(days=1)
+    return f"release/{cur.strftime('%Y-%m-%d')}", f"release/{nxt.strftime('%Y-%m-%d')}"
+
 EJECTED_LABEL = "release-ejected"
 
 
@@ -123,6 +134,42 @@ class GitHubCLI:
         if proc.returncode != 0:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
+
+    def ensure_branch(self, branch: str, sha: str) -> None:
+        if self.dry_run:
+            return
+        check = subprocess.run(
+            ["gh", "api", f"repos/{self.repo}/git/ref/heads/{branch}"],
+            text=True,
+            capture_output=True,
+        )
+        if check.returncode != 0:
+            self._run([
+                "gh", "api", "-X", "POST", f"repos/{self.repo}/git/refs",
+                "-f", f"ref=refs/heads/{branch}",
+                "-f", f"sha={sha}",
+            ])
+
+    def protect_and_lock_release_branch(self, branch: str) -> None:
+        if self.dry_run:
+            return
+        payload = {
+            "required_status_checks": None,
+            "enforce_admins": True,
+            "required_pull_request_reviews": None,
+            "restrictions": None,
+            "required_linear_history": False,
+            "allow_force_pushes": False,
+            "allow_deletions": False,
+            "block_creations": False,
+            "required_conversation_resolution": False,
+            "lock_branch": True,
+            "allow_fork_syncing": False,
+        }
+        self._run(
+            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{branch}/protection", "--input", "-"],
+            input_text=json.dumps(payload),
+        )
 
     def get_branch_protection(self, branch: str) -> Dict[str, Any]:
         out = self._run(["gh", "api", f"repos/{self.repo}/branches/{branch}/protection"])
@@ -290,6 +337,7 @@ def run_release_train(
         except BlockingIOError as exc:
             raise RuntimeError(f"Another release train is already running ({lock_file})") from exc
 
+        today_branch, next_branch = daily_release_branches()
         gh = GitHubCLI(repo, dry_run=dry_run)
         prs = gh.list_ready_prs()
         eligible, skipped = select_eligible_prs(prs)
@@ -298,13 +346,14 @@ def run_release_train(
             return {
                 "mode": "dry_run",
                 "repo": repo,
+                "today_branch": today_branch,
+                "next_branch": next_branch,
                 "eligible_prs": [p.number for p in eligible],
                 "skipped_prs": [{"number": n, "reason": r} for n, r in skipped],
             }
 
-        # Enforce freeze on both main and release before starting.
+        # Enforce freeze on main before starting.
         gh.set_branch_lock("main", True)
-        gh.set_branch_lock("release", True)
 
         accepted: List[int] = []
         ejected: List[Dict[str, Any]] = []
@@ -317,10 +366,14 @@ def run_release_train(
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
             last_good_sha = main_sha
 
-            # Align release branch cleanly to current main.
-            gh._run(["git", "checkout", "-B", "release", main_sha], cwd=tmpdir)
-            with gh.brief_unlock("release", allow_force_push=True):
-                gh._run(["git", "push", "--force", "origin", "release:refs/heads/release"], cwd=tmpdir)
+            # Ensure today's dated release branch exists and is locked before pushing candidates.
+            gh.ensure_branch(today_branch, main_sha)
+            gh.protect_and_lock_release_branch(today_branch)
+
+            # Align today's release branch cleanly to current main.
+            gh._run(["git", "checkout", "-B", today_branch, main_sha], cwd=tmpdir)
+            with gh.brief_unlock(today_branch, allow_force_push=True):
+                gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
 
             for pr in eligible:
                 gh._run(["git", "fetch", "origin", f"pull/{pr.number}/head:pr-{pr.number}"], cwd=tmpdir)
@@ -331,7 +384,7 @@ def run_release_train(
                     continue
 
                 merge_proc = subprocess.run(
-                    ["git", "merge", "--no-ff", "-m", f"Release train: merge PR #{pr.number}", f"pr-{pr.number}"],
+                    ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{pr.number}", f"pr-{pr.number}"],
                     cwd=tmpdir,
                     text=True,
                     capture_output=True,
@@ -339,36 +392,43 @@ def run_release_train(
                 if merge_proc.returncode != 0:
                     subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
                     gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
-                    gh.eject_pr(pr.number, "Merge conflict against current release train")
+                    gh.eject_pr(pr.number, f"Merge conflict against {today_branch}")
                     ejected.append({"number": pr.number, "reason": "merge_conflict"})
                     continue
 
                 cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                with gh.brief_unlock("release", allow_force_push=False):
-                    gh._run(["git", "push", "origin", "release:refs/heads/release"], cwd=tmpdir)
+                with gh.brief_unlock(today_branch, allow_force_push=False):
+                    gh._run(["git", "push", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
 
                 ok, details = wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_per_pr)
                 if ok:
                     last_good_sha = cand_sha
                     accepted.append(pr.number)
                 else:
-                    # Revert release cleanly back to last_good_sha
+                    # Revert today's release branch cleanly back to last_good_sha
                     gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
-                    with gh.brief_unlock("release", allow_force_push=True):
-                        gh._run(["git", "push", "--force", "origin", "release:refs/heads/release"], cwd=tmpdir)
-                    gh.eject_pr(pr.number, "Required checks failed on release branch: " + "; ".join(details))
+                    with gh.brief_unlock(today_branch, allow_force_push=True):
+                        gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    gh.eject_pr(pr.number, f"Required checks failed on {today_branch}: " + "; ".join(details))
                     ejected.append({"number": pr.number, "reason": "checks_failed", "details": details})
 
             promoted = False
             if last_good_sha != main_sha:
-                # Strict fast-forward promotion of verified release -> main (NEVER --force on main)
+                # Strict fast-forward promotion of verified release/YYYY-MM-DD -> main (NEVER --force on main)
                 with gh.brief_unlock("main", allow_force_push=False):
                     gh._run(["git", "push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
                 promoted = True
 
+            # Immediately create & lock tomorrow's release branch off the latest main SHA;
+            # today's release branch remains permanently locked as an immutable release snapshot.
+            gh.ensure_branch(next_branch, last_good_sha)
+            gh.protect_and_lock_release_branch(next_branch)
+
         return {
             "mode": "execute",
             "repo": repo,
+            "today_branch": today_branch,
+            "next_branch": next_branch,
             "main_before": main_sha,
             "main_after": last_good_sha,
             "promoted": promoted,
