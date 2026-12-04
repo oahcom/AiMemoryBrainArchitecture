@@ -477,5 +477,51 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertIsNotNone(pr_ok)
         self.assertEqual(pr_ok.verdict, "APPROVE")
 
+
+    def test_r22_bilateral_path_keywords_and_hyphenated_verdict_conflict(self) -> None:
+        cfg = {
+            "chief_owner": "A",
+            "owners": {
+                "A": {"role": "Chief", "is_chief_owner": True, "path_prefixes": [], "prompt_path": "p/a.md"},
+                "B": {"role": "Mod B", "path_prefixes": ["crates/b/"], "prompt_path": "p/b.md"},
+                "I": {
+                    "role": "Security & Governance",
+                    "path_prefixes": ["docs/zh-CN/09-security-governance/"],
+                    "bilateral_path_keywords": ["forget", "fence"],
+                    "prompt_path": "p/i.md",
+                },
+            },
+        }
+        impacted, chief = ra.resolve_impacted_owners(
+            ["crates/b/src/forget_policy.rs", "crates/other/fence_guard.rs"],
+            cfg,
+        )
+        self.assertEqual(chief, "A")
+        self.assertIn("I", impacted)
+        self.assertIn("B", impacted)
+
+        sid = "55555555-5555-4555-8555-555555555555"
+        sha = "a" * 40
+        body = (
+            "Final-Verdict: REJECT\n"
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: B\n"
+            f"release_sha: {sha}\n"
+            f"session_id: {sid}\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: ok\n"
+        )
+        parsed, err = ra.parse_owner_approval(
+            body,
+            expected_owner="B",
+            expected_sha=sha,
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNone(parsed)
+        self.assertIn("conflicting", err.lower())
+
+
 if __name__ == "__main__":
     unittest.main()

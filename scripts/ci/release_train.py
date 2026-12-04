@@ -474,10 +474,19 @@ def verify_owner_session_in_sqlite(
             ).fetchone()
             if not cs:
                 return False, f"owner session {session_id} lacks cold-start session.create in so-mcp"
+            total_sends_row = con.execute(
+                "SELECT COUNT(*) FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send'",
+                (session_id,),
+            ).fetchone()
+            total_sends = int(total_sends_row[0]) if total_sends_row else 0
+            if total_sends != 1:
+                return False, f"owner session {session_id} must have exactly 1 cold-start session.send turn (found {total_sends})"
             rows = con.execute(
                 "SELECT arguments_json, result_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded' ORDER BY rowid DESC",
                 (session_id,),
             ).fetchall()
+            if len(rows) != 1:
+                return False, f"owner session {session_id} must have exactly 1 succeeded session.send turn (found {len(rows)})"
             min_sha = release_sha[:12] if len(release_sha) >= 12 else release_sha
             latest_prompt: Optional[str] = None
             latest_res_obj: Optional[Dict[str, Any]] = None
@@ -1186,8 +1195,11 @@ def run_release_train(
             db_p = Path(session_db)
             if not db_p.is_file():
                 raise RuntimeError(f"Strict release mode session provenance DB missing at {db_p} (Fail-Closed)")
-            sess_verifier = make_sqlite_session_verifier(db_p)
+            sess_verifier = make_sqlite_session_verifier(db_p, repo=repo)
         else:
+            if not dry_run and (chatgpt_eval_cmd or approval_issue is not None):
+                if not session_db or not str(session_db).strip() or not Path(session_db).is_file():
+                    raise RuntimeError("Owner approval gate requires a readable --session-db for SQLite provenance (Fail-Closed)")
             sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo) if (session_db and Path(session_db).is_file()) else None
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
@@ -1366,6 +1378,8 @@ def run_release_train(
 
                     collected: List[ra.OwnerApproval] = []
                     if chatgpt_eval_cmd:
+                        if not session_db or not str(session_db).strip() or not Path(session_db).is_file():
+                            raise RuntimeError("--chatgpt-eval-cmd requires a readable --session-db for Owner session provenance (Fail-Closed)")
                         os.environ["AIMBA_EXPECTED_MAIN_SHA"] = main_sha
                         eval_argv = shlex.split(chatgpt_eval_cmd)
                         stage1_ok = True
@@ -1391,7 +1405,7 @@ def run_release_train(
                                 expected_session_id=dispatched_sid,
                                 require_expected_session_id=True,
                             )
-                            if parsed is not None and session_db:
+                            if parsed is not None:
                                 ok_os, _ = verify_owner_session_in_sqlite(
                                     Path(session_db),
                                     dispatched_sid,
@@ -1430,7 +1444,7 @@ def run_release_train(
                                 expected_session_id=chief_sid,
                                 require_expected_session_id=True,
                             )
-                            if parsed_chief is not None and session_db:
+                            if parsed_chief is not None:
                                 ok_cs, _ = verify_owner_session_in_sqlite(
                                     Path(session_db),
                                     chief_sid,
