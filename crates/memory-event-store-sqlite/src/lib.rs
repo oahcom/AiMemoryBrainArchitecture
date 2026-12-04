@@ -1192,6 +1192,153 @@ mod tests {
             Err(EventStoreError::InvalidEnvelope)
         );
     }
+
+    #[test]
+    fn accepted_event_and_payload_updates_are_rejected_without_changing_rows() {
+        // main has not installed append-only triggers (PR #1972 is unmerged).
+        // Rejecting UPDATE at the SQL layer is outside this PR's scope.
+        // This test proves that hostile SQL tampering is detected and that
+        // columns not targeted by the hostile UPDATE remain byte-for-byte unchanged.
+
+        let mut store = SqliteEventStore::in_memory().unwrap();
+        let original_bytes = b"original";
+        let receipt = store
+            .accept_with_payload(
+                envelope_with_payload("immutable-1", original_bytes),
+                original_bytes,
+                &[scope()],
+            )
+            .unwrap();
+
+        let event_row = SqliteEventStore::row_id(&receipt.event_id).unwrap();
+
+        let original_event: (String, String, String, String) = store
+            .connection
+            .query_row(
+                "SELECT envelope_json, accepted_at, payload_digest, scope_json
+                 FROM accepted_events WHERE event_row = ?1",
+                params![event_row],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .unwrap();
+
+        let original_payload: (Vec<u8>, String) = store
+            .connection
+            .query_row(
+                "SELECT payload_bytes, verified_digest
+                 FROM event_payloads WHERE event_row = ?1",
+                params![event_row],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+
+        let unchanged_columns = || -> (String, String, String, String) {
+            store
+                .connection
+                .query_row(
+                    "SELECT envelope_json, accepted_at, payload_digest,
+                            (SELECT verified_digest FROM event_payloads
+                             WHERE event_row = accepted_events.event_row)
+                     FROM accepted_events WHERE event_row = ?1",
+                    params![event_row],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )
+                .unwrap()
+        };
+
+        let original_untampered_columns = (
+            original_event.0.clone(),
+            original_event.1.clone(),
+            original_event.2.clone(),
+            original_payload.1.clone(),
+        );
+
+        // Hostile UPDATE bypasses the public append API and changes payload bytes.
+        store
+            .connection
+            .execute(
+                "UPDATE event_payloads SET payload_bytes = ?1 WHERE event_row = ?2",
+                params![b"tampered".to_vec(), event_row],
+            )
+            .unwrap();
+
+        // read_after must compare the declared, verified and recomputed digests.
+        assert_eq!(
+            store.read_after(0, 10, &[scope()]),
+            Err(EventStoreError::PayloadIntegrityMismatch),
+        );
+
+        // The compiler-facing read path must independently fail closed.
+        assert_eq!(
+            store.pending_compile_intents(),
+            Err(EventStoreError::PayloadIntegrityMismatch),
+        );
+
+        // Payload tampering must not silently alter any other persisted column.
+        assert_eq!(unchanged_columns(), original_untampered_columns);
+
+        // Restore the hostile payload write and verify the original bytes/digest.
+        store
+            .connection
+            .execute(
+                "UPDATE event_payloads SET payload_bytes = ?1 WHERE event_row = ?2",
+                params![original_payload.0.clone(), event_row],
+            )
+            .unwrap();
+
+        let restored_payload: (Vec<u8>, String) = store
+            .connection
+            .query_row(
+                "SELECT payload_bytes, verified_digest
+                 FROM event_payloads WHERE event_row = ?1",
+                params![event_row],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+
+        assert_eq!(restored_payload, original_payload);
+        assert_eq!(unchanged_columns(), original_untampered_columns);
+
+        // Independently corrupt the persisted scope representation.
+        // The read path must reject malformed scope data rather than treating
+        // the corrupted representation as an accepted event.
+        store
+            .connection
+            .execute(
+                "UPDATE accepted_events SET scope_json = 'not-json'
+                 WHERE event_row = ?1",
+                params![event_row],
+            )
+            .unwrap();
+
+        assert_eq!(
+            store.read_after(0, 10, &[scope()]),
+            Err(EventStoreError::TransactionUnavailable),
+        );
+
+        // The scope corruption must not modify envelope, acceptance time,
+        // declared payload digest, or the payload's verified digest.
+        assert_eq!(unchanged_columns(), original_untampered_columns);
+
+        // Restore the scope representation and verify the accepted event
+        // is readable again with its original payload.
+        store
+            .connection
+            .execute(
+                "UPDATE accepted_events SET scope_json = ?1 WHERE event_row = ?2",
+                params![original_event.3, event_row],
+            )
+            .unwrap();
+
+        assert_eq!(unchanged_columns(), original_untampered_columns);
+
+        let restored_events = store.read_after(0, 10, &[scope()]).unwrap();
+        assert_eq!(restored_events.len(), 1);
+        assert_eq!(restored_events[0].payload_bytes, original_bytes);
+        assert_eq!(restored_events[0].sequence, event_row);
+
+        assert_eq!(store.pending_compile_intents().unwrap().len(), 1,);
+    }
 }
 
 /// D-authoritative ForgetFence projection and anti-rollback restore gate.

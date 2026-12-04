@@ -1,5 +1,175 @@
 # public-api-snapshot generator=0.53.0 rustc=rustc 1.102.0-nightly (2be539647 2026-11-29) target=x86_64-unknown-linux-gnu features=all-features
 pub mod memory_context
+pub mod memory_context::conversation
+pub mod memory_context::conversation::rotation
+pub struct memory_context::conversation::rotation::RotationLimits
+pub memory_context::conversation::rotation::RotationLimits::max_turns: usize
+impl core::clone::Clone for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::conversation::rotation::RotationLimits
+impl core::cmp::PartialEq for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Forget for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Freeze for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Move for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Send for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Sync for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Unpin for memory_context::conversation::rotation::RotationLimits
+impl core::marker::UnsafeUnpin for memory_context::conversation::rotation::RotationLimits
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::conversation::rotation::RotationLimits
+impl core::panic::unwind_safe::UnwindSafe for memory_context::conversation::rotation::RotationLimits
+impl<T, U> core::convert::Into<U> for memory_context::conversation::rotation::RotationLimits where U: core::convert::From<T>
+pub fn memory_context::conversation::rotation::RotationLimits::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::conversation::rotation::RotationLimits where U: core::convert::Into<T>
+pub type memory_context::conversation::rotation::RotationLimits::Error = never
+pub fn memory_context::conversation::rotation::RotationLimits::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::conversation::rotation::RotationLimits where U: core::convert::TryFrom<T>
+pub type memory_context::conversation::rotation::RotationLimits::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::conversation::rotation::RotationLimits::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::conversation::rotation::RotationLimits where T: core::clone::Clone
+pub type memory_context::conversation::rotation::RotationLimits::Owned = T
+pub fn memory_context::conversation::rotation::RotationLimits::clone_into(&self, &mut T)
+pub fn memory_context::conversation::rotation::RotationLimits::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::conversation::rotation::RotationLimits where T: 'static + ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationLimits::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::conversation::rotation::RotationLimits where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationLimits::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::conversation::rotation::RotationLimits where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationLimits::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::conversation::rotation::RotationLimits where T: core::clone::Clone
+pub unsafe fn memory_context::conversation::rotation::RotationLimits::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::from(T) -> T
+pub struct memory_context::conversation::rotation::RotationOutcome
+pub memory_context::conversation::rotation::RotationOutcome::dropped: alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>
+pub memory_context::conversation::rotation::RotationOutcome::kept: alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>
+impl core::clone::Clone for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::conversation::rotation::RotationOutcome
+impl core::cmp::PartialEq for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Forget for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Freeze for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Move for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Send for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Sync for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Unpin for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::UnsafeUnpin for memory_context::conversation::rotation::RotationOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::conversation::rotation::RotationOutcome
+impl core::panic::unwind_safe::UnwindSafe for memory_context::conversation::rotation::RotationOutcome
+impl<T, U> core::convert::Into<U> for memory_context::conversation::rotation::RotationOutcome where U: core::convert::From<T>
+pub fn memory_context::conversation::rotation::RotationOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::conversation::rotation::RotationOutcome where U: core::convert::Into<T>
+pub type memory_context::conversation::rotation::RotationOutcome::Error = never
+pub fn memory_context::conversation::rotation::RotationOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::conversation::rotation::RotationOutcome where U: core::convert::TryFrom<T>
+pub type memory_context::conversation::rotation::RotationOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::conversation::rotation::RotationOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::conversation::rotation::RotationOutcome where T: core::clone::Clone
+pub type memory_context::conversation::rotation::RotationOutcome::Owned = T
+pub fn memory_context::conversation::rotation::RotationOutcome::clone_into(&self, &mut T)
+pub fn memory_context::conversation::rotation::RotationOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::conversation::rotation::RotationOutcome where T: 'static + ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::conversation::rotation::RotationOutcome where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::conversation::rotation::RotationOutcome where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::conversation::rotation::RotationOutcome where T: core::clone::Clone
+pub unsafe fn memory_context::conversation::rotation::RotationOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::from(T) -> T
+pub fn memory_context::conversation::rotation::rotate_high_cache_tail(alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>, &memory_context::conversation::rotation::RotationLimits) -> memory_context::conversation::rotation::RotationOutcome
+pub struct memory_context::conversation::RotationLimits
+pub memory_context::conversation::RotationLimits::max_turns: usize
+impl core::clone::Clone for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::conversation::rotation::RotationLimits
+impl core::cmp::PartialEq for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Forget for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Freeze for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Move for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Send for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Sync for memory_context::conversation::rotation::RotationLimits
+impl core::marker::Unpin for memory_context::conversation::rotation::RotationLimits
+impl core::marker::UnsafeUnpin for memory_context::conversation::rotation::RotationLimits
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::conversation::rotation::RotationLimits
+impl core::panic::unwind_safe::UnwindSafe for memory_context::conversation::rotation::RotationLimits
+impl<T, U> core::convert::Into<U> for memory_context::conversation::rotation::RotationLimits where U: core::convert::From<T>
+pub fn memory_context::conversation::rotation::RotationLimits::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::conversation::rotation::RotationLimits where U: core::convert::Into<T>
+pub type memory_context::conversation::rotation::RotationLimits::Error = never
+pub fn memory_context::conversation::rotation::RotationLimits::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::conversation::rotation::RotationLimits where U: core::convert::TryFrom<T>
+pub type memory_context::conversation::rotation::RotationLimits::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::conversation::rotation::RotationLimits::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::conversation::rotation::RotationLimits where T: core::clone::Clone
+pub type memory_context::conversation::rotation::RotationLimits::Owned = T
+pub fn memory_context::conversation::rotation::RotationLimits::clone_into(&self, &mut T)
+pub fn memory_context::conversation::rotation::RotationLimits::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::conversation::rotation::RotationLimits where T: 'static + ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationLimits::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::conversation::rotation::RotationLimits where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationLimits::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::conversation::rotation::RotationLimits where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationLimits::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::conversation::rotation::RotationLimits where T: core::clone::Clone
+pub unsafe fn memory_context::conversation::rotation::RotationLimits::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::conversation::rotation::RotationLimits
+pub fn memory_context::conversation::rotation::RotationLimits::from(T) -> T
+pub struct memory_context::conversation::RotationOutcome
+pub memory_context::conversation::RotationOutcome::dropped: alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>
+pub memory_context::conversation::RotationOutcome::kept: alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>
+impl core::clone::Clone for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::conversation::rotation::RotationOutcome
+impl core::cmp::PartialEq for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Forget for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Freeze for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Move for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Send for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Sync for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::Unpin for memory_context::conversation::rotation::RotationOutcome
+impl core::marker::UnsafeUnpin for memory_context::conversation::rotation::RotationOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::conversation::rotation::RotationOutcome
+impl core::panic::unwind_safe::UnwindSafe for memory_context::conversation::rotation::RotationOutcome
+impl<T, U> core::convert::Into<U> for memory_context::conversation::rotation::RotationOutcome where U: core::convert::From<T>
+pub fn memory_context::conversation::rotation::RotationOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::conversation::rotation::RotationOutcome where U: core::convert::Into<T>
+pub type memory_context::conversation::rotation::RotationOutcome::Error = never
+pub fn memory_context::conversation::rotation::RotationOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::conversation::rotation::RotationOutcome where U: core::convert::TryFrom<T>
+pub type memory_context::conversation::rotation::RotationOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::conversation::rotation::RotationOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::conversation::rotation::RotationOutcome where T: core::clone::Clone
+pub type memory_context::conversation::rotation::RotationOutcome::Owned = T
+pub fn memory_context::conversation::rotation::RotationOutcome::clone_into(&self, &mut T)
+pub fn memory_context::conversation::rotation::RotationOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::conversation::rotation::RotationOutcome where T: 'static + ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::conversation::rotation::RotationOutcome where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::conversation::rotation::RotationOutcome where T: ?core::marker::Sized
+pub fn memory_context::conversation::rotation::RotationOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::conversation::rotation::RotationOutcome where T: core::clone::Clone
+pub unsafe fn memory_context::conversation::rotation::RotationOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::conversation::rotation::RotationOutcome
+pub fn memory_context::conversation::rotation::RotationOutcome::from(T) -> T
+pub fn memory_context::conversation::rotate_high_cache_tail(alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>, &memory_context::conversation::rotation::RotationLimits) -> memory_context::conversation::rotation::RotationOutcome
 pub mod memory_context::delivery_ledger
 pub enum memory_context::delivery_ledger::AckDisposition
 pub memory_context::delivery_ledger::AckDisposition::Current

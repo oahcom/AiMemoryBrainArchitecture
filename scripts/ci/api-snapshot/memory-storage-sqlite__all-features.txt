@@ -1278,6 +1278,481 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority
 pub unsafe fn memory_storage_sqlite::identity_authority::TransportIdentity::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::TransportIdentity
 pub fn memory_storage_sqlite::identity_authority::TransportIdentity::from(T) -> T
+pub mod memory_storage_sqlite::recovery_cas
+pub enum memory_storage_sqlite::recovery_cas::CasOpKind
+pub memory_storage_sqlite::recovery_cas::CasOpKind::Restore
+pub memory_storage_sqlite::recovery_cas::CasOpKind::Write
+impl core::clone::Clone for memory_storage_sqlite::recovery_cas::CasOpKind
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::cmp::PartialEq for memory_storage_sqlite::recovery_cas::CasOpKind
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::recovery_cas::CasOpKind
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::recovery_cas::CasOpKind
+impl serde_core::ser::Serialize for memory_storage_sqlite::recovery_cas::CasOpKind
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_storage_sqlite::recovery_cas::CasOpKind
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::CasOpKind
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::CasOpKind
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::recovery_cas::CasOpKind where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::CasOpKind where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::CasOpKind where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::CasOpKind::Error = never
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::CasOpKind where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::CasOpKind::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::recovery_cas::CasOpKind where T: core::clone::Clone
+pub type memory_storage_sqlite::recovery_cas::CasOpKind::Owned = T
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::CasOpKind where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::CasOpKind where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::CasOpKind where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::CasOpKind where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::recovery_cas::CasOpKind::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasOpKind
+pub fn memory_storage_sqlite::recovery_cas::CasOpKind::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::recovery_cas::CasOpKind where T: for<'de> serde_core::de::Deserialize<'de>
+pub enum memory_storage_sqlite::recovery_cas::CasRecoveryError
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::AntiRollbackViolation
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::AntiRollbackViolation::candidate_gen: u64
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::AntiRollbackViolation::g_hwm: u64
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::CasVersionConflict
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::CasVersionConflict::actual: u64
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::CasVersionConflict::expected: u64
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::Io(alloc::string::String)
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::PendingSlotMismatch
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::PendingSlotMismatch::actual: core::option::Option<alloc::string::String>
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::PendingSlotMismatch::expected: alloc::string::String
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::PendingSlotOccupied
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::PendingSlotOccupied::active_op_id: alloc::string::String
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::Storage(memory_storage::StorageError)
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::StorageFenced
+pub memory_storage_sqlite::recovery_cas::CasRecoveryError::StorageFenced::state: memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::clone::Clone for memory_storage_sqlite::recovery_cas::CasRecoveryError
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::cmp::PartialEq for memory_storage_sqlite::recovery_cas::CasRecoveryError
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::eq(&self, &Self) -> bool
+impl core::convert::From<memory_storage::StorageError> for memory_storage_sqlite::recovery_cas::CasRecoveryError
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::from(memory_storage::StorageError) -> Self
+impl core::fmt::Debug for memory_storage_sqlite::recovery_cas::CasRecoveryError
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::CasRecoveryError
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::recovery_cas::CasRecoveryError where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::CasRecoveryError where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::CasRecoveryError where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::CasRecoveryError::Error = never
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::CasRecoveryError where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::CasRecoveryError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::recovery_cas::CasRecoveryError where T: core::clone::Clone
+pub type memory_storage_sqlite::recovery_cas::CasRecoveryError::Owned = T
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::CasRecoveryError where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::CasRecoveryError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::CasRecoveryError where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::CasRecoveryError where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::recovery_cas::CasRecoveryError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasRecoveryError
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::from(T) -> T
+pub enum memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::AbortedUncommitted
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::AbortedUncommitted::g_hwm: u64
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::AbortedUncommitted::op_id: alloc::string::String
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Clean
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Clean::g_hwm: u64
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Fenced
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Fenced::reason: alloc::string::String
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::RolledForwardCommitted
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::RolledForwardCommitted::g_hwm: u64
+pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::RolledForwardCommitted::op_id: alloc::string::String
+impl core::clone::Clone for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::cmp::PartialEq for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Error = never
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where T: core::clone::Clone
+pub type memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Owned = T
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::from(T) -> T
+pub enum memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+pub memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::DatabaseMain
+pub memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::SharedMemoryIndex
+pub memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::WriteAheadLog
+impl memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+pub const fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::is_persistent_state(self) -> bool
+impl core::clone::Clone for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::cmp::PartialEq for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::Error = never
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where T: core::clone::Clone
+pub type memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::Owned = T
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::from(T) -> T
+pub enum memory_storage_sqlite::recovery_cas::StorageExistenceState
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::Corrupt
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::Corrupt::reason: alloc::string::String
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::CreatedNotDurable
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::DurablyDeleted
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::DurablyPresent
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::NeverCreated
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::Unreadable
+pub memory_storage_sqlite::recovery_cas::StorageExistenceState::Unreadable::reason: alloc::string::String
+impl core::clone::Clone for memory_storage_sqlite::recovery_cas::StorageExistenceState
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::cmp::PartialEq for memory_storage_sqlite::recovery_cas::StorageExistenceState
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::recovery_cas::StorageExistenceState
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::StorageExistenceState
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::recovery_cas::StorageExistenceState where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::StorageExistenceState where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::StorageExistenceState where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::StorageExistenceState::Error = never
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::StorageExistenceState where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::StorageExistenceState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::recovery_cas::StorageExistenceState where T: core::clone::Clone
+pub type memory_storage_sqlite::recovery_cas::StorageExistenceState::Owned = T
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::StorageExistenceState where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::StorageExistenceState where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::StorageExistenceState where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::StorageExistenceState where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::recovery_cas::StorageExistenceState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::StorageExistenceState
+pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::from(T) -> T
+pub struct memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub memory_storage_sqlite::recovery_cas::CasHwmRecord::active_pending: core::option::Option<memory_storage_sqlite::recovery_cas::CasPendingSlot>
+pub memory_storage_sqlite::recovery_cas::CasHwmRecord::cas_version: u64
+pub memory_storage_sqlite::recovery_cas::CasHwmRecord::g_hwm: u64
+pub memory_storage_sqlite::recovery_cas::CasHwmRecord::last_committed_generation: u64
+pub memory_storage_sqlite::recovery_cas::CasHwmRecord::last_committed_op_id: core::option::Option<alloc::string::String>
+pub memory_storage_sqlite::recovery_cas::CasHwmRecord::last_restore_generation: u64
+impl core::clone::Clone for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::cmp::PartialEq for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::eq(&self, &Self) -> bool
+impl core::default::Default for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::default() -> Self
+impl core::fmt::Debug for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl serde_core::ser::Serialize for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::CasHwmRecord
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::recovery_cas::CasHwmRecord where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::CasHwmRecord where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::CasHwmRecord where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::CasHwmRecord::Error = never
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::CasHwmRecord where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::CasHwmRecord::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::recovery_cas::CasHwmRecord where T: core::clone::Clone
+pub type memory_storage_sqlite::recovery_cas::CasHwmRecord::Owned = T
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::CasHwmRecord where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::CasHwmRecord where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::CasHwmRecord where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::CasHwmRecord where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::recovery_cas::CasHwmRecord::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::recovery_cas::CasHwmRecord where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub memory_storage_sqlite::recovery_cas::CasPendingSlot::generation: u64
+pub memory_storage_sqlite::recovery_cas::CasPendingSlot::kind: memory_storage_sqlite::recovery_cas::CasOpKind
+pub memory_storage_sqlite::recovery_cas::CasPendingSlot::op_id: alloc::string::String
+impl core::clone::Clone for memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::cmp::PartialEq for memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl serde_core::ser::Serialize for memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::CasPendingSlot
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::recovery_cas::CasPendingSlot where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::CasPendingSlot where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::CasPendingSlot where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::CasPendingSlot::Error = never
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::CasPendingSlot where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::CasPendingSlot::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::recovery_cas::CasPendingSlot where T: core::clone::Clone
+pub type memory_storage_sqlite::recovery_cas::CasPendingSlot::Owned = T
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::CasPendingSlot where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::CasPendingSlot where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::CasPendingSlot where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::CasPendingSlot where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::recovery_cas::CasPendingSlot::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::from(T) -> T
+impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::recovery_cas::CasPendingSlot where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C: memory_storage_sqlite::recovery_cas::CasHwmCarrier, J: memory_storage_sqlite::recovery_cas::RecoveryJournal>
+impl<'a, C: memory_storage_sqlite::recovery_cas::CasHwmCarrier, J: memory_storage_sqlite::recovery_cas::RecoveryJournal> memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::execute_fenced_restore(&mut self, &std::path::Path, &std::path::Path, &str, u64) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::execute_fenced_write<F>(&mut self, &mut rusqlite::Connection, &str, F) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError> where F: core::ops::function::FnOnce(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>) -> core::result::Result<(), memory_storage::StorageError>
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::new(&'a C, &'a mut J) -> Self
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::reconcile_after_crash(&mut self, &std::path::Path, bool) -> core::result::Result<memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+impl<'a, C, J> core::marker::Forget for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+impl<'a, C, J> core::marker::Freeze for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+impl<'a, C, J> core::marker::Move for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+impl<'a, C, J> core::marker::Send for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where J: core::marker::Send, C: core::marker::Sync
+impl<'a, C, J> core::marker::Sync for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where J: core::marker::Sync, C: core::marker::Sync
+impl<'a, C, J> core::marker::Unpin for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+impl<'a, C, J> core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+impl<'a, C, J> core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where C: core::panic::unwind_safe::RefUnwindSafe, J: core::panic::unwind_safe::RefUnwindSafe
+impl<'a, C, J> !core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::Error = never
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J> where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::from(T) -> T
+pub struct memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::new(impl core::convert::AsRef<std::path::Path>) -> Self
+impl memory_storage_sqlite::recovery_cas::CasHwmCarrier for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::compare_and_swap(&self, u64, memory_storage_sqlite::recovery_cas::CasHwmRecord) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::load(&self) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl !core::marker::Freeze for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::Error = never
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::from(T) -> T
+pub struct memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+pub memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::entries: alloc::vec::Vec<(alloc::string::String, alloc::string::String, memory_storage_sqlite::recovery_cas::CasOpKind, u64)>
+impl core::default::Default for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::default() -> Self
+impl memory_storage_sqlite::recovery_cas::RecoveryJournal for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::record_jc(&mut self, &str, memory_storage_sqlite::recovery_cas::CasOpKind, u64, bool)
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::record_jp(&mut self, &str, memory_storage_sqlite::recovery_cas::CasOpKind, u64)
+impl core::marker::Forget for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::marker::Freeze for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::marker::Move for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::marker::Send for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::marker::Sync for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::marker::Unpin for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal where U: core::convert::From<T>
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal where U: core::convert::Into<T>
+pub type memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::Error = never
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::from(T) -> T
+pub trait memory_storage_sqlite::recovery_cas::CasHwmCarrier
+pub fn memory_storage_sqlite::recovery_cas::CasHwmCarrier::compare_and_swap(&self, u64, memory_storage_sqlite::recovery_cas::CasHwmRecord) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+pub fn memory_storage_sqlite::recovery_cas::CasHwmCarrier::load(&self) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+impl memory_storage_sqlite::recovery_cas::CasHwmCarrier for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::compare_and_swap(&self, u64, memory_storage_sqlite::recovery_cas::CasHwmRecord) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::load(&self) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
+pub trait memory_storage_sqlite::recovery_cas::RecoveryJournal
+pub fn memory_storage_sqlite::recovery_cas::RecoveryJournal::record_jc(&mut self, &str, memory_storage_sqlite::recovery_cas::CasOpKind, u64, bool)
+pub fn memory_storage_sqlite::recovery_cas::RecoveryJournal::record_jp(&mut self, &str, memory_storage_sqlite::recovery_cas::CasOpKind, u64)
+impl memory_storage_sqlite::recovery_cas::RecoveryJournal for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::record_jc(&mut self, &str, memory_storage_sqlite::recovery_cas::CasOpKind, u64, bool)
+pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::record_jp(&mut self, &str, memory_storage_sqlite::recovery_cas::CasOpKind, u64)
+pub fn memory_storage_sqlite::recovery_cas::init_cas_operation_ledger(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
+pub fn memory_storage_sqlite::recovery_cas::is_op_committed_in_sqlite(&rusqlite::Connection, &str) -> core::result::Result<bool, memory_storage::StorageError>
+pub fn memory_storage_sqlite::recovery_cas::probe_sqlite_existence(&std::path::Path, bool) -> memory_storage_sqlite::recovery_cas::StorageExistenceState
+pub fn memory_storage_sqlite::recovery_cas::record_sc_operation_in_tx(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &str, u64, memory_storage_sqlite::recovery_cas::CasOpKind) -> core::result::Result<(), memory_storage::StorageError>
 pub mod memory_storage_sqlite::uow
 pub enum memory_storage_sqlite::uow::CommitBoundaryError
 pub memory_storage_sqlite::uow::CommitBoundaryError::ForgetFenceMismatch

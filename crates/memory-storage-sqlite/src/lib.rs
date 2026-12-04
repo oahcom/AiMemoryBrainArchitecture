@@ -9,6 +9,8 @@ pub mod forget;
 pub mod fts5;
 pub mod identity_authority;
 mod path_preflight;
+pub mod recovery_cas;
+pub mod runtime_gate_hardening;
 pub mod uow;
 pub use path_preflight::{preflight_database_path, SqliteDatabasePathError};
 pub mod uow_ports;
@@ -285,14 +287,6 @@ impl SqliteMemoryStorage {
             .map_err(|_| StorageError::TransactionUnavailable)
     }
 
-    fn recorded_at() -> String {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default();
-
-        format!("{}.{:09}Z", now.as_secs(), now.subsec_nanos())
-    }
-
     fn read_version_row(
         &self,
         memory_id: &OpaqueId,
@@ -383,14 +377,14 @@ impl SqliteMemoryStorage {
             .execute(
                 "INSERT INTO version_content_trust(version_id, memory_id, trust,
                     untrusted_source, derived_from_untrusted, declared_at, declared_by)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                 VALUES (?1, ?2, ?3, ?4, ?5,
+                    strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?6)",
                 params![
                     version_id.as_str(),
                     memory_id.as_str(),
                     Self::trust_label(trust.trust),
                     i64::from(trust.taint.untrusted_source as u8),
                     i64::from(trust.taint.derived_from_untrusted as u8),
-                    Self::recorded_at(),
                     declared_by
                 ],
             )
