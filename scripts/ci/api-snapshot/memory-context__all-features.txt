@@ -1406,6 +1406,95 @@ pub fn memory_context::orthogonal::memory_projection::classify(memory_context::o
 pub fn memory_context::orthogonal::memory_projection::classify_region<R>(memory_context::orthogonal::memory_projection::RegionProjection<R>, memory_context::orthogonal::memory_projection::ProjectionInputs, memory_context::orthogonal::memory_projection::ProjectionThresholds) -> memory_context::orthogonal::memory_projection::RegionProjection<R>
 pub fn memory_context::orthogonal::memory_projection::global_stage<R>(&[memory_context::orthogonal::memory_projection::RegionProjection<R>]) -> core::option::Option<memory_context::orthogonal::memory_projection::ProjectionStage>
 pub mod memory_context::orthogonal::thinking_view
+pub enum memory_context::orthogonal::thinking_view::BodyState
+pub memory_context::orthogonal::thinking_view::BodyState::BodyAuthoritative
+pub memory_context::orthogonal::thinking_view::BodyState::BodyForgotten
+pub memory_context::orthogonal::thinking_view::BodyState::BodyRecoverable
+pub memory_context::orthogonal::thinking_view::BodyState::ReferenceResolvable
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::BodyState
+pub fn memory_context::orthogonal::thinking_view::BodyState::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::BodyState
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::BodyState
+pub fn memory_context::orthogonal::thinking_view::BodyState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::BodyState
+pub fn memory_context::orthogonal::thinking_view::BodyState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::Move for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::Send for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::BodyState
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::BodyState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::BodyState
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::BodyState
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::BodyState where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::BodyState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::BodyState where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::BodyState::Error = never
+pub fn memory_context::orthogonal::thinking_view::BodyState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::BodyState where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::BodyState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::BodyState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::BodyState where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::BodyState::Owned = T
+pub fn memory_context::orthogonal::thinking_view::BodyState::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::BodyState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::BodyState where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::BodyState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::BodyState where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::BodyState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::BodyState where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::BodyState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::BodyState where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::BodyState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::BodyState
+pub fn memory_context::orthogonal::thinking_view::BodyState::from(T) -> T
+pub enum memory_context::orthogonal::thinking_view::ReadbackVisibility
+pub memory_context::orthogonal::thinking_view::ReadbackVisibility::Hidden
+pub memory_context::orthogonal::thinking_view::ReadbackVisibility::Redacted
+pub memory_context::orthogonal::thinking_view::ReadbackVisibility::Visible
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::ReadbackVisibility
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::ReadbackVisibility
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::ReadbackVisibility
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::Move for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::Send for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::ReadbackVisibility where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::ReadbackVisibility where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::ReadbackVisibility::Error = never
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::ReadbackVisibility where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::ReadbackVisibility::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::ReadbackVisibility where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::ReadbackVisibility::Owned = T
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::ReadbackVisibility where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::ReadbackVisibility where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::ReadbackVisibility where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::ReadbackVisibility where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::ReadbackVisibility::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ReadbackVisibility
+pub fn memory_context::orthogonal::thinking_view::ReadbackVisibility::from(T) -> T
 pub enum memory_context::orthogonal::thinking_view::RecoverableRef
 pub memory_context::orthogonal::thinking_view::RecoverableRef::BodyAlias
 pub memory_context::orthogonal::thinking_view::RecoverableRef::BodyAlias::alias: alloc::string::String
@@ -1557,12 +1646,200 @@ impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view
 pub unsafe fn memory_context::orthogonal::thinking_view::ThinkingViewError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ThinkingViewError
 pub fn memory_context::orthogonal::thinking_view::ThinkingViewError::from(T) -> T
+pub enum memory_context::orthogonal::thinking_view::ViewError
+pub memory_context::orthogonal::thinking_view::ViewError::Archived
+pub memory_context::orthogonal::thinking_view::ViewError::BodyForgotten
+pub memory_context::orthogonal::thinking_view::ViewError::BodyNotAuthoritative
+pub memory_context::orthogonal::thinking_view::ViewError::DigestOnlyNotRecoverable
+pub memory_context::orthogonal::thinking_view::ViewError::EmptyRecoverableReference
+pub memory_context::orthogonal::thinking_view::ViewError::Expired
+pub memory_context::orthogonal::thinking_view::ViewError::ReferenceNotAuthoritative
+pub memory_context::orthogonal::thinking_view::ViewError::StaleDigest
+pub memory_context::orthogonal::thinking_view::ViewError::StaleEpoch
+pub memory_context::orthogonal::thinking_view::ViewError::UnboundDigest
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::ViewError
+pub fn memory_context::orthogonal::thinking_view::ViewError::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ViewError
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::ViewError
+pub fn memory_context::orthogonal::thinking_view::ViewError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::ViewError
+pub fn memory_context::orthogonal::thinking_view::ViewError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::Move for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::Send for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::ViewError
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::ViewError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::ViewError
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::ViewError
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::ViewError where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::ViewError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::ViewError where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::ViewError::Error = never
+pub fn memory_context::orthogonal::thinking_view::ViewError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::ViewError where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::ViewError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::ViewError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::ViewError where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::ViewError::Owned = T
+pub fn memory_context::orthogonal::thinking_view::ViewError::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::ViewError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::ViewError where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::ViewError where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::ViewError where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::ViewError where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::ViewError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ViewError
+pub fn memory_context::orthogonal::thinking_view::ViewError::from(T) -> T
+pub enum memory_context::orthogonal::thinking_view::ViewLifecycle
+pub memory_context::orthogonal::thinking_view::ViewLifecycle::Active
+pub memory_context::orthogonal::thinking_view::ViewLifecycle::Archived
+pub memory_context::orthogonal::thinking_view::ViewLifecycle::Expired
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::ViewLifecycle
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::ViewLifecycle
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::ViewLifecycle
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::Move for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::Send for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::ViewLifecycle
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::ViewLifecycle where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::ViewLifecycle where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::ViewLifecycle::Error = never
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::ViewLifecycle where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::ViewLifecycle::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::ViewLifecycle where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::ViewLifecycle::Owned = T
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::ViewLifecycle where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::ViewLifecycle where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::ViewLifecycle where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::ViewLifecycle where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::ViewLifecycle::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ViewLifecycle
+pub fn memory_context::orthogonal::thinking_view::ViewLifecycle::from(T) -> T
+pub struct memory_context::orthogonal::thinking_view::HostStateReadback
+pub memory_context::orthogonal::thinking_view::HostStateReadback::body: alloc::string::String
+pub memory_context::orthogonal::thinking_view::HostStateReadback::turn_index: usize
+pub memory_context::orthogonal::thinking_view::HostStateReadback::visibility: memory_context::orthogonal::thinking_view::ReadbackVisibility
+impl memory_context::orthogonal::thinking_view::HostStateReadback
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::text(&self) -> &str
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::HostStateReadback
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::HostStateReadback
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::HostStateReadback
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::marker::Move for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::marker::Send for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::HostStateReadback
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::HostStateReadback
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::HostStateReadback where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::HostStateReadback where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::HostStateReadback::Error = never
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::HostStateReadback where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::HostStateReadback::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::HostStateReadback where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::HostStateReadback::Owned = T
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::HostStateReadback where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::HostStateReadback where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::HostStateReadback where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::HostStateReadback where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::HostStateReadback::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::HostStateReadback
+pub fn memory_context::orthogonal::thinking_view::HostStateReadback::from(T) -> T
+pub struct memory_context::orthogonal::thinking_view::ResolveContext
+pub memory_context::orthogonal::thinking_view::ResolveContext::body: alloc::string::String
+pub memory_context::orthogonal::thinking_view::ResolveContext::epoch: u64
+pub memory_context::orthogonal::thinking_view::ResolveContext::forget_watermark: u64
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::ResolveContext
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::ResolveContext
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::ResolveContext
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::marker::Move for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::marker::Send for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::ResolveContext
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::ResolveContext
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::ResolveContext where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::ResolveContext where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::ResolveContext::Error = never
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::ResolveContext where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::ResolveContext::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::ResolveContext where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::ResolveContext::Owned = T
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::ResolveContext where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::ResolveContext where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::ResolveContext where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::ResolveContext where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::ResolveContext::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ResolveContext
+pub fn memory_context::orthogonal::thinking_view::ResolveContext::from(T) -> T
 pub struct memory_context::orthogonal::thinking_view::ThinkingView
 impl memory_context::orthogonal::thinking_view::ThinkingView
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::bind(alloc::string::String, memory_context::orthogonal::thinking_view::RecoverableRef, memory_context::orthogonal::thinking_view::RetentionPolicy, &str, u64, u64) -> core::result::Result<Self, memory_context::orthogonal::thinking_view::ViewError>
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::digest(&self) -> core::option::Option<&str>
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::new(alloc::string::String, memory_context::orthogonal::thinking_view::RecoverableRef, memory_context::orthogonal::thinking_view::RetentionPolicy) -> core::result::Result<Self, memory_context::orthogonal::thinking_view::ThinkingViewError>
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::recoverable_ref(&self) -> &memory_context::orthogonal::thinking_view::RecoverableRef
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::resolve<'a>(&self, &'a memory_context::orthogonal::thinking_view::ResolveContext) -> core::result::Result<&'a str, memory_context::orthogonal::thinking_view::ViewError>
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::retention(&self) -> &memory_context::orthogonal::thinking_view::RetentionPolicy
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::summary(&self) -> &str
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::with_body_state(self, memory_context::orthogonal::thinking_view::BodyState) -> Self
+pub fn memory_context::orthogonal::thinking_view::ThinkingView::with_lifecycle(self, memory_context::orthogonal::thinking_view::ViewLifecycle) -> Self
 impl core::clone::Clone for memory_context::orthogonal::thinking_view::ThinkingView
 pub fn memory_context::orthogonal::thinking_view::ThinkingView::clone(&self) -> Self
 impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ThinkingView
@@ -1657,6 +1934,93 @@ pub unsafe fn memory_context::orthogonal::thinking_view::ThinkingWindow::clone_t
 impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ThinkingWindow
 pub fn memory_context::orthogonal::thinking_view::ThinkingWindow::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_context::orthogonal::thinking_view::ThinkingWindow where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_context::orthogonal::thinking_view::ViewId(_)
+impl memory_context::orthogonal::thinking_view::ViewId
+pub fn memory_context::orthogonal::thinking_view::ViewId::as_str(&self) -> &str
+pub fn memory_context::orthogonal::thinking_view::ViewId::new(impl core::convert::Into<alloc::string::String>) -> Self
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::ViewId
+pub fn memory_context::orthogonal::thinking_view::ViewId::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ViewId
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::ViewId
+pub fn memory_context::orthogonal::thinking_view::ViewId::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::ViewId
+pub fn memory_context::orthogonal::thinking_view::ViewId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for memory_context::orthogonal::thinking_view::ViewId
+pub fn memory_context::orthogonal::thinking_view::ViewId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::ViewId
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::ViewId
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::ViewId
+impl core::marker::Move for memory_context::orthogonal::thinking_view::ViewId
+impl core::marker::Send for memory_context::orthogonal::thinking_view::ViewId
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::ViewId
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::ViewId
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::ViewId
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::ViewId
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::ViewId
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::ViewId where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::ViewId::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::ViewId where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::ViewId::Error = never
+pub fn memory_context::orthogonal::thinking_view::ViewId::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::ViewId where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::ViewId::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::ViewId::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::ViewId where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::ViewId::Owned = T
+pub fn memory_context::orthogonal::thinking_view::ViewId::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::ViewId::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::ViewId where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewId::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::ViewId where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewId::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::ViewId where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewId::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::ViewId where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::ViewId::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ViewId
+pub fn memory_context::orthogonal::thinking_view::ViewId::from(T) -> T
+pub struct memory_context::orthogonal::thinking_view::ViewRef
+pub memory_context::orthogonal::thinking_view::ViewRef::id: memory_context::orthogonal::thinking_view::ViewId
+pub memory_context::orthogonal::thinking_view::ViewRef::lifecycle: memory_context::orthogonal::thinking_view::ViewLifecycle
+impl core::clone::Clone for memory_context::orthogonal::thinking_view::ViewRef
+pub fn memory_context::orthogonal::thinking_view::ViewRef::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::thinking_view::ViewRef
+impl core::cmp::PartialEq for memory_context::orthogonal::thinking_view::ViewRef
+pub fn memory_context::orthogonal::thinking_view::ViewRef::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::thinking_view::ViewRef
+pub fn memory_context::orthogonal::thinking_view::ViewRef::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::thinking_view::ViewRef
+impl core::marker::Forget for memory_context::orthogonal::thinking_view::ViewRef
+impl core::marker::Freeze for memory_context::orthogonal::thinking_view::ViewRef
+impl core::marker::Move for memory_context::orthogonal::thinking_view::ViewRef
+impl core::marker::Send for memory_context::orthogonal::thinking_view::ViewRef
+impl core::marker::Sync for memory_context::orthogonal::thinking_view::ViewRef
+impl core::marker::Unpin for memory_context::orthogonal::thinking_view::ViewRef
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::thinking_view::ViewRef
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::thinking_view::ViewRef
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::thinking_view::ViewRef
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::thinking_view::ViewRef where U: core::convert::From<T>
+pub fn memory_context::orthogonal::thinking_view::ViewRef::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::thinking_view::ViewRef where U: core::convert::Into<T>
+pub type memory_context::orthogonal::thinking_view::ViewRef::Error = never
+pub fn memory_context::orthogonal::thinking_view::ViewRef::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::thinking_view::ViewRef where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::thinking_view::ViewRef::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::thinking_view::ViewRef::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::thinking_view::ViewRef where T: core::clone::Clone
+pub type memory_context::orthogonal::thinking_view::ViewRef::Owned = T
+pub fn memory_context::orthogonal::thinking_view::ViewRef::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::thinking_view::ViewRef::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::thinking_view::ViewRef where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewRef::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::thinking_view::ViewRef where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewRef::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::thinking_view::ViewRef where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::thinking_view::ViewRef::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::thinking_view::ViewRef where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::thinking_view::ViewRef::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::thinking_view::ViewRef
+pub fn memory_context::orthogonal::thinking_view::ViewRef::from(T) -> T
 pub mod memory_context::sufficiency_report
 pub enum memory_context::sufficiency_report::OmissionReason
 pub memory_context::sufficiency_report::OmissionReason::ExplicitlyExcluded
