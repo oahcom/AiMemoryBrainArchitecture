@@ -44,15 +44,15 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertIn("distinct", reason_self)
 
         # Stale SHA must fail
-        ok_stale, _ = verify_review_evidence([_ev_comment("oldsha111")], "newsha222")
+        ok_stale, _ = verify_review_evidence([_ev_comment("0000000000001111")], "0000000000002222")
         self.assertFalse(ok_stale)
 
     def test_select_eligible_prs_enforces_review_evidence_and_sorts_oldest_first(self) -> None:
         all_green = {n: "success" for n in REQUIRED_CHECKS}
         prs = [
-            CandidatePR(102, "newer ok", "sha222222", "2026-12-04T02:00:00Z", False, [READY_LABEL], all_green, [_ev_comment("sha222222")]),
-            CandidatePR(101, "older ok", "sha111111", "2026-12-04T01:00:00Z", False, [READY_LABEL], all_green, [_ev_comment("sha111111")]),
-            CandidatePR(103, "no evidence", "sha333333", "2026-12-04T00:30:00Z", False, [READY_LABEL], all_green, []),
+            CandidatePR(102, "newer ok", "2222222222222222", "2026-12-04T02:00:00Z", False, [READY_LABEL], all_green, [_ev_comment("2222222222222222")]),
+            CandidatePR(101, "older ok", "1111111111111111", "2026-12-04T01:00:00Z", False, [READY_LABEL], all_green, [_ev_comment("1111111111111111")]),
+            CandidatePR(103, "no evidence", "3333333333333333", "2026-12-04T00:30:00Z", False, [READY_LABEL], all_green, []),
         ]
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=True)
         self.assertEqual([p.number for p in eligible], [101, 102])
@@ -243,44 +243,115 @@ class ReleaseTrainTests(unittest.TestCase):
             os.close(fd1)
             self.assertGreater(age, 5400)
 
-    def test_verify_review_evidence_rejects_forged_and_accepts_provenance_verified_sessions(self) -> None:
-        import sqlite3, tempfile
+    def test_r7_01_end_to_end_review_evidence_provenance_all_7_negative_cases(self) -> None:
+        import hashlib, sqlite3, tempfile
         from pathlib import Path
         from scripts.ci.release_train import make_sqlite_session_verifier
 
         w_id = "11111111-1111-4111-8111-111111111111"
         r1_id = "22222222-2222-4222-8222-222222222222"
         r2_id = "33333333-3333-4333-8333-333333333333"
-        head = "abcdef1234567890"
+        fake_w = "99999999-9999-4999-8999-999999999999"
+        head = "abcdef1234567890abcdef1234567890abcdef12"
 
         with tempfile.TemporaryDirectory() as td:
-            db = Path(td) / "work-items.sqlite3"
-            con = sqlite3.connect(db)
-            con.execute(
-                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT)"
-            )
-            con.execute(
-                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
-                (r1_id, json.dumps({"prompt": f"Review head {head[:12]}"})),
-            )
-            con.execute(
-                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
-                (r2_id, json.dumps({"prompt": f"Second review {head[:12]}"})),
-            )
+            tdir = Path(td)
+            db = tdir / "work-items.sqlite3"
+            r1_file = tdir / "r1.md"
+            r2_file = tdir / "r2.md"
+            rej_file = tdir / "rej.md"
+            r1_file.write_text("Review 1 complete. Verdict: APPROVE", encoding="utf-8")
+            r2_file.write_text("Review 2 independent pass. Verdict: APPROVE", encoding="utf-8")
+            rej_file.write_text("Found blocker. Verdict: REJECT", encoding="utf-8")
+            h1 = hashlib.sha256(r1_file.read_bytes()).hexdigest()
+            h2 = hashlib.sha256(r2_file.read_bytes()).hexdigest()
+            h_rej = hashlib.sha256(rej_file.read_bytes()).hexdigest()
+
+            def init_db():
+                if db.exists():
+                    db.unlink()
+                con = sqlite3.connect(db)
+                con.execute(
+                    "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)"
+                )
+                return con
+
+            # Positive baseline: all 3 real sessions, cold-start session.create, distinct captured APPROVE replies bound to head
+            con = init_db()
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            for sid, ap, h in ((r1_id, str(r1_file), h1), (r2_id, str(r2_file), h2)):
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                    (sid, json.dumps({"prompt": f"Audit head {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": ap})),
+                )
             con.commit()
             con.close()
-
             verifier = make_sqlite_session_verifier(db)
-            # Forged self-declared reviewer_2 not in DB MUST fail
-            forged = _ev_comment(head, w=w_id, r1=r1_id, r2="44444444-4444-4444-8444-444444444444")
-            ok_forged, reason_forged = verify_review_evidence([forged], head, session_verifier=verifier)
-            self.assertFalse(ok_forged)
-            self.assertIn("provenance failed", reason_forged)
 
-            # Real provenance-verified sessions bound to head MUST pass
-            valid = _ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)
-            ok_valid, _ = verify_review_evidence([valid], head, session_verifier=verifier)
-            self.assertTrue(ok_valid)
+            ok, reason = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertTrue(ok, reason)
+
+            # Negative 1: fabricated worker UUID
+            ok1, _ = verify_review_evidence([_ev_comment(head, w=fake_w, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok1)
+
+            # Negative 7: malicious short SHA prefix (< 12 hex chars)
+            ok7, _ = verify_review_evidence([_ev_comment("a", w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok7)
+
+            # Negative 2: reviewer has input but no captured durable reply
+            con = init_db()
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r1_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r1_id, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "empty", "receipt_durable": False})))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r2_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r2_id, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2, "archive_path": str(r2_file)})))
+            con.commit(); con.close()
+            ok2, _ = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok2)
+
+            # Negative 3: duplicated single review output (identical reply_sha256)
+            con = init_db()
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            for sid in (r1_id, r2_id):
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (sid, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h1, "archive_path": str(r1_file)})))
+            con.commit(); con.close()
+            ok3, _ = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok3)
+
+            # Negative 4: different SHA mixed in reviewer prompt (or cross-row splicing)
+            con = init_db()
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', ?, '{}')", (r1_id, json.dumps({"prompt": head})))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r1_id, json.dumps({"prompt": "other sha 000000000000"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h1, "archive_path": str(r1_file)})))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r2_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r2_id, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2, "archive_path": str(r2_file)})))
+            con.commit(); con.close()
+            ok4, _ = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok4)
+
+            # Negative 5: missing cold-start session.create for reviewer_2
+            con = init_db()
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r1_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r1_id, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h1, "archive_path": str(r1_file)})))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r2_id, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2, "archive_path": str(r2_file)})))
+            con.commit(); con.close()
+            ok5, _ = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok5)
+
+            # Negative 6: APPROVE_2X in PR comment when archived reviewer reply actually says REJECT
+            con = init_db()
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r1_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r1_id, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h1, "archive_path": str(r1_file)})))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r2_id,))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (r2_id, json.dumps({"prompt": head[:12]}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h_rej, "archive_path": str(rej_file)})))
+            con.commit(); con.close()
+            ok6, _ = verify_review_evidence([_ev_comment(head, w=w_id, r1=r1_id, r2=r2_id)], head, session_verifier=verifier)
+            self.assertFalse(ok6)
 
     def test_write_tx_checkpoint_enforces_file_fsync_replace_dir_fsync_order(self) -> None:
         import os, tempfile
@@ -329,35 +400,6 @@ class ReleaseTrainTests(unittest.TestCase):
         state3, _ = evaluate_checks(newer_ok_older_fail, required=("rust-workspace-test",))
         self.assertEqual(state3, "SUCCESS")
 
-    def test_sqlite_session_verifier_rejects_cross_row_operation_splicing(self) -> None:
-        import sqlite3, tempfile
-        from pathlib import Path
-        from scripts.ci.release_train import make_sqlite_session_verifier
-
-        sid = "55555555-5555-4555-8555-555555555555"
-        head = "abcdef1234567890"
-        with tempfile.TemporaryDirectory() as td:
-            db = Path(td) / "work-items.sqlite3"
-            con = sqlite3.connect(db)
-            con.execute(
-                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT)"
-            )
-            # Row A: session.send without SHA; Row B: other operation with SHA -> MUST be rejected
-            con.execute(
-                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
-                (sid, json.dumps({"prompt": "unrelated prompt without sha"})),
-            )
-            con.execute(
-                "INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', ?)",
-                (sid, json.dumps({"prompt": f"contains {head}"})),
-            )
-            con.commit()
-            con.close()
-
-            verifier = make_sqlite_session_verifier(db)
-            ok, reason = verifier(sid, head)
-            self.assertFalse(ok)
-            self.assertIn("not bound", reason.replace("no succeeded session.send prompt bound", "not bound"))
 
 if __name__ == "__main__":
     unittest.main()

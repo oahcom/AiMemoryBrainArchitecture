@@ -11,6 +11,7 @@ import argparse
 import base64
 import contextlib
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -165,41 +166,114 @@ class CandidatePR:
 
 
 UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
+HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
+APPROVE_VERDICT_RE = re.compile(r"\bAPPROVE\b")
+REJECT_VERDICT_RE = re.compile(r"\b(REJECT|ACCEPT_WITH_CHANGES)\b")
 
 
-def make_sqlite_session_verifier(db_path: Path) -> Callable[[str, str], Tuple[bool, str]]:
-    """Return a read-only provenance verifier checking real succeeded session.send rows bound to head_sha."""
-    def _verify(session_id: str, head_sha: str) -> Tuple[bool, str]:
-        if not UUID_SESSION_RE.match(session_id):
-            return False, f"session {session_id!r} is not a valid UUID"
+def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str], Tuple[bool, str]]:
+    """Return a read-only end-to-end provenance verifier against so-mcp SQLite (mode=ro, zero writes).
+
+    Verifies:
+      1. worker_session, reviewer_1, reviewer_2 are all valid distinct UUIDs present in so-mcp.
+      2. reviewer_1 and reviewer_2 each have a succeeded `session.create` (cold-start) AND a succeeded
+         `session.send` whose structured prompt binds to >=12-char head_sha and whose durable result
+         has `reply_state == 'captured'`, `receipt_durable == True`, and non-empty `reply_sha256`.
+      3. reviewer_1 and reviewer_2 have distinct `reply_sha256` (no single-review duplication).
+      4. If evidence specifies `reviewer_1_reply_sha256` / `reviewer_2_reply_sha256`, they must match.
+      5. If `archive_path` is recorded in `result_json`, its SHA256 must match `reply_sha256` and
+         the actual archived reply must contain an `APPROVE` verdict without `REJECT`/`ACCEPT_WITH_CHANGES`.
+    """
+    def _verify(evidence: Dict[str, str], head_sha: str) -> Tuple[bool, str]:
+        worker = evidence.get("worker_session", "")
+        rev1 = evidence.get("reviewer_1", "")
+        rev2 = evidence.get("reviewer_2", "")
+        for role, sid in (("worker_session", worker), ("reviewer_1", rev1), ("reviewer_2", rev2)):
+            if not UUID_SESSION_RE.match(sid):
+                return False, f"{role} {sid!r} is not a valid UUID"
         if not db_path.is_file():
             return False, f"session provenance DB missing at {db_path}"
         uri = f"file:{db_path}?mode=ro"
         try:
             con = sqlite3.connect(uri, uri=True, timeout=5.0)
             try:
-                rows = con.execute(
-                    "SELECT arguments_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded'",
-                    (session_id,),
-                ).fetchall()
+                # 1. Verify worker_session exists as a real succeeded so-mcp session
+                w_row = con.execute(
+                    "SELECT 1 FROM chatgpt_jobs WHERE conversation_id = ? AND status = 'succeeded' LIMIT 1",
+                    (worker,),
+                ).fetchone()
+                if not w_row:
+                    return False, f"worker_session {worker} has no succeeded execution record in so-mcp"
+
+                # 2. Verify both reviewers: cold-start session.create + SHA-bound session.send + captured durable reply
+                min_sha = head_sha[:12] if len(head_sha) >= 12 else head_sha
+                reply_digests: Dict[str, str] = {}
+                for role, sid in (("reviewer_1", rev1), ("reviewer_2", rev2)):
+                    cs_row = con.execute(
+                        "SELECT 1 FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.create' AND status = 'succeeded' LIMIT 1",
+                        (sid,),
+                    ).fetchone()
+                    if not cs_row:
+                        return False, f"{role} {sid} lacks cold-start session.create record in so-mcp"
+
+                    send_rows = con.execute(
+                        "SELECT arguments_json, result_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded'",
+                        (sid,),
+                    ).fetchall()
+                    if not send_rows:
+                        return False, f"{role} {sid} has no succeeded session.send record in so-mcp"
+
+                    matched_digest: Optional[str] = None
+                    last_err = f"{role} {sid} has no succeeded session.send prompt bound to head {min_sha}"
+                    for raw_args, raw_res in send_rows:
+                        try:
+                            args_obj = json.loads(raw_args or "{}")
+                            res_obj = json.loads(raw_res or "{}")
+                        except json.JSONDecodeError:
+                            continue
+                        if not isinstance(args_obj, dict) or not isinstance(res_obj, dict):
+                            continue
+                        prompt_text = str(args_obj.get("prompt") or "")
+                        if not (head_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text)):
+                            continue
+                        if res_obj.get("reply_state") != "captured" or not res_obj.get("receipt_durable"):
+                            last_err = f"{role} {sid} reply is not durably captured"
+                            continue
+                        r_sha = str(res_obj.get("reply_sha256") or "").strip()
+                        if not r_sha:
+                            last_err = f"{role} {sid} missing reply_sha256 in durable receipt"
+                            continue
+                        ev_r_sha = str(evidence.get(f"{role}_reply_sha256") or "").strip()
+                        if ev_r_sha and ev_r_sha != r_sha:
+                            last_err = f"{role} {sid} reply_sha256 mismatch"
+                            continue
+                        archive_path = str(res_obj.get("archive_path") or "").strip()
+                        if archive_path:
+                            ap = Path(archive_path)
+                            if not ap.is_file():
+                                last_err = f"{role} {sid} archive_path missing: {archive_path}"
+                                continue
+                            reply_bytes = ap.read_bytes()
+                            if hashlib.sha256(reply_bytes).hexdigest() != r_sha:
+                                last_err = f"{role} {sid} archive SHA256 tampered"
+                                continue
+                            reply_text = reply_bytes.decode("utf-8", errors="replace")
+                            if REJECT_VERDICT_RE.search(reply_text) or not APPROVE_VERDICT_RE.search(reply_text):
+                                last_err = f"{role} {sid} archived reply does not contain clean APPROVE verdict"
+                                continue
+                        matched_digest = r_sha
+                        break
+                    if not matched_digest:
+                        return False, last_err
+                    reply_digests[role] = matched_digest
+
+                if reply_digests["reviewer_1"] == reply_digests["reviewer_2"]:
+                    return False, "reviewer_1 and reviewer_2 share identical reply_sha256 (duplicated review output)"
             finally:
                 con.close()
         except sqlite3.Error as exc:
             return False, f"session provenance DB read error: {exc}"
-        if not rows:
-            return False, f"session {session_id} has no succeeded session.send record in so-mcp"
-        min_sha = head_sha[:12] if len(head_sha) >= 12 else head_sha
-        for (raw_args,) in rows:
-            try:
-                parsed = json.loads(raw_args or "{}")
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(parsed, dict):
-                continue
-            prompt_text = str(parsed.get("prompt") or "")
-            if head_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
-                return True, "ok"
-        return False, f"session {session_id} has no succeeded session.send prompt bound to head {min_sha}"
+        return True, "ok"
 
     return _verify
 
@@ -208,12 +282,13 @@ def verify_review_evidence(
     comments: Sequence[str],
     head_sha: str,
     *,
-    session_verifier: Optional[Callable[[str, str], Tuple[bool, str]]] = None,
+    session_verifier: Optional[Callable[[Dict[str, str], str], Tuple[bool, str]]] = None,
 ) -> Tuple[bool, str]:
     """Verify at least one comment carries valid 2/2 independent review evidence for exact head_sha.
 
-    When session_verifier is provided (production mode), both reviewer_1 and reviewer_2
-    MUST pass read-only provenance verification against real succeeded so-mcp sessions bound to head_sha.
+    Requires ev_sha >= 12 hex characters matching head_sha. When session_verifier is provided
+    (production mode), validates all 3 sessions (worker + reviewer_1 + reviewer_2), cold-start
+    creation, SHA-bound session.send, durable distinct reply digests, and archived APPROVE verdicts.
     """
     for body in reversed(comments or []):
         for m in REVIEW_EVIDENCE_RE.finditer(body or ""):
@@ -228,7 +303,9 @@ def verify_review_evidence(
             rev1 = str(obj.get("reviewer_1") or "").strip()
             rev2 = str(obj.get("reviewer_2") or "").strip()
             verdict = str(obj.get("verdict") or "").strip().upper()
-            if not ev_sha or not (head_sha.startswith(ev_sha) or ev_sha == head_sha):
+            if not ev_sha or len(ev_sha) < 12 or not HEX_SHA_RE.match(ev_sha):
+                return False, f"invalid or too-short evidence head_sha {ev_sha!r} (minimum 12 hex chars required)"
+            if not (head_sha.startswith(ev_sha) or ev_sha == head_sha):
                 continue
             if verdict != "APPROVE_2X":
                 return False, f"review verdict is {verdict!r}, expected APPROVE_2X"
@@ -237,13 +314,18 @@ def verify_review_evidence(
             if len({worker, rev1, rev2}) != 3:
                 return False, "worker_session, reviewer_1, and reviewer_2 must all be distinct"
             if session_verifier is not None:
-                for label, sid in (("reviewer_1", rev1), ("reviewer_2", rev2)):
-                    ok_s, s_reason = session_verifier(sid, head_sha)
-                    if not ok_s:
-                        return False, f"{label} provenance failed: {s_reason}"
+                ev_map = {
+                    "worker_session": worker,
+                    "reviewer_1": rev1,
+                    "reviewer_2": rev2,
+                    "reviewer_1_reply_sha256": str(obj.get("reviewer_1_reply_sha256") or "").strip(),
+                    "reviewer_2_reply_sha256": str(obj.get("reviewer_2_reply_sha256") or "").strip(),
+                }
+                ok_s, s_reason = session_verifier(ev_map, head_sha)
+                if not ok_s:
+                    return False, f"provenance failed: {s_reason}"
             return True, "ok"
-    return False, f"missing valid AIMBA_REVIEW_EVIDENCE for head {head_sha[:9]}"
-
+    return False, f"missing valid AIMBA_REVIEW_EVIDENCE for head {head_sha[:12]}"
 
 def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str] = REQUIRED_CHECKS) -> Tuple[str, List[str]]:
     latest: Dict[str, Tuple[Tuple[str, int, int], str, str]] = {}
