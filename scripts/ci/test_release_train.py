@@ -283,7 +283,7 @@ class ReleaseTrainTests(unittest.TestCase):
                 con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
                 con.execute(
                     "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                    (sid, json.dumps({"prompt": f"Audit head {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": ap})),
+                    (sid, json.dumps({"prompt": f"Audit head {head}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": ap})),
                 )
             con.commit()
             con.close()
@@ -456,7 +456,7 @@ class ReleaseTrainTests(unittest.TestCase):
                 con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
                 con.execute(
                     "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                    (sid, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h})),
+                    (sid, json.dumps({"prompt": f"Audit {head}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h})),
                 )
             con.commit()
             con.close()
@@ -557,13 +557,13 @@ class ReleaseTrainTests(unittest.TestCase):
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}')", (w_id,))
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r1_id,))
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                        (r1_id, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h1, "archive_path": str(f1)})))
+                        (r1_id, json.dumps({"prompt": f"Audit {head}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h1, "archive_path": str(f1)})))
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (r2_id,))
             # Older turn = APPROVE, newer turn = REJECT
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                        (r2_id, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2_old, "archive_path": str(f2_old)})))
+                        (r2_id, json.dumps({"prompt": f"Audit {head}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2_old, "archive_path": str(f2_old)})))
             con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                        (r2_id, json.dumps({"prompt": f"Audit {head[:12]}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2_new, "archive_path": str(f2_new)})))
+                        (r2_id, json.dumps({"prompt": f"Audit {head}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h2_new, "archive_path": str(f2_new)})))
             con.commit()
             con.close()
 
@@ -821,7 +821,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
                     (
                         sid,
-                        json.dumps({"prompt": f"- Role: Owner {owner} — Gate\nowner: {owner}\nCandidate HEAD SHA: {sha}"}),
+                        json.dumps({"prompt": f"{'Chief A prompt' if owner == 'A' else 'Owner B prompt'}\n- Role: Owner {owner} — Gate\nowner: {owner}\nCandidate HEAD SHA: {sha}"}),
                         json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h, "archive_path": str(f)}),
                     ),
                 )
@@ -1171,6 +1171,61 @@ class ReleaseTrainTests(unittest.TestCase):
             owners, chief = resolve_impacted_owners(changed, cfg)
             self.assertEqual(owners, ["I"])
             self.assertEqual(chief, "A")
+
+
+    def test_r16_a01_brief_unlock_relocks_if_unlock_raises_and_retries_relock(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=False)
+        calls = []
+
+        def flaky_update(branch, *, allow_force=None, locked=True):
+            calls.append((branch, locked))
+            if not locked:
+                raise RuntimeError("simulated timeout after remote unlock applied")
+            if len([c for c in calls if c[1]]) == 1:
+                raise RuntimeError("transient relock failure")
+
+        with mock.patch.object(gh, "_update_protection", side_effect=flaky_update),              mock.patch("scripts.ci.release_train.time.sleep", return_value=None):
+            with self.assertRaises(RuntimeError):
+                with gh.brief_unlock("main", allow_force_push=False):
+                    pass
+        self.assertEqual(calls, [("main", False), ("main", True), ("main", True)])
+
+    def test_r16_a03_owner_sqlite_enforces_exact_prompt_sha256_and_baseline_prompt(self) -> None:
+        import hashlib, json, sqlite3, tempfile
+        from pathlib import Path
+        from scripts.ci.release_approval import OwnerApproval
+        from scripts.ci.release_train import verify_owner_session_in_sqlite
+
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        sid = "77777777-7777-4777-8777-777777777777"
+        canonical_prompt = f"CANONICAL_OWNER_B_BASELINE\n- Role: Owner B\nowner: B\nrelease_sha: {sha}"
+        p_hash = hashlib.sha256(canonical_prompt.encode("utf-8")).hexdigest()
+        reply = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        )
+        r_hash = hashlib.sha256(reply.encode("utf-8")).hexdigest()
+        ap = OwnerApproval(owner="B", release_sha=sha, session_id=sid, verdict="APPROVE", summary="ok")
+
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "w.sqlite3"
+            rf = Path(td) / "r.md"
+            rf.write_text(reply, encoding="utf-8")
+            con = sqlite3.connect(str(db))
+            con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                (sid, json.dumps({"prompt": canonical_prompt}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": r_hash, "archive_path": str(rf)})),
+            )
+            con.commit(); con.close()
+            self.assertTrue(verify_owner_session_in_sqlite(db, sid, sha, expected_owner="B", expected_approval=ap, expected_prompt_sha256=p_hash)[0])
+            self.assertTrue(verify_owner_session_in_sqlite(db, sid, sha, expected_owner="B", expected_approval=ap, expected_baseline_prompt="CANONICAL_OWNER_B_BASELINE")[0])
+            self.assertFalse(verify_owner_session_in_sqlite(db, sid, sha, expected_owner="B", expected_approval=ap, expected_prompt_sha256="0" * 64)[0])
+            self.assertFalse(verify_owner_session_in_sqlite(db, sid, sha, expected_owner="B", expected_approval=ap, expected_baseline_prompt="DIFFERENT_BASELINE")[0])
 
 if __name__ == "__main__":
     unittest.main()
