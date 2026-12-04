@@ -27,11 +27,91 @@ from typing import Any, Mapping, Sequence
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
 
 APPROVAL_BLOCK_RE = re.compile(
-    r"AIMBA_RELEASE_APPROVAL\s*:\s*(?P<body>(?:[^\n]*\n?){1,12})",
+    r"AIMBA_RELEASE_APPROVAL\s*:\s*(?P<body>(?:(?!\s*AIMBA_RELEASE_APPROVAL\s*:)[^\n]*\n?){1,12})",
     re.IGNORECASE,
 )
 KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.+?)\s*$")
 PR_NUM_RE = re.compile(r"#?(\d+)")
+_FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+_HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+_HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
+_DISPATCH_SESSION_RE = re.compile(r"verified_conversation_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.IGNORECASE)
+_OWNER_BODY_CONFLICT_RE = re.compile(
+    r"(?:^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
+    r"|\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b"
+    r"|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _strip_inline_code_spans(text: str) -> str:
+    """Strip single- and multi-line backtick inline code spans (Fail-Closed on unclosed backticks)."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] == "`":
+            j = i
+            while j < n and text[j] == "`":
+                j += 1
+            ticks = j - i
+            close_pat = "`" * ticks
+            k = j
+            found = -1
+            while True:
+                pos = text.find(close_pat, k)
+                if pos == -1:
+                    break
+                before_ok = pos == 0 or text[pos - 1] != "`"
+                after_ok = (pos + ticks) >= n or text[pos + ticks] != "`"
+                if before_ok and after_ok:
+                    found = pos
+                    break
+                k = pos + 1
+            if found == -1:
+                # Unclosed backtick span: Fail-Closed strip through EOF
+                break
+            i = found + ticks
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def strip_non_authoritative_markdown(text: str) -> str:
+    """Strip non-authoritative Markdown/HTML constructs so quoted/example text can never forge verdicts.
+
+    Strips:
+      1. All blockquote lines (including nested `> >` and blockquoted fences `> ``` ` / `> ~~~`).
+      2. CommonMark fenced code blocks (backtick or tilde, len >= 3, closed OR unclosed through EOF).
+      3. HTML `<pre>...</pre>` and `<code>...</code>` blocks (closed OR unclosed through EOF).
+      4. Single- and multi-line inline backtick code spans (closed OR unclosed through EOF).
+    """
+    out_lines: list[str] = []
+    in_fence_char: str | None = None
+    in_fence_len = 0
+    for line in (text or "").splitlines():
+        if in_fence_char is None:
+            if line.lstrip().startswith(">"):
+                continue
+            m = _FENCE_LINE_RE.match(line)
+            if m:
+                fence = m.group(1)
+                in_fence_char = fence[0]
+                in_fence_len = len(fence)
+                continue
+            out_lines.append(line)
+        else:
+            m = _FENCE_LINE_RE.match(line)
+            if m and m.group(1)[0] == in_fence_char and len(m.group(1)) >= in_fence_len and not m.group(2).strip():
+                in_fence_char = None
+                in_fence_len = 0
+            continue
+    joined = "\n".join(out_lines)
+    joined = _HTML_PRE_CODE_CLOSED_RE.sub("", joined)
+    joined = _HTML_PRE_CODE_UNCLOSED_RE.sub("", joined)
+    joined = _strip_inline_code_spans(joined)
+    return joined
 
 
 @dataclass(frozen=True)
@@ -158,19 +238,13 @@ def build_owner_review_prompt(
     )
 
 
-def parse_owner_approval(
-    text: str,
+def _parse_single_approval_block(
+    body: str,
     *,
     expected_owner: str,
     expected_sha: str,
+    expected_session_id: str | None = None,
 ) -> tuple[OwnerApproval | None, str]:
-    """Strictly parse an `AIMBA_RELEASE_APPROVAL` block; Fail-Closed on any mismatch."""
-    matches = list(APPROVAL_BLOCK_RE.finditer(text or ""))
-    if not matches:
-        return None, f"Owner {expected_owner}: missing AIMBA_RELEASE_APPROVAL block"
-
-    # Evaluate the latest approval block in the text.
-    body = matches[-1].group("body")
     fields: dict[str, str] = {}
     for line in body.splitlines():
         m = KV_RE.match(line)
@@ -192,6 +266,8 @@ def parse_owner_approval(
         return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha!r})"
     if not session_id or session_id.startswith("<"):
         return None, f"Owner {expected_owner}: missing valid session_id"
+    if expected_session_id and session_id != expected_session_id:
+        return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {expected_session_id!r})"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"
 
@@ -212,6 +288,49 @@ def parse_owner_approval(
         ),
         "OK",
     )
+
+
+def parse_owner_approval(
+    text: str,
+    *,
+    expected_owner: str,
+    expected_sha: str,
+    expected_session_id: str | None = None,
+) -> tuple[OwnerApproval | None, str]:
+    """Strictly parse authoritative `AIMBA_RELEASE_APPROVAL` block(s); Fail-Closed on code/quote spoofing or conflict."""
+    auth_text = strip_non_authoritative_markdown(text or "")
+    matches = list(APPROVAL_BLOCK_RE.finditer(auth_text))
+    if not matches:
+        return None, f"Owner {expected_owner}: missing authoritative AIMBA_RELEASE_APPROVAL block"
+
+    parsed_blocks: list[OwnerApproval] = []
+    last_err = f"Owner {expected_owner}: invalid AIMBA_RELEASE_APPROVAL block"
+    for m in matches:
+        item, reason = _parse_single_approval_block(
+            m.group("body"),
+            expected_owner=expected_owner,
+            expected_sha=expected_sha,
+            expected_session_id=expected_session_id,
+        )
+        if item is not None:
+            parsed_blocks.append(item)
+        else:
+            last_err = reason
+
+    if not parsed_blocks:
+        return None, last_err
+
+    verdicts = {b.verdict for b in parsed_blocks}
+    if len(verdicts) > 1:
+        return None, f"Owner {expected_owner}: conflicting AIMBA_RELEASE_APPROVAL blocks ({sorted(verdicts)})"
+
+    chosen = parsed_blocks[-1]
+    if chosen.verdict == "APPROVE":
+        outside_text = APPROVAL_BLOCK_RE.sub("", auth_text)
+        if _OWNER_BODY_CONFLICT_RE.search(outside_text):
+            return None, f"Owner {expected_owner}: conflicting rejection phrase in authoritative body"
+
+    return chosen, "OK"
 
 
 def verify_all_owner_approvals(
@@ -283,13 +402,13 @@ def verify_all_owner_approvals(
     )
 
 
-def dispatch_chatgpt_owner_eval(
+def dispatch_chatgpt_owner_eval_with_session(
     eval_cmd: Sequence[str],
     prompt: str,
     *,
     timeout_seconds: int = 300,
-) -> str:
-    """Invoke an external stateless ChatGPT/so-mcp evaluation command via stdin/stdout."""
+) -> tuple[str, str | None]:
+    """Invoke stateless ChatGPT/so-mcp eval command and extract verified_conversation_id from stderr if logged."""
     proc = subprocess.run(
         list(eval_cmd),
         input=prompt,
@@ -298,4 +417,16 @@ def dispatch_chatgpt_owner_eval(
         timeout=timeout_seconds,
         check=True,
     )
-    return proc.stdout
+    m = _DISPATCH_SESSION_RE.search(proc.stderr or "")
+    return proc.stdout, (m.group(1) if m else None)
+
+
+def dispatch_chatgpt_owner_eval(
+    eval_cmd: Sequence[str],
+    prompt: str,
+    *,
+    timeout_seconds: int = 300,
+) -> str:
+    """Invoke an external stateless ChatGPT/so-mcp evaluation command via stdin/stdout."""
+    out, _ = dispatch_chatgpt_owner_eval_with_session(eval_cmd, prompt, timeout_seconds=timeout_seconds)
+    return out

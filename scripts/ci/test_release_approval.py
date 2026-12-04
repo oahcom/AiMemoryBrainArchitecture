@@ -139,5 +139,57 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertEqual(rej_res.rejected_prs, (2715,))
 
 
+    def test_r11_p1_02_and_p2_01_owner_approval_blocks_code_quote_spoof_conflicts_and_binds_session(self) -> None:
+        from scripts.ci.release_approval import parse_owner_approval
+        sha = "568a37849593935a01eb071f34b826dfabfc78f8"
+        sid = "11111111-1111-4111-8111-111111111111"
+        other_sid = "22222222-2222-4222-8222-222222222222"
+        block_ok = (
+            f"AIMBA_RELEASE_APPROVAL:\n"
+            f"owner: B\n"
+            f"release_sha: {sha}\n"
+            f"session_id: {sid}\n"
+            f"verdict: APPROVE\n"
+            f"rejected_prs: none\n"
+            f"summary: looks good\n"
+        )
+        block_rej = (
+            f"AIMBA_RELEASE_APPROVAL:\n"
+            f"owner: B\n"
+            f"release_sha: {sha}\n"
+            f"session_id: {sid}\n"
+            f"verdict: REJECT\n"
+            f"rejected_prs: #100\n"
+            f"summary: blocker found\n"
+        )
+
+        # 1. Approval block inside backtick or tilde code fence -> MUST FAIL
+        self.assertIsNone(parse_owner_approval(f"```\n{block_ok}```\n", expected_owner="B", expected_sha=sha)[0])
+        self.assertIsNone(parse_owner_approval(f"~~~\n{block_ok}~~~\n", expected_owner="B", expected_sha=sha)[0])
+        # 2. Approval block inside blockquote -> MUST FAIL
+        quoted = "\n".join(f"> {l}" for l in block_ok.splitlines())
+        self.assertIsNone(parse_owner_approval(quoted, expected_owner="B", expected_sha=sha)[0])
+        # 3. Body REJECT + code-block APPROVE -> MUST FAIL
+        self.assertIsNone(parse_owner_approval(f"Verdict: REJECT\n```\n{block_ok}```\n", expected_owner="B", expected_sha=sha)[0])
+        # 4. Multiple blocks: authoritative REJECT + code-example APPROVE -> returns REJECT (not APPROVE)
+        parsed_mix, _ = parse_owner_approval(f"{block_rej}\nExample format:\n```\n{block_ok}```\n", expected_owner="B", expected_sha=sha)
+        self.assertIsNotNone(parsed_mix)
+        self.assertEqual(parsed_mix.verdict, "REJECT")
+        # 5. Authoritative conflict (both REJECT and APPROVE outside code) -> MUST FAIL
+        self.assertIsNone(parse_owner_approval(f"{block_rej}\n{block_ok}", expected_owner="B", expected_sha=sha)[0])
+        # 6. Formal APPROVE + code example REJECT -> MUST PASS
+        parsed_clean, reason_clean = parse_owner_approval(
+            f"Example rejection format:\n~~~\n{block_rej}~~~\n{block_ok}",
+            expected_owner="B",
+            expected_sha=sha,
+            expected_session_id=sid,
+        )
+        self.assertIsNotNone(parsed_clean, reason_clean)
+        self.assertEqual(parsed_clean.verdict, "APPROVE")
+        # 7. R11-P2-01: Dispatcher session_id binding rejects mismatched session_id
+        self.assertIsNone(
+            parse_owner_approval(block_ok, expected_owner="B", expected_sha=sha, expected_session_id=other_sid)[0]
+        )
+
 if __name__ == "__main__":
     unittest.main()
