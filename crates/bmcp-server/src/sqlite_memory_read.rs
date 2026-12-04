@@ -1,6 +1,8 @@
 use std::sync::Mutex;
 
-use memory_domain::{ContentTrust, ContentTrustState, Memory, OpaqueId, ScopeKind, ScopeRef, TaintSet};
+use memory_domain::{
+    ContentTrust, ContentTrustState, Memory, OpaqueId, ScopeKind, ScopeRef, TaintSet,
+};
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::MemoryStore;
 
@@ -133,7 +135,9 @@ impl SqliteMemoryReadPort {
     /// and the projection is `Unverified`: authorization to read is not
     /// evidence that the content is trusted.
     fn trust_dto(state: Option<ContentTrustState>) -> ContentTrustDto {
-        ContentTrustDto::from_domain(state.map_or(ContentTrust::Unverified, |declared| declared.trust))
+        ContentTrustDto::from_domain(
+            state.map_or(ContentTrust::Unverified, |declared| declared.trust),
+        )
     }
 
     /// Projects a stored taint declaration. `None` projects both taint bits,

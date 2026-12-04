@@ -423,8 +423,7 @@ fn call_tool(
         other => panic!("expected a JSON-RPC response, got {other:?}"),
     };
 
-    let response: Value =
-        serde_json::from_str(&response_body).expect("valid response JSON");
+    let response: Value = serde_json::from_str(&response_body).expect("valid response JSON");
     let text = response["result"]["content"][0]["text"]
         .as_str()
         .expect("tool result should be text");
@@ -443,7 +442,12 @@ fn taint_from_json(value: &Value) -> TaintSet {
     }
 }
 
-fn candidate_with_taint(memory: &str, version: &str, content: &str, taint: TaintSet) -> ContextCandidate {
+fn candidate_with_taint(
+    memory: &str,
+    version: &str,
+    content: &str,
+    taint: TaintSet,
+) -> ContextCandidate {
     ContextCandidate {
         entry_id: trust_id(&format!("{version}-entry")),
         memory_id: trust_id(memory),
@@ -503,7 +507,10 @@ fn search_and_read_return_the_declared_taint_not_a_constant() {
             "memory-clean",
             "version-clean",
             "declared clean content",
-            Some(ContentTrustState::new(ContentTrust::Trusted, TaintSet::clean())),
+            Some(ContentTrustState::new(
+                ContentTrust::Trusted,
+                TaintSet::clean(),
+            )),
         );
     }
     let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
@@ -543,7 +550,10 @@ fn search_and_read_return_the_declared_taint_not_a_constant() {
         serde_json::json!({"candidate_id": "memory-direct|version-direct"}),
     );
     assert_eq!(direct["trust"], "Unverified");
-    assert_eq!(taint_from_json(&direct["taint"]), TaintSet::untrusted_source());
+    assert_eq!(
+        taint_from_json(&direct["taint"]),
+        TaintSet::untrusted_source()
+    );
 
     remove_trust_files(&path);
 }
@@ -616,8 +626,8 @@ fn clean_content_entering_context_stays_clean_across_projection() {
         .expect("derive rendered content");
     assert!(!compressed.taint.is_tainted());
 
-    let snapshot = build_context(trust_identity(), 1, budget(), vec![compressed])
-        .expect("build context");
+    let snapshot =
+        build_context(trust_identity(), 1, budget(), vec![compressed]).expect("build context");
     let entry = &snapshot.entries[0];
     assert!(!entry.taint.is_tainted());
 

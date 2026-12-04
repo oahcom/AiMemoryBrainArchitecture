@@ -2334,11 +2334,7 @@ fn collect_lexical_candidates_until(
             }
 
             let trust = store
-                .read_content_trust(
-                    &memory_id,
-                    &current.memory_version_id,
-                    &identity.scope_refs,
-                )
+                .read_content_trust(&memory_id, &current.memory_version_id, &identity.scope_refs)
                 .map_err(|error| format!("read_content_trust failed: {error:?}"))?;
 
             let candidate = candidate_from_revision(

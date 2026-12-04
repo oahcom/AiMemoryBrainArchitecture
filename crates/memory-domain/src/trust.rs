@@ -559,7 +559,10 @@ mod tests {
 
         assert_eq!(undeclared.trust, ContentTrust::Unverified);
         assert!(undeclared.taint.is_tainted());
-        assert_ne!(undeclared, ContentTrustState::new(ContentTrust::Trusted, TaintSet::clean()));
+        assert_ne!(
+            undeclared,
+            ContentTrustState::new(ContentTrust::Trusted, TaintSet::clean())
+        );
     }
 
     #[test]

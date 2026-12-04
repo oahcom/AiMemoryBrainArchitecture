@@ -192,7 +192,9 @@ impl<S: MemoryStorage> MemoryStore<S> {
         scope: &[ScopeRef],
     ) -> Result<Option<memory_domain::ContentTrustState>, MemoryStoreError> {
         validate_scope(scope)?;
-        Ok(self.storage.read_content_trust(memory_id, version_id, scope)?)
+        Ok(self
+            .storage
+            .read_content_trust(memory_id, version_id, scope)?)
     }
 
     /// Publish a prepared revision.
