@@ -32,6 +32,114 @@ class CarrierTest(unittest.TestCase):
     def test_shipped_carrier_passes(self):
         self.assertEqual(validate(REPO_ROOT, load()), [])
 
+    def test_declared_git_snapshot_is_used_instead_of_worktree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_file = root / "src" / "example.py"
+            source_file.parent.mkdir()
+            source_file.write_text("historical source line\n", encoding="utf-8")
+
+            subprocess.run(["git", "-C", str(root), "init"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.name", "Claim Carrier Test"],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.email", "claim-carrier@example.invalid"],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "add", "src/example.py"],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "commit", "-m", "historical source"],
+                check=True,
+                capture_output=True,
+            )
+            commit = subprocess.run(
+                ["git", "-C", str(root), "rev-parse", "HEAD"],
+                check=True,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            ).stdout.strip()
+
+            # The worktree has drifted, but the carrier declares the committed snapshot.
+            source_file.write_text("current worktree line\n", encoding="utf-8")
+            data = {
+                "source": {"read_at_commit": commit},
+                "claims": [
+                    {
+                        "id": "SNAPSHOT-01",
+                        "assertion": "Historical source is checked at the declared commit.",
+                        "path_line": "src/example.py:1",
+                        "quote": "historical source line",
+                        "verdict": "VERIFIED",
+                        "note": "",
+                    }
+                ],
+                "counts": {
+                    "verified": 1,
+                    "mismatch": 0,
+                    "partial": 0,
+                    "not_reproducible": 0,
+                    "total": 1,
+                },
+                "comment_declaration": {
+                    "total": 1,
+                    "verified": 1,
+                    "mismatch": 0,
+                    "partial": 0,
+                    "not_reproducible": 0,
+                },
+                "anchor_rows": 1,
+            }
+
+            self.assertEqual(validate(root, data), [])
+            data["claims"][0]["quote"] = "current worktree line"
+            self.assertIn("C4_QUOTE_MATCHES_LINE", rules(validate(root, data)))
+
+    def test_non_git_root_falls_back_to_worktree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_file = root / "src" / "example.py"
+            source_file.parent.mkdir()
+            source_file.write_text("filesystem source line\n", encoding="utf-8")
+            data = {
+                "source": {"read_at_commit": "f" * 40},
+                "claims": [
+                    {
+                        "id": "FALLBACK-01",
+                        "assertion": "A non-Git synthetic root uses its filesystem.",
+                        "path_line": "src/example.py:1",
+                        "quote": "filesystem source line",
+                        "verdict": "VERIFIED",
+                        "note": "",
+                    }
+                ],
+                "counts": {
+                    "verified": 1,
+                    "mismatch": 0,
+                    "partial": 0,
+                    "not_reproducible": 0,
+                    "total": 1,
+                },
+                "comment_declaration": {
+                    "total": 1,
+                    "verified": 1,
+                    "mismatch": 0,
+                    "partial": 0,
+                    "not_reproducible": 0,
+                },
+                "anchor_rows": 1,
+            }
+
+            self.assertEqual(validate(root, data), [])
+
     def test_mutation_quote_changed_fails(self):
         data = load()
         claim(data, "C-01")["quote"] = "pub struct ContextEntryZ {"

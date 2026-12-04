@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -82,6 +83,55 @@ def _resolve(root: Path, relative: str) -> Path | None:
     return candidate
 
 
+def _source_commit(root: Path, data: Any) -> str | None:
+    """Return the declared source commit when it is available in `root`'s Git repo."""
+    source = data.get("source") if isinstance(data, dict) else None
+    commit = source.get("read_at_commit") if isinstance(source, dict) else None
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
+        return None
+
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    resolved = result.stdout.strip()
+    return resolved if re.fullmatch(r"[0-9a-fA-F]{40}", resolved) else None
+
+
+def _read_source_lines(
+    root: Path, relative: str, resolved: Path, source_commit: str | None
+) -> list[str] | None:
+    """Read a claim source from its declared Git snapshot or the filesystem fallback."""
+    if source_commit is not None:
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(root), "show", f"{source_commit}:{relative}"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+        except OSError:
+            return None
+        if result.returncode != 0:
+            return None
+        return result.stdout.splitlines()
+
+    if not resolved.is_file():
+        return None
+    return resolved.read_text(encoding="utf-8", errors="replace").splitlines()
+
+
 def validate(root: Path, data: Any) -> list[str]:
     """Return every rule violation; an empty list means the carrier holds."""
     problems: list[str] = []
@@ -94,6 +144,7 @@ def validate(root: Path, data: Any) -> list[str]:
         return [_failures("C1_SCHEMA", "carrier", "`claims` is missing or empty")]
 
     claims: list[dict[str, Any]] = [c for c in raw_claims if isinstance(c, dict)]
+    source_commit = _source_commit(root, data)
     if len(claims) != len(raw_claims):
         problems.append(
             _failures("C1_SCHEMA", "carrier", "`claims` contains a non-mapping entry")
@@ -165,11 +216,16 @@ def validate(root: Path, data: Any) -> list[str]:
                 _failures("C2_PATH_EXISTS", claim_id, f"path escapes the root: {relative}")
             )
             continue
-        if not resolved.is_file():
-            problems.append(_failures("C2_PATH_EXISTS", claim_id, f"no such file: {relative}"))
+
+        lines = _read_source_lines(root, relative, resolved, source_commit)
+        if lines is None:
+            if source_commit is None:
+                reason = f"no such file: {relative}"
+            else:
+                reason = f"no such file at source commit {source_commit}: {relative}"
+            problems.append(_failures("C2_PATH_EXISTS", claim_id, reason))
             continue
 
-        lines = resolved.read_text(encoding="utf-8", errors="replace").splitlines()
         if number < 1 or number > len(lines):
             problems.append(
                 _failures(
