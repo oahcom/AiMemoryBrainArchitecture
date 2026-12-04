@@ -236,5 +236,54 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             parse_owner_approval(f"**Final Verdict**: **REJECT**\n{block_ok}", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0]
         )
 
+
+    def test_r14_p1_01_duplicate_fields_and_contradictory_rejected_prs_fail_closed(self) -> None:
+        sha = "ffa9b729cca8a1c40c26d46d636ca9f18b7c5587"
+        sid = "11111111-1111-4111-8111-111111111111"
+        cases = [
+            (
+                "reject_then_approve",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: REJECT\nverdict: APPROVE\nrejected_prs: 101\nsummary: x\n",
+            ),
+            (
+                "approve_then_reject",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nverdict: REJECT\nrejected_prs: none\nsummary: x\n",
+            ),
+            (
+                "duplicate_identical_approve",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+            ),
+            (
+                "duplicate_owner",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: C\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+            ),
+            (
+                "duplicate_sha",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+            ),
+            (
+                "duplicate_session_id",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: 22222222-2222-4222-8222-222222222222\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+            ),
+            (
+                "approve_with_rejected_prs",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: 101\nsummary: x\n",
+            ),
+        ]
+        for name, body in cases:
+            with self.subTest(case=name):
+                parsed, reason = ra.parse_owner_approval(
+                    body,
+                    expected_owner="B",
+                    expected_sha=sha,
+                    expected_session_id=sid,
+                    require_expected_session_id=True,
+                )
+                self.assertIsNone(parsed, f"{name} unexpectedly parsed: {parsed}")
+                self.assertTrue(
+                    "duplicate field" in reason or "contradictory APPROVE" in reason,
+                    f"unexpected reason for {name}: {reason}",
+                )
+
 if __name__ == "__main__":
     unittest.main()

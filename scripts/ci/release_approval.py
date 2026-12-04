@@ -253,7 +253,10 @@ def _parse_single_approval_block(
             if fields:
                 break
             continue
-        fields[m.group(1).strip().lower()] = m.group(2).strip().strip("`")
+        key = m.group(1).strip().lower()
+        if key in fields:
+            return None, f"Owner {expected_owner}: duplicate field {key!r} in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
+        fields[key] = m.group(2).strip().strip("`")
 
     owner = fields.get("owner", "").upper()
     sha = fields.get("release_sha", "")
@@ -279,6 +282,8 @@ def _parse_single_approval_block(
     if raw_rejected and raw_rejected.lower() not in ("none", "n/a", "-"):
         for token in PR_NUM_RE.findall(raw_rejected):
             rejected_prs.append(int(token))
+    if verdict == "APPROVE" and rejected_prs:
+        return None, f"Owner {expected_owner}: contradictory APPROVE verdict with non-empty rejected_prs {rejected_prs!r} (Fail-Closed)"
 
     return (
         OwnerApproval(

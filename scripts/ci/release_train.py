@@ -1287,7 +1287,7 @@ def run_release_train(
                     if approval_issue is not None:
                         if not session_db or not Path(session_db).is_file():
                             raise RuntimeError("--approval-issue requires a readable --session-db for Owner session provenance (Fail-Closed)")
-                        raw_payload = json.loads(gh._run(["gh", "api", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
+                        raw_payload = json.loads(gh._run(["gh", "api", "--paginate", "--slurp", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
                         raw_comments = [
                             c
                             for item in (raw_payload if isinstance(raw_payload, list) else [])
@@ -1316,6 +1316,8 @@ def run_release_train(
                             for m_ev in REVIEW_EVIDENCE_RE.finditer(cbody or ""):
                                 try:
                                     ev_obj = json.loads(m_ev.group(1))
+                                    if not isinstance(ev_obj, dict):
+                                        continue
                                     ws = str(ev_obj.get("worker_session") or "").strip()
                                     if ws:
                                         pr_worker_sessions.append(ws)
