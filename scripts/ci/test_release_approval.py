@@ -446,5 +446,36 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         p3, r3 = ra.parse_owner_approval(comment_with_backtick, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
         self.assertIsNone(p3, msg=f"expected None when trailing rejection follows closed comment with backtick, got {r3}")
 
+
+    def test_r20_p1_unknown_key_positions_reject_tail_underscore_and_lazy_blockquote(self) -> None:
+        sha = "71c422e81be5a3f251b13cae56c84cf9b9fe5618"
+        sid = "33333333-3333-4333-8333-333333333333"
+        # Unknown key before, between, and after recognized fields -> Fail-Closed
+        before_kv = f"AIMBA_RELEASE_APPROVAL:\ndecision: REJECT\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        between_kv = f"AIMBA_RELEASE_APPROVAL:\nowner: B\ndecision: REJECT\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        after_kv = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\ndecision: REJECT\n"
+        self.assertIsNone(ra.parse_owner_approval(before_kv, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
+        self.assertIsNone(ra.parse_owner_approval(between_kv, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
+        self.assertIsNone(ra.parse_owner_approval(after_kv, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
+        # Leading non-KV conflict phrase before owner -> Fail-Closed
+        leading_conflict = f"AIMBA_RELEASE_APPROVAL:\ncannot approve due to bug\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        self.assertIsNone(ra.parse_owner_approval(leading_conflict, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
+        # Legitimate REJECT with trailing conflict phrase must still parse as REJECT (not None)
+        legit_reject = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: REJECT\nrejected_prs: #2775\nsummary: bad\nFinal Verdict: REJECT - cannot approve until #2775 is fixed.\n"
+        pr_rej, _ = ra.parse_owner_approval(legit_reject, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNotNone(pr_rej)
+        self.assertEqual(pr_rej.verdict, "REJECT")
+        self.assertEqual(pr_rej.rejected_prs, (2775,))
+        # Underscore FINAL_VERDICT: REJECT in body -> Fail-Closed
+        underscore_rej = f"FINAL_VERDICT: REJECT\n\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        self.assertIsNone(ra.parse_owner_approval(underscore_rej, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
+        # Blockquote lazy continuation -> stripped (Fail-Closed), whereas blank-line separated approval -> accepted
+        lazy_bq = f"> Quoted historical review:\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        self.assertIsNone(ra.parse_owner_approval(lazy_bq, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
+        after_bq = f"> Quoted historical review:\n\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        pr_ok, _ = ra.parse_owner_approval(after_bq, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNotNone(pr_ok)
+        self.assertEqual(pr_ok.verdict, "APPROVE")
+
 if __name__ == "__main__":
     unittest.main()
