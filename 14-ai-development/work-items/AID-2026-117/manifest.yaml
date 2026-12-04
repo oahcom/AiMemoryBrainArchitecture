@@ -80,7 +80,7 @@ documentation:
 
 session_evidence:
   - role: IMPLEMENTER
-    issue_refs: [2594]
+    issue_refs: []
     implementing_ai_session: NOT_RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-117/prompt-v1.md"
     executed_prompt_sha256: "f9be09df0a12e4c9dd09316834e8a73f47dff917a234f4558406a0ff9d95504f"
