@@ -483,6 +483,105 @@ fn all_seven_ports_share_one_active_write_tx_and_roll_back_together() {
     )
     .expect("record GID terminal");
 
+    {
+    assert!(
+        d_commit_cursor > 0,
+        "D commit cursor must be non-zero before inducing vector failure"
+    );
+    assert!(
+        fence.d_fence_generation > 0,
+        "D fence generation must be non-zero before inducing vector failure"
+    );
+
+    let accepted_events: i64 = tx
+        .query_row("SELECT COUNT(*) FROM accepted_events", [], |row| row.get(0))
+        .expect("query staged accepted events");
+    assert_eq!(accepted_events, 1, "accepted event must be visible inside tx");
+
+    let compile_outbox: i64 = tx
+        .query_row("SELECT COUNT(*) FROM compile_outbox", [], |row| row.get(0))
+        .expect("query staged compile outbox");
+    assert_eq!(compile_outbox, 1, "compile outbox must be visible inside tx");
+
+    let authoritative_canonical_fences: i64 = tx
+        .query_row(
+            "SELECT COUNT(*) FROM authoritative_canonical_fences",
+            [],
+            |row| row.get(0),
+        )
+        .expect("query staged canonical fences");
+    assert_eq!(
+        authoritative_canonical_fences, 1,
+        "canonical fence must be visible inside tx"
+    );
+
+    let max_d_fence_generation: i64 = tx
+        .query_row(
+            "SELECT COALESCE(MAX(max_d_fence_generation), 0)
+             FROM canonical_authority_watermarks",
+            [],
+            |row| row.get(0),
+        )
+        .expect("query canonical authority watermark");
+    assert!(
+        max_d_fence_generation > 0,
+        "canonical authority watermark must be advanced inside tx"
+    );
+
+    let max_d_commit_cursor: i64 = tx
+        .query_row(
+            "SELECT COALESCE(MAX(max_d_commit_cursor), 0)
+             FROM canonical_commit_authority",
+            [],
+            |row| row.get(0),
+        )
+        .expect("query canonical commit authority");
+    assert!(
+        max_d_commit_cursor > 0,
+        "canonical commit authority must be advanced inside tx"
+    );
+
+    let storage_projections: i64 = tx
+        .query_row("SELECT COUNT(*) FROM storage_projections", [], |row| row.get(0))
+        .expect("query staged storage projections");
+    assert_eq!(
+        storage_projections, 1,
+        "storage projection must be visible inside tx"
+    );
+
+    let staged_memory_json: String = tx
+        .query_row(
+            "SELECT memory_json FROM memories WHERE memory_id = ?1",
+            ["rt01-memory"],
+            |row| row.get(0),
+        )
+        .expect("query staged memory JSON");
+    let staged_memory: Memory =
+        serde_json::from_str::<Memory>(&staged_memory_json).expect("decode staged memory JSON");
+    assert_eq!(
+        staged_memory.lifecycle_state,
+        MemoryLifecycle::Forgotten,
+        "staged memory mutation must be Forgotten"
+    );
+
+    let gid_participants: i64 = tx
+        .query_row("SELECT COUNT(*) FROM gid_participants", [], |row| row.get(0))
+        .expect("query staged GID participants");
+    assert_eq!(
+        gid_participants, 1,
+        "GID participant must be visible inside tx"
+    );
+
+    let gid_terminal_decisions: i64 = tx
+        .query_row("SELECT COUNT(*) FROM gid_terminal_decisions", [], |row| row.get(0))
+        .expect("query staged GID terminal decisions");
+    assert_eq!(
+        gid_terminal_decisions, 1,
+        "GID terminal decision must be visible inside tx"
+    );
+
+    }
+
     assert!(SqliteVectorIndex::set_watermark(
         &mut tx,
         VectorWatermark {

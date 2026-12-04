@@ -9,7 +9,8 @@ use memory_storage_sqlite::authority::{
     AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority,
 };
 use memory_storage_sqlite::fts5::{
-    erase_and_reindex_in_tx, rebuild_fts5_index_in_tx, upsert_fts5_entry_in_tx,
+    erase_and_reindex_in_tx, rebuild_fts5_index_in_tx,
+    rebuild_fts5_index_with_authority_in_tx, upsert_fts5_entry_in_tx,
     Fts5ConsistencyMode, Fts5SearchRequest,
 };
 use memory_storage_sqlite::SqliteMemoryStorage;
@@ -144,7 +145,10 @@ fn seed(store: &mut SqliteMemoryStorage, memory_id: &str, token: &str) {
         .expect("commit version");
 }
 
-fn add_d_fence(tx: &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_id: &str) {
+fn add_d_fence(
+    tx: &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>,
+    memory_id: &str,
+) {
     use memory_event_store::uow_ports::CanonicalCommitPort;
     use memory_storage_sqlite::uow_ports::SqliteCanonicalCommit;
 
@@ -178,13 +182,11 @@ fn request(query: &str) -> Fts5SearchRequest {
 fn local_projection_neither_vetoes_writes_nor_authorizes_erasure() {
     let mut fixture = Fixture::new();
     seed(&mut fixture.store, "m-local", "rt02localtoken");
-
     fixture.insert_local_projection("m-local");
 
-    // A local Storage projection is not D Authority: both FTS write paths
-    // must accept the still-active memory.
+    // Transactional insert, followed by conflict/replacement.
     {
-        let mut tx = fixture.store.begin_write().expect("begin UoW");
+        let mut tx = fixture.store.begin_write().expect("begin insert UoW");
         assert_eq!(
             upsert_fts5_entry_in_tx(
                 &mut tx,
@@ -196,9 +198,28 @@ fn local_projection_neither_vetoes_writes_nor_authorizes_erasure() {
             ),
             Ok(())
         );
-        tx.commit().expect("commit in-transaction upsert");
+        tx.commit().expect("commit transactional insert");
     }
+    assert_eq!(fixture.count_document("m-local"), 1);
 
+    {
+        let mut tx = fixture.store.begin_write().expect("begin replacement UoW");
+        assert_eq!(
+            upsert_fts5_entry_in_tx(
+                &mut tx,
+                &SqliteDAuthority,
+                "m-local",
+                "m-local-v1",
+                "rt02localtoken transactional replacement",
+                &[scope()],
+            ),
+            Ok(())
+        );
+        tx.commit().expect("commit transactional replacement");
+    }
+    assert_eq!(fixture.count_document("m-local"), 1);
+
+    // Public insert, followed by conflict/replacement.
     assert_eq!(
         fixture.store.upsert_fts5_entry(
             "m-local",
@@ -208,29 +229,54 @@ fn local_projection_neither_vetoes_writes_nor_authorizes_erasure() {
         ),
         Ok(())
     );
+    assert_eq!(
+        fixture.store.upsert_fts5_entry(
+            "m-local",
+            "m-local-v1",
+            "rt02localtoken public replacement",
+            &[scope()],
+        ),
+        Ok(())
+    );
+    assert_eq!(fixture.count_document("m-local"), 1);
 
-    // Rebuild must include this memory: it consults D Authority, not the
-    // legacy canonical_forget_fences projection.
+    // Exercise ordinary rebuild APIs.
     {
         let mut tx = fixture.store.begin_write().expect("begin rebuild UoW");
-        rebuild_fts5_index_in_tx(
-            &mut tx,
-            &SqliteDAuthority,
-            "rt02-partition",
-            0,
-            0,
-        )
-        .expect("rebuild in transaction");
+        rebuild_fts5_index_in_tx(&mut tx, &SqliteDAuthority, "rt02-partition", 0, 0)
+            .expect("transactional rebuild");
         tx.commit().expect("commit rebuild");
     }
     fixture
         .store
         .rebuild_fts5_index("rt02-partition", 0, 0)
-        .expect("rebuild through storage API");
+        .expect("public rebuild");
+
+    // Exercise both authority-aware rebuild APIs without a supplied snapshot.
+    {
+        let mut tx = fixture
+            .store
+            .begin_write()
+            .expect("begin authority-aware rebuild UoW");
+        rebuild_fts5_index_with_authority_in_tx(
+            &mut tx,
+            &SqliteDAuthority,
+            "rt02-partition",
+            0,
+            0,
+            None,
+        )
+        .expect("transactional authority-aware rebuild without snapshot");
+        tx.commit().expect("commit authority-aware rebuild");
+    }
+    fixture
+        .store
+        .rebuild_fts5_index_with_authority("rt02-partition", 0, 0, None)
+        .expect("public authority-aware rebuild without snapshot");
 
     assert_eq!(fixture.count_document("m-local"), 1);
 
-    // A local projection cannot authorize deleting the FTS document.
+    // A local projection alone must not authorize erasure.
     {
         let mut tx = fixture.store.begin_write().expect("begin erase UoW");
         assert_eq!(
@@ -250,7 +296,6 @@ fn authoritative_d_fence_gates_writes_rebuild_and_erasure() {
     let mut fixture = Fixture::new();
     seed(&mut fixture.store, "m-d-fenced", "rt02dfencedtoken");
 
-    // Index the active memory before D Authority fences it.
     fixture
         .store
         .upsert_fts5_entry(
@@ -268,7 +313,6 @@ fn authoritative_d_fence_gates_writes_rebuild_and_erasure() {
         tx.commit().expect("commit D fence");
     }
 
-    // The local projection table intentionally has no row for this target.
     let connection = Connection::open(&fixture.path).expect("open verification connection");
     let local_fence: Option<i64> = connection
         .query_row(
@@ -280,46 +324,122 @@ fn authoritative_d_fence_gates_writes_rebuild_and_erasure() {
         .optional()
         .expect("query local projection");
     assert_eq!(local_fence, None);
+    drop(connection);
 
-    // Both write paths fail because the authoritative D fence exists.
+    // A new document and a replacement of the existing document must both fail.
     {
-        let mut tx = fixture.store.begin_write().expect("begin denied write UoW");
+        let mut tx = fixture.store.begin_write().expect("begin denied insert UoW");
         assert_eq!(
             upsert_fts5_entry_in_tx(
                 &mut tx,
                 &SqliteDAuthority,
                 "m-d-fenced",
-                "m-d-fenced-v1",
-                "late write",
+                "m-d-fenced-late-insert",
+                "late insert",
                 &[scope()],
             ),
             Err(StorageError::Forgotten)
         );
         drop(tx);
     }
-
     assert_eq!(
         fixture.store.upsert_fts5_entry(
             "m-d-fenced",
-            "m-d-fenced-v1",
-            "late write",
+            "m-d-fenced-late-insert",
+            "late insert",
             &[scope()],
         ),
         Err(StorageError::Forgotten)
     );
 
-    // Explicit erase removes the document that was indexed before the fence.
+    {
+        let mut tx = fixture
+            .store
+            .begin_write()
+            .expect("begin denied replacement UoW");
+        assert_eq!(
+            upsert_fts5_entry_in_tx(
+                &mut tx,
+                &SqliteDAuthority,
+                "m-d-fenced",
+                "m-d-fenced-v1",
+                "attempted transactional replacement",
+                &[scope()],
+            ),
+            Err(StorageError::Forgotten)
+        );
+        drop(tx);
+    }
+    assert_eq!(
+        fixture.store.upsert_fts5_entry(
+            "m-d-fenced",
+            "m-d-fenced-v1",
+            "attempted public replacement",
+            &[scope()],
+        ),
+        Err(StorageError::Forgotten)
+    );
+    assert_eq!(
+        fixture.count_document("m-d-fenced"),
+        1,
+        "denied writes must preserve the existing document"
+    );
+
+    // The authoritative D fence permits erasure through the public API.
     assert_eq!(
         fixture.store.erase_and_reindex(&[id("m-d-fenced")]),
         Ok(1)
     );
     assert_eq!(fixture.count_document("m-d-fenced"), 0);
 
-    // A rebuild must also exclude the D-fenced memory.
+    // Ordinary and authority-aware rebuilds must never resurrect the D-fenced document.
+    {
+        let mut tx = fixture.store.begin_write().expect("begin rebuild UoW");
+        rebuild_fts5_index_in_tx(&mut tx, &SqliteDAuthority, "rt02-partition", 0, 0)
+            .expect("transactional rebuild after D fence");
+        tx.commit().expect("commit rebuild after D fence");
+    }
     fixture
         .store
         .rebuild_fts5_index("rt02-partition", 0, 0)
-        .expect("rebuild after D fence");
+        .expect("public rebuild after D fence");
+
+    {
+        let mut tx = fixture
+            .store
+            .begin_write()
+            .expect("begin authority-aware rebuild UoW");
+        rebuild_fts5_index_with_authority_in_tx(
+            &mut tx,
+            &SqliteDAuthority,
+            "rt02-partition",
+            0,
+            0,
+            None,
+        )
+        .expect("transactional authority-aware rebuild after D fence");
+        tx.commit().expect("commit authority-aware rebuild");
+    }
+    fixture
+        .store
+        .rebuild_fts5_index_with_authority("rt02-partition", 0, 0, None)
+        .expect("public authority-aware rebuild after D fence");
+
+    assert_eq!(
+        fixture.count_document("m-d-fenced"),
+        0,
+        "rebuilds must never resurrect the fenced document"
+    );
+
+    // Exercise transactional erasure as an idempotent no-op afterwards.
+    {
+        let mut tx = fixture.store.begin_write().expect("begin final erase UoW");
+        assert_eq!(
+            erase_and_reindex_in_tx(&mut tx, &SqliteDAuthority, &[id("m-d-fenced")]),
+            Ok(0)
+        );
+        tx.commit().expect("commit final no-op erase");
+    }
     assert_eq!(fixture.count_document("m-d-fenced"), 0);
 }
 
@@ -327,7 +447,6 @@ fn authoritative_d_fence_gates_writes_rebuild_and_erasure() {
 fn rt02_d_fence_advanced_in_same_tx_fails_closed() {
     let mut store = SqliteMemoryStorage::in_memory().expect("in-memory storage");
     let scope = scope();
-
     let memory = Memory {
         memory_id: id("m1"),
         memory_kind: "note".into(),
@@ -345,7 +464,6 @@ fn rt02_d_fence_advanced_in_same_tx_fails_closed() {
 
     let authority = SqliteDAuthority;
     let mut tx = store.begin_write().expect("begin unit of work");
-
     authority
         .advance_fence(
             &mut tx,
@@ -374,11 +492,9 @@ fn rt02_d_fence_advanced_in_same_tx_fails_closed() {
     );
 
     tx.commit().expect("commit");
-
     let response = store
         .search_fts5(&request("late"), std::slice::from_ref(&scope))
         .unwrap_or_else(|error| panic!("search must not fail: {error:?}"));
-
     assert!(
         response.hits.is_empty(),
         "committed D fence must suppress FTS hits"

@@ -455,7 +455,7 @@ fn write_lock_wait_is_bounded_and_reported_without_partial_state() {
 fn rt03_concurrent_forget_read_index_zero_split_brain() {
     use memory_storage_sqlite::forget::RetrievalMode;
     use std::sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Barrier,
     };
     use std::thread;
@@ -467,6 +467,9 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let barrier = Arc::new(Barrier::new(4));
     let published = Arc::new(AtomicBool::new(false));
     let done = Arc::new(AtomicBool::new(false));
+    let post_publish_reads = Arc::new(AtomicUsize::new(0));
+    let pre_publish_index_attempts = Arc::new(AtomicUsize::new(0));
+    let post_publish_index_attempts = Arc::new(AtomicUsize::new(0));
 
     let forget_barrier = Arc::clone(&barrier);
     let forget_published = Arc::clone(&published);
@@ -495,58 +498,86 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     let read_barrier = Arc::clone(&barrier);
     let read_done = Arc::clone(&done);
     let read_published = Arc::clone(&published);
+    let read_post_publish_reads = Arc::clone(&post_publish_reads);
     let read_path = fx.path.clone();
     let read_thread = thread::spawn(move || {
         let store = SqliteMemoryStorage::open(&read_path).expect("open read store");
         read_barrier.wait();
 
         while !read_done.load(Ordering::Acquire) {
-            let started_after_publish = read_published.load(Ordering::Acquire);
-
-            let fts = store
-                .retrieve(RetrievalMode::Fts5, &request(TOKEN), &[scope()]);
-            let lexical = store
-                .retrieve(RetrievalMode::LexicalFallback, &request(TOKEN), &[scope()]);
-            let current = store.read_current(&id(VICTIM), &[scope()]);
-            let memory = store.read_memory(&id(VICTIM), &[scope()]);
-
+            let fts_started_after_publish =
+                read_published.load(Ordering::Acquire);
+            if fts_started_after_publish {
+                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+            }
+            let fts = store.retrieve(RetrievalMode::Fts5, &request(TOKEN), &[scope()]);
             let fts = fts.expect("FTS read");
+
+            let lexical_started_after_publish =
+                read_published.load(Ordering::Acquire);
+            if lexical_started_after_publish {
+                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+            }
+            let lexical = store.retrieve(
+                RetrievalMode::LexicalFallback,
+                &request(TOKEN),
+                &[scope()],
+            );
             let lexical = lexical.expect("lexical read");
+
+            let current_started_after_publish =
+                read_published.load(Ordering::Acquire);
+            if current_started_after_publish {
+                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+            }
+            let current = store.read_current(&id(VICTIM), &[scope()]);
             let current = current.expect("read current");
+
+            let memory_started_after_publish =
+                read_published.load(Ordering::Acquire);
+            if memory_started_after_publish {
+                read_post_publish_reads.fetch_add(1, Ordering::Relaxed);
+            }
+            let memory = store.read_memory(&id(VICTIM), &[scope()]);
             let memory = memory.expect("read memory");
 
-            // Validate each read independently; separate SQLite queries may observe
-            // different sides of the concurrent forget transaction.
-            if let Some(ref v) = current {
-                assert!(!v.claims.is_empty(), "current version has no claims");
+            if let Some(ref version) = current {
+                assert!(
+                    !version.claims.is_empty(),
+                    "current version has no claims"
+                );
             }
-
-            if let Some(ref m) = memory {
+            if let Some(ref memory) = memory {
                 assert_ne!(
-                    m.lifecycle_state,
+                    memory.lifecycle_state,
                     MemoryLifecycle::Forgotten,
                     "forgotten memory remained visible"
                 );
             }
-
             assert!(
-                fts.hits.iter().all(|h| !h.content_text.is_empty()),
+                fts.hits.iter().all(|hit| !hit.content_text.is_empty()),
                 "FTS returned a hit with empty content"
             );
 
-            if started_after_publish {
+            if fts_started_after_publish {
                 assert!(
                     !fts.hits.iter().any(|hit| hit.memory_id == VICTIM),
                     "FTS returned the victim after forget_t1 returned"
                 );
+            }
+            if lexical_started_after_publish {
                 assert!(
                     !lexical.hits.iter().any(|hit| hit.memory_id == VICTIM),
                     "lexical fallback returned the victim after forget_t1 returned"
                 );
+            }
+            if current_started_after_publish {
                 assert!(
                     current.is_none(),
                     "current version remained visible after forget_t1 returned"
                 );
+            }
+            if memory_started_after_publish {
                 assert!(
                     memory.is_none(),
                     "memory remained visible after forget_t1 returned"
@@ -557,12 +588,23 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
 
     let index_barrier = Arc::clone(&barrier);
     let index_done = Arc::clone(&done);
+    let index_published = Arc::clone(&published);
+    let index_pre_publish_attempts = Arc::clone(&pre_publish_index_attempts);
+    let index_post_publish_attempts = Arc::clone(&post_publish_index_attempts);
     let index_path = fx.path.clone();
     let index_thread = thread::spawn(move || {
         let mut store = SqliteMemoryStorage::open(&index_path).expect("open index store");
         index_barrier.wait();
 
         while !index_done.load(Ordering::Acquire) {
+            let upsert_started_after_publish =
+                index_published.load(Ordering::Acquire);
+            if upsert_started_after_publish {
+                index_post_publish_attempts.fetch_add(1, Ordering::Relaxed);
+            } else {
+                index_pre_publish_attempts.fetch_add(1, Ordering::Relaxed);
+            }
+
             let upsert = store.upsert_fts5_entry(
                 VICTIM,
                 "rt03-victim-version",
@@ -578,6 +620,24 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
                 ),
                 "unexpected FTS upsert result: {upsert:?}"
             );
+            if upsert_started_after_publish {
+                assert!(
+                    matches!(
+                        upsert,
+                        Err(StorageError::Forgotten)
+                            | Err(StorageError::WriteLockBusy { .. })
+                    ),
+                    "FTS upsert succeeded after forget_t1 publication"
+                );
+            }
+
+            let rebuild_started_after_publish =
+                index_published.load(Ordering::Acquire);
+            if rebuild_started_after_publish {
+                index_post_publish_attempts.fetch_add(1, Ordering::Relaxed);
+            } else {
+                index_pre_publish_attempts.fetch_add(1, Ordering::Relaxed);
+            }
 
             let rebuild = store.rebuild_fts5_index("rt03-partition", 0, 0);
             assert!(
@@ -596,6 +656,19 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
     forget_thread.join().expect("forget thread panicked");
     read_thread.join().expect("read thread panicked");
     index_thread.join().expect("index thread panicked");
+
+    assert!(
+        post_publish_reads.load(Ordering::Acquire) > 0,
+        "no reads were sampled after forget_t1 publication"
+    );
+    assert!(
+        post_publish_index_attempts.load(Ordering::Acquire) > 0,
+        "no index operations were sampled after forget_t1 publication"
+    );
+    assert!(
+        pre_publish_index_attempts.load(Ordering::Acquire) > 0,
+        "no index operations were sampled before forget_t1 publication"
+    );
 
     let mut store = SqliteMemoryStorage::open(&fx.path).expect("reopen for T2");
     let t2 = store
@@ -633,6 +706,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
         )
         .expect("count remaining FTS documents");
     assert_eq!(fts_docs, 0);
+
     let cleanup_state: String = conn
         .query_row(
             "SELECT state FROM forget_cleanup_tasks WHERE memory_id = ?1",
