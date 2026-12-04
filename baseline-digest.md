@@ -1,5 +1,5 @@
 {
-  "active_exemptions": {
+  "allowlist_entries": {
     "count": 1,
     "entries": [
       {
@@ -36,7 +36,7 @@
     "total_lines": 107
   },
   "format_version": 1,
-  "head_sha": "5cfd8ba67df521165ccd6083f09cc89fa1b1fe4a",
+  "head_sha": "cdb03af47907907ada6425aef7d5cda2c050f888",
   "required_contexts": [
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
