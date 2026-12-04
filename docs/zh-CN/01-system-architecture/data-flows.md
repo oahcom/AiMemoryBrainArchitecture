@@ -13,7 +13,7 @@ document_metadata:
         value: "dee801fdeeca1613853a5f0060543b9cf848f12ab24a8ff732af3384d549c7e6"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "为原本无 front-matter 的镜像补 GOV-DOC-002 分类：仅记录 domain、role、状态与规范源路径（依据正文自述：Status: DECIDED for ownership and semantic boundaries）；不主张规范权威，也不证明与源语义对等。补元数据前正文 blob：2e52428e085f29f1692b06f9f963e98efd5b5533。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：SYS-DATA-FLOWS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/data-flows.md)
-- 源版本： 278f31e7eaf5c50bde9c421719880ab687448015
+- 源版本： 6a7d913a56de59efacb65499748f91ca49023483
 - 对应英文：[System Data Flows](../../en/01-system-architecture/data-flows.md)
 - 状态：所有权和语义边界为 DECIDED；调度/传输选择为 CANDIDATE；量化目标为 TO_VALIDATE
 

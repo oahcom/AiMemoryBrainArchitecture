@@ -298,6 +298,14 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertEqual(rules["pr_target_branch"], "main")
         self.assertEqual(rules["ready_label"], "ready-for-release")
         self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
+        red_lines = self.document.get("architecture_red_lines")
+        self.assertIsInstance(red_lines, dict)
+        self.assertEqual(red_lines["ghost_modules_owner_crate"], "memory-runtime")
+        self.assertEqual(
+            self.document["active_prompts"]["global_contract"],
+            "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md",
+        )
+        self.assertIn("vm43-ops", self.document["repo_boundaries"])
 
     def test_head_sha_is_accurate(self) -> None:
         expected = subprocess.run(

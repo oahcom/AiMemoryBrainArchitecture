@@ -13,13 +13,13 @@ document_metadata:
         value: "1ac7be252c2cf6c588423fe8425ea040e851d7aa9a78ec35860ac045555a4be2"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: b3297c43b1ce4e2ae7efd28410ce02880e9b41d1. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System boundaries and authority"
@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: SYS-BOUNDARIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-boundaries.md)
-- Source revision: 8934b92bdaa89cf9697c7c4b14d15ca6dfca7328
+- Source revision: ff4ab4666657bd82ee0621ec688ca6df9cb6471a
 - Chinese counterpart: [系统边界](../../zh-CN/01-system-architecture/system-boundaries.md)
 - Status: DECIDED where explicitly identified; CANDIDATE/OPEN items remain non-normative
 

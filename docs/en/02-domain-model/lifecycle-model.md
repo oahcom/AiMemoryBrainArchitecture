@@ -13,7 +13,7 @@ document_metadata:
         value: "f44f5d8c14119589c4ee0e912667b28acdebdc8d1e813f512b775e6a5445f1fd"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: State vocabulary and separation DECIDED). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 532e74e99f2a6640f5fd6461f3935a08553586ec."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-LIFECYCLE-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/lifecycle-model.md)
-- Source revision: 9b7f44b70d286ab6c675d2d345edd34029baad86
+- Source revision: 2da8ac5b56e080d8ab618802bf75872090aafbd9
 - Chinese counterpart: [记忆生命周期模型](../../zh-CN/02-domain-model/lifecycle-model.md)
 - Status: State vocabulary and separation DECIDED; policy thresholds and selected transitions OPEN
 - Owner: Domain Model defines semantics; Memory Lifecycle Manager executes canonical transitions

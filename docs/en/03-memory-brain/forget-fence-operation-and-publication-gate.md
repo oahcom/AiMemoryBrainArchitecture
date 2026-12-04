@@ -12,7 +12,7 @@ document_metadata:
         value: "d0312a2b0c37a84238e2a7bd4665b06467d7d67026324977ef4fb491fb98e047"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Source body matches source blob; Storage & Persistence Owner designation is traced to `01-system-architecture/forget-fence-and-completion-contract.md` (`document_metadata.steward`, assignment approved 2026-12-02); CR-P1-01, JF-10, and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: dd26e3cae2e60dbdc44a6e084004effcd2033efa
+- Source revision: 807b9f4c9e5656ce767c5c55f0e5945e48ff159f
 - Source: [restored root document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) (source body blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5`; restored file includes GOV-DOC-002 metadata). This page remains a non-canonical navigation stub; the split family is pending Owner disposition.
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: D semantic contract DECIDED; E/Storage enforcement, I authorization freshness and cross-module conformance OPEN

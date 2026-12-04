@@ -12,13 +12,13 @@ document_metadata:
         value: "c7547d5a2ce1895a9cf641f01af476d7ea856feea34d4cd222571c3ead0cfa2b"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 4f6ad30f4005cfd0b7f275d02b22dbc7d7fbdd57. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Subsystem responsibility matrix"
@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: SYS-RESP-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/responsibility-matrix.md)
-- Source revision: 7fc26ca93f4db3b5074156e76bee3555ac744e3a
+- Source revision: 8a83ea32f0409b1122946ae966c81305d041b567
 - Chinese counterpart: [子系统职责矩阵](../../zh-CN/01-system-architecture/responsibility-matrix.md)
 - Status: DECIDED ownership baseline; detailed boundary questions remain OPEN where stated
 

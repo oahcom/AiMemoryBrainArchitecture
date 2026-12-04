@@ -12,7 +12,7 @@ document_metadata:
         value: "4d93b7336dc5734a536658eff75e7194cf2ffce4d6c9f623f7ba7f5faf5fa69d"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-150/manifest.yaml"
       revocation: null
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "源正文与源 blob 一致；Storage & Persistence Owner 指派可追溯至 `01-system-architecture/forget-fence-and-completion-contract.md` 的 `document_metadata.steward`（2026-12-02 批准）；CR-P1-01、JF-10 与实现验证仍为 OPEN/Unverified。"
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -53,7 +53,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：dd26e3cae2e60dbdc44a6e084004effcd2033efa
+- 源文件版本：807b9f4c9e5656ce767c5c55f0e5945e48ff159f
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 源规范：[已恢复的根级文档](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)（源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5`；恢复文件包含 GOV-DOC-002 metadata）。本页仍是非规范导航 Stub；拆分文件族等待 Owner 处置。
 - 状态：D 语义契约为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块 Conformance 仍为 OPEN
