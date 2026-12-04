@@ -98,7 +98,7 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertIn("release/2026-12-05", notes)
 
     def test_evaluate_checks_and_polling_timeout(self) -> None:
-        runs = [{"name": n, "status": "completed", "conclusion": "success"} for n in REQUIRED_CHECKS]
+        runs = [{"name": n, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for n in REQUIRED_CHECKS]
         self.assertEqual(evaluate_checks(runs), ("SUCCESS", []))
         now = {"t": 0.0}
         ok, details = wait_for_required_checks(
@@ -139,7 +139,7 @@ class ReleaseTrainTests(unittest.TestCase):
         from unittest import mock
         from scripts.ci.release_train import GitHubCLI, wait_for_required_checks
 
-        runs = [{"name": "custom-gate", "status": "completed", "conclusion": "success"}]
+        runs = [{"name": "custom-gate", "status": "completed", "conclusion": "success", "app": {"id": 15368}}]
         ok, failed = wait_for_required_checks(
             lambda _sha: runs,
             "a" * 40,
@@ -194,6 +194,54 @@ class ReleaseTrainTests(unittest.TestCase):
             _clear_tx_checkpoint(lp)
             self.assertIsNone(_load_tx_checkpoint(lp))
 
+
+    def test_evaluate_checks_rejects_missing_app_id(self) -> None:
+        missing_app = [{"name": "rust-workspace-test", "status": "completed", "conclusion": "success"}]
+        state, missing = evaluate_checks(missing_app, required=("rust-workspace-test",))
+        self.assertEqual(state, "PENDING")
+        self.assertEqual(missing, ["rust-workspace-test:missing"])
+
+    def test_select_eligible_prs_enforces_review_evidence_by_default(self) -> None:
+        all_green = {n: "success" for n in REQUIRED_CHECKS}
+        pr_no_ev = CandidatePR(201, "no ev", "a" * 40, "2026-12-04T00:00:00Z", False, [], all_green, [])
+        eligible, skipped = select_eligible_prs([pr_no_ev])
+        self.assertEqual(eligible, [])
+        self.assertEqual(skipped[0][0], 201)
+
+    def test_create_github_release_is_idempotent_on_same_target_sha(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        target = "a" * 40
+
+        def fake_subproc(cmd, **kwargs):
+            if cmd[:2] == ["gh", "api"] and "git/ref/tags/v2026.12.04" in cmd[2]:
+                return mock.Mock(returncode=0, stdout=json.dumps({"object": {"type": "commit", "sha": target}}), stderr="")
+            if cmd[:3] == ["gh", "release", "view"]:
+                return mock.Mock(returncode=0, stdout="{}", stderr="")
+            raise AssertionError(f"Unexpected subprocess call: {cmd}")
+
+        with mock.patch("scripts.ci.release_train.subprocess.run", side_effect=fake_subproc):
+            tag = gh.create_github_release("v2026.12.04", target, "notes")
+        self.assertEqual(tag, "v2026.12.04")
+
+    def test_lock_age_preserved_across_o_rdwr_contention(self) -> None:
+        import os, tempfile, time
+        from pathlib import Path
+        from scripts.ci.release_train import _open_lock_file, _read_lock_hold_age, _write_lock_metadata
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "train.lock"
+            fd1 = _open_lock_file(lp)
+            old_ts = time.time() - 6000
+            _write_lock_metadata(fd1, acquired_at=old_ts)
+            # Second opener (watchdog) must NOT truncate or reset acquired_at
+            fd2 = _open_lock_file(lp)
+            age = _read_lock_hold_age(lp)
+            os.close(fd2)
+            os.close(fd1)
+            self.assertGreater(age, 5400)
 
 if __name__ == "__main__":
     unittest.main()
