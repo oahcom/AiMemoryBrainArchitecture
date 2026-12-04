@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261204T042133Z-9a1a60d87182
+work_item_id: AID-2026-974
+actor: oahcom
+created_at: '2026-12-04T04:21:56Z'
+reason: 'RT-16 closeout round: the claim was created against issue #2186 and PR #2660
+  is its first binding target.'
+related_pr: 2660
+claim_ref_sha: 6373f232dcc666aca5ba25b72a88242a788538ec
+issue_number: 2186
+source_branch: fix/2186-rt16-cross-tenant-authorization
+repository: oahcom/AiMemoryBrainArchitecture
