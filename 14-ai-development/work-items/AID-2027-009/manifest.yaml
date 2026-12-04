@@ -1,0 +1,143 @@
+work_item_id: AID-2027-009
+title: "Point the RT-02 contract command at the fence test that actually exists"
+class: GATE/CI/TEST
+risk: R1
+risk_rationale: >-
+  The change is a two-line registry edit in scripts/ci/rt_contract.json: one
+  command argument and the stdout marker that must match it. No production code,
+  no crate, no criterion, and no required_paths change, so the blast radius is
+  limited to a harness nobody runs implicitly. The failure mode that matters is
+  naming another case that does not exist, which would show up immediately as
+  `0 passed; 1 filtered out` instead of `1 passed`.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-04"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "cf56bcadeeae654f8a1d3d3404f73f6e2330d0fc"
+prompt_file: "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+prompt_sha256: "64b8570b58778ea98dd0d330cd4ccb54f4b5c6e570aac8b00a07992fba77f484"
+prompt_bytes: 5321
+prompt_file_blob_sha: "cfec7b6c61394b250dcfbd52cabf09ea5cab201b"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    RT-02's registered command named
+    rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected, a
+    case #2357 removed when begin_nested was dropped. The command exited 0 having
+    run zero tests, so the gate looked green over empty air. Point the command
+    and its stdout marker at the case that exists, leaving every judgement field
+    alone.
+  in_scope:
+    - "scripts/ci/rt_contract.json"
+    - "14-ai-development/work-items/AID-2027-009/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-009/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "crates/memory-storage-sqlite/** — no test is added, renamed back, or edited."
+    - "The RT-02 assertion, criterion, required_paths, on_missing_path, unverified_reason and coverage_complete."
+    - "scripts/ci/rt_gates.json status: PASSED is produced only by a recorded --run."
+    - "Any other RT gate's command or state."
+    - "Claiming exact-Head CI, independent review, or Owner acceptance."
+  contract:
+    - "The RT-02 command names rt02_d_fence_advanced_in_same_tx_fails_closed, the case declared in crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs."
+    - "The stdout marker matches that case's ok line, so a conflation of two cases would fail instead of passing."
+    - "The recorded run exits 0 having executed exactly one case (`1 passed; 0 filtered out`)."
+    - "rt_gates.json is not edited; the RT-02 PASSED state in the report comes from the runner, not from this file."
+
+evidence:
+  - type: local_test
+    description: >-
+      On origin/main cf56bcadeeae654f8a1d3d3404f73f6e2330d0fc the pre-fix command
+      (`... rt02_d_fence_advanced_in_same_tx_fails_closed_and_nested_tx_is_rejected
+      -- --exact`) exited 0 while the harness printed `0 passed; 0 failed;
+      1 filtered out` — the gate ran no test at all.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      With the command pointed at the surviving case the same invocation exited 0
+      with `test rt02_d_fence_advanced_in_same_tx_fails_closed ... ok` and
+      `1 passed; 0 failed; 0 filtered out`.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      scripts/ci/check_rt_gates.py --run against a 20-gate selection registry
+      whose other 19 rows point at non-existent stub paths reported
+      `RT-02 PASSED`, `RT SUMMARY: passed=1 failed=0 not_runnable=0
+      path_missing=19` and exit 5. The 19 path_missing rows are the selection
+      stubs, not the repository state.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      python -X utf8 -m unittest discover -s scripts/ci -p test_check_rt_contract.py:
+      14 tests, OK, exit 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      Prompt snapshot measured from the committed bytes: SHA-256 64b8570b58778ea98dd0d330cd4ccb54f4b5c6e570aac8b00a07992fba77f484,
+      5321 bytes, Git blob cfec7b6c61394b250dcfbd52cabf09ea5cab201b.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "scripts/ci/rt_contract.json"
+    relationship: implementation
+  - path: "crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs"
+    relationship: reference
+  - path: "scripts/ci/rt_gates.json"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-009/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-009/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: repair_authoring
+    issue_refs: [2181, 2182]
+    implementing_ai_session: "0d7693cd-7c8c-449a-a43c-6e70178f4e22"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+    executed_prompt_sha256: "64b8570b58778ea98dd0d330cd4ccb54f4b5c6e570aac8b00a07992fba77f484"
+    executed_prompt_bytes: 5321
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-009/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Renames the RT-02 contract command argument and its stdout marker to
+    rt02_d_fence_advanced_in_same_tx_fails_closed. The old name was removed by
+    #2357 together with begin_nested, so the registered command executed zero
+    tests and still exited 0. Local verification is complete; exact-Head CI,
+    independent review, and Owner acceptance are not asserted.
+  files_changed:
+    - "scripts/ci/rt_contract.json"
+    - "14-ai-development/work-items/AID-2027-009/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-009/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-009/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: pre-fix command exited 0 with `0 passed ... 1 filtered out` (reproduced on the base commit)."
+    - "PASS: fixed command exited 0 with `test rt02_d_fence_advanced_in_same_tx_fails_closed ... ok`, `1 passed`."
+    - "PASS: check_rt_gates.py --run on the RT-02 selection registry reported RT-02 PASSED, passed=1 (exit 5 from 19 constructed stubs)."
+    - "PASS: test_check_rt_contract.py, 14 tests OK."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "single AI session 0d7693cd-7c8c-449a-a43c-6e70178f4e22; coordinator local application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
