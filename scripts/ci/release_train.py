@@ -345,8 +345,36 @@ def _resolve_verified_raw_reply(
     return None, f"{role} {sid} missing verifiable raw reply text for reply_sha256 {expected_sha256[:12]}"
 
 
-def verify_owner_session_in_sqlite(db_path: Path, session_id: str, release_sha: str) -> Tuple[bool, str]:
-    """Read-only verification that an Owner approval session_id is a real cold-start so-mcp session bound to release_sha."""
+_PROMPT_EXPLICIT_OWNER_RE = re.compile(
+    r"(?:^\s*[-*#]*\s*Role\s*:\s*Owner\s+([A-I])\b|^\s*owner\s*:\s*([A-I])\b)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _owner_prompt_matches(prompt_text: str, expected_owner: str) -> bool:
+    """Verify that the so-mcp review prompt is bound to expected_owner (Fail-Closed against cross-owner reuse)."""
+    oid = (expected_owner or "").strip().upper()
+    if not oid:
+        return False
+    explicit_targets = {
+        (m.group(1) or m.group(2)).upper()
+        for m in _PROMPT_EXPLICIT_OWNER_RE.finditer(prompt_text or "")
+    }
+    if explicit_targets:
+        return explicit_targets == {oid}
+    return bool(re.search(rf"\bOwner\s+{re.escape(oid)}\b", prompt_text or "", re.IGNORECASE))
+
+
+def verify_owner_session_in_sqlite(
+    db_path: Path,
+    session_id: str,
+    release_sha: str,
+    *,
+    expected_owner: str,
+    expected_approval: ra.OwnerApproval,
+    comment_body: str = "",
+) -> Tuple[bool, str]:
+    """Read-only end-to-end verification that an Owner approval session in so-mcp matches owner, SHA, reply_sha256, and real approval block."""
     if not UUID_SESSION_RE.match(session_id or ""):
         return False, f"owner session_id {session_id!r} is not a valid UUID"
     if not db_path.is_file():
@@ -366,6 +394,8 @@ def verify_owner_session_in_sqlite(db_path: Path, session_id: str, release_sha: 
                 (session_id,),
             ).fetchall()
             min_sha = release_sha[:12] if len(release_sha) >= 12 else release_sha
+            latest_prompt: Optional[str] = None
+            latest_res_obj: Optional[Dict[str, Any]] = None
             for raw_args, raw_res in rows:
                 try:
                     args_obj = json.loads(raw_args or "{}")
@@ -376,10 +406,51 @@ def verify_owner_session_in_sqlite(db_path: Path, session_id: str, release_sha: 
                     continue
                 prompt_text = str(args_obj.get("prompt") or "")
                 if release_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
-                    if res_obj.get("reply_state") == "captured" and res_obj.get("receipt_durable"):
-                        return True, "ok"
-                    return False, f"owner session {session_id} latest reply not durably captured"
-            return False, f"owner session {session_id} has no session.send bound to {min_sha}"
+                    latest_prompt = prompt_text
+                    latest_res_obj = res_obj
+                    break
+            if latest_res_obj is None or latest_prompt is None:
+                return False, f"owner session {session_id} has no session.send bound to {min_sha}"
+            if not _owner_prompt_matches(latest_prompt, expected_owner):
+                return False, f"owner session {session_id} prompt is not bound to Owner {expected_owner}"
+            if latest_res_obj.get("reply_state") != "captured" or not latest_res_obj.get("receipt_durable"):
+                return False, f"owner session {session_id} latest reply not durably captured"
+            r_sha = str(latest_res_obj.get("reply_sha256") or "").strip()
+            if not r_sha:
+                return False, f"owner session {session_id} missing reply_sha256 in durable receipt"
+            reply_text, src_or_err = _resolve_verified_raw_reply(
+                db_path=db_path,
+                role="owner",
+                sid=session_id,
+                expected_sha256=r_sha,
+                res_obj=latest_res_obj,
+                evidence={"owner_reply": comment_body},
+            )
+            if reply_text is None:
+                return False, src_or_err
+            real_approval, parse_reason = ra.parse_owner_approval(
+                reply_text,
+                expected_owner=expected_owner,
+                expected_sha=release_sha,
+                expected_session_id=session_id,
+                require_expected_session_id=True,
+            )
+            if real_approval is None:
+                return False, f"owner session {session_id} real reply approval parse failed: {parse_reason}"
+            if (
+                real_approval.owner != expected_approval.owner
+                or real_approval.release_sha != expected_approval.release_sha
+                or real_approval.session_id != expected_approval.session_id
+                or real_approval.verdict != expected_approval.verdict
+                or real_approval.rejected_prs != expected_approval.rejected_prs
+            ):
+                return (
+                    False,
+                    f"owner session {session_id} Issue comment does not match real so-mcp reply "
+                    f"(comment={expected_approval.verdict}/{expected_approval.rejected_prs} vs "
+                    f"real={real_approval.verdict}/{real_approval.rejected_prs})",
+                )
+            return True, "ok"
         finally:
             con.close()
     except sqlite3.Error as exc:
@@ -1216,21 +1287,47 @@ def run_release_train(
                     if approval_issue is not None:
                         if not session_db or not Path(session_db).is_file():
                             raise RuntimeError("--approval-issue requires a readable --session-db for Owner session provenance (Fail-Closed)")
-                        raw_comments = json.loads(gh._run(["gh", "api", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
+                        raw_payload = json.loads(gh._run(["gh", "api", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
+                        raw_comments = [
+                            c
+                            for item in (raw_payload if isinstance(raw_payload, list) else [])
+                            for c in (item if isinstance(item, list) else [item])
+                            if isinstance(c, dict)
+                        ]
                         for c in raw_comments:
                             body = str(c.get("body") or "")
                             for oid in impacted_module_owners + [chief_owner]:
                                 parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
                                 if parsed is not None:
-                                    ok_os, _ = verify_owner_session_in_sqlite(Path(session_db), parsed.session_id, last_good_sha)
+                                    ok_os, _ = verify_owner_session_in_sqlite(
+                                        Path(session_db),
+                                        parsed.session_id,
+                                        last_good_sha,
+                                        expected_owner=oid,
+                                        expected_approval=parsed,
+                                        comment_body=body,
+                                    )
                                     if ok_os:
                                         collected.append(parsed)
+
+                    pr_worker_sessions: List[str] = []
+                    for p in surviving_prs:
+                        for cbody in p.comments or []:
+                            for m_ev in REVIEW_EVIDENCE_RE.finditer(cbody or ""):
+                                try:
+                                    ev_obj = json.loads(m_ev.group(1))
+                                    ws = str(ev_obj.get("worker_session") or "").strip()
+                                    if ws:
+                                        pr_worker_sessions.append(ws)
+                                except json.JSONDecodeError:
+                                    continue
 
                     approval_decision = ra.verify_all_owner_approvals(
                         impacted_module_owners,
                         chief_owner,
                         collected,
                         expected_sha=last_good_sha,
+                        forbidden_sessions=pr_worker_sessions,
                     )
                     if approval_decision.approved:
                         break
