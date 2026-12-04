@@ -36,7 +36,7 @@
     "total_lines": 120
   },
   "format_version": 1,
-  "head_sha": "a325731f1eddef5a113f775452ee36871297b730",
+  "head_sha": "a537fa004372db4317584dce6aeba7cf19440c48",
   "required_contexts": [
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
