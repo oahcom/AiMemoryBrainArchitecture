@@ -134,10 +134,60 @@ class ApprovalGateDecision:
     approvals: tuple[OwnerApproval, ...] = field(default_factory=tuple)
 
 
+def _validate_repo_relative_path(raw_path: str, *, repo_root: Path | None = None) -> Path:
+    """Reject empty, absolute, backslash, NUL, '..'-traversal, or symlink-escaping paths."""
+    if not raw_path or "\x00" in raw_path or "\\" in raw_path:
+        raise ValueError(f"Invalid repository-relative path: {raw_path!r}")
+    rel = Path(raw_path.strip())
+    if rel.is_absolute() or ".." in rel.parts or not rel.parts:
+        raise ValueError(f"Path traversal or absolute path forbidden: {raw_path!r}")
+    if repo_root is not None:
+        root_resolved = repo_root.resolve()
+        target_resolved = (root_resolved / rel).resolve()
+        if not target_resolved.is_relative_to(root_resolved):
+            raise ValueError(f"Path escapes repository root: {raw_path!r}")
+    return rel
+
+
+def _read_repo_file(repo_root: Path, rel_path: str, *, trusted_ref: str | None = None) -> str:
+    """Read a repository file from a trusted Git ref (preferred) or confined working tree."""
+    if trusted_ref is not None:
+        ref = trusted_ref.strip()
+        if not ref or ref.startswith("-"):
+            raise ValueError(f"Invalid trusted Git ref: {trusted_ref!r}")
+        clean_rel = _validate_repo_relative_path(rel_path)
+        proc = subprocess.run(
+            ["git", "show", f"{ref}:{clean_rel.as_posix()}"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return proc.stdout
+    clean_rel = _validate_repo_relative_path(rel_path, repo_root=repo_root)
+    target = repo_root / clean_rel
+    if not target.is_file():
+        raise FileNotFoundError(f"Missing baseline owner prompt: {target}")
+    return target.read_text(encoding="utf-8")
+
+
 def load_release_owners(config_path: Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
     data = json.loads(Path(config_path).read_text(encoding="utf-8"))
     if not isinstance(data, dict) or "owners" not in data or "chief_owner" not in data:
         raise ValueError(f"Invalid release owners config: {config_path}")
+    return data
+
+
+def load_release_owners_from_git(
+    repo_root: Path,
+    ref: str,
+    rel_path: str = "scripts/ci/config/release-owners.json",
+) -> dict[str, Any]:
+    """Load release-owners.json strictly from a trusted Git ref (e.g. main_sha)."""
+    raw = _read_repo_file(repo_root, rel_path, trusted_ref=ref)
+    data = json.loads(raw)
+    if not isinstance(data, dict) or "owners" not in data or "chief_owner" not in data:
+        raise ValueError(f"Invalid release owners config at {ref}:{rel_path}")
     return data
 
 
@@ -180,13 +230,11 @@ def build_owner_review_prompt(
     changed_files: Sequence[str],
     diff_summary: str,
     prior_module_approvals: Sequence[OwnerApproval] = (),
+    trusted_ref: str | None = None,
 ) -> str:
     """Build a self-contained cold-start ChatGPT prompt reusing the repo baseline prompt."""
     spec = config["owners"][owner_id]
-    prompt_file = repo_root / spec["prompt_path"]
-    if not prompt_file.is_file():
-        raise FileNotFoundError(f"Missing baseline owner prompt: {prompt_file}")
-    baseline_prompt = prompt_file.read_text(encoding="utf-8").strip()
+    baseline_prompt = _read_repo_file(repo_root, spec["prompt_path"], trusted_ref=trusted_ref).strip()
 
     role = spec["role"]
     is_chief = bool(spec.get("is_chief_owner"))

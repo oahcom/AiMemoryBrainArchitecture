@@ -1215,7 +1215,7 @@ def run_release_train(
                         surviving_prs.extend(ok_items)
 
                 # Phase 1C: Canonical A-I Approval Gate on staging (with reject -> eject -> rebuild -> re-verify loop)
-                owners_cfg = ra.load_release_owners(Path(tmpdir) / "scripts" / "ci" / "config" / "release-owners.json")
+                owners_cfg = ra.load_release_owners_from_git(Path(tmpdir), main_sha)
                 max_approval_rounds = max(1, len(surviving_prs))
                 for _round in range(max_approval_rounds):
                     if not surviving_prs or last_good_sha == main_sha:
@@ -1244,6 +1244,7 @@ def run_release_train(
                                 pr_numbers=accepted,
                                 changed_files=changed_files,
                                 diff_summary=diff_summary,
+                                trusted_ref=main_sha,
                             )
                             raw_reply, dispatched_sid = ra.dispatch_chatgpt_owner_eval_with_session(
                                 eval_argv, prompt, require_session_id=True
@@ -1270,6 +1271,7 @@ def run_release_train(
                                 changed_files=changed_files,
                                 diff_summary=diff_summary,
                                 prior_module_approvals=collected,
+                                trusted_ref=main_sha,
                             )
                             raw_chief, chief_sid = ra.dispatch_chatgpt_owner_eval_with_session(
                                 eval_argv, chief_prompt, require_session_id=True
@@ -1333,7 +1335,8 @@ def run_release_train(
                     )
                     if approval_decision.approved:
                         break
-                    rejected_set = set(approval_decision.rejected_prs)
+                    surviving_nums = {p.number for p in surviving_prs}
+                    rejected_set = set(approval_decision.rejected_prs) & surviving_nums
                     if not rejected_set:
                         break
                     for bad_pr_num in sorted(rejected_set):

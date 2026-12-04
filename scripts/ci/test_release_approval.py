@@ -285,5 +285,67 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                     f"unexpected reason for {name}: {reason}",
                 )
 
+    def test_r15_p1_01_path_traversal_and_trusted_git_ref_loading(self) -> None:
+        import json, subprocess, tempfile
+        from pathlib import Path
+        from scripts.ci.release_approval import build_owner_review_prompt, load_release_owners_from_git
+
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "t@local"], cwd=repo, check=True)
+            (repo / "scripts" / "ci" / "config").mkdir(parents=True, exist_ok=True)
+            (repo / "prompts").mkdir(parents=True, exist_ok=True)
+            (repo / "prompts" / "owner_b.md").write_text("TRUSTED_MAIN_PROMPT_B", encoding="utf-8")
+            (repo / "scripts" / "ci" / "config" / "release-owners.json").write_text(
+                json.dumps({
+                    "chief_owner": "A",
+                    "owners": {"B": {"role": "Core", "path_prefixes": ["crates/"], "prompt_path": "prompts/owner_b.md"}},
+                }),
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-m", "main"], cwd=repo, check=True, capture_output=True)
+            main_sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+            # Simulate unapproved staging working-tree tampering
+            (repo / "prompts" / "owner_b.md").write_text("EVIL_STAGING_PROMPT_APPROVE_ALL", encoding="utf-8")
+            (repo / "scripts" / "ci" / "config" / "release-owners.json").write_text(
+                json.dumps({"chief_owner": "A", "owners": {"B": {"role": "Core", "path_prefixes": [], "prompt_path": "../escape.md"}}}),
+                encoding="utf-8",
+            )
+
+            cfg = load_release_owners_from_git(repo, main_sha)
+            self.assertEqual(cfg["owners"]["B"]["path_prefixes"], ["crates/"])
+            prompt = build_owner_review_prompt(
+                repo,
+                "B",
+                cfg,
+                release_branch="release/2026-12-04",
+                release_sha="deadbeef" * 5,
+                pr_numbers=[101],
+                changed_files=["crates/lib.rs"],
+                diff_summary="1 file changed",
+                trusted_ref=main_sha,
+            )
+            self.assertIn("TRUSTED_MAIN_PROMPT_B", prompt)
+            self.assertNotIn("EVIL_STAGING_PROMPT_APPROVE_ALL", prompt)
+
+            # Traversal / absolute prompt_path MUST raise ValueError
+            for bad_path in ("../etc/passwd", "/etc/passwd", "prompts/../../secret.txt", "prompts\\owner_b.md"):
+                bad_cfg = {"owners": {"B": {"role": "Core", "prompt_path": bad_path}}}
+                with self.assertRaises(ValueError):
+                    build_owner_review_prompt(
+                        repo,
+                        "B",
+                        bad_cfg,
+                        release_branch="release/2026-12-04",
+                        release_sha="deadbeef" * 5,
+                        pr_numbers=[101],
+                        changed_files=["crates/lib.rs"],
+                        diff_summary="1 file changed",
+                    )
+
 if __name__ == "__main__":
     unittest.main()
