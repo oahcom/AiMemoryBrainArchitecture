@@ -16,9 +16,10 @@
 #     expires_on;
 #   - expires_on is at most 30 days out, so an exemption cannot outlive a
 #     sprint and cannot silently become permanent;
-#   - the three required contexts -- "rust-workspace-test",
-#     "BMCP conformance suite (hard gate)", "GOV-DOC-001 structural checks" --
-#     are never listed: exempting one of those would delete the gate itself;
+#   - the six required contexts -- "rust-workspace-test", "BMCP
+#     conformance suite (hard gate)", "GOV-DOC-001 structural checks",
+#     "Test reachability", "crate-layering", "rt-gates" -- are never listed:
+#     exempting one of those would delete the gate itself;
 #   - entry count never exceeds the number of non-green contexts on main.
 #
 # WHY ONLY UNCONDITIONAL CONTEXTS ARE LISTED (measured, not assumed):
