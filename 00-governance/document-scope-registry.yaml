@@ -194,23 +194,47 @@ backlog:
     reason: "Backlog of architecture documents under docs/ outside the mirrors and the individually governed gap record. They remain subject to GOV-DOC-002 scanning and classification; this entry is not an exemption. Some entries may already carry metadata; they remain in the backlog until the directory is fully migrated. The prose deliberately does not restate the count: `documents:` is the only place a count may appear."
     reason_zh: "docs/ 下镜像与单独受治理的缺口记录之外的架构文档积压。它们仍受 GOV-DOC-002 扫描和分类要求约束；列入此处不构成豁免。其中部分条目可能已经带有元数据；在整个目录完成迁移前，它们仍保留在积压中。此处刻意不复述数量：`documents:` 是唯一允许出现数量的位置。"
 
-# Classification scopes (path C): named ownership for governed documents that
-# will never carry a `document_metadata` block. This is not a fourth state and
-# not an exemption: the file is still governed, still counted, and still fails
-# `--strict`. What a scope adds is an auditable answer to "which register does
-# this belong to", plus the exact set of paths it holds, pinned in `baseline:`
-# and checked against the disk on every run, so the answer cannot become a
-# place to file documents nobody has looked at. Scope membership
-# is computed only over documents that already lack metadata; it never moves a
-# document into `classified`, and it never covers `docs/en` or `docs/zh-CN`,
-# whose mirrors stay governed and uncategorized (DM-14).
-# 分类归属（路径 C）：为**永远不会带 `document_metadata` 块**的受治理文档登记具名归属。
-# 它不是第四种状态，也不是豁免：文件仍受治理、仍被计数、仍会在 `--strict` 下失败。
-# 归属提供的是可审计的答案——"这份文档属于哪个登记册"，以及它**钉住的路径集合**
-# （`baseline:`），每次运行都与磁盘核对；因此它不能变成堆放没人看过的文档的地方。
-# 比较的是集合而不是数量：数量在只增不减的集合上必然过期，而集合差集能指出是哪几篇。
-# 归属只在**已经缺元数据**的文档上计算，绝不把文档移入 `classified`，也绝不覆盖
-# `docs/en`、`docs/zh-CN`：镜像永远受治理、永不归类（DM-14）。
+# Classification scopes (path C): versioned, auditable predicates defining
+# membership in named registers of governed documents. A predicate baseline
+# records its rule identifier and version, not an enumerated snapshot of paths.
+#
+# The historical-archive predicate has two independent effects:
+# (1) In non-strict incremental runs, a document matching a successfully
+#     validated predicate is classified into this scope without requiring a
+#     document_metadata block. This is a narrowly bounded DM-01 treatment,
+#     not a removal from governance.
+# (2) Existing historical-archive documents remain content-frozen. Changes
+#     detected against the merge-base are rejected by DM-14. Predicate
+#     membership does not authorize edits, deletion, or replacement.
+#
+# Every member remains governed and counted. Predicate members remain subject
+# to --strict, and the repository accounting identity is unchanged. Invalid
+# predicate identifiers, unsupported versions, or include/exclude definitions
+# inconsistent with the implementation never grant the DM-01 treatment.
+# Bilingual mirrors remain ineligible for this scope.
+#
+# A predicate version change is a rule change, not a membership refresh.
+# It requires coordinated changes to the implementation, this registry,
+# the policy, and tests. An unsupported version fails closed even when the
+# resulting member set happens to be unchanged.
+#
+# 分类归属（路径 C）：使用版本化、可审计的谓词定义具名治理登记范围的
+# 成员资格。谓词 baseline 记录规则标识及版本，不再枚举固定文件路径快照。
+#
+# historical-archive 谓词具有两个相互独立的作用：
+# (1) 在非 strict 增量检查中，只有成功通过完整验证的谓词成员才归入该
+#     scope，且不要求其具有 document_metadata 块。这是边界明确的 DM-01
+#     处理规则，不代表文件退出治理范围。
+# (2) 已存在的 historical-archive 文件仍然受到内容冻结约束。相对于
+#     merge-base 检测到的修改由 DM-14 拒绝。谓词成员资格不授权修改、
+#     删除或替换文件。
+#
+# 所有成员仍受治理并计入总数。谓词成员仍受 --strict 约束，仓库会计恒等式
+# 保持不变。谓词标识非法、版本未实现或 include/exclude 与代码实现不一致时，
+# 均不得获得 DM-01 处理。双语镜像仍不得归入此 scope。
+#
+# 谓词版本变化代表规则变化，而非成员刷新。必须同步修改实现、登记表、
+# 策略文本和测试。即使成员集合没有变化，未实现的版本也必须 fail closed。
 categorized_scopes:
 
   historical-archive:
