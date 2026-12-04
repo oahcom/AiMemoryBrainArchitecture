@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-007
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2184
+  pull_request_number: null
+  source_branch: lane/rt-11-whole-turn-rotation
+  created_at: "2026-12-04T07:03:00Z"
+  expires_at: "2026-12-18T07:03:00Z"
+  nonce: "4e2de608d88158eaeb5c46d02223ad1a"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-007/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-007
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
