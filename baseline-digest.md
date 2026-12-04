@@ -36,7 +36,16 @@
     "total_lines": 120
   },
   "format_version": 1,
-  "head_sha": "8ced5e14957710f8d778dd1f5420639312db36ce",
+  "head_sha": "bcfd860e6f5c67969b82cd7964fc95fe7d59101c",
+  "release_train_rules": {
+    "claim_cli": "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
+    "daily_window_cst": "22:00",
+    "direct_merge_main_allowed": false,
+    "guide": "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
+    "pr_target_branch": "main",
+    "ready_label": "ready-for-release",
+    "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker, reviewer_1, reviewer_2; 2 consecutive cold-start APPROVE matching head_sha)"
+  },
   "required_contexts": [
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
@@ -55,8 +64,8 @@
       "lines": 1751
     },
     "crates": {
-      "files": 256,
-      "lines": 146859
+      "files": 257,
+      "lines": 147176
     }
   }
 }
