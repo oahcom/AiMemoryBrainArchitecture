@@ -19,6 +19,7 @@ from generate_baseline_digest import (
     MAX_DIGEST_BYTES,
     compute_sha256,
     generate_digest,
+    load_active_allowlist,
 )
 
 
@@ -323,7 +324,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
 
     def test_active_allowlist_exemptions_are_accurate(self) -> None:
         expected = load_expected_exemptions()
-        actual = self.document["active_exemptions"]
+        actual = self.document["allowlist_entries"]
 
         self.assertEqual(actual["entries"], expected)
         self.assertEqual(actual["count"], len(expected))
@@ -338,6 +339,44 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertTrue(
             all("reason" not in entry for entry in actual["entries"])
         )
+
+    def test_allowlist_rejects_invalid_expires_on_dates(self) -> None:
+        invalid_dates = (
+            "2026-2-03",
+            "2026/02/03",
+            "2026-02-30",
+            "not-a-date",
+            "2026-02-03T00:00:00",
+        )
+
+        for expires_on in invalid_dates:
+            with self.subTest(expires_on=expires_on):
+                with tempfile.TemporaryDirectory() as temporary:
+                    repo_root = Path(temporary)
+                    allowlist_path = repo_root / ALLOWLIST_PATH.relative_to(
+                        REPO_ROOT
+                    )
+                    allowlist_path.parent.mkdir(
+                        parents=True,
+                        exist_ok=True,
+                    )
+                    allowlist_path.write_text(
+                        yaml.safe_dump(
+                            {
+                                "entries": [
+                                    {
+                                        "context": "test-context",
+                                        "work_item_id": "test-work-item",
+                                        "expires_on": expires_on,
+                                    }
+                                ]
+                            }
+                        ),
+                        encoding="utf-8",
+                    )
+
+                    with self.assertRaises(ValueError):
+                        load_active_allowlist(repo_root)
 
     def test_rust_snapshot_is_accurate_and_nonempty(self) -> None:
         expected = expected_rust_snapshot(REPO_ROOT)
@@ -460,6 +499,21 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertNotIn("pull_request", triggers)
 
         self.assertEqual(document.get("permissions"), {})
+
+    def test_workflow_pins_pyyaml_version(self) -> None:
+        document = load_workflow()
+        steps = document["jobs"]["generate-and-attest"]["steps"]
+
+        install_step = next(
+            step
+            for step in steps
+            if step.get("name") == "Install PyYAML"
+        )
+
+        self.assertEqual(
+            install_step["run"],
+            "python3 -m pip install --disable-pip-version-check PyYAML==6.0.2",
+        )
 
     def test_workflow_concurrency_contract(self) -> None:
         document = load_workflow()
