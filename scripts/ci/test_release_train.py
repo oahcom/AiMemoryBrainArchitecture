@@ -1310,5 +1310,20 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertFalse(parse_strict_final_verdict("> Quoted historical conclusion:\nVerdict: APPROVE")[0])
         self.assertTrue(parse_strict_final_verdict("> Quoted historical conclusion:\n\nFinal Verdict: APPROVE")[0])
 
+
+    def test_r21_p1_01_markdown_bold_underscore_verdict_kv_and_json_final_verdict(self) -> None:
+        from scripts.ci.release_train import parse_strict_final_verdict
+        for bad in (
+            "Status: APPROVE\n\n**Final Verdict**: REJECT\n",
+            "Status: APPROVE\n\n**FINAL_VERDICT**: REJECT\n",
+            "Decision: APPROVE\n\n__Verdict__: REJECT\n",
+            "Status: APPROVE\n\n**最终裁决**：REJECT\n",
+            'Status: APPROVE\n\n{"final_verdict": "REJECT"}\n',
+        ):
+            ok, _ = parse_strict_final_verdict(bad)
+            self.assertFalse(ok, f"Expected Fail-Closed on {bad!r}")
+        ok_good, reason = parse_strict_final_verdict("All checks clean.\n**Final Verdict**: APPROVE\n")
+        self.assertTrue(ok_good, reason)
+
 if __name__ == "__main__":
     unittest.main()

@@ -318,10 +318,10 @@ def _strip_markdown_code(text: str) -> str:
     return _strip_non_authoritative_text(text)
 
 _VERDICT_KV_LINE_RE = re.compile(
-    r"^\s*(?:[#>*\-\s]*)(?:final[\s_]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
+    r"^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,
 )
-_VERDICT_JSON_RE = re.compile(r'"verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
+_VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
     r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
     re.IGNORECASE,
