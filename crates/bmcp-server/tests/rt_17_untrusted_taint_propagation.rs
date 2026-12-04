@@ -255,3 +255,432 @@ fn rt17_tainted_input_is_refused_at_the_trust_boundary() {
         .require_untainted()
         .is_err());
 }
+
+use bmcp_server::{
+    composition::ProductionMemoryReadComposition, AuthenticatedTransportIdentity, RequestOutcome,
+    TransportAuthenticationError, TransportAuthenticator,
+};
+use memory_context::{
+    build_context, ContextBudget, ContextCandidate, ContextIdentity, ContextTier,
+};
+use memory_domain::{
+    Claim, ContentTrust, ContentTrustState, EpistemicStatus, Memory, MemoryLifecycle,
+    MemoryVersion, OpaqueId, ScopeKind, ScopeRef, TaintedInputError,
+};
+use memory_storage::{CommitRequest, MemoryStorage};
+use memory_storage_sqlite::SqliteMemoryStorage;
+use serde_json::Value;
+
+const TRUST_TENANT: &str = "tenant-trust";
+const TRUST_CREDENTIAL: &[u8] = b"tenant-trust-credential";
+
+struct TrustAuthenticator;
+
+impl TransportAuthenticator for TrustAuthenticator {
+    fn authenticate(
+        &self,
+        credential: &[u8],
+    ) -> Result<AuthenticatedTransportIdentity, TransportAuthenticationError> {
+        if credential != TRUST_CREDENTIAL {
+            return Err(TransportAuthenticationError::InvalidCredential);
+        }
+
+        AuthenticatedTransportIdentity::from_verified_claims(
+            "trust-principal",
+            TRUST_TENANT,
+            "memory_reader",
+            [
+                "memory.candidates.read".to_owned(),
+                "memory.verified.read".to_owned(),
+            ],
+            [
+                "memory.search_candidates".to_owned(),
+                "memory.read_verified".to_owned(),
+            ],
+        )
+    }
+}
+
+fn trust_id(value: &str) -> OpaqueId {
+    OpaqueId::new(value).expect("test identifiers are non-empty")
+}
+
+fn trust_scope() -> ScopeRef {
+    ScopeRef {
+        scope_id: trust_id(TRUST_TENANT),
+        scope_kind: ScopeKind::Project,
+        namespace_key: "tenant".to_owned(),
+    }
+}
+
+fn trust_path(label: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!(
+        "rt17-trust-{label}-{}-{}.db",
+        std::process::id(),
+        std::thread::current().name().unwrap_or("test")
+    ))
+}
+
+fn remove_trust_files(path: &std::path::Path) {
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_file(path.with_extension("db-wal"));
+    let _ = std::fs::remove_file(path.with_extension("db-shm"));
+}
+
+/// Seeds one tenant version, optionally with a trust declaration.
+fn seed_version(
+    storage: &mut SqliteMemoryStorage,
+    memory: &str,
+    version: &str,
+    content: &str,
+    declaration: Option<ContentTrustState>,
+) {
+    let scope = trust_scope();
+    storage
+        .create_memory(
+            Memory {
+                memory_id: trust_id(memory),
+                memory_kind: "rt17-trust".to_owned(),
+                scope_refs: vec![scope.clone()],
+                current_version_id: None,
+                lifecycle_state: MemoryLifecycle::Active,
+                retention_class: "test".to_owned(),
+                sensitivity: "test".to_owned(),
+                created_at: "2026-12-04T00:00:00Z".to_owned(),
+                updated_at: "2026-12-04T00:00:00Z".to_owned(),
+            },
+            std::slice::from_ref(&scope),
+        )
+        .expect("create trust-scoped memory");
+
+    let claim = Claim {
+        claim_id: trust_id(&format!("{memory}-claim")),
+        subject_ref: trust_id(&format!("{memory}-subject")),
+        predicate: "content".to_owned(),
+        object_value: content.to_owned(),
+        polarity: "positive".to_owned(),
+        epistemic_status: EpistemicStatus::Observed,
+        confidence: None,
+        temporal_ref: None,
+        asserted_at: "2026-12-04T00:00:00Z".to_owned(),
+        scope_refs: vec![scope.clone()],
+        qualifiers: Vec::new(),
+        evidence_refs: Vec::new(),
+    };
+
+    let request = CommitRequest {
+        memory_id: trust_id(memory),
+        expected_current_version: None,
+        new_version: MemoryVersion {
+            memory_version_id: trust_id(version),
+            memory_id: trust_id(memory),
+            version_number: 1,
+            parent_version_id: None,
+            created_at: "2026-12-04T00:00:00Z".to_owned(),
+            author_kind: "rt17-test".to_owned(),
+            change_reason: "seed content trust".to_owned(),
+            claims: vec![claim],
+            entity_refs: Vec::new(),
+            relation_refs: Vec::new(),
+            source_refs: Vec::new(),
+            provenance_refs: Vec::new(),
+            content_digest: format!("digest-{version}"),
+            schema_version: "1".to_owned(),
+        },
+        idempotency_key: format!("rt17-{version}-commit"),
+        request_digest: format!("rt17-{version}-digest"),
+    };
+
+    match declaration {
+        Some(state) => storage.commit_version_with_trust(request, state, &[scope]),
+        None => storage.commit_version(request, &[scope]),
+    }
+    .expect("commit trust-scoped version");
+}
+
+fn call_tool(
+    composition: &ProductionMemoryReadComposition,
+    method: &str,
+    arguments: Value,
+) -> Value {
+    let body = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1701,
+        "method": "tools/call",
+        "params": {
+            "name": method,
+            "tenant_id": TRUST_TENANT,
+            "principal_id": "trust-principal",
+            "arguments": arguments
+        }
+    })
+    .to_string()
+    .into_bytes();
+
+    let outcome = composition.handle_request(&body, TRUST_CREDENTIAL, &TrustAuthenticator);
+    let response_body = match outcome {
+        RequestOutcome::Responded { body } => body,
+        other => panic!("expected a JSON-RPC response, got {other:?}"),
+    };
+
+    let response: Value =
+        serde_json::from_str(&response_body).expect("valid response JSON");
+    let text = response["result"]["content"][0]["text"]
+        .as_str()
+        .expect("tool result should be text");
+
+    serde_json::from_str(text).expect("tool result should be JSON")
+}
+
+fn taint_from_json(value: &Value) -> TaintSet {
+    TaintSet {
+        untrusted_source: value["untrusted_source"]
+            .as_bool()
+            .expect("taint bit should be boolean"),
+        derived_from_untrusted: value["derived_from_untrusted"]
+            .as_bool()
+            .expect("taint bit should be boolean"),
+    }
+}
+
+fn candidate_with_taint(memory: &str, version: &str, content: &str, taint: TaintSet) -> ContextCandidate {
+    ContextCandidate {
+        entry_id: trust_id(&format!("{version}-entry")),
+        memory_id: trust_id(memory),
+        memory_version_id: trust_id(version),
+        memory_lifecycle: MemoryLifecycle::Active,
+        scope_refs: vec![trust_scope()],
+        tier: ContextTier::P0,
+        priority: 100,
+        activation_reason: "rt17 trust projection".to_owned(),
+        rendered_content: content.to_owned(),
+        source_refs: vec![trust_id("rt17-source")],
+        evidence_refs: Vec::new(),
+        epistemic_qualifiers: Vec::new(),
+        content_hash: memory_context::content_hash_for(content),
+        taint,
+    }
+}
+
+fn trust_identity() -> ContextIdentity {
+    ContextIdentity {
+        context_id: trust_id("rt17-context"),
+        scope_refs: vec![trust_scope()],
+        agent_id: trust_id("rt17-agent"),
+        agent_instance_id: trust_id("rt17-agent-instance"),
+        session_id: trust_id("rt17-session"),
+        task_id: None,
+        environment_id: None,
+        purpose: "rt17 trust projection".to_owned(),
+        schema_version: "1".to_owned(),
+    }
+}
+
+fn budget() -> ContextBudget {
+    ContextBudget {
+        max_entries: 4,
+        max_rendered_bytes: 1024,
+    }
+}
+
+#[test]
+fn search_and_read_return_the_declared_taint_not_a_constant() {
+    let path = trust_path("t6");
+    {
+        let mut storage = SqliteMemoryStorage::open(&path).expect("open storage");
+        seed_version(
+            &mut storage,
+            "memory-direct",
+            "version-direct",
+            "direct untrusted content",
+            Some(ContentTrustState::new(
+                ContentTrust::Unverified,
+                TaintSet::untrusted_source(),
+            )),
+        );
+        seed_version(
+            &mut storage,
+            "memory-clean",
+            "version-clean",
+            "declared clean content",
+            Some(ContentTrustState::new(ContentTrust::Trusted, TaintSet::clean())),
+        );
+    }
+    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+
+    let search = call_tool(
+        &composition,
+        "memory.search_candidates",
+        serde_json::json!({"query": "content"}),
+    );
+    let candidates = search["candidates"]
+        .as_array()
+        .expect("candidates should be an array");
+    assert_eq!(candidates.len(), 2);
+
+    for candidate in candidates {
+        let id = candidate["candidate_id"].as_str().expect("candidate id");
+        let expected = if id == "memory-direct|version-direct" {
+            TaintSet::untrusted_source()
+        } else {
+            assert_eq!(id, "memory-clean|version-clean");
+            TaintSet::clean()
+        };
+        assert_eq!(taint_from_json(&candidate["taint"]), expected, "{id}");
+    }
+
+    let clean = call_tool(
+        &composition,
+        "memory.read_verified",
+        serde_json::json!({"candidate_id": "memory-clean|version-clean"}),
+    );
+    assert_eq!(clean["trust"], "Trusted");
+    assert_eq!(taint_from_json(&clean["taint"]), TaintSet::clean());
+
+    let direct = call_tool(
+        &composition,
+        "memory.read_verified",
+        serde_json::json!({"candidate_id": "memory-direct|version-direct"}),
+    );
+    assert_eq!(direct["trust"], "Unverified");
+    assert_eq!(taint_from_json(&direct["taint"]), TaintSet::untrusted_source());
+
+    remove_trust_files(&path);
+}
+
+#[test]
+fn undeclared_rows_stay_conservative_in_the_adapter() {
+    let path = trust_path("t7");
+    {
+        let mut storage = SqliteMemoryStorage::open(&path).expect("open storage");
+        seed_version(
+            &mut storage,
+            "memory-undeclared",
+            "version-undeclared",
+            "no boundary declared this",
+            None,
+        );
+    }
+    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+
+    let read = call_tool(
+        &composition,
+        "memory.read_verified",
+        serde_json::json!({"candidate_id": "memory-undeclared|version-undeclared"}),
+    );
+
+    assert_eq!(read["trust"], "Unverified");
+    assert_eq!(
+        taint_from_json(&read["taint"]),
+        TaintSet {
+            untrusted_source: true,
+            derived_from_untrusted: true,
+        }
+    );
+
+    remove_trust_files(&path);
+}
+
+#[test]
+fn clean_content_entering_context_stays_clean_across_projection() {
+    let path = trust_path("t8");
+    let declared = ContentTrustState::new(ContentTrust::Trusted, TaintSet::clean());
+    {
+        let mut storage = SqliteMemoryStorage::open(&path).expect("open storage");
+        seed_version(
+            &mut storage,
+            "memory-clean",
+            "version-clean",
+            "declared clean content",
+            Some(declared),
+        );
+    }
+    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+
+    let read = call_tool(
+        &composition,
+        "memory.read_verified",
+        serde_json::json!({"candidate_id": "memory-clean|version-clean"}),
+    );
+    let stored_taint = taint_from_json(&read["taint"]);
+    assert!(!stored_taint.is_tainted());
+
+    let candidate = candidate_with_taint(
+        "memory-clean",
+        "version-clean",
+        read["content"].as_str().expect("content"),
+        stored_taint,
+    );
+    let compressed = candidate
+        .derive_rendered_content("compressed clean summary".to_owned())
+        .expect("derive rendered content");
+    assert!(!compressed.taint.is_tainted());
+
+    let snapshot = build_context(trust_identity(), 1, budget(), vec![compressed])
+        .expect("build context");
+    let entry = &snapshot.entries[0];
+    assert!(!entry.taint.is_tainted());
+
+    let projected = TaintSet::derived_from([entry.taint]);
+    assert!(!projected.is_tainted());
+    assert_eq!(projected.require_untainted(), Ok(()));
+
+    remove_trust_files(&path);
+}
+
+#[test]
+fn untrusted_content_stays_tainted_across_search_read_compression_projection() {
+    let path = trust_path("t9");
+    {
+        let mut storage = SqliteMemoryStorage::open(&path).expect("open storage");
+        seed_version(
+            &mut storage,
+            "memory-direct",
+            "version-direct",
+            "direct untrusted content",
+            Some(ContentTrustState::new(
+                ContentTrust::Unverified,
+                TaintSet::untrusted_source(),
+            )),
+        );
+    }
+    let composition = ProductionMemoryReadComposition::open(&path).expect("open composition");
+
+    let search = call_tool(
+        &composition,
+        "memory.search_candidates",
+        serde_json::json!({"query": "untrusted"}),
+    );
+    let searched = taint_from_json(&search["candidates"][0]["taint"]);
+    assert!(searched.is_tainted());
+
+    let read = call_tool(
+        &composition,
+        "memory.read_verified",
+        serde_json::json!({"candidate_id": "memory-direct|version-direct"}),
+    );
+    let read_taint = taint_from_json(&read["taint"]);
+    assert!(read_taint.is_tainted());
+
+    let candidate = candidate_with_taint(
+        "memory-direct",
+        "version-direct",
+        read["content"].as_str().expect("content"),
+        read_taint,
+    );
+    let compressed = candidate
+        .derive_rendered_content("compressed untrusted summary".to_owned())
+        .expect("derive rendered content");
+    assert!(compressed.taint.is_tainted());
+
+    let snapshot =
+        build_context(trust_identity(), 1, budget(), vec![compressed]).expect("build context");
+    let entry = &snapshot.entries[0];
+    assert!(entry.taint.is_tainted());
+
+    let projected = TaintSet::derived_from([entry.taint]);
+    assert!(projected.is_tainted());
+    assert_eq!(projected.require_untainted(), Err(TaintedInputError));
+
+    remove_trust_files(&path);
+}

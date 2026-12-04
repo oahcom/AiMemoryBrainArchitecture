@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 
-use memory_domain::{Memory, OpaqueId, ScopeKind, ScopeRef};
+use memory_domain::{ContentTrust, ContentTrustState, Memory, OpaqueId, ScopeKind, ScopeRef, TaintSet};
 use memory_storage_sqlite::SqliteMemoryStorage;
 use memory_store::MemoryStore;
 
@@ -129,12 +129,23 @@ impl SqliteMemoryReadPort {
         }
     }
 
-    fn conservative_trust() -> ContentTrustDto {
-        ContentTrustDto::Unverified
+    /// Projects a stored declaration. `None` means no boundary declared one,
+    /// and the projection is `Unverified`: authorization to read is not
+    /// evidence that the content is trusted.
+    fn trust_dto(state: Option<ContentTrustState>) -> ContentTrustDto {
+        ContentTrustDto::from_domain(state.map_or(ContentTrust::Unverified, |declared| declared.trust))
     }
 
-    fn conservative_taint() -> TaintSetDto {
-        TaintSetDto::from_bits(true, true)
+    /// Projects a stored taint declaration. `None` projects both taint bits,
+    /// the same fail-closed default the storage layer defines.
+    fn taint_dto(state: Option<ContentTrustState>) -> TaintSetDto {
+        TaintSetDto::from_domain(state.map_or(
+            TaintSet {
+                untrusted_source: true,
+                derived_from_untrusted: true,
+            },
+            |declared| declared.taint,
+        ))
     }
 }
 
@@ -191,6 +202,14 @@ impl MemoryReadPort for SqliteMemoryReadPort {
                 continue;
             }
 
+            let trust = store
+                .read_content_trust(
+                    &record.memory_id,
+                    &record.version_id,
+                    std::slice::from_ref(&scope),
+                )
+                .map_err(|_| MemoryReadPortError::Unavailable)?;
+
             let candidate_id =
                 Self::candidate_id(record.memory_id.as_str(), record.version_id.as_str());
 
@@ -198,8 +217,8 @@ impl MemoryReadPort for SqliteMemoryReadPort {
                 candidate_id: candidate_id.clone(),
                 tenant_id: request.tenant_id.clone(),
                 provenance: Self::conservative_provenance(&candidate_id),
-                trust: Self::conservative_trust(),
-                taint: Self::conservative_taint(),
+                trust: Self::trust_dto(trust),
+                taint: Self::taint_dto(trust),
             });
         }
 
@@ -244,13 +263,17 @@ impl MemoryReadPort for SqliteMemoryReadPort {
 
         let provenance = Self::conservative_provenance(&request.candidate_id);
 
+        let trust = store
+            .read_content_trust(&memory_id, &version_id, std::slice::from_ref(&scope))
+            .map_err(|_| MemoryReadPortError::Unavailable)?;
+
         Ok(ReadVerifiedResponse {
             candidate_id: request.candidate_id,
             tenant_id: request.tenant_id,
             content,
             provenance,
-            trust: Self::conservative_trust(),
-            taint: Self::conservative_taint(),
+            trust: Self::trust_dto(trust),
+            taint: Self::taint_dto(trust),
         })
     }
 }

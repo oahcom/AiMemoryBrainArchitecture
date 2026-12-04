@@ -88,6 +88,25 @@ impl TaintSetDto {
     }
 }
 
+impl ContentTrustDto {
+    /// Projects a domain trust declaration; the state is carried verbatim.
+    pub(crate) const fn from_domain(trust: memory_domain::ContentTrust) -> Self {
+        match trust {
+            memory_domain::ContentTrust::Trusted => Self::Trusted,
+            memory_domain::ContentTrust::Unverified => Self::Unverified,
+            memory_domain::ContentTrust::Rejected => Self::Rejected,
+        }
+    }
+}
+
+impl TaintSetDto {
+    /// Projects domain taint. Both bits are carried verbatim: this mapping is
+    /// not a sanitizer and cannot widen or narrow taint.
+    pub(crate) const fn from_domain(taint: memory_domain::TaintSet) -> Self {
+        Self::from_bits(taint.untrusted_source, taint.derived_from_untrusted)
+    }
+}
+
 /// Identity-bound candidate search request.
 ///
 /// `principal_id` and `tenant_id` are populated by bmcp-server from the
