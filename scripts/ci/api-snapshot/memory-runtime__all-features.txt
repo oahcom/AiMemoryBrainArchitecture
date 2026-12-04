@@ -1360,6 +1360,486 @@ impl<T> core::clone::CloneToUninit for memory_runtime::ShadowIndexSnapshot where
 pub unsafe fn memory_runtime::ShadowIndexSnapshot::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_runtime::ShadowIndexSnapshot
 pub fn memory_runtime::ShadowIndexSnapshot::from(T) -> T
+pub mod memory_runtime::lock_arbiter
+pub enum memory_runtime::lock_arbiter::AdmissionDecision
+pub memory_runtime::lock_arbiter::AdmissionDecision::Admitted
+pub memory_runtime::lock_arbiter::AdmissionDecision::RejectedCloseHandleOutsideL1
+impl core::clone::Clone for memory_runtime::lock_arbiter::AdmissionDecision
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::cmp::PartialEq for memory_runtime::lock_arbiter::AdmissionDecision
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::lock_arbiter::AdmissionDecision
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::StructuralPartialEq for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::Forget for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::Freeze for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::Move for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::Send for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::Sync for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::Unpin for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::AdmissionDecision
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::AdmissionDecision
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::AdmissionDecision where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::AdmissionDecision where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::AdmissionDecision::Error = never
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::AdmissionDecision where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::AdmissionDecision::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::lock_arbiter::AdmissionDecision where T: core::clone::Clone
+pub type memory_runtime::lock_arbiter::AdmissionDecision::Owned = T
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::clone_into(&self, &mut T)
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::lock_arbiter::AdmissionDecision where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::AdmissionDecision where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::AdmissionDecision where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::lock_arbiter::AdmissionDecision where T: core::clone::Clone
+pub unsafe fn memory_runtime::lock_arbiter::AdmissionDecision::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::AdmissionDecision
+pub fn memory_runtime::lock_arbiter::AdmissionDecision::from(T) -> T
+pub enum memory_runtime::lock_arbiter::ArbitrationError
+pub memory_runtime::lock_arbiter::ArbitrationError::AdmissionClosed
+pub memory_runtime::lock_arbiter::ArbitrationError::InvalidStateTransition
+pub memory_runtime::lock_arbiter::ArbitrationError::InvalidStateTransition::from: &'static str
+pub memory_runtime::lock_arbiter::ArbitrationError::InvalidStateTransition::to: &'static str
+pub memory_runtime::lock_arbiter::ArbitrationError::InvalidStateTransition::worker_id: alloc::string::String
+pub memory_runtime::lock_arbiter::ArbitrationError::L1HeldAcrossForbiddenBoundary
+pub memory_runtime::lock_arbiter::ArbitrationError::L1HeldAcrossForbiddenBoundary::boundary: &'static str
+pub memory_runtime::lock_arbiter::ArbitrationError::L3HeldDuringAdmission
+pub memory_runtime::lock_arbiter::ArbitrationError::LockOrderViolation
+pub memory_runtime::lock_arbiter::ArbitrationError::LockOrderViolation::held: alloc::vec::Vec<memory_runtime::lock_arbiter::LockLevel>
+pub memory_runtime::lock_arbiter::ArbitrationError::LockOrderViolation::requested: memory_runtime::lock_arbiter::LockLevel
+pub memory_runtime::lock_arbiter::ArbitrationError::LocksHeldAcrossForbiddenBoundary
+pub memory_runtime::lock_arbiter::ArbitrationError::LocksHeldAcrossForbiddenBoundary::boundary: &'static str
+pub memory_runtime::lock_arbiter::ArbitrationError::LocksHeldAcrossForbiddenBoundary::held: alloc::vec::Vec<memory_runtime::lock_arbiter::LockLevel>
+pub memory_runtime::lock_arbiter::ArbitrationError::MutexPoisoned
+pub memory_runtime::lock_arbiter::ArbitrationError::OpenHandlesRemaining(usize)
+pub memory_runtime::lock_arbiter::ArbitrationError::RestoreNotPending
+pub memory_runtime::lock_arbiter::ArbitrationError::UnknownWorker(alloc::string::String)
+impl core::clone::Clone for memory_runtime::lock_arbiter::ArbitrationError
+pub fn memory_runtime::lock_arbiter::ArbitrationError::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::lock_arbiter::ArbitrationError
+impl core::cmp::PartialEq for memory_runtime::lock_arbiter::ArbitrationError
+pub fn memory_runtime::lock_arbiter::ArbitrationError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::lock_arbiter::ArbitrationError
+pub fn memory_runtime::lock_arbiter::ArbitrationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::lock_arbiter::ArbitrationError
+impl core::marker::Forget for memory_runtime::lock_arbiter::ArbitrationError
+impl core::marker::Freeze for memory_runtime::lock_arbiter::ArbitrationError
+impl core::marker::Move for memory_runtime::lock_arbiter::ArbitrationError
+impl core::marker::Send for memory_runtime::lock_arbiter::ArbitrationError
+impl core::marker::Sync for memory_runtime::lock_arbiter::ArbitrationError
+impl core::marker::Unpin for memory_runtime::lock_arbiter::ArbitrationError
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::ArbitrationError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::ArbitrationError
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::ArbitrationError
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::ArbitrationError where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::ArbitrationError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::ArbitrationError where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::ArbitrationError::Error = never
+pub fn memory_runtime::lock_arbiter::ArbitrationError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::ArbitrationError where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::ArbitrationError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::ArbitrationError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::lock_arbiter::ArbitrationError where T: core::clone::Clone
+pub type memory_runtime::lock_arbiter::ArbitrationError::Owned = T
+pub fn memory_runtime::lock_arbiter::ArbitrationError::clone_into(&self, &mut T)
+pub fn memory_runtime::lock_arbiter::ArbitrationError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::lock_arbiter::ArbitrationError where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ArbitrationError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::ArbitrationError where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ArbitrationError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::ArbitrationError where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ArbitrationError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::lock_arbiter::ArbitrationError where T: core::clone::Clone
+pub unsafe fn memory_runtime::lock_arbiter::ArbitrationError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::ArbitrationError
+pub fn memory_runtime::lock_arbiter::ArbitrationError::from(T) -> T
+pub enum memory_runtime::lock_arbiter::ExecutorError
+pub memory_runtime::lock_arbiter::ExecutorError::Broken
+pub memory_runtime::lock_arbiter::ExecutorError::Poisoned
+pub memory_runtime::lock_arbiter::ExecutorError::QueueFull
+impl core::clone::Clone for memory_runtime::lock_arbiter::ExecutorError
+pub fn memory_runtime::lock_arbiter::ExecutorError::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::lock_arbiter::ExecutorError
+impl core::cmp::PartialEq for memory_runtime::lock_arbiter::ExecutorError
+pub fn memory_runtime::lock_arbiter::ExecutorError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::lock_arbiter::ExecutorError
+pub fn memory_runtime::lock_arbiter::ExecutorError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::StructuralPartialEq for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::Forget for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::Freeze for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::Move for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::Send for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::Sync for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::Unpin for memory_runtime::lock_arbiter::ExecutorError
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::ExecutorError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::ExecutorError
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::ExecutorError
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::ExecutorError where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::ExecutorError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::ExecutorError where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::ExecutorError::Error = never
+pub fn memory_runtime::lock_arbiter::ExecutorError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::ExecutorError where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::ExecutorError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::ExecutorError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::lock_arbiter::ExecutorError where T: core::clone::Clone
+pub type memory_runtime::lock_arbiter::ExecutorError::Owned = T
+pub fn memory_runtime::lock_arbiter::ExecutorError::clone_into(&self, &mut T)
+pub fn memory_runtime::lock_arbiter::ExecutorError::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::lock_arbiter::ExecutorError where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ExecutorError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::ExecutorError where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ExecutorError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::ExecutorError where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ExecutorError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::lock_arbiter::ExecutorError where T: core::clone::Clone
+pub unsafe fn memory_runtime::lock_arbiter::ExecutorError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::ExecutorError
+pub fn memory_runtime::lock_arbiter::ExecutorError::from(T) -> T
+#[repr(u8)] pub enum memory_runtime::lock_arbiter::LockLevel
+pub memory_runtime::lock_arbiter::LockLevel::L0 = 0
+pub memory_runtime::lock_arbiter::LockLevel::L1 = 2
+pub memory_runtime::lock_arbiter::LockLevel::L2 = 1
+pub memory_runtime::lock_arbiter::LockLevel::L3 = 3
+pub memory_runtime::lock_arbiter::LockLevel::L4 = 4
+impl core::clone::Clone for memory_runtime::lock_arbiter::LockLevel
+pub fn memory_runtime::lock_arbiter::LockLevel::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::lock_arbiter::LockLevel
+impl core::cmp::Ord for memory_runtime::lock_arbiter::LockLevel
+pub fn memory_runtime::lock_arbiter::LockLevel::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for memory_runtime::lock_arbiter::LockLevel
+pub fn memory_runtime::lock_arbiter::LockLevel::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for memory_runtime::lock_arbiter::LockLevel
+pub fn memory_runtime::lock_arbiter::LockLevel::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for memory_runtime::lock_arbiter::LockLevel
+pub fn memory_runtime::lock_arbiter::LockLevel::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::StructuralPartialEq for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::Forget for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::Freeze for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::Move for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::Send for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::Sync for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::Unpin for memory_runtime::lock_arbiter::LockLevel
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::LockLevel
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::LockLevel
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::LockLevel
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::LockLevel where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::LockLevel::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::LockLevel where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::LockLevel::Error = never
+pub fn memory_runtime::lock_arbiter::LockLevel::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::LockLevel where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::LockLevel::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::LockLevel::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::lock_arbiter::LockLevel where T: core::clone::Clone
+pub type memory_runtime::lock_arbiter::LockLevel::Owned = T
+pub fn memory_runtime::lock_arbiter::LockLevel::clone_into(&self, &mut T)
+pub fn memory_runtime::lock_arbiter::LockLevel::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::lock_arbiter::LockLevel where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::LockLevel::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::LockLevel where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::LockLevel::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::LockLevel where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::LockLevel::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::lock_arbiter::LockLevel where T: core::clone::Clone
+pub unsafe fn memory_runtime::lock_arbiter::LockLevel::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::LockLevel
+pub fn memory_runtime::lock_arbiter::LockLevel::from(T) -> T
+pub enum memory_runtime::lock_arbiter::ReclaimReason
+pub memory_runtime::lock_arbiter::ReclaimReason::AdmissionRejectedClosed
+pub memory_runtime::lock_arbiter::ReclaimReason::HandleCloseCrashP012
+pub memory_runtime::lock_arbiter::ReclaimReason::PendingAdmitTimeoutCrash
+pub memory_runtime::lock_arbiter::ReclaimReason::RestoreDrain
+pub memory_runtime::lock_arbiter::ReclaimReason::SpawnAdmitTimeout
+impl core::clone::Clone for memory_runtime::lock_arbiter::ReclaimReason
+pub fn memory_runtime::lock_arbiter::ReclaimReason::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::lock_arbiter::ReclaimReason
+impl core::cmp::PartialEq for memory_runtime::lock_arbiter::ReclaimReason
+pub fn memory_runtime::lock_arbiter::ReclaimReason::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::lock_arbiter::ReclaimReason
+pub fn memory_runtime::lock_arbiter::ReclaimReason::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::StructuralPartialEq for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::Forget for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::Freeze for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::Move for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::Send for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::Sync for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::Unpin for memory_runtime::lock_arbiter::ReclaimReason
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::ReclaimReason
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::ReclaimReason
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::ReclaimReason
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::ReclaimReason where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::ReclaimReason::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::ReclaimReason where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::ReclaimReason::Error = never
+pub fn memory_runtime::lock_arbiter::ReclaimReason::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::ReclaimReason where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::ReclaimReason::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::ReclaimReason::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::lock_arbiter::ReclaimReason where T: core::clone::Clone
+pub type memory_runtime::lock_arbiter::ReclaimReason::Owned = T
+pub fn memory_runtime::lock_arbiter::ReclaimReason::clone_into(&self, &mut T)
+pub fn memory_runtime::lock_arbiter::ReclaimReason::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::lock_arbiter::ReclaimReason where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ReclaimReason::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::ReclaimReason where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ReclaimReason::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::ReclaimReason where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::ReclaimReason::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::lock_arbiter::ReclaimReason where T: core::clone::Clone
+pub unsafe fn memory_runtime::lock_arbiter::ReclaimReason::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::ReclaimReason
+pub fn memory_runtime::lock_arbiter::ReclaimReason::from(T) -> T
+pub enum memory_runtime::lock_arbiter::RestoreState
+pub memory_runtime::lock_arbiter::RestoreState::Idle
+pub memory_runtime::lock_arbiter::RestoreState::Replacing
+pub memory_runtime::lock_arbiter::RestoreState::Replacing::restore_op_id: alloc::string::String
+pub memory_runtime::lock_arbiter::RestoreState::RestorePending
+pub memory_runtime::lock_arbiter::RestoreState::RestorePending::restore_op_id: alloc::string::String
+impl core::clone::Clone for memory_runtime::lock_arbiter::RestoreState
+pub fn memory_runtime::lock_arbiter::RestoreState::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::lock_arbiter::RestoreState
+impl core::cmp::PartialEq for memory_runtime::lock_arbiter::RestoreState
+pub fn memory_runtime::lock_arbiter::RestoreState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::lock_arbiter::RestoreState
+pub fn memory_runtime::lock_arbiter::RestoreState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::lock_arbiter::RestoreState
+impl core::marker::Forget for memory_runtime::lock_arbiter::RestoreState
+impl core::marker::Freeze for memory_runtime::lock_arbiter::RestoreState
+impl core::marker::Move for memory_runtime::lock_arbiter::RestoreState
+impl core::marker::Send for memory_runtime::lock_arbiter::RestoreState
+impl core::marker::Sync for memory_runtime::lock_arbiter::RestoreState
+impl core::marker::Unpin for memory_runtime::lock_arbiter::RestoreState
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::RestoreState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::RestoreState
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::RestoreState
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::RestoreState where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::RestoreState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::RestoreState where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::RestoreState::Error = never
+pub fn memory_runtime::lock_arbiter::RestoreState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::RestoreState where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::RestoreState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::RestoreState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::lock_arbiter::RestoreState where T: core::clone::Clone
+pub type memory_runtime::lock_arbiter::RestoreState::Owned = T
+pub fn memory_runtime::lock_arbiter::RestoreState::clone_into(&self, &mut T)
+pub fn memory_runtime::lock_arbiter::RestoreState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::lock_arbiter::RestoreState where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::RestoreState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::RestoreState where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::RestoreState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::RestoreState where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::RestoreState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::lock_arbiter::RestoreState where T: core::clone::Clone
+pub unsafe fn memory_runtime::lock_arbiter::RestoreState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::RestoreState
+pub fn memory_runtime::lock_arbiter::RestoreState::from(T) -> T
+pub enum memory_runtime::lock_arbiter::WorkerAdmissionState
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::Admitted
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::Admitted::db_handle_open: bool
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::ClosingOutsideL1
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::PendingAdmission
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::PendingAdmission::admitted_at_ms: u64
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::PendingAdmission::opened_db_handle: bool
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::Reclaimed
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::Reclaimed::reason: memory_runtime::lock_arbiter::ReclaimReason
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::SpawnedUnregistered
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::SpawnedUnregistered::handle_token: u64
+pub memory_runtime::lock_arbiter::WorkerAdmissionState::SpawnedUnregistered::registered_at_ms: u64
+impl core::clone::Clone for memory_runtime::lock_arbiter::WorkerAdmissionState
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::cmp::PartialEq for memory_runtime::lock_arbiter::WorkerAdmissionState
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::lock_arbiter::WorkerAdmissionState
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::marker::Forget for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::marker::Freeze for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::marker::Move for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::marker::Send for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::marker::Sync for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::marker::Unpin for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::WorkerAdmissionState
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::WorkerAdmissionState where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::WorkerAdmissionState where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::WorkerAdmissionState::Error = never
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::WorkerAdmissionState where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::WorkerAdmissionState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::lock_arbiter::WorkerAdmissionState where T: core::clone::Clone
+pub type memory_runtime::lock_arbiter::WorkerAdmissionState::Owned = T
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::clone_into(&self, &mut T)
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::lock_arbiter::WorkerAdmissionState where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::WorkerAdmissionState where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::WorkerAdmissionState where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::lock_arbiter::WorkerAdmissionState where T: core::clone::Clone
+pub unsafe fn memory_runtime::lock_arbiter::WorkerAdmissionState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::WorkerAdmissionState
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionState::from(T) -> T
+pub struct memory_runtime::lock_arbiter::AdmissionState
+pub memory_runtime::lock_arbiter::AdmissionState::admission_closed: bool
+pub memory_runtime::lock_arbiter::AdmissionState::open_db_handle_count: usize
+pub memory_runtime::lock_arbiter::AdmissionState::restore_state: memory_runtime::lock_arbiter::RestoreState
+pub memory_runtime::lock_arbiter::AdmissionState::workers: alloc::collections::btree::map::BTreeMap<alloc::string::String, memory_runtime::lock_arbiter::WorkerAdmissionState>
+impl core::default::Default for memory_runtime::lock_arbiter::AdmissionState
+pub fn memory_runtime::lock_arbiter::AdmissionState::default() -> Self
+impl core::fmt::Debug for memory_runtime::lock_arbiter::AdmissionState
+pub fn memory_runtime::lock_arbiter::AdmissionState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_runtime::lock_arbiter::AdmissionState
+impl core::marker::Freeze for memory_runtime::lock_arbiter::AdmissionState
+impl core::marker::Move for memory_runtime::lock_arbiter::AdmissionState
+impl core::marker::Send for memory_runtime::lock_arbiter::AdmissionState
+impl core::marker::Sync for memory_runtime::lock_arbiter::AdmissionState
+impl core::marker::Unpin for memory_runtime::lock_arbiter::AdmissionState
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::AdmissionState
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::AdmissionState
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::AdmissionState
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::AdmissionState where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::AdmissionState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::AdmissionState where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::AdmissionState::Error = never
+pub fn memory_runtime::lock_arbiter::AdmissionState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::AdmissionState where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::AdmissionState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::AdmissionState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_runtime::lock_arbiter::AdmissionState where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::AdmissionState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::AdmissionState where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::AdmissionState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::AdmissionState where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::AdmissionState::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::AdmissionState
+pub fn memory_runtime::lock_arbiter::AdmissionState::from(T) -> T
+pub struct memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T> memory_runtime::lock_arbiter::BoundedExecutor<T>
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::is_broken(&self) -> core::result::Result<bool, memory_runtime::lock_arbiter::ExecutorError>
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::mark_broken(&self) -> core::result::Result<usize, memory_runtime::lock_arbiter::ExecutorError>
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::new(usize) -> Self
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::pop(&self) -> core::result::Result<core::option::Option<T>, memory_runtime::lock_arbiter::ExecutorError>
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::submit(&self, T) -> core::result::Result<(), memory_runtime::lock_arbiter::ExecutorError>
+impl<T> core::marker::Forget for memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T> core::marker::Freeze for memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T> core::marker::Move for memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T> core::marker::Send for memory_runtime::lock_arbiter::BoundedExecutor<T> where T: core::marker::Send
+impl<T> core::marker::Sync for memory_runtime::lock_arbiter::BoundedExecutor<T> where T: core::marker::Send
+impl<T> core::marker::Unpin for memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T> core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T> core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T> core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::BoundedExecutor<T>
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::BoundedExecutor<T> where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::BoundedExecutor<T> where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::BoundedExecutor<T>::Error = never
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::BoundedExecutor<T> where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::BoundedExecutor<T>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_runtime::lock_arbiter::BoundedExecutor<T> where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::BoundedExecutor<T> where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::BoundedExecutor<T> where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::BoundedExecutor<T>
+pub fn memory_runtime::lock_arbiter::BoundedExecutor<T>::from(T) -> T
+pub struct memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::lock(memory_runtime::lock_arbiter::LockLevel, &'a std::sync::poison::mutex::Mutex<T>) -> core::result::Result<Self, memory_runtime::lock_arbiter::ArbitrationError>
+impl<T> core::ops::deref::Deref for memory_runtime::lock_arbiter::OrderedLockGuard<'_, T>
+pub type memory_runtime::lock_arbiter::OrderedLockGuard<'_, T>::Target = T
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'_, T>::deref(&self) -> &Self::Target
+impl<T> core::ops::deref::DerefMut for memory_runtime::lock_arbiter::OrderedLockGuard<'_, T>
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'_, T>::deref_mut(&mut self) -> &mut Self::Target
+impl<T> core::ops::drop::Drop for memory_runtime::lock_arbiter::OrderedLockGuard<'_, T>
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'_, T>::drop(&mut self)
+impl<'a, T> core::marker::Forget for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> core::marker::Freeze for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> core::marker::Move for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> !core::marker::Send for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> core::marker::Sync for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where T: core::marker::Sync
+impl<'a, T> core::marker::Unpin for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<'a, T> core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+impl<P, T> core::ops::deref::Receiver for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where P: core::ops::deref::Deref<Target = T> + ?core::marker::Sized, T: ?core::marker::Sized
+pub type memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::Target = T
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::Error = never
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T> where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>
+pub fn memory_runtime::lock_arbiter::OrderedLockGuard<'a, T>::from(T) -> T
+pub struct memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::admit_after_closing_l3_shared(&self, &str) -> core::result::Result<memory_runtime::lock_arbiter::AdmissionDecision, memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::begin_pending_admission(&self, &str, bool, u64) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::begin_restore(&self, impl core::convert::Into<alloc::string::String>) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::complete_close_handle_outside_l1<F>(&self, &str, F) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError> where F: core::ops::function::FnOnce()
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::enter_replacing(&self, &str, &std::sync::poison::mutex::Mutex<()>) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::launcher_preregister(&self, impl core::convert::Into<alloc::string::String>, u64, u64) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::new(u64, u64) -> Self
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::open_db_handle_count(&self) -> core::result::Result<usize, memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::reap_expired_or_crashed(&self, u64, &[&str]) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, memory_runtime::lock_arbiter::ArbitrationError>
+impl core::marker::Forget for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl !core::marker::Freeze for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl core::marker::Move for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl core::marker::Send for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl core::marker::Sync for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl core::marker::Unpin for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl core::marker::UnsafeUnpin for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+impl<T, U> core::convert::Into<U> for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator where U: core::convert::From<T>
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator where U: core::convert::Into<T>
+pub type memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::Error = never
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator where U: core::convert::TryFrom<T>
+pub type memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator where T: ?core::marker::Sized
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_runtime::lock_arbiter::WorkerAdmissionCoordinator
+pub fn memory_runtime::lock_arbiter::WorkerAdmissionCoordinator::from(T) -> T
+pub fn memory_runtime::lock_arbiter::assert_l3_closed_before_admission() -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::assert_no_l1_held(&'static str) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
+pub fn memory_runtime::lock_arbiter::assert_no_locks_held(&'static str) -> core::result::Result<(), memory_runtime::lock_arbiter::ArbitrationError>
 pub mod memory_runtime::verified_read
 pub enum memory_runtime::verified_read::AuthorityKnowledge
 pub memory_runtime::verified_read::AuthorityKnowledge::Known
