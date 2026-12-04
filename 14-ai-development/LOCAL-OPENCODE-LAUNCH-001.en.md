@@ -4,7 +4,7 @@
 - Version: 1.0
 - Status: ACTIVE
 
-**中文对应文档 / Chinese counterpart:** [local-opencode-launch.zh-CN.md](local-opencode-launch.zh-CN.md)
+**中文对应文档 / Chinese counterpart:** [LOCAL-OPENCODE-LAUNCH-001.zh-CN.md](LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)
 
 ## 1. Entry & Baseline Sync (Fail-Open)
 Before picking up a task in a local OpenCode / Codex / Claude Code session:

@@ -4,7 +4,7 @@
 - 版本：1.0
 - 状态：ACTIVE
 
-**English counterpart / 英文对应文档：** [local-opencode-launch.md](local-opencode-launch.md)
+**English counterpart / 英文对应文档：** [LOCAL-OPENCODE-LAUNCH-001.en.md](LOCAL-OPENCODE-LAUNCH-001.en.md)
 
 ## 1. 入口认领与基线同步（Fail-Open）
 在本地 OpenCode / Codex / Claude Code 会话开始开发前：
