@@ -18,6 +18,7 @@ import argparse
 import base64
 import json
 import os
+import subprocess
 import re
 import sys
 import urllib.error
@@ -315,9 +316,28 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _resolve_github_token() -> str | None:
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        return token.strip() or None
+    try:
+        proc = subprocess.run(
+            ["gh", "auth", "token"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip()
+    except OSError:
+        pass
+    return None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    token = _resolve_github_token()
     client = GitHubClaimClient(token=token)
     try:
         if args.release:

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import os
+
 import sys
 import tempfile
 import unittest
@@ -167,6 +169,14 @@ class ClaimIssueTestCase(unittest.TestCase):
                 result.baseline_summary["architecture_red_lines"]["ghost_modules_owner_crate"],
                 "memory-runtime",
             )
+
+    def test_resolve_github_token_falls_back_to_gh_cli(self) -> None:
+        from unittest import mock
+
+        fake_proc = mock.Mock(returncode=0, stdout="gho_fallback_token\n")
+        with mock.patch.dict(os.environ, {}, clear=True):
+            with mock.patch("scripts.ci.claim_issue.subprocess.run", return_value=fake_proc):
+                self.assertEqual(claim_issue._resolve_github_token(), "gho_fallback_token")
 
 
 if __name__ == "__main__":
