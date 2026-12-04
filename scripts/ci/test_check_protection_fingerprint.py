@@ -1188,7 +1188,9 @@ class ProtectionFingerprintTests(unittest.TestCase):
         active = checker.load_active_required_contexts(
             root / "scripts/ci/config/main-required-contexts.json"
         )
-        self.assertEqual(len(active), 4)
+        # Six contexts since #2633 added rt-gates and crate-layering to the
+        # inventory and to branch protection; the pin was left at the prior four.
+        self.assertEqual(len(active), 6)
         self.assertEqual(set(active), set(baseline["fingerprint"]["contexts"]))
         self.assertEqual(set(active), set(baseline["summary_fingerprint"]["contexts"]))
 

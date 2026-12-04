@@ -1,0 +1,121 @@
+work_item_id: AID-2026-924
+title: "Sync the protection fingerprint baseline to the six observed required contexts"
+class: "CI repair"
+risk: R1
+risk_rationale: >-
+  The change records the branch-protection state that /protection already returns: it adds the two
+  contexts rt-gates and crate-layering to both sections of the committed baseline, and updates one
+  hard-coded count in the offline test that still pinned the prior four. It does not change the
+  checker, any threshold, any required context, the workflow, branch protection or any code path.
+  The ratchet only tightens: the recorded set grows from four to six, so a later removal still
+  reports LOOSENED and fails.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-04"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "9ff7f2f717cae29a6a01fb639e6d7127c893637c"
+tracking_issue: "#2599"
+prompt_file: "14-ai-development/work-items/AID-2026-924/prompt-v1.md"
+prompt_sha256: "9725611c0eb68a731e50cd102b2d83fbd2168b9316643560c437903c5880bf81"
+prompt_bytes: 3835
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make the Protection fingerprint context stop reporting
+    POLICY_VIOLATION recorded contexts mismatch missing=['crate-layering','rt-gates'] by recording
+    the two required contexts that branch protection already requires, without touching the checker.
+  in_scope:
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-924/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/ci/check_protection_fingerprint.py: no logic, threshold or exit-code change."
+    - "scripts/ci/config/main-required-contexts.json: already lists all six contexts on main."
+    - "Branch protection, rulesets and required contexts: a repository-settings action, not a file."
+    - "The strict field: it is still recorded false while /protection returns true. That is a separate tightening notice, direction-safe, and it stays out of this repair."
+    - "Any continue-on-error, baseline suppression or removal of a context from the expected set."
+  contract: >-
+    .github/workflows/protection-fingerprint.yml runs the offline unit tests and then
+    check_protection_fingerprint.py --required-contexts scripts/ci/config/main-required-contexts.json.
+    The recorded baseline is a mirror of the platform-observed required contexts and must match the
+    inventory exactly; the checker must remain the only comparator.
+
+evidence:
+  - type: live_api_observation
+    description: "GET /repos/oahcom/AiMemoryBrainArchitecture/branches/main/protection with the repository token returns HTTP 200 and required_status_checks.contexts = rust-workspace-test, BMCP conformance suite (hard gate), GOV-DOC-001 structural checks, Test reachability, rt-gates, crate-layering (six), strict=true, required_status_checks.checks count 6. GET /branches/main reports the same six contexts with enforcement_level=everyone."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Pre-fix reproduction, same arguments as the workflow: exit 1, FIELD contexts recorded=4 live=6 DIRECTION=TIGHTENED, POLICY_VIOLATION: recorded contexts mismatch; missing=['crate-layering', 'rt-gates'], extra=[]. The offline unit test step was independently red on unmodified origin/main: AssertionError: 6 != 4 in test_current_required_context_inventory_matches_full_baseline."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Post-fix: python scripts/ci/check_protection_fingerprint.py --repo oahcom/AiMemoryBrainArchitecture --branch main --required-contexts scripts/ci/config/main-required-contexts.json -> exit 0; PROTECTION FINGERPRINT: 1 field(s) changed, 0 loosened, 1 tightened (strict only); no POLICY_VIOLATION."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "Post-fix: python -m unittest test_check_protection_fingerprint in scripts/ci -> Ran 95 tests, OK, exit 0."
+    verification_status: VERIFIED
+  - type: gate_execution
+    description: "python scripts/ci/check_repository_hygiene.py --base 9ff7f2f717cae29a6a01fb639e6d7127c893637c --head <HEAD> admission check, plus python scripts/check_traceability.py and python scripts/render_work_item_index.py --check."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-924/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-924/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-924/session-evidence.md"
+    relationship: evidence
+  - path: "scripts/ci/baselines/protection-fingerprint.json"
+    relationship: evidence
+  - path: "scripts/ci/test_check_protection_fingerprint.py"
+    relationship: evidence
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2599"
+    implementing_ai_session: "NOT_RECORDED"
+    session_reference_status: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-924/prompt-v1.md"
+    executed_prompt_sha256: "9725611c0eb68a731e50cd102b2d83fbd2168b9316643560c437903c5880bf81"
+    executed_prompt_bytes: 3835
+    executed_prompt_provenance: VERIFIED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-924/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Both sections of scripts/ci/baselines/protection-fingerprint.json now carry the six contexts that
+    /protection and /branches/main both return, written through the checker's own write_baseline
+    choke point (contexts reconciled against the inventory config and across the two sections). The
+    stale len(active) == 4 pin in the offline test becomes 6. No checker logic, threshold, workflow
+    or protection setting changes.
+  files_changed:
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/test_check_protection_fingerprint.py"
+    - "14-ai-development/work-items/AID-2026-924/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-924/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-924/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_protection_fingerprint.py, workflow arguments, exit 0 (was exit 1)."
+    - "PASS: python -m unittest test_check_protection_fingerprint, 95 tests, OK, exit 0 (was 1 failure)."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side implementation; subagent session, identifier not exposed by the platform"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
