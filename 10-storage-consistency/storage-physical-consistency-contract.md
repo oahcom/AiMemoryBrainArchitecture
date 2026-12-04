@@ -211,6 +211,10 @@ D 是逻辑 Fence / Cursor 的唯一签发者（唯一权威）。Storage projec
 
 明确禁止本地 SQLite 自增序列分叉：`authoritative_fence` 只能作为既有存储侧实现承载 D 签发的权威值，不得形成独立 Fence / Cursor 序列、第二签发者或与 D 不一致的本地逻辑时钟。
 
+当前 fail-closed 证据为 `crates/memory-storage-sqlite/src/forget.rs:344`：缺少 D 提供的 fence sequence 时返回 `StorageError::InvalidReference`；权威注入形状为 `crates/memory-storage-sqlite/src/authoritative_fence.rs:12` 的 `AuthoritativeCanonicalFence`，其中 `d_fence_generation`、`d_commit_cursor`、`i_permission_epoch` 均由调用方提供，schema 的正值 CHECK 约束提供额外防线。历史符号 `FenceAuthorityRequired` 已不属于当前实现，不应再作为实现门禁类型引用。
+
+`.github/workflows/gates.yml` 中的 `Fence/Cursor single-issuer gate` 保持 advisory by design：`check_fence_issuer.py` 执行符号及 allowlist 静态扫描，不构成运行时签发行为或端到端 fail-closed 的证明，因此不作为 required status check。D/Storage Owner 在 Fence 拓扑或签发路径变更时复核；扫描报错时必须复核并处理后才能接受相关变更。该复核要求不改变 gate 的 advisory 属性。
+
 ### 6.2 Projection freshness and serving gate
 
 Before serving or publishing affected data, Storage MUST establish that its projection covers the latest applicable D Fence snapshot/cursor for the target and source lineage. A missing, stale, corrupt, rolled-back, incomplete or insufficiently scoped projection MUST fail closed. A projection may be rebuilt from D's authoritative source; it may not be rebuilt by guessing from local row order or namespace alone.
@@ -259,7 +263,7 @@ Cross-domain receipts MUST join by stable references and digests, not by overloa
 | SC-08 | PASS iff same GID/participant/digest replays the same receipt and a changed digest conflicts; FAIL if retry creates duplicate or conflicting terminal state. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-08 |
 | SC-09 | PASS iff the backend isolation profile is explicit and conflicting operations serialize or deterministically conflict; FAIL if a declared invariant admits write skew/race. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-09 |
 | SC-10 | PASS iff read-your-writes and post-commit visibility hold on every authoritative read path, and replicas prove applied position/current Fence before serving; FAIL if stale/prepared data is reported current. | EVIDENCE_REQUIRED | FAIL — no replica/visibility proof |
-| SC-11 | PASS iff D remains the only logical Fence issuer and Storage projection carries D's exact cursor/generation without a local sequence; FAIL if Storage allocates or advances Fence authority. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-11 |
+| SC-11 | PASS iff D remains the only logical Fence issuer and Storage projection carries D's exact cursor/generation without a local sequence; FAIL if Storage allocates or advances Fence authority. | EVIDENCE_PARTIAL | PARTIAL — `AuthoritativeCanonicalFence` supplies D-issued values and missing sequence fails closed; `python -X utf8 scripts/ci/check_fence_issuer.py` exits 0. The static scan is not runtime proof; a reproducible SC-11 projection/conformance test result and applicable Owner acceptance remain missing. |
 | SC-12 | PASS iff missing/stale/corrupt/underscoped projection blocks affected read/publication and rebuild uses D authority; FAIL if local namespace/sequence is treated as sufficient. | EVIDENCE_REQUIRED | FAIL — no end-to-end fail-closed proof |
 | SC-13 | PASS iff restore validates latest D Fence and I PermissionEpoch plus required independent anti-rollback anchors before exposure; FAIL if a pre-Fence backup can resurrect data. | EVIDENCE_REQUIRED | FAIL — no anti-rollback / restore proof |
 | SC-14 | PASS iff D owns canonical identity/cursor/outbox semantics and Storage only persists supplied values; FAIL if Storage creates D facts. | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-14 |
@@ -268,7 +272,7 @@ Cross-domain receipts MUST join by stable references and digests, not by overloa
 | SC-17 | PASS iff cross-resource GID participants have stable identity, durable prepare/terminal records, deterministic replay and a single accepted terminal-decision authority; FAIL if independent stores are assumed atomic. | EVIDENCE_REQUIRED | FAIL — COC/GID protocol not frozen or proven |
 | SC-18 | PASS iff backup, replica rollback, failover and recovery meet a declared RPO/RTO profile with repeatable evidence; FAIL if production durability is inferred from unit tests or WAL configuration alone. | EVIDENCE_REQUIRED | FAIL — no workload/production recovery evidence |
 
-**Count:** 18 checkpoints; 3 `DOCUMENTED_ONLY`; 15 `EVIDENCE_CLOSED`. All SC-04..18 checkpoints have independently recorded closure evidence. The eight evidence-required rows are deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
+**Count:** 18 checkpoints; 3 `DOCUMENTED_ONLY`; 6 `EVIDENCE_CLOSED`; 1 `EVIDENCE_PARTIAL`; 8 `EVIDENCE_REQUIRED`. SC-11 has source-level and static-scan evidence but lacks complete runtime conformance evidence. The eight evidence-required rows are deliberately FAIL at this candidate baseline. No row constitutes a Gate A PASS.
 
 ## 9. Explicit non-claims and closure evidence
 
