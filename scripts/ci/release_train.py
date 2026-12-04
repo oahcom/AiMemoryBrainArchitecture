@@ -228,7 +228,23 @@ def _strip_non_authoritative_text(text: str) -> str:
                 line_end = n
             line = s[i:line_end]
             if line.lstrip().startswith(">"):
-                i = line_end + 1 if line_end < n else n
+                pos = line_end + 1 if line_end < n else n
+                while pos < n:
+                    next_end = s.find("\n", pos)
+                    if next_end == -1:
+                        next_end = n
+                    cur_line = s[pos:next_end]
+                    cur_stripped = cur_line.lstrip()
+                    if (
+                        not cur_stripped
+                        or _FENCE_LINE_RE.match(cur_line)
+                        or cur_stripped.startswith("<!--")
+                        or _HTML_PRE_CODE_OPEN_RE.match(cur_stripped)
+                        or cur_stripped.startswith("#")
+                    ):
+                        break
+                    pos = next_end + 1 if next_end < n else n
+                i = pos
                 continue
             fm = _FENCE_LINE_RE.match(line)
             if fm:
@@ -302,7 +318,7 @@ def _strip_markdown_code(text: str) -> str:
     return _strip_non_authoritative_text(text)
 
 _VERDICT_KV_LINE_RE = re.compile(
-    r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
+    r"^\s*(?:[#>*\-\s]*)(?:final[\s_]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,
 )
 _VERDICT_JSON_RE = re.compile(r'"verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)

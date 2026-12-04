@@ -1303,5 +1303,12 @@ class ReleaseTrainTests(unittest.TestCase):
         ok2, _ = parse_strict_final_verdict(payload2)
         self.assertFalse(ok2)
 
+
+    def test_r20_p1_underscore_verdict_and_lazy_blockquote_fail_closed(self) -> None:
+        from scripts.ci.release_train import parse_strict_final_verdict
+        self.assertFalse(parse_strict_final_verdict("FINAL_VERDICT: REJECT\nFinal Verdict: APPROVE")[0])
+        self.assertFalse(parse_strict_final_verdict("> Quoted historical conclusion:\nVerdict: APPROVE")[0])
+        self.assertTrue(parse_strict_final_verdict("> Quoted historical conclusion:\n\nFinal Verdict: APPROVE")[0])
+
 if __name__ == "__main__":
     unittest.main()
