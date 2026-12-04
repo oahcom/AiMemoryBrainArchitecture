@@ -306,6 +306,10 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
+          PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
+          PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
+          ACTOR_LOGIN: ${{ github.actor }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
 
@@ -348,6 +352,17 @@ jobs:
                 exit 2
               fi
 
+              # Match the maintenance authorization used by the GOV-DOC-002
+              # uniqueness check. This only permits the repository owner to
+              # maintain existing manifests; it does not authorize new claims.
+              MAINTENANCE_AUTH_ARGS=()
+              if [[ "$PR_AUTHOR_ASSOCIATION" == "OWNER" ]] \
+                && [[ "$PR_AUTHOR_LOGIN" == "$REPOSITORY_OWNER" ]] \
+                && [[ "$ACTOR_LOGIN" == "$REPOSITORY_OWNER" ]]; then
+                echo "::notice::repository owner authorized maintenance edits to existing work-item manifests"
+                MAINTENANCE_AUTH_ARGS+=(--maintenance-actor-authorized)
+              fi
+
               BASE_REF="refs/remotes/origin/$PR_BASE_REF"
               if ! git fetch origin \
                 "+refs/heads/${PR_BASE_REF}:${BASE_REF}"; then
@@ -363,7 +378,8 @@ jobs:
               run_checker "$BASE_REF" "$CANDIDATE_SHA" \
                 --pull-request "$PR_NUMBER" \
                 --pull-request-head-ref "$PR_HEAD_REF" \
-                --repository "$REPOSITORY"
+                --repository "$REPOSITORY" \
+                "${MAINTENANCE_AUTH_ARGS[@]}"
               ;;
 
             merge_group)
