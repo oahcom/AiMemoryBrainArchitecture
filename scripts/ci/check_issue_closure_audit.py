@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""Read-only, generation-aware GitHub Issue closure audit.
+"""Generation-aware GitHub Issue closure audit with optional active enforcement.
 
-The audit never writes to GitHub. It identifies the latest closure event,
-then re-reads both the Issue and its timeline to detect reopen/close races.
+By default (read-only mode), the audit never writes to GitHub. It identifies the
+latest closure event, then re-reads both the Issue and its timeline to detect
+reopen/close races.
+
+When `--enforce` is enabled (used on `issues: [closed]` and opt-in
+`workflow_dispatch`, never on `schedule`), verified closures that lack a merged
+PR/commit reference and lack an explicit waiver are actively reopened using:
+  1. Idempotency check against generation-scoped marker comments.
+  2. Pre-write generation recheck immediately before any mutation.
+  3. Write-ahead marker comment -> reopen Issue -> label `closure-audit-reopened`,
+     with automatic marker-comment rollback if reopening fails.
 """
 
 from __future__ import annotations
@@ -24,11 +33,20 @@ from typing import Any, Mapping, Sequence
 
 
 API_VERSION = "2022-11-28"
-USER_AGENT = "issue-closure-audit/1.0"
+USER_AGENT = "issue-closure-audit/1.1"
 PER_PAGE = 100
 MAX_TIMELINE_PAGES = 1000
 MAX_ISSUE_LIST_PAGES = 20
 DEFAULT_MAX_ISSUES = 100
+REOPEN_LABEL = "closure-audit-reopened"
+WAIVER_LABELS = frozenset({
+    "closure-waived",
+    "duplicate",
+    "invalid",
+    "wontfix",
+    "needs-owner-triage",
+})
+WAIVER_STATE_REASONS = frozenset({"not_planned", "duplicate"})
 
 
 class AuditState(str, Enum):
@@ -36,6 +54,7 @@ class AuditState(str, Enum):
     CLOSURE_GENERATION_IDENTIFIED = "CLOSURE_GENERATION_IDENTIFIED"
     AUDIT_PENDING = "AUDIT_PENDING"
     AUDIT_VERIFIED = "AUDIT_VERIFIED"
+    AUDIT_ENFORCED_REOPENED = "AUDIT_ENFORCED_REOPENED"
     AUDIT_RETRYABLE_FAILURE = "AUDIT_RETRYABLE_FAILURE"
     AUDIT_PERMANENT_FAILURE = "AUDIT_PERMANENT_FAILURE"
 
@@ -53,7 +72,7 @@ class PermanentAuditError(AuditError):
 
 
 class StaleGenerationError(AuditError):
-    """The Issue changed generation while the read-only audit was running."""
+    """The Issue changed generation while the audit was running."""
 
 
 @dataclass
@@ -90,9 +109,11 @@ class AuditResult:
     duplicate_events_skipped: int
     stale_generation: bool = False
     error: str | None = None
+    enforcement_action: str | None = None
+    evidence_status: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "issue_number": self.issue_number,
             "state": self.state.value,
             "verdict": self.verdict,
@@ -106,6 +127,11 @@ class AuditResult:
             "stale_generation": self.stale_generation,
             "error": self.error,
         }
+        if self.enforcement_action is not None:
+            payload["enforcement_action"] = self.enforcement_action
+        if self.evidence_status is not None:
+            payload["evidence_status"] = self.evidence_status
+        return payload
 
 
 def _parse_timestamp(value: Any, field_name: str) -> datetime:
@@ -226,6 +252,67 @@ def _generation_from_observation(
     return _event_generation(issue, events)
 
 
+def _issue_label_names(issue: Mapping[str, Any]) -> set[str]:
+    raw_labels = issue.get("labels")
+    if not isinstance(raw_labels, list):
+        return set()
+    names: set[str] = set()
+    for item in raw_labels:
+        if isinstance(item, str) and item.strip():
+            names.add(item.strip().lower())
+        elif isinstance(item, Mapping):
+            name = item.get("name")
+            if isinstance(name, str) and name.strip():
+                names.add(name.strip().lower())
+    return names
+
+
+def _has_closure_evidence(
+    issue: Mapping[str, Any],
+    events: Sequence[Mapping[str, Any]],
+) -> tuple[bool, str]:
+    """Check whether a closed Issue has verifiable merged-PR/commit evidence or a waiver."""
+    state_reason = str(issue.get("state_reason") or "").strip().lower()
+    if state_reason in WAIVER_STATE_REASONS:
+        return True, f"WAIVED_STATE_REASON:{state_reason}"
+
+    labels = _issue_label_names(issue)
+    waiver_hit = sorted(labels.intersection(WAIVER_LABELS))
+    if waiver_hit:
+        return True, f"WAIVED_LABEL:{waiver_hit[0]}"
+
+    for event in events:
+        if not isinstance(event, Mapping):
+            continue
+        kind = event.get("event")
+        if kind == "closed":
+            commit_id = event.get("commit_id")
+            if isinstance(commit_id, str) and commit_id.strip():
+                return True, f"EVIDENCE_COMMIT:{commit_id.strip()[:12]}"
+            source = event.get("source")
+            if isinstance(source, Mapping):
+                src_issue = source.get("issue")
+                if isinstance(src_issue, Mapping) and isinstance(src_issue.get("pull_request"), Mapping):
+                    return True, "EVIDENCE_CLOSED_BY_PR"
+        elif kind == "connected":
+            return True, "EVIDENCE_CONNECTED_PR"
+        elif kind == "cross-referenced":
+            source = event.get("source")
+            if isinstance(source, Mapping):
+                src_issue = source.get("issue")
+                if isinstance(src_issue, Mapping):
+                    pr = src_issue.get("pull_request")
+                    if isinstance(pr, Mapping):
+                        if pr.get("merged_at") or src_issue.get("state") == "closed":
+                            return True, "EVIDENCE_CROSS_REFERENCED_PR"
+
+    return False, "MISSING_CLOSURE_EVIDENCE"
+
+
+def _generation_marker(latest_closed_event_id: int) -> str:
+    return f"<!-- aimba-closure-audit:gen={latest_closed_event_id} -->"
+
+
 def _parse_link_header(value: str | None) -> dict[str, str]:
     """Parse RFC 8288 Link relations sufficiently for GitHub pagination."""
     links: dict[str, str] = {}
@@ -249,7 +336,7 @@ def _next_page_url(link_header: str | None) -> str | None:
 
 
 class GitHubClient:
-    """Minimal GET-only GitHub REST client."""
+    """GitHub REST client supporting read-only audit and gated enforcement writes."""
 
     def __init__(
         self,
@@ -297,7 +384,12 @@ class GitHubClient:
             )
         return next_url
 
-    def _request(self, url: str) -> tuple[Any, str | None]:
+    def _request(
+        self,
+        url: str,
+        method: str = "GET",
+        body: Mapping[str, Any] | None = None,
+    ) -> tuple[Any, str | None]:
         headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": API_VERSION,
@@ -306,26 +398,29 @@ class GitHubClient:
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
 
-        request = urllib.request.Request(url, headers=headers, method="GET")
+        data: bytes | None = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+
+        request = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 raw = response.read()
                 link_header = response.headers.get("Link")
         except urllib.error.HTTPError as exc:
             status = exc.code
-            body = ""
+            resp_body = ""
             try:
-                body = exc.read(2048).decode("utf-8", errors="replace")
+                resp_body = exc.read(2048).decode("utf-8", errors="replace")
             except Exception:
                 pass
             message = f"GitHub API HTTP {status}"
-            if body:
-                message += f": {body}"
+            if resp_body:
+                message += f": {resp_body}"
             if status in (403, 429) or status >= 500:
                 raise RetryableAuditError(message) from exc
-            if status in (404, 410, 422):
-                raise PermanentAuditError(message) from exc
-            if status == 401:
+            if status in (404, 410, 422, 401):
                 raise PermanentAuditError(message) from exc
             raise PermanentAuditError(message) from exc
         except http.client.HTTPException as exc:
@@ -337,6 +432,8 @@ class GitHubClient:
                 f"GitHub API transport failure: {exc}"
             ) from exc
 
+        if not raw:
+            return {}, link_header
         try:
             payload = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -351,6 +448,47 @@ class GitHubClient:
         if not isinstance(payload, dict):
             raise RetryableAuditError("Issue API response is not a JSON object")
         return payload
+
+    def list_comments(self, repo: str, issue_number: int) -> list[dict[str, Any]]:
+        url = (
+            f"{self.api_url}/repos/{repo}/issues/{issue_number}/comments"
+            f"?per_page={PER_PAGE}&page=1"
+        )
+        comments: list[dict[str, Any]] = []
+        pages = 0
+        while pages < 20:
+            payload, link_header = self._request(url)
+            pages += 1
+            if not isinstance(payload, list):
+                raise RetryableAuditError("comments API response is not a JSON array")
+            comments.extend(c for c in payload if isinstance(c, dict))
+            next_url = _next_page_url(link_header)
+            if not next_url or len(payload) < PER_PAGE:
+                break
+            url = self._validate_next_page_url(next_url)
+        return comments
+
+    def create_comment(self, repo: str, issue_number: int, body: str) -> int:
+        url = f"{self.api_url}/repos/{repo}/issues/{issue_number}/comments"
+        payload, _ = self._request(url, method="POST", body={"body": body})
+        if not isinstance(payload, dict) or not isinstance(payload.get("id"), int):
+            raise RetryableAuditError("create comment response missing integer id")
+        return int(payload["id"])
+
+    def delete_comment(self, repo: str, comment_id: int) -> None:
+        url = f"{self.api_url}/repos/{repo}/issues/comments/{comment_id}"
+        self._request(url, method="DELETE")
+
+    def reopen_issue(self, repo: str, issue_number: int) -> dict[str, Any]:
+        url = f"{self.api_url}/repos/{repo}/issues/{issue_number}"
+        payload, _ = self._request(url, method="PATCH", body={"state": "open"})
+        if not isinstance(payload, dict):
+            raise RetryableAuditError("reopen Issue response is not a JSON object")
+        return payload
+
+    def add_labels(self, repo: str, issue_number: int, labels: Sequence[str]) -> None:
+        url = f"{self.api_url}/repos/{repo}/issues/{issue_number}/labels"
+        self._request(url, method="POST", body={"labels": list(labels)})
 
     def get_timeline(self, repo: str, issue_number: int) -> TimelineEvidence:
         url = (
@@ -475,6 +613,13 @@ class FixtureClient:
         self.fixture = fixture
         self.phase_calls: dict[int, int] = {}
         self.timeline_calls: dict[int, int] = {}
+        self.comments: list[dict[str, Any]] = [
+            dict(c) for c in fixture.get("comments", []) if isinstance(c, Mapping)
+        ]
+        self.deleted_comment_ids: list[int] = []
+        self.reopened_issues: list[int] = []
+        self.added_labels: list[tuple[int, list[str]]] = []
+        self._next_comment_id = 9000
 
     def _error(self, issue_number: int, phase: str) -> None:
         del issue_number
@@ -502,14 +647,24 @@ class FixtureClient:
     def get_issue(self, repo: str, issue_number: int) -> dict[str, Any]:
         del repo
         call = self.phase_calls.get(issue_number, 0)
-        phase = "initial" if call == 0 else "final"
+        if call == 0:
+            phase = "initial"
+        elif call == 1:
+            phase = "final"
+        else:
+            phase = "pre_write"
         self._error(issue_number, phase)
         self.phase_calls[issue_number] = call + 1
 
         if call == 0:
             issue = self.fixture.get("issue")
-        else:
+        elif call == 1:
             issue = self.fixture.get("recheck_issue", self.fixture.get("issue"))
+        else:
+            issue = self.fixture.get(
+                "pre_write_issue",
+                self.fixture.get("recheck_issue", self.fixture.get("issue")),
+            )
 
         if (
             isinstance(issue, Mapping)
@@ -521,6 +676,35 @@ class FixtureClient:
         if not isinstance(issue, Mapping):
             raise PermanentAuditError("fixture is missing Issue object")
         return dict(issue)
+
+    def list_comments(self, repo: str, issue_number: int) -> list[dict[str, Any]]:
+        del repo
+        self._error(issue_number, "list_comments")
+        return [dict(c) for c in self.comments]
+
+    def create_comment(self, repo: str, issue_number: int, body: str) -> int:
+        del repo
+        self._error(issue_number, "create_comment")
+        self._next_comment_id += 1
+        cid = self._next_comment_id
+        self.comments.append({"id": cid, "body": body})
+        return cid
+
+    def delete_comment(self, repo: str, comment_id: int) -> None:
+        del repo
+        self.deleted_comment_ids.append(comment_id)
+        self.comments = [c for c in self.comments if c.get("id") != comment_id]
+
+    def reopen_issue(self, repo: str, issue_number: int) -> dict[str, Any]:
+        del repo
+        self._error(issue_number, "reopen")
+        self.reopened_issues.append(issue_number)
+        return {"number": issue_number, "state": "open"}
+
+    def add_labels(self, repo: str, issue_number: int, labels: Sequence[str]) -> None:
+        del repo
+        self._error(issue_number, "add_labels")
+        self.added_labels.append((issue_number, list(labels)))
 
     def get_timeline(self, repo: str, issue_number: int) -> TimelineEvidence:
         del repo
@@ -627,6 +811,8 @@ def _failed_result(
     events_seen: int = 0,
     duplicates: int = 0,
     stale: bool = False,
+    enforcement_action: str | None = None,
+    evidence_status: str | None = None,
 ) -> AuditResult:
     return AuditResult(
         issue_number=issue_number,
@@ -641,15 +827,70 @@ def _failed_result(
         duplicate_events_skipped=duplicates,
         stale_generation=stale,
         error=error,
+        enforcement_action=enforcement_action,
+        evidence_status=evidence_status,
     )
+
+
+def _enforce_missing_evidence(
+    client: GitHubClient | FixtureClient,
+    repo: str,
+    issue_number: int,
+    expected_generation: Mapping[str, Any],
+) -> str:
+    """Enforce closure gate with idempotency, pre-write recheck, and rollback."""
+    event_id = int(expected_generation["latest_closed_event_id"])
+    marker = _generation_marker(event_id)
+
+    # 1. Idempotency check: never duplicate enforcement for the same closure generation.
+    comments = client.list_comments(repo, issue_number)
+    if any(marker in str(c.get("body") or "") for c in comments):
+        return "SKIPPED_ALREADY_ENFORCED"
+
+    # 2. Pre-write generation recheck immediately before mutating.
+    latest_issue = client.get_issue(repo, issue_number)
+    latest_issue_gen = _issue_generation(latest_issue)
+    if latest_issue_gen.get("issue_closed_at") != expected_generation.get("issue_closed_at"):
+        raise StaleGenerationError(
+            "Issue closure generation changed immediately before enforcement write"
+        )
+
+    # 3. Write-ahead marker comment -> reopen -> label, rolling back comment if reopen fails.
+    comment_body = (
+        f"{marker}\n"
+        f"### Issue Closure Audit — Reopened (Missing Merged PR/Commit Evidence)\n\n"
+        f"This Issue was closed (closure event `{event_id}`) without a linked merged PR, "
+        f"closing commit, or explicit waiver (`not_planned`, `duplicate`, or `closure-waived`).\n\n"
+        f"To close this Issue validly:\n"
+        f"- Link and merge a PR that closes `#{issue_number}` via the daily release train, **or**\n"
+        f"- Close with reason `not_planned`/`duplicate`, or add label `closure-waived`.\n"
+    )
+    comment_id = client.create_comment(repo, issue_number, comment_body)
+    try:
+        client.reopen_issue(repo, issue_number)
+    except Exception:
+        try:
+            client.delete_comment(repo, comment_id)
+        except Exception:
+            pass
+        raise
+
+    try:
+        client.add_labels(repo, issue_number, [REOPEN_LABEL])
+    except Exception:
+        # Reopen already succeeded; label addition is best-effort.
+        pass
+    return "REOPENED_MISSING_EVIDENCE"
 
 
 def audit_issue(
     client: GitHubClient | FixtureClient,
     repo: str,
     issue_number: int,
+    *,
+    enforce: bool = False,
 ) -> AuditResult:
-    """Audit one Issue using two complete, read-only observations."""
+    """Audit one Issue using two complete observations, optionally enforcing."""
     context = AuditContext()
     pages_fetched = 0
     events_seen = 0
@@ -657,6 +898,8 @@ def audit_issue(
     start_generation: dict[str, Any] | None = None
     end_generation: dict[str, Any] | None = None
     closure_generation: dict[str, Any] | None = None
+    enforcement_action: str | None = None
+    evidence_status: str | None = None
 
     try:
         first_issue = client.get_issue(repo, issue_number)
@@ -702,6 +945,43 @@ def audit_issue(
             )
 
         context.transition(AuditState.AUDIT_VERIFIED)
+        if enforce:
+            has_evidence, evidence_status = _has_closure_evidence(
+                second_issue,
+                second_timeline.events,
+            )
+            if has_evidence:
+                enforcement_action = (
+                    "ENFORCE_WAIVED"
+                    if evidence_status.startswith("WAIVED_")
+                    else "ENFORCE_EVIDENCE_OK"
+                )
+            else:
+                enforcement_action = _enforce_missing_evidence(
+                    client,
+                    repo,
+                    issue_number,
+                    end_generation,
+                )
+                if enforcement_action == "REOPENED_MISSING_EVIDENCE":
+                    context.transition(AuditState.AUDIT_ENFORCED_REOPENED)
+                    return AuditResult(
+                        issue_number=issue_number,
+                        state=AuditState.AUDIT_ENFORCED_REOPENED,
+                        verdict="ENFORCED_REOPENED",
+                        closure_generation=closure_generation,
+                        start_generation=start_generation,
+                        end_generation=end_generation,
+                        state_history=list(context.state_history),
+                        pages_fetched=pages_fetched,
+                        events_seen=events_seen,
+                        duplicate_events_skipped=duplicates,
+                        stale_generation=False,
+                        error=None,
+                        enforcement_action=enforcement_action,
+                        evidence_status=evidence_status,
+                    )
+
         return AuditResult(
             issue_number=issue_number,
             state=AuditState.AUDIT_VERIFIED,
@@ -715,6 +995,8 @@ def audit_issue(
             duplicate_events_skipped=duplicates,
             stale_generation=False,
             error=None,
+            enforcement_action=enforcement_action,
+            evidence_status=evidence_status,
         )
 
     except StaleGenerationError as exc:
@@ -734,6 +1016,8 @@ def audit_issue(
             events_seen,
             duplicates,
             stale=True,
+            enforcement_action="ABORTED_STALE_BEFORE_WRITE" if enforce else None,
+            evidence_status=evidence_status,
         )
     except RetryableAuditError as exc:
         context.transition(AuditState.AUDIT_RETRYABLE_FAILURE)
@@ -748,6 +1032,8 @@ def audit_issue(
             pages_fetched,
             events_seen,
             duplicates,
+            enforcement_action=enforcement_action,
+            evidence_status=evidence_status,
         )
     except PermanentAuditError as exc:
         context.transition(AuditState.AUDIT_PERMANENT_FAILURE)
@@ -762,6 +1048,8 @@ def audit_issue(
             pages_fetched,
             events_seen,
             duplicates,
+            enforcement_action=enforcement_action,
+            evidence_status=evidence_status,
         )
     except Exception as exc:
         context.transition(AuditState.AUDIT_PERMANENT_FAILURE)
@@ -776,6 +1064,8 @@ def audit_issue(
             pages_fetched,
             events_seen,
             duplicates,
+            enforcement_action=enforcement_action,
+            evidence_status=evidence_status,
         )
 
 
@@ -790,7 +1080,7 @@ def _write_json(path: str, payload: Mapping[str, Any]) -> None:
     temporary.replace(destination)
 
 
-def _step_summary(results: Sequence[AuditResult]) -> str:
+def _step_summary(results: Sequence[AuditResult], *, enforce: bool = False) -> str:
     counts: dict[str, int] = {}
     for result in results:
         counts[result.verdict] = counts.get(result.verdict, 0) + 1
@@ -820,7 +1110,11 @@ def _step_summary(results: Sequence[AuditResult]) -> str:
         "- Duplicate events skipped: "
         f"{sum(r.duplicate_events_skipped for r in results)}",
         "",
-        "This workflow performs read-only GitHub API requests.",
+        (
+            "Enforcement mode enabled: closures without merged PR/commit evidence or waiver are reopened."
+            if enforce
+            else "This workflow performs read-only GitHub API requests."
+        ),
         "",
     ])
     return "\n".join(lines)
@@ -829,13 +1123,15 @@ def _step_summary(results: Sequence[AuditResult]) -> str:
 def _append_step_summary(
     path: str | None,
     results: Sequence[AuditResult],
+    *,
+    enforce: bool = False,
 ) -> None:
     if not path:
         return
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with destination.open("a", encoding="utf-8") as stream:
-        stream.write(_step_summary(results))
+        stream.write(_step_summary(results, enforce=enforce))
 
 
 def _load_fixture(path: str) -> FixtureClient:
@@ -869,7 +1165,7 @@ def _validate_repo(repo: str) -> str:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Read-only, generation-aware GitHub Issue closure audit."
+        description="Generation-aware GitHub Issue closure audit with optional enforcement."
     )
     parser.add_argument(
         "--repo",
@@ -891,6 +1187,11 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         default=DEFAULT_MAX_ISSUES,
         help="Maximum Issues to reconcile (default: 100)",
+    )
+    parser.add_argument(
+        "--enforce",
+        action="store_true",
+        help="Actively reopen verified closures that lack merged PR/commit evidence or waiver",
     )
     parser.add_argument(
         "--fixture",
@@ -950,17 +1251,18 @@ def _run(args: argparse.Namespace) -> int:
             issue_numbers.append(_positive_int(number, "Issue number"))
 
     results = [
-        audit_issue(client, repo, number)
+        audit_issue(client, repo, number, enforce=bool(args.enforce))
         for number in issue_numbers
     ]
 
     summary: dict[str, Any] = {
         "repository": repo,
-        "read_only": True,
+        "read_only": not bool(args.enforce),
         "results": [result.as_dict() for result in results],
         "totals": {
             "issues_audited": len(results),
             "verified": sum(r.verdict == "VERIFIED" for r in results),
+            "enforced_reopened": sum(r.verdict == "ENFORCED_REOPENED" for r in results),
             "stale_generation": sum(r.stale_generation for r in results),
             "retryable_failures": sum(
                 r.state == AuditState.AUDIT_RETRYABLE_FAILURE for r in results
@@ -978,7 +1280,7 @@ def _run(args: argparse.Namespace) -> int:
 
     if args.output_json:
         _write_json(args.output_json, summary)
-    _append_step_summary(args.step_summary, results)
+    _append_step_summary(args.step_summary, results, enforce=bool(args.enforce))
 
     print(json.dumps(summary, indent=2, sort_keys=True))
 

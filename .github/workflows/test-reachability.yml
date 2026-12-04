@@ -29,3 +29,5 @@ jobs:
         run: python3 scripts/ci/check_test_reachability.py
       - name: Self-test daily release train orchestrator
         run: python3 -m unittest scripts/ci/test_release_train.py -v
+      - name: Self-test atomic Issue claim CLI
+        run: python3 -m unittest scripts/ci/test_claim_issue.py -v

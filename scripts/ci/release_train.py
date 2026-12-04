@@ -1,20 +1,9 @@
 #!/usr/bin/env python3
-"""Daily Release Train for oahcom/AiMemoryBrainArchitecture.
+"""Daily 22:00 CST Release Train for oahcom/AiMemoryBrainArchitecture.
 
-Lifecycle (22:00 CST daily):
-1. Acquire exclusive local POSIX flock so two release trains can never overlap.
-2. Keep `main` and `release` locked (`lock_branch=True`) throughout the release window;
-   only unlock a branch for the brief ~1s git push and unconditionally re-lock in `finally`.
-3. Reset `release` to current `origin/main` (`last_good_sha`).
-4. For each OPEN, non-Draft PR targeting `main` with label `ready-for-release` (oldest first):
-   - Verify all 6 required checks are SUCCESS on PR HEAD.
-   - Attempt `git merge --no-ff <pr_head_sha>` onto `last_good_sha`.
-   - On conflict: abort merge, eject PR (remove `ready-for-release`, add `release-ejected`, comment).
-   - On clean merge: push to `release`, wait for all 6 required checks on `release` HEAD.
-   - On 6/6 SUCCESS: advance `last_good_sha = candidate_sha`.
-   - On failure/timeout: revert `release` back to `last_good_sha`, eject PR, continue.
-5. After all candidates are processed, if `last_good_sha != main_sha`:
-   - Fast-forward `main` to `last_good_sha` (NEVER `--force`), immediately re-locking `main`.
+Closes #2691 (vYYYY.MM.DD Tag + GitHub Release notes + main lock),
+#2697 (machine-verifiable 2/2 independent review evidence), and
+#2698 (batch speculative merge + automatic bisect on batch failure).
 """
 from __future__ import annotations
 
@@ -22,11 +11,13 @@ import argparse
 import contextlib
 import fcntl
 import json
-import os
+import re
 import subprocess
 import tempfile
 import time
+import urllib.parse
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -41,6 +32,23 @@ REQUIRED_CHECKS: Tuple[str, ...] = (
 
 READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
+CST = timezone(timedelta(hours=8))
+
+# Machine-verifiable 2/2 independent review evidence marker in PR comments:
+# <!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"...","worker_session":"...","reviewer_1":"...","reviewer_2":"...","verdict":"APPROVE_2X"} -->
+REVIEW_EVIDENCE_RE = re.compile(r"<!--\s*AIMBA_REVIEW_EVIDENCE:\s*(\{.*?\})\s*-->")
+
+
+def daily_release_branches(now: Optional[datetime] = None) -> Tuple[str, str]:
+    """Return (today_release_branch, next_release_branch) in CST (UTC+8)."""
+    cur = (now or datetime.now(CST)).astimezone(CST)
+    nxt = cur + timedelta(days=1)
+    return f"release/{cur.strftime('%Y-%m-%d')}", f"release/{nxt.strftime('%Y-%m-%d')}"
+
+
+def daily_release_tag(now: Optional[datetime] = None) -> str:
+    cur = (now or datetime.now(CST)).astimezone(CST)
+    return f"v{cur.strftime('%Y.%m.%d')}"
 
 
 @dataclass
@@ -52,13 +60,37 @@ class CandidatePR:
     is_draft: bool
     labels: List[str]
     checks: Dict[str, str] = field(default_factory=dict)
+    comments: List[str] = field(default_factory=list)
+
+
+def verify_review_evidence(comments: Sequence[str], head_sha: str) -> Tuple[bool, str]:
+    """Verify at least one comment carries valid 2/2 independent review evidence for exact head_sha."""
+    for body in reversed(comments or []):
+        for m in REVIEW_EVIDENCE_RE.finditer(body or ""):
+            try:
+                obj = json.loads(m.group(1))
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            ev_sha = str(obj.get("head_sha") or "").strip()
+            worker = str(obj.get("worker_session") or "").strip()
+            rev1 = str(obj.get("reviewer_1") or "").strip()
+            rev2 = str(obj.get("reviewer_2") or "").strip()
+            verdict = str(obj.get("verdict") or "").strip().upper()
+            if not ev_sha or not (head_sha.startswith(ev_sha) or ev_sha == head_sha):
+                continue
+            if verdict != "APPROVE_2X":
+                return False, f"review verdict is {verdict!r}, expected APPROVE_2X"
+            if not worker or not rev1 or not rev2:
+                return False, "missing worker_session, reviewer_1, or reviewer_2"
+            if len({worker, rev1, rev2}) != 3:
+                return False, "worker_session, reviewer_1, and reviewer_2 must all be distinct"
+            return True, "ok"
+    return False, f"missing valid AIMBA_REVIEW_EVIDENCE for head {head_sha[:9]}"
 
 
 def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str] = REQUIRED_CHECKS) -> Tuple[str, List[str]]:
-    """Return ('SUCCESS' | 'PENDING' | 'FAILURE', details).
-
-    Uses the latest completed or in-progress run per required check name.
-    """
     latest: Dict[str, Tuple[str, str]] = {}
     for run in check_runs or []:
         name = run.get("name") or ""
@@ -66,7 +98,6 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
             continue
         status = (run.get("status") or "").lower()
         conclusion = (run.get("conclusion") or "").lower()
-        # Keep the latest entry in list order (or prefer completed success/failure over queued if same name)
         latest[name] = (status, conclusion)
 
     missing_or_pending: List[str] = []
@@ -88,8 +119,12 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
     return "SUCCESS", []
 
 
-def select_eligible_prs(prs: Sequence[CandidatePR], required: Sequence[str] = REQUIRED_CHECKS) -> Tuple[List[CandidatePR], List[Tuple[int, str]]]:
-    """Filter non-draft PRs with ready-for-release and 6/6 green checks, sorted oldest first."""
+def select_eligible_prs(
+    prs: Sequence[CandidatePR],
+    required: Sequence[str] = REQUIRED_CHECKS,
+    *,
+    require_review_evidence: bool = True,
+) -> Tuple[List[CandidatePR], List[Tuple[int, str]]]:
     eligible: List[CandidatePR] = []
     skipped: List[Tuple[int, str]] = []
     for pr in sorted(prs, key=lambda p: (p.created_at, p.number)):
@@ -103,8 +138,91 @@ def select_eligible_prs(prs: Sequence[CandidatePR], required: Sequence[str] = RE
         if missing_or_bad:
             skipped.append((pr.number, "pr head checks not all green: " + ", ".join(missing_or_bad)))
             continue
+        if require_review_evidence:
+            ok_rev, rev_reason = verify_review_evidence(pr.comments, pr.head_sha)
+            if not ok_rev:
+                skipped.append((pr.number, rev_reason))
+                continue
         eligible.append(pr)
     return eligible, skipped
+
+
+def format_release_notes(
+    *,
+    tag: str,
+    today_branch: str,
+    next_branch: str,
+    main_before: str,
+    main_after: str,
+    accepted: Sequence[int],
+    ejected: Sequence[Dict[str, Any]],
+    skipped: Sequence[Tuple[int, str]],
+) -> str:
+    lines = [
+        f"## Daily Release Train `{tag}` (`{today_branch}` → `main`)",
+        "",
+        f"- **main before**: `{main_before[:12]}`",
+        f"- **main after**: `{main_after[:12]}`",
+        f"- **archived release branch**: `{today_branch}` (permanently locked)",
+        f"- **next release branch**: `{next_branch}` (pre-created & locked)",
+        "",
+        f"### Accepted PRs ({len(accepted)})",
+    ]
+    if accepted:
+        lines.extend(f"- #{n}" for n in accepted)
+    else:
+        lines.append("- None")
+    lines.append("")
+    lines.append(f"### Ejected PRs ({len(ejected)})")
+    if ejected:
+        for item in ejected:
+            lines.append(f"- #{item['number']}: {item.get('reason', 'unknown')}")
+    else:
+        lines.append("- None")
+    if skipped:
+        lines.append("")
+        lines.append(f"### Skipped PRs ({len(skipped)})")
+        for num, reason in skipped:
+            lines.append(f"- #{num}: {reason}")
+    return "\n".join(lines) + "\n"
+
+
+def bisect_batch(
+    batch: Sequence[Any],
+    test_subset: Callable[[Sequence[Any]], Tuple[bool, List[str]]],
+) -> Tuple[List[Any], List[Tuple[Any, List[str]]]]:
+    """Speculative batch verifier with automatic bisect on failure.
+
+    Returns (accepted_items, ejected_items_with_reasons).
+    """
+    items = list(batch)
+    if not items:
+        return [], []
+    ok, details = test_subset(items)
+    if ok:
+        return items, []
+    if len(items) == 1:
+        return [], [(items[0], details)]
+    mid = len(items) // 2
+    left_ok, left_bad = bisect_batch(items[:mid], test_subset)
+    right_ok, right_bad = bisect_batch(items[mid:], test_subset)
+    # Re-verify combined surviving items if both halves had survivors
+    if left_ok and right_ok:
+        combined = left_ok + right_ok
+        ok_comb, comb_details = test_subset(combined)
+        if ok_comb:
+            return combined, left_bad + right_bad
+        # Interaction failure between left_ok and right_ok: keep left_ok (older) and bisect right_ok against left_ok
+        final_ok = list(left_ok)
+        extra_bad: List[Tuple[Any, List[str]]] = []
+        for cand in right_ok:
+            ok_one, d_one = test_subset(final_ok + [cand])
+            if ok_one:
+                final_ok.append(cand)
+            else:
+                extra_bad.append((cand, d_one or comb_details))
+        return final_ok, left_bad + right_bad + extra_bad
+    return left_ok + right_ok, left_bad + right_bad
 
 
 class GitHubCLI:
@@ -124,11 +242,47 @@ class GitHubCLI:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
+    def ensure_branch(self, branch: str, sha: str) -> None:
+        if self.dry_run:
+            return
+        check = subprocess.run(
+            ["gh", "api", f"repos/{self.repo}/git/ref/heads/{branch}"],
+            text=True,
+            capture_output=True,
+        )
+        if check.returncode != 0:
+            self._run([
+                "gh", "api", "-X", "POST", f"repos/{self.repo}/git/refs",
+                "-f", f"ref=refs/heads/{branch}",
+                "-f", f"sha={sha}",
+            ])
+
+    def protect_and_lock_release_branch(self, branch: str) -> None:
+        if self.dry_run:
+            return
+        payload = {
+            "required_status_checks": None,
+            "enforce_admins": True,
+            "required_pull_request_reviews": None,
+            "restrictions": None,
+            "required_linear_history": False,
+            "allow_force_pushes": False,
+            "allow_deletions": False,
+            "block_creations": False,
+            "required_conversation_resolution": False,
+            "lock_branch": True,
+            "allow_fork_syncing": False,
+        }
+        self._run(
+            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection", "--input", "-"],
+            input_text=json.dumps(payload),
+        )
+
     def get_branch_protection(self, branch: str) -> Dict[str, Any]:
-        out = self._run(["gh", "api", f"repos/{self.repo}/branches/{branch}/protection"])
+        out = self._run(["gh", "api", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection"])
         return json.loads(out)
 
-    def set_branch_lock(self, branch: str, locked: bool) -> None:
+    def _update_protection(self, branch: str, *, allow_force: Optional[bool], locked: bool) -> None:
         if self.dry_run:
             return
         cur = self.get_branch_protection(branch)
@@ -143,7 +297,11 @@ class GitHubCLI:
             "required_pull_request_reviews": None,
             "restrictions": None,
             "required_linear_history": bool((cur.get("required_linear_history") or {}).get("enabled", False)),
-            "allow_force_pushes": bool((cur.get("allow_force_pushes") or {}).get("enabled", False)),
+            "allow_force_pushes": (
+                allow_force
+                if allow_force is not None
+                else bool((cur.get("allow_force_pushes") or {}).get("enabled", False))
+            ),
             "allow_deletions": bool((cur.get("allow_deletions") or {}).get("enabled", False)),
             "block_creations": bool((cur.get("block_creations") or {}).get("enabled", False)),
             "required_conversation_resolution": bool((cur.get("required_conversation_resolution") or {}).get("enabled", False)),
@@ -151,53 +309,23 @@ class GitHubCLI:
             "allow_fork_syncing": bool((cur.get("allow_fork_syncing") or {}).get("enabled", False)),
         }
         self._run(
-            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{branch}/protection", "--input", "-"],
+            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection", "--input", "-"],
             input_text=json.dumps(payload),
         )
 
-    def set_branch_force_push(self, branch: str, allow_force: bool, locked: bool) -> None:
-        if self.dry_run:
-            return
-        cur = self.get_branch_protection(branch)
-        rsc = cur.get("required_status_checks")
-        payload: Dict[str, Any] = {
-            "required_status_checks": (
-                {"strict": bool(rsc.get("strict", False)), "checks": rsc.get("checks", [])}
-                if rsc
-                else None
-            ),
-            "enforce_admins": bool((cur.get("enforce_admins") or {}).get("enabled", True)),
-            "required_pull_request_reviews": None,
-            "restrictions": None,
-            "required_linear_history": bool((cur.get("required_linear_history") or {}).get("enabled", False)),
-            "allow_force_pushes": allow_force,
-            "allow_deletions": bool((cur.get("allow_deletions") or {}).get("enabled", False)),
-            "block_creations": bool((cur.get("block_creations") or {}).get("enabled", False)),
-            "required_conversation_resolution": bool((cur.get("required_conversation_resolution") or {}).get("enabled", False)),
-            "lock_branch": locked,
-            "allow_fork_syncing": bool((cur.get("allow_fork_syncing") or {}).get("enabled", False)),
-        }
-        self._run(
-            ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/{branch}/protection", "--input", "-"],
-            input_text=json.dumps(payload),
-        )
+    def set_branch_lock(self, branch: str, locked: bool) -> None:
+        self._update_protection(branch, allow_force=None, locked=locked)
 
     @contextlib.contextmanager
     def brief_unlock(self, branch: str, *, allow_force_push: bool = False) -> Iterator[None]:
         if self.dry_run:
             yield
             return
-        if allow_force_push:
-            self.set_branch_force_push(branch, allow_force=True, locked=False)
-        else:
-            self.set_branch_lock(branch, locked=False)
+        self._update_protection(branch, allow_force=True if allow_force_push else None, locked=False)
         try:
             yield
         finally:
-            if allow_force_push:
-                self.set_branch_force_push(branch, allow_force=False, locked=True)
-            else:
-                self.set_branch_lock(branch, locked=True)
+            self._update_protection(branch, allow_force=False if allow_force_push else None, locked=True)
 
     def list_ready_prs(self) -> List[CandidatePR]:
         out = self._run([
@@ -206,7 +334,7 @@ class GitHubCLI:
             "--state", "open",
             "--label", READY_LABEL,
             "--limit", "100",
-            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup",
+            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments",
         ])
         raw = json.loads(out)
         result: List[CandidatePR] = []
@@ -216,6 +344,7 @@ class GitHubCLI:
                 name = c.get("name") or ""
                 if name:
                     checks[name] = (c.get("conclusion") or "").lower()
+            comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
             result.append(
                 CandidatePR(
                     number=int(item["number"]),
@@ -225,6 +354,7 @@ class GitHubCLI:
                     is_draft=bool(item.get("isDraft", False)),
                     labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
                     checks=checks,
+                    comments=comments,
                 )
             )
         return result
@@ -236,8 +366,9 @@ class GitHubCLI:
     def eject_pr(self, pr_number: int, reason: str) -> None:
         if self.dry_run:
             return
-        self._run(
+        subprocess.run(
             ["gh", "api", "-X", "DELETE", f"repos/{self.repo}/issues/{pr_number}/labels/{READY_LABEL}"],
+            capture_output=True,
         )
         self._run(
             ["gh", "api", "-X", "POST", f"repos/{self.repo}/issues/{pr_number}/labels", "--input", "-"],
@@ -246,9 +377,32 @@ class GitHubCLI:
         self._run(
             ["gh", "api", "-X", "POST", f"repos/{self.repo}/issues/{pr_number}/comments", "--input", "-"],
             input_text=json.dumps({
-                "body": f"**[Release Train Ejected]** Removed `{READY_LABEL}` and reverted `release` cleanly (main untouched).\n\nReason: {reason}"
+                "body": f"**[Release Train Ejected]** Removed `{READY_LABEL}` and reverted release branch cleanly (`main` untouched).\n\nReason: {reason}"
             }),
         )
+
+    def create_github_release(self, tag: str, target_sha: str, notes: str) -> str:
+        if self.dry_run:
+            return tag
+        # If tag already exists today, append -r2, -r3...
+        final_tag = tag
+        for suffix in range(2, 10):
+            chk = subprocess.run(
+                ["gh", "api", f"repos/{self.repo}/git/ref/tags/{final_tag}"],
+                capture_output=True,
+                text=True,
+            )
+            if chk.returncode != 0:
+                break
+            final_tag = f"{tag}-r{suffix}"
+        self._run([
+            "gh", "release", "create", final_tag,
+            "-R", self.repo,
+            "--target", target_sha,
+            "--title", f"Daily Release {final_tag}",
+            "--notes", notes,
+        ])
+        return final_tag
 
 
 def wait_for_required_checks(
@@ -281,6 +435,8 @@ def run_release_train(
     dry_run: bool = False,
     lock_file: str = "/var/lib/aimba/release-train.lock",
     timeout_per_pr: int = 2700,
+    batch_size: int = 4,
+    require_review_evidence: bool = True,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -290,24 +446,31 @@ def run_release_train(
         except BlockingIOError as exc:
             raise RuntimeError(f"Another release train is already running ({lock_file})") from exc
 
+        today_branch, next_branch = daily_release_branches()
+        tag_base = daily_release_tag()
         gh = GitHubCLI(repo, dry_run=dry_run)
         prs = gh.list_ready_prs()
-        eligible, skipped = select_eligible_prs(prs)
+        eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence)
 
         if dry_run:
             return {
                 "mode": "dry_run",
                 "repo": repo,
+                "today_branch": today_branch,
+                "next_branch": next_branch,
+                "tag": tag_base,
+                "batch_size": batch_size,
+                "require_review_evidence": require_review_evidence,
                 "eligible_prs": [p.number for p in eligible],
                 "skipped_prs": [{"number": n, "reason": r} for n, r in skipped],
             }
 
-        # Enforce freeze on both main and release before starting.
+        # Enforce freeze on main before starting.
         gh.set_branch_lock("main", True)
-        gh.set_branch_lock("release", True)
 
         accepted: List[int] = []
         ejected: List[Dict[str, Any]] = []
+        release_tag: Optional[str] = None
         with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir:
             repo_url = f"https://github.com/{repo}.git"
             gh._run(["git", "clone", "--no-tags", "--branch", "main", repo_url, tmpdir])
@@ -317,58 +480,98 @@ def run_release_train(
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
             last_good_sha = main_sha
 
-            # Align release branch cleanly to current main.
-            gh._run(["git", "checkout", "-B", "release", main_sha], cwd=tmpdir)
-            with gh.brief_unlock("release", allow_force_push=True):
-                gh._run(["git", "push", "--force", "origin", "release:refs/heads/release"], cwd=tmpdir)
+            gh.ensure_branch(today_branch, main_sha)
+            gh.protect_and_lock_release_branch(today_branch)
 
+            gh._run(["git", "checkout", "-B", today_branch, main_sha], cwd=tmpdir)
+            with gh.brief_unlock(today_branch, allow_force_push=True):
+                gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
+
+            # Fetch all eligible PR heads upfront and reject any whose HEAD moved after check verification
+            verified_prs: List[CandidatePR] = []
             for pr in eligible:
                 gh._run(["git", "fetch", "origin", f"pull/{pr.number}/head:pr-{pr.number}"], cwd=tmpdir)
                 pr_sha = gh._run(["git", "rev-parse", f"pr-{pr.number}"], cwd=tmpdir).strip()
                 if pr_sha != pr.head_sha:
                     gh.eject_pr(pr.number, f"PR HEAD moved after check verification ({pr.head_sha[:9]} -> {pr_sha[:9]})")
                     ejected.append({"number": pr.number, "reason": "head_moved"})
-                    continue
-
-                merge_proc = subprocess.run(
-                    ["git", "merge", "--no-ff", "-m", f"Release train: merge PR #{pr.number}", f"pr-{pr.number}"],
-                    cwd=tmpdir,
-                    text=True,
-                    capture_output=True,
-                )
-                if merge_proc.returncode != 0:
-                    subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
-                    gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
-                    gh.eject_pr(pr.number, "Merge conflict against current release train")
-                    ejected.append({"number": pr.number, "reason": "merge_conflict"})
-                    continue
-
-                cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                with gh.brief_unlock("release", allow_force_push=False):
-                    gh._run(["git", "push", "origin", "release:refs/heads/release"], cwd=tmpdir)
-
-                ok, details = wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_per_pr)
-                if ok:
-                    last_good_sha = cand_sha
-                    accepted.append(pr.number)
                 else:
-                    # Revert release cleanly back to last_good_sha
+                    verified_prs.append(pr)
+
+            # Process in speculative batches with automatic bisect on failure (#2698)
+            step = max(1, batch_size)
+            for idx in range(0, len(verified_prs), step):
+                chunk = verified_prs[idx : idx + step]
+                batch_base = last_good_sha
+
+                def test_subset(subset: Sequence[CandidatePR]) -> Tuple[bool, List[str]]:
+                    gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                    for item in subset:
+                        mproc = subprocess.run(
+                            ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
+                            cwd=tmpdir,
+                            text=True,
+                            capture_output=True,
+                        )
+                        if mproc.returncode != 0:
+                            subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                            gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                            return False, [f"merge conflict on PR #{item.number}"]
+                    cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+                    with gh.brief_unlock(today_branch, allow_force_push=True):
+                        gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    return wait_for_required_checks(gh.get_check_runs, cand_sha, timeout_seconds=timeout_per_pr)
+
+                ok_items, bad_items = bisect_batch(chunk, test_subset)
+                for bad_pr, reasons in bad_items:
+                    reason_str = "; ".join(reasons) or "failed release checks"
+                    gh.eject_pr(bad_pr.number, reason_str)
+                    ejected.append({"number": bad_pr.number, "reason": reason_str})
+
+                if ok_items:
+                    # Ensure HEAD is exactly batch_base + ok_items and pushed to today_branch
+                    gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                    for item in ok_items:
+                        gh._run(
+                            ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
+                            cwd=tmpdir,
+                        )
+                    last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+                    with gh.brief_unlock(today_branch, allow_force_push=True):
+                        gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    accepted.extend(p.number for p in ok_items)
+                else:
+                    # Revert today_branch cleanly to last_good_sha
                     gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
-                    with gh.brief_unlock("release", allow_force_push=True):
-                        gh._run(["git", "push", "--force", "origin", "release:refs/heads/release"], cwd=tmpdir)
-                    gh.eject_pr(pr.number, "Required checks failed on release branch: " + "; ".join(details))
-                    ejected.append({"number": pr.number, "reason": "checks_failed", "details": details})
+                    with gh.brief_unlock(today_branch, allow_force_push=True):
+                        gh._run(["git", "push", "--force", "origin", f"{today_branch}:refs/heads/{today_branch}"], cwd=tmpdir)
 
             promoted = False
             if last_good_sha != main_sha:
-                # Strict fast-forward promotion of verified release -> main (NEVER --force on main)
                 with gh.brief_unlock("main", allow_force_push=False):
                     gh._run(["git", "push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
                 promoted = True
+                notes = format_release_notes(
+                    tag=tag_base,
+                    today_branch=today_branch,
+                    next_branch=next_branch,
+                    main_before=main_sha,
+                    main_after=last_good_sha,
+                    accepted=accepted,
+                    ejected=ejected,
+                    skipped=skipped,
+                )
+                release_tag = gh.create_github_release(tag_base, last_good_sha, notes)
+
+            gh.ensure_branch(next_branch, last_good_sha)
+            gh.protect_and_lock_release_branch(next_branch)
 
         return {
             "mode": "execute",
             "repo": repo,
+            "today_branch": today_branch,
+            "next_branch": next_branch,
+            "release_tag": release_tag,
             "main_before": main_sha,
             "main_after": last_good_sha,
             "promoted": promoted,
@@ -379,17 +582,21 @@ def run_release_train(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Run daily AIMBA release train (release -> main)")
+    parser = argparse.ArgumentParser(description="Run daily AIMBA release train (release/YYYY-MM-DD -> main)")
     parser.add_argument("--repo", default="oahcom/AiMemoryBrainArchitecture")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
+    parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--skip-review-evidence", action="store_true")
     args = parser.parse_args(argv)
     summary = run_release_train(
         args.repo,
         dry_run=args.dry_run,
         lock_file=args.lock_file,
         timeout_per_pr=args.timeout_per_pr,
+        batch_size=args.batch_size,
+        require_review_evidence=not args.skip_review_evidence,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
