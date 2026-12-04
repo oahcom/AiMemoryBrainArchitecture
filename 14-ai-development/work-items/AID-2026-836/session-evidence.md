@@ -5,7 +5,7 @@
 - Work item: `AID-2026-836`
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - Base branch: `main`
-- Base commit: `2f8b785e76a62ee03e3250e1c24677a50b76465e`
+- Base commit: `e71f89de11239c79d0e002896a125bc581fbad48`
 - Claim reference: `refs/heads/aid-claims/AID-2026-836`
 - Supersedes: PR #2682 (`AID-2026-1010`)
 
@@ -35,7 +35,7 @@ candidates in `836-839, 900-989` absent from both sets were
 
 Admission self-check: a temporary commit created `AID-2026-836` with a minimal
 manifest and ran
-`check_repository_hygiene.py --base 2f8b785e76a62ee03e3250e1c24677a50b76465e --head 407f5fbaeb49e28915d39e82e1605b272b2e5c86`
+`check_repository_hygiene.py --base e71f89de11239c79d0e002896a125bc581fbad48 --head 407f5fbaeb49e28915d39e82e1605b272b2e5c86`
 with exit 0 and `Repository new-file admission passed: 1 new path(s) checked.`
 The temporary content was then removed with `git reset --hard` before the
 formal manifest was written.
