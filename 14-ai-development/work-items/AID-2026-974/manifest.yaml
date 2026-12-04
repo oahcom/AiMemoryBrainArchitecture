@@ -74,15 +74,13 @@ session_evidence:
   - role: implementation
     issue_refs:
       - "#2186"
-    implementing_ai_session: "9router-hermes-subagent (RT-16 v3 lane), implementation authored with a ChatGPT work session"
+    implementing_ai_session: "9router-hermes-subagent"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-974/session-evidence.md"
     session_reference_status: RECORDED
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-974/prompt-v1.md"
     executed_prompt_sha256: "c390cc423f5151ee7577d539cea8f221bc42d29f90fe70ae2128746bd00786ad"
     executed_prompt_bytes: 4260
-    executed_prompt_provenance: >-
-      RECORDED_SNAPSHOT; source: the task book dispatched to this subagent. The
-      coordinator-side original request is NOT_AVAILABLE in this session.
+    executed_prompt_provenance: "NOT_VERIFIED"
 
 implementation:
   status: IMPLEMENTED
