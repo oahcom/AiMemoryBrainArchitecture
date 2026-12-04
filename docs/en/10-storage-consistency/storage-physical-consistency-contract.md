@@ -285,7 +285,7 @@ Cross-domain receipts MUST join by stable references and digests, not by overloa
 
 **Evidence attribution clarification — SC-11/14/15/16**
 
-The `DOCUMENTED_ONLY` status of SC-14, SC-15 and SC-16 means only that their respective authority and ownership clauses are documented and falsifiable. SC-11 is `EVIDENCE_PARTIAL` and has limited source/static-scan evidence, not complete runtime conformance evidence.
+The `DOCUMENTED_ONLY` status of SC-14, SC-15 and SC-16 means only that their respective authority and ownership clauses are documented and falsifiable. SC-11 is `EVIDENCE_PARTIAL` and has limited source/static-scan evidence, not complete runtime conformance evidence. TAB-001 and TEC-006 are historical references; they do not establish current implementation conformance for SC-14, SC-15, or SC-16, and do not constitute Owner acceptance.
 
 The corresponding TAB-001 evidence blocks remain `EVIDENCE_REQUIRED` until their implementation evidence is independently attributed to the applicable checkpoint and verified. A file mapping, historical evidence reference, implementation declaration, or Owner authority ruling does not independently close a checkpoint.
 
