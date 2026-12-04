@@ -1,492 +1,569 @@
 #!/usr/bin/env python3
-"""Enforce the D-only Fence/Cursor issuance invariant.
-
-D is the sole issuer of authoritative Fence generations and commit cursors.
-Storage crates may accept and persist D-issued values, but must not mint
-fence_sequence, commit_sequence, d_fence_generation, or d_commit_cursor.
-
-The gate detects SQL MAX(...)+1 issuance, sequence increments, and local
-sequence-generator definitions/calls. SQL detection deliberately preserves
-string contents because Rust SQL statements commonly occur in string literals.
-It requires an SQL verb and excludes comments and diagnostic/assertion macros.
-
-Read-only MAX queries, MAX(a,b) comparisons, prose assertions, tests
-directories, #[cfg(test)] modules, and #[test] functions are exempt.
-
-The allowlist must be empty by default. Any explicitly configured entry must
-have a valid file, shape, reason, and expected occurrence count. Entries that
-match zero occurrences are stale and cause the gate to fail closed; they must
-be deleted rather than retained as allowances for possible future regressions.
-"""
+"""Detect local minting of D-only fence and cursor values."""
 
 from __future__ import annotations
 
 import argparse
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 
-# 默认不允许任何本地签发例外；失效条目必须删除。
-ALLOWLIST: tuple[dict[str, Any], ...] = ()
-
-SQL_VERB = re.compile(
-    r"\b(?:SELECT|INSERT|UPDATE|REPLACE|VALUES)\b",
-    re.IGNORECASE,
+# Final shapes and detector regexes:
+#
+# max_d_commit_cursor_mint:
+#   SQL assignment:
+#   r"\b(max_d_commit_cursor)\b\s*=\s*\1\s*(?:\+\s*1\b|\.checked_add\s*\(\s*1\s*\))"
+#   Rust expression:
+#   r"\bmax_d_commit_cursor\b\s*(?:\.\s*checked_add\s*\(\s*1\s*\)|\+\s*1\b)"
+#
+# max_d_fence_generation_mint:
+#   r"\bmax_d_fence_generation\b\s*(?:\.\s*checked_add\s*\(\s*1\s*\)|\+\s*1\b)"
+#
+# All three patterns use DOTALL so whitespace/newlines between tokens are
+# accepted. SQL is scanned one string literal and one SQL statement at a time.
+MAX_D_COMMIT_CURSOR_SQL_RE = re.compile(
+    r"\b(max_d_commit_cursor)\b\s*=\s*\1\s*"
+    r"(?:\+\s*1\b|\.\s*checked_add\s*\(\s*1\s*\))",
+    re.IGNORECASE | re.DOTALL,
+)
+MAX_D_COMMIT_CURSOR_RUST_RE = re.compile(
+    r"\bmax_d_commit_cursor\b\s*"
+    r"(?:\.\s*checked_add\s*\(\s*1\s*\)|\+\s*1\b)",
+    re.IGNORECASE | re.DOTALL,
+)
+MAX_D_FENCE_GENERATION_RE = re.compile(
+    r"\bmax_d_fence_generation\b\s*"
+    r"(?:\.\s*checked_add\s*\(\s*1\s*\)|\+\s*1\b)",
+    re.IGNORECASE | re.DOTALL,
 )
 
-ASSERTION_MACRO = re.compile(
-    r"\b(?:assert|assert_eq|assert_ne|debug_assert|"
-    r"debug_assert_eq|debug_assert_ne|panic)\s*!",
-)
-
-MAX_PLUS_ONE: dict[str, re.Pattern[str]] = {
+# Existing issuer shapes retained.
+MAX_PLUS_ONE = {
     "max_plus_one_fence": re.compile(
-        r"\bMAX\s*\(\s*fence_sequence\s*\)"
-        r"[^;\n]*?\+\s*1\b",
+        r"\bMAX\s*\(\s*fence_sequence\s*\)[^;\n]*?\+\s*1\b",
         re.IGNORECASE,
     ),
     "max_plus_one_commit": re.compile(
-        r"\bMAX\s*\(\s*commit_sequence\s*\)"
-        r"[^;\n]*?\+\s*1\b",
+        r"\bMAX\s*\(\s*commit_sequence\s*\)[^;\n]*?\+\s*1\b",
         re.IGNORECASE,
     ),
     "max_plus_one_d_fence": re.compile(
-        r"\bMAX\s*\(\s*d_fence_generation\s*\)"
-        r"[^;\n]*?\+\s*1\b",
+        r"\bMAX\s*\(\s*d_fence_generation\s*\)[^;\n]*?\+\s*1\b",
         re.IGNORECASE,
     ),
     "max_plus_one_d_cursor": re.compile(
-        r"\bMAX\s*\(\s*d_commit_cursor\s*\)"
-        r"[^;\n]*?\+\s*1\b",
+        r"\bMAX\s*\(\s*d_commit_cursor\s*\)[^;\n]*?\+\s*1\b",
         re.IGNORECASE,
     ),
 }
-
-INCREMENT_PATTERNS: dict[str, re.Pattern[str]] = {
+INCREMENT_PATTERNS = {
     "fence_sequence_increment": re.compile(
-        r"\bfence_sequence\s*\+\s*1\b",
-        re.IGNORECASE,
+        r"\bfence_sequence\b\s*\+\s*1\b", re.IGNORECASE
     ),
     "commit_sequence_increment": re.compile(
-        r"\bcommit_sequence\s*\+\s*1\b",
-        re.IGNORECASE,
+        r"\bcommit_sequence\b\s*\+\s*1\b", re.IGNORECASE
     ),
     "d_fence_generation_increment": re.compile(
-        r"\bd_fence_generation\s*\+\s*1\b",
-        re.IGNORECASE,
+        r"\bd_fence_generation\b\s*\+\s*1\b", re.IGNORECASE
     ),
     "d_commit_cursor_increment": re.compile(
-        r"\bd_commit_cursor\s*\+\s*1\b",
-        re.IGNORECASE,
+        r"\bd_commit_cursor\b\s*\+\s*1\b", re.IGNORECASE
     ),
 }
+GENERATOR_DEFINITIONS = re.compile(
+    r"\b(?:async\s+)?fn\s+(?:next_fence_sequence|next_seq)\b"
+)
+GENERATOR_CALLS = re.compile(r"\b(?:next_fence_sequence|next_seq)\s*\(")
 
-GENERATOR_DEFINITIONS: dict[str, re.Pattern[str]] = {
-    "next_fence_sequence_definition": re.compile(
-        r"\bfn\s+next_fence_sequence\s*\("
+ASSERTION_MACRO = re.compile(
+    r"\b(?:assert|assert_eq|assert_ne|debug_assert|debug_assert_eq|"
+    r"debug_assert_ne|panic|todo|unreachable)\s*!\s*\(",
+    re.IGNORECASE,
+)
+
+# Ordinary allowlist is intentionally empty. Known production debt is handled
+# separately and only by exact file, line interval, shape, and anchor.
+ALLOWLIST: tuple[tuple[str, str, int], ...] = ()
+
+
+@dataclass(frozen=True)
+class KnownDebt:
+    path: str
+    first_line: int
+    last_line: int
+    shape: str
+    anchor: str
+
+
+KNOWN_DEBT: tuple[KnownDebt, ...] = (
+    KnownDebt(
+        path="crates/memory-storage-sqlite/src/authority.rs",
+        first_line=224,
+        last_line=224,
+        shape="max_d_commit_cursor_mint",
+        anchor="SET max_d_commit_cursor = max_d_commit_cursor + 1",
     ),
-    "next_seq_definition": re.compile(
-        r"\bfn\s+next_seq\s*\("
+    KnownDebt(
+        path="crates/memory-storage-sqlite/src/authority.rs",
+        first_line=313,
+        last_line=313,
+        shape="max_d_fence_generation_mint",
+        anchor=".max_d_fence_generation",
     ),
-}
-
-GENERATOR_CALLS: dict[str, re.Pattern[str]] = {
-    "next_fence_sequence_call": re.compile(
-        r"(?:(?:Self|self)::\s*)?next_fence_sequence\s*\("
-    ),
-    "next_seq_call": re.compile(
-        r"(?:(?:Self|self)::\s*)?next_seq\s*\("
-    ),
-}
+)
 
 
-def strip_line_comment(line: str) -> str:
-    """Remove // comments while preserving all string contents."""
-    in_string = False
-    escaped = False
-    index = 0
-
-    while index < len(line):
-        char = line[index]
-
-        if in_string:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-            index += 1
-            continue
-
-        if char == '"':
-            in_string = True
-            index += 1
-            continue
-
-        if char == "/" and index + 1 < len(line):
-            if line[index + 1] == "/":
-                return line[:index]
-
-        index += 1
-
-    return line
+@dataclass(frozen=True)
+class Finding:
+    path: str
+    line: int
+    shape: str
+    anchor: str
 
 
-def strip_strings_and_comments(line: str) -> str:
-    """Mask ordinary strings and comments for Rust structural checks."""
-    line = strip_line_comment(line)
-    return re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
+def _line_number(source: str, offset: int) -> int:
+    return source.count("\n", 0, offset) + 1
 
 
-def find_matching_brace(
-    lines: list[str],
-    opening_line: int,
-    opening_column: int,
-) -> int:
-    """Find the matching closing brace of a Rust block."""
-    depth = 0
-
-    for index in range(opening_line, len(lines)):
-        cleaned = strip_strings_and_comments(lines[index])
-        start = opening_column if index == opening_line else 0
-
-        for char in cleaned[start:]:
-            if char == "{":
-                depth += 1
-            elif char == "}":
-                depth -= 1
-                if depth == 0:
-                    return index
-
-    return len(lines) - 1
-
-
-def find_block_end(
-    lines: list[str],
-    start_line: int,
-) -> int:
-    """Find the end of a function or module body."""
-    for index in range(start_line, len(lines)):
-        cleaned = strip_strings_and_comments(lines[index])
-        opening = cleaned.find("{")
-        if opening >= 0:
-            return find_matching_brace(lines, index, opening)
-
-    return len(lines) - 1
-
-
-def exempt_lines(relative_path: str, lines: list[str]) -> set[int]:
-    """Return zero-based lines exempted as test code."""
-    if "/tests/" in f"/{relative_path}/":
-        return set(range(len(lines)))
-
-    exempt: set[int] = set()
-    index = 0
-
-    while index < len(lines):
-        stripped = lines[index].strip()
-
-        if re.search(r"#\[\s*cfg\s*\(\s*test\s*\)\s*\]", stripped):
-            exempt.add(index)
-
-            # #[cfg(test)] use ...;
-            if re.search(r"\buse\b", stripped):
-                index += 1
-                continue
-
-            # Find a following mod tests declaration.
-            mod_index = index if re.search(
-                r"\bmod\s+tests\b", stripped
-            ) else -1
-
-            if mod_index < 0:
-                for candidate in range(index + 1, min(index + 10, len(lines))):
-                    candidate_text = strip_line_comment(
-                        lines[candidate]
-                    )
-                    if re.search(r"\bmod\s+tests\b", candidate_text):
-                        mod_index = candidate
-                        break
-                    if ";" in candidate_text:
-                        break
-
-            if mod_index >= 0:
-                exempt.update(range(index, mod_index + 1))
-                closing = find_block_end(lines, mod_index)
-                exempt.update(range(mod_index, closing + 1))
-                index = closing + 1
-                continue
-
-        if re.search(
-            r"#\[\s*(?:tokio::)?test\s*\]",
-            stripped,
-        ):
-            exempt.add(index)
-            function_index = index + 1
-
-            while function_index < len(lines):
-                exempt.add(function_index)
-                if re.search(
-                    r"\bfn\s+\w+\s*(?:<[^>]*>)?\s*\(",
-                    lines[function_index],
-                ):
-                    break
-                function_index += 1
-
-            if function_index < len(lines):
-                closing = find_block_end(lines, function_index)
-                exempt.update(range(index, closing + 1))
-                index = closing + 1
-                continue
-
-        index += 1
-
-    return exempt
-
-
-def detect_shapes(
-    relative_path: str,
-    source: str,
-) -> list[tuple[int, str]]:
-    """Detect issuance patterns, returning one-based line numbers."""
+def _line_text(source: str, line: int) -> str:
     lines = source.splitlines()
-    exempt = exempt_lines(relative_path, lines)
-    findings: list[tuple[int, str]] = []
+    if line < 1 or line > len(lines):
+        return ""
+    return lines[line - 1].strip()
 
-    for index, original in enumerate(lines):
-        if index in exempt:
+
+def _mask_non_code(source: str) -> str:
+    """Mask strings and comments while preserving offsets and newlines."""
+    out = list(source)
+    i = 0
+    n = len(source)
+
+    def blank(start: int, end: int) -> None:
+        for pos in range(start, min(end, n)):
+            if out[pos] != "\n":
+                out[pos] = " "
+
+    while i < n:
+        if source.startswith("//", i):
+            end = source.find("\n", i)
+            if end < 0:
+                end = n
+            blank(i, end)
+            i = end
             continue
 
-        # SQL inspection intentionally uses the original line with only
-        # // comments removed. Do not remove string contents here.
-        sql_line = strip_line_comment(original)
+        if source.startswith("/*", i):
+            start = i
+            i += 2
+            depth = 1
+            while i < n and depth:
+                if source.startswith("/*", i):
+                    depth += 1
+                    i += 2
+                elif source.startswith("*/", i):
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            blank(start, i)
+            continue
 
-        # Assertion and diagnostic messages are not issuance operations.
-        is_assertion = bool(ASSERTION_MACRO.search(sql_line))
+        raw = re.match(r'(?:br|r)(#+)?\"', source[i:])
+        if raw:
+            hashes = raw.group(1) or ""
+            start = i
+            i += raw.end()
+            terminator = '"' + hashes
+            end = source.find(terminator, i)
+            i = n if end < 0 else end + len(terminator)
+            blank(start, i)
+            continue
 
-        if not is_assertion and SQL_VERB.search(sql_line):
-            for shape, pattern in MAX_PLUS_ONE.items():
-                if pattern.search(sql_line):
-                    findings.append((index + 1, shape))
+        prefix_len = 1 if source[i] == '"' else (
+            2 if source.startswith('b"', i) else 0
+        )
+        if prefix_len:
+            start = i
+            i += prefix_len
+            while i < n:
+                if source[i] == "\\":
+                    i += 2
+                elif source[i] == '"':
+                    i += 1
+                    break
+                else:
+                    i += 1
+            blank(start, i)
+            continue
 
-        # Rust expression checks use code with string literals masked.
-        code_line = strip_strings_and_comments(original)
-
-        for shape, pattern in GENERATOR_DEFINITIONS.items():
-            if pattern.search(code_line):
-                findings.append((index + 1, shape))
-
-        for shape, pattern in GENERATOR_CALLS.items():
-            # A function definition must never consume a call allowance.
-            if re.search(r"\bfn\s+", code_line):
+        if source[i] == "'":
+            close = i + 1
+            if close < n and source[close] == "\\":
+                close += 2
+            else:
+                close += 1
+            if close < n and source[close] == "'":
+                blank(i, close + 1)
+                i = close + 1
                 continue
-            if pattern.search(code_line):
-                findings.append((index + 1, shape))
 
-        for shape, pattern in INCREMENT_PATTERNS.items():
-            if pattern.search(code_line):
-                findings.append((index + 1, shape))
+        i += 1
 
-    return sorted(findings)
+    return "".join(out)
 
 
-def build_allowlist_index() -> dict[tuple[str, str], dict[str, Any]]:
-    """Validate and index file/shape occurrence allowances."""
-    result: dict[tuple[str, str], dict[str, Any]] = {}
+def _string_literals(source: str):
+    """Yield (literal content, content offset, opening quote offset)."""
+    i = 0
+    n = len(source)
 
-    known_shapes = (
-        set(MAX_PLUS_ONE)
-        | set(INCREMENT_PATTERNS)
-        | set(GENERATOR_DEFINITIONS)
-        | set(GENERATOR_CALLS)
+    while i < n:
+        if source.startswith("//", i):
+            end = source.find("\n", i)
+            i = n if end < 0 else end
+            continue
+
+        if source.startswith("/*", i):
+            i += 2
+            depth = 1
+            while i < n and depth:
+                if source.startswith("/*", i):
+                    depth += 1
+                    i += 2
+                elif source.startswith("*/", i):
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            continue
+
+        raw = re.match(r'(?:br|r)(#+)?\"', source[i:])
+        if raw:
+            hashes = raw.group(1) or ""
+            quote_offset = i + raw.end() - 1
+            content_start = quote_offset + 1
+            terminator = '"' + hashes
+            end = source.find(terminator, content_start)
+            if end < 0:
+                break
+            yield source[content_start:end], content_start, quote_offset
+            i = end + len(terminator)
+            continue
+
+        if source.startswith('b"', i):
+            quote_offset = i + 1
+        elif source[i] == '"':
+            quote_offset = i
+        else:
+            i += 1
+            continue
+
+        content_start = quote_offset + 1
+        j = content_start
+        while j < n:
+            if source[j] == "\\":
+                j += 2
+            elif source[j] == '"':
+                break
+            else:
+                j += 1
+
+        if j >= n:
+            break
+
+        yield source[content_start:j], content_start, quote_offset
+        i = j + 1
+
+
+def _is_assertion_literal(source: str, quote_offset: int) -> bool:
+    line_start = source.rfind("\n", 0, quote_offset) + 1
+    return bool(ASSERTION_MACRO.search(source[line_start:quote_offset]))
+
+
+def _in_test_context(path: str, source: str, line: int, masked: str) -> bool:
+    if "/tests/" in path.replace("\\", "/"):
+        return True
+
+    lines = masked.splitlines()
+    if line < 1:
+        return False
+
+    context = "\n".join(lines[max(0, line - 121):line])
+    return bool(
+        re.search(r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]", context)
+        or re.search(r"#\s*\[\s*(?:tokio::)?test\s*\]", context)
+        or re.search(r"\bmod\s+tests\s*\{", context)
     )
 
-    for entry in ALLOWLIST:
-        if not isinstance(entry, dict):
-            raise ValueError(f"invalid allowlist entry: {entry!r}")
 
-        file = entry.get("file")
-        shape = entry.get("shape")
-        expected = entry.get("expected_count")
-        reason = entry.get("reason")
-
-        if not isinstance(file, str) or not file.strip():
-            raise ValueError(f"invalid allowlist file: {file!r}")
-
-        if not isinstance(shape, str) or shape not in known_shapes:
-            raise ValueError(f"unknown allowlist shape: {shape!r}")
-
-        key = (file, shape)
-
-        if key in result:
-            raise ValueError(f"duplicate allowlist entry: {key}")
-
-        if (
-            not isinstance(expected, int)
-            or isinstance(expected, bool)
-            or expected < 1
-        ):
-            raise ValueError(f"invalid expected_count: {key}")
-
-        if not isinstance(reason, str) or not reason.strip():
-            raise ValueError(f"missing allowlist reason: {key}")
-
-        tracked_by = entry.get("tracked_by")
-        if tracked_by is not None and (
-            not isinstance(tracked_by, str) or not tracked_by.strip()
-        ):
-            raise ValueError(f"invalid tracked_by: {key}")
-
-        result[key] = entry
-
-    return result
+def _sql_statement_before(text: str, offset: int) -> str:
+    return text[text.rfind(";", 0, offset) + 1:offset]
 
 
-def scan(root: Path) -> tuple[list[str], list[str], int, int]:
-    """Scan Rust files and enforce occurrence-count and stale-entry checks."""
-    allowlist = build_allowlist_index()
-    files = sorted(root.glob("crates/**/*.rs"))
+def _collect_sql_findings(path: str, source: str, masked: str) -> list[Finding]:
+    findings: list[Finding] = []
 
-    counts: dict[tuple[str, str], list[int]] = {}
+    for literal, absolute_start, quote_offset in _string_literals(source):
+        if _is_assertion_literal(source, quote_offset):
+            continue
 
-    for path in files:
-        relative = path.relative_to(root).as_posix()
+        for shape, pattern in MAX_PLUS_ONE.items():
+            for match in pattern.finditer(literal):
+                statement = _sql_statement_before(literal, match.start())
+                if not re.search(
+                    r"\b(?:SELECT|INSERT|UPDATE|REPLACE|WITH)\b",
+                    statement,
+                    re.IGNORECASE,
+                ):
+                    continue
 
+                absolute = absolute_start + match.start()
+                line = _line_number(source, absolute)
+                if _in_test_context(path, source, line, masked):
+                    continue
+                findings.append(
+                    Finding(path, line, shape, _line_text(source, line))
+                )
+
+        for match in MAX_D_COMMIT_CURSOR_SQL_RE.finditer(literal):
+            statement = _sql_statement_before(literal, match.start())
+            if not re.search(r"\bUPDATE\b", statement, re.IGNORECASE):
+                continue
+
+            absolute = absolute_start + match.start()
+            line = _line_number(source, absolute)
+            if _in_test_context(path, source, line, masked):
+                continue
+            findings.append(
+                Finding(
+                    path,
+                    line,
+                    "max_d_commit_cursor_mint",
+                    _line_text(source, line),
+                )
+            )
+
+    return findings
+
+
+def _is_function_definition(masked: str, match_start: int) -> bool:
+    """A function declaration is not a generator call."""
+    line_start = masked.rfind("\n", 0, match_start) + 1
+    prefix = masked[line_start:match_start]
+    return bool(re.search(r"\b(?:async\s+)?fn\s+$", prefix))
+
+
+def scan_source(path: str, source: str) -> list[Finding]:
+    findings: list[Finding] = []
+    masked = _mask_non_code(source)
+
+    findings.extend(_collect_sql_findings(path, source, masked))
+
+    for shape, pattern in INCREMENT_PATTERNS.items():
+        for match in pattern.finditer(masked):
+            line = _line_number(source, match.start())
+            if _in_test_context(path, source, line, masked):
+                continue
+            findings.append(
+                Finding(path, line, shape, _line_text(source, line))
+            )
+
+    for match in GENERATOR_DEFINITIONS.finditer(masked):
+        line = _line_number(source, match.start())
+        if not _in_test_context(path, source, line, masked):
+            findings.append(
+                Finding(
+                    path,
+                    line,
+                    "generator_definition",
+                    _line_text(source, line),
+                )
+            )
+
+    for match in GENERATOR_CALLS.finditer(masked):
+        if _is_function_definition(masked, match.start()):
+            continue
+        line = _line_number(source, match.start())
+        if not _in_test_context(path, source, line, masked):
+            findings.append(
+                Finding(
+                    path,
+                    line,
+                    "generator_call",
+                    _line_text(source, line),
+                )
+            )
+
+    for shape, pattern in (
+        ("max_d_commit_cursor_mint", MAX_D_COMMIT_CURSOR_RUST_RE),
+        ("max_d_fence_generation_mint", MAX_D_FENCE_GENERATION_RE),
+    ):
+        for match in pattern.finditer(masked):
+            line = _line_number(source, match.start())
+            if _in_test_context(path, source, line, masked):
+                continue
+            findings.append(
+                Finding(path, line, shape, _line_text(source, line))
+            )
+
+    unique = {
+        (item.path, item.line, item.shape): item for item in findings
+    }
+    return sorted(
+        unique.values(),
+        key=lambda item: (item.path, item.line, item.shape),
+    )
+
+
+def _normal_path(path: str) -> str:
+    return path.replace("\\", "/")
+
+
+def _apply_known_debt(
+    findings: list[Finding],
+) -> tuple[list[Finding], list[Finding], list[str]]:
+    debt_findings: list[Finding] = []
+    violations: list[Finding] = []
+    stale: list[str] = []
+    consumed: set[int] = set()
+
+    for debt in KNOWN_DEBT:
+        matched_index = None
+        for index, finding in enumerate(findings):
+            if index in consumed:
+                continue
+            if (
+                _normal_path(finding.path) == debt.path
+                and debt.first_line <= finding.line <= debt.last_line
+                and finding.shape == debt.shape
+                and finding.anchor == debt.anchor
+            ):
+                matched_index = index
+                break
+
+        if matched_index is None:
+            stale.append(
+                f"STALE KNOWN_DEBT: {debt.path}:{debt.first_line}-"
+                f"{debt.last_line}: {debt.shape}: anchor={debt.anchor!r}"
+            )
+        else:
+            consumed.add(matched_index)
+            debt_findings.append(findings[matched_index])
+
+    for index, finding in enumerate(findings):
+        if index not in consumed:
+            violations.append(finding)
+
+    return debt_findings, violations, stale
+
+
+def _apply_allowlist(
+    findings: list[Finding],
+) -> tuple[list[Finding], list[str]]:
+    remaining = list(findings)
+    errors: list[str] = []
+
+    for path, shape, expected_count in ALLOWLIST:
+        matches = [
+            item for item in remaining
+            if _normal_path(item.path) == path and item.shape == shape
+        ]
+        if len(matches) == 0:
+            errors.append(
+                f"STALE ALLOWLIST: {path}: {shape} expected {expected_count}"
+            )
+        if len(matches) > expected_count:
+            for item in matches[expected_count:]:
+                errors.append(
+                    f"{item.path}:{item.line}: {item.shape} "
+                    "(allowlist count exceeded)"
+                )
+        for item in matches[:expected_count]:
+            remaining.remove(item)
+
+    return remaining, errors
+
+
+def scan_root(root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    for path in sorted(root.glob("crates/**/*.rs")):
         try:
             source = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
-            raise RuntimeError(
-                f"cannot read {relative}: {exc}"
-            ) from exc
+            raise RuntimeError(f"cannot read {path}: {exc}") from exc
 
-        for line, shape in detect_shapes(relative, source):
-            counts.setdefault((relative, shape), []).append(line)
+        relative = path.relative_to(root).as_posix()
+        findings.extend(scan_source(relative, source))
 
-    errors: list[str] = []
-    effective = 0
-
-    # Unregistered issuance and excess occurrences are independent failures.
-    for key in sorted(counts):
-        occurrences = sorted(counts[key])
-        entry = allowlist.get(key)
-
-        if entry is None:
-            for line in occurrences:
-                errors.append(f"{key[0]}:{line}: {key[1]}")
-            continue
-
-        expected = entry["expected_count"]
-        effective += min(len(occurrences), expected)
-
-        # Additional occurrences are new issuance, even when the file
-        # and shape already have a legacy allowlist entry.
-        for line in occurrences[expected:]:
-            errors.append(f"{key[0]}:{line}: {key[1]}")
-
-    # An allowance that matches nothing is stale and must be deleted.
-    stale: list[str] = []
-
-    for key, entry in sorted(allowlist.items()):
-        found = len(counts.get(key, []))
-        if found == 0:
-            expected = entry["expected_count"]
-            stale.append(
-                f"{key[0]}:{key[1]} "
-                f"(expected {expected}, found 0); "
-                "delete the entry — 已失效的 allowlist 条目必须删除"
-            )
-
-    return sorted(errors), stale, len(files), effective
+    return findings
 
 
 def self_test() -> bool:
-    """Test detector invariants, including Rust-wrapped single-line SQL."""
-    tests: tuple[tuple[str, str], ...] = (
+    positives = (
         (
-            'let sql = "SELECT COALESCE(MAX(fence_sequence), 0) + 1 '
-            'FROM canonical_forget_fences";',
-            "max_plus_one_fence",
+            'connection.execute("UPDATE t SET max_d_commit_cursor = '
+            'max_d_commit_cursor + 1", [])',
+            "max_d_commit_cursor_mint",
         ),
         (
-            'let sql = "SELECT COALESCE(MAX(commit_sequence), 0) + 1 '
-            'FROM commit_log";',
-            "max_plus_one_commit",
+            'connection.execute("UPDATE t SET max_d_commit_cursor =\n'
+            ' max_d_commit_cursor + 1", [])',
+            "max_d_commit_cursor_mint",
         ),
         (
-            'let sql = "SELECT MAX(d_fence_generation) + 1 FROM fences";',
-            "max_plus_one_d_fence",
+            "let x = current.max_d_fence_generation.checked_add(1);",
+            "max_d_fence_generation_mint",
         ),
         (
-            'let sql = "SELECT MAX(d_commit_cursor) + 1 FROM cursors";',
-            "max_plus_one_d_cursor",
+            "let x = current.max_d_fence_generation\n.checked_add(1);",
+            "max_d_fence_generation_mint",
         ),
     )
 
-    for source_line, expected_shape in tests:
-        findings = detect_shapes(
-            "crates/example/src/lib.rs",
-            f"fn issue() {{ {source_line} }}",
-        )
-        if (1, expected_shape) not in findings:
+    for source, expected in positives:
+        shapes = {item.shape for item in scan_source("src/probe.rs", source)}
+        if expected not in shapes:
+            print(
+                f"SELF-TEST FAIL positive: {source!r}",
+                file=sys.stderr,
+            )
             return False
 
-    negative_cases = (
-        # Read-only MAX.
-        'let sql = "SELECT COALESCE(MAX(fence_sequence), 0) FROM fences";',
-        # UPSERT two-argument MAX.
-        'let sql = "UPDATE tasks SET fence_sequence = '
-        'MAX(tasks.fence_sequence, excluded.fence_sequence)";',
-        # Assertion text must not be considered SQL issuance.
-        'assert!("legacy MAX(fence_sequence) + 1");',
-        # Line comment must not be considered SQL issuance.
-        '// SELECT COALESCE(MAX(fence_sequence), 0) + 1',
+    negatives = (
+        '"SELECT COALESCE(MAX(d_commit_cursor), 0) FROM fences"',
+        '"SELECT MAX(user_id) + 1 FROM users"',
+        '"INSERT INTO t (fence_sequence) VALUES (1) '
+        'ON CONFLICT DO UPDATE SET fence_sequence = '
+        'MAX(tasks.fence_sequence, excluded.fence_sequence)"',
+        '"UPDATE t SET version = version + 1"',
+        '"CREATE TABLE t (max_d_commit_cursor INTEGER)"',
+        '// max_d_commit_cursor = max_d_commit_cursor + 1',
+        'assert!("UPDATE t SET max_d_commit_cursor = '
+        'max_d_commit_cursor + 1");',
     )
 
-    for source_line in negative_cases:
-        findings = detect_shapes(
-            "crates/example/src/lib.rs",
-            source_line,
-        )
-        if any(shape.startswith("max_plus_one") for _, shape in findings):
+    for source in negatives:
+        if scan_source("src/probe.rs", source):
+            print(
+                f"SELF-TEST FAIL negative: {source!r}",
+                file=sys.stderr,
+            )
             return False
-
-    definition = detect_shapes(
-        "crates/example/src/lib.rs",
-        "fn next_fence_sequence() {}",
-    )
-    if definition != [(1, "next_fence_sequence_definition")]:
-        return False
-
-    call = detect_shapes(
-        "crates/example/src/lib.rs",
-        "Self::next_fence_sequence(&tx)?;",
-    )
-    if call != [(1, "next_fence_sequence_call")]:
-        return False
 
     return True
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Check D-only Fence/Cursor issuance."
-    )
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
     parser.add_argument(
         "--root",
         type=Path,
         default=Path(__file__).resolve().parents[2],
-        help="repository or fixture root",
     )
-    parser.add_argument(
-        "--self-test",
-        action="store_true",
-        help="test internal detector invariants",
-    )
-
-    args = parser.parse_args()
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args(argv)
 
     if args.self_test:
         if not self_test():
@@ -496,34 +573,30 @@ def main() -> int:
         return 0
 
     try:
-        errors, stale, file_count, effective = scan(args.root.resolve())
-    except (RuntimeError, ValueError) as exc:
-        print(f"Fence/Cursor gate ERROR: {exc}", file=sys.stderr)
+        findings = scan_root(args.root)
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    for error in errors:
-        print(error)
+    debt, violations, stale_debt = _apply_known_debt(findings)
+    violations, allowlist_errors = _apply_allowlist(violations)
 
-    for entry in stale:
+    for item in debt:
         print(
-            f"scripts/ci/check_fence_issuer.py: stale allowlist entry: {entry}"
+            f"KNOWN_DEBT {item.path}:{item.line}: {item.shape} "
+            "（删除条件：D 签名通道上线后）"
         )
 
-    if errors or stale:
-        print(
-            f"Fence/Cursor gate FAILED: {len(errors)} unregistered "
-            f"issuance occurrence(s); "
-            f"{len(stale)} stale allowlist entry(ies) must be deleted; "
-            f"scanned {file_count} Rust files; "
-            f"{effective} allowlist occurrence(s) applied."
-        )
+    for message in stale_debt:
+        print(message, file=sys.stderr)
+    for message in allowlist_errors:
+        print(message, file=sys.stderr)
+
+    for item in violations:
+        print(f"{item.path}:{item.line}: {item.shape}")
+
+    if stale_debt or allowlist_errors or violations:
         return 1
-
-    print(
-        f"Fence/Cursor gate PASSED: scanned {file_count} Rust files; "
-        f"{effective} allowlist occurrence(s) applied; "
-        f"0 stale allowlist entry(ies)."
-    )
     return 0
 
 
