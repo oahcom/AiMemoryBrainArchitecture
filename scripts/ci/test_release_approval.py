@@ -418,5 +418,33 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertIsNotNone(p6)
         self.assertEqual(p6.verdict, "APPROVE")
 
+
+    def test_r19_p1_01_and_p1_02_unknown_kv_summary_and_scanner_order_fail_closed(self) -> None:
+        sha = "1ce95881ee803909cfb400bfc80235c20e3129e9"
+        sid = "22222222-2222-4222-8222-222222222222"
+        # R19-P1-01a: unknown KV key inside 12-line block (e.g. decision: REJECT) must fail closed
+        unknown_kv = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: LGTM\ndecision: REJECT\n"
+        )
+        p1, r1 = ra.parse_owner_approval(unknown_kv, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p1, msg=f"expected None for unknown KV decision: REJECT, got {r1}")
+        # R19-P1-01b: contradictory summary must fail closed
+        bad_summary = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\n"
+            f"summary: accept_with_changes - cannot approve until fixed\n"
+        )
+        p2, r2 = ra.parse_owner_approval(bad_summary, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p2, msg=f"expected None for contradictory summary, got {r2}")
+        # R19-P1-02: closed HTML comment containing stray backtick must NOT truncate trailing rejection phrase
+        comment_with_backtick = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"<!-- note: `foo -->\nI cannot approve this release.\n"
+        )
+        p3, r3 = ra.parse_owner_approval(comment_with_backtick, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p3, msg=f"expected None when trailing rejection follows closed comment with backtick, got {r3}")
+
 if __name__ == "__main__":
     unittest.main()
