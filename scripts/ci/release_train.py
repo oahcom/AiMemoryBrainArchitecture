@@ -172,6 +172,8 @@ _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
 _HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
+_HTML_COMMENT_CLOSED_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_HTML_COMMENT_UNCLOSED_RE = re.compile(r"<!--.*$", re.DOTALL)
 
 
 def _strip_inline_code_spans(text: str) -> str:
@@ -232,7 +234,10 @@ def _strip_markdown_code(text: str) -> str:
     joined = "\n".join(out_lines)
     joined = _HTML_PRE_CODE_CLOSED_RE.sub("", joined)
     joined = _HTML_PRE_CODE_UNCLOSED_RE.sub("", joined)
-    return _strip_inline_code_spans(joined)
+    joined = _strip_inline_code_spans(joined)
+    joined = _HTML_COMMENT_CLOSED_RE.sub("", joined)
+    joined = _HTML_COMMENT_UNCLOSED_RE.sub("", joined)
+    return joined
 _VERDICT_KV_LINE_RE = re.compile(
     r"^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,

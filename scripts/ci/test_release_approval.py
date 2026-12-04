@@ -384,5 +384,39 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         owners3, _ = resolve_impacted_owners(["/.cargo/config.toml"], cfg)
         self.assertEqual(owners3, ["I"])
 
+
+    def test_r18_p1_01_html_comments_stripped_fail_closed(self) -> None:
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        sid = "11111111-1111-4111-8111-111111111111"
+        approve_block = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        )
+        reject_block = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: REJECT\nrejected_prs: #10\nsummary: bad\n"
+        )
+        # 1. HTML-comment-only APPROVE -> Fail-Closed
+        p1, _ = ra.parse_owner_approval(f"<!--\n{approve_block}-->\n", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p1)
+        # 2. HTML-comment-only REJECT -> Fail-Closed (no authoritative block)
+        p2, _ = ra.parse_owner_approval(f"<!--\n{reject_block}-->\n", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p2)
+        # 3. Visible REJECT + hidden APPROVE -> REJECT
+        p3, _ = ra.parse_owner_approval(f"{reject_block}\n<!--\n{approve_block}-->\n", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNotNone(p3)
+        self.assertEqual(p3.verdict, "REJECT")
+        # 4. Visible APPROVE + hidden REJECT -> APPROVE
+        p4, _ = ra.parse_owner_approval(f"<!--\n{reject_block}-->\n{approve_block}", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNotNone(p4)
+        self.assertEqual(p4.verdict, "APPROVE")
+        # 5. Unclosed HTML comment -> Fail-Closed
+        p5, _ = ra.parse_owner_approval(f"<!--\n{approve_block}", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p5)
+        # 6. Mixed inline backtick `<!--` + visible APPROVE -> APPROVE
+        p6, _ = ra.parse_owner_approval(f"Note `<!--` marker.\n{approve_block}", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNotNone(p6)
+        self.assertEqual(p6.verdict, "APPROVE")
+
 if __name__ == "__main__":
     unittest.main()
