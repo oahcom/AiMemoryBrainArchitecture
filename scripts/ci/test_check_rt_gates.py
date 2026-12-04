@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import date
 from pathlib import Path
 
@@ -483,6 +484,7 @@ class RunReportTest(unittest.TestCase):
                     "exit_code",
                     "state",
                     "duration_ms",
+                    "attempts",
                 ]
             ),
         )
@@ -1106,6 +1108,209 @@ class PassedClaimTest(unittest.TestCase):
         )
 
         self.assertEqual([], violations)
+
+
+class RustBuildRetryTest(unittest.TestCase):
+    """Build-only retry: the classifier must never re-run a real failure."""
+
+    RELATIVE = (
+        "crates/bmcp-server/tests/rt_04_evidence_construction.rs"
+    )
+
+    CASE = "rt_04_evidence_construction"
+
+    def make_completed(
+        self,
+        returncode: int,
+        stdout: str = "",
+        stderr: str = "",
+    ) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(
+            args=["cargo", "test"],
+            returncode=returncode,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+    def run_target(self, responses):
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+
+            with (
+                patch("subprocess.run", side_effect=responses) as mocked,
+                patch("check_rt_gates.report_subprocess_failure"),
+            ):
+                result = gate.run_rust_target(
+                    self.RELATIVE,
+                    [self.CASE],
+                    root,
+                )
+
+        return result, mocked.call_count
+
+    def test_build_failure_retries_then_passes(self):
+        build_failure = self.make_completed(
+            101,
+            stderr=(
+                "error[E0308]: mismatched types\n"
+                "error: could not compile `sample` "
+                "(test \"rt_04_evidence_construction\") "
+                "due to 1 previous error\n"
+            ),
+        )
+
+        successful_test = self.make_completed(
+            0,
+            stdout=(
+                "running 1 test\n"
+                "test rt_04_evidence_construction ... ok\n"
+                "test result: ok. 1 passed; 0 failed; 0 ignored\n"
+            ),
+        )
+
+        result, calls = self.run_target([build_failure, successful_test])
+
+        state, detail, command, exit_code, duration_ms, attempts = result
+
+        self.assertEqual(state, gate.STATE_PASSED)
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(calls, 2)
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(attempts[0]["classification"], "build_failure")
+        self.assertTrue(attempts[0]["retry_scheduled"])
+        self.assertEqual(attempts[1]["classification"], "success")
+        self.assertFalse(attempts[1]["retry_scheduled"])
+
+    def test_assertion_failure_does_not_retry(self):
+        assertion_failure = self.make_completed(
+            101,
+            stdout=(
+                "     Running tests/rt_04_evidence_construction.rs\n"
+                "running 1 test\n"
+                "test rt_04_evidence_construction ... FAILED\n"
+                "failures:\n"
+                "test result: FAILED. 0 passed; 1 failed; 0 ignored\n"
+                "error: test failed, to rerun pass "
+                "`--test rt_04_evidence_construction`\n"
+            ),
+        )
+
+        result, calls = self.run_target([assertion_failure])
+
+        state, detail, command, exit_code, duration_ms, attempts = result
+
+        self.assertEqual(state, gate.STATE_FAILED)
+        self.assertEqual(exit_code, 101)
+        self.assertEqual(calls, 1)
+        self.assertEqual(len(attempts), 1)
+        self.assertFalse(attempts[0]["retry_scheduled"])
+        self.assertEqual(
+            attempts[0]["classification"],
+            "test_or_non_build_failure",
+        )
+
+    def test_two_build_failures_remain_failed(self):
+        failure = self.make_completed(
+            101,
+            stderr=(
+                "error: could not compile `sample` "
+                "(test \"rt_04_evidence_construction\") "
+                "due to 1 previous error\n"
+            ),
+        )
+
+        result, calls = self.run_target([failure, failure])
+
+        state, detail, command, exit_code, duration_ms, attempts = result
+
+        self.assertEqual(state, gate.STATE_FAILED)
+        self.assertEqual(exit_code, 101)
+        self.assertEqual(calls, 2)
+        self.assertEqual(len(attempts), 2)
+        self.assertTrue(attempts[0]["retry_scheduled"])
+        self.assertFalse(attempts[1]["retry_scheduled"])
+        self.assertEqual(
+            [item["exit_code"] for item in attempts],
+            [101, 101],
+        )
+
+    def test_ambiguous_exit_101_does_not_retry(self):
+        ambiguous = self.make_completed(
+            101,
+            stderr="error: unexpected cargo failure\n",
+        )
+
+        result, calls = self.run_target([ambiguous])
+
+        state, detail, command, exit_code, duration_ms, attempts = result
+
+        self.assertEqual(state, gate.STATE_FAILED)
+        self.assertEqual(exit_code, 101)
+        self.assertEqual(calls, 1)
+        self.assertFalse(attempts[0]["retry_scheduled"])
+
+    def test_build_marker_after_libtest_started_does_not_retry(self):
+        mixed = self.make_completed(
+            101,
+            stdout=(
+                "running 1 test\n"
+                "test rt_04_evidence_construction ... FAILED\n"
+                "test result: FAILED. 0 passed; 1 failed\n"
+                "error: could not compile `sample`\n"
+            ),
+        )
+
+        result, calls = self.run_target([mixed])
+
+        state, detail, command, exit_code, duration_ms, attempts = result
+
+        self.assertEqual(state, gate.STATE_FAILED)
+        self.assertEqual(calls, 1)
+        self.assertFalse(attempts[0]["retry_scheduled"])
+
+    def test_success_without_executed_case_is_not_passed(self):
+        empty_success = self.make_completed(
+            0,
+            stdout="Finished `test` profile\n",
+        )
+
+        result, calls = self.run_target([empty_success])
+
+        state, detail, command, exit_code, duration_ms, attempts = result
+
+        self.assertEqual(state, gate.STATE_NOT_RUNNABLE)
+        self.assertEqual(calls, 1)
+        self.assertEqual(len(attempts), 1)
+
+    def test_legacy_two_element_runner_keeps_empty_attempts(self):
+        fixture = gate.make_valid_fixture()
+
+        with tempfile.TemporaryDirectory() as raw_root:
+            root = Path(raw_root)
+
+            for row in fixture["gates"]:
+                target = root / row["planned_test_path"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(
+                    "#[test]\nfn fixture_case() {}\n",
+                    encoding="utf-8",
+                )
+
+            def legacy_runner(discovered, repo_root):
+                return (gate.STATE_PASSED, "legacy fake runner")
+
+            results = gate.evaluate_gates(
+                fixture,
+                root,
+                runner=legacy_runner,
+                scan=False,
+            )
+
+        self.assertEqual(len(results), 20)
+
+        for result in results:
+            self.assertEqual(result["state"], gate.STATE_PASSED)
+            self.assertEqual(result["attempts"], [])
 
 
 if __name__ == "__main__":

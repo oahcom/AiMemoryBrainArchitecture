@@ -100,7 +100,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 
-REPORT_SCHEMA_VERSION = 1
+REPORT_SCHEMA_VERSION = 2
 UNKNOWN_COMMIT_SHA = "UNKNOWN"
 
 
@@ -240,6 +240,121 @@ SKIPPED_DIRECTORY_NAMES = frozenset(
 )
 
 RUN_TIMEOUT_SECONDS = 1800
+
+DIAGNOSTIC_TAIL_LINES = 40
+
+# Cold-cache staging/build races in `cargo test` are the only known flake, and
+# a retry is only legal when Cargo positively reports a pre-test compile
+# failure. Anything else -- including every assertion failure -- is final.
+MAX_RUST_BUILD_ATTEMPTS = 2
+
+RUST_BUILD_FAILURE_MARKER = "error: could not compile "
+
+LIBTEST_RUNNING_PATTERN = re.compile(r"(?m)^running\s+\d+\s+tests?\s*$")
+
+LIBTEST_FAILED_CASE_PATTERN = re.compile(
+    r"(?m)^test\s+\S+\s+\.\.\.\s+FAILED\s*$"
+)
+
+LIBTEST_FAILED_RESULT_PATTERN = re.compile(r"(?m)^test result:\s+FAILED\.")
+
+
+def _combined_process_output(completed: subprocess.CompletedProcess) -> str:
+    """Combine stdout and stderr without discarding either stream."""
+    stdout = completed.stdout or ""
+    stderr = completed.stderr or ""
+
+    if isinstance(stdout, bytes):
+        stdout = stdout.decode("utf-8", errors="replace")
+
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode("utf-8", errors="replace")
+
+    return (
+        "[stdout]\n"
+        + stdout
+        + "\n[stderr]\n"
+        + stderr
+    )
+
+
+def report_subprocess_failure(
+    relative: str,
+    completed: subprocess.CompletedProcess,
+) -> None:
+    """Persist complete failed subprocess output and print its final 40 lines."""
+    output = _combined_process_output(completed)
+
+    diagnostic_path: str | None = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            errors="replace",
+            prefix="rt-gate-failure-",
+            suffix=".log",
+            delete=False,
+        ) as diagnostic_file:
+            diagnostic_file.write(output)
+            diagnostic_file.flush()
+            diagnostic_path = diagnostic_file.name
+    except OSError as exc:
+        print(
+            f"RT DIAGNOSTIC: unable to persist subprocess output: {exc}",
+            file=sys.stderr,
+        )
+
+    print(
+        f"RT SUBPROCESS FAILED: {relative} "
+        f"exit_code={completed.returncode}",
+        file=sys.stderr,
+    )
+
+    if diagnostic_path is not None:
+        print(
+            f"RT FULL OUTPUT: {diagnostic_path}",
+            file=sys.stderr,
+        )
+
+    lines = output.splitlines()
+
+    print(
+        f"RT OUTPUT TAIL (last {DIAGNOSTIC_TAIL_LINES} lines):",
+        file=sys.stderr,
+    )
+
+    for line in lines[-DIAGNOSTIC_TAIL_LINES:]:
+        print(line, file=sys.stderr)
+
+
+def is_retryable_rust_build_failure(
+    completed: subprocess.CompletedProcess,
+) -> bool:
+    """Return True only for positively identified pre-test build failures.
+
+    A pass/fail verdict may not be retried, so this is fail-closed: Cargo must
+    name a compile failure, and no libtest run marker may appear. A test that
+    prints the marker string still executed, so it still never retries.
+    """
+    if completed.returncode == 0:
+        return False
+
+    output = _combined_process_output(completed)
+
+    if RUST_BUILD_FAILURE_MARKER not in output:
+        return False
+
+    if LIBTEST_RUNNING_PATTERN.search(output):
+        return False
+
+    if LIBTEST_FAILED_CASE_PATTERN.search(output):
+        return False
+
+    if LIBTEST_FAILED_RESULT_PATTERN.search(output):
+        return False
+
+    return True
 
 
 def _error(code: str, message: str) -> str:
@@ -1082,8 +1197,8 @@ def run_rust_target(
     relative: str,
     cases: list[str],
     repo_root: Path,
-) -> tuple[str, str, str | None, int | None, int]:
-    """Run one Rust integration target and prove every wanted case ran."""
+) -> tuple[Any, ...]:
+    """Run one Rust integration target with build-only retry."""
     parts = Path(relative).parts
 
     if len(parts) < 4 or parts[0] != "crates":
@@ -1093,6 +1208,7 @@ def run_rust_target(
             None,
             None,
             0,
+            [],
         )
 
     manifest = repo_root / parts[0] / parts[1] / "Cargo.toml"
@@ -1107,39 +1223,109 @@ def run_rust_target(
         "--include-ignored",
     ]
     rendered = shlex.join(command)
-    started = time.monotonic()
 
-    try:
-        completed = subprocess.run(
-            command,
-            cwd=str(repo_root),
-            capture_output=True,
-            text=True,
-            timeout=RUN_TIMEOUT_SECONDS,
-            check=False,
+    started = time.monotonic()
+    attempts: list[dict[str, Any]] = []
+    completed: subprocess.CompletedProcess | None = None
+
+    for attempt_number in range(1, MAX_RUST_BUILD_ATTEMPTS + 1):
+        attempt_started = time.monotonic()
+
+        try:
+            completed = subprocess.run(
+                command,
+                cwd=str(repo_root),
+                capture_output=True,
+                text=True,
+                timeout=RUN_TIMEOUT_SECONDS,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            duration_ms = int(
+                (time.monotonic() - started) * 1000
+            )
+            return (
+                STATE_NOT_RUNNABLE,
+                f"runner unavailable: {exc}",
+                rendered,
+                None,
+                duration_ms,
+                attempts,
+            )
+
+        attempt_duration_ms = int(
+            (time.monotonic() - attempt_started) * 1000
         )
-    except (OSError, subprocess.SubprocessError) as exc:
-        return (
-            STATE_NOT_RUNNABLE,
-            f"runner unavailable: {exc}",
-            rendered,
-            None,
-            int((time.monotonic() - started) * 1000),
+
+        retryable = is_retryable_rust_build_failure(completed)
+
+        retry_scheduled = (
+            retryable
+            and attempt_number < MAX_RUST_BUILD_ATTEMPTS
+        )
+
+        if completed.returncode == 0:
+            classification = "success"
+        elif retryable:
+            classification = "build_failure"
+        else:
+            classification = "test_or_non_build_failure"
+
+        attempts.append(
+            {
+                "attempt": attempt_number,
+                "exit_code": completed.returncode,
+                "classification": classification,
+                "retry_scheduled": retry_scheduled,
+                "duration_ms": attempt_duration_ms,
+            }
+        )
+
+        if completed.returncode != 0:
+            report_subprocess_failure(relative, completed)
+
+        if not retry_scheduled:
+            break
+
+        print(
+            f"RT BUILD RETRY: {relative} "
+            f"attempt={attempt_number} "
+            f"exit_code={completed.returncode} "
+            f"next_attempt={attempt_number + 1}/"
+            f"{MAX_RUST_BUILD_ATTEMPTS}"
         )
 
     duration_ms = int((time.monotonic() - started) * 1000)
-    executed = set(PASSED_CASE_PATTERN.findall(completed.stdout or ""))
+
+    if completed is None:
+        return (
+            STATE_NOT_RUNNABLE,
+            f"{relative}: no subprocess result recorded",
+            rendered,
+            None,
+            duration_ms,
+            attempts,
+        )
+
+    executed = set(
+        PASSED_CASE_PATTERN.findall(completed.stdout or "")
+    )
+
+    if completed.returncode != 0:
+        return (
+            STATE_FAILED,
+            (
+                f"{relative}: recorded run exited "
+                f"{completed.returncode} after "
+                f"{len(attempts)} attempt(s)"
+            ),
+            rendered,
+            completed.returncode,
+            duration_ms,
+            attempts,
+        )
 
     if not cases:
-        if completed.returncode != 0:
-            return (
-                STATE_FAILED,
-                f"{relative}: recorded run exited {completed.returncode}",
-                rendered,
-                completed.returncode,
-                duration_ms,
-            )
-
         if executed:
             return (
                 STATE_PASSED,
@@ -1147,6 +1333,7 @@ def run_rust_target(
                 rendered,
                 0,
                 duration_ms,
+                attempts,
             )
 
         return (
@@ -1155,18 +1342,13 @@ def run_rust_target(
             rendered,
             0,
             duration_ms,
+            attempts,
         )
 
-    if completed.returncode != 0:
-        return (
-            STATE_FAILED,
-            f"{relative}: recorded run exited {completed.returncode}",
-            rendered,
-            completed.returncode,
-            duration_ms,
-        )
-
-    missing = [name for name in cases if name not in executed]
+    missing = [
+        name for name in cases
+        if name not in executed
+    ]
 
     if missing:
         return (
@@ -1175,6 +1357,7 @@ def run_rust_target(
             rendered,
             0,
             duration_ms,
+            attempts,
         )
 
     return (
@@ -1183,6 +1366,7 @@ def run_rust_target(
         rendered,
         0,
         duration_ms,
+        attempts,
     )
 
 
@@ -1224,6 +1408,9 @@ def run_python_target(
     duration_ms = int((time.monotonic() - started) * 1000)
 
     if completed.returncode != 0:
+        report_subprocess_failure(relative, completed)
+
+    if completed.returncode != 0:
         return (
             STATE_FAILED,
             f"{relative}: recorded run exited {completed.returncode}",
@@ -1253,8 +1440,8 @@ def run_python_target(
 def run_discovered_tests(
     discovered: list[tuple[str, str]],
     repo_root: Path,
-) -> tuple[str, str, str | None, int | None, int]:
-    """Execute every discovered target; a case must actually run to pass."""
+) -> tuple[Any, ...]:
+    """Execute every discovered target and aggregate execution attempts."""
     grouped: dict[str, list[str]] = {}
 
     for relative, case_name in discovered:
@@ -1265,14 +1452,22 @@ def run_discovered_tests(
 
     commands: list[str] = []
     duration_ms = 0
+    all_attempts: list[dict[str, Any]] = []
 
     for relative, cases in grouped.items():
         target = repo_root / relative
 
         if target.suffix == ".rs":
-            record = run_rust_target(relative, cases, repo_root)
+            record = run_rust_target(
+                relative,
+                cases,
+                repo_root,
+            )
         elif target.suffix == ".py":
-            record = run_python_target(relative, repo_root)
+            record = run_python_target(
+                relative,
+                repo_root,
+            )
         else:
             return (
                 STATE_NOT_RUNNABLE,
@@ -1280,14 +1475,25 @@ def run_discovered_tests(
                 " && ".join(commands) or None,
                 None,
                 duration_ms,
+                all_attempts,
             )
 
-        state, detail, command, exit_code, spent = record
+        state, detail, command, exit_code, spent, *extra = record
+
+        target_attempts = extra[0] if extra else []
 
         if command:
             commands.append(command)
 
         duration_ms += spent
+
+        for attempt in target_attempts:
+            all_attempts.append(
+                {
+                    "target": relative,
+                    **attempt,
+                }
+            )
 
         if state != STATE_PASSED:
             return (
@@ -1296,6 +1502,7 @@ def run_discovered_tests(
                 " && ".join(commands) or None,
                 exit_code,
                 duration_ms,
+                all_attempts,
             )
 
     return (
@@ -1304,6 +1511,7 @@ def run_discovered_tests(
         " && ".join(commands) or None,
         0,
         duration_ms,
+        all_attempts,
     )
 
 
@@ -1335,6 +1543,7 @@ def _classify_gate(
         "command": None,
         "exit_code": None,
         "duration_ms": 0,
+        "attempts": [],
         "mentions": mentioned_outside_exclusions(
             gate_id,
             mentions,
@@ -1373,10 +1582,25 @@ def _classify_gate(
         result["detail"] = detail
         return result
 
-    state, detail, *record = (*runner(discovered, repo_root), None, None, 0)
-    result["state"] = state if state in STATES else STATE_NOT_RUNNABLE
+    runner_result = runner(discovered, repo_root)
+
+    state, detail = runner_result[:2]
+    record = list(runner_result[2:])
+
+    defaults: list[Any] = [None, None, 0, []]
+    record.extend(defaults[len(record):])
+
+    result["state"] = (
+        state if state in STATES else STATE_NOT_RUNNABLE
+    )
     result["detail"] = detail
-    result["command"], result["exit_code"], result["duration_ms"] = record[:3]
+
+    (
+        result["command"],
+        result["exit_code"],
+        result["duration_ms"],
+        result["attempts"],
+    ) = record[:4]
     return result
 
 
@@ -1608,6 +1832,7 @@ def build_report(
                 "exit_code": result["exit_code"],
                 "state": result["state"],
                 "duration_ms": result["duration_ms"],
+                "attempts": result.get("attempts", []),
             }
             for result in results
         ],
@@ -1645,6 +1870,16 @@ def print_summary(
         for match in result.get("matched", []):
             case = match["case"] or "<whole file>"
             print(f"        matched: {match['path']} :: {case}")
+
+        for attempt in result.get("attempts", []):
+            target = attempt.get("target", result["planned_test_path"])
+            print(
+                f"        attempt: target={target} "
+                f"number={attempt['attempt']} "
+                f"exit_code={attempt['exit_code']} "
+                f"classification={attempt['classification']} "
+                f"retry_scheduled={attempt['retry_scheduled']}"
+            )
 
     if results is not None:
         print()
