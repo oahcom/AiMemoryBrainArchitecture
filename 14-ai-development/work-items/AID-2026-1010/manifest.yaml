@@ -112,20 +112,14 @@ implementation:
     four-digit width. The claim writer, availability probe, claim gate and index
     renderer already handled four digits and are left unchanged.
   files_changed:
-    - "scripts/check_traceability.py"
-    - "scripts/ci/bind_claim_to_pull_request.py"
-    - "scripts/ci/check_work_item_uniqueness.py"
-    - "scripts/ci/check_repository_hygiene.py"
-    - "scripts/ci/aid-claims/schema.yaml"
-    - "scripts/measure_attention_context_cost.py"
-    - "scripts/ci/test_work_item_id_width.py"
-    - "00-governance/registry-adjudications/schema.json"
-    - "scripts/governance/session_evidence/validate.py"
-    - "tests/session_evidence/test_validate.py"
     - "14-ai-development/work-items/AID-2026-1010/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-1010/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-1010/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/test_work_item_id_width.py"
+    - "tests/session_evidence/test_validate.py"
   tests:
     - "PASS: check_traceability.py --index-only, exit 0, 0 errors."
     - "PASS: test_work_item_id_width.py, 7 tests OK."
