@@ -12,6 +12,7 @@ import base64
 import contextlib
 import fcntl
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -264,28 +265,38 @@ class GitHubCLI:
         self.repo = repo
         self.dry_run = dry_run
 
-    def _run(self, args: Sequence[str], *, input_text: Optional[str] = None, cwd: Optional[str] = None) -> str:
+    def _run(
+        self,
+        args: Sequence[str],
+        *,
+        input_text: Optional[str] = None,
+        cwd: Optional[str] = None,
+        env: Optional[Dict[str, str]] = None,
+    ) -> str:
         proc = subprocess.run(
             list(args),
             input=input_text,
             text=True,
             capture_output=True,
             cwd=cwd,
+            env=env,
         )
         if proc.returncode != 0:
-            safe_args = [a if "AUTHORIZATION:" not in a else "<redacted-auth-header>" for a in args]
-            raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(safe_args)}\n{proc.stderr.strip()}")
+            raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None) -> str:
-        """Run a remote git command with in-memory GH_TOKEN header (zero disk credentials)."""
+        """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
         token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
-        cmd = ["git"]
+        env = dict(os.environ)
         if token:
             b64 = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
-            cmd.extend(["-c", "credential.helper=", "-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {b64}"])
-        cmd.extend(subargs)
-        return self._run(cmd, cwd=cwd)
+            env["GIT_CONFIG_COUNT"] = "2"
+            env["GIT_CONFIG_KEY_0"] = "credential.helper"
+            env["GIT_CONFIG_VALUE_0"] = ""
+            env["GIT_CONFIG_KEY_1"] = "http.https://github.com/.extraheader"
+            env["GIT_CONFIG_VALUE_1"] = f"AUTHORIZATION: basic {b64}"
+        return self._run(["git", *subargs], cwd=cwd, env=env)
 
     def reconcile_main_protection(self, required_checks: Sequence[str], *, locked: bool = True) -> None:
         """Declaratively reconcile main branch protection against the authoritative required contexts."""
@@ -479,6 +490,7 @@ def wait_for_required_checks(
     fetch_runs: Callable[[str], List[Dict[str, Any]]],
     sha: str,
     *,
+    required: Sequence[str] = REQUIRED_CHECKS,
     timeout_seconds: int = 2700,
     poll_interval_seconds: int = 20,
     sleep_fn: Callable[[float], None] = time.sleep,
@@ -488,7 +500,7 @@ def wait_for_required_checks(
     last_details: List[str] = []
     while True:
         runs = fetch_runs(sha)
-        state, details = evaluate_checks(runs)
+        state, details = evaluate_checks(runs, required=required)
         last_details = details
         if state == "SUCCESS":
             return True, []
@@ -744,16 +756,20 @@ def run_release_train(
                     # TOCTOU guard: verify origin/main has not moved during approval
                     gh._git_remote(["fetch", "origin", "main"], cwd=tmpdir)
                     live_main_sha = gh._run(["git", "rev-parse", "origin/main"], cwd=tmpdir).strip()
-                    if live_main_sha != main_sha:
+                    if live_main_sha not in (main_sha, last_good_sha):
                         raise RuntimeError(
                             f"TOCTOU abort: main moved during approval ({main_sha[:12]} -> {live_main_sha[:12]}); official branches untouched"
                         )
-                    with gh.brief_unlock("main", allow_force_push=False):
-                        gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
+                    if live_main_sha != last_good_sha:
+                        with gh.brief_unlock("main", allow_force_push=False):
+                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
                     gh.ensure_branch(today_branch, main_sha)
                     gh.protect_and_lock_release_branch(today_branch)
-                    with gh.brief_unlock(today_branch, allow_force_push=False):
-                        gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
+                    gh._git_remote(["fetch", "origin", today_branch], cwd=tmpdir)
+                    live_today_sha = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=tmpdir).strip()
+                    if live_today_sha != last_good_sha:
+                        with gh.brief_unlock(today_branch, allow_force_push=False):
+                            gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
                     promoted = True
                     notes = format_release_notes(
                         tag=tag_base,
@@ -800,29 +816,67 @@ def run_release_train(
         }
 
 
-def ensure_branch_locks(repo: str, *, now: Optional[datetime] = None) -> Dict[str, Any]:
-    """Declarative reconciler ensuring main protection (exact 6 checks + strict + lock) and daily release/* locks."""
-    gh = GitHubCLI(repo, dry_run=False)
-    required_checks = load_required_checks()
-    today_branch, next_branch = daily_release_branches(now)
-    locked: List[str] = []
+def ensure_branch_locks(
+    repo: str,
+    *,
+    now: Optional[datetime] = None,
+    lock_file: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Declarative reconciler with shared flock mutex and Fail-Loud error reporting."""
+    lf = None
     try:
-        gh.reconcile_main_protection(required_checks, locked=True)
-        locked.append("main")
-    except Exception:
-        pass
-    for br in (today_branch, next_branch):
+        if lock_file:
+            lp = Path(lock_file)
+            lp.parent.mkdir(parents=True, exist_ok=True)
+            lf = open(lp, "w", encoding="utf-8")
+            try:
+                fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return {
+                    "mode": "ensure_locks",
+                    "repo": repo,
+                    "status": "skipped_train_active",
+                    "locked_branches": [],
+                }
+
+        gh = GitHubCLI(repo, dry_run=False)
+        required_checks = load_required_checks()
+        today_branch, next_branch = daily_release_branches(now)
+        locked: List[str] = []
+        errors: List[str] = []
         try:
-            gh.set_branch_lock(br, True)
-            locked.append(br)
-        except Exception:
-            pass
-    return {
-        "mode": "ensure_locks",
-        "repo": repo,
-        "locked_branches": locked,
-        "reconciled_main_checks": list(required_checks),
-    }
+            gh.reconcile_main_protection(required_checks, locked=True)
+            locked.append("main")
+        except Exception as exc:
+            errors.append(f"main: {exc}")
+        for br in (today_branch, next_branch):
+            chk = subprocess.run(
+                ["gh", "api", f"repos/{repo}/git/ref/heads/{br}"],
+                capture_output=True,
+                text=True,
+            )
+            if chk.returncode != 0:
+                continue  # branch not created yet
+            try:
+                gh.set_branch_lock(br, True)
+                locked.append(br)
+            except Exception as exc:
+                errors.append(f"{br}: {exc}")
+        if errors:
+            raise RuntimeError("Watchdog reconciliation failed: " + "; ".join(errors))
+        return {
+            "mode": "ensure_locks",
+            "repo": repo,
+            "status": "reconciled",
+            "locked_branches": locked,
+            "reconciled_main_checks": list(required_checks),
+        }
+    finally:
+        if lf is not None:
+            try:
+                lf.close()
+            except OSError:
+                pass
 
 
 
@@ -886,7 +940,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     args = parser.parse_args(argv)
     if args.ensure_locks:
-        print(json.dumps(ensure_branch_locks(args.repo), ensure_ascii=False, indent=2))
+        print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
         return 0
     if args.revert_tag:
         print(json.dumps(emergency_revert_tag(args.repo, args.revert_tag, timeout_seconds=args.timeout_per_pr), ensure_ascii=False, indent=2))

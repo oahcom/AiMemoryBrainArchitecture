@@ -197,6 +197,17 @@ class ClaimIssueTestCase(unittest.TestCase):
         active = claim_issue.active_claims(comments, ttl_hours=24.0, now=now)
         self.assertEqual(active, [(20, "fresh-worker")])
 
+    def test_list_comments_paginates_beyond_100(self) -> None:
+        from unittest import mock
+
+        client = claim_issue.GitHubClaimClient(token="tok")
+        page1 = [{"id": i, "body": f"c{i}"} for i in range(1, 101)]
+        page2 = [{"id": 101, "body": "c101"}]
+        with mock.patch.object(client, "_request", side_effect=[page1, page2]) as req:
+            out = client.list_comments("oahcom/AiMemoryBrainArchitecture", 42)
+        self.assertEqual(len(out), 101)
+        self.assertEqual(req.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

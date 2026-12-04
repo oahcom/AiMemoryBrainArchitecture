@@ -96,10 +96,18 @@ class GitHubClaimClient:
         return dict(self._request(f"/repos/{repo}/issues/{issue_number}"))
 
     def list_comments(self, repo: str, issue_number: int) -> list[dict[str, Any]]:
-        data = self._request(
-            f"/repos/{repo}/issues/{issue_number}/comments?per_page=100"
-        )
-        return [dict(c) for c in data if isinstance(c, Mapping)]
+        comments: list[dict[str, Any]] = []
+        page = 1
+        while True:
+            data = self._request(
+                f"/repos/{repo}/issues/{issue_number}/comments?per_page=100&page={page}"
+            )
+            batch = [dict(c) for c in (data or []) if isinstance(c, Mapping)]
+            comments.extend(batch)
+            if len(batch) < 100 or page >= 50:
+                break
+            page += 1
+        return comments
 
     def create_comment(self, repo: str, issue_number: int, body: str) -> int:
         resp = self._request(
