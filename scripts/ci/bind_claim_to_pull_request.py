@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3}\Z")
+AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 CLAIM_PREFIX = "refs/heads/aid-claims/"
 EVENT_PREFIX = "refs/heads/aid-claim-events/"
