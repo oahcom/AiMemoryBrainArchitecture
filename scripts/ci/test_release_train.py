@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import unittest
 
+from datetime import datetime, timezone
 from scripts.ci.release_train import (
+    daily_release_branches,
     CandidatePR,
     READY_LABEL,
     REQUIRED_CHECKS,
@@ -89,6 +91,15 @@ class ReleaseTrainTests(unittest.TestCase):
         )
         self.assertFalse(ok2)
         self.assertTrue(any("timeout" in d for d in details2))
+
+
+
+    def test_daily_release_branches_cst_and_year_rollover(self) -> None:
+        # 2026-12-31 14:00 UTC == 2026-12-31 22:00 CST -> today=2026-12-31, next=2027-01-01
+        dt = datetime(2026, 12, 31, 14, 0, 0, tzinfo=timezone.utc)
+        today, nxt = daily_release_branches(dt)
+        self.assertEqual(today, "release/2026-12-31")
+        self.assertEqual(nxt, "release/2027-01-01")
 
 
 if __name__ == "__main__":
