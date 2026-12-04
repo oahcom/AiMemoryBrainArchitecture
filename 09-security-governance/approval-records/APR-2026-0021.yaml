@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0021"
+document_path: "docs/en/02-domain-model/scope-and-permission-model.md"
+decision: APPROVED
+document_version: "da20e06ee8354fa126c355aa7bdfbabe3ad22670510adfcc8d850676a2758652"
+approver: "oahcom"
+approved_at: "2026-12-04T15:00:00+08:00"
+authority_ref: "OWNER-RULING-2026-12-04-POINTERS"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 2716
+  comment_id: 7405092312
+recorded_at: "2026-12-04T15:50:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL

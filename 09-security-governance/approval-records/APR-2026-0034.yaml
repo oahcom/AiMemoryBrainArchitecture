@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0034"
+document_path: "docs/zh-CN/02-domain-model/lifecycle-model.md"
+decision: APPROVED
+document_version: "912d39dc9209cf8dfa59b113ba8396af907ac206a6ee311a453d9fede1d1def6"
+approver: "oahcom"
+approved_at: "2026-12-04T15:00:00+08:00"
+authority_ref: "OWNER-RULING-2026-12-04-POINTERS"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 2716
+  comment_id: 7405092312
+recorded_at: "2026-12-04T15:50:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL

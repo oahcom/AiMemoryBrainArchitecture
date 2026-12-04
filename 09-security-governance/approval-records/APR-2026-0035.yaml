@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0035"
+document_path: "docs/zh-CN/02-domain-model/relationships-and-provenance.md"
+decision: APPROVED
+document_version: "2a3088a9efe286e0be2aba97c95379478d5369caaf02d4fcbc5e242cdd1f9c7e"
+approver: "oahcom"
+approved_at: "2026-12-04T15:00:00+08:00"
+authority_ref: "OWNER-RULING-2026-12-04-POINTERS"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 2716
+  comment_id: 7405092312
+recorded_at: "2026-12-04T15:50:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL

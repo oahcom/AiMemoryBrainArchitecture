@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0028"
+document_path: "docs/zh-CN/01-system-architecture/responsibility-matrix.md"
+decision: APPROVED
+document_version: "c0bd6413fedff1393fccf05a01d05c25b2fda48d44d1c7c823c1b946ec228554"
+approver: "oahcom"
+approved_at: "2026-12-04T15:00:00+08:00"
+authority_ref: "OWNER-RULING-2026-12-04-POINTERS"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 2716
+  comment_id: 7405092312
+recorded_at: "2026-12-04T15:50:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL

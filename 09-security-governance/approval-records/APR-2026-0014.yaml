@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0014"
+document_path: "docs/en/01-system-architecture/system-architecture-specification.md"
+decision: APPROVED
+document_version: "425592c0affc3ecb97f81a3eec7d5c2c725e8122030ff359bad0a1df0143bcd5"
+approver: "oahcom"
+approved_at: "2026-12-04T15:00:00+08:00"
+authority_ref: "OWNER-RULING-2026-12-04-POINTERS"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 2716
+  comment_id: 7405092312
+recorded_at: "2026-12-04T15:50:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL

@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0030"
+document_path: "docs/zh-CN/01-system-architecture/system-boundaries.md"
+decision: APPROVED
+document_version: "75712b269f216256bb59fec31d3d8843ec77edb93fc9a9990ee97e38354b1fa2"
+approver: "oahcom"
+approved_at: "2026-12-04T15:00:00+08:00"
+authority_ref: "OWNER-RULING-2026-12-04-POINTERS"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 2716
+  comment_id: 7405092312
+recorded_at: "2026-12-04T15:50:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL

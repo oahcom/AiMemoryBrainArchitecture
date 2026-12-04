@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0017"
+document_path: "docs/en/02-domain-model/core-entities.md"
+decision: APPROVED
+document_version: "1f8457b3ea4b2d0d3c706a102fff3719c4c844583f0df85cd02f6b8e223fa429"
+approver: "oahcom"
+approved_at: "2026-12-04T15:00:00+08:00"
+authority_ref: "OWNER-RULING-2026-12-04-POINTERS"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 2716
+  comment_id: 7405092312
+recorded_at: "2026-12-04T15:50:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL
