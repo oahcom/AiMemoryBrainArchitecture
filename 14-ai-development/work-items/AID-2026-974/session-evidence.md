@@ -210,3 +210,35 @@ cargo test --workspace --no-fail-fast                      exit 0
 cargo clippy -p bmcp-server --all-targets -- -D warnings   exit 0
 cargo fmt --all --check                                    exit 0
 ```
+
+### 8.1 Session identity recorded as one value
+
+`manifest.yaml` originally joined the lane name and a prose clause in
+`session_evidence[0].implementing_ai_session`, and carried prose in
+`executed_prompt_provenance`, whose value the validator restricts to
+`VERIFIED`, `NOT_VERIFIED` or `NOT_AVAILABLE`. The field now carries the single
+token `9router-hermes-subagent`, the provenance is `NOT_VERIFIED` (the prompt
+snapshot is recorded; the coordinator-side original is not available in this
+session), and the lane description lives here instead of inside a field. No pin
+changed: `prompt-v1.md` is untouched (SHA-256
+`c390cc423f5151ee7577d539cea8f221bc42d29f90fe70ae2128746bd00786ad`, 4260 bytes,
+blob `814b7278cecb6e2bd39f110d0a2f9d6df5381b17`).
+
+## Session role / use case
+
+Implementation lane for RT-16: a `9router-hermes` subagent work session that reproduced the cross-tenant leak, took the A/B/C decision recorded in section 3, implemented the ownership comparison, wrote the fault-injection cases and ran the four gates. Design and review ran in a ChatGPT work session; acceptance authority stays with the repository Owner and the review process, not with this lane.
+
+## Actual AI input
+
+The lane received one task book, recorded verbatim as `14-ai-development/work-items/AID-2026-974/prompt-v1.md` (4260 bytes, SHA-256 `c390cc423f5151ee7577d539cea8f221bc42d29f90fe70ae2128746bd00786ad`, blob `814b7278cecb6e2bd39f110d0a2f9d6df5381b17`). Its operative constraints:
+
+- `tenant_id` on the two response DTOs is a server-side comparison input only; the resource tenant must not be sent to the caller.
+- `response.tenant_id == caller.tenant_id`, otherwise `ToolError::TenantMismatch`; a caller with no tenant must be refused (fail-closed).
+- Three cases: cross-tenant refusal with no `tenant-b-secret-payload` in the body, same-tenant exact values, and missing tenant.
+- Regenerate only `bmcp-server__{default,all-features}.txt` with `--mode update`; four gates green; evidence committed before it is verified.
+
+## AI-visible output
+
+NOT_RECORDED
+
+The coordinator-side transcript of the lane's reasoning and interim replies was not captured in this session. What was retained is the code, the tests, the gate output quoted in sections 5 and 8, and the decisions in section 3; this document does not substitute a summary for that missing transcript.

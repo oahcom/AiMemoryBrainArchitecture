@@ -94,3 +94,5 @@ Acceptance criteria define completion. An artifact's existence alone does not pr
 - Compute SHA-256 over the exact immutable executed prompt snapshot and store it in the Work Item evidence bundle/manifest. Do not put a self-referential digest inside the bytes being hashed.
 - This prompt does not replace the Work Item manifest, required global prompts, GOV-DOC-001, AI-STD-001, ADRs, or the GitHub Issue/PR carrier.
 - Existing v1 prompts remain valid and immutable. Migrate only for a new execution/version; never rewrite an executed prompt in place.
+- Never act as proxy Owner to close parent `REQ` issues into an `OPEN` or unchecked Umbrella; apply `needs-owner-triage` and stop on Owner decision boundaries.
+- Record independent reviewer handoff with `reviewer_conversation_id != worker_conversation_id` in PR review comments.

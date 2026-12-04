@@ -8,6 +8,8 @@
 
 **结论：R01–R10 的公共类型所有权裁定已经冻结为唯一治理基线，但十组统一工作目前全部处于 `planned` 状态，尚未实施。**
 
+这里的 `DECIDED` 仅表示治理裁定已经确定，不表示实现、迁移或验收完成。R01–R10 当前均为 `planned`；不得将本登记表、P3 gate PASS 或设计冻结表述为生产类型统一已经完成。
+
 本文档是 AiMemoryBrainArchitecture 公共类型所有权定义清单（§A.2），用于确定跨 crate 重复类型的唯一权威定义位置、另一侧的处理方式、公开 API 迁移要求及原子提交约束。
 
 范围包括：
@@ -694,6 +696,6 @@ P5 performs implementation during controlled unfreeze window T1. This document o
 | `planned` | 已计划实施，尚未完成 |
 | `implemented` | 已完成实施并通过规定验收 |
 
-R01–R10 的治理裁定为 DECIDED，但实施状态全部为 `planned`。
+R01–R10 的治理裁定为 DECIDED，但实施状态全部为 `planned`；在各组完成实施并通过规定验收前，不得宣称类型所有权统一已经实现。
 
 不得混淆治理决策状态和生产实施状态。

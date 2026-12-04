@@ -9,6 +9,8 @@
 
 **Conclusion: Public type ownership decisions for R01–R10 are frozen as the sole governance baseline, but the unified work for all ten groups is currently in `planned` status and has not yet been implemented.**
 
+`DECIDED` means only that the governance rulings have been determined; it does not mean implementation, migration or acceptance is complete. All R01–R10 groups remain `planned`. This registry, a P3 gate PASS or a frozen design must not be represented as completed production type unification.
+
 This document is the Public Type Ownership Registry for AiMemoryBrainArchitecture (§A.2). It determines the unique authoritative definition location for duplicate types across crates, the handling of the other side, public API migration requirements, and atomic commit constraints.
 
 Scope includes:
@@ -681,6 +683,6 @@ P5 performs implementation during controlled unfreeze window T1. This document o
 | `planned` | Implementation is planned but not yet complete |
 | `implemented` | Implementation has been completed and has passed the required acceptance checks |
 
-The governance rulings for R01–R10 are DECIDED, but the implementation status of all groups is `planned`.
+The governance rulings for R01–R10 are DECIDED, but the implementation status of all groups is `planned`; production type unification must not be claimed until each group is implemented and passes its required acceptance checks.
 
 Do not confuse governance decision status with production implementation status.
