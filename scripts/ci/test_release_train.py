@@ -261,11 +261,11 @@ class ReleaseTrainTests(unittest.TestCase):
             )
             con.execute(
                 "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
-                (r1_id, json.dumps({"prompt": f"Review head {head[:9]}"})),
+                (r1_id, json.dumps({"prompt": f"Review head {head[:12]}"})),
             )
             con.execute(
                 "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
-                (r2_id, json.dumps({"prompt": f"Second review {head[:9]}"})),
+                (r2_id, json.dumps({"prompt": f"Second review {head[:12]}"})),
             )
             con.commit()
             con.close()
@@ -305,6 +305,59 @@ class ReleaseTrainTests(unittest.TestCase):
             with mock.patch("scripts.ci.release_train.os.fsync", side_effect=track_fsync),                  mock.patch("scripts.ci.release_train.os.replace", side_effect=track_replace):
                 _write_tx_checkpoint(lp, {"target_sha": "abc1234", "main_before": "def5678"})
         self.assertEqual(events, ["fsync", "replace", "fsync"])
+
+    def test_evaluate_checks_picks_newest_run_in_descending_api_order(self) -> None:
+        # GitHub Check Runs API returns newest first; older SUCCESS must NEVER overwrite newer FAILURE or IN_PROGRESS
+        newer_fail_older_ok = [
+            {"id": 200, "name": "rust-workspace-test", "status": "completed", "conclusion": "failure", "created_at": "2026-12-04T12:00:00Z", "app": {"id": 15368}},
+            {"id": 100, "name": "rust-workspace-test", "status": "completed", "conclusion": "success", "created_at": "2026-12-04T11:00:00Z", "app": {"id": 15368}},
+        ]
+        state1, _ = evaluate_checks(newer_fail_older_ok, required=("rust-workspace-test",))
+        self.assertEqual(state1, "FAILURE")
+
+        newer_pending_older_ok = [
+            {"id": 201, "name": "rust-workspace-test", "status": "in_progress", "conclusion": None, "created_at": "2026-12-04T12:05:00Z", "app": {"id": 15368}},
+            {"id": 100, "name": "rust-workspace-test", "status": "completed", "conclusion": "success", "created_at": "2026-12-04T11:00:00Z", "app": {"id": 15368}},
+        ]
+        state2, _ = evaluate_checks(newer_pending_older_ok, required=("rust-workspace-test",))
+        self.assertEqual(state2, "PENDING")
+
+        newer_ok_older_fail = [
+            {"id": 202, "name": "rust-workspace-test", "status": "completed", "conclusion": "success", "created_at": "2026-12-04T12:10:00Z", "app": {"id": 15368}},
+            {"id": 100, "name": "rust-workspace-test", "status": "completed", "conclusion": "failure", "created_at": "2026-12-04T11:00:00Z", "app": {"id": 15368}},
+        ]
+        state3, _ = evaluate_checks(newer_ok_older_fail, required=("rust-workspace-test",))
+        self.assertEqual(state3, "SUCCESS")
+
+    def test_sqlite_session_verifier_rejects_cross_row_operation_splicing(self) -> None:
+        import sqlite3, tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import make_sqlite_session_verifier
+
+        sid = "55555555-5555-4555-8555-555555555555"
+        head = "abcdef1234567890"
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "work-items.sqlite3"
+            con = sqlite3.connect(db)
+            con.execute(
+                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT)"
+            )
+            # Row A: session.send without SHA; Row B: other operation with SHA -> MUST be rejected
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?)",
+                (sid, json.dumps({"prompt": "unrelated prompt without sha"})),
+            )
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', ?)",
+                (sid, json.dumps({"prompt": f"contains {head}"})),
+            )
+            con.commit()
+            con.close()
+
+            verifier = make_sqlite_session_verifier(db)
+            ok, reason = verifier(sid, head)
+            self.assertFalse(ok)
+            self.assertIn("not bound", reason.replace("no succeeded session.send prompt bound", "not bound"))
 
 if __name__ == "__main__":
     unittest.main()
