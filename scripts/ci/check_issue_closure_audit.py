@@ -155,7 +155,7 @@ def _issue_generation(issue: Mapping[str, Any]) -> dict[str, Any]:
 
     closed_at = _parse_timestamp(issue.get("closed_at"), "closed_at")
     return {
-        "closed_at": _timestamp_text(closed_at),
+        "issue_closed_at": _timestamp_text(closed_at),
     }
 
 
@@ -186,6 +186,21 @@ def _event_generation(
             "timeline has ambiguous latest closed events with identical timestamps"
         )
 
+    for timeline_event in events:
+        if (
+            isinstance(timeline_event, Mapping)
+            and timeline_event.get("event") == "reopened"
+        ):
+            reopened_at = _parse_timestamp(
+                timeline_event.get("created_at"),
+                "reopened_event.created_at",
+            )
+            if reopened_at > latest_time:
+                raise PermanentAuditError(
+                    "timeline contains a reopened event after the latest closed event "
+                    "while Issue state is closed"
+                )
+
     event = latest[0]
     actor = event.get("actor")
     if not isinstance(actor, Mapping):
@@ -195,15 +210,10 @@ def _event_generation(
         raise PermanentAuditError("latest closed event actor is missing id")
 
     issue_closed_at = _parse_timestamp(issue.get("closed_at"), "closed_at")
-    event_closed_at = latest_time
-    if issue_closed_at != event_closed_at:
-        raise PermanentAuditError(
-            "Issue closed_at does not match latest closed timeline event"
-        )
-
     return {
         "latest_closed_event_id": event.get("id"),
-        "closed_at": _timestamp_text(event_closed_at),
+        "issue_closed_at": _timestamp_text(issue_closed_at),
+        "closed_at": _timestamp_text(latest_time),
         "actor_id": actor_id,
     }
 

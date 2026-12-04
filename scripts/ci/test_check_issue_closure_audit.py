@@ -101,6 +101,7 @@ class AuditGenerationTestCase(unittest.TestCase):
             result.closure_generation,
             {
                 "latest_closed_event_id": 1001,
+                "issue_closed_at": "2026-12-03T12:00:00.000000Z",
                 "closed_at": "2026-12-03T12:00:00.000000Z",
                 "actor_id": 7,
             },
@@ -152,6 +153,14 @@ class AuditGenerationTestCase(unittest.TestCase):
             result.end_generation["closed_at"],
             "2026-12-03T13:00:00.000000Z",
         )
+        self.assertEqual(
+            result.start_generation["issue_closed_at"],
+            "2026-12-03T12:00:00.000000Z",
+        )
+        self.assertEqual(
+            result.end_generation["issue_closed_at"],
+            "2026-12-03T13:00:00.000000Z",
+        )
 
     def test_same_timestamp_but_new_event_id_is_stale(self):
         fixture = make_fixture(
@@ -196,18 +205,76 @@ class AuditGenerationTestCase(unittest.TestCase):
         self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
         self.assertIn("no closed event", result.error)
 
-    def test_issue_closed_at_must_match_latest_timeline_event(self):
+    def test_issue_closed_at_one_second_before_latest_event_is_verified(self):
         fixture = make_fixture(
+            issue=make_issue(closed_at="2026-12-03T12:00:00Z"),
             events=[
                 make_closed_event(
-                    created_at="2026-12-03T11:59:00Z",
+                    created_at="2026-12-03T12:00:01Z",
                 )
             ],
         )
         result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
 
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(
+            result.closure_generation["issue_closed_at"],
+            "2026-12-03T12:00:00.000000Z",
+        )
+        self.assertEqual(
+            result.closure_generation["closed_at"],
+            "2026-12-03T12:00:01.000000Z",
+        )
+
+    def test_multiple_closed_events_keep_issue_closed_at_and_select_latest(self):
+        fixture = make_fixture(
+            issue=make_issue(closed_at="2026-12-03T11:15:28Z"),
+            events=[
+                make_closed_event(
+                    event_id=38078555678,
+                    created_at="2026-12-03T11:15:29Z",
+                ),
+                make_closed_event(
+                    event_id=38081882863,
+                    created_at="2026-12-03T11:50:54Z",
+                ),
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(
+            result.closure_generation["latest_closed_event_id"],
+            38081882863,
+        )
+        self.assertEqual(
+            result.closure_generation["issue_closed_at"],
+            "2026-12-03T11:15:28.000000Z",
+        )
+        self.assertEqual(
+            result.closure_generation["closed_at"],
+            "2026-12-03T11:50:54.000000Z",
+        )
+
+    def test_reopened_event_after_latest_closed_event_fails_permanently(self):
+        fixture = make_fixture(
+            events=[
+                make_closed_event(
+                    created_at="2026-12-03T12:00:00Z",
+                ),
+                {
+                    "event": "reopened",
+                    "created_at": "2026-12-03T12:00:01Z",
+                },
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
         self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
-        self.assertIn("does not match", result.error)
+        self.assertEqual(result.verdict, "PERMANENT_FAILURE")
+        self.assertIn("reopened event", result.error)
 
     def test_latest_closed_event_is_selected_by_timestamp(self):
         events = [
