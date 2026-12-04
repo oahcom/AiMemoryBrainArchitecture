@@ -10,8 +10,8 @@ use memory_compiler::authoritative_fence::{
 
 use memory_compiler::{
     AcceptedEvent, CompilerError, ExtractionStage, Identity, IngestionStage, MemoryCompiler,
-    NormalizationStage, ProducerWorkItemId, PublicationAuthority, PublicationProof,
-    StagedDerivative, StagingInput, WorkerLease,
+    NormalizationStage, ProducerWorkItemId, PublicationAuthority, PublicationDisposition,
+    PublicationProof, StagedDerivative, StagingInput, Visibility, WorkerLease,
 };
 use memory_domain::{CanonicalCommitRef, OpaqueId, ScopeKind, ScopeRef};
 
@@ -236,6 +236,34 @@ fn compile_fixture<A: PublicationAuthority>(
     )
 }
 
+// This authority is deliberately a test-only comparison stub.
+// It returns an all-true proof to isolate the authoritative fence behavior.
+// It is not evidence that the production publication authority permits visibility.
+#[derive(Default)]
+struct HarnessAuthority;
+
+impl PublicationAuthority for HarnessAuthority {
+    fn obtain_proof(
+        &mut self,
+        staged: &StagedDerivative,
+        lease: &WorkerLease,
+    ) -> Result<PublicationProof, CompilerError> {
+        Ok(PublicationProof {
+            publication_id: staged.publication_id.clone(),
+            generation: lease.generation,
+            producer_admitted: true,
+            dependency_closure_complete: true,
+            canonical_commit_confirmed: true,
+            storage_prepared_hidden: true,
+            publication_participant_admitted: true,
+            protected_visibility_authorized: true,
+        })
+    }
+}
+
+// Installs the authoritative projection inside obtain_proof.
+// This models a D fence being installed after the first fence observation
+// but before the authority returns its publication proof.
 struct RaceAuthority {
     fence_path: PathBuf,
     projection: AuthoritativeFenceProjection,
@@ -265,6 +293,144 @@ impl PublicationAuthority for RaceAuthority {
             protected_visibility_authorized: true,
         })
     }
+}
+
+#[test]
+fn fenced_namespace_refuses_publication_at_the_real_gate() {
+    let directory = TestDir::new("fenced");
+    let fence_path = directory.file("authoritative-fence.sqlite");
+
+    let fence =
+        AuthoritativeForgetFence::open(&fence_path).expect("open authoritative fence database");
+    fence
+        .apply_projection(&projection())
+        .expect("install authoritative D/I projection");
+
+    let gate = AuthoritativeCompilerFenceGate::from_fence(
+        AuthoritativeForgetFence::open(&fence_path).expect("open compiler fence gate"),
+    );
+
+    let authority =
+        AuthoritativeFencePublicationAuthority::new(HarnessAuthority, gate, vec![scope()], 1, 1);
+
+    let (mut compiler, input_event, staging, worker_lease, work_id) =
+        compile_fixture(&directory, authority, vec![scope()]);
+
+    let result = compiler.compile(
+        input_event,
+        staging,
+        worker_lease,
+        GENERATION,
+        &work_id,
+        &producer_identity(),
+    );
+
+    assert_eq!(
+        result,
+        Err(CompilerError::PublicationSuppressed),
+        "a namespace with an authoritative D/I fence must be rejected by the real compile publication gate"
+    );
+
+    assert_ne!(
+        result,
+        Err(CompilerError::AdmissionLedgerFailure),
+        "an authoritative suppression must not be misclassified as an admission-store failure"
+    );
+
+    assert_ne!(
+        result,
+        Err(CompilerError::MissingProducerAdmission),
+        "an authoritative suppression must not be misclassified as missing producer admission"
+    );
+
+    assert_eq!(
+        compiler
+            .admission
+            .publication_receipt_count()
+            .expect("count publication receipts"),
+        0,
+        "a suppressed compile must not create a publication receipt"
+    );
+
+    drop(compiler);
+    drop(fence);
+    remove_sqlite_files(&fence_path);
+    remove_sqlite_files(&directory.file("admission.sqlite"));
+}
+
+#[test]
+fn unfenced_namespace_publishes_and_persists_visible_receipt() {
+    let directory = TestDir::new("unfenced");
+    let fence_path = directory.file("authoritative-fence.sqlite");
+
+    let fence =
+        AuthoritativeForgetFence::open(&fence_path).expect("create empty authoritative fence");
+    assert_eq!(
+        fence
+            .projection_for(NAMESPACE)
+            .expect("read namespace projection"),
+        None,
+        "the positive control requires an existing fence database without a namespace projection"
+    );
+
+    let gate = AuthoritativeCompilerFenceGate::from_fence(
+        AuthoritativeForgetFence::open(&fence_path).expect("open compiler fence gate"),
+    );
+
+    let authority =
+        AuthoritativeFencePublicationAuthority::new(HarnessAuthority, gate, vec![scope()], 0, 0);
+
+    let (mut compiler, input_event, staging, worker_lease, work_id) =
+        compile_fixture(&directory, authority, vec![scope()]);
+
+    let result = compiler.compile(
+        input_event,
+        staging,
+        worker_lease,
+        GENERATION,
+        &work_id,
+        &producer_identity(),
+    );
+
+    let published = result.expect(
+        "an unfenced namespace with a complete harness proof must reach normal publication",
+    );
+
+    assert_eq!(
+        published.disposition,
+        PublicationDisposition::Published,
+        "the unfenced positive control must reach PublicationDisposition::Published"
+    );
+
+    assert_eq!(
+        published.derivative.visibility,
+        Visibility::Visible,
+        "successful publication must transition the derivative to visible"
+    );
+
+    assert_eq!(
+        compiler
+            .admission
+            .publication_receipt_count()
+            .expect("count publication receipts"),
+        1,
+        "successful publication must persist exactly one publication receipt"
+    );
+
+    let receipt = compiler
+        .admission
+        .publication_receipt(&oid("compiler-publication:publication-1"))
+        .expect("read persisted publication receipt");
+
+    assert!(
+        receipt.visible,
+        "the persisted publication receipt must record visible=true"
+    );
+
+    drop(compiler);
+    drop(fence);
+    remove_sqlite_files(&fence_path);
+    remove_sqlite_files(&directory.file("admission.sqlite"));
 }
 
 #[test]
