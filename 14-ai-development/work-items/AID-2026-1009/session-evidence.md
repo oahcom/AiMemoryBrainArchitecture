@@ -34,8 +34,33 @@ manifest records `implementing_ai_session: NOT_RECORDED` and
 
 The task snapshot is recorded at
 `14-ai-development/work-items/AID-2026-1009/prompt-v1.md` (SHA-256
-`1be359bb5af53efc47a7c616b594b4e4a3c015f7bf79a06db4936f8af1fb8efc`, Git blob
-`636b8383eb87cfed9c0192b0e05b37cd10d0900f`, 7480 bytes).
+`cb3000eebccbd7f1aaec78fbcd4df43dba93a72267706094ea9162d56750e7f0`, Git blob
+`418f811dbca00bbaf1212a15f2c22f46a7e0e604`, 7485 bytes).
+
+## AI-visible output
+
+The session's own visible results, quoted as they were returned:
+
+- `cargo ... test -p memory-domain -p memory-storage -p memory-storage-sqlite
+  -p memory-store -p bmcp-server -p brain-cli --offline` — every suite printed
+  `test result: ok`; 90 suites, 0 failed.
+- `cargo ... clippy -p memory-storage-sqlite -p bmcp-server -p brain-cli
+  --all-targets --offline -- -D warnings` — `Finished dev profile`, exit 0.
+- `cargo ... fmt --all -- --check` — exit 0.
+- `python -X utf8 scripts/ci/check_crate_layering.py` — `UNEXPECTED_DEV_EDGES: 0`,
+  `RESULT: PASS`.
+- `python -X utf8 scripts/render_work_item_index.py --check` — `INDEX.md is up to
+  date with 403 work-item directories` (403 before this work item was added).
+- `python -X utf8 scripts/ci/precheck_pr_body.py --body <file> --work-item
+  AID-2026-1009 --base-ref origin/main --pull-request 2719` — `LOCAL PR BODY
+  PREFLIGHT: PASS`.
+- `python -X utf8 scripts/ci/check_pr_body_path_claims.py --head <sha>` —
+  `15/15 claims verified, 0 violations`.
+- `python -X utf8 scripts/ci/claim_work_item.py --id AID-2026-1009
+  --repair-projection ...` — `CLAIMED AID-2026-1009; existing A authority; B
+  projection updated`.
+- `python -X utf8 scripts/ci/check_work_item_uniqueness.py ...` — `WORK-ITEM
+  UNIQUENESS: PASS ... introduced=1 shared=403`.
 
 ## What was executed
 
