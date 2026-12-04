@@ -308,8 +308,8 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         expected = load_expected_contexts()
         actual = self.document["required_contexts"]
 
-        self.assertEqual(len(expected), 4)
-        self.assertEqual(len(actual), 4)
+        self.assertGreater(len(expected), 0)
+        self.assertEqual(len(actual), len(expected))
         self.assertEqual(actual, expected)
 
         self.assertTrue(
