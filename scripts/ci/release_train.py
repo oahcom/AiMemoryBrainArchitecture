@@ -18,6 +18,7 @@ import subprocess
 import tempfile
 import time
 import shlex
+import sqlite3
 import sys
 import urllib.parse
 from dataclasses import dataclass, field
@@ -70,8 +71,17 @@ def _write_tx_checkpoint(lock_path: Path, payload: Dict[str, Any]) -> Path:
     cp = _tx_checkpoint_path(lock_path)
     cp.parent.mkdir(parents=True, exist_ok=True)
     tmp = cp.with_suffix(".tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    data = json.dumps(payload, ensure_ascii=False, indent=2)
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, cp)
+    dir_fd = os.open(str(cp.parent), os.O_RDONLY)
+    try:
+        os.fsync(dir_fd)
+    finally:
+        os.close(dir_fd)
     return cp
 
 
@@ -152,8 +162,55 @@ class CandidatePR:
     base_branch: str = "main"
 
 
-def verify_review_evidence(comments: Sequence[str], head_sha: str) -> Tuple[bool, str]:
-    """Verify at least one comment carries valid 2/2 independent review evidence for exact head_sha."""
+
+
+UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
+
+
+def make_sqlite_session_verifier(db_path: Path) -> Callable[[str, str], Tuple[bool, str]]:
+    """Return a read-only provenance verifier checking real succeeded ChatGPT sessions in so-mcp SQLite."""
+    def _verify(session_id: str, head_sha: str) -> Tuple[bool, str]:
+        if not UUID_SESSION_RE.match(session_id):
+            return False, f"session {session_id!r} is not a valid UUID"
+        if not db_path.is_file():
+            return False, f"session provenance DB missing at {db_path}"
+        uri = f"file:{db_path}?mode=ro"
+        try:
+            con = sqlite3.connect(uri, uri=True, timeout=5.0)
+            try:
+                rows = con.execute(
+                    "SELECT operation, status, arguments_json FROM chatgpt_jobs WHERE conversation_id = ? AND status = 'succeeded'",
+                    (session_id,),
+                ).fetchall()
+            finally:
+                con.close()
+        except sqlite3.Error as exc:
+            return False, f"session provenance DB read error: {exc}"
+        if not rows:
+            return False, f"session {session_id} has no succeeded execution record in so-mcp"
+        has_send = any(op == "session.send" for op, _st, _arg in rows)
+        if not has_send:
+            return False, f"session {session_id} has no succeeded session.send record"
+        short_sha = head_sha[:7]
+        bound_sha = any(short_sha in str(arg or "") for _op, _st, arg in rows)
+        if not bound_sha:
+            return False, f"session {session_id} execution prompt is not bound to head {short_sha}"
+        return True, "ok"
+
+    return _verify
+
+
+def verify_review_evidence(
+    comments: Sequence[str],
+    head_sha: str,
+    *,
+    session_verifier: Optional[Callable[[str, str], Tuple[bool, str]]] = None,
+) -> Tuple[bool, str]:
+    """Verify at least one comment carries valid 2/2 independent review evidence for exact head_sha.
+
+    When session_verifier is provided (production mode), both reviewer_1 and reviewer_2
+    MUST pass read-only provenance verification against real succeeded so-mcp sessions bound to head_sha.
+    """
     for body in reversed(comments or []):
         for m in REVIEW_EVIDENCE_RE.finditer(body or ""):
             try:
@@ -175,6 +232,11 @@ def verify_review_evidence(comments: Sequence[str], head_sha: str) -> Tuple[bool
                 return False, "missing worker_session, reviewer_1, or reviewer_2"
             if len({worker, rev1, rev2}) != 3:
                 return False, "worker_session, reviewer_1, and reviewer_2 must all be distinct"
+            if session_verifier is not None:
+                for label, sid in (("reviewer_1", rev1), ("reviewer_2", rev2)):
+                    ok_s, s_reason = session_verifier(sid, head_sha)
+                    if not ok_s:
+                        return False, f"{label} provenance failed: {s_reason}"
             return True, "ok"
     return False, f"missing valid AIMBA_REVIEW_EVIDENCE for head {head_sha[:9]}"
 
@@ -217,6 +279,7 @@ def select_eligible_prs(
     *,
     require_review_evidence: bool = True,
     require_ready_label: bool = False,
+    session_verifier: Optional[Callable[[str, str], Tuple[bool, str]]] = None,
 ) -> Tuple[List[CandidatePR], List[Tuple[int, str]]]:
     eligible: List[CandidatePR] = []
     skipped: List[Tuple[int, str]] = []
@@ -236,7 +299,7 @@ def select_eligible_prs(
             skipped.append((pr.number, "pr head checks not all green: " + ", ".join(missing_or_bad)))
             continue
         if require_review_evidence:
-            ok_rev, rev_reason = verify_review_evidence(pr.comments, pr.head_sha)
+            ok_rev, rev_reason = verify_review_evidence(pr.comments, pr.head_sha, session_verifier=session_verifier)
             if not ok_rev:
                 skipped.append((pr.number, rev_reason))
                 continue
@@ -608,6 +671,7 @@ def run_release_train(
     require_review_evidence: bool = True,
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
+    session_db: Optional[str] = None,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
@@ -622,7 +686,8 @@ def run_release_train(
         tag_base = daily_release_tag()
         gh = GitHubCLI(repo, dry_run=dry_run)
         prs = gh.list_ready_prs(today_branch=today_branch)
-        eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence)
+        sess_verifier = make_sqlite_session_verifier(Path(session_db)) if session_db else None
+        eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
         if dry_run:
             advisory_warnings: List[Dict[str, Any]] = []
@@ -796,6 +861,7 @@ def run_release_train(
 
                     collected: List[ra.OwnerApproval] = []
                     if chatgpt_eval_cmd:
+                        os.environ["AIMBA_EXPECTED_MAIN_SHA"] = main_sha
                         eval_argv = shlex.split(chatgpt_eval_cmd)
                         stage1_ok = True
                         for oid in impacted_module_owners:
@@ -1105,6 +1171,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--require-review-evidence", action="store_true", default=True, help="Enforce strict 3-session AIMBA_REVIEW_EVIDENCE hard gate (default: enabled)")
     parser.add_argument("--chatgpt-eval-cmd", default=None, help="Stateless command reading Owner prompt on stdin and printing ChatGPT response on stdout")
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
+    parser.add_argument("--session-db", default=None, help="Read-only path to so-mcp work-items.sqlite3 for reviewer session provenance verification")
     args = parser.parse_args(argv)
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
@@ -1121,6 +1188,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         require_review_evidence=not bool(args.allow_missing_review_evidence),
         chatgpt_eval_cmd=args.chatgpt_eval_cmd,
         approval_issue=args.approval_issue,
+        session_db=args.session_db,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
