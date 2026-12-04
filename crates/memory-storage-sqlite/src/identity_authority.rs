@@ -517,13 +517,8 @@ impl super::SqliteMemoryStorage {
         connection
             .execute(
                 "INSERT INTO memory_forget_nonces (principal_id, tenant_id, nonce, consumed_at)
-                 VALUES (?1, ?2, ?3, ?4)",
-                params![
-                    principal_id,
-                    tenant_id,
-                    nonce,
-                    crate::SqliteMemoryStorage::recorded_at()
-                ],
+                 VALUES (?1, ?2, ?3, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                params![principal_id, tenant_id, nonce],
             )
             .map_err(|_| StorageError::TransactionUnavailable)?;
 
