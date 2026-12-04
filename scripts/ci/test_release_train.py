@@ -1138,5 +1138,39 @@ class ReleaseTrainTests(unittest.TestCase):
                 )
             self.assertFalse(res["promoted"])
 
+    def test_r17_p1_01_non_ascii_paths_unquoted_for_owner_routing(self) -> None:
+        import subprocess, tempfile
+        from pathlib import Path
+        from scripts.ci.release_approval import resolve_impacted_owners
+
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "t@local"], cwd=repo, check=True)
+            (repo / "README.md").write_text("base\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-m", "base"], cwd=repo, check=True, capture_output=True)
+            base_sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+            (repo / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
+            (repo / ".github" / "workflows" / "测试.yml").write_text("name: test\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-m", "utf8 path"], cwd=repo, check=True, capture_output=True)
+            head_sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+            # Without -c core.quotePath=false, git quotes the path and breaks prefix matching; with -c core.quotePath=false -z, it matches ".github/".
+            raw = subprocess.check_output(
+                ["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z", f"{base_sha}..{head_sha}"],
+                cwd=repo,
+                text=True,
+            )
+            changed = [p for p in raw.split("\x00") if p]
+            self.assertEqual(changed, [".github/workflows/测试.yml"])
+            cfg = {"chief_owner": "A", "owners": {"A": {"role": "Chief", "is_chief_owner": True}, "I": {"role": "Security", "path_prefixes": [".github/"]}}}
+            owners, chief = resolve_impacted_owners(changed, cfg)
+            self.assertEqual(owners, ["I"])
+            self.assertEqual(chief, "A")
+
 if __name__ == "__main__":
     unittest.main()
