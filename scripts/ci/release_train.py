@@ -1256,6 +1256,17 @@ def run_release_train(
                                 expected_session_id=dispatched_sid,
                                 require_expected_session_id=True,
                             )
+                            if parsed is not None and session_db:
+                                ok_os, _ = verify_owner_session_in_sqlite(
+                                    Path(session_db),
+                                    dispatched_sid,
+                                    last_good_sha,
+                                    expected_owner=oid,
+                                    expected_approval=parsed,
+                                    comment_body=raw_reply,
+                                )
+                                if not ok_os:
+                                    parsed = None
                             if parsed is not None:
                                 collected.append(parsed)
                             if parsed is None or parsed.verdict != "APPROVE":
@@ -1283,6 +1294,17 @@ def run_release_train(
                                 expected_session_id=chief_sid,
                                 require_expected_session_id=True,
                             )
+                            if parsed_chief is not None and session_db:
+                                ok_cs, _ = verify_owner_session_in_sqlite(
+                                    Path(session_db),
+                                    chief_sid,
+                                    last_good_sha,
+                                    expected_owner=chief_owner,
+                                    expected_approval=parsed_chief,
+                                    comment_body=raw_chief,
+                                )
+                                if not ok_cs:
+                                    parsed_chief = None
                             if parsed_chief is not None:
                                 collected.append(parsed_chief)
 

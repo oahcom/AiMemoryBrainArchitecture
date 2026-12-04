@@ -347,5 +347,25 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                         diff_summary="1 file changed",
                     )
 
+
+    def test_r15a_p1_01_empty_value_and_blank_line_duplicate_fields_fail_closed(self) -> None:
+        sha = "86931d58d1f5c50a73c8aabcbfa2087e9fac8639"
+        sid = "11111111-1111-4111-8111-111111111111"
+        empty_val_bypass = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs:\nverdict: REJECT\nsummary: x\n"
+        )
+        p1, r1 = ra.parse_owner_approval(empty_val_bypass, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p1)
+        self.assertIn("duplicate field", r1)
+
+        blank_line_bypass = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\n\nverdict: REJECT\n"
+        )
+        p2, r2 = ra.parse_owner_approval(blank_line_bypass, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
+        self.assertIsNone(p2)
+        self.assertIn("duplicate field", r2)
+
 if __name__ == "__main__":
     unittest.main()

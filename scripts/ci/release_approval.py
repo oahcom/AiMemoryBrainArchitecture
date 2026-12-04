@@ -30,7 +30,7 @@ APPROVAL_BLOCK_RE = re.compile(
     r"AIMBA_RELEASE_APPROVAL\s*:\s*(?P<body>(?:(?!\s*AIMBA_RELEASE_APPROVAL\s*:)[^\n]*\n?){1,12})",
     re.IGNORECASE,
 )
-KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.+?)\s*$")
+KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.*?)\s*$")
 PR_NUM_RE = re.compile(r"#?(\d+)")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
@@ -295,16 +295,26 @@ def _parse_single_approval_block(
     require_expected_session_id: bool = False,
 ) -> tuple[OwnerApproval | None, str]:
     fields: dict[str, str] = {}
+    trailing_lines: list[str] = []
+    seen_non_kv_after_fields = False
     for line in body.splitlines():
+        if not line.strip():
+            continue
         m = KV_RE.match(line)
         if not m:
             if fields:
-                break
+                seen_non_kv_after_fields = True
+                trailing_lines.append(line)
             continue
         key = m.group(1).strip().lower()
         if key in fields:
             return None, f"Owner {expected_owner}: duplicate field {key!r} in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
+        if seen_non_kv_after_fields:
+            trailing_lines.append(line)
+            continue
         fields[key] = m.group(2).strip().strip("`")
+    if trailing_lines and _OWNER_BODY_CONFLICT_RE.search("\n".join(trailing_lines)):
+        return None, f"Owner {expected_owner}: conflicting rejection phrase in approval block tail (Fail-Closed)"
 
     owner = fields.get("owner", "").upper()
     sha = fields.get("release_sha", "")
