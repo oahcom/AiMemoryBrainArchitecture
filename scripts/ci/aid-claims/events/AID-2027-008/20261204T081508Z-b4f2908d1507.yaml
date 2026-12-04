@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261204T081508Z-b4f2908d1507
+work_item_id: AID-2027-008
+actor: oahcom
+created_at: '2026-12-04T08:15:40Z'
+reason: 'RT-13 contract registration + marker; PR #2718'
+related_pr: 2718
+claim_ref_sha: f11596cc0aab09784db21fb7e8af470b22d12f3c
+issue_number: null
+source_branch: lane/rt-13-maintenance-retry
+repository: oahcom/AiMemoryBrainArchitecture
