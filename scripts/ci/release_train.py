@@ -345,6 +345,47 @@ def _resolve_verified_raw_reply(
     return None, f"{role} {sid} missing verifiable raw reply text for reply_sha256 {expected_sha256[:12]}"
 
 
+def verify_owner_session_in_sqlite(db_path: Path, session_id: str, release_sha: str) -> Tuple[bool, str]:
+    """Read-only verification that an Owner approval session_id is a real cold-start so-mcp session bound to release_sha."""
+    if not UUID_SESSION_RE.match(session_id or ""):
+        return False, f"owner session_id {session_id!r} is not a valid UUID"
+    if not db_path.is_file():
+        return False, f"session provenance DB missing at {db_path}"
+    uri = f"file:{db_path}?mode=ro"
+    try:
+        con = sqlite3.connect(uri, uri=True, timeout=5.0)
+        try:
+            cs = con.execute(
+                "SELECT 1 FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.create' AND status = 'succeeded' LIMIT 1",
+                (session_id,),
+            ).fetchone()
+            if not cs:
+                return False, f"owner session {session_id} lacks cold-start session.create in so-mcp"
+            rows = con.execute(
+                "SELECT arguments_json, result_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded' ORDER BY rowid DESC",
+                (session_id,),
+            ).fetchall()
+            min_sha = release_sha[:12] if len(release_sha) >= 12 else release_sha
+            for raw_args, raw_res in rows:
+                try:
+                    args_obj = json.loads(raw_args or "{}")
+                    res_obj = json.loads(raw_res or "{}")
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(args_obj, dict) or not isinstance(res_obj, dict):
+                    continue
+                prompt_text = str(args_obj.get("prompt") or "")
+                if release_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
+                    if res_obj.get("reply_state") == "captured" and res_obj.get("receipt_durable"):
+                        return True, "ok"
+                    return False, f"owner session {session_id} latest reply not durably captured"
+            return False, f"owner session {session_id} has no session.send bound to {min_sha}"
+        finally:
+            con.close()
+    except sqlite3.Error as exc:
+        return False, f"owner session DB read error: {exc}"
+
+
 def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str], Tuple[bool, str]]:
     """Return a read-only end-to-end provenance verifier against so-mcp SQLite (mode=ro, zero writes)."""
     def _verify(evidence: Dict[str, str], head_sha: str) -> Tuple[bool, str]:
@@ -1133,12 +1174,15 @@ def run_release_train(
                                 changed_files=changed_files,
                                 diff_summary=diff_summary,
                             )
-                            raw_reply, dispatched_sid = ra.dispatch_chatgpt_owner_eval_with_session(eval_argv, prompt)
+                            raw_reply, dispatched_sid = ra.dispatch_chatgpt_owner_eval_with_session(
+                                eval_argv, prompt, require_session_id=True
+                            )
                             parsed, _ = ra.parse_owner_approval(
                                 raw_reply,
                                 expected_owner=oid,
                                 expected_sha=last_good_sha,
                                 expected_session_id=dispatched_sid,
+                                require_expected_session_id=True,
                             )
                             if parsed is not None:
                                 collected.append(parsed)
@@ -1156,24 +1200,31 @@ def run_release_train(
                                 diff_summary=diff_summary,
                                 prior_module_approvals=collected,
                             )
-                            raw_chief, chief_sid = ra.dispatch_chatgpt_owner_eval_with_session(eval_argv, chief_prompt)
+                            raw_chief, chief_sid = ra.dispatch_chatgpt_owner_eval_with_session(
+                                eval_argv, chief_prompt, require_session_id=True
+                            )
                             parsed_chief, _ = ra.parse_owner_approval(
                                 raw_chief,
                                 expected_owner=chief_owner,
                                 expected_sha=last_good_sha,
                                 expected_session_id=chief_sid,
+                                require_expected_session_id=True,
                             )
                             if parsed_chief is not None:
                                 collected.append(parsed_chief)
 
                     if approval_issue is not None:
+                        if not session_db or not Path(session_db).is_file():
+                            raise RuntimeError("--approval-issue requires a readable --session-db for Owner session provenance (Fail-Closed)")
                         raw_comments = json.loads(gh._run(["gh", "api", f"repos/{repo}/issues/{approval_issue}/comments?per_page=100"]))
                         for c in raw_comments:
                             body = str(c.get("body") or "")
                             for oid in impacted_module_owners + [chief_owner]:
                                 parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
                                 if parsed is not None:
-                                    collected.append(parsed)
+                                    ok_os, _ = verify_owner_session_in_sqlite(Path(session_db), parsed.session_id, last_good_sha)
+                                    if ok_os:
+                                        collected.append(parsed)
 
                     approval_decision = ra.verify_all_owner_approvals(
                         impacted_module_owners,

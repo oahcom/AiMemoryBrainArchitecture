@@ -37,7 +37,7 @@ _HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNO
 _HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
 _DISPATCH_SESSION_RE = re.compile(r"verified_conversation_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.IGNORECASE)
 _OWNER_BODY_CONFLICT_RE = re.compile(
-    r"(?:^\s*(?:[#>*\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)\s*[:：]\s*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
+    r"(?:^\s*(?:[#>*_\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：][*_\s]*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
     r"|\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b"
     r"|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
     re.IGNORECASE | re.MULTILINE,
@@ -244,6 +244,7 @@ def _parse_single_approval_block(
     expected_owner: str,
     expected_sha: str,
     expected_session_id: str | None = None,
+    require_expected_session_id: bool = False,
 ) -> tuple[OwnerApproval | None, str]:
     fields: dict[str, str] = {}
     for line in body.splitlines():
@@ -266,6 +267,8 @@ def _parse_single_approval_block(
         return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha!r})"
     if not session_id or session_id.startswith("<"):
         return None, f"Owner {expected_owner}: missing valid session_id"
+    if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
+        return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
     if expected_session_id and session_id != expected_session_id:
         return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {expected_session_id!r})"
     if verdict not in ("APPROVE", "REJECT"):
@@ -296,29 +299,29 @@ def parse_owner_approval(
     expected_owner: str,
     expected_sha: str,
     expected_session_id: str | None = None,
+    require_expected_session_id: bool = False,
 ) -> tuple[OwnerApproval | None, str]:
-    """Strictly parse authoritative `AIMBA_RELEASE_APPROVAL` block(s); Fail-Closed on code/quote spoofing or conflict."""
+    """Strictly parse authoritative `AIMBA_RELEASE_APPROVAL` block(s); Fail-Closed on code/quote spoofing, malformed blocks, or conflict."""
+    if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
+        return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
+
     auth_text = strip_non_authoritative_markdown(text or "")
     matches = list(APPROVAL_BLOCK_RE.finditer(auth_text))
     if not matches:
         return None, f"Owner {expected_owner}: missing authoritative AIMBA_RELEASE_APPROVAL block"
 
     parsed_blocks: list[OwnerApproval] = []
-    last_err = f"Owner {expected_owner}: invalid AIMBA_RELEASE_APPROVAL block"
     for m in matches:
         item, reason = _parse_single_approval_block(
             m.group("body"),
             expected_owner=expected_owner,
             expected_sha=expected_sha,
             expected_session_id=expected_session_id,
+            require_expected_session_id=require_expected_session_id,
         )
-        if item is not None:
-            parsed_blocks.append(item)
-        else:
-            last_err = reason
-
-    if not parsed_blocks:
-        return None, last_err
+        if item is None:
+            return None, f"Owner {expected_owner}: malformed/conflicting AIMBA_RELEASE_APPROVAL block ({reason})"
+        parsed_blocks.append(item)
 
     verdicts = {b.verdict for b in parsed_blocks}
     if len(verdicts) > 1:
@@ -407,8 +410,9 @@ def dispatch_chatgpt_owner_eval_with_session(
     prompt: str,
     *,
     timeout_seconds: int = 300,
-) -> tuple[str, str | None]:
-    """Invoke stateless ChatGPT/so-mcp eval command and extract verified_conversation_id from stderr if logged."""
+    require_session_id: bool = True,
+) -> tuple[str, str]:
+    """Invoke stateless ChatGPT/so-mcp eval command and require verified_conversation_id on stderr (Fail-Closed)."""
     proc = subprocess.run(
         list(eval_cmd),
         input=prompt,
@@ -418,7 +422,10 @@ def dispatch_chatgpt_owner_eval_with_session(
         check=True,
     )
     m = _DISPATCH_SESSION_RE.search(proc.stderr or "")
-    return proc.stdout, (m.group(1) if m else None)
+    sid = m.group(1) if m else ""
+    if require_session_id and not sid:
+        raise RuntimeError("Dispatcher did not emit verified_conversation_id on stderr (Fail-Closed)")
+    return proc.stdout, sid
 
 
 def dispatch_chatgpt_owner_eval(
@@ -428,5 +435,7 @@ def dispatch_chatgpt_owner_eval(
     timeout_seconds: int = 300,
 ) -> str:
     """Invoke an external stateless ChatGPT/so-mcp evaluation command via stdin/stdout."""
-    out, _ = dispatch_chatgpt_owner_eval_with_session(eval_cmd, prompt, timeout_seconds=timeout_seconds)
+    out, _ = dispatch_chatgpt_owner_eval_with_session(
+        eval_cmd, prompt, timeout_seconds=timeout_seconds, require_session_id=False
+    )
     return out

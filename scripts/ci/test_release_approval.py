@@ -191,5 +191,50 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             parse_owner_approval(block_ok, expected_owner="B", expected_sha=sha, expected_session_id=other_sid)[0]
         )
 
+    def test_r12_p1_01_fail_closed_dispatcher_session_id_and_malformed_or_bold_conflicts(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_approval import (
+            dispatch_chatgpt_owner_eval_with_session,
+            parse_owner_approval,
+        )
+
+        sha = "0019079f8a2066873917ba0f2d59ad53e986c514"
+        sid = "11111111-1111-4111-8111-111111111111"
+        block_ok = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        )
+
+        # 1. Missing verified_conversation_id on dispatcher stderr MUST raise RuntimeError (Fail-Closed)
+        fake_proc = mock.Mock(stdout=block_ok, stderr="no session logged here\n")
+        with mock.patch("scripts.ci.release_approval.subprocess.run", return_value=fake_proc):
+            with self.assertRaises(RuntimeError):
+                dispatch_chatgpt_owner_eval_with_session(["fake"], "prompt", require_session_id=True)
+
+        # 2. Valid verified_conversation_id on stderr succeeds and returns exact UUID
+        good_proc = mock.Mock(stdout=block_ok, stderr=f"verified_conversation_id={sid} account=acct1\n")
+        with mock.patch("scripts.ci.release_approval.subprocess.run", return_value=good_proc):
+            out, got_sid = dispatch_chatgpt_owner_eval_with_session(["fake"], "prompt", require_session_id=True)
+            self.assertEqual(got_sid, sid)
+
+        # 3. parse_owner_approval with require_expected_session_id=True and None/empty MUST fail closed
+        self.assertIsNone(
+            parse_owner_approval(block_ok, expected_owner="B", expected_sha=sha, expected_session_id=None, require_expected_session_id=True)[0]
+        )
+        self.assertIsNone(
+            parse_owner_approval(block_ok, expected_owner="B", expected_sha=sha, expected_session_id="", require_expected_session_id=True)[0]
+        )
+
+        # 4. Malformed REJECT block + valid APPROVE block MUST fail closed
+        malformed_rej = "AIMBA_RELEASE_APPROVAL:\nowner: B\nverdict: REJECT\n"
+        self.assertIsNone(
+            parse_owner_approval(f"{malformed_rej}\n{block_ok}", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0]
+        )
+
+        # 5. Bold Markdown REJECT header + valid APPROVE block MUST fail closed
+        self.assertIsNone(
+            parse_owner_approval(f"**Final Verdict**: **REJECT**\n{block_ok}", expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0]
+        )
+
 if __name__ == "__main__":
     unittest.main()
