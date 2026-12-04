@@ -373,6 +373,8 @@ def verify_owner_session_in_sqlite(
     expected_owner: str,
     expected_approval: ra.OwnerApproval,
     comment_body: str = "",
+    expected_prompt_sha256: Optional[str] = None,
+    expected_baseline_prompt: Optional[str] = None,
 ) -> Tuple[bool, str]:
     """Read-only end-to-end verification that an Owner approval session in so-mcp matches owner, SHA, reply_sha256, and real approval block."""
     if not UUID_SESSION_RE.match(session_id or ""):
@@ -405,7 +407,7 @@ def verify_owner_session_in_sqlite(
                 if not isinstance(args_obj, dict) or not isinstance(res_obj, dict):
                     continue
                 prompt_text = str(args_obj.get("prompt") or "")
-                if release_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
+                if release_sha in prompt_text:
                     latest_prompt = prompt_text
                     latest_res_obj = res_obj
                     break
@@ -413,6 +415,13 @@ def verify_owner_session_in_sqlite(
                 return False, f"owner session {session_id} has no session.send bound to {min_sha}"
             if not _owner_prompt_matches(latest_prompt, expected_owner):
                 return False, f"owner session {session_id} prompt is not bound to Owner {expected_owner}"
+            if expected_prompt_sha256:
+                actual_p_sha = hashlib.sha256(latest_prompt.encode("utf-8")).hexdigest()
+                if actual_p_sha != expected_prompt_sha256:
+                    return False, f"owner session {session_id} prompt SHA256 mismatch against canonical main_sha prompt"
+            if expected_baseline_prompt:
+                if expected_baseline_prompt.strip() not in latest_prompt:
+                    return False, f"owner session {session_id} prompt missing canonical main_sha baseline Owner {expected_owner} prompt"
             if latest_res_obj.get("reply_state") != "captured" or not latest_res_obj.get("receipt_durable"):
                 return False, f"owner session {session_id} latest reply not durably captured"
             r_sha = str(latest_res_obj.get("reply_sha256") or "").strip()
@@ -473,7 +482,7 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
             con = sqlite3.connect(uri, uri=True, timeout=5.0)
             try:
                 w_row = con.execute(
-                    "SELECT 1 FROM chatgpt_jobs WHERE conversation_id = ? AND status = 'succeeded' LIMIT 1",
+                    "SELECT 1 FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded' LIMIT 1",
                     (worker,),
                 ).fetchone()
                 if not w_row:
@@ -507,7 +516,7 @@ def make_sqlite_session_verifier(db_path: Path) -> Callable[[Dict[str, str], str
                         if not isinstance(args_obj, dict) or not isinstance(res_obj, dict):
                             continue
                         prompt_text = str(args_obj.get("prompt") or "")
-                        if head_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
+                        if head_sha in prompt_text:
                             latest_res_obj = res_obj
                             break
                     if latest_res_obj is None:
@@ -885,11 +894,22 @@ class GitHubCLI:
         if self.dry_run:
             yield
             return
-        self._update_protection(branch, allow_force=True if allow_force_push else None, locked=False)
         try:
+            self._update_protection(branch, allow_force=True if allow_force_push else None, locked=False)
             yield
         finally:
-            self._update_protection(branch, allow_force=False if allow_force_push else None, locked=True)
+            last_exc: Optional[Exception] = None
+            for attempt in range(3):
+                try:
+                    self._update_protection(branch, allow_force=False if allow_force_push else None, locked=True)
+                    last_exc = None
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    if attempt < 2:
+                        time.sleep(1.0 * (attempt + 1))
+            if last_exc is not None:
+                raise last_exc
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
@@ -1267,6 +1287,7 @@ def run_release_train(
                                     expected_owner=oid,
                                     expected_approval=parsed,
                                     comment_body=raw_reply,
+                                    expected_prompt_sha256=hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
                                 )
                                 if not ok_os:
                                     parsed = None
@@ -1305,6 +1326,7 @@ def run_release_train(
                                     expected_owner=chief_owner,
                                     expected_approval=parsed_chief,
                                     comment_body=raw_chief,
+                                    expected_prompt_sha256=hashlib.sha256(chief_prompt.encode("utf-8")).hexdigest(),
                                 )
                                 if not ok_cs:
                                     parsed_chief = None
@@ -1326,6 +1348,11 @@ def run_release_train(
                             for oid in impacted_module_owners + [chief_owner]:
                                 parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
                                 if parsed is not None:
+                                    baseline_p = ra._read_repo_file(
+                                        Path(tmpdir),
+                                        owners_cfg["owners"][oid]["prompt_path"],
+                                        trusted_ref=main_sha,
+                                    ).strip()
                                     ok_os, _ = verify_owner_session_in_sqlite(
                                         Path(session_db),
                                         parsed.session_id,
@@ -1333,6 +1360,7 @@ def run_release_train(
                                         expected_owner=oid,
                                         expected_approval=parsed,
                                         comment_body=body,
+                                        expected_baseline_prompt=baseline_p,
                                     )
                                     if ok_os:
                                         collected.append(parsed)
