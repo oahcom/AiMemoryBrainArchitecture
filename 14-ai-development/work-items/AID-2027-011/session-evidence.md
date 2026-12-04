@@ -28,7 +28,7 @@ document_metadata:
       effective_date: null
     archival:
       archived_date: null
-      archived_reason: null
+      archival_reason: null
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
@@ -59,6 +59,7 @@ document_metadata:
 ## 2. Session Provenance
 
 - Dedicated ChatGPT session: `conversation:6b12e255-03d0-83e9-8990-dd6d566927ae`
+- implementing_ai_session: 6b12e255-03d0-83e9-8990-dd6d566927ae
 - Claim ref: `refs/heads/aid-claims/AID-2027-011` (`63ff08a83f0f43fa33d317630c86d2a6b6261bcb`)
 
 ## 3. Declared Change Scope
