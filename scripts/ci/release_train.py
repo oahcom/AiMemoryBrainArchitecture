@@ -345,13 +345,31 @@ def _resolve_verified_raw_reply(
     return None, f"{role} {sid} missing verifiable raw reply text for reply_sha256 {expected_sha256[:12]}"
 
 
-def verify_owner_session_in_sqlite(db_path: Path, session_id: str, release_sha: str) -> Tuple[bool, str]:
-    """Read-only verification that an Owner approval session_id is a real cold-start so-mcp session bound to release_sha."""
+def verify_owner_session_in_sqlite(
+    db_path: Path,
+    session_id: str,
+    release_sha: str,
+    *,
+    expected_owner: str,
+    expected_approval: Any,
+    inline_reply: str = "",
+) -> Tuple[bool, str]:
+    """Read-only full provenance verification for backup --approval-issue Owner approvals (Fail-Closed).
+
+    Verifies:
+      1. Valid UUID + cold-start `session.create` in so-mcp (`mode=ro`).
+      2. Latest SHA-bound `session.send` row (ORDER BY rowid DESC) binds BOTH `release_sha` AND `Owner {expected_owner}` in prompt.
+      3. Latest row has `reply_state == 'captured'`, `receipt_durable == True`, and non-empty `reply_sha256`.
+      4. Verifiable raw reply text (archive_path / conversation JSONL / inline_reply) matches `reply_sha256` verbatim.
+      5. Re-parsing the verified raw reply with `release_approval.parse_owner_approval(..., require_expected_session_id=True)`
+         yields an OwnerApproval matching `expected_approval` (owner, release_sha, session_id, verdict).
+    """
     if not UUID_SESSION_RE.match(session_id or ""):
         return False, f"owner session_id {session_id!r} is not a valid UUID"
     if not db_path.is_file():
         return False, f"session provenance DB missing at {db_path}"
     uri = f"file:{db_path}?mode=ro"
+    owner_tag = f"Owner {expected_owner.upper()}"
     try:
         con = sqlite3.connect(uri, uri=True, timeout=5.0)
         try:
@@ -366,6 +384,8 @@ def verify_owner_session_in_sqlite(db_path: Path, session_id: str, release_sha: 
                 (session_id,),
             ).fetchall()
             min_sha = release_sha[:12] if len(release_sha) >= 12 else release_sha
+            latest_args: Optional[Dict[str, Any]] = None
+            latest_res: Optional[Dict[str, Any]] = None
             for raw_args, raw_res in rows:
                 try:
                     args_obj = json.loads(raw_args or "{}")
@@ -376,10 +396,47 @@ def verify_owner_session_in_sqlite(db_path: Path, session_id: str, release_sha: 
                     continue
                 prompt_text = str(args_obj.get("prompt") or "")
                 if release_sha in prompt_text or (len(min_sha) >= 12 and min_sha in prompt_text):
-                    if res_obj.get("reply_state") == "captured" and res_obj.get("receipt_durable"):
-                        return True, "ok"
-                    return False, f"owner session {session_id} latest reply not durably captured"
-            return False, f"owner session {session_id} has no session.send bound to {min_sha}"
+                    latest_args = args_obj
+                    latest_res = res_obj
+                    break
+            if latest_args is None or latest_res is None:
+                return False, f"owner session {session_id} has no session.send bound to {min_sha}"
+            prompt_text = str(latest_args.get("prompt") or "")
+            if owner_tag.lower() not in prompt_text.lower():
+                return False, f"owner session {session_id} prompt is not bound to {owner_tag}"
+            if latest_res.get("reply_state") != "captured" or not latest_res.get("receipt_durable"):
+                return False, f"owner session {session_id} latest reply not durably captured"
+            r_sha = str(latest_res.get("reply_sha256") or "").strip()
+            if not r_sha:
+                return False, f"owner session {session_id} missing reply_sha256 in durable receipt"
+            raw_reply, src_or_err = _resolve_verified_raw_reply(
+                db_path=db_path,
+                role=f"owner_{expected_owner.upper()}",
+                sid=session_id,
+                expected_sha256=r_sha,
+                res_obj=latest_res,
+                evidence={f"owner_{expected_owner.upper()}_reply": inline_reply},
+            )
+            if raw_reply is None:
+                return False, src_or_err
+            from scripts.ci import release_approval as ra
+            reparsed, reparse_err = ra.parse_owner_approval(
+                raw_reply,
+                expected_owner=expected_owner,
+                expected_sha=release_sha,
+                expected_session_id=session_id,
+                require_expected_session_id=True,
+            )
+            if reparsed is None:
+                return False, f"owner session {session_id} verified raw reply failed approval parse: {reparse_err}"
+            if (
+                reparsed.owner != expected_approval.owner
+                or reparsed.release_sha != expected_approval.release_sha
+                or reparsed.session_id != expected_approval.session_id
+                or reparsed.verdict != expected_approval.verdict
+            ):
+                return False, f"owner session {session_id} verified raw reply verdict/fields disagree with issue comment"
+            return True, "ok"
         finally:
             con.close()
     except sqlite3.Error as exc:
@@ -1222,7 +1279,14 @@ def run_release_train(
                             for oid in impacted_module_owners + [chief_owner]:
                                 parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
                                 if parsed is not None:
-                                    ok_os, _ = verify_owner_session_in_sqlite(Path(session_db), parsed.session_id, last_good_sha)
+                                    ok_os, _ = verify_owner_session_in_sqlite(
+                                        Path(session_db),
+                                        parsed.session_id,
+                                        last_good_sha,
+                                        expected_owner=oid,
+                                        expected_approval=parsed,
+                                        inline_reply=body,
+                                    )
                                     if ok_os:
                                         collected.append(parsed)
 

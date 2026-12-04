@@ -347,9 +347,24 @@ def verify_all_owner_approvals(
     """Verify every required B-I owner + Chief Owner A approved with distinct sessions."""
     required_all = [o.upper() for o in required_module_owners] + [chief_owner.upper()]
     by_owner: dict[str, OwnerApproval] = {}
+    conflicting_owners: list[str] = []
     for item in approvals:
-        if item.release_sha == expected_sha:
-            by_owner[item.owner.upper()] = item
+        if item.release_sha != expected_sha:
+            continue
+        oid = item.owner.upper()
+        prev = by_owner.get(oid)
+        if prev is not None and prev.verdict != item.verdict:
+            conflicting_owners.append(oid)
+        by_owner[oid] = item
+
+    if conflicting_owners:
+        uniq_conflicts = tuple(sorted(set(conflicting_owners)))
+        return ApprovalGateDecision(
+            approved=False,
+            reason=f"Conflicting approvals across comments/sessions for owner(s): {', '.join(uniq_conflicts)}",
+            rejected_owners=uniq_conflicts,
+            approvals=tuple(by_owner.values()),
+        )
 
     missing = [o for o in required_all if o not in by_owner]
     rejected_owners: list[str] = []

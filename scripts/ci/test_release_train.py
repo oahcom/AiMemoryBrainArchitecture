@@ -626,26 +626,85 @@ class ReleaseTrainTests(unittest.TestCase):
         )
         self.assertTrue(ok_quoted_rej, reason)
 
-    def test_r12_backup_approval_issue_owner_session_sqlite_provenance(self) -> None:
-        import json, sqlite3, tempfile
+    def test_r13_p1_01_backup_approval_issue_full_provenance_and_conflict_fail_closed(self) -> None:
+        import hashlib, json, sqlite3, tempfile
         from pathlib import Path
+        from scripts.ci import release_approval as ra
         from scripts.ci.release_train import verify_owner_session_in_sqlite
 
-        sha = "0019079f8a2066873917ba0f2d59ad53e986c514"
-        good_sid = "11111111-1111-4111-8111-111111111111"
-        fake_sid = "99999999-9999-4999-8999-999999999999"
+        sha = "f0f182247e510f80538b2cc9f688e589950d3166"
+        sid_b = "11111111-1111-4111-8111-111111111111"
+        sid_b2 = "22222222-2222-4222-8222-222222222222"
+        sid_c = "33333333-3333-4333-8333-333333333333"
+        sid_rej = "44444444-4444-4444-8444-444444444444"
+
+        reply_ok = (
+            f"Owner B review passed.\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid_b}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        )
+        reply_rej = (
+            f"Owner B blocker found.\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid_rej}\nverdict: REJECT\nrejected_prs: #10\nsummary: bad\n"
+        )
+        reply_spoof_issue_approve_over_rej_session = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+            f"session_id: {sid_rej}\nverdict: APPROVE\nrejected_prs: none\nsummary: spoof\n"
+        )
+        h_ok = hashlib.sha256(reply_ok.encode("utf-8")).hexdigest()
+        h_rej = hashlib.sha256(reply_rej.encode("utf-8")).hexdigest()
+
         with tempfile.TemporaryDirectory() as td:
-            db = Path(td) / "work-items.sqlite3"
+            root = Path(td)
+            db = root / "work-items.sqlite3"
+            f_ok = root / "b_ok.md"; f_ok.write_text(reply_ok, encoding="utf-8")
+            f_rej = root / "b_rej.md"; f_rej.write_text(reply_rej, encoding="utf-8")
+
             con = sqlite3.connect(str(db))
             con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
-            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (good_sid,))
+            # Valid Owner B session
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid_b,))
             con.execute(
                 "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
-                (good_sid, json.dumps({"prompt": f"Owner B review for {sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True})),
+                (sid_b, json.dumps({"prompt": f"Role: Owner B review for {sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h_ok, "archive_path": str(f_ok)})),
+            )
+            # Owner C prompt misused for Owner B
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid_c,))
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                (sid_c, json.dumps({"prompt": f"Role: Owner C review for {sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h_ok, "archive_path": str(f_ok)})),
+            )
+            # Session whose real reply is REJECT
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid_rej,))
+            con.execute(
+                "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                (sid_rej, json.dumps({"prompt": f"Role: Owner B review for {sha}"}), json.dumps({"reply_state": "captured", "receipt_durable": True, "reply_sha256": h_rej, "archive_path": str(f_rej)})),
             )
             con.commit(); con.close()
-            self.assertTrue(verify_owner_session_in_sqlite(db, good_sid, sha)[0])
-            self.assertFalse(verify_owner_session_in_sqlite(db, fake_sid, sha)[0])
+
+            parsed_ok, _ = ra.parse_owner_approval(reply_ok, expected_owner="B", expected_sha=sha)
+            assert parsed_ok is not None
+            # 1. Valid Owner B session + matching SHA256 + matching prompt + matching verdict -> PASS
+            self.assertTrue(verify_owner_session_in_sqlite(db, sid_b, sha, expected_owner="B", expected_approval=parsed_ok)[0])
+            # 2. Wrong Owner prompt (Owner C session claimed as Owner B) -> FAIL
+            parsed_c = ra.OwnerApproval(owner="B", release_sha=sha, session_id=sid_c, verdict="APPROVE")
+            self.assertFalse(verify_owner_session_in_sqlite(db, sid_c, sha, expected_owner="B", expected_approval=parsed_c)[0])
+            # 3. Issue comment claims APPROVE using a session whose actual archived reply is REJECT -> FAIL
+            parsed_spoof, _ = ra.parse_owner_approval(reply_spoof_issue_approve_over_rej_session, expected_owner="B", expected_sha=sha)
+            assert parsed_spoof is not None
+            self.assertFalse(verify_owner_session_in_sqlite(db, sid_rej, sha, expected_owner="B", expected_approval=parsed_spoof)[0])
+            # 4. Cross-comment/cross-session conflicting approvals (REJECT + APPROVE for Owner B) -> Fail-Closed
+            dec = ra.verify_all_owner_approvals(
+                ["B"],
+                "A",
+                [
+                    ra.OwnerApproval(owner="B", release_sha=sha, session_id=sid_rej, verdict="REJECT", rejected_prs=(10,)),
+                    ra.OwnerApproval(owner="B", release_sha=sha, session_id=sid_b, verdict="APPROVE"),
+                    ra.OwnerApproval(owner="A", release_sha=sha, session_id=sid_b2, verdict="APPROVE"),
+                ],
+                expected_sha=sha,
+            )
+            self.assertFalse(dec.approved)
+            self.assertIn("Conflicting approvals", dec.reason)
 
 if __name__ == "__main__":
     unittest.main()
