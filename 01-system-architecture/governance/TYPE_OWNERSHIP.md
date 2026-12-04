@@ -11,7 +11,7 @@ document_metadata:
       approved_version: null
       approval_scope:
         type: "Full-document"
-      approval_applicability: null
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference: []
       revocation: null
     evidence_verification:
