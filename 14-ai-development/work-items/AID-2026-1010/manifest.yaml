@@ -1,0 +1,139 @@
+work_item_id: AID-2026-1010
+title: "Accept three- and four-digit AID suffixes in the traceability and claim gates"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  The change widens identifier regular expressions from exactly three digits to
+  the repository's canonical three-or-four-digit width and adds regression
+  assertions. It does not change any AID value, threshold, status meaning,
+  baseline, or prompt body. All anchors and full-match checks stay in place, so
+  two-digit, five-digit and malformed identifiers remain rejected.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-04"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "2f1128586b2d2a015a80ea1eca76c4f7531b6c38"
+tracking_issue: "subagent lane; no issue"
+prompt_file: "14-ai-development/work-items/AID-2026-1010/prompt-v1.md"
+prompt_sha256: "d39e3943192fcfe0e8e257816c28eab9c7d34ad02ff925bc9a7553d0f71d51bb"
+prompt_bytes: 3882
+prompt_file_blob_sha: "8249068f215428d273ed1bf5460715987219952f"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Make every live checker and claim tool that parses an AID work-item id
+    accept the three- and four-digit suffixes already present in the registry,
+    without weakening rejection of malformed identifiers.
+  in_scope:
+    - "scripts/check_traceability.py"
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/aid-claims/schema.yaml"
+    - "scripts/measure_attention_context_cost.py"
+    - "scripts/ci/test_work_item_id_width.py"
+    - "00-governance/registry-adjudications/schema.json"
+    - "14-ai-development/work-items/AID-2026-1010/"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "14-ai-development/work-items/AID-2026-1000/**: its manifest, prompt and evidence are unchanged."
+    - "scripts/ci/baselines/**: no finding is added to a baseline."
+    - "Historical prompt snapshots and registry-migration policy documents: they describe the migration they ran, not a live parser."
+  contract:
+    - "A live AID parser accepts exactly three or four suffix digits and rejects every other width."
+    - "Numeric ordering is by suffix integer, not by directory string."
+    - "No AID value, threshold, status meaning or baseline changes."
+
+evidence:
+  - type: local_test
+    description: "check_traceability.py --index-only: exit 0, 399 work items, 0 errors after the fix."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "test_work_item_id_width.py: 7 tests OK, including 999 < 1000 < 1001 and malformed forms."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_owner_governance_traceability.py --baseline ...: exit 0, 0 findings added, 0 stale."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "render_work_item_index.py --check: exit 0."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "check_work_item_uniqueness.py over 690f3a64d6^..690f3a64d6 with the authoritative ledger: exit 0."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-1010/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-1010/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-1010/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "scripts/check_traceability.py"
+    relationship: code
+  - path: "scripts/ci/bind_claim_to_pull_request.py"
+    relationship: code
+  - path: "scripts/ci/check_work_item_uniqueness.py"
+    relationship: code
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: code
+  - path: "scripts/ci/test_work_item_id_width.py"
+    relationship: code
+  - path: "scripts/measure_attention_context_cost.py"
+    relationship: code
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1010/prompt-v1.md"
+    executed_prompt_sha256: "d39e3943192fcfe0e8e257816c28eab9c7d34ad02ff925bc9a7553d0f71d51bb"
+    executed_prompt_bytes: 3882
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1010/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Reproduced the real four-digit failure in the traceability index census and
+    widened every live three-digit-only AID parser to the canonical three-or-
+    four-digit width. The claim writer, availability probe, claim gate and index
+    renderer already handled four digits and are left unchanged.
+  files_changed:
+    - "scripts/check_traceability.py"
+    - "scripts/ci/bind_claim_to_pull_request.py"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/aid-claims/schema.yaml"
+    - "scripts/measure_attention_context_cost.py"
+    - "scripts/ci/test_work_item_id_width.py"
+    - "00-governance/registry-adjudications/schema.json"
+    - "14-ai-development/work-items/AID-2026-1010/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1010/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1010/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: check_traceability.py --index-only, exit 0, 0 errors."
+    - "PASS: test_work_item_id_width.py, 7 tests OK."
+    - "PASS: test_bind_claim_to_pull_request.py, 26 tests OK."
+    - "PASS: check_owner_governance_traceability.py --baseline ..., exit 0."
+    - "PASS: render_work_item_index.py --check, exit 0."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted authoring; local operator applied and verified"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
