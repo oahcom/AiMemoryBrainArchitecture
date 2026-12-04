@@ -86,11 +86,11 @@ session_evidence:
   - role: implementation_authoring
     issue_refs:
       - "#2183"
-    implementing_ai_session: "subagent RT-09 lane (owner: coordinator session)"
+    implementing_ai_session: "6b1133dc-ecc8-83e8-abf9-a8238bcfe0dd"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-003/prompt-v1.md"
     executed_prompt_sha256: "c368e9dc8ee5830bf0922ff42ef24f673993dec01da3d753c2ce4f48b199f101"
     executed_prompt_bytes: 5895
-    executed_prompt_provenance: RECORDED_SNAPSHOT
+    executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-003/session-evidence.md"
 
