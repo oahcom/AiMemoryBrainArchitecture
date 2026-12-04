@@ -12,13 +12,13 @@ document_metadata:
         value: "5daf18d253b8325aed89d2deb4326e3e472df64ac74c45362b1e6021a3dd0697"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 4faff448e34b01963d5b04e1356d9ba8d1a08a85. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Subsystem responsibility matrix"
@@ -41,7 +41,7 @@ document_metadata:
 - 文档 ID：SYS-RESP-001
 - 版本：1.0
 - 源规范：[项目规范性原文](../../../01-system-architecture/responsibility-matrix.md)
-- 源版本：7fc26ca93f4db3b5074156e76bee3555ac744e3a
+- 源版本：8a83ea32f0409b1122946ae966c81305d041b567
 - 对应英文：[Subsystem Responsibility Matrix](../../en/01-system-architecture/responsibility-matrix.md)
 - 状态：DECIDED（职责基线）；明确列出的详细边界问题仍为 OPEN
 

@@ -13,7 +13,7 @@ document_metadata:
         value: "cd0cc4f67520ae7ca317ce1e6d976f81a6591df3c3fa82250a15332c06a8d26c"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED for ownership and semantic boundaries). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: 6b4220fe1a1015446ab98ea6065faaaae34ba8b7."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 278f31e7eaf5c50bde9c421719880ab687448015
+- Source revision: 6a7d913a56de59efacb65499748f91ca49023483
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 

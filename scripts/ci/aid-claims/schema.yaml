@@ -14,7 +14,7 @@
 # rewrites the initial claim record.
 schema_version: 1
 
-work_item_id_pattern: '^AID-[0-9]{4}-[0-9]{3}$'
+work_item_id_pattern: '^AID-[0-9]{4}-[0-9]{3,4}$'
 
 claim_ref_prefix: refs/heads/aid-claims/
 event_ref_prefix: refs/heads/aid-claim-events/

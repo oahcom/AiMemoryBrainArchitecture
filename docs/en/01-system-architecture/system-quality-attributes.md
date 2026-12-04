@@ -13,7 +13,7 @@ document_metadata:
         value: "f80cc79c83198d31e4b2a86cb8077b9d1fb344063a3fe734dcec005f61d9523c"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-200/evidence.md"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-11-27"
       last_verification_note: "GOV-DOC-002 classification of a mirror that carried no front-matter: records domain, role, status and the canonical source path only (basis, the document's own statement: Status: DECIDED quality priorities and measurement principles). Claims no canonical authority and does not verify semantic parity with the source. Pre-metadata content blob: ec86ed6f84a6636973c58fbe4573619c9a2674c9."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-QA-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-quality-attributes.md)
-- Source revision: afc7d19a71546c27f7fff74e1128b7774f2855ab
+- Source revision: 8eb1cf5d095492c26cbe3dbfd42ce65cbc67354b
 - Chinese counterpart: [系统质量属性](../../zh-CN/01-system-architecture/system-quality-attributes.md)
 - Status: DECIDED quality priorities and measurement principles; CANDIDATE architectural tactics; TO_VALIDATE quantitative targets
 
