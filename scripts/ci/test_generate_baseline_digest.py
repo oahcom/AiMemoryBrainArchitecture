@@ -290,6 +290,15 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             FORMAT_VERSION,
         )
 
+
+    def test_release_train_rules_present_and_bounded(self) -> None:
+        rules = self.document.get("release_train_rules")
+        self.assertIsInstance(rules, dict)
+        self.assertFalse(rules["direct_merge_main_allowed"])
+        self.assertEqual(rules["pr_target_branch"], "main")
+        self.assertEqual(rules["ready_label"], "ready-for-release")
+        self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
+
     def test_head_sha_is_accurate(self) -> None:
         expected = subprocess.run(
             ["git", "rev-parse", "HEAD"],
