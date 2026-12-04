@@ -130,8 +130,16 @@ exit 0
 PROTECTION FINGERPRINT: 1 field(s) changed, 0 loosened, 1 tightened
 ```
 
-The single changed field is `strict` (`recorded=false live=true`, TIGHTENED). It is direction-safe
-and deliberately left out of this repair; the two contexts are now `UNCHANGED`.
+The single changed field in that run was `strict` (`recorded=false live=true`, TIGHTENED). It is
+direction-safe and deliberately left out of this repair; the two contexts were already `UNCHANGED`.
+
+### Re-read after merging origin/main
+
+The platform state moved while this branch was open: a later
+`GET .../branches/main/protection` returned `required_status_checks.strict = false` with the same
+six contexts. Re-running the checker after merging `origin/main` (`48d6d0c4`) now reports
+`PROTECTION FINGERPRINT: 0 field(s) changed, 0 loosened, 0 tightened`, exit 0. The baseline's
+`strict: false` therefore matches the platform again and nothing about it was changed here.
 
 ```text
 cd scripts/ci && python -m unittest test_check_protection_fingerprint

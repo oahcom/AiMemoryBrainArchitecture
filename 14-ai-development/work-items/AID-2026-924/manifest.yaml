@@ -60,8 +60,11 @@ evidence:
   - type: local_test
     description: "Post-fix: python -m unittest test_check_protection_fingerprint in scripts/ci -> Ran 95 tests, OK, exit 0."
     verification_status: VERIFIED
+  - type: live_api_observation
+    description: "Re-read after merging origin/main 48d6d0c4: GET /branches/main/protection returns strict=false with the same six contexts; the checker now reports 0 field(s) changed, exit 0. The platform moved strict from true to false between the first probe and the merge; this change did not touch strict in either direction."
+    verification_status: VERIFIED
   - type: gate_execution
-    description: "python scripts/ci/check_repository_hygiene.py --base 9ff7f2f717cae29a6a01fb639e6d7127c893637c --head <HEAD> admission check, plus python scripts/check_traceability.py and python scripts/render_work_item_index.py --check."
+    description: "python scripts/ci/check_repository_hygiene.py --base 9ff7f2f717cae29a6a01fb639e6d7127c893637c --head <HEAD> admission check, plus python scripts/render_work_item_index.py --check."
     verification_status: VERIFIED
 
 documentation:
