@@ -94,19 +94,30 @@ The keep=1 case uses three turns; the middle turn carries two `ToolExchange` seg
 
 ## Gates
 
+Re-run after merging `origin/main` (`a325731f1eddef5a113f775452ee36871297b730`) into the lane:
+
 | Gate | Result |
 |---|---|
-| `cargo test -p memory-context` | exit 0, all targets ok (5 RT-11 tests) |
-| `cargo clippy -p memory-context --all-targets -- -D warnings` | exit 0 |
-| `cargo fmt --all --check` | exit 0 after `cargo fmt --all` |
-| `cargo test --workspace --no-fail-fast` | exit 0 |
-| `check_document_management.py --require-changed origin/main` | exit 0 |
-| `check_manifest_blob_pins.py --commit HEAD --diff-base origin/main` | exit 0 |
-| `render_work_item_index.py --check` | exit 0 |
+| `cargo test -p memory-context` | T=0, all targets ok (5 RT-11 tests, 139 unit tests, 24 sufficiency tests, 2 doc-tests) |
+| `cargo clippy -p memory-context --all-targets -- -D warnings` | C=0 |
+| `cargo fmt --all --check` | F=0 |
+| `cargo test --workspace` | NOT RUN locally by instruction; delegated to the CI `rust-workspace-test` job on the exact Head SHA |
+| `render_work_item_index.py --check` | exit 0, INDEX.md up to date with 402 work-item directories |
+| `check_work_item_manifest_schema.py --tree HEAD --baseline ...ac4-baseline.json` | exit 0, `new_manifest_noncompliance: 0`, `regressions: 0` |
+| `check_document_management.py --require-changed origin/main` | exit 1, identical to the same command on pristine `main` (`HEAD~1`): `DM-14` stale `historical-archive` baseline for AID-2026-1003 prompt/session-evidence plus `BMCP-UNIFIED-1.2.17-PHASE-1`/`DM-15` baselines. Pre-existing, not introduced here; no AID-2027-007 path appears in the failure set |
 
 ## Public API snapshots
 
-The new `pub mod conversation` changes the crate's public surface, so `python scripts/ci/public_api_snapshot.py --mode update` regenerated `scripts/ci/api-snapshot/memory-context__default.txt` and `memory-context__all-features.txt`. Those two files are the only snapshot changes in this branch; no hand edit and no full rebaseline.
+The new `pub mod conversation` changes the crate's public surface, so the two generated files
+`scripts/ci/api-snapshot/memory-context__default.txt` and `memory-context__all-features.txt` carry
+the new surface. After the merge they were re-derived with the exact generator command used by
+`public_api_snapshot.py` (`cargo +nightly-2026-11-30 public-api --manifest-path
+crates/memory-context/Cargo.toml --target x86_64-unknown-linux-gnu`, with and without
+`--all-features`) and came out byte-identical to the committed files, so no further snapshot churn
+was needed. The workspace-wide `--mode update` pass cannot run on this host: it also regenerates
+packages that compile `libsqlite3-sys` for `x86_64-unknown-linux-gnu`, which needs
+`x86_64-linux-gnu-gcc`; that is why only the `memory-context` pair was regenerated. No hand edit and
+no full rebaseline.
 
 ## Boundary
 
