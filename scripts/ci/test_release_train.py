@@ -135,6 +135,37 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertEqual(skipped[0][0], 999)
         self.assertIn(EJECTED_LABEL, skipped[0][1])
 
+    def test_wait_for_required_checks_accepts_custom_required_and_git_remote_uses_env(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI, wait_for_required_checks
+
+        runs = [{"name": "custom-gate", "status": "completed", "conclusion": "success"}]
+        ok, failed = wait_for_required_checks(
+            lambda _sha: runs,
+            "a" * 40,
+            required=("custom-gate",),
+            timeout_seconds=10,
+            sleep_fn=lambda _: None,
+        )
+        self.assertTrue(ok)
+        self.assertEqual(failed, [])
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        captured: dict = {}
+
+        def fake_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            captured["env"] = kwargs.get("env") or {}
+            return mock.Mock(returncode=0, stdout="", stderr="")
+
+        with mock.patch.dict("os.environ", {"GH_TOKEN": "secret-token-xyz"}, clear=False):
+            with mock.patch("scripts.ci.release_train.subprocess.run", side_effect=fake_run):
+                gh._git_remote(["fetch", "origin", "main"])
+        # Token must NEVER appear in argv (/proc/<pid>/cmdline)
+        self.assertFalse(any("secret-token-xyz" in str(a) or "AUTHORIZATION:" in str(a) for a in captured["cmd"]))
+        self.assertEqual(captured["env"].get("GIT_CONFIG_COUNT"), "2")
+        self.assertIn("AUTHORIZATION: basic ", captured["env"].get("GIT_CONFIG_VALUE_1", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
