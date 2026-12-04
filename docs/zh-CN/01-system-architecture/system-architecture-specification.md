@@ -12,13 +12,13 @@ document_metadata:
         value: "736ef438164f0fb75bf26c745c4fb9b7e52bd36e4e0a57183ef59bd8fc4a05aa"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
       last_verification_note: "Front matter added when the section 4.1 body was re-derived for AID-2026-303; not a formal approval record."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System architecture specification"

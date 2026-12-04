@@ -12,7 +12,7 @@ document_metadata:
         value: "aab993b325adb014abde5252bd7373ef02ea2f1b4704c688216afad18b377f04"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-089"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Design-stage architecture contract and Storage & Persistence Owner assignment approved 2026-12-02; CR-P1-01 and implementation verification remain OPEN/Unverified."
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
