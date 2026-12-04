@@ -90,6 +90,36 @@ def _clear_tx_checkpoint(lock_path: Path) -> None:
         _tx_checkpoint_path(lock_path).unlink(missing_ok=True)
     except OSError:
         pass
+
+def _open_lock_file(lock_path: Path) -> int:
+    """Open lock file with O_CREAT|O_RDWR so contention never truncates or resets mtime."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    return os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o600)
+
+
+def _write_lock_metadata(fd: int, acquired_at: Optional[float] = None) -> None:
+    payload = json.dumps({"pid": os.getpid(), "acquired_at": acquired_at if acquired_at is not None else time.time()})
+    os.ftruncate(fd, 0)
+    os.lseek(fd, 0, os.SEEK_SET)
+    os.write(fd, payload.encode("utf-8"))
+    os.fsync(fd)
+
+
+def _read_lock_hold_age(lock_path: Path, now: Optional[float] = None) -> float:
+    cur = now if now is not None else time.time()
+    try:
+        raw = lock_path.read_text(encoding="utf-8").strip()
+        if raw:
+            obj = json.loads(raw)
+            if isinstance(obj, dict) and isinstance(obj.get("acquired_at"), (int, float)):
+                return max(0.0, cur - float(obj["acquired_at"]))
+    except Exception:
+        pass
+    try:
+        return max(0.0, cur - lock_path.stat().st_mtime)
+    except OSError:
+        return 0.0
+
 CST = timezone(timedelta(hours=8))
 
 # Machine-verifiable 2/2 independent review evidence marker in PR comments:
@@ -156,9 +186,8 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
         if name not in required:
             continue
         app_info = run.get("app")
-        if isinstance(app_info, dict) and app_info.get("id") is not None:
-            if int(app_info["id"]) != REQUIRED_CHECKS_APP_ID:
-                continue
+        if not isinstance(app_info, dict) or app_info.get("id") is None or int(app_info["id"]) != REQUIRED_CHECKS_APP_ID:
+            continue
         status = (run.get("status") or "").lower()
         conclusion = (run.get("conclusion") or "").lower()
         latest[name] = (status, conclusion)
@@ -186,7 +215,7 @@ def select_eligible_prs(
     prs: Sequence[CandidatePR],
     required: Sequence[str] = REQUIRED_CHECKS,
     *,
-    require_review_evidence: bool = False,
+    require_review_evidence: bool = True,
     require_ready_label: bool = False,
 ) -> Tuple[List[CandidatePR], List[Tuple[int, str]]]:
     eligible: List[CandidatePR] = []
@@ -447,7 +476,7 @@ class GitHubCLI:
                 "gh", "pr", "list", "-R", self.repo,
                 "--base", base,
                 "--state", "open",
-                "--limit", "100",
+                "--limit", "500",
                 "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
             ])
             for item in json.loads(out):
@@ -495,10 +524,19 @@ class GitHubCLI:
             }),
         )
 
+    def _resolve_tag_commit_sha(self, ref_payload: Dict[str, Any]) -> Optional[str]:
+        obj = ref_payload.get("object") or {}
+        sha = str(obj.get("sha") or "").strip()
+        if not sha:
+            return None
+        if obj.get("type") == "tag":
+            tag_obj = json.loads(self._run(["gh", "api", f"repos/{self.repo}/git/tags/{sha}"]))
+            return str((tag_obj.get("object") or {}).get("sha") or "").strip() or None
+        return sha
+
     def create_github_release(self, tag: str, target_sha: str, notes: str) -> str:
         if self.dry_run:
             return tag
-        # If tag already exists today, append -r2, -r3...
         final_tag = tag
         for suffix in range(2, 10):
             chk = subprocess.run(
@@ -508,6 +546,22 @@ class GitHubCLI:
             )
             if chk.returncode != 0:
                 break
+            existing_sha = self._resolve_tag_commit_sha(json.loads(chk.stdout or "{}"))
+            if existing_sha == target_sha:
+                # Idempotent recovery: tag already points to target_sha; ensure release exists and reuse tag
+                rel_chk = subprocess.run(
+                    ["gh", "release", "view", final_tag, "-R", self.repo],
+                    capture_output=True,
+                    text=True,
+                )
+                if rel_chk.returncode != 0:
+                    self._run([
+                        "gh", "release", "create", final_tag,
+                        "-R", self.repo,
+                        "--title", f"Daily Release {final_tag}",
+                        "--notes", notes,
+                    ])
+                return final_tag
             final_tag = f"{tag}-r{suffix}"
         self._run([
             "gh", "release", "create", final_tag,
@@ -551,17 +605,18 @@ def run_release_train(
     lock_file: str = "/var/lib/aimba/release-train.lock",
     timeout_per_pr: int = 2700,
     batch_size: int = 4,
-    require_review_evidence: bool = False,
+    require_review_evidence: bool = True,
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(lock_path, "w", encoding="utf-8") as lf:
+    lock_fd = _open_lock_file(lock_path)
+    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf:
         try:
             fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise RuntimeError(f"Another release train is already running ({lock_file})") from exc
+        _write_lock_metadata(lf.fileno())
 
         today_branch, next_branch = daily_release_branches()
         tag_base = daily_release_tag()
@@ -921,12 +976,12 @@ def ensure_branch_locks(
     try:
         if lock_file:
             lp = Path(lock_file)
-            lp.parent.mkdir(parents=True, exist_ok=True)
-            lf = open(lp, "w", encoding="utf-8")
+            lock_fd = _open_lock_file(lp)
+            lf = os.fdopen(lock_fd, "r+", encoding="utf-8")
             try:
                 fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                hold_age = time.time() - lp.stat().st_mtime
+                hold_age = _read_lock_hold_age(lp)
                 if hold_age > MAX_LOCK_HOLD_SECONDS:
                     raise RuntimeError(
                         f"Watchdog alert: release train lock {lp} held for {int(hold_age)}s (> {MAX_LOCK_HOLD_SECONDS}s)"
@@ -1046,8 +1101,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--skip-review-evidence", action="store_true", help="Deprecated no-op; advisory mode is default")
-    parser.add_argument("--require-review-evidence", action="store_true", help="Enforce strict 3-session AIMBA_REVIEW_EVIDENCE gate")
+    parser.add_argument("--allow-missing-review-evidence", action="store_true", help="Diagnostic/emergency opt-out from 2/2 AIMBA_REVIEW_EVIDENCE hard gate")
+    parser.add_argument("--require-review-evidence", action="store_true", default=True, help="Enforce strict 3-session AIMBA_REVIEW_EVIDENCE hard gate (default: enabled)")
     parser.add_argument("--chatgpt-eval-cmd", default=None, help="Stateless command reading Owner prompt on stdin and printing ChatGPT response on stdout")
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     args = parser.parse_args(argv)
@@ -1063,7 +1118,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         lock_file=args.lock_file,
         timeout_per_pr=args.timeout_per_pr,
         batch_size=args.batch_size,
-        require_review_evidence=bool(args.require_review_evidence and not args.skip_review_evidence),
+        require_review_evidence=not bool(args.allow_missing_review_evidence),
         chatgpt_eval_cmd=args.chatgpt_eval_cmd,
         approval_issue=args.approval_issue,
     )
