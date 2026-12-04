@@ -2612,6 +2612,1053 @@ pub fn memory_runtime::verified_read::convert_persisted_watermarks(&[memory_stor
 pub fn memory_runtime::verified_read::verified_read_candidates(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, &[memory_runtime::CandidateRecord]) -> core::result::Result<alloc::vec::Vec<memory_runtime::CandidateRecord>, memory_runtime::VerifiedReadError>
 pub fn memory_runtime::verified_read::verified_read_pipeline<T, F>(&memory_runtime::VerifiedReadRequest, &memory_runtime::VerifiedReadAuthority, &[memory_runtime::DerivedIndexWatermark], (&str, &str), &dyn memory_runtime::TrustedPartitionRegistry, F) -> core::result::Result<T, memory_runtime::VerifiedReadError> where F: core::ops::function::FnOnce(&memory_runtime::VerifiedReadContext) -> core::result::Result<T, memory_runtime::VerifiedReadError>
 pub type memory_runtime::verified_read::AuthorityPortResult<T> = core::result::Result<T, memory_runtime::AuthorityPortError>
+pub mod memory_runtime::worker_isolation
+pub enum memory_runtime::worker_isolation::IsolationError
+pub memory_runtime::worker_isolation::IsolationError::CreateSuspendedRequired
+pub memory_runtime::worker_isolation::IsolationError::DuplicateAppContainerSid
+pub memory_runtime::worker_isolation::IsolationError::DuplicateHandle(u64)
+pub memory_runtime::worker_isolation::IsolationError::HandleInheritanceDisabled
+pub memory_runtime::worker_isolation::IsolationError::IdentityMismatch
+pub memory_runtime::worker_isolation::IsolationError::InsufficientHidepid(u32)
+pub memory_runtime::worker_isolation::IsolationError::InvalidAppContainerSid
+pub memory_runtime::worker_isolation::IsolationError::InvalidConfiguration(&'static str)
+pub memory_runtime::worker_isolation::IsolationError::InvalidHandleList
+pub memory_runtime::worker_isolation::IsolationError::InvalidIdentity
+pub memory_runtime::worker_isolation::IsolationError::InvalidJobObject
+pub memory_runtime::worker_isolation::IsolationError::InvalidLandlockRule(alloc::string::String)
+pub memory_runtime::worker_isolation::IsolationError::InvalidPath
+pub memory_runtime::worker_isolation::IsolationError::InvalidPid
+pub memory_runtime::worker_isolation::IsolationError::InvalidProcMountOptions(alloc::string::String)
+pub memory_runtime::worker_isolation::IsolationError::InvalidSeccompAction(alloc::string::String)
+pub memory_runtime::worker_isolation::IsolationError::InvalidSeccompPolicy(alloc::string::String)
+pub memory_runtime::worker_isolation::IsolationError::IsolationDisabled(&'static str)
+pub memory_runtime::worker_isolation::IsolationError::LandlockFdEscapeAllowed
+pub memory_runtime::worker_isolation::IsolationError::MissingDaclRestriction
+pub memory_runtime::worker_isolation::IsolationError::MissingExplicitSetting(&'static str)
+pub memory_runtime::worker_isolation::IsolationError::MissingHandle(&'static str)
+pub memory_runtime::worker_isolation::IsolationError::MissingHidepid
+pub memory_runtime::worker_isolation::IsolationError::MissingPlatformIsolation(&'static str)
+pub memory_runtime::worker_isolation::IsolationError::MissingSeccompSyscall(alloc::string::String)
+pub memory_runtime::worker_isolation::IsolationError::PidfdOpenFailed(i32)
+pub memory_runtime::worker_isolation::IsolationError::ProcessDuplicateHandleAllowed
+pub memory_runtime::worker_isolation::IsolationError::SystemCallFailed
+pub memory_runtime::worker_isolation::IsolationError::SystemCallFailed::errno: i32
+pub memory_runtime::worker_isolation::IsolationError::SystemCallFailed::operation: &'static str
+pub memory_runtime::worker_isolation::IsolationError::UnauthorizedHandle(u64)
+pub memory_runtime::worker_isolation::IsolationError::UnsupportedIsolation(&'static str)
+impl core::clone::Clone for memory_runtime::worker_isolation::IsolationError
+pub fn memory_runtime::worker_isolation::IsolationError::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::IsolationError
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::IsolationError
+pub fn memory_runtime::worker_isolation::IsolationError::eq(&self, &Self) -> bool
+impl core::error::Error for memory_runtime::worker_isolation::IsolationError
+impl core::fmt::Debug for memory_runtime::worker_isolation::IsolationError
+pub fn memory_runtime::worker_isolation::IsolationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for memory_runtime::worker_isolation::IsolationError
+pub fn memory_runtime::worker_isolation::IsolationError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::IsolationError
+impl core::marker::Forget for memory_runtime::worker_isolation::IsolationError
+impl core::marker::Freeze for memory_runtime::worker_isolation::IsolationError
+impl core::marker::Move for memory_runtime::worker_isolation::IsolationError
+impl core::marker::Send for memory_runtime::worker_isolation::IsolationError
+impl core::marker::Sync for memory_runtime::worker_isolation::IsolationError
+impl core::marker::Unpin for memory_runtime::worker_isolation::IsolationError
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::IsolationError
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::IsolationError
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::IsolationError
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::IsolationError where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::IsolationError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::IsolationError where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::IsolationError::Error = never
+pub fn memory_runtime::worker_isolation::IsolationError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::IsolationError where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::IsolationError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::IsolationError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::IsolationError where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::IsolationError::Owned = T
+pub fn memory_runtime::worker_isolation::IsolationError::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::IsolationError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for memory_runtime::worker_isolation::IsolationError where T: core::fmt::Display + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::IsolationError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for memory_runtime::worker_isolation::IsolationError where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::IsolationError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::IsolationError where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::IsolationError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::IsolationError where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::IsolationError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::IsolationError where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::IsolationError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::IsolationError
+pub fn memory_runtime::worker_isolation::IsolationError::from(T) -> T
+pub enum memory_runtime::worker_isolation::IsolationPlatform
+pub memory_runtime::worker_isolation::IsolationPlatform::Linux
+pub memory_runtime::worker_isolation::IsolationPlatform::Windows
+impl core::clone::Clone for memory_runtime::worker_isolation::IsolationPlatform
+pub fn memory_runtime::worker_isolation::IsolationPlatform::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::IsolationPlatform
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::IsolationPlatform
+pub fn memory_runtime::worker_isolation::IsolationPlatform::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::IsolationPlatform
+pub fn memory_runtime::worker_isolation::IsolationPlatform::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::Forget for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::Freeze for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::Move for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::Send for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::Sync for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::Unpin for memory_runtime::worker_isolation::IsolationPlatform
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::IsolationPlatform
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::IsolationPlatform
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::IsolationPlatform
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::IsolationPlatform where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::IsolationPlatform::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::IsolationPlatform where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::IsolationPlatform::Error = never
+pub fn memory_runtime::worker_isolation::IsolationPlatform::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::IsolationPlatform where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::IsolationPlatform::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::IsolationPlatform::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::IsolationPlatform where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::IsolationPlatform::Owned = T
+pub fn memory_runtime::worker_isolation::IsolationPlatform::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::IsolationPlatform::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::IsolationPlatform where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::IsolationPlatform::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::IsolationPlatform where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::IsolationPlatform::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::IsolationPlatform where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::IsolationPlatform::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::IsolationPlatform where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::IsolationPlatform::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::IsolationPlatform
+pub fn memory_runtime::worker_isolation::IsolationPlatform::from(T) -> T
+pub enum memory_runtime::worker_isolation::LandlockAccess
+pub memory_runtime::worker_isolation::LandlockAccess::IoctlDev
+pub memory_runtime::worker_isolation::LandlockAccess::MakeBlock
+pub memory_runtime::worker_isolation::LandlockAccess::MakeCharacter
+pub memory_runtime::worker_isolation::LandlockAccess::MakeDirectory
+pub memory_runtime::worker_isolation::LandlockAccess::MakeFifo
+pub memory_runtime::worker_isolation::LandlockAccess::MakeRegular
+pub memory_runtime::worker_isolation::LandlockAccess::MakeSocket
+pub memory_runtime::worker_isolation::LandlockAccess::MakeSymbolicLink
+pub memory_runtime::worker_isolation::LandlockAccess::ReadDirectory
+pub memory_runtime::worker_isolation::LandlockAccess::ReadFile
+pub memory_runtime::worker_isolation::LandlockAccess::Refer
+pub memory_runtime::worker_isolation::LandlockAccess::RemoveDirectory
+pub memory_runtime::worker_isolation::LandlockAccess::RemoveFile
+pub memory_runtime::worker_isolation::LandlockAccess::Truncate
+pub memory_runtime::worker_isolation::LandlockAccess::WriteFile
+impl core::clone::Clone for memory_runtime::worker_isolation::LandlockAccess
+pub fn memory_runtime::worker_isolation::LandlockAccess::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::LandlockAccess
+impl core::cmp::Ord for memory_runtime::worker_isolation::LandlockAccess
+pub fn memory_runtime::worker_isolation::LandlockAccess::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::LandlockAccess
+pub fn memory_runtime::worker_isolation::LandlockAccess::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for memory_runtime::worker_isolation::LandlockAccess
+pub fn memory_runtime::worker_isolation::LandlockAccess::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for memory_runtime::worker_isolation::LandlockAccess
+pub fn memory_runtime::worker_isolation::LandlockAccess::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::Forget for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::Freeze for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::Move for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::Send for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::Sync for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::Unpin for memory_runtime::worker_isolation::LandlockAccess
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::LandlockAccess
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::LandlockAccess
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::LandlockAccess
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::LandlockAccess where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::LandlockAccess::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::LandlockAccess where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::LandlockAccess::Error = never
+pub fn memory_runtime::worker_isolation::LandlockAccess::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::LandlockAccess where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::LandlockAccess::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::LandlockAccess::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::LandlockAccess where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::LandlockAccess::Owned = T
+pub fn memory_runtime::worker_isolation::LandlockAccess::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::LandlockAccess::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::LandlockAccess where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockAccess::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::LandlockAccess where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockAccess::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::LandlockAccess where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockAccess::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::LandlockAccess where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::LandlockAccess::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::LandlockAccess
+pub fn memory_runtime::worker_isolation::LandlockAccess::from(T) -> T
+pub enum memory_runtime::worker_isolation::SeccompAction
+pub memory_runtime::worker_isolation::SeccompAction::Errno(u16)
+pub memory_runtime::worker_isolation::SeccompAction::KillProcess
+impl core::clone::Clone for memory_runtime::worker_isolation::SeccompAction
+pub fn memory_runtime::worker_isolation::SeccompAction::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::SeccompAction
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::SeccompAction
+pub fn memory_runtime::worker_isolation::SeccompAction::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::SeccompAction
+pub fn memory_runtime::worker_isolation::SeccompAction::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::Forget for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::Freeze for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::Move for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::Send for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::Sync for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::Unpin for memory_runtime::worker_isolation::SeccompAction
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::SeccompAction
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::SeccompAction
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::SeccompAction
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::SeccompAction where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::SeccompAction::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::SeccompAction where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::SeccompAction::Error = never
+pub fn memory_runtime::worker_isolation::SeccompAction::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::SeccompAction where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::SeccompAction::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::SeccompAction::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::SeccompAction where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::SeccompAction::Owned = T
+pub fn memory_runtime::worker_isolation::SeccompAction::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::SeccompAction::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::SeccompAction where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompAction::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::SeccompAction where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompAction::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::SeccompAction where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompAction::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::SeccompAction where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::SeccompAction::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::SeccompAction
+pub fn memory_runtime::worker_isolation::SeccompAction::from(T) -> T
+pub struct memory_runtime::worker_isolation::AppContainerSpec
+pub memory_runtime::worker_isolation::AppContainerSpec::enabled: bool
+pub memory_runtime::worker_isolation::AppContainerSpec::registered_sids: alloc::collections::btree::set::BTreeSet<alloc::string::String>
+pub memory_runtime::worker_isolation::AppContainerSpec::sid: alloc::string::String
+pub memory_runtime::worker_isolation::AppContainerSpec::unique_per_worker: bool
+impl core::clone::Clone for memory_runtime::worker_isolation::AppContainerSpec
+pub fn memory_runtime::worker_isolation::AppContainerSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::AppContainerSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::AppContainerSpec
+pub fn memory_runtime::worker_isolation::AppContainerSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::AppContainerSpec
+pub fn memory_runtime::worker_isolation::AppContainerSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::AppContainerSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::AppContainerSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::AppContainerSpec
+impl core::marker::Move for memory_runtime::worker_isolation::AppContainerSpec
+impl core::marker::Send for memory_runtime::worker_isolation::AppContainerSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::AppContainerSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::AppContainerSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::AppContainerSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::AppContainerSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::AppContainerSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::AppContainerSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::AppContainerSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::AppContainerSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::AppContainerSpec::Error = never
+pub fn memory_runtime::worker_isolation::AppContainerSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::AppContainerSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::AppContainerSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::AppContainerSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::AppContainerSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::AppContainerSpec::Owned = T
+pub fn memory_runtime::worker_isolation::AppContainerSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::AppContainerSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::AppContainerSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::AppContainerSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::AppContainerSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::AppContainerSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::AppContainerSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::AppContainerSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::AppContainerSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::AppContainerSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::AppContainerSpec
+pub fn memory_runtime::worker_isolation::AppContainerSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::DaclSpec
+pub memory_runtime::worker_isolation::DaclSpec::applied_before_resume: bool
+pub memory_runtime::worker_isolation::DaclSpec::enabled: bool
+pub memory_runtime::worker_isolation::DaclSpec::process_duplicate_handle_allowed: bool
+pub memory_runtime::worker_isolation::DaclSpec::removed_access_mask: u32
+impl core::clone::Clone for memory_runtime::worker_isolation::DaclSpec
+pub fn memory_runtime::worker_isolation::DaclSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::DaclSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::DaclSpec
+pub fn memory_runtime::worker_isolation::DaclSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::DaclSpec
+pub fn memory_runtime::worker_isolation::DaclSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::DaclSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::DaclSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::DaclSpec
+impl core::marker::Move for memory_runtime::worker_isolation::DaclSpec
+impl core::marker::Send for memory_runtime::worker_isolation::DaclSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::DaclSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::DaclSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::DaclSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::DaclSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::DaclSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::DaclSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::DaclSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::DaclSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::DaclSpec::Error = never
+pub fn memory_runtime::worker_isolation::DaclSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::DaclSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::DaclSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::DaclSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::DaclSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::DaclSpec::Owned = T
+pub fn memory_runtime::worker_isolation::DaclSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::DaclSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::DaclSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::DaclSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::DaclSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::DaclSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::DaclSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::DaclSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::DaclSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::DaclSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::DaclSpec
+pub fn memory_runtime::worker_isolation::DaclSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::HandleInheritanceSpec
+pub memory_runtime::worker_isolation::HandleInheritanceSpec::b_inherit_handles: bool
+pub memory_runtime::worker_isolation::HandleInheritanceSpec::enabled: bool
+pub memory_runtime::worker_isolation::HandleInheritanceSpec::handles: alloc::vec::Vec<memory_runtime::worker_isolation::InheritedHandle>
+pub memory_runtime::worker_isolation::HandleInheritanceSpec::proc_thread_attribute_handle_list: bool
+impl core::clone::Clone for memory_runtime::worker_isolation::HandleInheritanceSpec
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::HandleInheritanceSpec
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::HandleInheritanceSpec
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::marker::Move for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::marker::Send for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::HandleInheritanceSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::HandleInheritanceSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::HandleInheritanceSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::HandleInheritanceSpec::Error = never
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::HandleInheritanceSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::HandleInheritanceSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::HandleInheritanceSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::HandleInheritanceSpec::Owned = T
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::HandleInheritanceSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::HandleInheritanceSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::HandleInheritanceSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::HandleInheritanceSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::HandleInheritanceSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::HandleInheritanceSpec
+pub fn memory_runtime::worker_isolation::HandleInheritanceSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::InheritedHandle
+pub memory_runtime::worker_isolation::InheritedHandle::authorized: bool
+pub memory_runtime::worker_isolation::InheritedHandle::name: alloc::string::String
+pub memory_runtime::worker_isolation::InheritedHandle::value: u64
+impl core::clone::Clone for memory_runtime::worker_isolation::InheritedHandle
+pub fn memory_runtime::worker_isolation::InheritedHandle::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::InheritedHandle
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::InheritedHandle
+pub fn memory_runtime::worker_isolation::InheritedHandle::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::InheritedHandle
+pub fn memory_runtime::worker_isolation::InheritedHandle::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::InheritedHandle
+impl core::marker::Forget for memory_runtime::worker_isolation::InheritedHandle
+impl core::marker::Freeze for memory_runtime::worker_isolation::InheritedHandle
+impl core::marker::Move for memory_runtime::worker_isolation::InheritedHandle
+impl core::marker::Send for memory_runtime::worker_isolation::InheritedHandle
+impl core::marker::Sync for memory_runtime::worker_isolation::InheritedHandle
+impl core::marker::Unpin for memory_runtime::worker_isolation::InheritedHandle
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::InheritedHandle
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::InheritedHandle
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::InheritedHandle
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::InheritedHandle where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::InheritedHandle::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::InheritedHandle where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::InheritedHandle::Error = never
+pub fn memory_runtime::worker_isolation::InheritedHandle::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::InheritedHandle where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::InheritedHandle::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::InheritedHandle::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::InheritedHandle where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::InheritedHandle::Owned = T
+pub fn memory_runtime::worker_isolation::InheritedHandle::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::InheritedHandle::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::InheritedHandle where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::InheritedHandle::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::InheritedHandle where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::InheritedHandle::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::InheritedHandle where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::InheritedHandle::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::InheritedHandle where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::InheritedHandle::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::InheritedHandle
+pub fn memory_runtime::worker_isolation::InheritedHandle::from(T) -> T
+pub struct memory_runtime::worker_isolation::JobObjectSpec
+pub memory_runtime::worker_isolation::JobObjectSpec::active_process_limit: u32
+pub memory_runtime::worker_isolation::JobObjectSpec::breakaway_allowed: bool
+pub memory_runtime::worker_isolation::JobObjectSpec::enabled: bool
+pub memory_runtime::worker_isolation::JobObjectSpec::kill_on_job_close: bool
+impl core::clone::Clone for memory_runtime::worker_isolation::JobObjectSpec
+pub fn memory_runtime::worker_isolation::JobObjectSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::JobObjectSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::JobObjectSpec
+pub fn memory_runtime::worker_isolation::JobObjectSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::JobObjectSpec
+pub fn memory_runtime::worker_isolation::JobObjectSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::JobObjectSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::JobObjectSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::JobObjectSpec
+impl core::marker::Move for memory_runtime::worker_isolation::JobObjectSpec
+impl core::marker::Send for memory_runtime::worker_isolation::JobObjectSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::JobObjectSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::JobObjectSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::JobObjectSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::JobObjectSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::JobObjectSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::JobObjectSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::JobObjectSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::JobObjectSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::JobObjectSpec::Error = never
+pub fn memory_runtime::worker_isolation::JobObjectSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::JobObjectSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::JobObjectSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::JobObjectSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::JobObjectSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::JobObjectSpec::Owned = T
+pub fn memory_runtime::worker_isolation::JobObjectSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::JobObjectSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::JobObjectSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::JobObjectSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::JobObjectSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::JobObjectSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::JobObjectSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::JobObjectSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::JobObjectSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::JobObjectSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::JobObjectSpec
+pub fn memory_runtime::worker_isolation::JobObjectSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::LandlockPolicy
+pub memory_runtime::worker_isolation::LandlockPolicy::enabled: bool
+pub memory_runtime::worker_isolation::LandlockPolicy::handled_access: alloc::collections::btree::set::BTreeSet<memory_runtime::worker_isolation::LandlockAccess>
+pub memory_runtime::worker_isolation::LandlockPolicy::require_fd_escape_block: bool
+pub memory_runtime::worker_isolation::LandlockPolicy::rules: alloc::vec::Vec<memory_runtime::worker_isolation::LandlockRule>
+impl core::clone::Clone for memory_runtime::worker_isolation::LandlockPolicy
+pub fn memory_runtime::worker_isolation::LandlockPolicy::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::LandlockPolicy
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::LandlockPolicy
+pub fn memory_runtime::worker_isolation::LandlockPolicy::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::LandlockPolicy
+pub fn memory_runtime::worker_isolation::LandlockPolicy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::LandlockPolicy
+impl core::marker::Forget for memory_runtime::worker_isolation::LandlockPolicy
+impl core::marker::Freeze for memory_runtime::worker_isolation::LandlockPolicy
+impl core::marker::Move for memory_runtime::worker_isolation::LandlockPolicy
+impl core::marker::Send for memory_runtime::worker_isolation::LandlockPolicy
+impl core::marker::Sync for memory_runtime::worker_isolation::LandlockPolicy
+impl core::marker::Unpin for memory_runtime::worker_isolation::LandlockPolicy
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::LandlockPolicy
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::LandlockPolicy
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::LandlockPolicy
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::LandlockPolicy where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::LandlockPolicy::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::LandlockPolicy where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::LandlockPolicy::Error = never
+pub fn memory_runtime::worker_isolation::LandlockPolicy::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::LandlockPolicy where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::LandlockPolicy::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::LandlockPolicy::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::LandlockPolicy where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::LandlockPolicy::Owned = T
+pub fn memory_runtime::worker_isolation::LandlockPolicy::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::LandlockPolicy::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::LandlockPolicy where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockPolicy::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::LandlockPolicy where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockPolicy::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::LandlockPolicy where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockPolicy::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::LandlockPolicy where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::LandlockPolicy::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::LandlockPolicy
+pub fn memory_runtime::worker_isolation::LandlockPolicy::from(T) -> T
+pub struct memory_runtime::worker_isolation::LandlockRule
+pub memory_runtime::worker_isolation::LandlockRule::allowed_access: alloc::collections::btree::set::BTreeSet<memory_runtime::worker_isolation::LandlockAccess>
+pub memory_runtime::worker_isolation::LandlockRule::beneath_proc_self_fd: bool
+pub memory_runtime::worker_isolation::LandlockRule::explicitly_denied: bool
+pub memory_runtime::worker_isolation::LandlockRule::path: std::path::PathBuf
+impl core::clone::Clone for memory_runtime::worker_isolation::LandlockRule
+pub fn memory_runtime::worker_isolation::LandlockRule::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::LandlockRule
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::LandlockRule
+pub fn memory_runtime::worker_isolation::LandlockRule::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::LandlockRule
+pub fn memory_runtime::worker_isolation::LandlockRule::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::LandlockRule
+impl core::marker::Forget for memory_runtime::worker_isolation::LandlockRule
+impl core::marker::Freeze for memory_runtime::worker_isolation::LandlockRule
+impl core::marker::Move for memory_runtime::worker_isolation::LandlockRule
+impl core::marker::Send for memory_runtime::worker_isolation::LandlockRule
+impl core::marker::Sync for memory_runtime::worker_isolation::LandlockRule
+impl core::marker::Unpin for memory_runtime::worker_isolation::LandlockRule
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::LandlockRule
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::LandlockRule
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::LandlockRule
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::LandlockRule where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::LandlockRule::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::LandlockRule where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::LandlockRule::Error = never
+pub fn memory_runtime::worker_isolation::LandlockRule::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::LandlockRule where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::LandlockRule::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::LandlockRule::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::LandlockRule where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::LandlockRule::Owned = T
+pub fn memory_runtime::worker_isolation::LandlockRule::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::LandlockRule::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::LandlockRule where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockRule::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::LandlockRule where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockRule::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::LandlockRule where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LandlockRule::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::LandlockRule where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::LandlockRule::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::LandlockRule
+pub fn memory_runtime::worker_isolation::LandlockRule::from(T) -> T
+pub struct memory_runtime::worker_isolation::LaunchIsolationSpec
+pub memory_runtime::worker_isolation::LaunchIsolationSpec::linux: core::option::Option<memory_runtime::worker_isolation::LinuxIsolationSpec>
+pub memory_runtime::worker_isolation::LaunchIsolationSpec::platform: memory_runtime::worker_isolation::IsolationPlatform
+pub memory_runtime::worker_isolation::LaunchIsolationSpec::windows: core::option::Option<memory_runtime::worker_isolation::WindowsIsolationSpec>
+pub memory_runtime::worker_isolation::LaunchIsolationSpec::worker_id: alloc::string::String
+impl core::clone::Clone for memory_runtime::worker_isolation::LaunchIsolationSpec
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::LaunchIsolationSpec
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::LaunchIsolationSpec
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::marker::Move for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::marker::Send for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::LaunchIsolationSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::LaunchIsolationSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::LaunchIsolationSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::LaunchIsolationSpec::Error = never
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::LaunchIsolationSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::LaunchIsolationSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::LaunchIsolationSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::LaunchIsolationSpec::Owned = T
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::LaunchIsolationSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::LaunchIsolationSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::LaunchIsolationSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::LaunchIsolationSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::LaunchIsolationSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::LaunchIsolationSpec
+pub fn memory_runtime::worker_isolation::LaunchIsolationSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::LinuxIsolationSpec
+pub memory_runtime::worker_isolation::LinuxIsolationSpec::dumpable: bool
+pub memory_runtime::worker_isolation::LinuxIsolationSpec::landlock: memory_runtime::worker_isolation::LandlockPolicy
+pub memory_runtime::worker_isolation::LinuxIsolationSpec::mount_namespace: memory_runtime::worker_isolation::MountNamespaceSpec
+pub memory_runtime::worker_isolation::LinuxIsolationSpec::pidfd: memory_runtime::worker_isolation::PidfdSpec
+pub memory_runtime::worker_isolation::LinuxIsolationSpec::proc_mount: memory_runtime::worker_isolation::ProcMountOptions
+pub memory_runtime::worker_isolation::LinuxIsolationSpec::seccomp: memory_runtime::worker_isolation::SeccompPolicy
+impl core::clone::Clone for memory_runtime::worker_isolation::LinuxIsolationSpec
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::LinuxIsolationSpec
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::LinuxIsolationSpec
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::marker::Move for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::marker::Send for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::LinuxIsolationSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::LinuxIsolationSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::LinuxIsolationSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::LinuxIsolationSpec::Error = never
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::LinuxIsolationSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::LinuxIsolationSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::LinuxIsolationSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::LinuxIsolationSpec::Owned = T
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::LinuxIsolationSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::LinuxIsolationSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::LinuxIsolationSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::LinuxIsolationSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::LinuxIsolationSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::LinuxIsolationSpec
+pub fn memory_runtime::worker_isolation::LinuxIsolationSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::MountNamespaceSpec
+pub memory_runtime::worker_isolation::MountNamespaceSpec::clone_newns: bool
+pub memory_runtime::worker_isolation::MountNamespaceSpec::enabled: bool
+pub memory_runtime::worker_isolation::MountNamespaceSpec::private_mount_propagation: bool
+pub memory_runtime::worker_isolation::MountNamespaceSpec::remount_proc: bool
+impl core::clone::Clone for memory_runtime::worker_isolation::MountNamespaceSpec
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::MountNamespaceSpec
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::MountNamespaceSpec
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::marker::Move for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::marker::Send for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::MountNamespaceSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::MountNamespaceSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::MountNamespaceSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::MountNamespaceSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::MountNamespaceSpec::Error = never
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::MountNamespaceSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::MountNamespaceSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::MountNamespaceSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::MountNamespaceSpec::Owned = T
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::MountNamespaceSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::MountNamespaceSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::MountNamespaceSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::MountNamespaceSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::MountNamespaceSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::MountNamespaceSpec
+pub fn memory_runtime::worker_isolation::MountNamespaceSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::PidfdSpec
+pub memory_runtime::worker_isolation::PidfdSpec::enabled: bool
+pub memory_runtime::worker_isolation::PidfdSpec::pid: u32
+pub memory_runtime::worker_isolation::PidfdSpec::pre_registered_pid: u32
+pub memory_runtime::worker_isolation::PidfdSpec::pre_registered_worker_id: alloc::string::String
+pub memory_runtime::worker_isolation::PidfdSpec::require_pidfd_identity_verification: bool
+pub memory_runtime::worker_isolation::PidfdSpec::worker_id: alloc::string::String
+impl core::clone::Clone for memory_runtime::worker_isolation::PidfdSpec
+pub fn memory_runtime::worker_isolation::PidfdSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::PidfdSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::PidfdSpec
+pub fn memory_runtime::worker_isolation::PidfdSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::PidfdSpec
+pub fn memory_runtime::worker_isolation::PidfdSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::PidfdSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::PidfdSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::PidfdSpec
+impl core::marker::Move for memory_runtime::worker_isolation::PidfdSpec
+impl core::marker::Send for memory_runtime::worker_isolation::PidfdSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::PidfdSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::PidfdSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::PidfdSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::PidfdSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::PidfdSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::PidfdSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::PidfdSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::PidfdSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::PidfdSpec::Error = never
+pub fn memory_runtime::worker_isolation::PidfdSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::PidfdSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::PidfdSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::PidfdSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::PidfdSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::PidfdSpec::Owned = T
+pub fn memory_runtime::worker_isolation::PidfdSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::PidfdSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::PidfdSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::PidfdSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::PidfdSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::PidfdSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::PidfdSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::PidfdSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::PidfdSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::PidfdSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::PidfdSpec
+pub fn memory_runtime::worker_isolation::PidfdSpec::from(T) -> T
+pub struct memory_runtime::worker_isolation::ProcMountOptions
+pub memory_runtime::worker_isolation::ProcMountOptions::hidepid: u32
+pub memory_runtime::worker_isolation::ProcMountOptions::options: alloc::collections::btree::set::BTreeSet<alloc::string::String>
+impl core::clone::Clone for memory_runtime::worker_isolation::ProcMountOptions
+pub fn memory_runtime::worker_isolation::ProcMountOptions::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::ProcMountOptions
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::ProcMountOptions
+pub fn memory_runtime::worker_isolation::ProcMountOptions::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::ProcMountOptions
+pub fn memory_runtime::worker_isolation::ProcMountOptions::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::ProcMountOptions
+impl core::marker::Forget for memory_runtime::worker_isolation::ProcMountOptions
+impl core::marker::Freeze for memory_runtime::worker_isolation::ProcMountOptions
+impl core::marker::Move for memory_runtime::worker_isolation::ProcMountOptions
+impl core::marker::Send for memory_runtime::worker_isolation::ProcMountOptions
+impl core::marker::Sync for memory_runtime::worker_isolation::ProcMountOptions
+impl core::marker::Unpin for memory_runtime::worker_isolation::ProcMountOptions
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::ProcMountOptions
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::ProcMountOptions
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::ProcMountOptions
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::ProcMountOptions where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::ProcMountOptions::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::ProcMountOptions where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::ProcMountOptions::Error = never
+pub fn memory_runtime::worker_isolation::ProcMountOptions::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::ProcMountOptions where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::ProcMountOptions::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::ProcMountOptions::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::ProcMountOptions where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::ProcMountOptions::Owned = T
+pub fn memory_runtime::worker_isolation::ProcMountOptions::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::ProcMountOptions::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::ProcMountOptions where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::ProcMountOptions::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::ProcMountOptions where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::ProcMountOptions::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::ProcMountOptions where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::ProcMountOptions::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::ProcMountOptions where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::ProcMountOptions::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::ProcMountOptions
+pub fn memory_runtime::worker_isolation::ProcMountOptions::from(T) -> T
+pub struct memory_runtime::worker_isolation::SeccompPolicy
+pub memory_runtime::worker_isolation::SeccompPolicy::default_action: memory_runtime::worker_isolation::SeccompAction
+pub memory_runtime::worker_isolation::SeccompPolicy::enabled: bool
+pub memory_runtime::worker_isolation::SeccompPolicy::no_new_privs: bool
+pub memory_runtime::worker_isolation::SeccompPolicy::rules: alloc::vec::Vec<memory_runtime::worker_isolation::SeccompRule>
+impl core::clone::Clone for memory_runtime::worker_isolation::SeccompPolicy
+pub fn memory_runtime::worker_isolation::SeccompPolicy::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::SeccompPolicy
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::SeccompPolicy
+pub fn memory_runtime::worker_isolation::SeccompPolicy::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::SeccompPolicy
+pub fn memory_runtime::worker_isolation::SeccompPolicy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::SeccompPolicy
+impl core::marker::Forget for memory_runtime::worker_isolation::SeccompPolicy
+impl core::marker::Freeze for memory_runtime::worker_isolation::SeccompPolicy
+impl core::marker::Move for memory_runtime::worker_isolation::SeccompPolicy
+impl core::marker::Send for memory_runtime::worker_isolation::SeccompPolicy
+impl core::marker::Sync for memory_runtime::worker_isolation::SeccompPolicy
+impl core::marker::Unpin for memory_runtime::worker_isolation::SeccompPolicy
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::SeccompPolicy
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::SeccompPolicy
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::SeccompPolicy
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::SeccompPolicy where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::SeccompPolicy::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::SeccompPolicy where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::SeccompPolicy::Error = never
+pub fn memory_runtime::worker_isolation::SeccompPolicy::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::SeccompPolicy where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::SeccompPolicy::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::SeccompPolicy::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::SeccompPolicy where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::SeccompPolicy::Owned = T
+pub fn memory_runtime::worker_isolation::SeccompPolicy::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::SeccompPolicy::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::SeccompPolicy where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompPolicy::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::SeccompPolicy where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompPolicy::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::SeccompPolicy where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompPolicy::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::SeccompPolicy where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::SeccompPolicy::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::SeccompPolicy
+pub fn memory_runtime::worker_isolation::SeccompPolicy::from(T) -> T
+pub struct memory_runtime::worker_isolation::SeccompRule
+pub memory_runtime::worker_isolation::SeccompRule::action: memory_runtime::worker_isolation::SeccompAction
+pub memory_runtime::worker_isolation::SeccompRule::syscall: alloc::string::String
+impl core::clone::Clone for memory_runtime::worker_isolation::SeccompRule
+pub fn memory_runtime::worker_isolation::SeccompRule::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::SeccompRule
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::SeccompRule
+pub fn memory_runtime::worker_isolation::SeccompRule::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::SeccompRule
+pub fn memory_runtime::worker_isolation::SeccompRule::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::SeccompRule
+impl core::marker::Forget for memory_runtime::worker_isolation::SeccompRule
+impl core::marker::Freeze for memory_runtime::worker_isolation::SeccompRule
+impl core::marker::Move for memory_runtime::worker_isolation::SeccompRule
+impl core::marker::Send for memory_runtime::worker_isolation::SeccompRule
+impl core::marker::Sync for memory_runtime::worker_isolation::SeccompRule
+impl core::marker::Unpin for memory_runtime::worker_isolation::SeccompRule
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::SeccompRule
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::SeccompRule
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::SeccompRule
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::SeccompRule where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::SeccompRule::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::SeccompRule where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::SeccompRule::Error = never
+pub fn memory_runtime::worker_isolation::SeccompRule::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::SeccompRule where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::SeccompRule::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::SeccompRule::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::SeccompRule where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::SeccompRule::Owned = T
+pub fn memory_runtime::worker_isolation::SeccompRule::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::SeccompRule::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::SeccompRule where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompRule::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::SeccompRule where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompRule::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::SeccompRule where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::SeccompRule::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::SeccompRule where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::SeccompRule::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::SeccompRule
+pub fn memory_runtime::worker_isolation::SeccompRule::from(T) -> T
+pub struct memory_runtime::worker_isolation::VerifiedIsolationPlan
+pub memory_runtime::worker_isolation::VerifiedIsolationPlan::linux: core::option::Option<memory_runtime::worker_isolation::VerifiedLinuxPlan>
+pub memory_runtime::worker_isolation::VerifiedIsolationPlan::platform: memory_runtime::worker_isolation::IsolationPlatform
+pub memory_runtime::worker_isolation::VerifiedIsolationPlan::windows: core::option::Option<memory_runtime::worker_isolation::VerifiedWindowsPlan>
+pub memory_runtime::worker_isolation::VerifiedIsolationPlan::worker_id: alloc::string::String
+impl core::clone::Clone for memory_runtime::worker_isolation::VerifiedIsolationPlan
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::VerifiedIsolationPlan
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::VerifiedIsolationPlan
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::marker::Forget for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::marker::Freeze for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::marker::Move for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::marker::Send for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::marker::Sync for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::marker::Unpin for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::VerifiedIsolationPlan
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::VerifiedIsolationPlan where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::VerifiedIsolationPlan where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::VerifiedIsolationPlan::Error = never
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::VerifiedIsolationPlan where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::VerifiedIsolationPlan::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::VerifiedIsolationPlan where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::VerifiedIsolationPlan::Owned = T
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::VerifiedIsolationPlan where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::VerifiedIsolationPlan where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::VerifiedIsolationPlan where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::VerifiedIsolationPlan where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::VerifiedIsolationPlan::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::VerifiedIsolationPlan
+pub fn memory_runtime::worker_isolation::VerifiedIsolationPlan::from(T) -> T
+pub struct memory_runtime::worker_isolation::VerifiedLinuxPlan
+pub memory_runtime::worker_isolation::VerifiedLinuxPlan::landlock: memory_runtime::worker_isolation::LandlockPolicy
+pub memory_runtime::worker_isolation::VerifiedLinuxPlan::mount_namespace: memory_runtime::worker_isolation::MountNamespaceSpec
+pub memory_runtime::worker_isolation::VerifiedLinuxPlan::pidfd: memory_runtime::worker_isolation::PidfdSpec
+pub memory_runtime::worker_isolation::VerifiedLinuxPlan::proc_mount: memory_runtime::worker_isolation::ProcMountOptions
+pub memory_runtime::worker_isolation::VerifiedLinuxPlan::seccomp: memory_runtime::worker_isolation::SeccompPolicy
+pub memory_runtime::worker_isolation::VerifiedLinuxPlan::set_dumpable_zero: bool
+impl core::clone::Clone for memory_runtime::worker_isolation::VerifiedLinuxPlan
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::VerifiedLinuxPlan
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::VerifiedLinuxPlan
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::marker::Forget for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::marker::Freeze for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::marker::Move for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::marker::Send for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::marker::Sync for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::marker::Unpin for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::VerifiedLinuxPlan
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::VerifiedLinuxPlan where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::VerifiedLinuxPlan where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::VerifiedLinuxPlan::Error = never
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::VerifiedLinuxPlan where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::VerifiedLinuxPlan::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::VerifiedLinuxPlan where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::VerifiedLinuxPlan::Owned = T
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::VerifiedLinuxPlan where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::VerifiedLinuxPlan where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::VerifiedLinuxPlan where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::VerifiedLinuxPlan where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::VerifiedLinuxPlan::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::VerifiedLinuxPlan
+pub fn memory_runtime::worker_isolation::VerifiedLinuxPlan::from(T) -> T
+pub struct memory_runtime::worker_isolation::VerifiedWindowsPlan
+pub memory_runtime::worker_isolation::VerifiedWindowsPlan::app_container: memory_runtime::worker_isolation::AppContainerSpec
+pub memory_runtime::worker_isolation::VerifiedWindowsPlan::creation_flags: u32
+pub memory_runtime::worker_isolation::VerifiedWindowsPlan::dacl: memory_runtime::worker_isolation::DaclSpec
+pub memory_runtime::worker_isolation::VerifiedWindowsPlan::handle_inheritance: memory_runtime::worker_isolation::HandleInheritanceSpec
+pub memory_runtime::worker_isolation::VerifiedWindowsPlan::job_object: memory_runtime::worker_isolation::JobObjectSpec
+impl core::clone::Clone for memory_runtime::worker_isolation::VerifiedWindowsPlan
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::VerifiedWindowsPlan
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::VerifiedWindowsPlan
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::marker::Forget for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::marker::Freeze for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::marker::Move for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::marker::Send for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::marker::Sync for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::marker::Unpin for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::VerifiedWindowsPlan
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::VerifiedWindowsPlan where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::VerifiedWindowsPlan where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::VerifiedWindowsPlan::Error = never
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::VerifiedWindowsPlan where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::VerifiedWindowsPlan::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::VerifiedWindowsPlan where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::VerifiedWindowsPlan::Owned = T
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::VerifiedWindowsPlan where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::VerifiedWindowsPlan where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::VerifiedWindowsPlan where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::VerifiedWindowsPlan where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::VerifiedWindowsPlan::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::VerifiedWindowsPlan
+pub fn memory_runtime::worker_isolation::VerifiedWindowsPlan::from(T) -> T
+pub struct memory_runtime::worker_isolation::WindowsIsolationSpec
+pub memory_runtime::worker_isolation::WindowsIsolationSpec::app_container: memory_runtime::worker_isolation::AppContainerSpec
+pub memory_runtime::worker_isolation::WindowsIsolationSpec::creation_flags: u32
+pub memory_runtime::worker_isolation::WindowsIsolationSpec::dacl: memory_runtime::worker_isolation::DaclSpec
+pub memory_runtime::worker_isolation::WindowsIsolationSpec::handle_inheritance: memory_runtime::worker_isolation::HandleInheritanceSpec
+pub memory_runtime::worker_isolation::WindowsIsolationSpec::job_object: memory_runtime::worker_isolation::JobObjectSpec
+impl core::clone::Clone for memory_runtime::worker_isolation::WindowsIsolationSpec
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::clone(&self) -> Self
+impl core::cmp::Eq for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::cmp::PartialEq for memory_runtime::worker_isolation::WindowsIsolationSpec
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_runtime::worker_isolation::WindowsIsolationSpec
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::marker::Forget for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::marker::Freeze for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::marker::Move for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::marker::Send for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::marker::Sync for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::marker::Unpin for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::marker::UnsafeUnpin for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::panic::unwind_safe::RefUnwindSafe for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl core::panic::unwind_safe::UnwindSafe for memory_runtime::worker_isolation::WindowsIsolationSpec
+impl<T, U> core::convert::Into<U> for memory_runtime::worker_isolation::WindowsIsolationSpec where U: core::convert::From<T>
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_runtime::worker_isolation::WindowsIsolationSpec where U: core::convert::Into<T>
+pub type memory_runtime::worker_isolation::WindowsIsolationSpec::Error = never
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_runtime::worker_isolation::WindowsIsolationSpec where U: core::convert::TryFrom<T>
+pub type memory_runtime::worker_isolation::WindowsIsolationSpec::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_runtime::worker_isolation::WindowsIsolationSpec where T: core::clone::Clone
+pub type memory_runtime::worker_isolation::WindowsIsolationSpec::Owned = T
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::clone_into(&self, &mut T)
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::to_owned(&self) -> T
+impl<T> core::any::Any for memory_runtime::worker_isolation::WindowsIsolationSpec where T: 'static + ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_runtime::worker_isolation::WindowsIsolationSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_runtime::worker_isolation::WindowsIsolationSpec where T: ?core::marker::Sized
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_runtime::worker_isolation::WindowsIsolationSpec where T: core::clone::Clone
+pub unsafe fn memory_runtime::worker_isolation::WindowsIsolationSpec::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_runtime::worker_isolation::WindowsIsolationSpec
+pub fn memory_runtime::worker_isolation::WindowsIsolationSpec::from(T) -> T
+pub const memory_runtime::worker_isolation::CREATE_SUSPENDED: u32
+pub const memory_runtime::worker_isolation::ENOSYS: u16
+pub const memory_runtime::worker_isolation::JOB_OBJECT_LIMIT_ACTIVE_PROCESS: u32
+pub const memory_runtime::worker_isolation::PROCESS_DUP_HANDLE: u32
+pub const memory_runtime::worker_isolation::REQUIRED_BLOCKED_SYSCALLS: &[&str]
+pub const memory_runtime::worker_isolation::SECCOMP_RET_ALLOW: u32
+pub const memory_runtime::worker_isolation::SECCOMP_RET_ERRNO: u32
+pub const memory_runtime::worker_isolation::SECCOMP_RET_KILL_PROCESS: u32
+pub const memory_runtime::worker_isolation::STDERR_HANDLE: &str
+pub const memory_runtime::worker_isolation::STDIN_HANDLE: &str
+pub const memory_runtime::worker_isolation::STDOUT_HANDLE: &str
+pub fn memory_runtime::worker_isolation::apply_dacl_restriction(&mut memory_runtime::worker_isolation::DaclSpec) -> core::result::Result<(), memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::construct_handle_inheritance(u64, u64, u64) -> core::result::Result<memory_runtime::worker_isolation::HandleInheritanceSpec, memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::construct_windows_creation_flags(u32) -> u32
+pub fn memory_runtime::worker_isolation::create_private_mount_namespace() -> core::result::Result<(), memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::generate_landlock_policy() -> memory_runtime::worker_isolation::LandlockPolicy
+pub fn memory_runtime::worker_isolation::generate_required_seccomp_policy() -> memory_runtime::worker_isolation::SeccompPolicy
+pub fn memory_runtime::worker_isolation::is_valid_app_container_sid(&str) -> bool
+pub fn memory_runtime::worker_isolation::job_object_limit_flags() -> u32
+pub fn memory_runtime::worker_isolation::open_registered_pidfd(&memory_runtime::worker_isolation::PidfdSpec, &str) -> core::result::Result<std::os::fd::owned::OwnedFd, memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::parse_proc_mount_options(&str) -> core::result::Result<memory_runtime::worker_isolation::ProcMountOptions, memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::pidfd_open(u32) -> core::result::Result<std::os::fd::owned::OwnedFd, memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::set_dumpable_zero() -> core::result::Result<(), memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::set_no_new_privs() -> core::result::Result<(), memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::validate_landlock_policy(&memory_runtime::worker_isolation::LandlockPolicy) -> core::result::Result<(), memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::validate_launch_isolation_spec(&memory_runtime::worker_isolation::LaunchIsolationSpec) -> core::result::Result<memory_runtime::worker_isolation::VerifiedIsolationPlan, memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::validate_seccomp_policy(&memory_runtime::worker_isolation::SeccompPolicy) -> core::result::Result<(), memory_runtime::worker_isolation::IsolationError>
+pub fn memory_runtime::worker_isolation::validate_windows_spec(&memory_runtime::worker_isolation::WindowsIsolationSpec) -> core::result::Result<memory_runtime::worker_isolation::VerifiedWindowsPlan, memory_runtime::worker_isolation::IsolationError>
 pub enum memory_runtime::ActivationDecision
 pub memory_runtime::ActivationDecision::Eligible
 pub memory_runtime::ActivationDecision::RejectedCurrentnessUnknown
