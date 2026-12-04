@@ -120,7 +120,10 @@ SCHEMA_VERSION = "3"
 # `categorized_scopes:` entirely: a scope now pins the exact member paths in
 # `baseline:`. Reusing 4 would let a v4 reader (which expects `documents` and a
 # `direction`) interpret a v5 file as if it still carried a bound it could check.
-REGISTRY_VERSION = "5"
+# 6 allows a categorized scope to declare a versioned predicate baseline instead
+# of an enumerated path list. A v5 reader cannot interpret the v6 predicate
+# mapping as a path list, so it must refuse the registry rather than read it.
+REGISTRY_VERSION = "6"
 # Build and VCS state: present in some working copies, absent in others.
 # Declaring them would make the registry describe a machine, not the repo.
 STRUCTURAL_EXCEPTIONS = {".git", "target", ".pytest_cache", "__pycache__"}
@@ -140,6 +143,41 @@ SCOPE_REGISTRY = "00-governance/document-scope-registry.yaml"
 # the DM-15b steward census.
 CATEGORIZED_KEY = "categorized_scopes"
 SCOPE_FIELDS = {"baseline", "include", "exclude", "reason", "reason_zh"}
+
+# DM-14 predicate scopes. A predicate baseline records the *rule* that decides
+# membership, not the membership itself: every new work-item directory used to
+# stale an enumerated pin, and the repair was a human re-pinning 230 paths.
+# The predicate is executable code; the registry only names the identifier and
+# version, so an unimplemented version cannot be adopted by editing YAML.
+HISTORICAL_ARCHIVE_SCOPE = "historical-archive"
+HISTORICAL_ARCHIVE_VERSION = "1"
+
+HISTORICAL_ARCHIVE_INCLUDE = (
+    "14-ai-development/work-items/**",
+    "13-engineering-decisions/technology-research/**",
+    "13-engineering-decisions/domain-model-research/**",
+    "14-ai-development/governance-register/**",
+    "14-ai-development/research/**",
+    "00-governance/reports/**",
+    "00-governance/drafts/**",
+    "02-domain-model/phase-*.md",
+    "04-memory-compiler/phase-*.md",
+    "06-memory-context/phase-*.md",
+    "08-bmcp-protocol/phase-*.md",
+)
+
+HISTORICAL_ARCHIVE_EXCLUDE = ()
+
+# The predicate is executable code, not a registry-authored glob expression.
+# Its declared include/exclude configuration must agree with this definition.
+SCOPE_PREDICATES = {
+    HISTORICAL_ARCHIVE_SCOPE: {
+        HISTORICAL_ARCHIVE_VERSION: {
+            "include": HISTORICAL_ARCHIVE_INCLUDE,
+            "exclude": HISTORICAL_ARCHIVE_EXCLUDE,
+        },
+    },
+}
 
 # Issue #481. Governed documents may record their status as a body list item
 # (`- Status:`) instead of front-matter, and DM-02's closed enumeration then
@@ -2633,18 +2671,34 @@ def categorized_scopes(root: Path) -> dict[str, dict]:
     return node if isinstance(node, dict) else {}
 
 
-def scope_baseline(node: dict) -> list[str] | None:
-    """One scope's pinned membership, or None when it is not a path list."""
+def scope_baseline(node: dict):
+    """Return a legacy path list or a versioned predicate mapping."""
     value = node.get("baseline")
-    if not isinstance(value, list) or any(
-        not isinstance(item, str) for item in value
+
+    if isinstance(value, list) and all(
+        isinstance(item, str) for item in value
     ):
-        return None
-    return value
+        return ("paths", value)
+
+    if isinstance(value, dict):
+        predicate = value.get("predicate")
+        version = value.get("version")
+        if (
+            isinstance(predicate, str)
+            and isinstance(version, str)
+        ):
+            return ("predicate", {
+                "predicate": predicate,
+                "version": version,
+            })
+
+    return None
 
 
 def check_categorized_scopes(
-    root: Path, unclassified: list[str],
+    root: Path,
+    unclassified: list[str],
+    archive_validation: tuple[set[str], list[str]] | None = None,
 ) -> tuple[dict[str, list[str]], list[str]]:
     """Attribute unclassified documents to registered scopes, and verify it.
 
@@ -2654,12 +2708,16 @@ def check_categorized_scopes(
     mirror: mirrors stay governed (DM-14) and stay uncategorized, which is what
     keeps 89 mirror documents visible as debt rather than filed away.
 
-    Membership is compared set-for-set against the `baseline` list, never as a
-    count. The count was the drift source: it is one integer over a set that
-    only grows, so a new document under `include` silently invalidates it and
-    the repair is a human editing a number nobody can check. The pinned list
-    still fails when the tree moves -- that is the point -- but it fails by
-    naming the paths that entered and left, so the red light says what to do.
+    Legacy scopes are compared set-for-set against the `baseline` list, never as
+    a count. `historical-archive` instead declares a versioned predicate: the
+    registry names the rule, the gate implements it, and the declared
+    include/exclude must agree with that implementation. Membership is then the
+    result of applying the predicate to the current tree, so a new work-item
+    directory neither stales the baseline nor needs a re-pin. The predicate does
+    not relax the content freeze -- that is checked against the Git diff.
+    When main() supplies archive_validation, the historical-archive predicate
+    has already been fully validated before the DM-01 pass. This function then
+    reuses its member set and does not repeat predicate validation errors.
     """
     errors: list[str] = []
     scopes = categorized_scopes(root)
@@ -2669,6 +2727,32 @@ def check_categorized_scopes(
     owner: dict[str, str] = {}
     for name, node in sorted(scopes.items()):
         where = f"{CATEGORIZED_KEY} {name!r}"
+        if (
+            name == HISTORICAL_ARCHIVE_SCOPE
+            and archive_validation is not None
+        ):
+            # main() already validated the complete predicate declaration
+            # before DM-01. Reuse that exact membership result here, while
+            # preserving the cross-scope ownership check.
+            archive_members, _archive_errors = archive_validation
+            hits = sorted(
+                rel for rel in unclassified if rel in archive_members
+            )
+            for rel in hits:
+                if rel.startswith(("docs/en/", "docs/zh-CN/")):
+                    errors.append(
+                        f"DM-14 {where} matched the bilingual mirror {rel}; "
+                        f"mirrors are never categorized"
+                    )
+                elif rel in owner:
+                    errors.append(
+                        f"DM-14 {rel} is claimed by both "
+                        f"{owner[rel]!r} and {name!r}"
+                    )
+                else:
+                    owner[rel] = name
+            matched[name] = hits
+            continue
         if not isinstance(node, dict):
             errors.append(f"DM-14 {where} must be a mapping with a count")
             continue
@@ -2681,9 +2765,8 @@ def check_categorized_scopes(
         recorded = scope_baseline(node)
         if recorded is None:
             errors.append(
-                f"DM-14 {where} must declare `baseline` as a list of pinned "
-                f"paths, got {node.get('baseline')!r}; regenerate it with "
-                f"`--pin`"
+                f"DM-14 {where} must declare a valid `baseline` (a path list "
+                f"or a predicate/version mapping), got {node.get('baseline')!r}"
             )
         include = node.get("include")
         exclude = node.get("exclude")
@@ -2718,11 +2801,11 @@ def check_categorized_scopes(
                     f"a scope declares no count, so the prose cannot disagree "
                     f"with one"
                 )
-        hits = [
+        hits = sorted(
             rel for rel in unclassified
             if any(fnmatchcase(rel, str(p)) for p in include)
             and not any(fnmatchcase(rel, str(p)) for p in exclude)
-        ]
+        )
         for rel in hits:
             if rel.startswith(("docs/en/", "docs/zh-CN/")):
                 errors.append(
@@ -2738,10 +2821,59 @@ def check_categorized_scopes(
         matched[name] = hits
         if recorded is None:
             continue
-        if len(recorded) != len(set(recorded)):
+        baseline_kind, baseline_value = recorded
+        if name == HISTORICAL_ARCHIVE_SCOPE:
+            if baseline_kind != "predicate":
+                errors.append(
+                    f"DM-14 {where} baseline must be a predicate mapping, "
+                    f"not an enumerated path list"
+                )
+                continue
+            predicate = baseline_value["predicate"]
+            version = baseline_value["version"]
+            definition = SCOPE_PREDICATES.get(predicate)
+            if definition is None:
+                errors.append(
+                    f"DM-14 {where} declares unknown predicate {predicate!r}"
+                )
+                continue
+            implementation = definition.get(version)
+            if implementation is None:
+                errors.append(
+                    f"DM-14 {where} declares unsupported predicate version "
+                    f"{predicate!r}@{version}; update the gate implementation "
+                    f"before adopting this version"
+                )
+                continue
+            if predicate != HISTORICAL_ARCHIVE_SCOPE:
+                errors.append(
+                    f"DM-14 {where} predicate identifier is not the registered "
+                    f"historical-archive predicate"
+                )
+                continue
+            if list(include) != list(implementation["include"]):
+                errors.append(
+                    f"DM-14 {where} include differs from predicate "
+                    f"{predicate}@{version}"
+                )
+            if list(exclude) != list(implementation["exclude"]):
+                errors.append(
+                    f"DM-14 {where} exclude differs from predicate "
+                    f"{predicate}@{version}"
+                )
+            # No member-list comparison here: membership is the result of
+            # applying the verified predicate to the current tree, so a new
+            # record enters the scope without editing this registry.
+            continue
+        # All other scopes preserve the v5 path-list contract.
+        if baseline_kind != "paths":
+            errors.append(f"DM-14 {where} must use a path-list baseline")
+            continue
+        paths = baseline_value
+        if len(paths) != len(set(paths)):
             errors.append(f"DM-14 {where} baseline pins the same path twice")
-        added = sorted(set(hits) - set(recorded))
-        gone = sorted(set(recorded) - set(hits))
+        added = sorted(set(hits) - set(paths))
+        gone = sorted(set(paths) - set(hits))
         if added or gone:
             # Both halves are spelled out. "4 documents appeared" is not a
             # finding anyone can act on; the names are the finding.
@@ -2795,6 +2927,22 @@ def pin_categorized_scopes(root: Path, matched: dict[str, list[str]]) -> int:
         stop = next(
             (other for other, _ in headers if other > index), end
         )
+        # A predicate baseline names a rule, not a measured set. There is no
+        # disk measurement that can produce it, so --pin leaves it untouched
+        # instead of overwriting the declaration with a path list.
+        predicate_baseline = next(
+            (
+                candidate.strip()
+                for candidate in lines[index + 2:stop]
+                if candidate.strip()
+            ),
+            "",
+        )
+        if (
+            any(line.rstrip() == "    baseline:" for line in lines[index + 1:stop])
+            and predicate_baseline.startswith("predicate:")
+        ):
+            continue
         kept: list[str] = []
         skipping = False
         for line in lines[index + 1:stop]:
@@ -2819,6 +2967,259 @@ def pin_categorized_scopes(root: Path, matched: dict[str, list[str]]) -> int:
             newline="",
         )
     return rewritten
+
+
+def historical_archive_path(rel: str) -> bool:
+    """Whether a repository-relative path belongs to historical-archive v1.
+
+    Membership is a path predicate, not a snapshot of the current directory.
+    New work-item directories and their evidence therefore enter the scope
+    without requiring a registry rewrite.
+    """
+    return (
+        rel.endswith(".md")
+        and not rel.startswith(("docs/en/", "docs/zh-CN/"))
+        and any(
+            fnmatchcase(rel, pattern)
+            for pattern in HISTORICAL_ARCHIVE_INCLUDE
+        )
+    )
+
+
+def historical_archive_members(
+    root: Path, targets: list[Path] | None = None,
+) -> tuple[set[str], list[str]]:
+    """Return validated historical-archive members for the DM-01 decision.
+
+    The returned set is empty unless the complete historical-archive registry
+    declaration is valid. Passing the already collected targets avoids a
+    second governed-tree walk in main().
+    """
+    errors: list[str] = []
+    where = f"{CATEGORIZED_KEY} {HISTORICAL_ARCHIVE_SCOPE!r}"
+
+    try:
+        loaded = registry(root)
+    except SystemExit as exc:
+        return set(), [f"DM-14 cannot validate {where}: {exc}"]
+
+    if not isinstance(loaded, dict):
+        return set(), [
+            f"DM-14 scope registry must be a mapping to validate {where}"
+        ]
+
+    scopes = loaded.get(CATEGORIZED_KEY)
+    if scopes is None:
+        return set(), []
+    if not isinstance(scopes, dict):
+        return set(), [
+            f"DM-14 {CATEGORIZED_KEY} must be a mapping to validate {where}"
+        ]
+
+    node = scopes.get(HISTORICAL_ARCHIVE_SCOPE)
+    if node is None:
+        return set(), []
+    if not isinstance(node, dict):
+        return set(), [f"DM-14 {where} must be a mapping"]
+
+    for key in sorted(node):
+        if key not in SCOPE_FIELDS:
+            errors.append(
+                f"DM-14 {where}: unknown key {key!r} (allowed: "
+                f"{', '.join(sorted(SCOPE_FIELDS))})"
+            )
+
+    recorded = scope_baseline(node)
+    if recorded is None:
+        errors.append(
+            f"DM-14 {where} must declare a valid predicate/version "
+            f"`baseline`, got {node.get('baseline')!r}"
+        )
+        baseline_kind = None
+        baseline_value = None
+    else:
+        baseline_kind, baseline_value = recorded
+        if baseline_kind != "predicate":
+            errors.append(
+                f"DM-14 {where} baseline must be a predicate mapping, "
+                f"not an enumerated path list"
+            )
+
+    include = node.get("include")
+    exclude = node.get("exclude")
+    if exclude is None:
+        exclude = []
+
+    if not isinstance(include, list) or not include:
+        errors.append(
+            f"DM-14 {where} must declare a non-empty `include` sequence"
+        )
+        include = []
+    if not isinstance(exclude, list):
+        errors.append(f"DM-14 {where} `exclude` must be a sequence")
+        exclude = []
+
+    patterns = [str(p) for p in list(include) + list(exclude)]
+    if any(p.startswith("/") or ".." in p.split("/") for p in patterns):
+        errors.append(
+            f"DM-14 {where} patterns must be repository-relative POSIX "
+            f"globs: {patterns}"
+        )
+
+    if any(
+        str(p).startswith(("docs/en/", "docs/zh-CN/"))
+        for p in include
+    ):
+        errors.append(
+            f"DM-14 {where} include must not name a bilingual mirror; "
+            f"mirrors stay governed and uncategorized"
+        )
+
+    for field in ("reason", "reason_zh"):
+        prose = str(node.get(field) or "").strip()
+        if not prose:
+            errors.append(f"DM-14 {where} has no {field}")
+        said = COUNT_CLAIM_RE.findall(prose)
+        if said:
+            errors.append(
+                f"DM-14 {where} {field} restates a document count {said}; "
+                f"a scope declares no count, so the prose cannot disagree "
+                f"with one"
+            )
+
+    implementation = None
+    predicate = None
+    version = None
+    if baseline_kind == "predicate":
+        predicate = baseline_value.get("predicate")
+        version = baseline_value.get("version")
+        definition = SCOPE_PREDICATES.get(predicate)
+        if definition is None:
+            errors.append(
+                f"DM-14 {where} declares unknown predicate {predicate!r}"
+            )
+        else:
+            implementation = definition.get(version)
+            if implementation is None:
+                errors.append(
+                    f"DM-14 {where} declares unsupported predicate version "
+                    f"{predicate!r}@{version}; update the gate implementation "
+                    f"before adopting this version"
+                )
+
+        if predicate != HISTORICAL_ARCHIVE_SCOPE:
+            errors.append(
+                f"DM-14 {where} predicate identifier is not the registered "
+                f"historical-archive predicate"
+            )
+
+    if implementation is not None:
+        if list(include) != list(implementation["include"]):
+            errors.append(
+                f"DM-14 {where} include differs from predicate "
+                f"{predicate}@{version}"
+            )
+        if list(exclude) != list(implementation["exclude"]):
+            errors.append(
+                f"DM-14 {where} exclude differs from predicate "
+                f"{predicate}@{version}"
+            )
+
+    # Fail closed: no partially validated declaration may exempt DM-01.
+    if errors:
+        return set(), errors
+
+    if targets is None:
+        targets, _ = collect_governed(root)
+
+    members: set[str] = set()
+    for path in targets:
+        try:
+            rel = path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if (
+            path.is_file()
+            and historical_archive_path(rel)
+            and not any(fnmatchcase(rel, str(p)) for p in exclude)
+            and not rel.startswith(("docs/en/", "docs/zh-CN/"))
+        ):
+            members.add(rel)
+
+    return members, []
+
+
+def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
+    """DM-14 content integrity for historical-archive.
+
+    Existing archive records cannot be edited, removed, renamed or have their
+    file type changed in an increment. New records are allowed.
+
+    The three-dot diff compares the PR's merge-base tree with its final HEAD
+    tree, so merge commits do not hide changes made on either side. A rename is
+    judged by its *old* path: moving a frozen record out of the archive would
+    otherwise be an edit that never names the file it edited.
+    """
+    base = git(
+        root,
+        "rev-parse", "--verify", "--end-of-options",
+        f"{base_ref}^{{commit}}",
+    )
+    if base is None:
+        raise ValueError(
+            f"cannot resolve historical-archive base {base_ref!r}"
+        )
+    merge_base = git(root, "merge-base", base, "HEAD")
+    if merge_base is None:
+        raise ValueError(
+            f"cannot compute merge-base for historical-archive: {base_ref}"
+        )
+    raw = git(
+        root,
+        "diff", "--name-status", "-z", "-M",
+        f"{merge_base}...HEAD",
+        nul=True,
+    )
+    if raw is None:
+        raise ValueError(
+            "cannot compute historical-archive content diff; "
+            "refusing an unverifiable freeze check"
+        )
+    fields = raw.split("\0")
+    if fields and fields[-1] == "":
+        fields.pop()
+    errors = []
+    index = 0
+    while index < len(fields):
+        status = fields[index]
+        index += 1
+        if status.startswith(("R", "C")):
+            if index + 1 >= len(fields):
+                raise ValueError(
+                    "malformed NUL-delimited historical-archive rename diff"
+                )
+            old_path, new_path = fields[index:index + 2]
+            index += 2
+            # A copy does not modify the source. A rename does.
+            if status.startswith("R") and historical_archive_path(old_path):
+                errors.append(
+                    "DM-14 historical-archive content is frozen: "
+                    f"{old_path} was renamed to {new_path}"
+                )
+            continue
+        if index >= len(fields):
+            raise ValueError(
+                "malformed NUL-delimited historical-archive diff"
+            )
+        rel = fields[index]
+        index += 1
+        if status.startswith(("M", "D", "T")):
+            if historical_archive_path(rel):
+                errors.append(
+                    "DM-14 historical-archive content is frozen: "
+                    f"{rel} has Git status {status}"
+                )
+    return errors
 
 
 def changed_paths(root: Path, ref: str) -> tuple[set[str], set[str]]:
@@ -2974,8 +3375,10 @@ def main() -> int:
     parser.add_argument("--json", action="store_true")
     parser.add_argument(
         "--pin", nargs="?", const="HEAD", default=None,
-        help="without --list-missing: re-pin the DM-14 scope membership from "
-             "the measured set; with --list-missing --json: the provenance ref",
+        help="without --list-missing: re-pin the DM-14 path-list scope "
+             "membership from the measured set; predicate baselines are never "
+             "generated or rewritten; with --list-missing --json: the "
+             "provenance ref",
     )
     args = parser.parse_args()
     if args.json and not args.list_missing:
@@ -3048,6 +3451,53 @@ def main() -> int:
     # renames out of the governed set) is a real, passed increment. It must not
     # borrow the ordinary PASS wording, or the vacuous case would be invisible.
     deletions_only = incremental and bool(all_changed) and not required
+
+    # The predicate makes membership cheap to state, so the content freeze must
+    # be enforced somewhere else: a new record is allowed in, an existing one
+    # cannot be rewritten. Both live in DM-14 and share this verdict.
+    historical_errors: list[str] = []
+    if incremental:
+        try:
+            historical_errors = historical_archive_change_errors(
+                root, args.require_changed
+            )
+        except GitOutputDecodeError as exc:
+            print(
+                "historical-archive content freeze: "
+                "NOT VERIFIED (Git output could not be decoded)",
+                file=sys.stderr,
+            )
+            print(f"::error::{exc}", file=sys.stderr)
+            return 2
+        except ValueError as exc:
+            if shallow:
+                print(
+                    "historical-archive content freeze: "
+                    "NOT VERIFIED (incomplete Git history)",
+                    file=sys.stderr,
+                )
+                print(f"::error::{SHALLOW_HISTORY_ERROR}", file=sys.stderr)
+                return 2
+            print(
+                "historical-archive content freeze: "
+                "NOT VERIFIED (integrity check incomplete)",
+                file=sys.stderr,
+            )
+            print(
+                f"ERROR: historical-archive integrity check failed: {exc}",
+                file=sys.stderr,
+            )
+            return 2
+        print(
+            "historical-archive content freeze: "
+            "CHECKED (incremental Git diff against merge-base)"
+        )
+    else:
+        print(
+            "historical-archive content freeze: "
+            "NOT VERIFIED (full-tree run; no incremental Git diff base)"
+        )
+
     try:
         is_git = git(root, "rev-parse", "--git-dir") is not None
     except GitOutputDecodeError as exc:
@@ -3063,6 +3513,17 @@ def main() -> int:
     # errors of the run, not warnings. They arrive with the file list so that
     # no path can produce a shorter list without a diagnostic.
     errors: list[str] = list(walk_problems) + evidence_errors
+    errors.extend(historical_errors)
+
+    # Validate the historical-archive predicate before DM-01 is evaluated.
+    # An invalid declaration returns no members and therefore grants no
+    # metadata exemption. The same result is passed to the later DM-14
+    # categorization pass so the predicate errors are not emitted twice.
+    historical_members, historical_scope_errors = historical_archive_members(
+        root, targets
+    )
+    errors.extend(historical_scope_errors)
+
     notes: list[str] = []
     unanswerable: list[str] = []
     docs: dict[str, dict] = {}
@@ -3111,7 +3572,12 @@ def main() -> int:
                 evidence_unclassified += 1
                 continue
             unclassified.append(rel)
-            if rel in required or args.strict:
+            archive_dm01_exempt = (
+                incremental
+                and not args.strict
+                and rel in historical_members
+            )
+            if not archive_dm01_exempt and (rel in required or args.strict):
                 errors.append(f"DM-01 missing {GOVERNED_ENTRY} block: {rel}")
             continue
         bucket[0] += 1
@@ -3146,7 +3612,11 @@ def main() -> int:
     # `unclassified` for the whole-tree verdict -- they are NOT subtracted from
     # `governed`, and `--strict` still demands real metadata for every one of
     # them, so the scope cannot be used to claim a document is done.
-    categorized, categorized_errors = check_categorized_scopes(root, unclassified)
+    categorized, categorized_errors = check_categorized_scopes(
+        root,
+        unclassified,
+        archive_validation=(historical_members, historical_scope_errors),
+    )
     if args.pin and not args.list_missing:
         # The stale baseline is what `--pin` is here to repair, so its own two
         # findings cannot block the repair. Every other DM-14 finding stands:
