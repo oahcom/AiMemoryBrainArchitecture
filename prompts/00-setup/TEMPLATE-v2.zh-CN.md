@@ -94,3 +94,5 @@
 - 对准确、不可变的已执行提示词快照计算 SHA-256，并存入 Work Item 证据包/Manifest。不得在被哈希字节中放入自引用摘要。
 - 本提示词不替代 Work Item Manifest、必需的全局提示词、GOV-DOC-001、AI-STD-001、ADR 或 GitHub Issue/PR 载体。
 - 既有 v1 提示词继续有效并保持不可变。仅为新的执行/版本进行迁移；不得原地改写已执行提示词。
+- 严禁代理 Owner 结项，严禁将父级 `REQ` 关闭进仍为 `OPEN` 或含未勾选子项的 Umbrella；遇冲突或需 Owner 裁决时必须贴 `needs-owner-triage` 标签并停手。
+- 独立审查须开启全新会话，并在 PR 审查评论中记录 `reviewer_conversation_id != worker_conversation_id` 供事后抽查。

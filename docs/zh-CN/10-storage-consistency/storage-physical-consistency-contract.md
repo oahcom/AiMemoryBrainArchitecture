@@ -198,6 +198,10 @@ AID-2026-089 / 已合并 PR #1232 是本边界的治理方向依据：
 
 本候选规范不创建第二个 Fence 权威。Storage 投影存储 D 签发的精确 generation/cursor 及执行所需的 typed target/Scope/lineage 数据；不得自行推进逻辑 generation。单一签发者问题现为 `DECIDED`，见 §6.4 条目 1；实现符合性与迁移仍为独立事项。
 
+当前实现的真实 fail-closed 位置为 `crates/memory-storage-sqlite/src/forget.rs` 第 344 行，返回 `StorageError::InvalidReference`。权威注入形状见 `authoritative_fence.rs` 第 12 行的 `AuthoritativeCanonicalFence`；三项值由调用方提供，schema 正值 CHECK 仅作为兜底约束。历史符号 `FenceAuthorityRequired` 不属于当前实现。
+
+`check_fence_issuer.py` 按设计属于 advisory：它执行符号/allowlist 静态扫描，不构成运行时符合性证明，因此不是 required status check。Fence 拓扑或签发路径发生变更时，由 D/Storage Owner 复核；扫描报错必须处理后才能接受变更。
+
 ### 6.2 投影新鲜度与服务门控
 
 在服务或发布受影响数据前，Storage 必须证明其投影覆盖该 target 及 source lineage 适用的最新 D Fence snapshot/cursor。缺失、过期、损坏、回滚、不完整或 Scope 不足的投影必须 fail closed。投影可以从 D 权威源重建，但不得从本地行顺序或 namespace 猜测重建。
@@ -270,7 +274,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-08 | PASS：相同 GID/participant/digest 重放返回相同回执，摘要变化时冲突；若重试产生重复或冲突终态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-08 |
 | SC-09 | PASS：后端隔离配置明确，冲突操作串行化或确定性冲突；若声明不变量仍允许 write skew/竞态则 FAIL。 | EVIDENCE_CLOSED | PASS — CLOSED — TAB-001; TEC-006; SC-09 |
 | SC-10 | PASS：读己之写及提交后权威路径可见性成立，副本在服务前证明 applied position/Fence 最新；若旧数据被报告为当前则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少副本/可见性证明 |
-| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威条款已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。当前实现差异及证据归属仍未解决。TAB-001 和 TEC-006 是历史引用，不构成当前实现符合性的证明。 |
+| SC-11 | PASS：D 始终是唯一逻辑 Fence 签发者，Storage 投影保存 D 的精确 cursor/generation 且无本地序列；若 Storage 分配或推进 Fence 权威则 FAIL。 | EVIDENCE_PARTIAL | PARTIAL — `python -X utf8 scripts/ci/check_fence_issuer.py`（exit 0）。仍缺运行时符合性测试结果与 Owner 验收。TAB-001 和 TEC-006 是历史引用，不构成当前实现符合性的证明。 |
 | SC-12 | PASS：缺失/过期/损坏/Scope 不足的投影阻断相关读取/发布，重建使用 D 权威；若本地 namespace/sequence 被视为充分则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少端到端 fail-closed 证明 |
 | SC-13 | PASS：恢复在暴露前验证最新 D Fence、I PermissionEpoch 及必要独立防回滚锚点；若 Fence 前备份可导致数据复活则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少防回滚/恢复证明 |
 | SC-14 | PASS：D 拥有 canonical identity/cursor/outbox 语义，Storage 只持久化 D 提供的精确值；若 Storage 独立创建、替换或推进 canonical identity/cursor 权威则 FAIL。 | DOCUMENTED_ONLY | PASS — 仅表示权威边界已定义且可证伪，不代表 Owner 接受、实现符合性或证据闭合。D/Storage 精确版本接受状态仍未验证。TAB-001 和 TEC-006 是历史引用，不构成当前符合性的证明。 |
@@ -279,11 +283,11 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
 | SC-18 | PASS：备份、副本回滚、故障切换与恢复满足声明的 RPO/RTO 配置档并有可重复证据；若从单元测试或 WAL 配置推断生产持久性则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少工作负载/生产恢复证据 |
 
-**数量：**18 个检查点；7 个 `DOCUMENTED_ONLY`；3 个 `EVIDENCE_CLOSED`；8 个 `EVIDENCE_REQUIRED`。`DOCUMENTED_ONLY` 仅表示已记录可证伪条款，不代表 Owner 接受、实现符合性、证据闭合或 Gate A 符合性。8 个 `EVIDENCE_REQUIRED` 项在当前候选基线中仍明确为 FAIL。没有任何一项构成 Gate A PASS。
+**数量：**18 个检查点；3 个 `DOCUMENTED_ONLY`；6 个 `EVIDENCE_CLOSED`；1 个 `EVIDENCE_PARTIAL`；8 个 `EVIDENCE_REQUIRED`。`DOCUMENTED_ONLY` 仅表示已记录可证伪条款，不代表 Owner 接受、实现符合性、证据闭合或 Gate A 符合性。`EVIDENCE_PARTIAL` 不等于运行时实现符合性或证据闭合。8 个 `EVIDENCE_REQUIRED` 项在当前候选基线中仍明确为 FAIL。没有任何一项构成 Gate A PASS。
 
 **证据归属澄清——SC-11/14/15/16**
 
-SC-11、SC-14、SC-15 和 SC-16 的 `DOCUMENTED_ONLY` 状态，仅表示各自的权威及所有权条款已经记录且可证伪。
+SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表运行时实现符合性、Owner 验收或证据闭合。SC-14、SC-15 和 SC-16 的 `DOCUMENTED_ONLY` 状态，仅表示各自的权威及所有权条款已经记录且可证伪。
 
 在相应实现证据被独立归因到适用检查点并完成验证之前，对应的 TAB-001 证据块仍保持 `EVIDENCE_REQUIRED`。文件映射、历史证据引用、实现方声明或 Owner 权威裁决，均不能单独闭合检查点。
 
