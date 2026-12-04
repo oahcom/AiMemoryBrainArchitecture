@@ -9,16 +9,13 @@ use memory_event_store::admission::{
     CanonicalCommitRow, DependencyEdgeRow, DependencyInsert, MetaRow, ProducerWorkRow,
     PublicationRow,
 };
-use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use memory_storage_sqlite::uow::{ActiveWriteTx, SqliteUnitOfWork};
+use rusqlite::{params, Connection, OptionalExtension, Params, Row};
 use std::path::Path;
 use std::time::Duration;
 
 fn storage_error(_: rusqlite::Error) -> AdmissionPortError {
     AdmissionPortError::StorageUnavailable
-}
-
-fn transaction_error(_: rusqlite::Error) -> AdmissionPortError {
-    AdmissionPortError::TransactionAborted
 }
 
 fn is_constraint(error: &rusqlite::Error) -> bool {
@@ -87,20 +84,19 @@ impl SqliteAdmissionLedger {
 
     /// Begin the caller-owned, single immediate write transaction.
     ///
-    /// This refuses to join an existing transaction. The returned guard
-    /// commits only when commit(self) is explicitly called; dropping it
-    /// rolls back through rusqlite's Transaction drop behavior.
+    /// The transaction is acquired exclusively through SqliteUnitOfWork.
+    /// Dropping the returned guard without committing rolls back.
     pub fn begin_immediate(&mut self) -> Result<AdmissionWriteTx<'_>, AdmissionPortError> {
         if !self.connection.is_autocommit() {
             return Err(AdmissionPortError::TransactionAborted);
         }
 
-        let transaction = self
-            .connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(transaction_error)?;
+        let transaction = SqliteUnitOfWork::begin(&mut self.connection)
+            .map_err(|_| AdmissionPortError::TransactionAborted)?;
 
-        Ok(AdmissionWriteTx { transaction })
+        Ok(AdmissionWriteTx {
+            transaction: AdmissionWriteTxBacking::Owned(transaction),
+        })
     }
 
     fn read_meta(&self) -> Result<MetaRow, AdmissionPortError> {
@@ -122,9 +118,69 @@ impl SqliteAdmissionLedger {
     }
 }
 
-/// Explicit transaction guard. No implicit commit occurs on drop.
+/// Internal transaction ownership.
+///
+/// Owned transactions are acquired by this adapter. Borrowed transactions
+/// participate in an existing UoW and must never commit independently.
+enum AdmissionWriteTxBacking<'a> {
+    Owned(ActiveWriteTx<'a>),
+    Borrowed(&'a ActiveWriteTx<'a>),
+}
+
+impl AdmissionWriteTxBacking<'_> {
+    fn execute<P: Params>(&self, sql: &str, params: P) -> rusqlite::Result<usize> {
+        match self {
+            Self::Owned(tx) => tx.execute(sql, params),
+            Self::Borrowed(tx) => tx.execute(sql, params),
+        }
+    }
+
+    fn query_row<T, P, F>(&self, sql: &str, params: P, f: F) -> rusqlite::Result<T>
+    where
+        P: Params,
+        F: FnOnce(&Row<'_>) -> rusqlite::Result<T>,
+    {
+        match self {
+            Self::Owned(tx) => tx.query_row(sql, params, f),
+            Self::Borrowed(tx) => tx.query_row(sql, params, f),
+        }
+    }
+
+    fn query_collect<T, P, F>(&self, sql: &str, params: P, map: F) -> rusqlite::Result<Vec<T>>
+    where
+        P: Params,
+        F: FnMut(&Row<'_>) -> rusqlite::Result<T>,
+    {
+        match self {
+            Self::Owned(tx) => tx.query_collect(sql, params, map),
+            Self::Borrowed(tx) => tx.query_collect(sql, params, map),
+        }
+    }
+
+    fn last_insert_rowid(&self) -> i64 {
+        match self {
+            Self::Owned(tx) => tx.last_insert_rowid(),
+            Self::Borrowed(tx) => tx.last_insert_rowid(),
+        }
+    }
+
+    fn commit(self) -> Result<(), AdmissionPortError> {
+        match self {
+            Self::Owned(tx) => tx
+                .commit()
+                .map_err(|_| AdmissionPortError::TransactionAborted),
+
+            Self::Borrowed(_) => Err(AdmissionPortError::TransactionAborted),
+        }
+    }
+}
+
+/// Explicit admission transaction guard.
+///
+/// Its public API remains unchanged. The private backing can represent
+/// either an independently owned UoW or a borrowed UoW participant.
 pub struct AdmissionWriteTx<'a> {
-    transaction: Transaction<'a>,
+    transaction: AdmissionWriteTxBacking<'a>,
 }
 
 impl AdmissionWriteTx<'_> {
@@ -133,9 +189,22 @@ impl AdmissionWriteTx<'_> {
         self
     }
 
-    /// Commit this transaction explicitly.
+    /// Commit an independently owned transaction.
+    ///
+    /// A borrowed participant cannot commit its parent's transaction.
     pub fn commit(self) -> Result<(), AdmissionPortError> {
-        self.transaction.commit().map_err(transaction_error)
+        self.transaction.commit()
+    }
+}
+
+/// Construct a participant over an existing unit of work without altering
+/// `impl AdmissionWriteTx<'_>` public API snapshot rendering.
+#[allow(dead_code)]
+pub(crate) fn shared_admission_write_tx<'a, 'conn: 'a>(
+    tx: &'a ActiveWriteTx<'conn>,
+) -> AdmissionWriteTx<'a> {
+    AdmissionWriteTx {
+        transaction: AdmissionWriteTxBacking::Borrowed(tx),
     }
 }
 
@@ -270,27 +339,21 @@ impl AdmissionTx for AdmissionWriteTx<'_> {
         artifact_ref: &str,
         artifact_version: &str,
     ) -> Result<Vec<DependencyEdgeRow>, AdmissionPortError> {
-        let mut statement = self
-            .transaction
-            .prepare(
+        self.transaction
+            .query_collect(
                 "SELECT request_digest,request_json,receipt_json
                  FROM dependency_edges
                  WHERE artifact_ref=?1 AND artifact_version=?2
                  ORDER BY ledger_sequence ASC",
+                params![artifact_ref, artifact_version],
+                |row| {
+                    Ok(DependencyEdgeRow {
+                        request_digest: row.get(0)?,
+                        request_json: row.get(1)?,
+                        receipt_json: row.get(2)?,
+                    })
+                },
             )
-            .map_err(storage_error)?;
-
-        let rows = statement
-            .query_map(params![artifact_ref, artifact_version], |row| {
-                Ok(DependencyEdgeRow {
-                    request_digest: row.get(0)?,
-                    request_json: row.get(1)?,
-                    receipt_json: row.get(2)?,
-                })
-            })
-            .map_err(storage_error)?;
-
-        rows.collect::<rusqlite::Result<Vec<_>>>()
             .map_err(storage_error)
     }
 
@@ -992,5 +1055,85 @@ mod tests {
 
         drop(connection);
         fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn shared_active_write_tx_participant_uses_parent_transaction() {
+        let mut ledger = SqliteAdmissionLedger::in_memory().unwrap();
+
+        {
+            let uow = SqliteUnitOfWork::begin(&mut ledger.connection).unwrap();
+
+            {
+                let mut participant = shared_admission_write_tx(&uow);
+
+                participant
+                    .tx_mut()
+                    .insert_producer_work("shared-uow-work", "shared-digest", "{}", "{}")
+                    .unwrap();
+
+                participant
+                    .tx_mut()
+                    .insert_canonical_commit(
+                        "shared-uow-commit",
+                        "issuer",
+                        "subject",
+                        "2026-12-04T00:00:00Z",
+                        "signature",
+                    )
+                    .unwrap();
+
+                // A borrowed participant cannot commit the parent UoW.
+                assert_eq!(
+                    participant.commit(),
+                    Err(AdmissionPortError::TransactionAborted)
+                );
+            }
+
+            // The owner, not the participant, determines the outcome.
+            drop(uow);
+        }
+
+        assert!(!ledger.producer_work_exists("shared-uow-work").unwrap());
+
+        assert_eq!(ledger.canonical_commit("shared-uow-commit").unwrap(), None);
+    }
+
+    #[test]
+    fn shared_admission_participant_rolls_back_with_other_uow_participants() {
+        let mut ledger = SqliteAdmissionLedger::in_memory().unwrap();
+
+        {
+            let uow = SqliteUnitOfWork::begin(&mut ledger.connection).unwrap();
+
+            {
+                let mut admission = shared_admission_write_tx(&uow);
+
+                admission
+                    .tx_mut()
+                    .insert_producer_work("cross-participant-work", "digest", "{}", "{}")
+                    .unwrap();
+            }
+
+            // A different participant writes through the same UoW.
+            uow.execute(
+                "INSERT INTO producer_registry
+                 (producer_id, registered_at, registry_digest)
+                 VALUES (?1, ?2, ?3)",
+                params!["cross-participant-producer", "now", "digest"],
+            )
+            .unwrap();
+
+            // No commit: both participants must roll back.
+            drop(uow);
+        }
+
+        assert!(!ledger
+            .producer_work_exists("cross-participant-work")
+            .unwrap());
+
+        assert!(!ledger
+            .is_producer_registered("cross-participant-producer")
+            .unwrap());
     }
 }

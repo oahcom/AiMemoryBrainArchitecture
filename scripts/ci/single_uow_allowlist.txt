@@ -1,7 +1,6 @@
 # Single-UoW allowlist (ratchet: entries may only be removed).
 # Format: <path>:<line>  # source: <normalised source>  # reason: <why>  # added-by: <who/which item>
 
-crates/memory-event-store-sqlite/src/admission_ledger.rs:100  # source: .transaction_with_behavior(TransactionBehavior::Immediate)  # reason: production write transaction pending event-store single-writer conversion (batch 2)  # added-by: RT-01
 
 crates/memory-event-store-sqlite/src/authoritative_fence.rs:266  # source: lettx=conn.transaction_with_behavior(TransactionBehavior::Immediate)?;  # reason: production write transaction pending event-store single-writer conversion (batch 2)  # added-by: RT-01
 
