@@ -35,6 +35,8 @@ PR_NUM_RE = re.compile(r"#?(\d+)")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
 _HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
+_HTML_COMMENT_CLOSED_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_HTML_COMMENT_UNCLOSED_RE = re.compile(r"<!--.*$", re.DOTALL)
 _DISPATCH_SESSION_RE = re.compile(r"verified_conversation_id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", re.IGNORECASE)
 _OWNER_BODY_CONFLICT_RE = re.compile(
     r"(?:^\s*(?:[#>*_\-\s]*)(?:final\s+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：][*_\s]*(?:REJECT|ACCEPT_WITH_CHANGES|CHANGES_REQUESTED|BLOCK|FAIL)\b"
@@ -111,6 +113,8 @@ def strip_non_authoritative_markdown(text: str) -> str:
     joined = _HTML_PRE_CODE_CLOSED_RE.sub("", joined)
     joined = _HTML_PRE_CODE_UNCLOSED_RE.sub("", joined)
     joined = _strip_inline_code_spans(joined)
+    joined = _HTML_COMMENT_CLOSED_RE.sub("", joined)
+    joined = _HTML_COMMENT_UNCLOSED_RE.sub("", joined)
     return joined
 
 
