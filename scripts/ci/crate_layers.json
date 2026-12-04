@@ -144,6 +144,10 @@
       },
       {
         "from": "brain-cli",
+        "to": "memory-authorization"
+      },
+      {
+        "from": "brain-cli",
         "to": "memory-compiler"
       },
       {
