@@ -52,9 +52,9 @@ document_metadata:
 - Document ID: D-MEMORY-BRAIN-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: Historical source Blob `b4ed712ac0626ab127cccfd205c50a9013df01fb` retained; the current root normative source is `03-memory-brain/memory-brain-overview.md` in the current main tree.
+- Source revision: DEREFERENCED — Historical source Blob `b4ed712ac0626ab127cccfd205c50a9013df01fb` is retained; the current root normative source is `03-memory-brain/memory-brain-overview.md`.
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
-- Source: `03-memory-brain/memory-brain-overview.md` exists in the current main tree as the root normative source; this document is its bilingual mirror.
+- Source: DEREFERENCED — The historical source Blob `b4ed712ac0626ab127cccfd205c50a9013df01fb` is retained; the current root normative source is [03-memory-brain/memory-brain-overview.md](memory-brain-overview.md) in the current main tree. This document is its bilingual mirror.
 - Chinese counterpart: [Memory Brain 子系统架构](../../zh-CN/03-memory-brain/memory-brain-overview.md)
 - Status: DECIDED for authority boundaries and invariants; CANDIDATE for detailed object/operation contracts; OPEN items remain non-normative
 - Owner: Session D — Memory Brain Principal Architecture
