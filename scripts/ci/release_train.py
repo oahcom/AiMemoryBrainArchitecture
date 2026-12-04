@@ -1221,12 +1221,15 @@ def run_release_train(
                     if not surviving_prs or last_good_sha == main_sha:
                         break
                     accepted = [p.number for p in surviving_prs]
-                    changed_files = [
-                        line.strip()
-                        for line in gh._run(["git", "diff", "--name-only", f"{main_sha}..{last_good_sha}"], cwd=tmpdir).splitlines()
-                        if line.strip()
-                    ]
-                    diff_summary = gh._run(["git", "diff", "--stat", f"{main_sha}..{last_good_sha}"], cwd=tmpdir)
+                    raw_changed = gh._run(
+                        ["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z", f"{main_sha}..{last_good_sha}"],
+                        cwd=tmpdir,
+                    )
+                    changed_files = [p for p in raw_changed.split("\x00") if p]
+                    diff_summary = gh._run(
+                        ["git", "-c", "core.quotePath=false", "diff", "--stat", f"{main_sha}..{last_good_sha}"],
+                        cwd=tmpdir,
+                    )
                     impacted_module_owners, chief_owner = ra.resolve_impacted_owners(changed_files, owners_cfg)
 
                     collected: List[ra.OwnerApproval] = []
