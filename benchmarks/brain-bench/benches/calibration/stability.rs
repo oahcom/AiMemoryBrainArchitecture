@@ -1,6 +1,9 @@
 use std::time::Duration;
 
-/// Minimum number of independent repetitions required for a stability decision.
+/// Minimum number of collected samples required for a stability assessment.
+///
+/// These samples are collected within the benchmark measurement loop and do
+/// not represent independent process-level repetitions.
 pub const MINIMUM_REPETITIONS: usize = 5;
 
 /// Maximum permitted median absolute deviation relative to the sample median.
@@ -9,7 +12,7 @@ pub const MINIMUM_REPETITIONS: usize = 5;
 /// dedicated calibration host.
 pub const RELATIVE_MAD_THRESHOLD: f64 = 0.05;
 
-/// Result of assessing the consistency of a set of benchmark repetitions.
+/// Result of assessing the consistency of a set of collected benchmark samples.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StabilityVerdict {
     Stable,

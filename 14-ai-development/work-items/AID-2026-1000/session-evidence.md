@@ -9,6 +9,14 @@
 - Base commit supplied for this work: `35ad625755`
 - Claim reference: `refs/heads/aid-claims/AID-2026-1000`
 - Claim expiry: `2026-12-17`
+- Claim ledger: projected into `work-item-claims`
+
+## Machine-readable identity
+
+```text
+implementing_ai_session: 6b0ffd99-d1f4-83e9-bde1-59fe4c5805f5
+session_reference_status: RECORDED
+```
 
 ## Implementation Authoring Session
 
@@ -35,8 +43,9 @@ were combined into the registered `prompt-v1.md` snapshot for this work item.
 | `p-s40-wire-bench.md` | Connected environment fingerprint reporting and stability assessment to the NT-10 benchmark harness. |
 
 - Executed prompt snapshot: `14-ai-development/work-items/AID-2026-1000/prompt-v1.md`
-- Prompt SHA-256: `__PROMPT_SHA256__`
-- Prompt Git blob SHA: `__PROMPT_BLOB_SHA__`
+- Prompt SHA-256: `ca6521df96f1a267b1300c4a75a1e6b0fd46a49e8214db6f0248c7221458db7b`
+- Prompt Git blob SHA: `141c0043145e4b63cbc694e3188f6e8dd7efff68`
+- Prompt snapshot size: `48061` bytes
 
 The prompt snapshot is the provenance record for the combined instructions.
 The individual delivery filenames above identify the three constituent
