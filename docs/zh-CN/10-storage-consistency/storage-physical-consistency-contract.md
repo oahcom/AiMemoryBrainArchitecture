@@ -283,11 +283,11 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 | SC-17 | PASS：跨资源 GID participant 具备稳定身份、持久 prepare/terminal 记录、确定性重放及唯一获接受终态决策权威；若假定独立存储天然原子则 FAIL。 | EVIDENCE_REQUIRED | FAIL — COC/GID 协议尚未冻结或证明 |
 | SC-18 | PASS：备份、副本回滚、故障切换与恢复满足声明的 RPO/RTO 配置档并有可重复证据；若从单元测试或 WAL 配置推断生产持久性则 FAIL。 | EVIDENCE_REQUIRED | FAIL — 缺少工作负载/生产恢复证据 |
 
-**数量：**18 个检查点；3 个 `DOCUMENTED_ONLY`；6 个 `EVIDENCE_CLOSED`；1 个 `EVIDENCE_PARTIAL`；8 个 `EVIDENCE_REQUIRED`。`DOCUMENTED_ONLY` 仅表示已记录可证伪条款，不代表 Owner 接受、实现符合性、证据闭合或 Gate A 符合性。`EVIDENCE_PARTIAL` 不等于运行时实现符合性或证据闭合。8 个 `EVIDENCE_REQUIRED` 项在当前候选基线中仍明确为 FAIL。没有任何一项构成 Gate A PASS。
+**数量：**18 个检查点；6 个 `DOCUMENTED_ONLY`；3 个 `EVIDENCE_CLOSED`；1 个 `EVIDENCE_PARTIAL`；8 个 `EVIDENCE_REQUIRED`。`DOCUMENTED_ONLY` 仅表示已记录可证伪条款，不代表 Owner 接受、实现符合性、证据闭合或 Gate A 符合性。`EVIDENCE_PARTIAL` 不等于运行时实现符合性或证据闭合。8 个 `EVIDENCE_REQUIRED` 项在当前候选基线中仍明确为 FAIL。没有任何一项构成 Gate A PASS。
 
 **证据归属澄清——SC-11/14/15/16**
 
-SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表运行时实现符合性、Owner 验收或证据闭合。SC-14、SC-15 和 SC-16 的 `DOCUMENTED_ONLY` 状态，仅表示各自的权威及所有权条款已经记录且可证伪。
+SC-11 的 `EVIDENCE_PARTIAL` 状态仅表示已有静态扫描证据，不代表运行时实现符合性、Owner 验收或证据闭合。SC-14、SC-15 和 SC-16 的 `DOCUMENTED_ONLY` 状态，仅表示各自的权威及所有权条款已经记录且可证伪。TAB-001 与 TEC-006 均为历史引用，不构成 SC-14、SC-15 或 SC-16 当前实现符合性的证明，也不等同于 Owner 接受。
 
 在相应实现证据被独立归因到适用检查点并完成验证之前，对应的 TAB-001 证据块仍保持 `EVIDENCE_REQUIRED`。文件映射、历史证据引用、实现方声明或 Owner 权威裁决，均不能单独闭合检查点。
 
