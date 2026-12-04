@@ -201,7 +201,10 @@ def resolve_impacted_owners(
     impacted: set[str] = set()
 
     for raw_path in changed_paths:
-        norm = raw_path.strip().lstrip("./")
+        norm = raw_path.strip()
+        while norm.startswith("./"):
+            norm = norm[2:]
+        norm = norm.lstrip("/")
         if not norm:
             continue
         lower = norm.lower()

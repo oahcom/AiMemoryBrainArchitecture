@@ -367,5 +367,22 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertIsNone(p2)
         self.assertIn("duplicate field", r2)
 
+    def test_r16_p1_02_dot_prefixed_paths_preserve_leading_dot(self) -> None:
+        from scripts.ci.release_approval import resolve_impacted_owners
+        cfg = {
+            "chief_owner": "A",
+            "owners": {
+                "A": {"role": "Chief", "is_chief_owner": True},
+                "I": {"role": "Security/Governance", "path_prefixes": [".github/", ".cargo/"]},
+            },
+        }
+        owners1, chief1 = resolve_impacted_owners([".github/CODEOWNERS"], cfg)
+        self.assertEqual(owners1, ["I"])
+        self.assertEqual(chief1, "A")
+        owners2, _ = resolve_impacted_owners(["./.github/workflows/ci.yml"], cfg)
+        self.assertEqual(owners2, ["I"])
+        owners3, _ = resolve_impacted_owners(["/.cargo/config.toml"], cfg)
+        self.assertEqual(owners3, ["I"])
+
 if __name__ == "__main__":
     unittest.main()
