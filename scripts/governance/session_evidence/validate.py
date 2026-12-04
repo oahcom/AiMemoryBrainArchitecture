@@ -3352,12 +3352,12 @@ def check_12_blob_pin_integrity(
 def _manifest_path_from_pr(body: str) -> str | None:
     """Resolve the declared Work Item manifest path; None means NONE.
 
-    A declared Work Item ID field wins over every other AID-YYYY-NNN in
+    A declared Work Item ID field wins over every other AID-YYYY-NNN(N) in
     the body: prose that mentions another work item above the declaration
     would otherwise validate the wrong manifest. That is the #1042 defect
     this field exists to fix.
 
-    An absent field falls back to the first AID-YYYY-NNN in the body
+    An absent field falls back to the first AID-YYYY-NNN(N) in the body
     instead of failing, because absence is still the common shape: 15 of
     30 sampled merged pull requests carry no Work Item ID field, and every
     one of them declares AI-assisted work. Making the field mandatory
@@ -3396,10 +3396,10 @@ def _manifest_path_from_pr(body: str) -> str | None:
         # Anything else in the field is a declaration that binds nothing,
         # so it is refused rather than silently ignored: a typo here used
         # to fall through to a prose mention and validate another work item.
-        if not re.fullmatch(r"AID-\d{4}-\d{3}", identifier):
+        if not re.fullmatch(r"AID-\d{4}-\d{3,4}", identifier):
             raise ValidationError(
                 f"PR description: Work Item ID {value.strip()!r} is neither "
-                "AID-YYYY-NNN nor NONE"
+                "AID-YYYY-NNN(N) nor NONE"
             )
 
         return (
@@ -3412,11 +3412,11 @@ def _manifest_path_from_pr(body: str) -> str | None:
     # whole body with the resolver's original pattern, which is
     # case-sensitive on purpose -- the fallback reproduces the old
     # behaviour exactly rather than widening what prose may bind.
-    match = re.search(r"\bAID-\d{4}-\d{3}\b", body)
+    match = re.search(r"\bAID-\d{4}-\d{3,4}\b", body)
 
     if match is None:
         raise ValidationError(
-            "PR description: missing Work Item ID field and no AID-YYYY-NNN "
+            "PR description: missing Work Item ID field and no AID-YYYY-NNN(N) "
             "identifier anywhere in the body (use NONE when the pull request "
             "has no work item)"
         )
