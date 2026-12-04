@@ -771,7 +771,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     return out
 
                 def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
-                    if list(args[:2]) == ["gh", "api"] and "issues/999/comments" in args[2]:
+                    if list(args[:2]) == ["gh", "api"] and any("issues/999/comments" in str(a) for a in args):
                         assert state["cand_sha"], "expected staging candidate sha before approval issue fetch"
                         comments = setup_comments_and_db(db, state["cand_sha"])
                         return json.dumps(comments)
@@ -867,6 +867,21 @@ class ReleaseTrainTests(unittest.TestCase):
             res4 = run_scenario("cross_comment_conflict", setup_conflict)
             self.assertFalse(res4["promoted"])
             self.assertIn("Conflicting approvals", res4["approval_status"])
+
+            # Scenario 5a (R14-P1-01): Duplicate verdict (REJECT then APPROVE) in backup Issue & SQLite reply -> MUST block promotion
+            def setup_dup_verdict(db: Path, sha: str):
+                dup_blk = (
+                    f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+                    f"session_id: {ob_sid}\nverdict: REJECT\nverdict: APPROVE\nrejected_prs: 101\nsummary: dup\n"
+                )
+                _insert_owner(db, ob_sid, "B", sha, dup_blk, "s5a_b_dup.md")
+                _insert_owner(db, oa_sid, "A", sha, _mk_block("A", sha, oa_sid, "APPROVE"), "s5a_a.md")
+                return [
+                    {"body": dup_blk},
+                    {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
+                ]
+            res5a = run_scenario("dup_verdict_fail_closed", setup_dup_verdict)
+            self.assertFalse(res5a["promoted"])
 
             # Scenario 5: Valid end-to-end approval_issue promotion -> MUST succeed
             def setup_valid(db: Path, sha: str):
