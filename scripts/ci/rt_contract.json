@@ -236,16 +236,31 @@
       "id": "RT-13",
       "assertion": "T2 maintenance retry and long-running SQLite readers",
       "criterion": "Maintenance blocked by a long-running reader must exit or retry safely and complete after the reader releases its lock without corrupting authority state.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "--test",
+        "rt_13_maintenance_reader_contention",
+        "t2_retry_scheduler_completes_after_reader_releases_during_backoff",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/memory-storage-sqlite/Cargo.toml",
+        "crates/memory-storage-sqlite/tests/rt_13_maintenance_reader_contention.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT13_MAINTENANCE_RETRY_AFTER_READER_RELEASE"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "Existing T2 reclaim tests do not establish long-reader maintenance retry behavior.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-14",
