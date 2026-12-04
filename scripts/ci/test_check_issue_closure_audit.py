@@ -1,0 +1,652 @@
+#!/usr/bin/env python3
+"""Tests for the read-only GitHub Issue closure audit."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import yaml
+
+from check_issue_closure_audit import (
+    AuditState,
+    FixtureClient,
+    GitHubClient,
+    PermanentAuditError,
+    RetryableAuditError,
+    StaleGenerationError,
+    _event_generation,
+    _next_page_url,
+    _parse_link_header,
+    _validate_repo,
+    audit_issue,
+)
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "ci" / "check_issue_closure_audit.py"
+WORKFLOW = ROOT / ".github" / "workflows" / "issue-closure-audit.yml"
+
+
+def make_issue(
+    number: int = 42,
+    *,
+    state: str = "closed",
+    closed_at: str = "2026-12-03T12:00:00Z",
+) -> dict:
+    return {
+        "number": number,
+        "state": state,
+        "closed_at": closed_at,
+        "title": "Fixture issue",
+    }
+
+
+def make_closed_event(
+    event_id: int = 1001,
+    *,
+    created_at: str = "2026-12-03T12:00:00Z",
+    actor_id: int = 7,
+) -> dict:
+    return {
+        "id": event_id,
+        "event": "closed",
+        "created_at": created_at,
+        "actor": {
+            "id": actor_id,
+            "login": "fixture-actor",
+        },
+    }
+
+
+def make_fixture(
+    *,
+    issue: dict | None = None,
+    events: list[dict] | None = None,
+    recheck_issue: dict | None = None,
+    recheck_events: list[dict] | None = None,
+) -> dict:
+    initial_issue = issue or make_issue()
+    initial_events = events if events is not None else [make_closed_event()]
+    fixture = {
+        "issue": initial_issue,
+        "timeline_pages": [initial_events],
+    }
+    if recheck_issue is not None:
+        fixture["recheck_issue"] = recheck_issue
+    if recheck_events is not None:
+        fixture["recheck_timeline_pages"] = [recheck_events]
+    return fixture
+
+
+class AuditGenerationTestCase(unittest.TestCase):
+    def test_stable_closed_generation_is_verified(self):
+        client = FixtureClient(make_fixture())
+        result = audit_issue(client, "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertFalse(result.stale_generation)
+        self.assertEqual(
+            result.closure_generation,
+            {
+                "latest_closed_event_id": 1001,
+                "closed_at": "2026-12-03T12:00:00.000000Z",
+                "actor_id": 7,
+            },
+        )
+        self.assertEqual(
+            result.state_history,
+            [
+                "OBSERVED_CLOSED",
+                "CLOSURE_GENERATION_IDENTIFIED",
+                "AUDIT_PENDING",
+                "AUDIT_VERIFIED",
+            ],
+        )
+        self.assertEqual(client.phase_calls[42], 2)
+        self.assertEqual(client.timeline_calls[42], 2)
+
+    def test_issue_reopened_during_audit_is_stale_not_verified(self):
+        fixture = make_fixture(
+            recheck_issue=make_issue(state="open", closed_at=None),
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_PENDING)
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertTrue(result.stale_generation)
+        self.assertNotEqual(result.state, AuditState.AUDIT_VERIFIED)
+
+    def test_changed_closure_timestamp_is_stale(self):
+        fixture = make_fixture(
+            recheck_issue=make_issue(
+                closed_at="2026-12-03T13:00:00Z",
+            ),
+            recheck_events=[
+                make_closed_event(
+                    event_id=1002,
+                    created_at="2026-12-03T13:00:00Z",
+                )
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertTrue(result.stale_generation)
+        self.assertEqual(
+            result.start_generation["closed_at"],
+            "2026-12-03T12:00:00.000000Z",
+        )
+        self.assertEqual(
+            result.end_generation["closed_at"],
+            "2026-12-03T13:00:00.000000Z",
+        )
+
+    def test_same_timestamp_but_new_event_id_is_stale(self):
+        fixture = make_fixture(
+            recheck_events=[
+                make_closed_event(event_id=2002),
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertNotEqual(
+            result.start_generation["latest_closed_event_id"],
+            result.end_generation["latest_closed_event_id"],
+        )
+
+    def test_same_timestamp_but_new_actor_is_stale(self):
+        fixture = make_fixture(
+            recheck_events=[
+                make_closed_event(actor_id=99),
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertNotEqual(
+            result.start_generation["actor_id"],
+            result.end_generation["actor_id"],
+        )
+
+    def test_issue_not_closed_fails_permanently(self):
+        fixture = make_fixture(issue=make_issue(state="open", closed_at=None))
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertEqual(result.verdict, "PERMANENT_FAILURE")
+        self.assertFalse(result.stale_generation)
+
+    def test_missing_closed_event_fails_permanently(self):
+        fixture = make_fixture(events=[])
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertIn("no closed event", result.error)
+
+    def test_issue_closed_at_must_match_latest_timeline_event(self):
+        fixture = make_fixture(
+            events=[
+                make_closed_event(
+                    created_at="2026-12-03T11:59:00Z",
+                )
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertIn("does not match", result.error)
+
+    def test_latest_closed_event_is_selected_by_timestamp(self):
+        events = [
+            make_closed_event(
+                event_id=1002,
+                created_at="2026-12-03T12:00:00Z",
+            ),
+            make_closed_event(
+                event_id=1001,
+                created_at="2026-12-03T11:00:00Z",
+            ),
+        ]
+        result = audit_issue(
+            FixtureClient(make_fixture(events=events)),
+            "owner/repo",
+            42,
+        )
+
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(
+            result.closure_generation["latest_closed_event_id"],
+            1002,
+        )
+
+    def test_ambiguous_latest_closed_events_fail_closed(self):
+        fixture = make_fixture(
+            events=[
+                make_closed_event(event_id=1001),
+                make_closed_event(event_id=1002),
+            ],
+        )
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertIn("ambiguous", result.error)
+
+    def test_missing_actor_id_fails_closed(self):
+        event = make_closed_event()
+        event["actor"] = {"login": "missing-id"}
+        result = audit_issue(
+            FixtureClient(make_fixture(events=[event])),
+            "owner/repo",
+            42,
+        )
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertIn("actor is missing id", result.error)
+
+    def test_missing_event_id_fails_closed(self):
+        event = make_closed_event()
+        event.pop("id")
+        result = audit_issue(
+            FixtureClient(make_fixture(events=[event])),
+            "owner/repo",
+            42,
+        )
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertIn("missing a valid id", result.error)
+
+    def test_missing_event_timestamp_fails_closed(self):
+        event = make_closed_event()
+        event.pop("created_at")
+        result = audit_issue(
+            FixtureClient(make_fixture(events=[event])),
+            "owner/repo",
+            42,
+        )
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertIn("created_at", result.error)
+
+    def test_timezone_is_required_for_timestamps(self):
+        issue = make_issue(closed_at="2026-12-03T12:00:00")
+        result = audit_issue(
+            FixtureClient(make_fixture(issue=issue)),
+            "owner/repo",
+            42,
+        )
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertIn("no timezone", result.error)
+
+    def test_duplicate_event_ids_are_deduplicated(self):
+        event = make_closed_event()
+        fixture = make_fixture(events=[event, dict(event)])
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_VERIFIED)
+        self.assertEqual(result.duplicate_events_skipped, 2)
+        self.assertEqual(result.events_seen, 4)
+
+    def test_retryable_transport_failure_is_classified(self):
+        fixture = make_fixture()
+        fixture["simulate_error"] = "network_unreachable"
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_RETRYABLE_FAILURE)
+        self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
+
+    def test_permanent_missing_issue_failure_is_classified(self):
+        fixture = make_fixture()
+        fixture["simulate_error"] = "missing_issue"
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_PERMANENT_FAILURE)
+        self.assertEqual(result.verdict, "PERMANENT_FAILURE")
+
+    def test_final_observation_transport_failure_is_retryable(self):
+        fixture = make_fixture()
+        fixture["simulate_error"] = {"final": "timeout"}
+        result = audit_issue(FixtureClient(fixture), "owner/repo", 42)
+
+        self.assertEqual(result.state, AuditState.AUDIT_RETRYABLE_FAILURE)
+        self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
+        self.assertEqual(result.pages_fetched, 1)
+
+    def test_reconcile_filters_pull_requests_and_open_issues(self):
+        fixture = make_fixture()
+        fixture["issues"] = [
+            make_issue(number=42),
+            {
+                **make_issue(number=43),
+                "pull_request": {"url": "https://api.github.com/example"},
+            },
+            make_issue(number=44, state="open", closed_at=None),
+        ]
+        client = FixtureClient(fixture)
+
+        issues = client.list_closed_issues("owner/repo", 10)
+
+        self.assertEqual([issue["number"] for issue in issues], [42])
+
+
+class TimelinePaginationTestCase(unittest.TestCase):
+    def test_link_header_parses_next_and_last(self):
+        header = (
+            '<https://api.github.com/repos/o/r/issues/1/timeline?page=2>; rel="next", '
+            '<https://api.github.com/repos/o/r/issues/1/timeline?page=5>; rel="last"'
+        )
+        links = _parse_link_header(header)
+
+        self.assertEqual(links["next"].split("page=")[-1], "2")
+        self.assertEqual(links["last"].split("page=")[-1], "5")
+
+    def test_next_page_url_returns_none_without_next_relation(self):
+        self.assertIsNone(
+            _next_page_url(
+                '<https://api.github.com/example?page=5>; rel="last"'
+            )
+        )
+
+    def test_timeline_fetches_all_linked_pages(self):
+        pages = [
+            [make_closed_event(event_id=1001)],
+            [make_closed_event(event_id=1002)],
+        ]
+        client = GitHubClient(token="test-token")
+        responses = [
+            (pages[0], '<https://api.github.com/timeline?page=2>; rel="next"'),
+            (pages[1], None),
+        ]
+
+        with patch.object(client, "_request", side_effect=responses) as request:
+            evidence = client.get_timeline("owner/repo", 42)
+
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(evidence.pages_fetched, 2)
+        self.assertEqual(evidence.events_seen, 2)
+        self.assertEqual(len(evidence.events), 2)
+
+    def test_full_page_without_link_header_requests_next_page(self):
+        full_page = [
+            {
+                "id": index,
+                "event": "commented",
+                "created_at": "2026-12-03T10:00:00Z",
+            }
+            for index in range(100)
+        ]
+        client = GitHubClient(token="test-token")
+        responses = [
+            (full_page, None),
+            ([], None),
+        ]
+
+        with patch.object(client, "_request", side_effect=responses) as request:
+            evidence = client.get_timeline("owner/repo", 42)
+
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(evidence.pages_fetched, 2)
+        self.assertEqual(evidence.events_seen, 100)
+
+    def test_timeline_rejects_non_array_response(self):
+        client = GitHubClient(token="test-token")
+        with patch.object(client, "_request", return_value=({"bad": "shape"}, None)):
+            with self.assertRaises(RetryableAuditError):
+                client.get_timeline("owner/repo", 42)
+
+    def test_timeline_rejects_event_without_id(self):
+        client = GitHubClient(token="test-token")
+        with patch.object(
+            client,
+            "_request",
+            return_value=([{"event": "closed"}], None),
+        ):
+            with self.assertRaises(PermanentAuditError):
+                client.get_timeline("owner/repo", 42)
+
+    def test_timeline_deduplicates_repeated_ids_across_pages(self):
+        event = make_closed_event()
+        client = GitHubClient(token="test-token")
+        responses = [
+            ([event], '<https://api.github.com/timeline?page=2>; rel="next"'),
+            ([dict(event)], None),
+        ]
+
+        with patch.object(client, "_request", side_effect=responses):
+            evidence = client.get_timeline("owner/repo", 42)
+
+        self.assertEqual(evidence.events_seen, 2)
+        self.assertEqual(evidence.duplicate_events_skipped, 1)
+        self.assertEqual(len(evidence.events), 1)
+
+
+class HttpClientContractTestCase(unittest.TestCase):
+    def test_request_object_is_explicitly_get_only(self):
+        client = GitHubClient(token="test-token")
+        with patch("check_issue_closure_audit.urllib.request.urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value.read.return_value = b"{}"
+            urlopen.return_value.__enter__.return_value.headers.get.return_value = None
+            client._request("https://api.github.com/example")
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.get_method(), "GET")
+
+    def test_http_429_is_retryable(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            429,
+            "rate limited",
+            {},
+            None,
+        )
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(RetryableAuditError):
+                client._request("https://api.github.com/example")
+
+    def test_http_403_is_retryable(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            403,
+            "rate limited",
+            {},
+            None,
+        )
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(RetryableAuditError):
+                client._request("https://api.github.com/example")
+
+    def test_http_404_is_permanent(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            404,
+            "not found",
+            {},
+            None,
+        )
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(PermanentAuditError):
+                client._request("https://api.github.com/example")
+
+    def test_http_500_is_retryable(self):
+        client = GitHubClient(token="test-token")
+        error = __import__("urllib.error").error.HTTPError(
+            "https://api.github.com/example",
+            500,
+            "server error",
+            {},
+            None,
+        )
+        with patch(
+            "check_issue_closure_audit.urllib.request.urlopen",
+            side_effect=error,
+        ):
+            with self.assertRaises(RetryableAuditError):
+                client._request("https://api.github.com/example")
+
+
+class CliAndOutputTestCase(unittest.TestCase):
+    def test_repo_validation_accepts_owner_repository(self):
+        self.assertEqual(_validate_repo("owner/repo"), "owner/repo")
+
+    def test_repo_validation_rejects_malformed_values(self):
+        for value in ("", "owner", "owner/repo/extra", "../repo", "owner repo"):
+            with self.subTest(value=value):
+                with self.assertRaises(PermanentAuditError):
+                    _validate_repo(value)
+
+    def test_cli_writes_structured_json_and_summary(self):
+        fixture = make_fixture()
+        with tempfile.TemporaryDirectory() as directory:
+            fixture_path = Path(directory) / "fixture.json"
+            output_path = Path(directory) / "summary.json"
+            summary_path = Path(directory) / "step-summary.md"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--repo",
+                    "owner/repo",
+                    "--issue-number",
+                    "42",
+                    "--fixture",
+                    str(fixture_path),
+                    "--output-json",
+                    str(output_path),
+                    "--step-summary",
+                    str(summary_path),
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            output = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertTrue(output["read_only"])
+            self.assertEqual(output["totals"]["verified"], 1)
+            self.assertIn("AUDIT_VERIFIED", output_path.read_text(encoding="utf-8"))
+            self.assertIn("Issue Closure Audit", summary_path.read_text(encoding="utf-8"))
+
+    def test_cli_returns_retryable_exit_code(self):
+        fixture = make_fixture()
+        fixture["simulate_error"] = "network"
+        with tempfile.TemporaryDirectory() as directory:
+            fixture_path = Path(directory) / "fixture.json"
+            fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--repo",
+                    "owner/repo",
+                    "--issue-number",
+                    "42",
+                    "--fixture",
+                    str(fixture_path),
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+
+        self.assertEqual(completed.returncode, 2)
+
+    def test_cli_requires_audit_target(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--repo",
+                "owner/repo",
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+        self.assertEqual(completed.returncode, 1)
+        self.assertIn("specify --issue-number", completed.stderr)
+
+
+class WorkflowContractTestCase(unittest.TestCase):
+    def test_workflow_is_valid_yaml_and_read_only(self):
+        data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        self.assertIsInstance(data, dict)
+
+        # PyYAML's YAML 1.1 loader treats the key "on" as boolean True.
+        triggers = data.get("on", data.get(True))
+        self.assertIsInstance(triggers, dict)
+        self.assertIn("issues", triggers)
+        self.assertIn("schedule", triggers)
+        self.assertIn("workflow_dispatch", triggers)
+
+        permissions = data.get("permissions", {})
+        self.assertEqual(permissions, {"contents": "read", "issues": "read"})
+
+        job_permissions = data["jobs"]["audit"]["permissions"]
+        self.assertEqual(
+            job_permissions,
+            {"contents": "read", "issues": "read"},
+        )
+
+    def test_workflow_runs_tests_before_audit(self):
+        data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        steps = data["jobs"]["audit"]["steps"]
+        names = [step.get("name", "") for step in steps]
+
+        self.assertIn("Self-test", names)
+        self.assertIn("Run read-only issue closure audit", names)
+        self.assertLess(
+            names.index("Self-test"),
+            names.index("Run read-only issue closure audit"),
+        )
+
+    def test_workflow_does_not_grant_write_permissions(self):
+        source = WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotRegex(
+            source,
+            r"(?im)^\s*(contents|issues|pull-requests)\s*:\s*write\s*$",
+        )
+
+    def test_workflow_references_only_existing_repository_paths(self):
+        source = WORKFLOW.read_text(encoding="utf-8")
+        paths = re.findall(
+            r"(?:python3\s+)?((?:scripts/ci/)[A-Za-z0-9_./-]+\.py)",
+            source,
+        )
+
+        self.assertTrue(paths)
+        for relative_path in paths:
+            with self.subTest(path=relative_path):
+                self.assertTrue((ROOT / relative_path).is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()
