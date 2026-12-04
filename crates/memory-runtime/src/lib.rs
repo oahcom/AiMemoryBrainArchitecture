@@ -19,6 +19,7 @@ pub use forget_fence_activation::{
     decide_activation, ActivationCandidate, ActivationDecision, FenceAuthorityState,
     ForgetFenceBinding, SchemaArtifactFacts,
 };
+pub mod lock_arbiter;
 pub use memory_domain::{AggregateRevision, ForgetFenceGeneration, GenerationFormatError};
 
 use std::collections::BTreeSet;

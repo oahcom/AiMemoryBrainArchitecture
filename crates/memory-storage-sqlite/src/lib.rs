@@ -9,6 +9,7 @@ pub mod forget;
 pub mod fts5;
 pub mod identity_authority;
 mod path_preflight;
+pub mod recovery_cas;
 pub mod uow;
 pub use path_preflight::{preflight_database_path, SqliteDatabasePathError};
 pub mod uow_ports;
