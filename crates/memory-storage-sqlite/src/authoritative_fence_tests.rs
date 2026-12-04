@@ -762,3 +762,50 @@ mod moved_cli_primitive_tests {
         cleanup(&path);
     }
 }
+#[test]
+fn db_clock_is_used_by_apply_authoritative_forget_fence_inner() {
+    let path = temp_db_path("db-clock");
+    remove_db_files(&path);
+    let mut store = SqliteMemoryStorage::open(&path).expect("open store");
+    store
+        .create_memory(memory(), &[scope()])
+        .expect("create memory");
+    store
+        .connection
+        .execute_batch(
+            "CREATE TRIGGER db_clock_guard BEFORE INSERT ON authoritative_canonical_fences
+         WHEN NEW.recorded_at IS NOT strftime('%Y-%m-%dT%H:%M:%fZ','now')
+         BEGIN SELECT RAISE(ABORT, 'DB clock mismatch'); END;",
+        )
+        .expect("install DB-clock trigger");
+    let fence = authoritative_fence("m1", 5, 9, 4, "db-clock");
+    store
+        .apply_authoritative_forget_fence_inner(&fence, &[scope()])
+        .expect("apply authoritative fence");
+    let value: String = store
+        .connection
+        .query_row(
+            "SELECT recorded_at FROM authoritative_canonical_fences WHERE target_id='m1'",
+            [],
+            |r| r.get(0),
+        )
+        .expect("read recorded_at");
+    let b = value.as_bytes();
+    assert!(
+        value.len() == 24
+            && value[..4].parse::<u32>().is_ok_and(|y| y >= 2000)
+            && [0..4, 5..7, 8..10, 11..13, 14..16, 17..19, 20..23]
+                .iter()
+                .all(|r| b[r.clone()].iter().all(u8::is_ascii_digit))
+            && b[4] == b'-'
+            && b[7] == b'-'
+            && b[10] == b'T'
+            && b[13] == b':'
+            && b[16] == b':'
+            && b[19] == b'.'
+            && b[23] == b'Z',
+        "recorded_at is not YYYY-MM-DDTHH:MM:SS.sssZ: {value}"
+    );
+    drop(store);
+    remove_db_files(&path);
+}
