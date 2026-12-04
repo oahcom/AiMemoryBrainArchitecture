@@ -2928,6 +2928,75 @@ class NoRelatedIssueDeclarationTests(unittest.TestCase):
         ):
             validate.parse_pr_issue_table(body, REPOSITORY)
 
+    def test_none_with_empty_mapping_table_and_following_two_column_tables(self):
+        body = (
+            "## Related issue(s)\n\n"
+            "NONE\n\n"
+            "## AI-assisted work\n\n"
+            "NO\n\n"
+            "## Session evidence reference(s)\n\n"
+            "N/A\n\n"
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+            "\n"
+            "## Verification\n\n"
+            "| Command | Result |\n"
+            "| --- | --- |\n"
+            "| pytest | pass |\n\n"
+            "| State | APPROVED_TOOLS_CATALOG_SHA256 |\n"
+            "| --- | --- |\n"
+            "| APPROVED | deadbeef |\n"
+        )
+        self.assertEqual(
+            validate.parse_pr_issue_table(body, REPOSITORY),
+            {},
+        )
+
+    def test_mapping_table_with_three_column_data_row_is_accepted(self):
+        body = (
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+            "| https://github.com/oahcom/"
+            "AiMemoryBrainArchitecture/issues/101 | "
+            "YES | evidence.md |\n"
+        )
+        self.assertEqual(
+            validate.parse_pr_issue_table(body, REPOSITORY),
+            {101: ("YES", ["evidence.md"])},
+        )
+
+    def test_mapping_table_rejects_two_column_data_row(self):
+        body = (
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+            "| https://github.com/oahcom/"
+            "AiMemoryBrainArchitecture/issues/101 | "
+            "YES | evidence.md |\n"
+            "| Command | Result |\n"
+        )
+        with self.assertRaisesRegex(
+            validate.ValidationError,
+            "each row must have exactly three columns",
+        ):
+            validate.parse_pr_issue_table(body, REPOSITORY)
+
+    def test_none_with_empty_mapping_table_and_following_prose_is_accepted(self):
+        body = (
+            "Related issue(s): NONE\n\n"
+            "| Related Issue | Issue AI-assisted work | "
+            "Evidence refs for this Issue |\n"
+            "| --- | --- | --- |\n"
+            "\n"
+            "Some prose paragraph after the table.\n"
+        )
+        self.assertEqual(
+            validate.parse_pr_issue_table(body, REPOSITORY),
+            {},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
