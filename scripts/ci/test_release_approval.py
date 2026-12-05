@@ -743,5 +743,78 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                     diff_summary="1 file changed",
                 )
 
+    def test_required_six_fields_and_approve_rejected_prs_fail_closed(self) -> None:
+        sid = "66666666-6666-4666-8666-666666666666"
+        # Missing rejected_prs -> Fail-Closed
+        missing_rej = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nsummary: ok\n"
+        )
+        p1, r1 = ra.parse_owner_approval(
+            missing_rej, expected_owner="D", expected_sha=SHA, expected_session_id=sid, require_expected_session_id=True
+        )
+        self.assertIsNone(p1)
+        self.assertIn("missing required field", r1)
+        self.assertIn("rejected_prs", r1)
+
+        # Missing summary -> Fail-Closed
+        missing_sum = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\n"
+        )
+        p2, r2 = ra.parse_owner_approval(
+            missing_sum, expected_owner="D", expected_sha=SHA, expected_session_id=sid, require_expected_session_id=True
+        )
+        self.assertIsNone(p2)
+        self.assertIn("missing required field", r2)
+        self.assertIn("summary", r2)
+
+        # Empty summary -> Fail-Closed
+        empty_sum = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary:   \n"
+        )
+        p3, r3 = ra.parse_owner_approval(
+            empty_sum, expected_owner="D", expected_sha=SHA, expected_session_id=sid, require_expected_session_id=True
+        )
+        self.assertIsNone(p3)
+        self.assertIn("empty summary", r3)
+
+        # Empty rejected_prs -> Fail-Closed
+        empty_rej = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs:   \nsummary: ok\n"
+        )
+        p4, r4 = ra.parse_owner_approval(
+            empty_rej, expected_owner="D", expected_sha=SHA, expected_session_id=sid, require_expected_session_id=True
+        )
+        self.assertIsNone(p4)
+        self.assertIn("empty rejected_prs", r4)
+
+        # APPROVE with non-canonical rejected_prs -> Fail-Closed
+        non_canon_rej = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: pending\nsummary: ok\n"
+        )
+        p5, r5 = ra.parse_owner_approval(
+            non_canon_rej, expected_owner="D", expected_sha=SHA, expected_session_id=sid, require_expected_session_id=True
+        )
+        self.assertIsNone(p5)
+        self.assertIn("requires rejected_prs to be", r5)
+
+        # APPROVE with empty-list canonical value [] -> PASS
+        empty_list_ok = (
+            f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: []\nsummary: verified\n"
+        )
+        p6, r6 = ra.parse_owner_approval(
+            empty_list_ok, expected_owner="D", expected_sha=SHA, expected_session_id=sid, require_expected_session_id=True
+        )
+        self.assertIsNotNone(p6, r6)
+        assert p6 is not None
+        self.assertEqual(p6.verdict, "APPROVE")
+        self.assertEqual(p6.rejected_prs, ())
+
+
 if __name__ == "__main__":
     unittest.main()

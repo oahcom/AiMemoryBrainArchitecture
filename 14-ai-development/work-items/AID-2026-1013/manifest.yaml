@@ -31,6 +31,9 @@ session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: "9router-hermes-subagent"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1013/prompt-v1.md"
+    executed_prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    executed_prompt_bytes: 0
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-1013/session-evidence.md"
@@ -41,13 +44,4 @@ implementation:
     restore_gate.rs and identity_authority.rs write the database clock; recorded_at() deleted.
   files_changed: ["crates/memory-storage-sqlite/src/authority.rs", "crates/memory-storage-sqlite/src/authoritative_fence.rs", "crates/memory-storage-sqlite/src/forget.rs", "crates/memory-storage-sqlite/src/restore_gate.rs", "crates/memory-storage-sqlite/src/identity_authority.rs", "crates/memory-storage-sqlite/src/lib.rs", "crates/memory-storage-sqlite/src/authoritative_fence_tests.rs", "crates/memory-storage-sqlite/src/forget_authorized_tests.rs", "crates/memory-storage-sqlite/tests/db_clock_fence_timestamps.rs"]
   tests: ["PASS: cargo test -p memory-storage-sqlite.", "PASS: clippy --all-targets -- -D warnings.", "RED (proof): production reverted, 6 db_clock tests fail on trigger ABORT."]
-review:
-  required: true
-  status: PENDING
-  implementation_identity: "AI-assisted authoring; coordinator local application and verification"
-  reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: null
-  exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+review: {required: true, status: PENDING, implementation_identity: "AI-assisted authoring; coordinator local application and verification", reviewer_identity: NOT_ASSIGNED, evidence_refs: [], blocker_reason: null, exception_ref: null, reviewed_base_sha: null, reviewed_head_sha: null}

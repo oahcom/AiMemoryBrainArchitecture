@@ -426,11 +426,18 @@ def _parse_single_approval_block(
             continue
         fields[key] = m.group(2).strip().strip("`")
 
-    owner = fields.get("owner", "").upper()
-    sha = fields.get("release_sha", "")
-    session_id = fields.get("session_id", "")
-    verdict = fields.get("verdict", "").upper()
-    summary = fields.get("summary", "")
+    missing_keys = sorted(_ALLOWED_APPROVAL_KEYS - set(fields.keys()))
+    if missing_keys:
+        return None, (
+            f"Owner {expected_owner}: missing required field(s) {', '.join(missing_keys)} "
+            f"in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
+        )
+
+    owner = fields["owner"].upper()
+    sha = fields["release_sha"]
+    session_id = fields["session_id"]
+    verdict = fields["verdict"].upper()
+    summary = fields["summary"].strip()
 
     if owner != expected_owner.upper():
         return None, f"Owner mismatch: expected {expected_owner}, got {owner!r}"
@@ -447,10 +454,14 @@ def _parse_single_approval_block(
         return None, f"Owner {expected_owner}: missing valid session_id"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"
+    if not summary:
+        return None, f"Owner {expected_owner}: empty summary in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
 
-    raw_rejected = fields.get("rejected_prs", "")
+    raw_rejected = fields["rejected_prs"].strip()
+    if not raw_rejected:
+        return None, f"Owner {expected_owner}: empty rejected_prs in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
     rejected_prs: list[int] = []
-    if raw_rejected and raw_rejected.lower() not in ("none", "n/a", "-"):
+    if raw_rejected.lower() not in ("none", "[]"):
         for token in PR_NUM_RE.findall(raw_rejected):
             rejected_prs.append(int(token))
     if verdict == "APPROVE" and extra_lines and _OWNER_BODY_CONFLICT_RE.search("\n".join(extra_lines)):
@@ -459,6 +470,11 @@ def _parse_single_approval_block(
         return None, f"Owner {expected_owner}: conflicting rejection phrase in summary (Fail-Closed)"
     if verdict == "APPROVE" and rejected_prs:
         return None, f"Owner {expected_owner}: contradictory APPROVE verdict with non-empty rejected_prs {rejected_prs!r} (Fail-Closed)"
+    if verdict == "APPROVE" and raw_rejected.lower() not in ("none", "[]"):
+        return None, (
+            f"Owner {expected_owner}: APPROVE verdict requires rejected_prs to be 'none' or '[]', "
+            f"got {raw_rejected!r} (Fail-Closed)"
+        )
 
     return (
         OwnerApproval(

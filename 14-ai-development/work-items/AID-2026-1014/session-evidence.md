@@ -1,6 +1,6 @@
 # Session role / use case
 
-Implementation authoring and governance convergence for AID-2026-1014 (PR #2799, Issue #2806): upgrade Owner A–I prompts to `v2`/`v3`, prepend Global ChatGPT Session Contract v2 in `scripts/ci/release_approval.py`, update `scripts/ci/generate_baseline_digest.py`, add `.ai/BASELINE_PROMPT.md` with `.ai` non-documentation exclusion registration, and remove the dangling absent-prompt sentinel in `AID-2026-1013/manifest.yaml` per the `AID-2026-261` precedent.
+Implementation authoring and governance convergence for AID-2026-1014 (PR #2799, Issue #2806): upgrade Owner A–I prompts to `v2`/`v3`, prepend Global ChatGPT Session Contract v2 in `scripts/ci/release_approval.py`, update `scripts/ci/generate_baseline_digest.py`, add `.ai/BASELINE_PROMPT.md` with `.ai` non-documentation exclusion registration, and harden `_parse_single_approval_block` in `scripts/ci/release_approval.py` to enforce all 6 required fields fail-closed.
 
 ## Actual AI input
 
@@ -13,7 +13,7 @@ Authorized operator brief recorded verbatim in `14-ai-development/work-items/AID
 - Updated `scripts/ci/release_approval.py` (`build_owner_review_prompt` prepends Global Contract v2 via `trusted_ref` with fail-closed checks and fallback) and `scripts/ci/test_release_approval.py`.
 - Updated `scripts/ci/generate_baseline_digest.py` (`scope_repository`, `v2_owners`/`v3_owners`, `ai-memory-adapter`) and `scripts/ci/test_generate_baseline_digest.py`.
 - Added `.ai/BASELINE_PROMPT.md` (4024 bytes <= 4096, embedded bilingual EN/ZH) and registered `.ai` / `.ai/BASELINE_PROMPT.md` exclusion in `00-governance/document-scope-registry.yaml` and `scripts/check_bilingual_docs.py`.
-- Removed the 3 dangling sentinel lines in `14-ai-development/work-items/AID-2026-1013/manifest.yaml` (preserving `NOT_VERIFIED` / `NOT_RECORDED` states) per `AID-2026-261` precedent.
+- Hardened `_parse_single_approval_block` in `scripts/ci/release_approval.py` to require all 6 fields explicitly (with non-empty `summary` and canonical `none`/`[]` `rejected_prs` on `APPROVE`) and added negative unit tests.
 
 ## Coordinator verification
 
