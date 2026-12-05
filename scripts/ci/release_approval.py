@@ -366,6 +366,8 @@ def build_owner_review_prompt(
         f"- Independently verify cross-PR semantic conflicts, architecture and security invariants, edge cases, reversibility/rollback safety, and test blind spots.\n"
         f"- Cite exact repository file paths, symbols, or named invariants in `summary` so the rationale is concrete and auditable.\n"
         f"- Reject and populate exact offending PR numbers in `rejected_prs` if ANY real defect or material unverified risk exists; do not approve on absence of a reproduced failure.\n\n"
+        f"## Trusted Session ID Handling\n"
+        f"If your own `so-mcp` session UUID is not directly visible in-context, write `session_id: NOT_AVAILABLE`. Never fabricate a session UUID; the trusted dispatcher binds your verified `session_id` automatically.\n\n"
         f"## Mandatory Output Contract\n"
         f"Evaluate cross-PR semantic conflicts, domain/architecture invariants, "
         f"test blind spots, reversibility, and scope fidelity within your authority. "
@@ -374,7 +376,7 @@ def build_owner_review_prompt(
         f"AIMBA_RELEASE_APPROVAL:\n"
         f"owner: {owner_id}\n"
         f"release_sha: {release_sha}\n"
-        f"session_id: <your-cold-start-session-id>\n"
+        f"session_id: NOT_AVAILABLE (if your own so-mcp UUID is not directly visible in-context; otherwise use the visible UUID)\n"
         f"verdict: APPROVE or REJECT\n"
         f"rejected_prs: <comma-separated PR numbers if REJECT, else none>\n"
         f"summary: <concise one-line rationale>\n"
@@ -421,14 +423,16 @@ def _parse_single_approval_block(
         return None, f"Owner mismatch: expected {expected_owner}, got {owner!r}"
     if sha != expected_sha:
         return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha!r})"
-    if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
+    trusted_session_id = (expected_session_id or "").strip()
+    if require_expected_session_id and not trusted_session_id:
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
-    if expected_session_id:
-        is_uuid = bool(re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", session_id, re.IGNORECASE))
-        if is_uuid and session_id != expected_session_id:
-            return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {expected_session_id!r})"
-        session_id = expected_session_id
-    elif not session_id or session_id.startswith("<"):
+    session_id_placeholder = session_id.strip().lower() in {"not_available", "n/a", "auto"}
+    if trusted_session_id:
+        if session_id_placeholder:
+            session_id = trusted_session_id
+        elif session_id != trusted_session_id:
+            return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {trusted_session_id!r})"
+    elif not session_id or session_id.startswith("<") or session_id_placeholder:
         return None, f"Owner {expected_owner}: missing valid session_id"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"

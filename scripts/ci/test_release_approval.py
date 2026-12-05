@@ -57,6 +57,9 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertIn("Do NOT anchor on green CI checks", prompt)
         self.assertIn("exact repository file paths, symbols", prompt)
         self.assertIn("ANY real defect or material unverified risk", prompt)
+        self.assertIn("session_id: NOT_AVAILABLE", prompt)
+        self.assertIn("Never fabricate a session UUID", prompt)
+        self.assertIn("trusted dispatcher binds your verified `session_id` automatically", prompt)
 
     def test_approve_summary_rejects_boilerplate_and_short_text_but_accepts_technical_rationale(self) -> None:
         def approval(summary: str) -> str:
@@ -170,6 +173,68 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         assert rej is not None
         self.assertEqual(rej.verdict, "REJECT")
         self.assertEqual(rej.rejected_prs, (2710, 2712))
+
+    def test_not_available_session_id_is_bound_to_trusted_dispatcher_session(self) -> None:
+        trusted_sid = "11111111-1111-4111-8111-111111111111"
+        block = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: D\n"
+            f"release_sha: {SHA}\n"
+            "session_id: NOT_AVAILABLE\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: SQLite transaction rollback preserves the forget fence invariant.\n"
+        )
+        parsed, reason = ra.parse_owner_approval(
+            block,
+            expected_owner="D",
+            expected_sha=SHA,
+            expected_session_id=trusted_sid,
+            require_expected_session_id=True,
+        )
+        self.assertEqual(reason, "OK")
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed.session_id, trusted_sid)
+
+    def test_mismatched_session_id_is_rejected_even_with_trusted_dispatcher_session(self) -> None:
+        trusted_sid = "11111111-1111-4111-8111-111111111111"
+        fake_sid = "22222222-2222-4222-8222-222222222222"
+        block = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: D\n"
+            f"release_sha: {SHA}\n"
+            f"session_id: {fake_sid}\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: SQLite transaction rollback preserves the forget fence invariant.\n"
+        )
+        parsed, reason = ra.parse_owner_approval(
+            block,
+            expected_owner="D",
+            expected_sha=SHA,
+            expected_session_id=trusted_sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNone(parsed)
+        self.assertIn("session_id mismatch", reason)
+
+    def test_not_available_session_id_is_rejected_without_trusted_dispatcher_session(self) -> None:
+        block = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: D\n"
+            f"release_sha: {SHA}\n"
+            "session_id: NOT_AVAILABLE\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: SQLite transaction rollback preserves the forget fence invariant.\n"
+        )
+        parsed, reason = ra.parse_owner_approval(
+            block,
+            expected_owner="D",
+            expected_sha=SHA,
+        )
+        self.assertIsNone(parsed)
+        self.assertIn("missing valid session_id", reason)
 
     def test_verify_all_owners_requires_bi_plus_chief_a_distinct_sessions(self) -> None:
         approvals = [
@@ -604,7 +669,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             "AIMBA_RELEASE_APPROVAL:\n"
             "owner: A\n"
             f"release_sha: {sha}\n"
-            "session_id: UNAVAILABLE\n"
+            "session_id: NOT_AVAILABLE\n"
             "verdict: REJECT\n"
             "rejected_prs: 2790\n"
             "summary: \"PR #2790 conflicts with canonical 11-field contract\"\n"
