@@ -5,13 +5,10 @@ use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
-use memory_storage_sqlite::authority::{
-    AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority,
-};
+use memory_storage_sqlite::authority::{AdvanceFenceRequest, DAuthorityPort, SqliteDAuthority};
 use memory_storage_sqlite::fts5::{
-    erase_and_reindex_in_tx, rebuild_fts5_index_in_tx,
-    rebuild_fts5_index_with_authority_in_tx, upsert_fts5_entry_in_tx,
-    Fts5ConsistencyMode, Fts5SearchRequest,
+    erase_and_reindex_in_tx, rebuild_fts5_index_in_tx, rebuild_fts5_index_with_authority_in_tx,
+    upsert_fts5_entry_in_tx, Fts5ConsistencyMode, Fts5SearchRequest,
 };
 use memory_storage_sqlite::SqliteMemoryStorage;
 use rusqlite::{Connection, OptionalExtension};
@@ -39,10 +36,7 @@ impl Fixture {
             .duration_since(UNIX_EPOCH)
             .expect("system clock")
             .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "rt02-{}-{nonce}.sqlite",
-            std::process::id()
-        ));
+        let path = std::env::temp_dir().join(format!("rt02-{}-{nonce}.sqlite", std::process::id()));
         let store = SqliteMemoryStorage::open(&path).expect("open database");
         Self { path, store }
     }
@@ -145,10 +139,7 @@ fn seed(store: &mut SqliteMemoryStorage, memory_id: &str, token: &str) {
         .expect("commit version");
 }
 
-fn add_d_fence(
-    tx: &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>,
-    memory_id: &str,
-) {
+fn add_d_fence(tx: &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_id: &str) {
     use memory_event_store::uow_ports::CanonicalCommitPort;
     use memory_storage_sqlite::uow_ports::SqliteCanonicalCommit;
 
@@ -221,12 +212,9 @@ fn local_projection_neither_vetoes_writes_nor_authorizes_erasure() {
 
     // Public insert, followed by conflict/replacement.
     assert_eq!(
-        fixture.store.upsert_fts5_entry(
-            "m-local",
-            "m-local-v1",
-            "rt02localtoken",
-            &[scope()],
-        ),
+        fixture
+            .store
+            .upsert_fts5_entry("m-local", "m-local-v1", "rt02localtoken", &[scope()],),
         Ok(())
     );
     assert_eq!(
@@ -285,10 +273,7 @@ fn local_projection_neither_vetoes_writes_nor_authorizes_erasure() {
         );
         tx.commit().expect("commit no-op erase");
     }
-    assert_eq!(
-        fixture.store.erase_and_reindex(&[id("m-local")]),
-        Ok(0)
-    );
+    assert_eq!(fixture.store.erase_and_reindex(&[id("m-local")]), Ok(0));
     assert_eq!(fixture.count_document("m-local"), 1);
 }
 
@@ -328,7 +313,10 @@ fn authoritative_d_fence_gates_writes_rebuild_and_erasure() {
 
     // A new document and a replacement of the existing document must both fail.
     {
-        let mut tx = fixture.store.begin_write().expect("begin denied insert UoW");
+        let mut tx = fixture
+            .store
+            .begin_write()
+            .expect("begin denied insert UoW");
         assert_eq!(
             upsert_fts5_entry_in_tx(
                 &mut tx,
@@ -386,10 +374,7 @@ fn authoritative_d_fence_gates_writes_rebuild_and_erasure() {
     );
 
     // The authoritative D fence permits erasure through the public API.
-    assert_eq!(
-        fixture.store.erase_and_reindex(&[id("m-d-fenced")]),
-        Ok(1)
-    );
+    assert_eq!(fixture.store.erase_and_reindex(&[id("m-d-fenced")]), Ok(1));
     assert_eq!(fixture.count_document("m-d-fenced"), 0);
 
     // Ordinary and authority-aware rebuilds must never resurrect the D-fenced document.

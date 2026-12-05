@@ -325,11 +325,7 @@ fn assert_anti_rollback_matrix(
     anchor_path: &Path,
     t1_sequence: i64,
 ) {
-    let ahead_anchors = [
-        (t1_sequence as u64 + 1, 1, 1),
-        (1, 2, 1),
-        (1, 1, 2),
-    ];
+    let ahead_anchors = [(t1_sequence as u64 + 1, 1, 1), (1, 2, 1), (1, 1, 2)];
 
     for (d_fence_generation, i_permission_epoch, d_commit_cursor) in ahead_anchors {
         let anchor = AntiRollbackAnchor {
@@ -361,7 +357,8 @@ fn assert_anti_rollback_matrix(
     std::fs::copy(backup, &unbound).unwrap();
     {
         let conn = Connection::open(&unbound).unwrap();
-        conn.execute("DELETE FROM restore_anchor_binding", []).unwrap();
+        conn.execute("DELETE FROM restore_anchor_binding", [])
+            .unwrap();
     }
     SqliteMemoryStorage::write_anti_rollback_anchor(
         anchor_path,
@@ -373,9 +370,10 @@ fn assert_anti_rollback_matrix(
         },
     )
     .unwrap();
-    assert!(store.restore_backup_with_gate(&unbound, anchor_path).is_err());
+    assert!(store
+        .restore_backup_with_gate(&unbound, anchor_path)
+        .is_err());
     remove_database_files(&unbound);
-
 }
 
 fn assert_isolated_cursor_rollback(
@@ -411,7 +409,8 @@ fn assert_canonical_commit_authority_gate(
 
     {
         let conn = Connection::open(&missing_auth).unwrap();
-        conn.execute("DELETE FROM canonical_commit_authority", []).unwrap();
+        conn.execute("DELETE FROM canonical_commit_authority", [])
+            .unwrap();
     }
 
     let matching_anchor = AntiRollbackAnchor {
@@ -517,7 +516,9 @@ fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence:
     )
     .unwrap();
     assert_eq!(
-        equal_store.restore_backup_with_gate(snapshot, anchor_path).unwrap(),
+        equal_store
+            .restore_backup_with_gate(snapshot, anchor_path)
+            .unwrap(),
         RestoreOutcome::Activated
     );
     drop(equal_store);
@@ -528,8 +529,7 @@ fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence:
 fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     let paths = Paths::new();
 
-    let mut store =
-        SqliteMemoryStorage::open(&paths.database).expect("open primary database");
+    let mut store = SqliteMemoryStorage::open(&paths.database).expect("open primary database");
     seed(&mut store);
 
     {
@@ -566,9 +566,17 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     assert_eq!(t2.cleanup_state, "done");
     assert_eq!(t2.canary_hits, 0);
     assert_eq!(t2.erased_documents, 0);
-    assert!(store.pending_forget_cleanup().expect("read cleanup queue").is_empty());
+    assert!(store
+        .pending_forget_cleanup()
+        .expect("read cleanup queue")
+        .is_empty());
 
-    assert_eq!(store.canary_hits(CANARY.as_bytes()).expect("scan DB and sidecars"), 0);
+    assert_eq!(
+        store
+            .canary_hits(CANARY.as_bytes())
+            .expect("scan DB and sidecars"),
+        0
+    );
     assert_sidecars_clean(&paths.database);
     assert_physical_unrecoverability(&paths.database);
 
@@ -597,8 +605,8 @@ fn rollback_journal_delete_mode_purge_leaves_no_journal_or_canary() {
     let paths = Paths::new();
 
     {
-        let connection = Connection::open(&paths.delete_database)
-            .expect("open rollback-journal database");
+        let connection =
+            Connection::open(&paths.delete_database).expect("open rollback-journal database");
         let journal_mode: String = connection
             .query_row("PRAGMA journal_mode=DELETE", [], |row| row.get(0))
             .expect("switch to DELETE journal mode");
@@ -619,11 +627,9 @@ fn rollback_journal_delete_mode_purge_leaves_no_journal_or_canary() {
             .expect("insert rollback-journal canary");
 
         let stored: Vec<u8> = connection
-            .query_row(
-                "SELECT payload FROM purge_probe WHERE id=1",
-                [],
-                |row| row.get(0),
-            )
+            .query_row("SELECT payload FROM purge_probe WHERE id=1", [], |row| {
+                row.get(0)
+            })
             .expect("read seeded canary");
         assert_eq!(stored, CANARY.as_bytes());
 
@@ -637,7 +643,10 @@ fn rollback_journal_delete_mode_purge_leaves_no_journal_or_canary() {
             .expect("purge and compact rollback-journal database");
     }
 
-    assert_eq!(file_canary_hits(&paths.delete_database, CANARY.as_bytes()), 0);
+    assert_eq!(
+        file_canary_hits(&paths.delete_database, CANARY.as_bytes()),
+        0
+    );
 
     let journal_path = {
         let mut name = paths.delete_database.as_os_str().to_os_string();
@@ -664,14 +673,12 @@ struct PhysicalPurgeEvidenceMatrix {
 #[test]
 fn rt14_physical_purge_evidence_matrix() {
     let paths = Paths::new();
-    let mut store =
-        SqliteMemoryStorage::open(&paths.database).expect("open primary database");
+    let mut store = SqliteMemoryStorage::open(&paths.database).expect("open primary database");
 
     seed(&mut store);
 
     {
-        let connection =
-            Connection::open(&paths.database).expect("open restore schema connection");
+        let connection = Connection::open(&paths.database).expect("open restore schema connection");
         SqliteMemoryStorage::init_restore_anchor_schema(&connection)
             .expect("initialize restore anchor schema");
     }
@@ -715,12 +722,10 @@ fn rt14_physical_purge_evidence_matrix() {
     assert_eq!(t2.cleanup_state, "done");
     assert_eq!(t2.canary_hits, 0);
     assert_eq!(t2.erased_documents, 0);
-    assert!(
-        store
-            .pending_forget_cleanup()
-            .expect("read cleanup queue")
-            .is_empty()
-    );
+    assert!(store
+        .pending_forget_cleanup()
+        .expect("read cleanup queue")
+        .is_empty());
     assert_eq!(
         store
             .canary_hits(CANARY.as_bytes())
@@ -743,8 +748,8 @@ fn rt14_physical_purge_evidence_matrix() {
 
     // SQLite DELETE-journal behavior coverage (production adapter uses WAL).
     {
-        let connection = Connection::open(&paths.delete_database)
-            .expect("open rollback-journal database");
+        let connection =
+            Connection::open(&paths.delete_database).expect("open rollback-journal database");
         let journal_mode: String = connection
             .query_row("PRAGMA journal_mode=DELETE", [], |row| row.get(0))
             .expect("set DELETE journal mode");
@@ -779,8 +784,7 @@ fn rt14_physical_purge_evidence_matrix() {
     journal_name.push("-journal");
     let journal_path = PathBuf::from(journal_name);
     let rollback_journal_absent_and_clean =
-        !journal_path.exists()
-            && file_canary_hits(&paths.delete_database, CANARY.as_bytes()) == 0;
+        !journal_path.exists() && file_canary_hits(&paths.delete_database, CANARY.as_bytes()) == 0;
     assert_integrity_ok(&paths.delete_database);
 
     assert_anti_rollback_matrix(&mut store, &paths.backup, &paths.anchor, t1_sequence);

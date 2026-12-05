@@ -3,8 +3,8 @@ use bmcp_server::{
     AuthenticatedTransportIdentity, ContentTrustDto, MemoryReadPort, MemoryReadPortError,
     ProvenanceBindingKindDto, ProvenanceRecordDto, ProvenanceSourceLevelDto,
     ProvenanceVerificationStatusDto, ReadVerifiedRequest, ReadVerifiedResponse,
-    SearchCandidatesRequest, SearchCandidatesResponse, TaintSetDto,
-    TransportAuthenticationError, TransportAuthenticator,
+    SearchCandidatesRequest, SearchCandidatesResponse, TaintSetDto, TransportAuthenticationError,
+    TransportAuthenticator,
 };
 use std::sync::Mutex;
 
@@ -339,4 +339,3 @@ fn rt_15_unauthenticated_request_cannot_supply_identity_in_params() {
         serde_json::from_str(error_text).expect("tool error should be valid JSON");
     assert_eq!(error["error"], "Unauthenticated");
 }
-

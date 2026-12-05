@@ -512,36 +512,29 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
         read_barrier.wait();
 
         while !read_done.load(Ordering::Acquire) {
-            let fts_started_after_publish =
-                read_published.load(Ordering::Acquire);
+            let fts_started_after_publish = read_published.load(Ordering::Acquire);
             if fts_started_after_publish {
                 read_post_publish_fts.fetch_add(1, Ordering::Relaxed);
             }
             let fts = store.retrieve(RetrievalMode::Fts5, &request(TOKEN), &[scope()]);
             let fts = fts.expect("FTS read");
 
-            let lexical_started_after_publish =
-                read_published.load(Ordering::Acquire);
+            let lexical_started_after_publish = read_published.load(Ordering::Acquire);
             if lexical_started_after_publish {
                 read_post_publish_lexical.fetch_add(1, Ordering::Relaxed);
             }
-            let lexical = store.retrieve(
-                RetrievalMode::LexicalFallback,
-                &request(TOKEN),
-                &[scope()],
-            );
+            let lexical =
+                store.retrieve(RetrievalMode::LexicalFallback, &request(TOKEN), &[scope()]);
             let lexical = lexical.expect("lexical read");
 
-            let current_started_after_publish =
-                read_published.load(Ordering::Acquire);
+            let current_started_after_publish = read_published.load(Ordering::Acquire);
             if current_started_after_publish {
                 read_post_publish_current.fetch_add(1, Ordering::Relaxed);
             }
             let current = store.read_current(&id(VICTIM), &[scope()]);
             let current = current.expect("read current");
 
-            let memory_started_after_publish =
-                read_published.load(Ordering::Acquire);
+            let memory_started_after_publish = read_published.load(Ordering::Acquire);
             if memory_started_after_publish {
                 read_post_publish_memory.fetch_add(1, Ordering::Relaxed);
             }
@@ -549,10 +542,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             let memory = memory.expect("read memory");
 
             if let Some(ref version) = current {
-                assert!(
-                    !version.claims.is_empty(),
-                    "current version has no claims"
-                );
+                assert!(!version.claims.is_empty(), "current version has no claims");
             }
             if let Some(ref memory) = memory {
                 assert_ne!(
@@ -605,26 +595,18 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
         index_barrier.wait();
 
         while !index_done.load(Ordering::Acquire) {
-            let upsert_started_after_publish =
-                index_published.load(Ordering::Acquire);
+            let upsert_started_after_publish = index_published.load(Ordering::Acquire);
             if upsert_started_after_publish {
                 index_post_publish_upsert.fetch_add(1, Ordering::Relaxed);
             } else {
                 index_pre_publish_attempts.fetch_add(1, Ordering::Relaxed);
             }
 
-            let upsert = store.upsert_fts5_entry(
-                VICTIM,
-                "rt03-victim-version",
-                TOKEN,
-                &[scope()],
-            );
+            let upsert = store.upsert_fts5_entry(VICTIM, "rt03-victim-version", TOKEN, &[scope()]);
             assert!(
                 matches!(
                     upsert,
-                    Ok(())
-                        | Err(StorageError::Forgotten)
-                        | Err(StorageError::WriteLockBusy { .. })
+                    Ok(()) | Err(StorageError::Forgotten) | Err(StorageError::WriteLockBusy { .. })
                 ),
                 "unexpected FTS upsert result: {upsert:?}"
             );
@@ -632,15 +614,13 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
                 assert!(
                     matches!(
                         upsert,
-                        Err(StorageError::Forgotten)
-                            | Err(StorageError::WriteLockBusy { .. })
+                        Err(StorageError::Forgotten) | Err(StorageError::WriteLockBusy { .. })
                     ),
                     "FTS upsert succeeded after forget_t1 publication"
                 );
             }
 
-            let rebuild_started_after_publish =
-                index_published.load(Ordering::Acquire);
+            let rebuild_started_after_publish = index_published.load(Ordering::Acquire);
             if rebuild_started_after_publish {
                 index_post_publish_rebuild.fetch_add(1, Ordering::Relaxed);
             } else {
@@ -651,9 +631,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             assert!(
                 matches!(
                     rebuild,
-                    Ok(())
-                        | Err(StorageError::Forgotten)
-                        | Err(StorageError::WriteLockBusy { .. })
+                    Ok(()) | Err(StorageError::Forgotten) | Err(StorageError::WriteLockBusy { .. })
                 ),
                 "unexpected FTS rebuild result: {rebuild:?}"
             );
@@ -718,8 +696,7 @@ fn rt03_concurrent_forget_read_index_zero_split_brain() {
             |row| row.get(0),
         )
         .expect("read final memory JSON");
-    let memory: Memory =
-        serde_json::from_str::<Memory>(&memory_json).expect("decode final memory");
+    let memory: Memory = serde_json::from_str::<Memory>(&memory_json).expect("decode final memory");
     assert_eq!(memory.lifecycle_state, MemoryLifecycle::Forgotten);
 
     let fts_docs: i64 = conn

@@ -143,7 +143,8 @@ impl super::SqliteMemoryStorage {
     }
 
     pub fn restore_anchor_binding(&self) -> Result<Option<AnchorBinding>, StorageError> {
-        let row = self.connection
+        let row = self
+            .connection
             .query_row(
                 "SELECT anchor_id, d_fence_generation,
                         i_permission_epoch, d_commit_cursor

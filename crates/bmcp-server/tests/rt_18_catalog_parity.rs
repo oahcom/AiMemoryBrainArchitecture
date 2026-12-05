@@ -10,8 +10,7 @@ use bmcp_server::{
     handle_request_body, handle_request_body_with_transport_authenticator_and_memory_port,
     AuthenticatedTransportIdentity, MemoryReadPort, MemoryReadPortError, ReadVerifiedRequest,
     ReadVerifiedResponse, RunningServer, SearchCandidatesRequest, SearchCandidatesResponse,
-    ServerConfig,
-    TransportAuthenticationError, TransportAuthenticator,
+    ServerConfig, TransportAuthenticationError, TransportAuthenticator,
 };
 use serde_json::Value;
 use std::io::{Read, Write};
@@ -571,12 +570,7 @@ fn rt_18_eight_parity_dimensions_pass() {
     // required arguments fail, and valid arguments reach the handler.
     for pin in PINNED_CATALOG {
         let unexpected = rt18_probe_with_unexpected_member(pin.valid_arguments);
-        let response = call_authenticated(
-            1881,
-            &TestAuthenticator::full(),
-            pin.name,
-            &unexpected,
-        );
+        let response = call_authenticated(1881, &TestAuthenticator::full(), pin.name, &unexpected);
         assert_eq!(response["error"]["code"], -32602, "{}", pin.name);
     }
     let missing_required = call_authenticated(
@@ -586,11 +580,9 @@ fn rt_18_eight_parity_dimensions_pass() {
         "{}",
     );
     assert_eq!(missing_required["error"]["code"], -32602);
-    assert!(
-        missing_required["error"]["message"]
-            .as_str()
-            .is_some_and(|message| message.contains("missing required argument: query"))
-    );
+    assert!(missing_required["error"]["message"]
+        .as_str()
+        .is_some_and(|message| message.contains("missing required argument: query")));
     let valid_dispatch = call_authenticated(
         1883,
         &TestAuthenticator::full(),
@@ -657,8 +649,7 @@ fn rt_18_eight_parity_dimensions_pass() {
             pin.name
         );
     }
-    let identity_free =
-        call_unauthenticated(1888, "protocol.diagnostics", "{}");
+    let identity_free = call_unauthenticated(1888, "protocol.diagnostics", "{}");
     assert_eq!(identity_free["result"]["isError"], false);
 
     // Dimension 6: unknown tools and Phase-2-only tools are rejected rather
@@ -708,7 +699,9 @@ fn rt_18_eight_parity_dimensions_pass() {
             .expect("content must be an array");
         assert_eq!(content.len(), 1);
         assert_eq!(content[0]["type"], "text");
-        assert!(content[0]["text"].as_str().is_some_and(|text| !text.is_empty()));
+        assert!(content[0]["text"]
+            .as_str()
+            .is_some_and(|text| !text.is_empty()));
         assert!(result["isError"].is_boolean());
     }
 
