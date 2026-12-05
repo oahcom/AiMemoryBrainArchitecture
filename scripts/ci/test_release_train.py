@@ -8,8 +8,11 @@ from datetime import datetime, timezone
 
 from scripts.ci.release_train import (
     CandidatePR,
+    DEFAULT_LOCK_FILE,
     READY_LABEL,
     REQUIRED_CHECKS,
+    run_release_train,
+    main,
     bisect_batch,
     daily_release_branches,
     daily_release_tag,
@@ -669,6 +672,7 @@ class ReleaseTrainTests(unittest.TestCase):
 
     def test_r13_p1_01_end_to_end_approval_issue_run_release_train_adversarial(self) -> None:
         import hashlib, json, sqlite3, subprocess, tempfile
+        import time
         from pathlib import Path
         from unittest import mock
         import scripts.ci.release_train as rt_mod
@@ -763,22 +767,37 @@ class ReleaseTrainTests(unittest.TestCase):
                 con.commit()
                 con.close()
 
-                state = {"cand_sha": None}
+                state = {"cand_sha": None, "pushed_shas": [], "approval_sha": None}
                 real_run = GitHubCLI._run
 
                 def fake_git_remote(self_gh, subargs, *, cwd=None):
                     rewritten = [str(bare) if str(a).startswith("https://github.com/") else a for a in subargs]
                     out = real_run(self_gh, ["git", *rewritten], cwd=cwd)
                     if len(subargs) >= 3 and subargs[0] == "push" and "release-staging/" in subargs[-1] and not subargs[-1].startswith(":"):
-                        state["cand_sha"] = real_run(self_gh, ["git", "rev-parse", "HEAD"], cwd=cwd).strip()
+                        pushed_sha = real_run(self_gh, ["git", "rev-parse", "HEAD"], cwd=cwd).strip()
+                        state["cand_sha"] = pushed_sha
+                        state["pushed_shas"].append(pushed_sha)
                     return out
 
                 def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
                     if list(args[:2]) == ["gh", "api"] and any("issues/999/comments" in str(a) for a in args):
                         assert state["cand_sha"], "expected staging candidate sha before approval issue fetch"
+                        state["approval_sha"] = state["cand_sha"]
                         comments = setup_comments_and_db(db, state["cand_sha"])
                         return json.dumps(comments)
                     return real_run(self_gh, args, input_text=input_text, cwd=cwd, env=env)
+
+                delayed_check = {"done": False}
+
+                def delayed_success_checks(self_gh, sha):
+                    # Reproduce the production wall-clock boundary after candidate push.
+                    if scenario_name in ("cross_comment_conflict", "valid_e2e") and not delayed_check["done"]:
+                        time.sleep(1.1)
+                        delayed_check["done"] = True
+                    return [
+                        {"name": c, "status": "completed", "conclusion": "success", "app": {"id": 15368}}
+                        for c in REQUIRED_CHECKS
+                    ]
 
                 lock_f = str(root / f"train-{scenario_name}.lock")
                 def fake_ensure_branch(self_gh, branch, sha):
@@ -795,9 +814,9 @@ class ReleaseTrainTests(unittest.TestCase):
                      mock.patch.object(GitHubCLI, "protect_and_lock_release_branch", return_value=None), \
                      mock.patch.object(GitHubCLI, "eject_pr", return_value=None), \
                      mock.patch.object(GitHubCLI, "create_github_release", return_value="v2026.12.04"), \
-                     mock.patch.object(GitHubCLI, "get_check_runs", return_value=[{"name": c, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for c in REQUIRED_CHECKS]), \
+                     mock.patch.object(GitHubCLI, "get_check_runs", delayed_success_checks), \
                      mock.patch.object(GitHubCLI, "_update_protection", return_value=None):
-                    return run_release_train(
+                    result = run_release_train(
                         "oahcom/AiMemoryBrainArchitecture",
                         dry_run=False,
                         lock_file=lock_f,
@@ -805,6 +824,11 @@ class ReleaseTrainTests(unittest.TestCase):
                         approval_issue=999,
                         session_db=str(db),
                     )
+                    if scenario_name in ("cross_comment_conflict", "valid_e2e"):
+                        self.assertTrue(state["pushed_shas"])
+                        self.assertEqual(set(state["pushed_shas"]), {state["approval_sha"]})
+                        self.assertEqual(state["cand_sha"], state["approval_sha"])
+                    return result
 
             def _mk_block(owner: str, sha: str, sid: str, verdict: str = "APPROVE", rej: str = "none") -> str:
                 return (
@@ -1530,6 +1554,27 @@ class ReleaseTrainTests(unittest.TestCase):
             )
             self.assertFalse(ok2)
             self.assertIn("exactly 1", msg2)
+
+    def test_release_train_lock_file_defaults_are_unified(self) -> None:
+        import contextlib
+        import inspect
+        import io
+        from unittest import mock
+        import scripts.ci.release_train as rt_mod
+
+        expected = "/var/lib/aimba-release-train/release-train.lock"
+        self.assertEqual(DEFAULT_LOCK_FILE, expected)
+        self.assertEqual(
+            inspect.signature(run_release_train).parameters["lock_file"].default,
+            expected,
+        )
+
+        # Exercise argparse's actual default without starting a release train.
+        output = io.StringIO()
+        with mock.patch.object(rt_mod, "run_release_train", return_value={}) as run_mock:
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(main(["--dry-run"]), 0)
+        self.assertEqual(run_mock.call_args.kwargs["lock_file"], expected)
 
 
 if __name__ == "__main__":
