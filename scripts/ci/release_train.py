@@ -1267,6 +1267,7 @@ def run_release_train(
             integration_base_sha = main_sha
             staging_branch = today_branch.replace("release/", "release-staging/", 1)
             integrated_prs: List[CandidatePR] = []
+            last_pushed_sha: Optional[str] = None
             if today_branch_exists:
                 integration_ref = f"refs/remotes/origin/{today_branch}"
                 integration_base_sha = fetch_release_branch(
@@ -1332,6 +1333,7 @@ def run_release_train(
                     ))
                 if replayed_integrated:
                     gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    last_pushed_sha = integration_base_sha
                     checks_ok, check_errors = wait_for_required_checks(
                         gh.get_check_runs, integration_base_sha, required=active_required,
                         timeout_seconds=timeout_per_pr,
@@ -1377,7 +1379,6 @@ def run_release_train(
 
                 # Phase 1B: Speculative batch integration + fallback bisect on temporary staging branch
                 step = max(1, batch_size)
-                last_pushed_sha: Optional[str] = None
                 for idx in range(0, len(rehearsed_prs), step):
                     chunk = rehearsed_prs[idx : idx + step]
                     batch_base = last_good_sha
