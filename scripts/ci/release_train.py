@@ -1163,7 +1163,7 @@ def run_release_train(
             integration_sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo)
             # Freeze the daytime integration branch before inspecting its contents.
             gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
-        prs = gh.list_ready_prs(today_branch=today_branch)
+        prs = gh.list_ready_prs(today_branch=today_branch if today_branch_exists else None)
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
         if dry_run:

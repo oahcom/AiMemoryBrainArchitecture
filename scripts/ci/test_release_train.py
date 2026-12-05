@@ -668,10 +668,9 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertFalse(verify_owner_session_in_sqlite(db, good_sid, sha, expected_owner="A", expected_approval=wrong_owner_ap)[0])
 
     def test_r13_p1_01_end_to_end_approval_issue_run_release_train_adversarial(self) -> None:
-        import hashlib, json, sqlite3, subprocess, tempfile
+        import hashlib, json, os, sqlite3, subprocess, tempfile
         from pathlib import Path
         from unittest import mock
-        import scripts.ci.release_train as rt_mod
         import scripts.ci.release_train as rt_mod
         from scripts.ci.release_train import CandidatePR, GitHubCLI, REQUIRED_CHECKS, run_release_train
 
@@ -713,7 +712,15 @@ class ReleaseTrainTests(unittest.TestCase):
             (work / "crates").mkdir(parents=True, exist_ok=True)
             (work / "crates" / "lib.rs").write_text("// base\n", encoding="utf-8")
             subprocess.run(["git", "add", "."], cwd=work, check=True)
-            subprocess.run(["git", "commit", "-m", "base"], cwd=work, check=True, capture_output=True)
+            deterministic_git_env = {
+                **os.environ,
+                "GIT_AUTHOR_DATE": "2026-12-04T00:00:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-04T00:00:00Z",
+            }
+            subprocess.run(
+                ["git", "commit", "-m", "base"], cwd=work,
+                env=deterministic_git_env, check=True, capture_output=True,
+            )
             subprocess.run(["git", "push", "origin", "main"], cwd=work, check=True, capture_output=True)
             main_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, text=True, capture_output=True).stdout.strip()
 
@@ -721,7 +728,10 @@ class ReleaseTrainTests(unittest.TestCase):
             subprocess.run(["git", "checkout", "-b", "pr-101-branch"], cwd=work, check=True, capture_output=True)
             (work / "crates" / "lib.rs").write_text("// base\n// pr101\n", encoding="utf-8")
             subprocess.run(["git", "add", "."], cwd=work, check=True)
-            subprocess.run(["git", "commit", "-m", "pr 101"], cwd=work, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "pr 101"], cwd=work,
+                env=deterministic_git_env, check=True, capture_output=True,
+            )
             pr_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, text=True, capture_output=True).stdout.strip()
             subprocess.run(["git", "push", "origin", "HEAD:refs/pull/101/head"], cwd=work, check=True, capture_output=True)
 
@@ -795,7 +805,9 @@ class ReleaseTrainTests(unittest.TestCase):
 
                 with mock.patch.object(GitHubCLI, "_git_remote", fake_git_remote), \
                      mock.patch.object(GitHubCLI, "_run", fake_run), \
-                     mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]), \
+                     mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]) as list_ready_prs_mock, \
+                     mock.patch.object(rt_mod, "daily_release_branches", return_value=(today_branch_test, "release/2026-12-05")), \
+                     mock.patch.object(rt_mod, "daily_release_tag", return_value="v2026.12.04"), \
                      mock.patch.object(GitHubCLI, "branch_exists", return_value=False), \
                      mock.patch.object(GitHubCLI, "set_branch_lock", return_value=None), \
                      mock.patch.object(GitHubCLI, "reconcile_main_protection", return_value=None), \
@@ -806,7 +818,7 @@ class ReleaseTrainTests(unittest.TestCase):
                      mock.patch.object(GitHubCLI, "create_github_release", return_value="v2026.12.04"), \
                      mock.patch.object(GitHubCLI, "get_check_runs", return_value=[{"name": c, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for c in REQUIRED_CHECKS]), \
                      mock.patch.object(GitHubCLI, "_update_protection", return_value=None):
-                    return run_release_train(
+                    result = run_release_train(
                         "oahcom/AiMemoryBrainArchitecture",
                         dry_run=False,
                         lock_file=lock_f,
@@ -814,6 +826,9 @@ class ReleaseTrainTests(unittest.TestCase):
                         approval_issue=999,
                         session_db=str(db),
                     )
+                # No official daily branch exists in this fixture; never query it as a PR base.
+                list_ready_prs_mock.assert_called_once_with(today_branch=None)
+                return result
 
             def _mk_block(owner: str, sha: str, sid: str, verdict: str = "APPROVE", rej: str = "none") -> str:
                 return (
@@ -823,7 +838,9 @@ class ReleaseTrainTests(unittest.TestCase):
 
             import scripts.ci.release_approval as ra_mod
             owners_cfg_test = ra_mod.load_release_owners_from_git(work, main_sha)
-            today_branch_test, _ = rt_mod.daily_release_branches()
+            # Pin release calendar inputs so the adversarial scenarios are independent
+            # of runner timezone, wall clock, and midnight boundaries.
+            today_branch_test = "release/2026-12-04"
 
             def _canonical_owner_prompt(owner: str, sha: str, prior_approvals=None) -> str:
                 diff_stat = subprocess.run(
