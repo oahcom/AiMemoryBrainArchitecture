@@ -278,6 +278,31 @@ def _resolve_verified_raw_reply(
         except (OSError, json.JSONDecodeError):
             pass
 
+    if db_path.is_file():
+        try:
+            snap_con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5.0)
+            try:
+                snap_row = snap_con.execute(
+                    "SELECT messages_json FROM chatgpt_conversation_snapshots WHERE conversation_id = ? LIMIT 1",
+                    (sid,),
+                ).fetchone()
+            finally:
+                snap_con.close()
+            if snap_row and snap_row[0]:
+                msgs = json.loads(snap_row[0])
+                if isinstance(msgs, list):
+                    for msg in reversed(msgs):
+                        if not isinstance(msg, dict):
+                            continue
+                        if str(msg.get("role") or "").lower() != "assistant":
+                            continue
+                        candidate = msg.get("content")
+                        if isinstance(candidate, str) and candidate:
+                            if hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected_sha256:
+                                return candidate, "conversation_snapshot"
+        except (sqlite3.Error, json.JSONDecodeError):
+            pass
+
     inline_reply = evidence.get(f"{role}_reply")
     if isinstance(inline_reply, str) and inline_reply:
         if hashlib.sha256(inline_reply.encode("utf-8")).hexdigest() != expected_sha256:
@@ -1086,7 +1111,11 @@ def run_release_train(
         if pending_tx is not None:
             with tempfile.TemporaryDirectory(prefix="aimba-release-recover-") as rdir:
                 repo_url = f"https://github.com/{repo}.git"
-                gh._git_remote(["clone", "--no-tags", "--single-branch", "--branch", "main", repo_url, rdir])
+                ref_repo = os.environ.get("AIMBA_GIT_REFERENCE_REPO", "").strip()
+                clone_args = ["clone", "--no-tags", "--single-branch", "--branch", "main"]
+                if ref_repo and Path(ref_repo).exists():
+                    clone_args.extend(["--reference-if-able", ref_repo])
+                gh._git_remote([*clone_args, repo_url, rdir])
                 gh._git_remote(["fetch", "origin", pending_tx["target_sha"]], cwd=rdir)
                 live_main = gh._run(["git", "rev-parse", "HEAD"], cwd=rdir).strip()
                 target_sha = str(pending_tx["target_sha"])
@@ -1134,7 +1163,11 @@ def run_release_train(
         release_tag: Optional[str] = None
         with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir:
             repo_url = f"https://github.com/{repo}.git"
-            gh._git_remote(["clone", "--no-tags", "--single-branch", "--branch", "main", repo_url, tmpdir])
+            ref_repo = os.environ.get("AIMBA_GIT_REFERENCE_REPO", "").strip()
+            clone_args = ["clone", "--no-tags", "--single-branch", "--branch", "main"]
+            if ref_repo and Path(ref_repo).exists():
+                clone_args.extend(["--reference-if-able", ref_repo])
+            gh._git_remote([*clone_args, repo_url, tmpdir])
             gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
             gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
 
@@ -1247,7 +1280,7 @@ def run_release_train(
                                 Path(tmpdir),
                                 oid,
                                 owners_cfg,
-                                release_branch=today_branch,
+                                release_branch=staging_branch,
                                 release_sha=last_good_sha,
                                 pr_numbers=accepted,
                                 changed_files=changed_files,
@@ -1314,7 +1347,7 @@ def run_release_train(
                                 Path(tmpdir),
                                 chief_owner,
                                 owners_cfg,
-                                release_branch=today_branch,
+                                release_branch=staging_branch,
                                 release_sha=last_good_sha,
                                 pr_numbers=accepted,
                                 changed_files=changed_files,
@@ -1393,7 +1426,7 @@ def run_release_train(
                                 Path(tmpdir),
                                 oid,
                                 owners_cfg,
-                                release_branch=today_branch,
+                                release_branch=staging_branch,
                                 release_sha=last_good_sha,
                                 pr_numbers=accepted,
                                 changed_files=changed_files,
@@ -1446,7 +1479,7 @@ def run_release_train(
                                 Path(tmpdir),
                                 chief_owner,
                                 owners_cfg,
-                                release_branch=today_branch,
+                                release_branch=staging_branch,
                                 release_sha=last_good_sha,
                                 pr_numbers=accepted,
                                 changed_files=changed_files,
