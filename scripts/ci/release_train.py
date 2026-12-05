@@ -28,6 +28,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra
+from release_train_integration import (
+    audit_integrated_commits,
+    build_integration_protection_payload,
+    fetch_release_branch,
+    initialize_staging_branch,
+    retarget_open_prs,
+    should_keep_release_branch_locked,
+)
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 REQUIRED_CHECKS: Tuple[str, ...] = (
@@ -772,6 +780,7 @@ class GitHubCLI:
         input_text: Optional[str] = None,
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
+        timeout: Optional[int] = None,
     ) -> str:
         proc = subprocess.run(
             list(args),
@@ -780,23 +789,32 @@ class GitHubCLI:
             capture_output=True,
             cwd=cwd,
             env=env,
+            timeout=timeout,
         )
         if proc.returncode != 0:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
-    def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None) -> str:
+    def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
         token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
         env = dict(os.environ)
+        cfg_items = [
+            ("http.version", "HTTP/1.1"),
+            ("http.lowSpeedLimit", "1000"),
+            ("http.lowSpeedTime", "30"),
+        ]
         if token:
             b64 = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
-            env["GIT_CONFIG_COUNT"] = "2"
-            env["GIT_CONFIG_KEY_0"] = "credential.helper"
-            env["GIT_CONFIG_VALUE_0"] = ""
-            env["GIT_CONFIG_KEY_1"] = "http.https://github.com/.extraheader"
-            env["GIT_CONFIG_VALUE_1"] = f"AUTHORIZATION: basic {b64}"
-        return self._run(["git", *subargs], cwd=cwd, env=env)
+            cfg_items.extend([
+                ("credential.helper", ""),
+                ("http.https://github.com/.extraheader", f"AUTHORIZATION: basic {b64}"),
+            ])
+        env["GIT_CONFIG_COUNT"] = str(len(cfg_items))
+        for idx, (k, v) in enumerate(cfg_items):
+            env[f"GIT_CONFIG_KEY_{idx}"] = k
+            env[f"GIT_CONFIG_VALUE_{idx}"] = v
+        return self._run(["git", *subargs], cwd=cwd, env=env, timeout=timeout)
 
     def reconcile_main_protection(self, required_checks: Sequence[str], *, locked: bool = True) -> None:
         """Declaratively reconcile main branch protection against the authoritative required contexts."""
@@ -818,6 +836,63 @@ class GitHubCLI:
             ["gh", "api", "-X", "PUT", f"repos/{self.repo}/branches/main/protection", "--input", "-"],
             input_text=json.dumps(payload),
         )
+
+    def reconcile_integration_release_protection(
+        self, branch: str, required_checks: Sequence[str], *, locked: bool = False
+    ) -> None:
+        """Reconcile a release/* branch to the strict daytime integration policy."""
+        if self.dry_run:
+            return
+        payload = build_integration_protection_payload(required_checks, locked=locked)
+        self._run(
+            ["gh", "api", "-X", "PUT",
+             f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection",
+             "--input", "-"],
+            input_text=json.dumps(payload),
+        )
+
+    def branch_exists(self, branch: str) -> bool:
+        proc = subprocess.run(
+            ["gh", "api", f"repos/{self.repo}/git/ref/heads/{urllib.parse.quote(branch, safe='/')}"],
+            text=True, capture_output=True,
+        )
+        if proc.returncode == 0:
+            return True
+        error = (proc.stderr or proc.stdout or "").lower()
+        if "404" in error or "not found" in error:
+            return False
+        raise RuntimeError(f"Unable to inspect branch {branch}: {error.strip()}")
+
+    def list_open_prs_by_base(self, base: str) -> List[Dict[str, Any]]:
+        out = self._run([
+            "gh", "pr", "list", "-R", self.repo, "--base", base,
+            "--state", "open", "--limit", "1000", "--json", "number",
+        ])
+        return json.loads(out)
+
+    def retarget_pr_base(self, pr_number: int, new_base: str) -> None:
+        if self.dry_run:
+            return
+        self._run(["gh", "pr", "edit", str(pr_number), "-R", self.repo, "--base", new_base])
+
+    def get_pr_metadata(self, pr_number: int) -> Dict[str, Any]:
+        out = self._run([
+            "gh", "pr", "view", str(pr_number), "-R", self.repo,
+            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit",
+        ])
+        return json.loads(out)
+
+    def tag_exists(self, tag: str) -> bool:
+        proc = subprocess.run(
+            ["gh", "api", f"repos/{self.repo}/git/ref/tags/{urllib.parse.quote(tag, safe='')}"],
+            text=True, capture_output=True,
+        )
+        if proc.returncode == 0:
+            return True
+        error = (proc.stderr or proc.stdout or "").lower()
+        if "404" in error or "not found" in error:
+            return False
+        raise RuntimeError(f"Unable to inspect tag {tag}: {error.strip()}")
 
     def ensure_branch(self, branch: str, sha: str) -> None:
         if self.dry_run:
@@ -1071,7 +1146,6 @@ def run_release_train(
         today_branch, next_branch = daily_release_branches()
         tag_base = daily_release_tag()
         gh = GitHubCLI(repo, dry_run=dry_run)
-        prs = gh.list_ready_prs(today_branch=today_branch)
         if require_review_evidence:
             if not session_db or not str(session_db).strip():
                 raise RuntimeError("Strict release mode requires --session-db (Fail-Closed: cannot skip SQLite provenance verification)")
@@ -1084,6 +1158,19 @@ def run_release_train(
                 if not session_db or not str(session_db).strip() or not Path(session_db).is_file():
                     raise RuntimeError("Owner approval gate requires a readable --session-db for SQLite provenance (Fail-Closed)")
             sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo) if (session_db and Path(session_db).is_file()) else None
+        today_branch_exists = gh.branch_exists(today_branch)
+        integration_sess_verifier = sess_verifier
+        if today_branch_exists:
+            if not session_db or not str(session_db).strip() or not Path(session_db).is_file():
+                raise RuntimeError(
+                    "Auditing pre-integrated release commits requires --session-db; "
+                    "the strict 2/2 evidence gate cannot be bypassed"
+                )
+            integration_sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo)
+            # Freeze the daytime integration branch before inspecting its contents.
+            if not dry_run:
+                gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
+        prs = gh.list_ready_prs(today_branch=today_branch if today_branch_exists else None)
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
         if dry_run:
@@ -1130,7 +1217,7 @@ def run_release_train(
                 rec_today = str(pending_tx["today_branch"])
                 rec_next = str(pending_tx["next_branch"])
                 gh.ensure_branch(rec_today, main_before)
-                gh.protect_and_lock_release_branch(rec_today)
+                gh.reconcile_integration_release_protection(rec_today, load_required_checks(), locked=True)
                 gh._git_remote(["fetch", "origin", rec_today], cwd=rdir)
                 live_today = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=rdir).strip()
                 if live_today != target_sha:
@@ -1142,7 +1229,8 @@ def run_release_train(
                     str(pending_tx.get("release_notes") or f"Recovered release {pending_tx['tag_base']}"),
                 )
                 gh.ensure_branch(rec_next, target_sha)
-                gh.protect_and_lock_release_branch(rec_next)
+                gh.reconcile_integration_release_protection(rec_next, load_required_checks(), locked=False)
+                retarget_open_prs(gh, rec_today, rec_next)
                 _clear_tx_checkpoint(lock_path)
                 return {
                     "mode": "recovered_phase2",
@@ -1175,9 +1263,84 @@ def run_release_train(
             gh.reconcile_main_protection(active_required, locked=True)
 
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-            last_good_sha = main_sha
+            integration_base_sha = main_sha
             staging_branch = today_branch.replace("release/", "release-staging/", 1)
-            gh._run(["git", "checkout", "-B", staging_branch, main_sha], cwd=tmpdir)
+            integrated_prs: List[CandidatePR] = []
+            if today_branch_exists:
+                integration_ref = f"refs/remotes/origin/{today_branch}"
+                integration_base_sha = fetch_release_branch(
+                    lambda refspec: gh._git_remote(["fetch", "origin", refspec], cwd=tmpdir),
+                    lambda ref: gh._run(["git", "rev-parse", "--verify", ref], cwd=tmpdir),
+                    today_branch,
+                )
+                raw_commits = gh._run([
+                    "git", "rev-list", "--reverse", f"{main_sha}..{integration_ref}",
+                ], cwd=tmpdir)
+                integrated_commits = []
+                for commit_sha in raw_commits.splitlines():
+                    commit_sha = commit_sha.strip()
+                    if not commit_sha:
+                        continue
+                    subject = gh._run(["git", "show", "-s", "--format=%s", commit_sha], cwd=tmpdir).strip()
+                    integrated_commits.append({"sha": commit_sha, "subject": subject})
+
+                def _verify_integrated_pr(meta: Dict[str, Any]) -> Tuple[bool, str]:
+                    if not meta.get("mergedAt"):
+                        return False, "referenced PR is not recorded as merged"
+                    head = str(meta.get("headRefOid") or "").strip()
+                    comments = [str(c.get("body") or "") for c in (meta.get("comments") or [])]
+                    if not head:
+                        return False, "PR metadata has no headRefOid"
+                    return verify_review_evidence(
+                        comments, head, session_verifier=integration_sess_verifier,
+                        pr_number=int(meta.get("number") or 0), repo=repo,
+                    )
+
+                verified_integrated, unverified_integrated = audit_integrated_commits(
+                    integrated_commits, gh.get_pr_metadata, _verify_integrated_pr,
+                )
+                if unverified_integrated:
+                    details = "; ".join(
+                        f"#{item.get('pr_number')}: {item.get('reason')}" for item in unverified_integrated
+                    )
+                    raise RuntimeError(f"Fail-Closed integration-branch evidence audit failed: {details}")
+
+                # Always anchor staging at main, even when release is its ancestor
+                # and the audited main..release commit range is empty. Only audited
+                # commits are replayed; stale release_sha is never a staging base.
+                integration_base_sha, replayed_integrated, replay_ejections = initialize_staging_branch(
+                    staging_branch, main_sha, verified_integrated,
+                    lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True),
+                )
+                ejected.extend(replay_ejections)
+                for item in replayed_integrated:
+                    meta = item["pr_meta"]
+                    checks = {
+                        str(c.get("name") or c.get("context") or ""): str(c.get("conclusion") or c.get("state") or "").lower()
+                        for c in (meta.get("statusCheckRollup") or [])
+                        if c.get("name") or c.get("context")
+                    }
+                    integrated_prs.append(CandidatePR(
+                        number=int(meta["number"]), title=str(meta.get("title") or ""),
+                        head_sha=str(meta.get("headRefOid") or ""),
+                        created_at=str(meta.get("createdAt") or ""), is_draft=False,
+                        labels=[str(label.get("name") or "") for label in (meta.get("labels") or [])],
+                        checks=checks,
+                        comments=[str(c.get("body") or "") for c in (meta.get("comments") or [])],
+                        base_branch=today_branch,
+                    ))
+                if replayed_integrated:
+                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    checks_ok, check_errors = wait_for_required_checks(
+                        gh.get_check_runs, integration_base_sha, required=active_required,
+                        timeout_seconds=timeout_per_pr,
+                    )
+                    if not checks_ok:
+                        raise RuntimeError(
+                            "Replayed integration commits on current main failed required checks: " + ", ".join(check_errors)
+                        )
+            last_good_sha = integration_base_sha
+            gh._run(["git", "checkout", "-B", staging_branch, last_good_sha], cwd=tmpdir)
 
             promoted = False
             approval_decision: Optional[ra.ApprovalGateDecision] = None
@@ -1216,8 +1379,11 @@ def run_release_train(
                 for idx in range(0, len(rehearsed_prs), step):
                     chunk = rehearsed_prs[idx : idx + step]
                     batch_base = last_good_sha
+                    verified_subset_sha: Dict[Tuple[int, ...], str] = {}
+                    last_pushed_sha = ""
 
                     def test_subset(subset: Sequence[CandidatePR]) -> Tuple[bool, List[str]]:
+                        nonlocal last_pushed_sha
                         gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
                         for item in subset:
                             mproc = subprocess.run(
@@ -1232,7 +1398,11 @@ def run_release_train(
                                 return False, [f"merge conflict on PR #{item.number}"]
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                         gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
-                        return wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
+                        last_pushed_sha = cand_sha
+                        ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
+                        if ok:
+                            verified_subset_sha[tuple(p.number for p in subset)] = cand_sha
+                        return ok, failed
 
                     ok_items, bad_items = bisect_batch(chunk, test_subset)
                     for bad_pr, reasons in bad_items:
@@ -1241,22 +1411,46 @@ def run_release_train(
                         ejected.append({"number": bad_pr.number, "reason": reason_str})
 
                     if ok_items:
-                        gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
-                        for item in ok_items:
-                            gh._run(
-                                ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
-                                cwd=tmpdir,
+                        ok_key = tuple(p.number for p in ok_items)
+                        cached_sha = verified_subset_sha.get(ok_key)
+                        if cached_sha:
+                            gh._run(["git", "reset", "--hard", cached_sha], cwd=tmpdir)
+                            last_good_sha = cached_sha
+                            if last_pushed_sha != cached_sha:
+                                gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                                last_pushed_sha = cached_sha
+                            surviving_prs.extend(ok_items)
+                        else:
+                            gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                            for item in ok_items:
+                                gh._run(
+                                    ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
+                                    cwd=tmpdir,
+                                )
+                            combined_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+                            gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                            last_pushed_sha = combined_sha
+                            comb_ok, comb_bad = wait_for_required_checks(
+                                gh.get_check_runs, combined_sha, required=active_required, timeout_seconds=timeout_per_pr
                             )
-                        last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                        surviving_prs.extend(ok_items)
+                            if comb_ok:
+                                last_good_sha = combined_sha
+                                surviving_prs.extend(ok_items)
+                            else:
+                                gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                                reason_str = "; ".join(comb_bad) or "failed combined staging checks"
+                                for item in ok_items:
+                                    gh.eject_pr(item.number, reason_str)
+                                    ejected.append({"number": item.number, "reason": reason_str})
 
                 # Phase 1C: Canonical A-I Approval Gate on staging (with reject -> eject -> rebuild -> re-verify loop)
                 owners_cfg = ra.load_release_owners_from_git(Path(tmpdir), main_sha)
-                max_approval_rounds = max(1, len(surviving_prs))
+                max_approval_rounds = max(1, len(surviving_prs) + 1)
                 for _round in range(max_approval_rounds):
-                    if not surviving_prs or last_good_sha == main_sha:
+                    if not (integrated_prs or surviving_prs) or last_good_sha == main_sha:
                         break
-                    accepted = [p.number for p in surviving_prs]
+                    approval_prs = [*integrated_prs, *surviving_prs]
+                    accepted = [p.number for p in approval_prs]
                     raw_changed = gh._run(
                         ["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z", f"{main_sha}..{last_good_sha}"],
                         cwd=tmpdir,
@@ -1522,7 +1716,7 @@ def run_release_train(
                                         )
 
                     pr_worker_sessions: List[str] = []
-                    for p in surviving_prs:
+                    for p in approval_prs:
                         for cbody in p.comments or []:
                             for m_ev in REVIEW_EVIDENCE_RE.finditer(cbody or ""):
                                 try:
@@ -1545,6 +1739,14 @@ def run_release_train(
                     if approval_decision.approved:
                         break
                     surviving_nums = {p.number for p in surviving_prs}
+                    integrated_nums = {p.number for p in integrated_prs}
+                    rejected_integrated = set(approval_decision.rejected_prs) & integrated_nums
+                    if rejected_integrated:
+                        raise RuntimeError(
+                            "Owner approval rejected already-integrated PR(s) "
+                            + ", ".join(f"#{n}" for n in sorted(rejected_integrated))
+                            + "; refusing promotion rather than silently rewriting the integration branch"
+                        )
                     rejected_set = set(approval_decision.rejected_prs) & surviving_nums
                     if not rejected_set:
                         break
@@ -1552,12 +1754,12 @@ def run_release_train(
                         gh.eject_pr(bad_pr_num, f"Rejected by A-I Release Approval Gate: {approval_decision.reason}")
                         ejected.append({"number": bad_pr_num, "reason": approval_decision.reason})
                     surviving_prs = [p for p in surviving_prs if p.number not in rejected_set]
-                    accepted = [p.number for p in surviving_prs]
+                    accepted = [p.number for p in integrated_prs + surviving_prs]
                     if not surviving_prs:
-                        last_good_sha = main_sha
-                        break
+                        last_good_sha = integration_base_sha
+                        continue
                     # Rebuild staging from clean main_sha with surviving PRs and re-verify CI before next approval round
-                    gh._run(["git", "reset", "--hard", main_sha], cwd=tmpdir)
+                    gh._run(["git", "reset", "--hard", integration_base_sha], cwd=tmpdir)
                     rebuild_ok = True
                     for item in surviving_prs:
                         mproc = subprocess.run(
@@ -1571,13 +1773,13 @@ def run_release_train(
                             rebuild_ok = False
                             break
                     if not rebuild_ok:
-                        last_good_sha = main_sha
+                        last_good_sha = integration_base_sha
                         break
                     last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                     gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     ci_ok, _ci_bad = wait_for_required_checks(gh.get_check_runs, last_good_sha, required=active_required, timeout_seconds=timeout_per_pr)
                     if not ci_ok:
-                        last_good_sha = main_sha
+                        last_good_sha = integration_base_sha
                         break
 
                 # Phase 2: Atomic Commit to Official Branches ONLY after both CI & A-I Approval succeed
@@ -1623,7 +1825,7 @@ def run_release_train(
                         with gh.brief_unlock("main", allow_force_push=False):
                             gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
                     gh.ensure_branch(today_branch, main_sha)
-                    gh.protect_and_lock_release_branch(today_branch)
+                    gh.reconcile_integration_release_protection(today_branch, active_required, locked=True)
                     gh._git_remote(["fetch", "origin", today_branch], cwd=tmpdir)
                     live_today_sha = gh._run(["git", "rev-parse", "FETCH_HEAD"], cwd=tmpdir).strip()
                     if live_today_sha != last_good_sha:
@@ -1634,13 +1836,19 @@ def run_release_train(
                     _clear_tx_checkpoint(lock_path)
             finally:
                 try:
-                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir)
+                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
                 except Exception:
                     pass
 
             next_base = last_good_sha if promoted else main_sha
             gh.ensure_branch(next_branch, next_base)
-            gh.protect_and_lock_release_branch(next_branch)
+            gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
+            if promoted:
+                retarget_open_prs(gh, today_branch, next_branch)
+            elif today_branch_exists and not gh.tag_exists(tag_base):
+                # Only an unpromoted daytime branch may be unlocked after a failed/no-op train.
+                # Once its daily tag exists, it is archived and must remain locked on reruns.
+                gh.reconcile_integration_release_protection(today_branch, active_required, locked=False)
 
         return {
             "mode": "execute",
@@ -1694,6 +1902,7 @@ def ensure_branch_locks(
         gh = GitHubCLI(repo, dry_run=False)
         required_checks = load_required_checks()
         today_branch, next_branch = daily_release_branches(now)
+        promoted_today = gh.tag_exists(daily_release_tag(now))
         locked: List[str] = []
         errors: List[str] = []
         try:
@@ -1702,20 +1911,16 @@ def ensure_branch_locks(
         except Exception as exc:
             errors.append(f"main: {exc}")
         for br in (today_branch, next_branch):
-            chk = subprocess.run(
-                ["gh", "api", f"repos/{repo}/git/ref/heads/{br}"],
-                capture_output=True,
-                text=True,
-            )
-            if chk.returncode != 0:
-                err_txt = (chk.stderr or chk.stdout or "").lower()
-                if "404" in err_txt or "not found" in err_txt:
-                    continue  # branch not created yet
-                errors.append(f"{br} lookup failed: {err_txt.strip()}")
-                continue
             try:
-                gh.set_branch_lock(br, True)
-                locked.append(br)
+                if not gh.branch_exists(br):
+                    continue  # branch not created yet
+                branch_locked = should_keep_release_branch_locked(
+                    br, today_branch=today_branch, next_branch=next_branch,
+                    promoted_today=promoted_today,
+                )
+                gh.reconcile_integration_release_protection(br, required_checks, locked=branch_locked)
+                if branch_locked:
+                    locked.append(br)
             except Exception as exc:
                 errors.append(f"{br}: {exc}")
         if errors:
@@ -1768,7 +1973,7 @@ def emergency_revert_tag(
             )
         finally:
             try:
-                gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir)
+                gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, timeout=30)
             except Exception:
                 pass
         if not ok:

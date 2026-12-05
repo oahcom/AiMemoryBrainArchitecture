@@ -1,0 +1,447 @@
+"""Unit tests for daytime release integration branch helpers (#2802)."""
+from __future__ import annotations
+
+import unittest
+from unittest import mock
+from datetime import datetime, timezone
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+from scripts.ci import release_train as rt
+from scripts.ci.release_train_integration import (
+    audit_integrated_commits,
+    build_integration_protection_payload,
+    extract_pr_numbers_from_commits,
+    fetch_release_branch,
+    initialize_staging_branch,
+    replay_verified_commits,
+    retarget_open_prs,
+    should_keep_release_branch_locked,
+)
+
+
+class IntegrationProtectionTests(unittest.TestCase):
+    def test_protection_payload_has_all_required_guards(self) -> None:
+        checks = ["check-a", "check-b", "check-c", "check-d", "check-e", "check-f"]
+        payload = build_integration_protection_payload(checks)
+        self.assertEqual(payload["required_status_checks"], {
+            "strict": True,
+            "checks": [{"context": name, "app_id": 15368} for name in checks],
+        })
+        self.assertTrue(payload["enforce_admins"])
+        self.assertTrue(payload["required_linear_history"])
+        self.assertFalse(payload["allow_force_pushes"])
+        self.assertFalse(payload["allow_deletions"])
+        self.assertFalse(payload["lock_branch"])
+        self.assertTrue(build_integration_protection_payload(checks, locked=True)["lock_branch"])
+
+    def test_empty_required_checks_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            build_integration_protection_payload([])
+
+    def test_extract_pr_numbers_preserves_commit_order(self) -> None:
+        self.assertEqual(
+            extract_pr_numbers_from_commits([
+                "fix one (#12)", "docs (#34) and cherry-pick (#35)", "no PR reference",
+            ]),
+            [12, 34, 35],
+        )
+
+    def test_audit_integrated_commits_is_fail_closed_and_preserves_order(self) -> None:
+        commits = [
+            {"sha": "a" * 40, "subject": "first (#12)"},
+            {"sha": "b" * 40, "subject": "second (#13)"},
+            {"sha": "c" * 40, "subject": "unreferenced merge"},
+        ]
+        fetched = []
+
+        def fetch(number):
+            fetched.append(number)
+            if number == 13:
+                raise RuntimeError("PR unavailable")
+            return {
+                "number": number, "head": "head-sha",
+                "mergeCommit": {"oid": "a" * 40},
+            }
+
+        verified, unverified = audit_integrated_commits(
+            commits, fetch, lambda meta: (meta["number"] == 12, "2/2 evidence missing"),
+        )
+        self.assertEqual(fetched, [12, 13])
+        self.assertEqual([item["pr_number"] for item in verified], [12])
+        self.assertEqual([item["pr_number"] for item in unverified], [13, None])
+        self.assertIn("PR unavailable", unverified[0]["reason"])
+
+    def test_audit_rejects_commit_that_does_not_match_pr_squash_sha(self) -> None:
+        commits = [{"sha": "a" * 40, "subject": "tampered content (#14)"}]
+        verified, unverified = audit_integrated_commits(
+            commits,
+            lambda _number: {"number": 14, "mergeCommit": {"oid": "b" * 40}},
+            lambda _meta: True,
+        )
+        self.assertEqual(verified, [])
+        self.assertIn("does not match", unverified[0]["reason"])
+
+    def test_should_keep_only_promoted_today_locked(self) -> None:
+        today, nxt = "release/2026-12-05", "release/2026-12-06"
+        self.assertFalse(should_keep_release_branch_locked(today, today_branch=today, next_branch=nxt))
+        self.assertTrue(should_keep_release_branch_locked(
+            today, today_branch=today, next_branch=nxt, promoted_today=True,
+        ))
+        self.assertFalse(should_keep_release_branch_locked(
+            nxt, today_branch=today, next_branch=nxt, promoted_today=True,
+        ))
+
+    def test_retarget_open_prs_updates_each_open_pr(self) -> None:
+        class FakeGitHub:
+            def __init__(self):
+                self.updated = []
+
+            def list_open_prs_by_base(self, base):
+                self.base = base
+                return [{"number": 10}, {"number": 11}]
+
+            def retarget_pr_base(self, number, new_base):
+                self.updated.append((number, new_base))
+
+        gh = FakeGitHub()
+        self.assertEqual(retarget_open_prs(gh, "release/old", "release/new"), [10, 11])
+        self.assertEqual(gh.base, "release/old")
+        self.assertEqual(gh.updated, [(10, "release/new"), (11, "release/new")])
+
+    def test_retarget_same_base_is_noop(self) -> None:
+        class FakeGitHub:
+            def list_open_prs_by_base(self, _base):
+                raise AssertionError("same-base retarget must not list PRs")
+
+        self.assertEqual(retarget_open_prs(FakeGitHub(), "main", "main"), [])
+
+    def test_github_cli_reconciles_release_protection_with_canonical_payload(self) -> None:
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        checks = ["one", "two", "three", "four", "five", "six"]
+        with mock.patch.object(rt.GitHubCLI, "_run") as run:
+            gh.reconcile_integration_release_protection("release/2026-12-05", checks, locked=True)
+        args = run.call_args.args[0]
+        payload = json.loads(run.call_args.kwargs["input_text"])
+        self.assertTrue(any("branches/release%2F2026-12-05/protection" in arg for arg in args))
+        self.assertEqual(payload, build_integration_protection_payload(checks, locked=True))
+
+    def test_github_cli_lists_and_retargets_open_prs(self) -> None:
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(rt.GitHubCLI, "_run", return_value='[{"number": 21}]') as run:
+            self.assertEqual(gh.list_open_prs_by_base("release/old"), [{"number": 21}])
+            self.assertIn("--base", run.call_args.args[0])
+        with mock.patch.object(rt.GitHubCLI, "_run") as run:
+            gh.retarget_pr_base(21, "release/new")
+        self.assertEqual(run.call_args.args[0][-2:], ["--base", "release/new"])
+
+    def test_branch_exists_queries_github_during_dry_run(self) -> None:
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=True)
+        success = mock.Mock(returncode=0, stdout="{}", stderr="")
+        with mock.patch.object(rt.subprocess, "run", return_value=success) as run:
+            self.assertTrue(gh.branch_exists("release/2026-12-05"))
+        run.assert_called_once_with(
+            [
+                "gh", "api",
+                "repos/oahcom/AiMemoryBrainArchitecture/git/ref/heads/release/2026-12-05",
+            ],
+            text=True, capture_output=True,
+        )
+
+    def test_github_cli_tag_and_branch_existence_are_not_found_aware(self) -> None:
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(rt.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="{}", stderr="")):
+            self.assertTrue(gh.tag_exists("v2026.12.05"))
+            self.assertTrue(gh.branch_exists("release/2026-12-05"))
+        missing = mock.Mock(returncode=1, stdout="", stderr="HTTP 404 Not Found")
+        with mock.patch.object(rt.subprocess, "run", return_value=missing):
+            self.assertFalse(gh.tag_exists("v2026.12.06"))
+            self.assertFalse(gh.branch_exists("release/2026-12-06"))
+
+
+class IntegrationWatchdogTests(unittest.TestCase):
+    def test_watchdog_keeps_main_locked_but_today_and_next_writable_before_promotion(self) -> None:
+        now = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+        today, nxt = rt.daily_release_branches(now)
+        calls = []
+        fake = mock.Mock()
+        fake.tag_exists.return_value = False
+        fake.branch_exists.return_value = True
+        fake.reconcile_main_protection.side_effect = lambda checks, locked=True: calls.append(("main", locked))
+        fake.reconcile_integration_release_protection.side_effect = (
+            lambda branch, checks, locked=False: calls.append((branch, locked))
+        )
+        with mock.patch.object(rt, "GitHubCLI", return_value=fake), \
+             mock.patch.object(rt, "load_required_checks", return_value=("required",)):
+            result = rt.ensure_branch_locks("oahcom/AiMemoryBrainArchitecture", now=now)
+        self.assertEqual(calls, [("main", True), (today, False), (nxt, False)])
+        self.assertEqual(result["locked_branches"], ["main"])
+
+    def test_watchdog_archives_today_only_when_daily_tag_exists(self) -> None:
+        now = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+        today, nxt = rt.daily_release_branches(now)
+        calls = []
+        fake = mock.Mock()
+        fake.tag_exists.return_value = True
+        fake.branch_exists.return_value = True
+        fake.reconcile_main_protection.return_value = None
+        fake.reconcile_integration_release_protection.side_effect = (
+            lambda branch, checks, locked=False: calls.append((branch, locked))
+        )
+        with mock.patch.object(rt, "GitHubCLI", return_value=fake), \
+             mock.patch.object(rt, "load_required_checks", return_value=("required",)):
+            result = rt.ensure_branch_locks("oahcom/AiMemoryBrainArchitecture", now=now)
+        self.assertEqual(calls, [(today, True), (nxt, False)])
+        self.assertEqual(result["locked_branches"], ["main", today])
+
+
+class ReleaseTrainLockLifecycleTests(unittest.TestCase):
+    def test_dry_run_scans_existing_today_branch_without_freezing_it(self) -> None:
+        today, nxt = "release/2026-12-05", "release/2026-12-06"
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "session.sqlite3"
+            db.touch()
+            gh = mock.Mock()
+            gh.branch_exists.return_value = True
+            gh.list_ready_prs.return_value = []
+
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.05"),
+                mock.patch.object(rt, "GitHubCLI", return_value=gh),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+            ):
+                result = rt.run_release_train(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    dry_run=True,
+                    lock_file=str(Path(td) / "release-train.lock"),
+                    require_review_evidence=False,
+                    session_db=str(db),
+                )
+
+            self.assertEqual(result["mode"], "dry_run")
+            gh.branch_exists.assert_called_once_with(today)
+            gh.list_ready_prs.assert_called_once_with(today_branch=today)
+            gh.reconcile_integration_release_protection.assert_not_called()
+
+    def test_noop_rerun_keeps_already_released_today_branch_locked(self) -> None:
+        today, nxt = "release/2026-12-05", "release/2026-12-06"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            bare = root / "origin.git"
+            work = root / "work"
+            work.mkdir()
+
+            def git(cwd: Path, *args: str) -> str:
+                proc = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+                if proc.returncode:
+                    raise AssertionError(f"git {' '.join(args)} failed: {proc.stderr}")
+                return proc.stdout.strip()
+
+            git(root, "init", "--bare", str(bare))
+            git(work, "init", "-b", "main")
+            git(work, "config", "user.name", "Test")
+            git(work, "config", "user.email", "test@example.invalid")
+            (work / "base.txt").write_text("base\n")
+            git(work, "add", ".")
+            git(work, "commit", "-m", "base")
+            git(work, "remote", "add", "origin", str(bare))
+            git(work, "push", "origin", "main")
+            git(work, "branch", today)
+            git(work, "push", "origin", today)
+
+            db = root / "session.sqlite3"
+            db.touch()
+            protection_calls = []
+
+            def record_protection(branch, _checks, *, locked=False):
+                protection_calls.append((branch, locked))
+
+            real_run = rt.GitHubCLI._run
+
+            def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None):
+                rewritten = [str(bare) if str(arg).startswith("https://github.com/") else arg for arg in args]
+                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env)
+
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.05"),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt.ra, "load_release_owners_from_git", return_value={}),
+                mock.patch.object(rt.GitHubCLI, "_run", new=local_remote_run),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[]),
+                mock.patch.object(rt.GitHubCLI, "set_branch_lock", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_main_protection", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=record_protection),
+                mock.patch.object(rt.GitHubCLI, "ensure_branch", return_value=None),
+            ):
+                result = rt.run_release_train(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    dry_run=False,
+                    lock_file=str(root / "release-train.lock"),
+                    require_review_evidence=False,
+                    session_db=str(db),
+                )
+
+            self.assertFalse(result["promoted"])
+            self.assertIn((today, True), protection_calls)
+            self.assertNotIn((today, False), protection_calls)
+            self.assertIn((nxt, False), protection_calls)
+
+
+class LocalGitReplayTests(unittest.TestCase):
+    def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess:
+        command = ["git"]
+        if args and args[0] in {"cherry-pick", "commit"}:
+            command.extend([
+                "-c", "user.name=aimba-release-train",
+                "-c", "user.email=release-train@aimba.local",
+            ])
+        return subprocess.run([*command, *args], cwd=cwd, text=True, capture_output=True)
+
+    def _ok(self, cwd: Path, *args: str) -> str:
+        proc = self._git(cwd, *args)
+        if proc.returncode:
+            raise AssertionError(f"git {' '.join(args)} failed: {proc.stderr}")
+        return proc.stdout.strip()
+
+    def _repository(self, root: Path, *, conflict: bool):
+        work = root / "work"
+        bare = root / "origin.git"
+        work.mkdir()
+        self._ok(root, "init", "--bare", str(bare))
+        self._ok(work, "init", "-b", "main")
+        self._ok(work, "config", "user.name", "Test")
+        self._ok(work, "config", "user.email", "test@example.invalid")
+        (work / "shared.txt").write_text("base\n")
+        (work / "conflict.txt").write_text("base\n")
+        self._ok(work, "add", ".")
+        self._ok(work, "commit", "-m", "base")
+        base = self._ok(work, "rev-parse", "HEAD")
+        self._ok(work, "remote", "add", "origin", str(bare))
+        self._ok(work, "push", "-u", "origin", "main")
+        self._ok(work, "checkout", "-b", "release/2026-12-05")
+        (work / "conflict.txt").write_text("release version\n" if conflict else "base\n")
+        if conflict:
+            self._ok(work, "add", "conflict.txt")
+            self._ok(work, "commit", "-m", "release conflicting change (#101)")
+            conflict_sha = self._ok(work, "rev-parse", "HEAD")
+        else:
+            conflict_sha = None
+        (work / "clean.txt").write_text("release payload\n")
+        self._ok(work, "add", "clean.txt")
+        self._ok(work, "commit", "-m", "release clean change (#102)")
+        clean_sha = self._ok(work, "rev-parse", "HEAD")
+        self._ok(work, "push", "origin", "release/2026-12-05")
+        self._ok(work, "checkout", "main")
+        (work / "hotfix.txt").write_text("emergency hotfix\n")
+        if conflict:
+            (work / "conflict.txt").write_text("main hotfix version\n")
+        self._ok(work, "add", ".")
+        self._ok(work, "commit", "-m", "main emergency hotfix")
+        main_sha = self._ok(work, "rev-parse", "HEAD")
+        self._ok(work, "push", "origin", "main")
+        clone = root / "clone"
+        self._ok(root, "clone", "--no-tags", "--single-branch", "--branch", "main", str(bare), str(clone))
+        return work, bare, clone, base, main_sha, conflict_sha, clean_sha
+
+    def test_single_branch_clone_fetches_explicit_release_refspec(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-fetch-test-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, _main, _conflict, _clean = self._repository(root, conflict=False)
+            sha = fetch_release_branch(
+                lambda refspec: self._ok(clone, "fetch", "origin", refspec),
+                lambda ref: self._ok(clone, "rev-parse", "--verify", ref),
+                "release/2026-12-05",
+            )
+            self.assertEqual(sha, self._ok(clone, "rev-parse", "refs/remotes/origin/release/2026-12-05"))
+            self.assertEqual(self._ok(clone, "rev-parse", "--is-shallow-repository"), "false")
+
+    def test_release_branch_already_ancestor_of_main_has_no_preintegrated_commits(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-already-promoted-") as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            bare = root / "origin.git"
+            work.mkdir()
+            self._ok(root, "init", "--bare", str(bare))
+            self._ok(work, "init", "-b", "main")
+            self._ok(work, "config", "user.name", "Test")
+            self._ok(work, "config", "user.email", "test@example.invalid")
+            (work / "base.txt").write_text("base\n")
+            self._ok(work, "add", ".")
+            self._ok(work, "commit", "-m", "base")
+            self._ok(work, "remote", "add", "origin", str(bare))
+            self._ok(work, "push", "-u", "origin", "main")
+            self._ok(work, "branch", "release/2026-12-05")
+            self._ok(work, "push", "origin", "release/2026-12-05")
+            (work / "main-only.txt").write_text("main advancement\n")
+            self._ok(work, "add", ".")
+            self._ok(work, "commit", "-m", "main advanced after release branch creation")
+            main_sha = self._ok(work, "rev-parse", "HEAD")
+            self._ok(work, "push", "origin", "main")
+            clone = root / "clone"
+            self._ok(root, "clone", "--no-tags", "--single-branch", "--branch", "main", str(bare), str(clone))
+            self._ok(clone, "fetch", "origin", "refs/heads/release/2026-12-05:refs/remotes/origin/release/2026-12-05")
+            release_sha = self._ok(clone, "rev-parse", "--verify", "refs/remotes/origin/release/2026-12-05")
+            commits = self._ok(clone, "rev-list", "--reverse", f"{main_sha}..refs/remotes/origin/release/2026-12-05")
+            self.assertEqual(commits, "")
+            self.assertEqual(self._ok(clone, "merge-base", "--is-ancestor", release_sha, main_sha), "")
+
+            staging_sha, replayed, ejected = initialize_staging_branch(
+                "release-staging/2026-12-05", main_sha, [],
+                lambda args: self._git(clone, *args),
+            )
+            self.assertEqual(staging_sha, main_sha)
+            self.assertEqual(replayed, [])
+            self.assertEqual(ejected, [])
+            self.assertEqual(self._ok(clone, "rev-parse", "HEAD"), main_sha)
+            self.assertEqual(self._ok(clone, "log", "-1", "--format=%s"), "main advanced after release branch creation")
+            self.assertEqual((clone / "main-only.txt").read_text(), "main advancement\n")
+
+    def test_main_hotfix_and_release_commit_replay_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-replay-clean-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, main_sha, _conflict, clean_sha = self._repository(root, conflict=False)
+            self._ok(clone, "checkout", "-b", "release-staging/2026-12-05", main_sha)
+            verified = [{"commit": {"sha": clean_sha}, "pr_number": 102}]
+            replayed, ejected = replay_verified_commits(
+                verified, lambda args: self._git(clone, *args),
+            )
+            self.assertEqual([item["pr_number"] for item in replayed], [102])
+            self.assertEqual(ejected, [])
+            self.assertEqual((clone / "hotfix.txt").read_text(), "emergency hotfix\n")
+            self.assertEqual((clone / "clean.txt").read_text(), "release payload\n")
+            self.assertEqual(self._ok(clone, "merge-base", "--is-ancestor", main_sha, "HEAD"), "")
+
+    def test_cherry_pick_conflict_aborts_and_later_verified_commit_survives(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-replay-conflict-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, main_sha, conflict_sha, clean_sha = self._repository(root, conflict=True)
+            self._ok(clone, "checkout", "-b", "release-staging/2026-12-05", main_sha)
+            verified = [
+                {"commit": {"sha": conflict_sha}, "pr_number": 101},
+                {"commit": {"sha": clean_sha}, "pr_number": 102},
+            ]
+            replayed, ejected = replay_verified_commits(
+                verified, lambda args: self._git(clone, *args),
+            )
+            self.assertEqual([item["pr_number"] for item in replayed], [102])
+            self.assertEqual(ejected, [{
+                "number": 101,
+                "commit": conflict_sha,
+                "reason": "cherry_pick_conflict_after_main_hotfix",
+            }])
+            self.assertEqual((clone / "conflict.txt").read_text(), "main hotfix version\n")
+            self.assertEqual((clone / "hotfix.txt").read_text(), "emergency hotfix\n")
+            self.assertEqual((clone / "clean.txt").read_text(), "release payload\n")
+            self.assertEqual(self._ok(clone, "status", "--porcelain"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
