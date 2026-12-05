@@ -31,6 +31,8 @@ jobs:
         run: python3 -m unittest scripts/ci/test_release_train.py -v
       - name: Self-test daily release train integration helpers
         run: python3 -m unittest scripts/ci/test_release_train_integration.py -v
+      - name: Self-test release branch fast-forward sync
+        run: python3 -m unittest scripts/ci/test_release_branch_sync.py -v
       - name: Self-test atomic Issue claim CLI
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate

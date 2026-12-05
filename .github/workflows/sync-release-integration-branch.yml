@@ -1,0 +1,63 @@
+name: Sync Release Integration Branches
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Optional explicit release/YYYY-MM-DD branch"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Fast-forward active release branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Synchronize active release branches
+        env:
+          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+            echo "::error::REPO_ADMIN_TOKEN is required; refusing to use GITHUB_TOKEN."
+            exit 1
+          fi
+
+          args=(
+            --repo "${GITHUB_REPOSITORY}"
+            --json
+          )
+
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            args+=(--main-sha "${GITHUB_SHA}")
+          fi
+
+          if [[ -n "${INPUT_BRANCH:-}" ]]; then
+            args+=(--branch "${INPUT_BRANCH}")
+          fi
+
+          python3 scripts/ci/release_branch_sync.py "${args[@]}"
