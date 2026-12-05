@@ -163,7 +163,7 @@ class TestWorkItemManifestSchemaWorkflow(unittest.TestCase):
 
     def test_workflow_path_filter_is_rejected(self):
         mutated = self.source.replace(
-            "  pull_request:\n    branches: [main]\n",
+            '  pull_request:\n    branches: [main, "release/*"]\n',
             "  pull_request:\n"
             "    branches: [main]\n"
             "    paths: ['scripts/**']\n",
