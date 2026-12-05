@@ -100,7 +100,7 @@ class Rt20DependencyGraphTests(unittest.TestCase):
             [
                 "cargo",
                 "bench",
-                "--offline",
+                "--locked",
                 "--manifest-path",
                 str(bench_manifest),
                 "--bench",
