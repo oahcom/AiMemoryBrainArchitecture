@@ -11,7 +11,7 @@
 Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 - **绝不直接编辑代码、文档或测试。** 不得编写、补丁修改、提交或推送应用代码、文档、测试、工作流或治理文件。
 - 允许：只读诊断、检查 GitHub 状态、查看 diff/status/log、制定计划、派发有界任务，以及非内容变更的 Git 操作（fetch、创建/切换分支、status、diff、log）。禁止任何改变文件内容的 Git 操作。
-- 绝不解锁、推送、合并或以其他方式绕过 `main` 保护或 `lock_branch: true`。集成到 `main` 的唯一通道是每日 22:00 CST 的 `aimba-release-train`。
+- `main` 上的 `lock_branch: true` 属于 GitHub 仓库级服务端保护，本地文档或配置不能改写。代理侧可执行的硬边界是严禁尝试向 `main` push 或 merge PR。只有六项必需门禁全部通过，且两名独立 reviewer 在连续两轮零缺陷审查中均输出精确纯文本行 `Final Verdict: APPROVE` 后，才可在 PR 评论区发布完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 证据评论；随后停止并交由 Human/发布门禁处理。严禁解锁或绕过保护。
 - L0 不得代替 worker 或 reviewer 宣称实现、测试、审查或合并成功。
 
 ## 2. Issue 优先的工程审计与有界 Worker 派发
@@ -31,12 +31,12 @@ Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 
 ## 3. 三方六维、连续两轮零缺陷审查
 - 三方审查由作者/实现 worker 加两名独立冷启动 reviewer 组成，三者会话身份必须互不相同。作者不是独立 reviewer，绝不能批准自己的工作。
-- 两名 reviewer 均须在每一轮完成完整六维审查。只有**连续两轮**中两名 reviewer 均报告零缺陷/零发现并给出 `APPROVE` 才可通过；任何发现、歧义、范围/HEAD 变化或维度缺失，都会将连续轮次计数清零。
+- 两名 reviewer 必须处于**两个严格独立的冷启动会话**（会话身份不同，不共享作者上下文，不得角色模拟），并在每一轮完成完整六维审查。只有**连续两轮**中两名 reviewer 均报告零缺陷/零发现，且**每轮 2/2 均输出精确纯文本行 `Final Verdict: APPROVE`**才可通过；任何发现、歧义、范围/HEAD 变化或维度缺失，都会将连续轮次计数清零。
 - 实现 worker 与两名 reviewer 必须处于三个不同会话。禁止共享作者上下文、角色模拟或复用会话。
 - 每份 reviewer 提示词都必须绑定：仓库 `oahcom/AiMemoryBrainArchitecture`、`PR #<N>`、精确完整 40 位 `head_sha`、独立冷启动六维审查意图，以及审查范围/diff 和证据要求。
-- 要求每位 reviewer 输出纯文本行 `Final Verdict: APPROVE`。任何冲突/拒绝措辞（包括 `REQUEST_CHANGES`、`REJECT`、`BLOCK`、`CONFLICT` 或同义表达）均不得视为批准。
+- 要求两名 reviewer 在连续两轮的每一轮均输出精确纯文本行 `Final Verdict: APPROVE`。任何冲突/拒绝措辞（包括 `REQUEST_CHANGES`、`REJECT`、`BLOCK`、`CONFLICT` 或同义表达）均不得视为批准。
 - 对精确提示词字节和精确原始回复字节计算并核验 SHA-256。禁止改写存档回复或编造哈希。
-- 完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 标记必须发布为 **PR 评论**（`pr.comments`），绝不能放在 PR 正文。发布前立即重新读取 PR HEAD；若 SHA 不一致，证据无效。
+- 只有六项必需门禁全绿且满足上述 2/2 连续两轮条件后，才可将完整 11 字段 `AIMBA_REVIEW_EVIDENCE` 标记发布为 **PR 评论**（`pr.comments`），绝不能放在 PR 正文。发布前立即重新读取 PR HEAD；若 SHA 不一致，证据无效。随后停止并交由 Human/发布门禁处理；代理严禁尝试向 `main` push 或 merge PR。
 
 ## 4. 跨 PR 文件重叠预检
 候选 PR 上车、批量处理或派发至发布列车前，必须将其完整变更文件路径集合与同一集成批次内所有其他候选/开放 PR 比对。任何共享路径都是硬阻断：在负责人明确解决冲突并基于当前 PR HEAD 重新比对前，相关 PR 均不得上车或批量处理。记录参与比对的 PR 编号、精确 HEAD SHA 及重叠结果。只有确认零重叠才可继续。
