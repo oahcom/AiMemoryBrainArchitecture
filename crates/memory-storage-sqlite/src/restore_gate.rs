@@ -143,23 +143,38 @@ impl super::SqliteMemoryStorage {
     }
 
     pub fn restore_anchor_binding(&self) -> Result<Option<AnchorBinding>, StorageError> {
-        self.connection
+        let row = self.connection
             .query_row(
                 "SELECT anchor_id, d_fence_generation,
                         i_permission_epoch, d_commit_cursor
                  FROM restore_anchor_binding WHERE singleton=1",
                 [],
                 |row| {
-                    Ok(AnchorBinding {
-                        anchor_id: row.get(0)?,
-                        d_fence_generation: row.get::<_, i64>(1)? as u64,
-                        i_permission_epoch: row.get::<_, i64>(2)? as u64,
-                        d_commit_cursor: row.get::<_, i64>(3)? as u64,
-                    })
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, i64>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                    ))
                 },
             )
             .optional()
-            .map_err(|_| StorageError::TransactionUnavailable)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        match row {
+            Some((anchor_id, d_fence_generation, i_permission_epoch, d_commit_cursor)) => {
+                if d_fence_generation <= 0 || i_permission_epoch <= 0 || d_commit_cursor <= 0 {
+                    return Err(StorageError::InvalidSchema);
+                }
+                Ok(Some(AnchorBinding {
+                    anchor_id,
+                    d_fence_generation: d_fence_generation as u64,
+                    i_permission_epoch: i_permission_epoch as u64,
+                    d_commit_cursor: d_commit_cursor as u64,
+                }))
+            }
+            None => Ok(None),
+        }
     }
 
     pub fn validate_restore_candidate(
@@ -186,24 +201,33 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let binding = connection
+        let (anchor_id, d_fence_generation, i_permission_epoch, d_commit_cursor): (
+            String,
+            i64,
+            i64,
+            i64,
+        ) = connection
             .query_row(
                 "SELECT anchor_id, d_fence_generation,
                         i_permission_epoch, d_commit_cursor
                  FROM restore_anchor_binding WHERE singleton=1",
                 [],
-                |row| {
-                    Ok(AnchorBinding {
-                        anchor_id: row.get(0)?,
-                        d_fence_generation: row.get::<_, i64>(1)? as u64,
-                        i_permission_epoch: row.get::<_, i64>(2)? as u64,
-                        d_commit_cursor: row.get::<_, i64>(3)? as u64,
-                    })
-                },
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .optional()
             .map_err(|_| StorageError::InvalidSchema)?
             .ok_or(StorageError::InvalidSchema)?;
+
+        if d_fence_generation <= 0 || i_permission_epoch <= 0 || d_commit_cursor <= 0 {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        let binding = AnchorBinding {
+            anchor_id,
+            d_fence_generation: d_fence_generation as u64,
+            i_permission_epoch: i_permission_epoch as u64,
+            d_commit_cursor: d_commit_cursor as u64,
+        };
 
         if binding.anchor_id != anchor.anchor_id {
             return Err(StorageError::InvalidSchema);
@@ -225,6 +249,27 @@ impl super::SqliteMemoryStorage {
             || (watermarks.0 as u64) < anchor.d_fence_generation
             || (watermarks.1 as u64) < anchor.i_permission_epoch
         {
+            return Err(StorageError::StaleVersion);
+        }
+
+        if binding.d_commit_cursor < anchor.d_commit_cursor {
+            return Err(StorageError::StaleVersion);
+        }
+
+        let cursor: i64 = connection
+            .query_row(
+                "SELECT max_d_commit_cursor FROM canonical_commit_authority WHERE singleton=1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| StorageError::InvalidSchema)?
+            .ok_or(StorageError::InvalidSchema)?;
+
+        if cursor < 0 {
+            return Err(StorageError::InvalidSchema);
+        }
+        if (cursor as u64) < anchor.d_commit_cursor {
             return Err(StorageError::StaleVersion);
         }
 
