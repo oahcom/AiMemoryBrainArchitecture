@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra  # noqa: E402
@@ -17,6 +19,78 @@ SHA = "a" * 40
 class ReleaseApprovalTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self.config = ra.load_release_owners()
+
+    def test_owner_eval_timeout_defaults_and_environment_override(self) -> None:
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(ra._resolve_owner_eval_timeout(None), 2400)
+            with patch.object(ra.subprocess, "run", return_value=unittest.mock.Mock(stdout="", stderr="")) as run:
+                ra.dispatch_chatgpt_owner_eval_with_session(["fake"], "prompt", require_session_id=False)
+                self.assertEqual(run.call_args.kwargs["timeout"], 2400)
+        with patch.dict(os.environ, {"AIMBA_OWNER_EVAL_TIMEOUT_SECONDS": "3600"}, clear=True):
+            self.assertEqual(ra._resolve_owner_eval_timeout(None), 3600)
+            with patch.object(ra.subprocess, "run", return_value=unittest.mock.Mock(stdout="", stderr="")) as run:
+                ra.dispatch_chatgpt_owner_eval_with_session(["fake"], "prompt", require_session_id=False)
+                self.assertEqual(run.call_args.kwargs["timeout"], 3600)
+        self.assertEqual(ra._resolve_owner_eval_timeout(900), 900)
+
+    def test_owner_eval_timeout_invalid_environment_fails_loudly(self) -> None:
+        for value in ("abc", "59", "0", "-1", ""):
+            with self.subTest(value=value), patch.dict(
+                os.environ, {"AIMBA_OWNER_EVAL_TIMEOUT_SECONDS": value}, clear=True
+            ):
+                with self.assertRaisesRegex(ValueError, "AIMBA_OWNER_EVAL_TIMEOUT_SECONDS"):
+                    ra._resolve_owner_eval_timeout(None)
+
+    def test_build_prompt_contains_anti_bias_independent_verification_directives(self) -> None:
+        prompt = ra.build_owner_review_prompt(
+            REPO_ROOT,
+            "D",
+            self.config,
+            release_branch="release/2026-12-05",
+            release_sha=SHA,
+            pr_numbers=[2808],
+            changed_files=["crates/memory-storage-sqlite/src/lib.rs"],
+            diff_summary="storage change",
+        )
+        self.assertIn("Anti-Bias & Independent Verification", prompt)
+        self.assertIn("skeptical and adversarial", prompt)
+        self.assertIn("Do NOT anchor on green CI checks", prompt)
+        self.assertIn("exact repository file paths, symbols", prompt)
+        self.assertIn("ANY real defect or material unverified risk", prompt)
+        self.assertIn("session_id: NOT_AVAILABLE", prompt)
+        self.assertIn("Never fabricate a session UUID", prompt)
+        self.assertIn("trusted dispatcher binds your verified `session_id` automatically", prompt)
+
+    def test_approve_summary_rejects_boilerplate_and_short_text_but_accepts_technical_rationale(self) -> None:
+        def approval(summary: str) -> str:
+            return (
+                "AIMBA_RELEASE_APPROVAL:\n"
+                "owner: D\n"
+                f"release_sha: {SHA}\n"
+                "session_id: reviewer-session-d\n"
+                "verdict: APPROVE\n"
+                "rejected_prs: none\n"
+                f"summary: {summary}\n"
+            )
+
+        for summary in ("ok", "Looks good!", "ship it", "fine", "short"):
+            with self.subTest(summary=summary):
+                parsed, reason = ra.parse_owner_approval(
+                    approval(summary), expected_owner="D", expected_sha=SHA
+                )
+                self.assertIsNone(parsed)
+                self.assertEqual(
+                    reason,
+                    "Owner D: summary must cite concrete review rationale (boilerplate/too short)",
+                )
+
+        parsed, status = ra.parse_owner_approval(
+            approval("SQLite transaction rollback preserves the forget fence invariant."),
+            expected_owner="D",
+            expected_sha=SHA,
+        )
+        self.assertEqual(status, "OK")
+        self.assertIsNotNone(parsed)
 
     def test_all_nine_baseline_owner_prompts_exist(self) -> None:
         self.assertEqual(set(self.config["owners"].keys()), set("ABCDEFGHI"))
@@ -100,6 +174,68 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertEqual(rej.verdict, "REJECT")
         self.assertEqual(rej.rejected_prs, (2710, 2712))
 
+    def test_not_available_session_id_is_bound_to_trusted_dispatcher_session(self) -> None:
+        trusted_sid = "11111111-1111-4111-8111-111111111111"
+        block = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: D\n"
+            f"release_sha: {SHA}\n"
+            "session_id: NOT_AVAILABLE\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: SQLite transaction rollback preserves the forget fence invariant.\n"
+        )
+        parsed, reason = ra.parse_owner_approval(
+            block,
+            expected_owner="D",
+            expected_sha=SHA,
+            expected_session_id=trusted_sid,
+            require_expected_session_id=True,
+        )
+        self.assertEqual(reason, "OK")
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed.session_id, trusted_sid)
+
+    def test_mismatched_session_id_is_rejected_even_with_trusted_dispatcher_session(self) -> None:
+        trusted_sid = "11111111-1111-4111-8111-111111111111"
+        fake_sid = "22222222-2222-4222-8222-222222222222"
+        block = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: D\n"
+            f"release_sha: {SHA}\n"
+            f"session_id: {fake_sid}\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: SQLite transaction rollback preserves the forget fence invariant.\n"
+        )
+        parsed, reason = ra.parse_owner_approval(
+            block,
+            expected_owner="D",
+            expected_sha=SHA,
+            expected_session_id=trusted_sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNone(parsed)
+        self.assertIn("session_id mismatch", reason)
+
+    def test_not_available_session_id_is_rejected_without_trusted_dispatcher_session(self) -> None:
+        block = (
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: D\n"
+            f"release_sha: {SHA}\n"
+            "session_id: NOT_AVAILABLE\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: SQLite transaction rollback preserves the forget fence invariant.\n"
+        )
+        parsed, reason = ra.parse_owner_approval(
+            block,
+            expected_owner="D",
+            expected_sha=SHA,
+        )
+        self.assertIsNone(parsed)
+        self.assertIn("missing valid session_id", reason)
+
     def test_verify_all_owners_requires_bi_plus_chief_a_distinct_sessions(self) -> None:
         approvals = [
             ra.OwnerApproval("B", SHA, "sess-b", "APPROVE", (), "ok"),
@@ -151,7 +287,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             f"session_id: {sid}\n"
             f"verdict: APPROVE\n"
             f"rejected_prs: none\n"
-            f"summary: looks good\n"
+            f"summary: SQLite persistence and rollback invariants verified.\n"
         )
         block_rej = (
             f"AIMBA_RELEASE_APPROVAL:\n"
@@ -202,7 +338,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         sid = "11111111-1111-4111-8111-111111111111"
         block_ok = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         )
 
         # 1. Missing verified_conversation_id on dispatcher stderr MUST raise RuntimeError (Fail-Closed)
@@ -243,31 +379,31 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         cases = [
             (
                 "reject_then_approve",
-                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: REJECT\nverdict: APPROVE\nrejected_prs: 101\nsummary: x\n",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: REJECT\nverdict: APPROVE\nrejected_prs: 101\nsummary: Storage transaction and rollback invariants verified.\n",
             ),
             (
                 "approve_then_reject",
-                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nverdict: REJECT\nrejected_prs: none\nsummary: x\n",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nverdict: REJECT\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n",
             ),
             (
                 "duplicate_identical_approve",
-                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n",
             ),
             (
                 "duplicate_owner",
-                f"AIMBA_RELEASE_APPROVAL:\nowner: C\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: C\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n",
             ),
             (
                 "duplicate_sha",
-                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n",
             ),
             (
                 "duplicate_session_id",
-                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: 22222222-2222-4222-8222-222222222222\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: x\n",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: 22222222-2222-4222-8222-222222222222\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n",
             ),
             (
                 "approve_with_rejected_prs",
-                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: 101\nsummary: x\n",
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: 101\nsummary: Storage transaction and rollback invariants verified.\n",
             ),
         ]
         for name, body in cases:
@@ -353,7 +489,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         sid = "11111111-1111-4111-8111-111111111111"
         empty_val_bypass = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs:\nverdict: REJECT\nsummary: x\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs:\nverdict: REJECT\nsummary: Storage transaction and rollback invariants verified.\n"
         )
         p1, r1 = ra.parse_owner_approval(empty_val_bypass, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
         self.assertIsNone(p1)
@@ -390,7 +526,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         sid = "11111111-1111-4111-8111-111111111111"
         approve_block = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         )
         reject_block = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
@@ -440,7 +576,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         # R19-P1-02: closed HTML comment containing stray backtick must NOT truncate trailing rejection phrase
         comment_with_backtick = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
             f"<!-- note: `foo -->\nI cannot approve this release.\n"
         )
         p3, r3 = ra.parse_owner_approval(comment_with_backtick, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
@@ -451,14 +587,14 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         sha = "71c422e81be5a3f251b13cae56c84cf9b9fe5618"
         sid = "33333333-3333-4333-8333-333333333333"
         # Unknown key before, between, and after recognized fields -> Fail-Closed
-        before_kv = f"AIMBA_RELEASE_APPROVAL:\ndecision: REJECT\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
-        between_kv = f"AIMBA_RELEASE_APPROVAL:\nowner: B\ndecision: REJECT\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
-        after_kv = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\ndecision: REJECT\n"
+        before_kv = f"AIMBA_RELEASE_APPROVAL:\ndecision: REJECT\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
+        between_kv = f"AIMBA_RELEASE_APPROVAL:\nowner: B\ndecision: REJECT\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
+        after_kv = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\ndecision: REJECT\n"
         self.assertIsNone(ra.parse_owner_approval(before_kv, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
         self.assertIsNone(ra.parse_owner_approval(between_kv, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
         self.assertIsNone(ra.parse_owner_approval(after_kv, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
         # Leading non-KV conflict phrase before owner -> Fail-Closed
-        leading_conflict = f"AIMBA_RELEASE_APPROVAL:\ncannot approve due to bug\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        leading_conflict = f"AIMBA_RELEASE_APPROVAL:\ncannot approve due to bug\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         self.assertIsNone(ra.parse_owner_approval(leading_conflict, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
         # Legitimate REJECT with trailing conflict phrase must still parse as REJECT (not None)
         legit_reject = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: REJECT\nrejected_prs: #2775\nsummary: bad\nFinal Verdict: REJECT - cannot approve until #2775 is fixed.\n"
@@ -467,12 +603,12 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertEqual(pr_rej.verdict, "REJECT")
         self.assertEqual(pr_rej.rejected_prs, (2775,))
         # Underscore FINAL_VERDICT: REJECT in body -> Fail-Closed
-        underscore_rej = f"FINAL_VERDICT: REJECT\n\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        underscore_rej = f"FINAL_VERDICT: REJECT\n\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         self.assertIsNone(ra.parse_owner_approval(underscore_rej, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
         # Blockquote lazy continuation -> stripped (Fail-Closed), whereas blank-line separated approval -> accepted
-        lazy_bq = f"> Quoted historical review:\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        lazy_bq = f"> Quoted historical review:\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         self.assertIsNone(ra.parse_owner_approval(lazy_bq, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)[0])
-        after_bq = f"> Quoted historical review:\n\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+        after_bq = f"> Quoted historical review:\n\nAIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         pr_ok, _ = ra.parse_owner_approval(after_bq, expected_owner="B", expected_sha=sha, expected_session_id=sid, require_expected_session_id=True)
         self.assertIsNotNone(pr_ok)
         self.assertEqual(pr_ok.verdict, "APPROVE")
@@ -510,7 +646,7 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             f"session_id: {sid}\n"
             "verdict: APPROVE\n"
             "rejected_prs: none\n"
-            "summary: ok\n"
+            "summary: Storage transaction and rollback invariants verified.\n"
         )
         parsed, err = ra.parse_owner_approval(
             body,
@@ -521,6 +657,67 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         )
         self.assertIsNone(parsed)
         self.assertIn("conflicting", err.lower())
+
+    def test_trailing_fenced_approval_accepted_only_for_trusted_dispatcher_session(self):
+        sid = "6b13b46f-9e00-83ec-b9da-810a26ff5654"
+        sha = "479ee6a3368a4cefe2e250c91cb40c10be41db0d"
+        reply = (
+            "## 7. Final decision\n\n"
+            "PR #2790 conflicts with PR #2788.\n\n"
+            "---\n\n"
+            "```yaml\n"
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: A\n"
+            f"release_sha: {sha}\n"
+            "session_id: NOT_AVAILABLE\n"
+            "verdict: REJECT\n"
+            "rejected_prs: 2790\n"
+            "summary: \"PR #2790 conflicts with canonical 11-field contract\"\n"
+            "```\n"
+        )
+        # Trusted so-mcp dispatcher session accepts trailing fenced block
+        parsed, err = ra.parse_owner_approval(
+            reply,
+            expected_owner="A",
+            expected_sha=sha,
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNotNone(parsed, err)
+        self.assertEqual(parsed.verdict, "REJECT")
+        self.assertEqual(parsed.session_id, sid)
+        self.assertEqual(parsed.rejected_prs, (2790,))
+
+        # Untrusted GitHub comment still rejects fenced block (Fail-Closed)
+        parsed_untrusted, _ = ra.parse_owner_approval(
+            reply,
+            expected_owner="A",
+            expected_sha=sha,
+        )
+        self.assertIsNone(parsed_untrusted)
+
+        # Trusted session with conflicting rejection prose outside trailing fenced APPROVE still fails closed
+        spoof_approve = (
+            "Final-Verdict: REJECT\n\n"
+            "```yaml\n"
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: A\n"
+            f"release_sha: {sha}\n"
+            "session_id: UNAVAILABLE\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: Storage transaction and rollback invariants verified.\n"
+            "```\n"
+        )
+        parsed_conflict, err_conflict = ra.parse_owner_approval(
+            spoof_approve,
+            expected_owner="A",
+            expected_sha=sha,
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNone(parsed_conflict)
+        self.assertIn("conflicting", err_conflict.lower())
 
 
 if __name__ == "__main__":
