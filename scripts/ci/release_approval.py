@@ -652,12 +652,13 @@ def dispatch_chatgpt_owner_eval_with_session(
             )
             break
         except subprocess.CalledProcessError as exc:
+            stderr = str(exc.stderr or "")
             detail = "\n".join(
                 part.strip()
                 for part in (exc.stderr, exc.stdout)
                 if part and part.strip()
             )[:800]
-            if _is_transient_outcome_unknown(detail):
+            if _is_transient_outcome_unknown(stderr):
                 if attempt <= retries:
                     if retry_delay_seconds > 0:
                         sleep_fn(retry_delay_seconds * attempt)
@@ -703,8 +704,25 @@ def _resolve_outcome_unknown_retries(explicit_retries: int | None) -> int:
     return retries
 
 
-def _is_transient_outcome_unknown(detail: str) -> bool:
-    return "outcome_unknown" in (detail or "").lower()
+def _is_transient_outcome_unknown(stderr: str) -> bool:
+    text = stderr or ""
+    lowered = text.lower()
+    fatal_markers = (
+        "authentication",
+        "unauthorized",
+        "forbidden",
+        "permission denied",
+        "invalid_token",
+        "http 401",
+        "http 403",
+        "syntaxerror",
+        "importerror",
+        "filenotfounderror",
+        "valueerror",
+    )
+    if any(marker in lowered for marker in fatal_markers):
+        return False
+    return re.search(r"\boutcome_unknown\b", text, re.IGNORECASE) is not None
 
 
 def dispatch_chatgpt_owner_eval(

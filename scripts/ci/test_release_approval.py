@@ -121,6 +121,41 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                 )
         run.assert_called_once()
 
+    def test_dispatcher_does_not_retry_outcome_unknown_with_fatal_authentication_stderr(self) -> None:
+        failure = subprocess.CalledProcessError(
+            1,
+            ["fake"],
+            stderr="Authentication failed; previous OUTCOME_UNKNOWN receipt unavailable",
+        )
+        with patch.object(ra.subprocess, "run", side_effect=failure) as run:
+            with self.assertRaisesRegex(RuntimeError, "Authentication failed"):
+                ra.dispatch_chatgpt_owner_eval_with_session(
+                    ["fake"],
+                    "prompt",
+                    require_session_id=False,
+                    max_outcome_unknown_retries=5,
+                    retry_delay_seconds=0,
+                )
+        run.assert_called_once()
+
+    def test_dispatcher_does_not_retry_when_outcome_unknown_appears_only_in_stdout(self) -> None:
+        failure = subprocess.CalledProcessError(
+            1,
+            ["fake"],
+            output="OUTCOME_UNKNOWN",
+            stderr="",
+        )
+        with patch.object(ra.subprocess, "run", side_effect=failure) as run:
+            with self.assertRaisesRegex(RuntimeError, "OUTCOME_UNKNOWN"):
+                ra.dispatch_chatgpt_owner_eval_with_session(
+                    ["fake"],
+                    "prompt",
+                    require_session_id=False,
+                    max_outcome_unknown_retries=5,
+                    retry_delay_seconds=0,
+                )
+        run.assert_called_once()
+
     def test_build_prompt_contains_anti_bias_independent_verification_directives(self) -> None:
         prompt = ra.build_owner_review_prompt(
             REPO_ROOT,

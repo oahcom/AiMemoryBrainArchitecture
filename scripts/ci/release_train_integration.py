@@ -8,6 +8,10 @@ from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
 _PR_SUBJECT_RE = re.compile(r"\(#([1-9][0-9]*)\)")
 
 
+def _is_strict_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def build_integration_protection_payload(
     required_checks: Sequence[str], *, locked: bool = False
 ) -> Dict[str, Any]:
@@ -198,13 +202,22 @@ def sync_release_branch_to_main(
             "warning": None,
         }
 
-    comparison = gh.compare_branches(branch, base_branch)
+    target_sha = str(gh.get_branch_sha(base_branch) or "").strip()
+    if not target_sha:
+        raise RuntimeError(f"Unable to resolve target SHA for {base_branch}")
+
+    comparison = gh.compare_branches(branch, target_sha)
     if not isinstance(comparison, dict):
         raise RuntimeError(f"Invalid comparison response for branch {branch}")
 
     status = comparison.get("status")
     ahead_by = comparison.get("ahead_by")
     behind_by = comparison.get("behind_by")
+    if not _is_strict_int(ahead_by) or not _is_strict_int(behind_by):
+        raise RuntimeError(
+            f"Invalid comparison counts for {branch} against {base_branch}: "
+            f"ahead_by={ahead_by!r}, behind_by={behind_by!r}"
+        )
 
     if status == "identical":
         return {
@@ -214,15 +227,7 @@ def sync_release_branch_to_main(
             "warning": None,
         }
 
-    if status == "ahead" and behind_by == 0 and isinstance(ahead_by, int) and ahead_by > 0:
-        commits = comparison.get("commits") or []
-        target_sha = ""
-        if commits and isinstance(commits[-1], Mapping):
-            target_sha = str(commits[-1].get("sha") or "").strip()
-        if not target_sha:
-            target_sha = str(gh.get_branch_sha(base_branch) or "").strip()
-        if not target_sha:
-            raise RuntimeError(f"Unable to resolve target SHA for {base_branch}")
+    if status == "ahead" and behind_by == 0 and ahead_by > 0:
         gh.fast_forward_branch(branch, target_sha)
         return {
             "branch": branch,
@@ -232,7 +237,7 @@ def sync_release_branch_to_main(
             "warning": None,
         }
 
-    if status == "behind" and ahead_by == 0 and isinstance(behind_by, int) and behind_by > 0:
+    if status == "behind" and ahead_by == 0 and behind_by > 0:
         return {
             "branch": branch,
             "status": "ahead_of_main",
@@ -241,9 +246,7 @@ def sync_release_branch_to_main(
         }
 
     if status == "diverged" or (
-        isinstance(ahead_by, int)
-        and isinstance(behind_by, int)
-        and ahead_by > 0
+        ahead_by > 0
         and behind_by > 0
     ):
         warning = (

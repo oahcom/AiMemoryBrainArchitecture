@@ -125,13 +125,17 @@ class IntegrationProtectionTests(unittest.TestCase):
             def __init__(self):
                 self.fast_forward_calls = []
 
+            def get_branch_sha(self, branch):
+                self.target_branch = branch
+                return "main-sha"
+
             def compare_branches(self, base, head):
                 self.compare_args = (base, head)
                 return {
                     "status": "ahead",
                     "ahead_by": 3,
                     "behind_by": 0,
-                    "commits": [{"sha": "main-sha"}],
+                    "commits": [{"sha": "truncated-page-sha"}],
                 }
 
             def fast_forward_branch(self, branch, sha):
@@ -141,15 +145,83 @@ class IntegrationProtectionTests(unittest.TestCase):
         result = sync_release_branch_to_main(
             gh, "release/2026-12-05", locked=False, base_branch="main",
         )
-        self.assertEqual(gh.compare_args, ("release/2026-12-05", "main"))
+        self.assertEqual(gh.target_branch, "main")
+        self.assertEqual(gh.compare_args, ("release/2026-12-05", "main-sha"))
         self.assertEqual(gh.fast_forward_calls, [("release/2026-12-05", "main-sha")])
         self.assertEqual(result["status"], "fast_forwarded")
+
+    def test_sync_release_branch_rejects_boolean_comparison_counts(self) -> None:
+        class FakeGitHub:
+            def __init__(self, ahead_by, behind_by):
+                self.ahead_by = ahead_by
+                self.behind_by = behind_by
+                self.fast_forward_calls = []
+
+            def get_branch_sha(self, _branch):
+                return "main-sha"
+
+            def compare_branches(self, _branch, _target_sha):
+                return {
+                    "status": "ahead",
+                    "ahead_by": self.ahead_by,
+                    "behind_by": self.behind_by,
+                }
+
+            def fast_forward_branch(self, *args):
+                self.fast_forward_calls.append(args)
+
+        for ahead_by, behind_by in ((True, 0), (3, True)):
+            with self.subTest(ahead_by=ahead_by, behind_by=behind_by):
+                gh = FakeGitHub(ahead_by, behind_by)
+                with self.assertRaises(RuntimeError):
+                    sync_release_branch_to_main(gh, "release/2026-12-05")
+                self.assertEqual(gh.fast_forward_calls, [])
+
+    def test_sync_release_branch_fast_forwards_to_exact_branch_sha_not_comparison_page(self) -> None:
+        class FakeGitHub:
+            def __init__(self, commits):
+                self.commits = commits
+                self.fast_forward_calls = []
+                self.compare_args = None
+
+            def get_branch_sha(self, branch):
+                self.asserted_branch = branch
+                return "authoritative-main-sha"
+
+            def compare_branches(self, branch, target_sha):
+                self.compare_args = (branch, target_sha)
+                return {
+                    "status": "ahead",
+                    "ahead_by": 2,
+                    "behind_by": 0,
+                    "commits": self.commits,
+                }
+
+            def fast_forward_branch(self, branch, sha):
+                self.fast_forward_calls.append((branch, sha))
+
+        for commits in ([], [{"sha": "different-page-sha"}]):
+            with self.subTest(commits=commits):
+                gh = FakeGitHub(commits)
+                sync_release_branch_to_main(gh, "release/2026-12-05")
+                self.assertEqual(gh.asserted_branch, "main")
+                self.assertEqual(
+                    gh.compare_args,
+                    ("release/2026-12-05", "authoritative-main-sha"),
+                )
+                self.assertEqual(
+                    gh.fast_forward_calls,
+                    [("release/2026-12-05", "authoritative-main-sha")],
+                )
 
     def test_sync_release_branch_noops_when_identical_or_behind(self) -> None:
         class FakeGitHub:
             def __init__(self, comparison):
                 self.comparison = comparison
                 self.fast_forward_calls = []
+
+            def get_branch_sha(self, _branch):
+                return "main-sha"
 
             def compare_branches(self, _base, _head):
                 return self.comparison
@@ -173,6 +245,9 @@ class IntegrationProtectionTests(unittest.TestCase):
         class FakeGitHub:
             def __init__(self):
                 self.fast_forward_calls = []
+
+            def get_branch_sha(self, _branch):
+                return "main-sha"
 
             def compare_branches(self, _base, _head):
                 return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
@@ -423,12 +498,17 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
             def reconcile_integration_release_protection(self, _branch, _checks, locked=False):
                 pass
 
+            def get_branch_sha(self, branch):
+                self.target_branches = getattr(self, "target_branches", [])
+                self.target_branches.append(branch)
+                return "main-target-sha"
+
             def compare_branches(self, base, head):
                 self.comparisons.append((base, head))
                 if base == today:
                     return {
                         "status": "ahead", "ahead_by": 1, "behind_by": 0,
-                        "commits": [{"sha": "main-target-sha"}],
+                        "commits": [{"sha": "different-paginated-sha"}],
                     }
                 return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
 
@@ -447,8 +527,9 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
             )
 
         self.assertEqual(fake.fast_forward_calls, [(today, "main-target-sha")])
-        self.assertIn((today, "main"), fake.comparisons)
-        self.assertIn((nxt, "main"), fake.comparisons)
+        self.assertIn((today, "main-target-sha"), fake.comparisons)
+        self.assertIn((nxt, "main-target-sha"), fake.comparisons)
+        self.assertEqual(fake.target_branches, ["main", "main"])
         self.assertIn("diverged from main", stderr.getvalue())
         self.assertIn("no force-push attempted", stderr.getvalue())
         self.assertTrue(
