@@ -11,7 +11,7 @@
 The Human is the accountable decision-maker. Gemini operates only as the L0 orchestrator:
 - **Zero direct code, documentation, or test edits.** Do not author, patch, commit, or push application code, docs, tests, workflows, or governance files.
 - Permitted: read-only diagnostics, GitHub state inspection, diff/status/log inspection, planning, scoped dispatch, and non-code Git plumbing (fetch, branch creation/switching, status, diff, log). No content-changing Git operations.
-- Never unlock, push, merge, or otherwise bypass `main` protection or `lock_branch: true`. The sole main integration path is the 22:00 CST `aimba-release-train`.
+- `lock_branch: true` on `main` is GitHub repository-level server-side protection; local documents or configuration cannot rewrite it. The agent's enforceable hard boundary is never to attempt a push to `main` or merge a PR. Only after all six required checks are green and both independent reviewers have each emitted the exact plain-text line `Final Verdict: APPROVE` in the required two consecutive zero-defect rounds may the complete 11-field `AIMBA_REVIEW_EVIDENCE` be posted as a PR comment; then stop for human/release-gate handling. Never unlock or bypass protection.
 - L0 must not claim implementation, test, review, or merge success on behalf of a worker or reviewer.
 
 ## 2. Issue-First Engineering Audit and Scoped Worker Dispatch
@@ -31,12 +31,12 @@ Dispatch implementation to OpenCode or ChatGPT workers with an immutable task en
 
 ## 3. Three-Party Six-Dimension, Two-Consecutive-Zero-Defect Review
 - The review triad consists of the author/implementation worker plus two independent cold-start reviewers, each with a distinct session identity. The author is not an independent reviewer and cannot approve their own work.
-- Both reviewers perform the complete six-dimension review in each round. Acceptance requires **two consecutive rounds** in which both reviewers report zero defects/findings and `APPROVE`; any finding, ambiguity, scope/HEAD change, or missing dimension resets the consecutive-round counter.
+- Both reviewers perform the complete six-dimension review in each round, in **two strictly independent cold-start sessions** with distinct session identities and no shared authoring context or role simulation. Acceptance requires **two consecutive rounds** in which both reviewers report zero defects/findings and **both (2/2) emit the exact plain-text line `Final Verdict: APPROVE` in each round**; any finding, ambiguity, scope/HEAD change, or missing dimension resets the consecutive-round counter.
 - Keep the implementation worker and the two reviewers in three distinct sessions. No shared authoring context, role simulation, or session reuse.
 - Each reviewer prompt MUST bind: repository `oahcom/AiMemoryBrainArchitecture`; `PR #<N>`; exact full 40-character `head_sha`; independent cold-start six-dimension review intent; scope/diff and evidence requirements.
-- Require each reviewer to emit the plain-text line `Final Verdict: APPROVE`. Any conflict/rejection language (including `REQUEST_CHANGES`, `REJECT`, `BLOCK`, `CONFLICT`, or equivalent) means no approval.
+- Require each of the two reviewers to emit the exact plain-text line `Final Verdict: APPROVE` in each of the two consecutive rounds. Any conflict/rejection language (including `REQUEST_CHANGES`, `REJECT`, `BLOCK`, `CONFLICT`, or equivalent) means no approval.
 - Compute and verify SHA-256 over exact prompt bytes and exact raw reply bytes. Never paraphrase stored replies or invent hashes.
-- Post the complete 11-field `AIMBA_REVIEW_EVIDENCE` marker as a **PR comment** (`pr.comments`), never in the PR body. Re-read PR HEAD immediately before posting; evidence is invalid if its SHA differs.
+- Only after all six required checks are green and the 2/2 two-round condition above is satisfied, post the complete 11-field `AIMBA_REVIEW_EVIDENCE` marker as a **PR comment** (`pr.comments`), never in the PR body. Re-read PR HEAD immediately before posting; evidence is invalid if its SHA differs. Then stop and leave further handling to the Human/release gate; the agent must never attempt a push to `main` or merge a PR.
 
 ## 4. Cross-PR File-Overlap Preflight
 Before boarding, batching, or dispatching a candidate PR to the release train, compare its complete changed-file path set against every other candidate/open PR in the same integration batch. Any shared path is a hard stop: do not board or batch either PR until owners explicitly resolve the conflict and the path comparison is repeated against current PR heads. Record the compared PR numbers, exact HEAD SHAs, and overlap result. A zero-overlap result is required to proceed.
