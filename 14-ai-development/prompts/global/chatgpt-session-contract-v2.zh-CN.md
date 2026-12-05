@@ -33,5 +33,5 @@
 5. **双语一致性**：受控根目录下的规范性文档变更必须成对提供中英文版本，并在 PR 正文标注 `BILINGUAL-MANIFEST: COMPLETE`。
 
 ## 3. 机器可校验输出契约
-- PR 审查末尾必须输出绑定精确 `head_sha` 的 `AIMBA_REVIEW_EVIDENCE` 区块。
+- 单个冷启动 PR 审查员只需在普通正文末尾单独输出一行 `Final Verdict: APPROVE` 或 `Final Verdict: REJECT`；该行不得位于代码块/引用块中，不得写非 `APPROVE` 的 `Status:`/`Conclusion:`/`Decision:`/`结论:` 键值行，批准时不得出现 `cannot approve`/`不予批准` 等禁用否定短语。协调方汇总 `worker_session`、`reviewer_1`、`reviewer_2` 三个互不相同的 UUID 后，仅在 PR 评论（`pr.comments`）写入以下证据，不得要求单个审查员输出该区块：`<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char-sha>","worker_session":"<uuid>","reviewer_1":"<uuid>","reviewer_2":"<uuid>","verdict":"APPROVE_2X"} -->`。
 - 发布审批末尾必须输出绑定精确 `owner`、`release_sha`、`session_id`、`verdict`（`APPROVE` 或 `REJECT`）、`rejected_prs` 与 `summary` 的 `AIMBA_RELEASE_APPROVAL` 区块。
