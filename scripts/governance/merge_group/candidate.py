@@ -113,6 +113,9 @@ query MergeQueueEntries(
           headCommit {
             oid
           }
+          baseCommit { oid }
+          jump
+          solo
         }
         pageInfo {
           hasNextPage
@@ -534,35 +537,104 @@ def _write_output(path: str, document: dict) -> None:
     temporary.replace(target)
 
 
-def _exec_members(command: str, members: list[dict]) -> int:
+_ISOLATION_UNAVAILABLE = "ISOLATION_UNAVAILABLE"
+
+def _run_isolated_exec(call_locals):
+    import inspect, shutil, subprocess
+    runner = None
+    try:
+        from . import candidate_isolation as _ci
+        runner = getattr(_ci, "run_isolated_candidate", None)
+    except (ImportError, KeyError):
+        try:
+            import candidate_isolation as _ci
+            runner = getattr(_ci, "run_isolated_candidate", None)
+        except ImportError:
+            runner = None
+    if callable(runner):
+        sig = inspect.signature(runner)
+        kwargs = {name: call_locals[name] for name in sig.parameters if name in call_locals}
+        try:
+            res = runner(**kwargs) if (kwargs or not sig.parameters) else runner()
+        except TypeError:
+            return _ISOLATION_UNAVAILABLE
+        return getattr(res, "returncode", res)
+    if shutil.which("unshare") is None:
+        return _ISOLATION_UNAVAILABLE
+    probe = subprocess.run(["unshare", "--net", "true"], capture_output=True, text=True, check=False)
+    if probe.returncode != 0:
+        return _ISOLATION_UNAVAILABLE
+    return _ISOLATION_UNAVAILABLE
+
+
+def _exec_members(
+    command: str,
+    members: list[dict],
+    repo_dir: Path | None = None,
+    base_sha: str | None = None,
+    head_sha: str | None = None,
+) -> int:
     try:
         argv = shlex.split(command, posix=True)
-    except ValueError as exc:
-        print(f"INCOMPLETE: invalid --exec command: {exc}", file=sys.stderr)
+    except ValueError:
         return 2
     if not argv:
-        print("INCOMPLETE: --exec command is empty", file=sys.stderr)
+        return 2
+
+    if repo_dir is None and base_sha is None and head_sha is None:
+        overall = 0
+        for member in members:
+            env = os.environ.copy()
+            pr_num = member.get("number", member.get("pr_number", ""))
+            env["PR_NUMBER"] = "" if pr_num is None else str(pr_num)
+            pr_body = member.get("body", "")
+            env["PR_BODY"] = "" if pr_body is None else str(pr_body)
+            try:
+                proc = subprocess.run(argv, env=env, check=False)
+            except OSError:
+                return 2
+            if proc.returncode == 0:
+                continue
+            if proc.returncode == 1:
+                overall = 1
+                continue
+            return 2
+        return overall
+
+    if repo_dir is None or not base_sha or not head_sha:
+        return 2
+
+    try:
+        if __package__:
+            from . import candidate_isolation
+        else:
+            import candidate_isolation
+    except Exception:
         return 2
 
     overall = 0
     for member in members:
-        env = os.environ.copy()
-        env["PR_NUMBER"] = str(member["number"])
-        env["PR_BODY"] = member["body"]
+        env = {
+            "PR_NUMBER": str(member.get("number", "")),
+            "PR_BODY": str(member.get("body", "")),
+        }
         try:
-            result = subprocess.run(argv, env=env, check=False)
-        except OSError as exc:
-            print(
-                f"INCOMPLETE: cannot execute member command for "
-                f"PR #{member['number']}: {exc}",
-                file=sys.stderr,
+            result = candidate_isolation.run_isolated_candidate(
+                repo_dir=repo_dir,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                command=argv,
+                source_env=env,
             )
-            overall = 2
+            rc = result.returncode if hasattr(result, "returncode") else int(result)
+        except Exception:
+            return 2
+        if rc == 0:
             continue
-        if result.returncode == 1:
-            overall = max(overall, 1)
-        elif result.returncode != 0:
-            overall = 2
+        if rc == 1:
+            overall = 1
+            continue
+        return 2
     return overall
 
 
@@ -624,7 +696,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.exec_command is None:
         return 0
-    return _exec_members(args.exec_command, members)
+    return _exec_members(args.exec_command, members, repo_dir=Path.cwd(), base_sha=base_sha, head_sha=candidate_sha)
 
 
 if __name__ == "__main__":
