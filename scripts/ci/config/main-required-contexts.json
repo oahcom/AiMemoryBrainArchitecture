@@ -25,6 +25,7 @@
       "contexts": [
         "BMCP conformance suite (hard gate)",
         "GOV-DOC-001 structural checks",
+        "GOV-DOC-002 metadata checks",
         "Test reachability",
         "crate-layering",
         "rt-gates",
