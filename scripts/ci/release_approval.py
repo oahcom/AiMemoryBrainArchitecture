@@ -34,6 +34,12 @@ KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.*?)\s*$")
 _ALLOWED_APPROVAL_KEYS = frozenset({"owner", "release_sha", "session_id", "verdict", "rejected_prs", "summary"})
 PR_NUM_RE = re.compile(r"#?(\d+)")
 _FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+_TRAILING_FENCED_APPROVAL_RE = re.compile(
+    r"(?:^|\n)[ \t]*(`{3,}|~{3,})[a-zA-Z0-9_-]*[ \t]*\n"
+    r"(?P<inner>[ \t]*AIMBA_RELEASE_APPROVAL[ \t]*:.*?)\n"
+    r"[ \t]*\1[ \t]*\s*\Z",
+    re.IGNORECASE | re.DOTALL,
+)
 _HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
 _HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
 _HTML_COMMENT_CLOSED_RE = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -355,7 +361,8 @@ def build_owner_review_prompt(
         f"## Mandatory Output Contract\n"
         f"Evaluate cross-PR semantic conflicts, domain/architecture invariants, "
         f"test blind spots, reversibility, and scope fidelity within your authority. "
-        f"End your response with the exact machine-verifiable block:\n\n"
+        f"End your response with the exact machine-verifiable block as raw plain text "
+        f"(do NOT wrap it in a Markdown code fence such as ```yaml or ```, and do NOT prefix lines with '>'):\n\n"
         f"AIMBA_RELEASE_APPROVAL:\n"
         f"owner: {owner_id}\n"
         f"release_sha: {release_sha}\n"
@@ -457,6 +464,14 @@ def parse_owner_approval(
 
     auth_text = strip_non_authoritative_markdown(text or "")
     matches = list(APPROVAL_BLOCK_RE.finditer(auth_text))
+    used_trailing_fence = False
+    if not matches and require_expected_session_id:
+        tf_match = _TRAILING_FENCED_APPROVAL_RE.search(text or "")
+        if tf_match is not None:
+            inner = tf_match.group("inner")
+            if not any(_FENCE_LINE_RE.match(ln) for ln in inner.splitlines()):
+                matches = list(APPROVAL_BLOCK_RE.finditer(inner))
+                used_trailing_fence = bool(matches)
     if not matches:
         return None, f"Owner {expected_owner}: missing authoritative AIMBA_RELEASE_APPROVAL block"
 
@@ -479,7 +494,7 @@ def parse_owner_approval(
 
     chosen = parsed_blocks[-1]
     if chosen.verdict == "APPROVE":
-        outside_text = APPROVAL_BLOCK_RE.sub("", auth_text)
+        outside_text = auth_text if used_trailing_fence else APPROVAL_BLOCK_RE.sub("", auth_text)
         if _OWNER_BODY_CONFLICT_RE.search(outside_text):
             return None, f"Owner {expected_owner}: conflicting rejection phrase in authoritative body"
 

@@ -163,8 +163,13 @@ class ReleaseTrainTests(unittest.TestCase):
                 gh._git_remote(["fetch", "origin", "main"])
         # Token must NEVER appear in argv (/proc/<pid>/cmdline)
         self.assertFalse(any("secret-token-xyz" in str(a) or "AUTHORIZATION:" in str(a) for a in captured["cmd"]))
-        self.assertEqual(captured["env"].get("GIT_CONFIG_COUNT"), "2")
-        self.assertIn("AUTHORIZATION: basic ", captured["env"].get("GIT_CONFIG_VALUE_1", ""))
+        self.assertEqual(captured["env"].get("GIT_CONFIG_COUNT"), "5")
+        cfg_map = {
+            captured["env"].get(f"GIT_CONFIG_KEY_{i}"): captured["env"].get(f"GIT_CONFIG_VALUE_{i}", "")
+            for i in range(5)
+        }
+        self.assertEqual(cfg_map.get("http.version"), "HTTP/1.1")
+        self.assertIn("AUTHORIZATION: basic ", cfg_map.get("http.https://github.com/.extraheader", ""))
 
     def test_evaluate_checks_ignores_spoofed_app_id_and_checkpoint_roundtrip(self) -> None:
         import tempfile
@@ -1592,10 +1597,10 @@ class ReleaseTrainTests(unittest.TestCase):
 
             real_run = rt.GitHubCLI._run
 
-            def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
+            def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
                 if args and args[0] == "git":
                     rewritten = [str(bare) if a.startswith("https://github.com/") else a for a in args]
-                    return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env)
+                    return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
                 return ""
 
             cand = rt.CandidatePR(

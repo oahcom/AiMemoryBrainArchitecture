@@ -522,6 +522,67 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertIsNone(parsed)
         self.assertIn("conflicting", err.lower())
 
+    def test_trailing_fenced_approval_accepted_only_for_trusted_dispatcher_session(self):
+        sid = "6b13b46f-9e00-83ec-b9da-810a26ff5654"
+        sha = "479ee6a3368a4cefe2e250c91cb40c10be41db0d"
+        reply = (
+            "## 7. Final decision\n\n"
+            "PR #2790 conflicts with PR #2788.\n\n"
+            "---\n\n"
+            "```yaml\n"
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: A\n"
+            f"release_sha: {sha}\n"
+            "session_id: UNAVAILABLE\n"
+            "verdict: REJECT\n"
+            "rejected_prs: 2790\n"
+            "summary: \"PR #2790 conflicts with canonical 11-field contract\"\n"
+            "```\n"
+        )
+        # Trusted so-mcp dispatcher session accepts trailing fenced block
+        parsed, err = ra.parse_owner_approval(
+            reply,
+            expected_owner="A",
+            expected_sha=sha,
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNotNone(parsed, err)
+        self.assertEqual(parsed.verdict, "REJECT")
+        self.assertEqual(parsed.session_id, sid)
+        self.assertEqual(parsed.rejected_prs, (2790,))
+
+        # Untrusted GitHub comment still rejects fenced block (Fail-Closed)
+        parsed_untrusted, _ = ra.parse_owner_approval(
+            reply,
+            expected_owner="A",
+            expected_sha=sha,
+        )
+        self.assertIsNone(parsed_untrusted)
+
+        # Trusted session with conflicting rejection prose outside trailing fenced APPROVE still fails closed
+        spoof_approve = (
+            "Final-Verdict: REJECT\n\n"
+            "```yaml\n"
+            "AIMBA_RELEASE_APPROVAL:\n"
+            "owner: A\n"
+            f"release_sha: {sha}\n"
+            "session_id: UNAVAILABLE\n"
+            "verdict: APPROVE\n"
+            "rejected_prs: none\n"
+            "summary: ok\n"
+            "```\n"
+        )
+        parsed_conflict, err_conflict = ra.parse_owner_approval(
+            spoof_approve,
+            expected_owner="A",
+            expected_sha=sha,
+            expected_session_id=sid,
+            require_expected_session_id=True,
+        )
+        self.assertIsNone(parsed_conflict)
+        self.assertIn("conflicting", err_conflict.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
