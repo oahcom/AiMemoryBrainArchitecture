@@ -333,6 +333,11 @@ categorized_scopes:
 
 excluded:
 
+  .ai:
+    kind: not-documentation
+    reason: "Repository-level AI agent bootstrap prompt (.ai/BASELINE_PROMPT.md). It summarizes existing governance pointers for coding-agent sessions rather than defining normative architecture contracts; version control is its record."
+    reason_zh: "仓库级 AI 代理引导提示词目录（.ai/BASELINE_PROMPT.md）。仅面向编码代理会话汇总既有治理指针，不定义规范性架构契约；由版本控制记录变更。"
+
   ".github":
     kind: not-documentation
     reason: "CI configuration and issue/PR templates. They describe how the repository is checked, not what the architecture is; a workflow file makes no architectural claim."

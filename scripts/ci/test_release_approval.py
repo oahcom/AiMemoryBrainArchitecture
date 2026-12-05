@@ -970,5 +970,52 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                     trusted_ref=main_sha,
                 )
 
+    def test_build_prompt_global_contract_fallback_and_missing_explicit_fail_closed(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            (repo / "prompts").mkdir(parents=True, exist_ok=True)
+            (repo / "prompts" / "owner_b.md").write_text("OWNER_B_BODY", encoding="utf-8")
+
+            # Omitted global_contract_path + missing default file -> uses v2 fallback
+            cfg_no_global = {
+                "chief_owner": "A",
+                "owners": {"B": {"role": "Core", "prompt_path": "prompts/owner_b.md"}},
+            }
+            prompt_fb = ra.build_owner_review_prompt(
+                repo,
+                "B",
+                cfg_no_global,
+                release_branch="release/2026-12-05",
+                release_sha=SHA,
+                pr_numbers=[101],
+                changed_files=["crates/lib.rs"],
+                diff_summary="1 file changed",
+            )
+            self.assertIn("Global ChatGPT Session Contract v2 (Authoritative Reference)", prompt_fb)
+            self.assertLess(
+                prompt_fb.index("Global ChatGPT Session Contract v2"),
+                prompt_fb.index("OWNER_B_BODY"),
+            )
+
+            # Explicit global_contract_path pointing to missing file -> Fail-Closed (FileNotFoundError)
+            cfg_missing = {
+                "global_contract_path": "prompts/does_not_exist.md",
+                "chief_owner": "A",
+                "owners": {"B": {"role": "Core", "prompt_path": "prompts/owner_b.md"}},
+            }
+            with self.assertRaises(FileNotFoundError):
+                ra.build_owner_review_prompt(
+                    repo,
+                    "B",
+                    cfg_missing,
+                    release_branch="release/2026-12-05",
+                    release_sha=SHA,
+                    pr_numbers=[101],
+                    changed_files=["crates/lib.rs"],
+                    diff_summary="1 file changed",
+                )
+
 if __name__ == "__main__":
     unittest.main()
