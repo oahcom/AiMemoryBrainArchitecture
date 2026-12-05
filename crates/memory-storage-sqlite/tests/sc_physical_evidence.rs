@@ -958,6 +958,9 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     assert_eq!(first.commit_sequence, CommitSequence(1));
     assert_eq!(second.commit_sequence, CommitSequence(2));
 
+    let commit_cursor = source
+        .canonical_commit_cursor()
+        .expect("read commit cursor");
     let auth_conn = Connection::open(&path).expect("open auth conn");
     let ev = memory_storage_sqlite::authority::DAuthorityPort::advance_fence_for_target(
         &memory_storage_sqlite::authority::SqliteDAuthority,
@@ -987,7 +990,7 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
         anchor_id: "sc18-anchor".into(),
         d_fence_generation: 1,
         i_permission_epoch: 1,
-        d_commit_cursor: 1,
+        d_commit_cursor: commit_cursor,
     };
 
     source.bind_restore_anchor(&anchor).expect("bind anchor");
@@ -1020,7 +1023,7 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
             anchor_id: "sc18-anchor".into(),
             d_fence_generation: 1,
             i_permission_epoch: 1,
-            d_commit_cursor: 1,
+            d_commit_cursor: commit_cursor,
         })
     );
 

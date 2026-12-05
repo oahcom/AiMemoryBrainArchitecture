@@ -324,8 +324,13 @@ fn assert_anti_rollback_matrix(
     backup: &Path,
     anchor_path: &Path,
     t1_sequence: i64,
+    commit_cursor: u64,
 ) {
-    let ahead_anchors = [(t1_sequence as u64 + 1, 1, 1), (1, 2, 1), (1, 1, 2)];
+    let ahead_anchors = [
+        (t1_sequence as u64 + 1, 1, commit_cursor),
+        (1, 2, commit_cursor),
+        (1, 1, commit_cursor + 1),
+    ];
 
     for (d_fence_generation, i_permission_epoch, d_commit_cursor) in ahead_anchors {
         let anchor = AntiRollbackAnchor {
@@ -346,7 +351,7 @@ fn assert_anti_rollback_matrix(
         anchor_id: "rt14-altered-anchor".into(),
         d_fence_generation: 1,
         i_permission_epoch: 1,
-        d_commit_cursor: 1,
+        d_commit_cursor: commit_cursor,
     };
     SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &altered_anchor).unwrap();
     assert!(store.restore_backup_with_gate(backup, anchor_path).is_err());
@@ -366,7 +371,7 @@ fn assert_anti_rollback_matrix(
             anchor_id: "rt14-anchor".into(),
             d_fence_generation: 1,
             i_permission_epoch: 1,
-            d_commit_cursor: 1,
+            d_commit_cursor: commit_cursor,
         },
     )
     .unwrap();
@@ -381,12 +386,13 @@ fn assert_isolated_cursor_rollback(
     snapshot: &Path,
     anchor_path: &Path,
     t1_sequence: i64,
+    commit_cursor: u64,
 ) {
     let anchor = AntiRollbackAnchor {
         anchor_id: "rt14-anchor".into(),
         d_fence_generation: t1_sequence as u64,
         i_permission_epoch: 1,
-        d_commit_cursor: 2,
+        d_commit_cursor: commit_cursor + 1,
     };
     SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &anchor).unwrap();
     assert_eq!(
@@ -401,6 +407,7 @@ fn assert_canonical_commit_authority_gate(
     snapshot: &Path,
     anchor_path: &Path,
     t1_sequence: i64,
+    commit_cursor: u64,
 ) {
     let mut missing_name = snapshot.as_os_str().to_os_string();
     missing_name.push("-missing-auth");
@@ -417,7 +424,7 @@ fn assert_canonical_commit_authority_gate(
         anchor_id: "rt14-anchor".into(),
         d_fence_generation: t1_sequence as u64,
         i_permission_epoch: 1,
-        d_commit_cursor: 1,
+        d_commit_cursor: commit_cursor,
     };
     SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &matching_anchor).unwrap();
 
@@ -436,13 +443,13 @@ fn assert_canonical_commit_authority_gate(
     {
         let conn = Connection::open(&lower_canonical).unwrap();
         conn.execute(
-            "UPDATE restore_anchor_binding SET d_commit_cursor = 2 WHERE singleton = 1",
-            [],
+            "UPDATE restore_anchor_binding SET d_commit_cursor = ?1 WHERE singleton = 1",
+            [commit_cursor as i64 + 1],
         )
         .unwrap();
         conn.execute(
-            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
-            [],
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = ?1 WHERE singleton = 1",
+            [commit_cursor as i64],
         )
         .unwrap();
     }
@@ -451,7 +458,7 @@ fn assert_canonical_commit_authority_gate(
         anchor_id: "rt14-anchor".into(),
         d_fence_generation: t1_sequence as u64,
         i_permission_epoch: 1,
-        d_commit_cursor: 2,
+        d_commit_cursor: commit_cursor + 1,
     };
     SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &higher_anchor).unwrap();
 
@@ -576,7 +583,12 @@ fn assert_canonical_commit_authority_gate(
     remove_database_files(&lower_binding_epoch);
 }
 
-fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence: i64) {
+fn assert_equal_anchor_restore(
+    snapshot: &Path,
+    anchor_path: &Path,
+    t1_sequence: i64,
+    commit_cursor: u64,
+) {
     let mut target_name = snapshot.as_os_str().to_os_string();
     target_name.push("-equal-target");
     let target_path = PathBuf::from(target_name);
@@ -587,7 +599,7 @@ fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence:
             anchor_id: "rt14-anchor".into(),
             d_fence_generation: t1_sequence as u64,
             i_permission_epoch: 1,
-            d_commit_cursor: 1,
+            d_commit_cursor: commit_cursor,
         },
     )
     .unwrap();
@@ -602,11 +614,221 @@ fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence:
 }
 
 #[test]
+fn bind_restore_anchor_rejects_commit_cursor_and_binding_downgrades() {
+    let paths = Paths::new();
+    let mut store = SqliteMemoryStorage::open(&paths.database).unwrap();
+
+    {
+        let connection = Connection::open(&paths.database).unwrap();
+        SqliteMemoryStorage::init_restore_anchor_schema(&connection).unwrap();
+        connection
+            .execute(
+                "UPDATE canonical_commit_authority
+                 SET max_d_commit_cursor = 5 WHERE singleton = 1",
+                [],
+            )
+            .unwrap();
+    }
+
+    let stale_cursor = AntiRollbackAnchor {
+        anchor_id: "rt14-binding-anchor".into(),
+        d_fence_generation: 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: 4,
+    };
+    assert_eq!(
+        store.bind_restore_anchor(&stale_cursor),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(store.restore_anchor_binding().unwrap(), None);
+
+    {
+        let connection = Connection::open(&paths.database).unwrap();
+        connection
+            .execute(
+                "UPDATE canonical_commit_authority
+                 SET max_d_commit_cursor = 1 WHERE singleton = 1",
+                [],
+            )
+            .unwrap();
+    }
+
+    let original = AntiRollbackAnchor {
+        anchor_id: "rt14-binding-anchor".into(),
+        d_fence_generation: 2,
+        i_permission_epoch: 2,
+        d_commit_cursor: 2,
+    };
+    store.bind_restore_anchor(&original).unwrap();
+
+    for downgraded in [
+        AntiRollbackAnchor {
+            d_fence_generation: 1,
+            ..original.clone()
+        },
+        AntiRollbackAnchor {
+            i_permission_epoch: 1,
+            ..original.clone()
+        },
+        AntiRollbackAnchor {
+            d_commit_cursor: 1,
+            ..original.clone()
+        },
+    ] {
+        assert_eq!(
+            store.bind_restore_anchor(&downgraded),
+            Err(StorageError::StaleVersion)
+        );
+    }
+
+    assert_eq!(
+        store.restore_anchor_binding().unwrap(),
+        Some(memory_storage_sqlite::AnchorBinding {
+            anchor_id: original.anchor_id,
+            d_fence_generation: 2,
+            i_permission_epoch: 2,
+            d_commit_cursor: 2,
+        })
+    );
+}
+
+#[test]
+fn restore_rejects_candidates_older_than_live_authority_and_cleans_staging() {
+    let paths = Paths::new();
+
+    {
+        let mut candidate = SqliteMemoryStorage::open(&paths.backup).unwrap();
+        {
+            let connection = Connection::open(&paths.backup).unwrap();
+            SqliteMemoryStorage::init_restore_anchor_schema(&connection).unwrap();
+            connection
+                .execute(
+                    "UPDATE canonical_authority_watermarks
+                     SET max_d_fence_generation = 1,
+                         max_i_permission_epoch = 1
+                     WHERE singleton = 1",
+                    [],
+                )
+                .unwrap();
+            connection
+                .execute(
+                    "UPDATE canonical_commit_authority
+                     SET max_d_commit_cursor = 1 WHERE singleton = 1",
+                    [],
+                )
+                .unwrap();
+        }
+
+        candidate
+            .bind_restore_anchor(&AntiRollbackAnchor {
+                anchor_id: "rt14-stale-anchor".into(),
+                d_fence_generation: 1,
+                i_permission_epoch: 1,
+                d_commit_cursor: 1,
+            })
+            .unwrap();
+    }
+
+    SqliteMemoryStorage::write_anti_rollback_anchor(
+        &paths.anchor,
+        &AntiRollbackAnchor {
+            anchor_id: "rt14-stale-anchor".into(),
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: 1,
+        },
+    )
+    .unwrap();
+
+    for (column, value) in [
+        ("max_d_fence_generation", 2_i64),
+        ("max_i_permission_epoch", 2_i64),
+    ] {
+        let mut target_name = paths.database.as_os_str().to_os_string();
+        target_name.push(format!("-{column}"));
+        let target_path = PathBuf::from(target_name);
+        let mut store = SqliteMemoryStorage::open(&target_path).unwrap();
+
+        Connection::open(&target_path)
+            .unwrap()
+            .execute(
+                &format!(
+                    "UPDATE canonical_authority_watermarks
+                     SET {column} = ?1 WHERE singleton = 1"
+                ),
+                [value],
+            )
+            .unwrap();
+
+        assert_eq!(
+            store.restore_backup_with_gate(&paths.backup, &paths.anchor),
+            Err(StorageError::StaleVersion)
+        );
+        assert_eq!(
+            store
+                .canonical_authority_watermarks()
+                .unwrap()
+                .max_d_fence_generation
+                + store
+                    .canonical_authority_watermarks()
+                    .unwrap()
+                    .max_i_permission_epoch,
+            value as u64
+        );
+
+        let prefix = format!(
+            "{}-restore-staging-",
+            paths.backup.file_name().unwrap().to_string_lossy()
+        );
+        assert!(!std::fs::read_dir(paths.backup.parent().unwrap())
+            .unwrap()
+            .flatten()
+            .any(|entry| entry.file_name().to_string_lossy().starts_with(&prefix)));
+
+        drop(store);
+        remove_database_files(&target_path);
+    }
+
+    let mut cursor_name = paths.database.as_os_str().to_os_string();
+    cursor_name.push("-commit-cursor");
+    let cursor_path = PathBuf::from(cursor_name);
+    let mut cursor_store = SqliteMemoryStorage::open(&cursor_path).unwrap();
+
+    Connection::open(&cursor_path)
+        .unwrap()
+        .execute(
+            "UPDATE canonical_commit_authority
+             SET max_d_commit_cursor = 2 WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+
+    assert_eq!(
+        cursor_store.restore_backup_with_gate(&paths.backup, &paths.anchor),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(cursor_store.canonical_commit_cursor().unwrap(), 2);
+
+    let prefix = format!(
+        "{}-restore-staging-",
+        paths.backup.file_name().unwrap().to_string_lossy()
+    );
+    assert!(!std::fs::read_dir(paths.backup.parent().unwrap())
+        .unwrap()
+        .flatten()
+        .any(|entry| entry.file_name().to_string_lossy().starts_with(&prefix)));
+
+    drop(cursor_store);
+    remove_database_files(&cursor_path);
+}
+
+#[test]
 fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     let paths = Paths::new();
 
     let mut store = SqliteMemoryStorage::open(&paths.database).expect("open primary database");
     seed(&mut store);
+    let commit_cursor = store.canonical_commit_cursor().expect("read commit cursor");
 
     {
         let connection = Connection::open(&paths.database).expect("open restore schema connection");
@@ -618,7 +840,7 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
         anchor_id: "rt14-anchor".to_owned(),
         d_fence_generation: 1,
         i_permission_epoch: 1,
-        d_commit_cursor: 1,
+        d_commit_cursor: commit_cursor,
     };
     store
         .bind_restore_anchor(&binding_anchor)
@@ -656,14 +878,20 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     assert_sidecars_clean(&paths.database);
     assert_physical_unrecoverability(&paths.database);
 
-    assert_anti_rollback_matrix(&mut store, &paths.backup, &paths.anchor, t1_sequence);
+    assert_anti_rollback_matrix(
+        &mut store,
+        &paths.backup,
+        &paths.anchor,
+        t1_sequence,
+        commit_cursor,
+    );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
 
     Connection::open(&paths.database)
         .unwrap()
         .execute(
-            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
-            [],
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = ?1 WHERE singleton = 1",
+            [commit_cursor as i64],
         )
         .unwrap();
     checkpoint_and_copy(&paths.database, &paths.snapshot);
@@ -671,9 +899,21 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
     assert_eq!(file_canary_hits(&paths.snapshot, CANARY_V2.as_bytes()), 0);
     assert_integrity_ok(&paths.snapshot);
     assert_snapshot_has_d_fence(&paths.snapshot, t1_sequence);
-    assert_isolated_cursor_rollback(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
-    assert_canonical_commit_authority_gate(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
-    assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence);
+    assert_isolated_cursor_rollback(
+        &mut store,
+        &paths.snapshot,
+        &paths.anchor,
+        t1_sequence,
+        commit_cursor,
+    );
+    assert_canonical_commit_authority_gate(
+        &mut store,
+        &paths.snapshot,
+        &paths.anchor,
+        t1_sequence,
+        commit_cursor,
+    );
+    assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence, commit_cursor);
 }
 
 #[test]
@@ -752,6 +992,7 @@ fn rt14_physical_purge_evidence_matrix() {
     let mut store = SqliteMemoryStorage::open(&paths.database).expect("open primary database");
 
     seed(&mut store);
+    let commit_cursor = store.canonical_commit_cursor().expect("read commit cursor");
 
     {
         let connection = Connection::open(&paths.database).expect("open restore schema connection");
@@ -763,7 +1004,7 @@ fn rt14_physical_purge_evidence_matrix() {
         anchor_id: "rt14-anchor".to_owned(),
         d_fence_generation: 1,
         i_permission_epoch: 1,
-        d_commit_cursor: 1,
+        d_commit_cursor: commit_cursor,
     };
     store
         .bind_restore_anchor(&binding_anchor)
@@ -784,7 +1025,7 @@ fn rt14_physical_purge_evidence_matrix() {
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .unwrap();
-    assert_eq!(binding, (1, 1, 1));
+    assert_eq!(binding, (1, 1, commit_cursor as i64));
 
     let t1_sequence = store
         .forget_t1(&id("rt14-memory"), "rt14-forget-reason", &[scope()])
@@ -863,7 +1104,13 @@ fn rt14_physical_purge_evidence_matrix() {
         !journal_path.exists() && file_canary_hits(&paths.delete_database, CANARY.as_bytes()) == 0;
     assert_integrity_ok(&paths.delete_database);
 
-    assert_anti_rollback_matrix(&mut store, &paths.backup, &paths.anchor, t1_sequence);
+    assert_anti_rollback_matrix(
+        &mut store,
+        &paths.backup,
+        &paths.anchor,
+        t1_sequence,
+        commit_cursor,
+    );
     let backup_anti_rollback_rejected = true;
 
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
@@ -883,8 +1130,8 @@ fn rt14_physical_purge_evidence_matrix() {
     Connection::open(&paths.database)
         .unwrap()
         .execute(
-            "UPDATE canonical_commit_authority SET max_d_commit_cursor = 1 WHERE singleton = 1",
-            [],
+            "UPDATE canonical_commit_authority SET max_d_commit_cursor = ?1 WHERE singleton = 1",
+            [commit_cursor as i64],
         )
         .unwrap();
     checkpoint_and_copy(&paths.database, &paths.snapshot);
@@ -910,9 +1157,21 @@ fn rt14_physical_purge_evidence_matrix() {
 
     assert_integrity_ok(&paths.snapshot);
     assert_snapshot_has_d_fence(&paths.snapshot, t1_sequence);
-    assert_isolated_cursor_rollback(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
-    assert_canonical_commit_authority_gate(&mut store, &paths.snapshot, &paths.anchor, t1_sequence);
-    assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence);
+    assert_isolated_cursor_rollback(
+        &mut store,
+        &paths.snapshot,
+        &paths.anchor,
+        t1_sequence,
+        commit_cursor,
+    );
+    assert_canonical_commit_authority_gate(
+        &mut store,
+        &paths.snapshot,
+        &paths.anchor,
+        t1_sequence,
+        commit_cursor,
+    );
+    assert_equal_anchor_restore(&paths.snapshot, &paths.anchor, t1_sequence, commit_cursor);
 
     let snapshot_clean_integrity_and_d_fenced =
         snapshot_canary_hits == 0 && snapshot_documents == 0;

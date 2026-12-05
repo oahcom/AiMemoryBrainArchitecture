@@ -16,8 +16,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-05"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: main
-base_commit_sha: "71a88f78a938dba01d298450d2aa16252975bc94"
+base_branch: release/2026-12-06
+base_commit_sha: "a7834edfb0a401d1568555b781768c77edd65a35"
 tracking_issue: "#2797"
 issue_refs:
   - "#2797"
@@ -124,6 +124,7 @@ implementation:
     - crates/memory-storage-sqlite/tests/rt02_single_uow_fence.rs
     - crates/memory-storage-sqlite/tests/rt_03_concurrent_forget_read_index.rs
     - crates/memory-storage-sqlite/tests/rt_14_physical_purge_evidence.rs
+    - crates/memory-storage-sqlite/tests/sc_physical_evidence.rs
     - scripts/ci/rt_contract.json
     - scripts/ci/test_rt_20_crate_graph.py
     - 14-ai-development/work-items/AID-2027-015/prompt-v1.md

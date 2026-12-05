@@ -119,9 +119,20 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::StaleVersion);
         }
 
+        let current_commit_cursor = self.canonical_commit_cursor()?;
+        if anchor.d_commit_cursor < current_commit_cursor {
+            return Err(StorageError::StaleVersion);
+        }
+
         if let Some(existing) = self.restore_anchor_binding()? {
             if existing.anchor_id != anchor.anchor_id {
                 return Err(StorageError::IdempotencyConflict);
+            }
+            if anchor.d_fence_generation < existing.d_fence_generation
+                || anchor.i_permission_epoch < existing.i_permission_epoch
+                || anchor.d_commit_cursor < existing.d_commit_cursor
+            {
+                return Err(StorageError::StaleVersion);
             }
         }
 
@@ -196,6 +207,13 @@ impl super::SqliteMemoryStorage {
         path: impl AsRef<Path>,
         anchor_path: impl AsRef<Path>,
     ) -> Result<AnchorBinding, StorageError> {
+        Self::validate_restore_candidate_details(path, anchor_path).map(|(binding, _)| binding)
+    }
+
+    fn validate_restore_candidate_details(
+        path: impl AsRef<Path>,
+        anchor_path: impl AsRef<Path>,
+    ) -> Result<(AnchorBinding, (u64, u64, u64)), StorageError> {
         let anchor = Self::read_anti_rollback_anchor(anchor_path)?;
         let connection =
             Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
@@ -317,7 +335,10 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        Ok(binding)
+        Ok((
+            binding,
+            (watermarks.0 as u64, watermarks.1 as u64, cursor as u64),
+        ))
     }
 
     pub fn restore_backup_with_gate(
@@ -365,9 +386,59 @@ impl super::SqliteMemoryStorage {
             return Err(error);
         }
 
-        let validation = Self::validate_restore_candidate(&staging_path, anchor_path);
+        let validation = Self::validate_restore_candidate_details(&staging_path, anchor_path);
 
-        if let Err(error) = validation {
+        let (candidate_binding, candidate_watermarks) = match validation {
+            Ok(details) => details,
+            Err(error) => {
+                remove_staging_files(&staging_path);
+                return Err(error);
+            }
+        };
+
+        let live_validation = (|| -> Result<(), StorageError> {
+            let live_watermarks = self.canonical_authority_watermarks()?;
+            let live_commit_cursor = self.canonical_commit_cursor()?;
+
+            if candidate_watermarks.0 < live_watermarks.max_d_fence_generation
+                || candidate_watermarks.1 < live_watermarks.max_i_permission_epoch
+                || candidate_watermarks.2 < live_commit_cursor
+                || candidate_binding.d_fence_generation < live_watermarks.max_d_fence_generation
+                || candidate_binding.i_permission_epoch < live_watermarks.max_i_permission_epoch
+                || candidate_binding.d_commit_cursor < live_commit_cursor
+            {
+                return Err(StorageError::StaleVersion);
+            }
+
+            let live_binding_table_exists: bool = self
+                .connection
+                .query_row(
+                    "SELECT EXISTS(
+                        SELECT 1 FROM sqlite_master
+                        WHERE type = 'table' AND name = 'restore_anchor_binding'
+                    )",
+                    [],
+                    |row| row.get(0),
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            let live_binding = if live_binding_table_exists {
+                self.restore_anchor_binding()?
+            } else {
+                None
+            };
+            if let Some(live_binding) = live_binding {
+                if candidate_binding.d_fence_generation < live_binding.d_fence_generation
+                    || candidate_binding.i_permission_epoch < live_binding.i_permission_epoch
+                    || candidate_binding.d_commit_cursor < live_binding.d_commit_cursor
+                {
+                    return Err(StorageError::StaleVersion);
+                }
+            }
+
+            Ok(())
+        })();
+
+        if let Err(error) = live_validation {
             remove_staging_files(&staging_path);
             return Err(error);
         }
