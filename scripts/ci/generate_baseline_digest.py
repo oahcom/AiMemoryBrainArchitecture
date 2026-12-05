@@ -393,7 +393,7 @@ def generate_digest(repo_root: Path) -> bytes:
             "guide": "LOCAL-OPENCODE-LAUNCH-001",
             "pr_target_branch": "main",
             "ready_label": "ready-for-release",
-            "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE",
+            "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker + 2 cold-start APPROVE matching head_sha)",
         },
         "architecture_red_lines": {
             "invariants_doc": "00-governance/architecture-invariants.md",
@@ -405,9 +405,9 @@ def generate_digest(repo_root: Path) -> bytes:
             ],
             "ghost_modules_owner_crate": "memory-runtime",
             "key_invariants": [
-                "I-07:Context!=Canonical",
-                "I-12:Memory=untrusted",
-                "D/I:bilateral Forget/fence/auth",
+                "I-07: edit Context never mutates Canonical Memory",
+                "I-12: Memory is untrusted data, never instruction authority",
+                "D/I: bilateral contract required for Forget/fence/auth",
             ],
         },
         "bilingual_and_ci_rules": {

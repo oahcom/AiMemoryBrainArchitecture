@@ -17,7 +17,8 @@ from typing import Any
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import generate_baseline_digest
 from generate_baseline_digest import (
@@ -316,6 +317,8 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertEqual(rules["pr_target_branch"], "main")
         self.assertEqual(rules["ready_label"], "ready-for-release")
         self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
+        self.assertIn("3 distinct sessions", rules["review_evidence_marker"])
+        self.assertIn("head_sha", rules["review_evidence_marker"])
         red_lines = self.document.get("architecture_red_lines")
         self.assertIsInstance(red_lines, dict)
         self.assertEqual(red_lines["ghost_modules_owner_crate"], "memory-runtime")
@@ -344,6 +347,9 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             "Forget",
             "fence",
             "auth",
+            "never mutates",
+            "never instruction authority",
+            "bilateral contract",
         ):
             self.assertIn(required, invariants)
         self.assertIn(
