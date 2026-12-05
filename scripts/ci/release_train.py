@@ -842,8 +842,6 @@ class GitHubCLI:
         )
 
     def branch_exists(self, branch: str) -> bool:
-        if self.dry_run:
-            return False
         proc = subprocess.run(
             ["gh", "api", f"repos/{self.repo}/git/ref/heads/{urllib.parse.quote(branch, safe='/')}"],
             text=True, capture_output=True,
@@ -875,8 +873,6 @@ class GitHubCLI:
         return json.loads(out)
 
     def tag_exists(self, tag: str) -> bool:
-        if self.dry_run:
-            return False
         proc = subprocess.run(
             ["gh", "api", f"repos/{self.repo}/git/ref/tags/{urllib.parse.quote(tag, safe='')}"],
             text=True, capture_output=True,

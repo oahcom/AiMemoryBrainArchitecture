@@ -137,6 +137,19 @@ class IntegrationProtectionTests(unittest.TestCase):
             gh.retarget_pr_base(21, "release/new")
         self.assertEqual(run.call_args.args[0][-2:], ["--base", "release/new"])
 
+    def test_branch_exists_queries_github_during_dry_run(self) -> None:
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=True)
+        success = mock.Mock(returncode=0, stdout="{}", stderr="")
+        with mock.patch.object(rt.subprocess, "run", return_value=success) as run:
+            self.assertTrue(gh.branch_exists("release/2026-12-05"))
+        run.assert_called_once_with(
+            [
+                "gh", "api",
+                "repos/oahcom/AiMemoryBrainArchitecture/git/ref/heads/release/2026-12-05",
+            ],
+            text=True, capture_output=True,
+        )
+
     def test_github_cli_tag_and_branch_existence_are_not_found_aware(self) -> None:
         gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
         with mock.patch.object(rt.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="{}", stderr="")):
