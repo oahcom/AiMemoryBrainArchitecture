@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
+
 # Owner I — Security & Governance Architect Session Prompt v3
 # Owner I — 安全、身份、授权与治理
 

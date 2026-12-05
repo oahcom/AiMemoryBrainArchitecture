@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
+
 # Owner A — Principal Integration Architect Session Prompt v2
 # Owner A — 任务接收、提示词编写、依赖排序、跨 Owner 集成、决策与证据登记
 
