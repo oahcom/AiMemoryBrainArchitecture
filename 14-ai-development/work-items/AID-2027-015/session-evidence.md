@@ -42,6 +42,21 @@ document_metadata:
 
 # AID-2027-015 — Session Evidence
 
+## Session role / use case
+
+Implementation session for AID-2027-015, focused on RT-20 contract convergence.
+The session applied the user-authorized work-item scope and acceptance constraints.
+
+## Actual AI input
+
+The AI received `prompt-v1.md` as the execution prompt, with its recorded SHA-256,
+byte count, and blob SHA preserved in `manifest.yaml`.
+
+## AI-visible output
+
+The AI-visible result comprised the implementation changes and local verification
+results recorded in this evidence document and the work-item manifest.
+
 ## Work Item Identity
 
 | Field | Value |
