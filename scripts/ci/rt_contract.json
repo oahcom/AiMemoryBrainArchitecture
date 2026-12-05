@@ -101,61 +101,127 @@
       "id": "RT-04",
       "assertion": "AuthorizationEvidence, ForgetFenceEvidence, CommitEvidence and CommitEvidenceReceipt",
       "criterion": "External serde deserialization and unchecked construction must not create valid authoritative Evidence values.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/bmcp-server/Cargo.toml",
+        "--test",
+        "rt_04_evidence_construction",
+        "rt04_evidence_construction_rejected",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/bmcp-server/Cargo.toml",
+        "crates/bmcp-server/tests/rt_04_evidence_construction.rs",
+        "crates/bmcp-server/tests/support/mod.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT04_EVIDENCE_CONSTRUCTION_REJECTED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No compile-fail serde and public-construction contract test is registered.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-05",
-      "assertion": "Principal, Tenant, Scope, Operation, PermissionEpoch, ForgetFenceCursor and CanonicalCommit",
-      "criterion": "Replacing any one of the seven Evidence bindings with another principal, tenant, scope, operation, epoch, fence cursor or canonical commit must cause verification rejection.",
-      "command": [],
+      "assertion": "Evidence seven-dimension binding, verified-read context isolation and candidate admission",
+      "criterion": "Evidence verification rejects principal, tenant, scope, operation, permission-epoch, Forget-fence and canonical-commit mismatches. VerifiedReadContext rejects changed principal/tenant, unauthorized scope, permission epoch, fence cursor, commit cursor and index generation. Candidate admission rejects cross-tenant, unauthorized-scope, wrong-epoch, fence-behind, beyond-fence and beyond-commit candidates.",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-runtime/Cargo.toml",
+        "--test",
+        "rt_05_replay_rejection",
+        "rt05_seven_dimension_binding_replay_rejected",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/memory-runtime/Cargo.toml",
+        "crates/memory-runtime/tests/rt_05_replay_rejection.rs",
+        "crates/memory-runtime/src/evidence_verify.rs",
+        "crates/memory-runtime/src/evidence.rs",
+        "crates/memory-runtime/src/verified_read.rs",
+        "crates/memory-runtime/src/verified_read/authority_factory.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT05_SEVEN_DIMENSION_BINDING_REPLAY_REJECTED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No complete seven-dimension cross-binding replay test is registered.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-06",
       "assertion": "PermissionEpoch and stale authorization Evidence",
       "criterion": "Advancing PermissionEpoch must invalidate previously issued Evidence, while same-epoch idempotence cannot restore stale authorization.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/bmcp-server/Cargo.toml",
+        "--test",
+        "rt_06_permission_epoch_invalidation",
+        "rt06_stale_evidence_rejected_and_same_epoch_idempotence_cannot_restore",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/bmcp-server/Cargo.toml",
+        "crates/bmcp-server/tests/rt_06_permission_epoch_invalidation.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT06_STALE_EVIDENCE_REJECTED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "Existing epoch monotonicity tests do not establish stale Evidence invalidation end to end.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-07",
       "assertion": "IndexWatermark and DerivedIndexWatermark conversion",
       "criterion": "Exactly one explicit auditable conversion must preserve gaps, unknowns and stale states without manufacturing verified_generation or has_gap=false.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-runtime/Cargo.toml",
+        "--test",
+        "rt_07_watermark_conversion",
+        "rt07_watermark_conversion_preserves_gaps",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/memory-runtime/Cargo.toml",
+        "crates/memory-runtime/tests/rt_07_watermark_conversion.rs",
+        "crates/memory-runtime/src/verified_read.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT07_WATERMARK_CONVERSION_PRESERVES_GAPS"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No dedicated conversion-entrypoint and unknown/gap preservation test is registered.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-08",
