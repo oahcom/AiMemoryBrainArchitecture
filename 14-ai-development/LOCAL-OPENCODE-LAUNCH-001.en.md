@@ -1,35 +1,44 @@
 # Local OpenCode / Agent Launch Guide (Daily 22:00 CST Release Train)
 
 - Guide ID: AI-PROMPT-LOCAL-LAUNCH-001
-- Version: 1.0
+- Version: 2.0
 - Status: ACTIVE
 
 **中文对应文档 / Chinese counterpart:** [LOCAL-OPENCODE-LAUNCH-001.zh-CN.md](LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)
 
-## 1. Entry & Baseline Sync (Fail-Open)
-Before picking up a task in a local OpenCode / Codex / Claude Code session:
+## 1. Auto-Loading and Issue Claim
 
-1. Claim the target GitHub Issue atomically (also syncs `baseline-digest:baseline-digest.md` into `.aimba/baseline_digest.md` in Fail-Open mode):
+1. OpenCode loads the three guardrail documents from root `opencode.json`. If relative paths are ignored, follow the manual fallback in `OPENCODE-AGENT-GUARDRAILS-001`.
+2. Atomically claim the target Issue and sync the baseline in Fail-Open mode:
    ```bash
-   python3 scripts/ci/claim_issue.py \
-     --issue <ISSUE_NUMBER> \
-     --session <UNIQUE_SESSION_ID>
+   python3 scripts/ci/claim_issue.py --issue <N> --session <UUID>
    ```
-2. Read `.aimba/baseline_digest.md` (if present) for the latest `main` SHA, required checks, and active governance baseline.
-3. Branch cleanly from `origin/main` using `git checkout -b feat/issue-<N>-<slug> origin/main`.
+3. Read `.aimba/baseline_digest.md` if present and verify the latest `origin/main` baseline and governance requirements.
+4. Create a clean branch: `git checkout -b feat/issue-<N>-<slug> origin/main`.
 
-## 2. PR & Machine-Verifiable Review Gate
-1. Open a Pull Request targeting `main` (never `release/*` directly).
-2. Ensure all 6 required checks pass on the latest HEAD SHA:
+## 2. PR and Required Checks
+
+1. Open a PR targeting `main`; never commit or merge directly to `main`, and never target `release/*` directly.
+2. Verify all six checks pass on the latest HEAD:
    - `BMCP conformance suite (hard gate)`
    - `GOV-DOC-001 structural checks`
    - `Test reachability`
    - `rust-workspace-test`
    - `rt-gates`
    - `crate-layering`
-3. Obtain **2 consecutive independent cold-start 6-dimension `APPROVE` reviews** (`worker_session`, `reviewer_1_session`, `reviewer_2_session` must be 3 distinct non-empty session IDs) and record the `AIMBA_REVIEW_EVIDENCE` block in the PR body/comments with `head_sha` matching the current PR HEAD.
-4. Apply label `ready-for-release`.
+3. Submit bilingual documentation changes as matched pairs and put `BILINGUAL-MANIFEST: COMPLETE` in the PR body.
+4. Before applying `ready-for-release`, complete six-dimension reviews by one worker and two independent cold-start reviewers, with two consecutive zero-defect `APPROVE` rounds.
 
-## 3. Daily 22:00 CST Release Train Boarding
-- Do **not** merge directly into `main` (`main` stays locked outside the post-release fast-forward window).
-- At 22:00 CST daily, the `vm-43-ubuntu` release train merges all verified `ready-for-release` PRs into `release/YYYY-MM-DD` in speculative batches (auto-bisecting and ejecting any conflicting PR with `release-ejected`), fast-forwards `release/YYYY-MM-DD -> main`, creates tag `vYYYY.MM.DD` + GitHub Release notes, and triggers `baseline-digest.yml` to refresh all agents.
+## 3. Eleven-Field Machine-Verifiable Review Evidence
+
+The three session UUIDs must be distinct: `worker_session`, `reviewer_1`, and `reviewer_2`. Both reviewers must have cold-start `session.create` records in `so-mcp`. Evidence must bind to the exact current PR HEAD.
+
+**Post the complete `AIMBA_REVIEW_EVIDENCE` HTML comment as a PR Conversation comment.** `scripts/ci/release_train.py` scans only `pr.comments`; PR body evidence is not accepted.
+
+The 11 fields are: `head_sha`, `worker_session`, `reviewer_1`, `reviewer_2`, `verdict`, `reviewer_1_prompt_sha256`, `reviewer_2_prompt_sha256`, `reviewer_1_reply_sha256`, `reviewer_2_reply_sha256`, `reviewer_1_reply`, and `reviewer_2_reply`. See `OPENCODE-AGENT-GUARDRAILS-001` for the exact JSON template. Digests must match actual prompts and replies. Any HEAD change requires a fresh review.
+
+## 4. Daily 22:00 CST Release Train
+
+- `main` remains locked outside the release-train window. Never merge directly.
+- The release train validates required checks and comment evidence for `ready-for-release` PRs. Ineligible PRs must not be promoted.
+- The release train performs speculative integration, failure bisection and ejection, then follows the established governance process for release and baseline refresh. Documentation must never be presented as proof of an actual release or machine verification.

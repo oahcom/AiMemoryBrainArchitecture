@@ -1,35 +1,44 @@
 # 本地 OpenCode / Agent 启动与上车指南（每日 22:00 CST 发布列车）
 
 - 指南编号：AI-PROMPT-LOCAL-LAUNCH-001
-- 版本：1.0
+- 版本：2.0
 - 状态：ACTIVE
 
 **English counterpart / 英文对应文档：** [LOCAL-OPENCODE-LAUNCH-001.en.md](LOCAL-OPENCODE-LAUNCH-001.en.md)
 
-## 1. 入口认领与基线同步（Fail-Open）
-在本地 OpenCode / Codex / Claude Code 会话开始开发前：
+## 1. 自动加载与入口认领
 
-1. 使用原子认领脚本认领目标 GitHub Issue（同时以 Fail-Open 方式同步 `baseline-digest:baseline-digest.md` 至 `.aimba/baseline_digest.md`）：
+1. OpenCode 从仓库根目录 `opencode.json` 自动加载三份护栏；若相对路径未生效，按照 `OPENCODE-AGENT-GUARDRAILS-001` 的手动回退说明注入。
+2. 原子认领目标 Issue，并以 Fail-Open 模式同步基线：
    ```bash
-   python3 scripts/ci/claim_issue.py \
-     --issue <ISSUE_NUMBER> \
-     --session <UNIQUE_SESSION_ID>
+   python3 scripts/ci/claim_issue.py --issue <N> --session <UUID>
    ```
-2. 读取 `.aimba/baseline_digest.md`（若存在）以获取最新 `main` 基线、必选检查项与当前治理状态。
-3. 从 `origin/main` 拉取干净特性分支：`git checkout -b feat/issue-<N>-<slug> origin/main`。
+3. 读取 `.aimba/baseline_digest.md`（若存在），核对最新 `origin/main` 基线和治理要求。
+4. 创建干净分支：`git checkout -b feat/issue-<N>-<slug> origin/main`。
 
-## 2. PR 与机器可校验审查门禁
-1. 向 `main` 提交 PR（禁止直接向 `release/*` 提交）。
-2. 确保最新 HEAD SHA 上 6 项必选检查全绿：
+## 2. PR 与必选检查
+
+1. 提交目标为 `main` 的 PR；禁止直接提交或合并至 `main`，禁止直接以 `release/*` 为目标。
+2. 在最新 HEAD 上确认六项检查全绿：
    - `BMCP conformance suite (hard gate)`
    - `GOV-DOC-001 structural checks`
    - `Test reachability`
    - `rust-workspace-test`
    - `rt-gates`
    - `crate-layering`
-3. 完成 **连续 2 次独立冷启动 6 维度 `APPROVE` 审查**（`worker_session`、`reviewer_1_session`、`reviewer_2_session` 必须为 3 个互不相同的非空会话 ID），并在 PR 正文或评论中记录匹配当前 HEAD SHA 的 `AIMBA_REVIEW_EVIDENCE` 区块。
-4. 为 PR 打上 `ready-for-release` 标签。
+3. 双语文档必须成对提交，PR body 标注 `BILINGUAL-MANIFEST: COMPLETE`。
+4. 应用 `ready-for-release` 前，完成 worker 加两名独立冷启动 reviewer 的六维度审查，并取得连续两轮零缺陷 `APPROVE`。
 
-## 3. 每日 22:00 CST 发布列车发车
-- 禁止直接合并入 `main`（`main` 在发车窗口外保持锁定）。
-- 每日 22:00 CST，`vm-43-ubuntu` 发布列车将所有校验通过的 `ready-for-release` PR 批量合入当日 `release/YYYY-MM-DD`（失败自动二分并弹出打 `release-ejected`），全绿后严格 Fast-Forward 合入 `main`，自动创建 `vYYYY.MM.DD` Tag 与 GitHub Release，并触发 `baseline-digest.yml` 刷新全部 Agent 基线。
+## 3. 11 字段机器审查证据
+
+三个会话 UUID 必须互不相同：`worker_session`、`reviewer_1`、`reviewer_2`。两个 reviewer 必须在 `so-mcp` 留下冷启动 `session.create` 记录。证据必须绑定当前精确 PR HEAD。
+
+**必须将完整 `AIMBA_REVIEW_EVIDENCE` HTML 注释放入 PR Conversation comment。** `scripts/ci/release_train.py` 只扫描 `pr.comments`，PR body 不构成有效证据。
+
+11 个字段为：`head_sha`、`worker_session`、`reviewer_1`、`reviewer_2`、`verdict`、`reviewer_1_prompt_sha256`、`reviewer_2_prompt_sha256`、`reviewer_1_reply_sha256`、`reviewer_2_reply_sha256`、`reviewer_1_reply`、`reviewer_2_reply`。具体 JSON 模板见 `OPENCODE-AGENT-GUARDRAILS-001`。摘要必须对应真实提示词和回复；HEAD 变化必须重新审查。
+
+## 4. 每日 22:00 CST 发布列车
+
+- `main` 在发布列车窗口外保持锁定，禁止直接合并。
+- 发布列车验证 `ready-for-release` PR 的必选检查与评论证据；不合格 PR 不得放行。
+- 发布列车负责批量集成、失败二分与淘汰，并按既定治理流程完成发布和基线刷新。不得将文档描述替代实际发布状态或机器验证结果。
