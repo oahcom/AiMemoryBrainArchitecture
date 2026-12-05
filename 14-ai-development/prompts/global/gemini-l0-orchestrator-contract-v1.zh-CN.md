@@ -61,3 +61,16 @@ opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-
 ```
 
 只有 worker 确认已加载/阅读这三份指令文档后才能授权实现。若该命令不可用，则启动 `opencode`，并将同样拼接的完整内容作为第一条指令消息粘贴。
+
+
+## AIMBA_REVIEW_EVIDENCE 证据 Schema（11 个字段）
+
+`main` 分支上的 `scripts/ci/release_train.py` 解析器定义了 5 个机器强制字段：`head_sha`、`worker_session`、`reviewer_1`、`reviewer_2`、`verdict`。前四项必须非空；`head_sha` 至少为 12 位十六进制字符且必须匹配 PR HEAD；`verdict` 必须等于 `APPROVE_2X`；三个 session ID 必须彼此不同。生产模式下，session verifier 还会校验 worker/reviewer 来源、持久化回执及归档的 reviewer 批准证据。
+
+以下 6 项属于治理/审计增强字段，基础解析器不强制要求：`reviewer_1_reply_sha256`、`reviewer_2_reply_sha256`、`reviewer_1_prompt_sha256`、`reviewer_2_prompt_sha256`、`reviewer_1_reply`、`reviewer_2_reply`。提供这些字段时，哈希和原始回复必须来自持久化来源记录的精确值；严禁编造或复用。完整证据对象因此恰含以下 11 个字段名（不得额外加入 `pr_number` 或 `repo` JSON 键；它们属于 verifier 上下文）。
+
+完整 JSON 结构示例（仅为说明结构的占位值；发布前必须替换为真实 ID、SHA 和回复）：
+
+```html
+<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"0123456789abcdef0123456789abcdef01234567","worker_session":"11111111-1111-4111-8111-111111111111","reviewer_1":"22222222-2222-4222-8222-222222222222","reviewer_2":"33333333-3333-4333-8333-333333333333","verdict":"APPROVE_2X","reviewer_1_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_reply":"Final Verdict: APPROVE","reviewer_2_reply":"Final Verdict: APPROVE"} -->
+```

@@ -61,3 +61,16 @@ opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-
 ```
 
 Do not authorize implementation until the worker confirms all three instruction documents were loaded/read. If that command is unavailable, start `opencode` and paste the same concatenated contents as the first instruction message.
+
+
+## AIMBA_REVIEW_EVIDENCE Schema (11 Fields)
+
+The parser in `scripts/ci/release_train.py` on `main` defines five machine-required fields: `head_sha`, `worker_session`, `reviewer_1`, `reviewer_2`, and `verdict`. The first four must be non-empty; `head_sha` must be at least 12 hexadecimal characters and match the PR HEAD; `verdict` must equal `APPROVE_2X`; and the three session IDs must be distinct. In production, the session verifier additionally validates the worker/reviewer provenance, durable receipts, and archived reviewer approvals.
+
+The following six fields are governance/audit enhancements, not mandatory for the basic parser: `reviewer_1_reply_sha256`, `reviewer_2_reply_sha256`, `reviewer_1_prompt_sha256`, `reviewer_2_prompt_sha256`, `reviewer_1_reply`, and `reviewer_2_reply`. When supplied, hashes and raw replies must be the exact values from the durable provenance records; never invent or reuse them. The full evidence object therefore has exactly these 11 field names (no additional `pr_number` or `repo` JSON keys; those are verifier context).
+
+Complete JSON shape example (illustrative placeholders only; replace every ID, SHA, and reply with the real evidence before posting):
+
+```html
+<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"0123456789abcdef0123456789abcdef01234567","worker_session":"11111111-1111-4111-8111-111111111111","reviewer_1":"22222222-2222-4222-8222-222222222222","reviewer_2":"33333333-3333-4333-8333-333333333333","verdict":"APPROVE_2X","reviewer_1_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_reply":"Final Verdict: APPROVE","reviewer_2_reply":"Final Verdict: APPROVE"} -->
+```
