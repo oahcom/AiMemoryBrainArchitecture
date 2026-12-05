@@ -19,16 +19,31 @@ Before picking up a task in a local OpenCode / Codex / Claude Code session:
 3. Branch cleanly from `origin/main` using `git checkout -b feat/issue-<N>-<slug> origin/main`.
 
 ## 2. PR & Machine-Verifiable Review Gate
-1. Open a Pull Request targeting `main` (never `release/*` directly).
-2. Ensure all 6 required checks pass on the latest HEAD SHA:
+
+1. Open a Pull Request targeting `main` (never submit directly to `release/*`).
+2. Ensure all six required checks pass on the latest PR HEAD SHA:
    - `BMCP conformance suite (hard gate)`
    - `GOV-DOC-001 structural checks`
    - `Test reachability`
    - `rust-workspace-test`
    - `rt-gates`
    - `crate-layering`
-3. Obtain **2 consecutive independent cold-start 6-dimension `APPROVE` reviews** (`worker_session`, `reviewer_1_session`, `reviewer_2_session` must be 3 distinct non-empty session IDs) and record the `AIMBA_REVIEW_EVIDENCE` block in the PR body/comments with `head_sha` matching the current PR HEAD.
-4. Apply label `ready-for-release`.
+3. Complete two consecutive independent cold-start 6-dimension reviews. `worker_session`, `reviewer_1`, and `reviewer_2` must be distinct UUIDs that genuinely exist in the `so-mcp` SQLite database; each of the two reviewers must be created through a fresh cold-start `session.create`.
+4. Each reviewer prompt must contain `oahcom/AiMemoryBrainArchitecture`, `PR #<N>`, the exact 40-character `head_sha`, and a review-intent term (such as `review`). The reviewer must inspect that exact HEAD.
+5. Each reviewer must end their ordinary response body with a standalone line `Final Verdict: APPROVE`. This line must not be inside a code block or quote block. Do not write any non-`APPROVE` `Status:`, `Conclusion:`, `Decision:`, or `结论:` key-value line, and do not include prohibited negative phrases such as `cannot approve` or `不予批准`. After collecting the three UUIDs, the coordinator may write the following evidence only to a PR comment (`pr.comments`), never to the PR body:
+   `<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char-sha>","worker_session":"<uuid>","reviewer_1":"<uuid>","reviewer_2":"<uuid>","verdict":"APPROVE_2X"} -->`
+6. Normative documentation must be supplied as semantically aligned English/Chinese pairs; the PR body must contain `BILINGUAL-MANIFEST: COMPLETE`.
+7. Add `ready-for-release` only after all requirements above are met. Freeze the branch immediately after applying this label; pushing again is strictly forbidden.
+
+### Re-boarding after `release-ejected`
+
+After ejection with `release-ejected`, complete these steps in order:
+1. Rebase onto the latest `origin/main`, resolve conflicts, and fix any issues introduced by conflict resolution.
+2. Push the repaired branch to create a new exact `head_sha`.
+3. Rerun all six required CI checks against the new HEAD and confirm every check passes.
+4. Repeat the 2/2 independent cold-start reviews against the new exact `head_sha`; reviewer prompts must include the repository, PR number, new SHA, and `review` intent.
+5. Have the coordinator write a PR comment in `pr.comments` containing the new matching `head_sha` and the three genuine, distinct UUIDs.
+6. Remove `release-ejected` and reapply `ready-for-release`; freeze the branch again and do not push afterward.
 
 ## 3. Daily 22:00 CST Release Train Boarding
 - Do **not** merge directly into `main` (`main` stays locked outside the post-release fast-forward window).
