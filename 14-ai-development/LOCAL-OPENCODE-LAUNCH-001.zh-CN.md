@@ -5,7 +5,7 @@
 - 状态：ACTIVE
 
 **English counterpart / 英文对应文档：** [LOCAL-OPENCODE-LAUNCH-001.en.md](LOCAL-OPENCODE-LAUNCH-001.en.md)
-**根目录指令：** [../../AGENTS.md](../../AGENTS.md)
+**OpenCode 自动加载指令：** [根目录 opencode.json](../opencode.json)、[英文护栏](OPENCODE-AGENT-GUARDRAILS-001.en.md)及[中文护栏](OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md)
 
 ## 1. 入口认领与基线同步（Fail-Open）
 本地 OpenCode / Codex / Claude Code 会话开始任务前：
@@ -54,6 +54,9 @@
 三个会话 ID 必须互不相同。哈希必须针对精确提示词/回复字节计算并独立核验；禁止编造、规范化或伪造证据。
 
 ## 5. 规范参考
+- [OpenCode Agent 护栏 001（英文）](OPENCODE-AGENT-GUARDRAILS-001.en.md)
+- [OpenCode Agent 护栏 001（中文）](OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md)
+
 - [PR-GOVERNANCE-001.md](PR-GOVERNANCE-001.md)
 - [全局 ChatGPT 会话契约 v2（英文）](prompts/global/chatgpt-session-contract-v2.en.md)
 - [全局 ChatGPT 会话契约 v2（中文）](prompts/global/chatgpt-session-contract-v2.zh-CN.md)
