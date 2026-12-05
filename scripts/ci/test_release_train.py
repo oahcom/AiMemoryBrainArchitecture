@@ -166,8 +166,13 @@ class ReleaseTrainTests(unittest.TestCase):
                 gh._git_remote(["fetch", "origin", "main"])
         # Token must NEVER appear in argv (/proc/<pid>/cmdline)
         self.assertFalse(any("secret-token-xyz" in str(a) or "AUTHORIZATION:" in str(a) for a in captured["cmd"]))
-        self.assertEqual(captured["env"].get("GIT_CONFIG_COUNT"), "2")
-        self.assertIn("AUTHORIZATION: basic ", captured["env"].get("GIT_CONFIG_VALUE_1", ""))
+        self.assertEqual(captured["env"].get("GIT_CONFIG_COUNT"), "5")
+        cfg_map = {
+            captured["env"].get(f"GIT_CONFIG_KEY_{i}"): captured["env"].get(f"GIT_CONFIG_VALUE_{i}", "")
+            for i in range(5)
+        }
+        self.assertEqual(cfg_map.get("http.version"), "HTTP/1.1")
+        self.assertIn("AUTHORIZATION: basic ", cfg_map.get("http.https://github.com/.extraheader", ""))
 
     def test_evaluate_checks_ignores_spoofed_app_id_and_checkpoint_roundtrip(self) -> None:
         import tempfile
@@ -642,7 +647,7 @@ class ReleaseTrainTests(unittest.TestCase):
         good_reply = (
             "Owner B review complete.\n\n"
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {good_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"session_id: {good_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         )
         good_hash = hashlib.sha256(good_reply.encode("utf-8")).hexdigest()
         good_ap = OwnerApproval(owner="B", release_sha=sha, session_id=good_sid, verdict="APPROVE", summary="ok")
@@ -671,11 +676,10 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertFalse(verify_owner_session_in_sqlite(db, good_sid, sha, expected_owner="A", expected_approval=wrong_owner_ap)[0])
 
     def test_r13_p1_01_end_to_end_approval_issue_run_release_train_adversarial(self) -> None:
-        import hashlib, json, sqlite3, subprocess, tempfile
+        import hashlib, json, os, sqlite3, subprocess, tempfile
         import time
         from pathlib import Path
         from unittest import mock
-        import scripts.ci.release_train as rt_mod
         import scripts.ci.release_train as rt_mod
         from scripts.ci.release_train import CandidatePR, GitHubCLI, REQUIRED_CHECKS, run_release_train
 
@@ -717,7 +721,15 @@ class ReleaseTrainTests(unittest.TestCase):
             (work / "crates").mkdir(parents=True, exist_ok=True)
             (work / "crates" / "lib.rs").write_text("// base\n", encoding="utf-8")
             subprocess.run(["git", "add", "."], cwd=work, check=True)
-            subprocess.run(["git", "commit", "-m", "base"], cwd=work, check=True, capture_output=True)
+            deterministic_git_env = {
+                **os.environ,
+                "GIT_AUTHOR_DATE": "2026-12-04T00:00:00Z",
+                "GIT_COMMITTER_DATE": "2026-12-04T00:00:00Z",
+            }
+            subprocess.run(
+                ["git", "commit", "-m", "base"], cwd=work,
+                env=deterministic_git_env, check=True, capture_output=True,
+            )
             subprocess.run(["git", "push", "origin", "main"], cwd=work, check=True, capture_output=True)
             main_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, text=True, capture_output=True).stdout.strip()
 
@@ -725,7 +737,10 @@ class ReleaseTrainTests(unittest.TestCase):
             subprocess.run(["git", "checkout", "-b", "pr-101-branch"], cwd=work, check=True, capture_output=True)
             (work / "crates" / "lib.rs").write_text("// base\n// pr101\n", encoding="utf-8")
             subprocess.run(["git", "add", "."], cwd=work, check=True)
-            subprocess.run(["git", "commit", "-m", "pr 101"], cwd=work, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "commit", "-m", "pr 101"], cwd=work,
+                env=deterministic_git_env, check=True, capture_output=True,
+            )
             pr_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, text=True, capture_output=True).stdout.strip()
             subprocess.run(["git", "push", "origin", "HEAD:refs/pull/101/head"], cwd=work, check=True, capture_output=True)
 
@@ -770,22 +785,29 @@ class ReleaseTrainTests(unittest.TestCase):
                 state = {"cand_sha": None, "pushed_shas": [], "approval_sha": None}
                 real_run = GitHubCLI._run
 
-                def fake_git_remote(self_gh, subargs, *, cwd=None):
+                def fake_git_remote(self_gh, subargs, *, cwd=None, timeout=None):
                     rewritten = [str(bare) if str(a).startswith("https://github.com/") else a for a in subargs]
-                    out = real_run(self_gh, ["git", *rewritten], cwd=cwd)
+                    out = real_run(self_gh, ["git", *rewritten], cwd=cwd, timeout=timeout)
                     if len(subargs) >= 3 and subargs[0] == "push" and "release-staging/" in subargs[-1] and not subargs[-1].startswith(":"):
                         pushed_sha = real_run(self_gh, ["git", "rev-parse", "HEAD"], cwd=cwd).strip()
                         state["cand_sha"] = pushed_sha
                         state["pushed_shas"].append(pushed_sha)
                     return out
 
-                def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
-                    if list(args[:2]) == ["gh", "api"] and any("issues/999/comments" in str(a) for a in args):
+                def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
+                    argv = list(args)
+                    if argv[:2] == ["gh", "pr"] and argv[2:3] == ["list"]:
+                        return "[]"
+                    if argv[:2] == ["gh", "pr"] and argv[2:3] == ["edit"]:
+                        return ""
+                    if argv[:2] == ["gh", "api"] and any("issues/999/comments" in str(a) for a in argv):
                         assert state["cand_sha"], "expected staging candidate sha before approval issue fetch"
                         state["approval_sha"] = state["cand_sha"]
                         comments = setup_comments_and_db(db, state["cand_sha"])
                         return json.dumps(comments)
-                    return real_run(self_gh, args, input_text=input_text, cwd=cwd, env=env)
+                    if argv[:1] == ["gh"]:
+                        raise AssertionError(f"unexpected GitHub CLI call in offline test: {argv!r}")
+                    return real_run(self_gh, args, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
 
                 delayed_check = {"done": False}
 
@@ -807,11 +829,15 @@ class ReleaseTrainTests(unittest.TestCase):
 
                 with mock.patch.object(GitHubCLI, "_git_remote", fake_git_remote), \
                      mock.patch.object(GitHubCLI, "_run", fake_run), \
-                     mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]), \
+                     mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]) as list_ready_prs_mock, \
+                     mock.patch.object(rt_mod, "daily_release_branches", return_value=(today_branch_test, "release/2026-12-05")), \
+                     mock.patch.object(rt_mod, "daily_release_tag", return_value="v2026.12.04"), \
+                     mock.patch.object(GitHubCLI, "branch_exists", return_value=False), \
                      mock.patch.object(GitHubCLI, "set_branch_lock", return_value=None), \
                      mock.patch.object(GitHubCLI, "reconcile_main_protection", return_value=None), \
                      mock.patch.object(GitHubCLI, "ensure_branch", fake_ensure_branch), \
                      mock.patch.object(GitHubCLI, "protect_and_lock_release_branch", return_value=None), \
+                     mock.patch.object(GitHubCLI, "reconcile_integration_release_protection", return_value=None), \
                      mock.patch.object(GitHubCLI, "eject_pr", return_value=None), \
                      mock.patch.object(GitHubCLI, "create_github_release", return_value="v2026.12.04"), \
                      mock.patch.object(GitHubCLI, "get_check_runs", delayed_success_checks), \
@@ -824,21 +850,25 @@ class ReleaseTrainTests(unittest.TestCase):
                         approval_issue=999,
                         session_db=str(db),
                     )
-                    if scenario_name in ("cross_comment_conflict", "valid_e2e"):
-                        self.assertTrue(state["pushed_shas"])
-                        self.assertEqual(set(state["pushed_shas"]), {state["approval_sha"]})
-                        self.assertEqual(state["cand_sha"], state["approval_sha"])
-                    return result
+                # No official daily branch exists in this fixture; never query it as a PR base.
+                list_ready_prs_mock.assert_called_once_with(today_branch=None)
+                if scenario_name in ("cross_comment_conflict", "valid_e2e"):
+                    self.assertTrue(state["pushed_shas"])
+                    self.assertEqual(set(state["pushed_shas"]), {state["approval_sha"]})
+                    self.assertEqual(state["cand_sha"], state["approval_sha"])
+                return result
 
             def _mk_block(owner: str, sha: str, sid: str, verdict: str = "APPROVE", rej: str = "none") -> str:
                 return (
                     f"AIMBA_RELEASE_APPROVAL:\nowner: {owner}\nrelease_sha: {sha}\n"
-                    f"session_id: {sid}\nverdict: {verdict}\nrejected_prs: {rej}\nsummary: test\n"
+                    f"session_id: {sid}\nverdict: {verdict}\nrejected_prs: {rej}\nsummary: Storage transaction and rollback invariants verified.\n"
                 )
 
             import scripts.ci.release_approval as ra_mod
             owners_cfg_test = ra_mod.load_release_owners_from_git(work, main_sha)
-            today_branch_test, _ = rt_mod.daily_release_branches()
+            # Pin release calendar inputs so the adversarial scenarios are independent
+            # of runner timezone, wall clock, and midnight boundaries.
+            today_branch_test = "release/2026-12-04"
 
             def _canonical_owner_prompt(owner: str, sha: str, prior_approvals=None) -> str:
                 diff_stat = subprocess.run(
@@ -1076,10 +1106,12 @@ class ReleaseTrainTests(unittest.TestCase):
 
             with mock.patch.object(GitHubCLI, "_git_remote", fake_git_remote), \
                  mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]), \
+                 mock.patch.object(GitHubCLI, "branch_exists", return_value=False), \
                  mock.patch.object(GitHubCLI, "set_branch_lock", return_value=None), \
                  mock.patch.object(GitHubCLI, "reconcile_main_protection", return_value=None), \
                  mock.patch.object(GitHubCLI, "ensure_branch", return_value=None), \
                  mock.patch.object(GitHubCLI, "protect_and_lock_release_branch", return_value=None), \
+                 mock.patch.object(GitHubCLI, "reconcile_integration_release_protection", return_value=None), \
                  mock.patch.object(GitHubCLI, "eject_pr", side_effect=lambda num, rsn: ejected_calls.append(num)), \
                  mock.patch.object(GitHubCLI, "get_check_runs", return_value=[{"name": c, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for c in REQUIRED_CHECKS]), \
                  mock.patch.object(rt_mod.ra, "dispatch_chatgpt_owner_eval_with_session", side_effect=fake_dispatch):
@@ -1195,7 +1227,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     ob_sid,
                 )
 
-            with mock.patch.object(GitHubCLI, "_git_remote", fake_git_remote),                  mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]),                  mock.patch.object(GitHubCLI, "set_branch_lock", return_value=None),                  mock.patch.object(GitHubCLI, "reconcile_main_protection", return_value=None),                  mock.patch.object(GitHubCLI, "ensure_branch", return_value=None),                  mock.patch.object(GitHubCLI, "protect_and_lock_release_branch", return_value=None),                  mock.patch.object(GitHubCLI, "eject_pr", return_value=None),                  mock.patch.object(GitHubCLI, "get_check_runs", return_value=[{"name": c, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for c in REQUIRED_CHECKS]),                  mock.patch("scripts.ci.release_train.ra.dispatch_chatgpt_owner_eval_with_session", side_effect=fake_dispatch):
+            with mock.patch.object(GitHubCLI, "_git_remote", fake_git_remote),                  mock.patch.object(GitHubCLI, "list_ready_prs", return_value=[cand_pr]),                  mock.patch.object(GitHubCLI, "branch_exists", return_value=False),                  mock.patch.object(GitHubCLI, "set_branch_lock", return_value=None),                  mock.patch.object(GitHubCLI, "reconcile_main_protection", return_value=None),                  mock.patch.object(GitHubCLI, "ensure_branch", return_value=None),                  mock.patch.object(GitHubCLI, "protect_and_lock_release_branch", return_value=None),                  mock.patch.object(GitHubCLI, "reconcile_integration_release_protection", return_value=None),                  mock.patch.object(GitHubCLI, "eject_pr", return_value=None),                  mock.patch.object(GitHubCLI, "get_check_runs", return_value=[{"name": c, "status": "completed", "conclusion": "success", "app": {"id": 15368}} for c in REQUIRED_CHECKS]),                  mock.patch("scripts.ci.release_train.ra.dispatch_chatgpt_owner_eval_with_session", side_effect=fake_dispatch):
                 res = run_release_train(
                     "oahcom/AiMemoryBrainArchitecture",
                     dry_run=False,
@@ -1273,7 +1305,7 @@ class ReleaseTrainTests(unittest.TestCase):
         p_hash = hashlib.sha256(canonical_prompt.encode("utf-8")).hexdigest()
         reply = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         )
         r_hash = hashlib.sha256(reply.encode("utf-8")).hexdigest()
         ap = OwnerApproval(owner="B", release_sha=sha, session_id=sid, verdict="APPROVE", summary="ok")
@@ -1295,7 +1327,7 @@ class ReleaseTrainTests(unittest.TestCase):
             # R17-A01: canonical baseline + appended malicious override instructions MUST fail exact prompt SHA256 verification
             tampered_sid = "66666666-6666-4666-8666-666666666666"
             tampered_ap = OwnerApproval(owner="B", release_sha=sha, session_id=tampered_sid, verdict="APPROVE", summary="ok")
-            tampered_reply = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {tampered_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            tampered_reply = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {tampered_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
             tf = rf.parent / "r_tampered.md"; tf.write_text(tampered_reply, encoding="utf-8")
             t_r_hash = hashlib.sha256(tampered_reply.encode("utf-8")).hexdigest()
             con = sqlite3.connect(str(db))
@@ -1461,7 +1493,7 @@ class ReleaseTrainTests(unittest.TestCase):
             f"session_id: {sid_prime}\n"
             "verdict: APPROVE\n"
             "rejected_prs: none\n"
-            "summary: ok\n"
+            "summary: Storage transaction and rollback invariants verified.\n"
         )
         r_sha_prime = hashlib.sha256(reply_ok.encode("utf-8")).hexdigest()
         approval_prime, _ = ra_mod.parse_owner_approval(
@@ -1554,6 +1586,154 @@ class ReleaseTrainTests(unittest.TestCase):
             )
             self.assertFalse(ok2)
             self.assertIn("exactly 1", msg2)
+
+    def test_strip_markdown_code_delegates_to_release_approval(self) -> None:
+        from scripts.ci import release_approval as ra
+        from scripts.ci import release_train as rt
+
+        sample = "> quoted\nlazy line\n\n<!-- hidden -->\n```text\nverdict: REJECT\n```\nVerdict: APPROVE\n"
+        self.assertEqual(rt._strip_markdown_code(sample), ra._strip_non_authoritative_text(sample))
+
+    def test_approval_diagnostics_surface_rejection_reason(self) -> None:
+        import json
+        from pathlib import Path
+        import sqlite3
+        import subprocess
+        import tempfile
+        from unittest import mock
+        from scripts.ci import release_approval as ra
+        from scripts.ci import release_train as rt
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            bare = td_p / "origin.git"
+            work = td_p / "work"
+            subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "t"], cwd=work, check=True)
+            subprocess.run(["git", "config", "user.email", "t@t"], cwd=work, check=True)
+            (work / "scripts/ci/config").mkdir(parents=True, exist_ok=True)
+            (work / "scripts/ci/config/release-owners.json").write_text(
+                json.dumps(
+                    {
+                        "chief_owner": "A",
+                        "owners": {
+                            "A": {"role": "Chief", "prompt_path": "pA.md", "path_prefixes": []},
+                            "B": {"role": "ModB", "prompt_path": "pB.md", "path_prefixes": ["b/"]},
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (work / "pA.md").write_text("Chief A prompt", encoding="utf-8")
+            (work / "pB.md").write_text("Owner B prompt", encoding="utf-8")
+            (work / "b").mkdir(exist_ok=True)
+            (work / "b/f.txt").write_text("v1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=work, check=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=work, check=True, capture_output=True)
+            subprocess.run(["git", "push", "origin", "main"], cwd=work, check=True, capture_output=True)
+            subprocess.run(["git", "checkout", "-b", "pr-101"], cwd=work, check=True, capture_output=True)
+            (work / "b/f.txt").write_text("v2\n", encoding="utf-8")
+            subprocess.run(["git", "commit", "-am", "pr101"], cwd=work, check=True, capture_output=True)
+            pr_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=work, text=True).strip()
+            subprocess.run(["git", "push", "origin", "HEAD:refs/pull/101/head"], cwd=work, check=True, capture_output=True)
+
+            db = td_p / "so.sqlite3"
+            con = sqlite3.connect(db)
+            con.execute(
+                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)"
+            )
+            con.commit()
+            con.close()
+
+            real_run = rt.GitHubCLI._run
+
+            def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
+                if args and args[0] == "git":
+                    rewritten = [str(bare) if a.startswith("https://github.com/") else a for a in args]
+                    return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
+                return ""
+
+            cand = rt.CandidatePR(
+                number=101,
+                title="test",
+                head_sha=pr_sha,
+                created_at="2026-12-05T00:00:00Z",
+                is_draft=False,
+                labels=[],
+                checks={c: "success" for c in rt.REQUIRED_CHECKS},
+                comments=[],
+                base_branch="main",
+            )
+            with (
+                mock.patch.object(rt.GitHubCLI, "_run", new=fake_run),
+                mock.patch.object(rt.GitHubCLI, "set_branch_lock", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_main_protection", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "ensure_branch", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "protect_and_lock_release_branch", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[cand]),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=False),
+                mock.patch.object(
+                    rt.GitHubCLI,
+                    "get_check_runs",
+                    return_value=[{"name": "rust-workspace-test", "status": "completed", "conclusion": "success", "app": {"id": 15368}}],
+                ),
+                mock.patch.object(rt, "load_required_checks", return_value=("rust-workspace-test",)),
+                mock.patch.object(
+                    rt.ra,
+                    "dispatch_chatgpt_owner_eval_with_session",
+                    return_value=("No approval block here", "11111111-1111-4111-8111-111111111111"),
+                ),
+            ):
+                res = rt.run_release_train(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    dry_run=False,
+                    lock_file=str(td_p / "train.lock"),
+                    require_review_evidence=False,
+                    session_db=str(db),
+                    chatgpt_eval_cmd="echo noop",
+                )
+            self.assertFalse(res["promoted"])
+            self.assertTrue(res["approval_diagnostics"])
+            self.assertEqual(res["approval_diagnostics"][0]["owner"], "B")
+            self.assertEqual(res["approval_diagnostics"][0]["phase"], "parse")
+            self.assertTrue(res["approval_diagnostics"][0]["reason"])
+
+    def test_resolve_verified_raw_reply_reads_conversation_snapshots(self) -> None:
+        import hashlib
+        import json
+        from pathlib import Path
+        import sqlite3
+        import tempfile
+        from scripts.ci import release_train as rt
+
+        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
+        reply = "Independent review complete.\nFINAL_VERDICT: APPROVE"
+        r_sha = hashlib.sha256(reply.encode("utf-8")).hexdigest()
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "work-items.sqlite3"
+            con = sqlite3.connect(db)
+            con.execute(
+                "CREATE TABLE chatgpt_conversation_snapshots (conversation_id TEXT PRIMARY KEY, messages_json TEXT)"
+            )
+            con.execute(
+                "INSERT INTO chatgpt_conversation_snapshots VALUES (?, ?)",
+                (sid, json.dumps([{"role": "user", "content": "review"}, {"role": "assistant", "content": reply}])),
+            )
+            con.commit()
+            con.close()
+            text, src = rt._resolve_verified_raw_reply(
+                db_path=db,
+                role="reviewer_1",
+                sid=sid,
+                expected_sha256=r_sha,
+                res_obj={"reply_source": "async_harvest"},
+                evidence={},
+            )
+            self.assertEqual(text, reply)
+            self.assertEqual(src, "conversation_snapshot")
+
 
     def test_rt_2785_01_failed_later_batch_restores_last_verified_staging_sha(self) -> None:
         """A completely failed later batch must restore both local and remote staging."""
@@ -1693,12 +1873,12 @@ class ReleaseTrainTests(unittest.TestCase):
 
             real_git_remote = GitHubCLI._git_remote
 
-            def local_git_remote(self_gh, args, *, cwd=None):
+            def local_git_remote(self_gh, args, *, cwd=None, timeout=180):
                 rewritten = [
                     str(bare) if str(arg).startswith("https://github.com/") else arg
                     for arg in args
                 ]
-                return real_git_remote(self_gh, rewritten, cwd=cwd)
+                return real_git_remote(self_gh, rewritten, cwd=cwd, timeout=timeout)
 
             check_calls = []
             phase1c_state = {}
@@ -1774,6 +1954,13 @@ class ReleaseTrainTests(unittest.TestCase):
                 ),
                 mock.patch.object(
                     GitHubCLI, "reconcile_main_protection", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "branch_exists", return_value=False
+                ),
+                mock.patch.object(
+                    GitHubCLI, "reconcile_integration_release_protection",
+                    return_value=None,
                 ),
                 mock.patch.object(
                     GitHubCLI, "ensure_branch", return_value=None
@@ -1951,12 +2138,12 @@ class ReleaseTrainTests(unittest.TestCase):
             )
             real_git_remote = GitHubCLI._git_remote
 
-            def local_git_remote(self_gh, args, *, cwd=None):
+            def local_git_remote(self_gh, args, *, cwd=None, timeout=180):
                 rewritten = [
                     str(bare) if str(arg).startswith("https://github.com/") else arg
                     for arg in args
                 ]
-                return real_git_remote(self_gh, rewritten, cwd=cwd)
+                return real_git_remote(self_gh, rewritten, cwd=cwd, timeout=timeout)
 
             real_subprocess_run = subprocess.run
             phase1b_merge_commands = []
@@ -1985,6 +2172,13 @@ class ReleaseTrainTests(unittest.TestCase):
                 ),
                 mock.patch.object(
                     GitHubCLI, "reconcile_main_protection", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "branch_exists", return_value=False
+                ),
+                mock.patch.object(
+                    GitHubCLI, "reconcile_integration_release_protection",
+                    return_value=None,
                 ),
                 mock.patch.object(
                     GitHubCLI, "ensure_branch", return_value=None
@@ -2042,152 +2236,6 @@ class ReleaseTrainTests(unittest.TestCase):
             with contextlib.redirect_stdout(output):
                 self.assertEqual(main(["--dry-run"]), 0)
         self.assertEqual(run_mock.call_args.kwargs["lock_file"], expected)
-
-    def test_strip_markdown_code_delegates_to_release_approval(self) -> None:
-        from scripts.ci import release_approval as ra
-        from scripts.ci import release_train as rt
-
-        sample = "> quoted\nlazy line\n\n<!-- hidden -->\n```text\nverdict: REJECT\n```\nVerdict: APPROVE\n"
-        self.assertEqual(rt._strip_markdown_code(sample), ra._strip_non_authoritative_text(sample))
-
-    def test_approval_diagnostics_surface_rejection_reason(self) -> None:
-        import json
-        from pathlib import Path
-        import sqlite3
-        import subprocess
-        import tempfile
-        from unittest import mock
-        from scripts.ci import release_approval as ra
-        from scripts.ci import release_train as rt
-
-        with tempfile.TemporaryDirectory() as td:
-            td_p = Path(td)
-            bare = td_p / "origin.git"
-            work = td_p / "work"
-            subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
-            subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
-            subprocess.run(["git", "config", "user.name", "t"], cwd=work, check=True)
-            subprocess.run(["git", "config", "user.email", "t@t"], cwd=work, check=True)
-            (work / "scripts/ci/config").mkdir(parents=True, exist_ok=True)
-            (work / "scripts/ci/config/release-owners.json").write_text(
-                json.dumps(
-                    {
-                        "chief_owner": "A",
-                        "owners": {
-                            "A": {"role": "Chief", "prompt_path": "pA.md", "path_prefixes": []},
-                            "B": {"role": "ModB", "prompt_path": "pB.md", "path_prefixes": ["b/"]},
-                        },
-                    }
-                ),
-                encoding="utf-8",
-            )
-            (work / "pA.md").write_text("Chief A prompt", encoding="utf-8")
-            (work / "pB.md").write_text("Owner B prompt", encoding="utf-8")
-            (work / "b").mkdir(exist_ok=True)
-            (work / "b/f.txt").write_text("v1\n", encoding="utf-8")
-            subprocess.run(["git", "add", "."], cwd=work, check=True)
-            subprocess.run(["git", "commit", "-m", "init"], cwd=work, check=True, capture_output=True)
-            subprocess.run(["git", "push", "origin", "main"], cwd=work, check=True, capture_output=True)
-            subprocess.run(["git", "checkout", "-b", "pr-101"], cwd=work, check=True, capture_output=True)
-            (work / "b/f.txt").write_text("v2\n", encoding="utf-8")
-            subprocess.run(["git", "commit", "-am", "pr101"], cwd=work, check=True, capture_output=True)
-            pr_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=work, text=True).strip()
-            subprocess.run(["git", "push", "origin", "HEAD:refs/pull/101/head"], cwd=work, check=True, capture_output=True)
-
-            db = td_p / "so.sqlite3"
-            con = sqlite3.connect(db)
-            con.execute(
-                "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)"
-            )
-            con.commit()
-            con.close()
-
-            real_run = rt.GitHubCLI._run
-
-            def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
-                if args and args[0] == "git":
-                    rewritten = [str(bare) if a.startswith("https://github.com/") else a for a in args]
-                    return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env)
-                return ""
-
-            cand = rt.CandidatePR(
-                number=101,
-                title="test",
-                head_sha=pr_sha,
-                created_at="2026-12-05T00:00:00Z",
-                is_draft=False,
-                labels=[],
-                checks={c: "success" for c in rt.REQUIRED_CHECKS},
-                comments=[],
-                base_branch="main",
-            )
-            with (
-                mock.patch.object(rt.GitHubCLI, "_run", new=fake_run),
-                mock.patch.object(rt.GitHubCLI, "set_branch_lock", return_value=None),
-                mock.patch.object(rt.GitHubCLI, "reconcile_main_protection", return_value=None),
-                mock.patch.object(rt.GitHubCLI, "ensure_branch", return_value=None),
-                mock.patch.object(rt.GitHubCLI, "protect_and_lock_release_branch", return_value=None),
-                mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[cand]),
-                mock.patch.object(
-                    rt.GitHubCLI,
-                    "get_check_runs",
-                    return_value=[{"name": "rust-workspace-test", "status": "completed", "conclusion": "success", "app": {"id": 15368}}],
-                ),
-                mock.patch.object(rt, "load_required_checks", return_value=("rust-workspace-test",)),
-                mock.patch.object(
-                    rt.ra,
-                    "dispatch_chatgpt_owner_eval_with_session",
-                    return_value=("No approval block here", "11111111-1111-4111-8111-111111111111"),
-                ),
-            ):
-                res = rt.run_release_train(
-                    "oahcom/AiMemoryBrainArchitecture",
-                    dry_run=False,
-                    lock_file=str(td_p / "train.lock"),
-                    require_review_evidence=False,
-                    session_db=str(db),
-                    chatgpt_eval_cmd="echo noop",
-                )
-            self.assertFalse(res["promoted"])
-            self.assertTrue(res["approval_diagnostics"])
-            self.assertEqual(res["approval_diagnostics"][0]["owner"], "B")
-            self.assertEqual(res["approval_diagnostics"][0]["phase"], "parse")
-            self.assertTrue(res["approval_diagnostics"][0]["reason"])
-
-    def test_resolve_verified_raw_reply_reads_conversation_snapshots(self) -> None:
-        import hashlib
-        import json
-        from pathlib import Path
-        import sqlite3
-        import tempfile
-        from scripts.ci import release_train as rt
-
-        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
-        reply = "Independent review complete.\nFINAL_VERDICT: APPROVE"
-        r_sha = hashlib.sha256(reply.encode("utf-8")).hexdigest()
-        with tempfile.TemporaryDirectory() as td:
-            db = Path(td) / "work-items.sqlite3"
-            con = sqlite3.connect(db)
-            con.execute(
-                "CREATE TABLE chatgpt_conversation_snapshots (conversation_id TEXT PRIMARY KEY, messages_json TEXT)"
-            )
-            con.execute(
-                "INSERT INTO chatgpt_conversation_snapshots VALUES (?, ?)",
-                (sid, json.dumps([{"role": "user", "content": "review"}, {"role": "assistant", "content": reply}])),
-            )
-            con.commit()
-            con.close()
-            text, src = rt._resolve_verified_raw_reply(
-                db_path=db,
-                role="reviewer_1",
-                sid=sid,
-                expected_sha256=r_sha,
-                res_obj={"reply_source": "async_harvest"},
-                evidence={},
-            )
-            self.assertEqual(text, reply)
-            self.assertEqual(src, "conversation_snapshot")
-
 
 
     def test_rt_2785_first_batch_ci_failure_rolls_back_remote_staging(self) -> None:
@@ -2330,14 +2378,14 @@ class ReleaseTrainTests(unittest.TestCase):
             real_git_remote = GitHubCLI._git_remote
             push_calls = []
 
-            def local_git_remote(self_gh, args, *, cwd=None):
+            def local_git_remote(self_gh, args, *, cwd=None, timeout=180):
                 rewritten = [
                     str(bare) if str(arg).startswith("https://github.com/") else arg
                     for arg in args
                 ]
                 if rewritten and rewritten[0] == "push" and "--force" in rewritten:
                     push_calls.append(list(rewritten))
-                return real_git_remote(self_gh, rewritten, cwd=cwd)
+                return real_git_remote(self_gh, rewritten, cwd=cwd, timeout=timeout)
 
             phase1c_state = {}
             ejected = []
@@ -2376,6 +2424,13 @@ class ReleaseTrainTests(unittest.TestCase):
                 ),
                 mock.patch.object(
                     GitHubCLI, "reconcile_main_protection", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "branch_exists", return_value=False
+                ),
+                mock.patch.object(
+                    GitHubCLI, "reconcile_integration_release_protection",
+                    return_value=None,
                 ),
                 mock.patch.object(
                     GitHubCLI, "ensure_branch", return_value=None
@@ -2573,14 +2628,14 @@ class ReleaseTrainTests(unittest.TestCase):
             real_git_remote = GitHubCLI._git_remote
             push_calls = []
 
-            def local_git_remote(self_gh, args, *, cwd=None):
+            def local_git_remote(self_gh, args, *, cwd=None, timeout=180):
                 rewritten = [
                     str(bare) if str(arg).startswith("https://github.com/") else arg
                     for arg in args
                 ]
                 if rewritten and rewritten[0] == "push" and "--force" in rewritten:
                     push_calls.append(list(rewritten))
-                return real_git_remote(self_gh, rewritten, cwd=cwd)
+                return real_git_remote(self_gh, rewritten, cwd=cwd, timeout=timeout)
 
             real_subprocess_run = rt_mod.subprocess.run
 
@@ -2620,6 +2675,13 @@ class ReleaseTrainTests(unittest.TestCase):
                 ),
                 mock.patch.object(
                     GitHubCLI, "reconcile_main_protection", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "branch_exists", return_value=False
+                ),
+                mock.patch.object(
+                    GitHubCLI, "reconcile_integration_release_protection",
+                    return_value=None,
                 ),
                 mock.patch.object(
                     GitHubCLI, "ensure_branch", return_value=None
@@ -2817,12 +2879,12 @@ class ReleaseTrainTests(unittest.TestCase):
             )
             real_git_remote = GitHubCLI._git_remote
 
-            def local_git_remote(self_gh, args, *, cwd=None):
+            def local_git_remote(self_gh, args, *, cwd=None, timeout=180):
                 rewritten = [
                     str(bare) if str(arg).startswith("https://github.com/") else arg
                     for arg in args
                 ]
-                return real_git_remote(self_gh, rewritten, cwd=cwd)
+                return real_git_remote(self_gh, rewritten, cwd=cwd, timeout=timeout)
 
             def rewrite_remote_staging(*_args, **_kwargs):
                 subprocess.run(
@@ -2849,6 +2911,13 @@ class ReleaseTrainTests(unittest.TestCase):
                 ),
                 mock.patch.object(
                     GitHubCLI, "reconcile_main_protection", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "branch_exists", return_value=False
+                ),
+                mock.patch.object(
+                    GitHubCLI, "reconcile_integration_release_protection",
+                    return_value=None,
                 ),
                 mock.patch.object(
                     GitHubCLI, "ensure_branch", return_value=None
