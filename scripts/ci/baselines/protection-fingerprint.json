@@ -13,6 +13,7 @@
     "contexts": [
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
+      "GOV-DOC-002 metadata checks",
       "Test reachability",
       "crate-layering",
       "rt-gates",
@@ -22,15 +23,21 @@
     "lock_branch": false,
     "required_conversation_resolution": false,
     "required_linear_history": false,
-    "required_pull_request_reviews": null,
+    "required_pull_request_reviews": {
+      "required_approving_review_count": 0,
+      "dismiss_stale_reviews": false,
+      "require_code_owner_reviews": false,
+      "require_last_push_approval": false
+    },
     "required_signatures": false,
-    "strict": false
+    "strict": true
   },
   "schema_version": 4,
   "summary_fingerprint": {
     "contexts": [
       "BMCP conformance suite (hard gate)",
       "GOV-DOC-001 structural checks",
+      "GOV-DOC-002 metadata checks",
       "Test reachability",
       "crate-layering",
       "rt-gates",
