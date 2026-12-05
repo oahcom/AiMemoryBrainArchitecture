@@ -2,7 +2,7 @@ name: Test reachability canary
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "release/*"]
   merge_group:
     types: [checks_requested]
   push:
