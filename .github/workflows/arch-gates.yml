@@ -74,7 +74,7 @@ jobs:
       - name: Run RT-01..RT-20 gate registry
         env:
           # Same pin as crate-layering below: both jobs grade the same file.
-          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
         run: >-
           python scripts/ci/check_rt_gates.py
           --run
@@ -119,7 +119,7 @@ jobs:
 
       - name: Run RT-19 and RT-20 graph tests
         env:
-          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          RT19_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p "test_rt_19_*.py" -v
           python3 -m unittest discover -s scripts/ci -p "test_rt_20_*.py" -v
@@ -129,7 +129,7 @@ jobs:
           # The gate diffs HEAD against the PR base commit. Pass it explicitly
           # so the check does not depend on `origin/main` being fetched: a
           # shallow clone has no merge-base, and the gate must never guess.
-          LCS_LAYERING_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          LCS_LAYERING_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
         run: |
           python3 scripts/ci/check_crate_layering.py \
             --mode ratchet \
