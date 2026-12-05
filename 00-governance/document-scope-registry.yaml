@@ -82,11 +82,6 @@ governed:
 # 使例外的范围与其理由一样小。
 governed_files:
   - docs/governance/documentation-gaps.md
-  # Root-level agent entrypoint: auto-loaded by OpenCode/Codex/Claude Code CLI
-  # agents; its normative guardrails are bilingual EN/ZH in-file.
-  # 根目录 Agent 入口：由 OpenCode/Codex/Claude Code CLI agent 自动加载；
-  # 规范护栏在同一文件内提供英中双语版本。
-  - AGENTS.md
 
 # Immutable execution-prompt evidence. An Owner adjudication, not a gate
 # convenience: `prompt-v*.md` under a work item IS the bytes that were executed,
@@ -337,6 +332,10 @@ categorized_scopes:
     reason_zh: "上文已声明为 backlog 的目录中仍未分类的剩余部分。在此登记只说明它属于哪个登记册，并不等于完成它。此处钉住的是成员集合，与上文 backlog 登记的数量不同：后者统计该目录下的全部文档，前者只钉住仍缺元数据的那些。"
 
 excluded:
+
+  AGENTS.md:
+    kind: not-documentation
+    reason: "Auto-loaded root CLI agent entrypoint for OpenCode/Codex/Claude Code (bilingual EN/ZH in-file); canonical specifications live in 14-ai-development/."
 
   ".github":
     kind: not-documentation
