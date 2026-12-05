@@ -64,8 +64,8 @@ results recorded in this evidence document and the work-item manifest.
 | Work item ID | AID-2027-015 |
 | Date | 2026-12-05 |
 | Repository | oahcom/AiMemoryBrainArchitecture |
-| Base branch | main |
-| Base commit SHA | `71a88f78a938dba01d298450d2aa16252975bc94` |
+| Base branch | release/2026-12-06 (initial implementation base: main) |
+| Base commit SHA | `a7834edfb0a401d1568555b781768c77edd65a35` (initial implementation base: `71a88f78a938dba01d298450d2aa16252975bc94`) |
 | Tracking issue | #2797 |
 | Pull request | #2789 |
 | Branch | `feat/rt-20-contract-convergence` |

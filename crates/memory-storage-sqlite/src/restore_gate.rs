@@ -396,6 +396,45 @@ impl super::SqliteMemoryStorage {
             }
         };
 
+        // Prepare the candidate connection before acquiring the live database lock.
+        // This keeps candidate setup outside the critical section.
+        let staging_connection_result = (|| -> Result<Connection, StorageError> {
+            let staging_connection = Connection::open(&staging_path)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            staging_connection
+                .busy_timeout(std::time::Duration::from_secs(5))
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            super::enable_wal(&staging_connection)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            staging_connection
+                .execute_batch(
+                    "PRAGMA synchronous = FULL;
+                     PRAGMA foreign_keys = ON;
+                     PRAGMA busy_timeout = 5000;",
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            Ok(staging_connection)
+        })();
+
+        let staging_connection = match staging_connection_result {
+            Ok(connection) => connection,
+            Err(error) => {
+                remove_staging_files(&staging_path);
+                return Err(error);
+            }
+        };
+
+        // Serialize validation and activation against all concurrent live writers.
+        if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
+            drop(staging_connection);
+            remove_staging_files(&staging_path);
+            return Err(StorageError::TransactionUnavailable);
+        }
+
         let live_validation = (|| -> Result<(), StorageError> {
             let live_watermarks = self.canonical_authority_watermarks()?;
             let live_commit_cursor = self.canonical_commit_cursor()?;
@@ -439,41 +478,15 @@ impl super::SqliteMemoryStorage {
         })();
 
         if let Err(error) = live_validation {
+            let _ = self.connection.execute_batch("ROLLBACK;");
+            drop(staging_connection);
             remove_staging_files(&staging_path);
             return Err(error);
         }
 
-        let staging_connection_result = (|| -> Result<Connection, StorageError> {
-            let staging_connection = Connection::open(&staging_path)
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            staging_connection
-                .busy_timeout(std::time::Duration::from_secs(5))
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            super::enable_wal(&staging_connection)
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            staging_connection
-                .execute_batch(
-                    "PRAGMA synchronous = FULL;
-                     PRAGMA foreign_keys = ON;
-                     PRAGMA busy_timeout = 5000;",
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-
-            Ok(staging_connection)
-        })();
-
-        let staging_connection = match staging_connection_result {
-            Ok(connection) => connection,
-            Err(error) => {
-                remove_staging_files(&staging_path);
-                return Err(error);
-            }
-        };
-
-        self.connection = staging_connection;
+        let old_connection = std::mem::replace(&mut self.connection, staging_connection);
+        let _ = old_connection.execute_batch("ROLLBACK;");
+        drop(old_connection);
         Ok(RestoreOutcome::Activated)
     }
 }

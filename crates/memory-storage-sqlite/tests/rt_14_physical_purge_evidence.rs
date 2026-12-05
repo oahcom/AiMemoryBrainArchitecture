@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use memory_domain::{
     Claim, EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
@@ -975,6 +977,115 @@ fn rollback_journal_delete_mode_purge_leaves_no_journal_or_canary() {
     );
 
     assert_integrity_ok(&paths.delete_database);
+}
+
+#[test]
+fn restore_serializes_with_concurrent_live_authority_advance() {
+    let paths = Paths::new();
+    let live_path = paths.snapshot.clone();
+    let anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-concurrent-restore-anchor".to_owned(),
+        d_fence_generation: 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: 1,
+    };
+
+    // Build a valid candidate whose authority state is exactly (1, 1, 1).
+    let mut candidate_store =
+        SqliteMemoryStorage::open(&paths.database).expect("open candidate database");
+    {
+        let connection = Connection::open(&paths.database).expect("open candidate connection");
+        connection
+            .execute_batch(
+                "UPDATE canonical_authority_watermarks
+                 SET max_d_fence_generation = 1,
+                     max_i_permission_epoch = 1
+                 WHERE singleton = 1;
+                 UPDATE canonical_commit_authority
+                 SET max_d_commit_cursor = 1
+                 WHERE singleton = 1;",
+            )
+            .expect("initialize candidate authority state");
+        SqliteMemoryStorage::init_restore_anchor_schema(&connection)
+            .expect("initialize candidate restore-anchor schema");
+    }
+    candidate_store
+        .bind_restore_anchor(&anchor)
+        .expect("bind candidate restore anchor");
+    drop(candidate_store);
+    checkpoint_and_copy(&paths.database, &paths.backup);
+    SqliteMemoryStorage::write_anti_rollback_anchor(&paths.anchor, &anchor)
+        .expect("write external anti-rollback anchor");
+
+    // Initialize a distinct live database at the same authority state.
+    let store = SqliteMemoryStorage::open(&live_path).expect("open live database");
+    Connection::open(&live_path)
+        .expect("open live authority connection")
+        .execute_batch(
+            "UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = 1,
+                 max_i_permission_epoch = 1
+             WHERE singleton = 1;
+             UPDATE canonical_commit_authority
+             SET max_d_commit_cursor = 1
+             WHERE singleton = 1;",
+        )
+        .expect("initialize live authority state");
+
+    // Hold the live write lock while the restore worker attempts to acquire it.
+    let lock_connection = Connection::open(&live_path).expect("open competing writer");
+    lock_connection
+        .execute_batch("BEGIN IMMEDIATE;")
+        .expect("acquire competing writer lock");
+
+    let backup_path = paths.backup.clone();
+    let anchor_path = paths.anchor.clone();
+    let (started_tx, started_rx) = mpsc::channel();
+    let worker = thread::spawn(move || {
+        let mut store = store;
+        started_tx.send(()).expect("signal restore worker start");
+        let result = store.restore_backup_with_gate(&backup_path, &anchor_path);
+        (store, result)
+    });
+
+    started_rx.recv().expect("wait for restore worker start");
+    thread::sleep(Duration::from_millis(100));
+    lock_connection
+        .execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = 2
+             WHERE singleton = 1",
+            [],
+        )
+        .expect("advance live D-fence generation");
+    lock_connection
+        .execute_batch("COMMIT;")
+        .expect("commit concurrent authority advance");
+
+    let (store, restore_result) = worker.join().expect("join restore worker");
+    assert_eq!(restore_result, Err(StorageError::StaleVersion));
+    assert_eq!(
+        store
+            .canonical_authority_watermarks()
+            .expect("read live authority watermarks")
+            .max_d_fence_generation,
+        2
+    );
+
+    let staging_prefix = format!(
+        "{}-restore-staging-",
+        paths.backup.file_name().unwrap().to_string_lossy()
+    );
+    assert!(
+        !std::fs::read_dir(paths.backup.parent().unwrap())
+            .expect("read staging directory")
+            .flatten()
+            .any(|entry| entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(&staging_prefix)),
+        "failed restore must remove all staging files"
+    );
 }
 
 #[derive(Debug)]
