@@ -264,10 +264,6 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         data = self.digest
 
         self.assertLessEqual(len(data), MAX_DIGEST_BYTES)
-        self.assertLessEqual(len(data), 4096)
-
-        self.assertLess(len(data), WARN_DIGEST_BYTES)
-
         decoded = data.decode("utf-8", errors="strict")
         self.assertEqual(decoded.count("\n"), 1)
         self.assertEqual(

@@ -450,7 +450,7 @@ def generate_digest(repo_root: Path) -> bytes:
         )
 
     if not output.endswith(b"\n"):
-        raise AssertionError("Generated digest must end with LF.")
+        raise ValueError("Generated digest must end with LF.")
 
     output.decode("utf-8", errors="strict")
 
