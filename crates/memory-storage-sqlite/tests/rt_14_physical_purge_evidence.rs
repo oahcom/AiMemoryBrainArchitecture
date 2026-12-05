@@ -1091,6 +1091,134 @@ fn restore_serializes_with_concurrent_live_authority_advance() {
 }
 
 #[test]
+fn restore_updates_live_database_and_cleans_staging_artifacts() {
+    let paths = Paths::new();
+    let live_path = paths.snapshot.clone();
+    let mut source = SqliteMemoryStorage::open(&paths.database).expect("open restore source");
+    seed(&mut source);
+
+    let commit_cursor = source
+        .canonical_commit_cursor()
+        .expect("read source commit cursor");
+    {
+        let connection =
+            Connection::open(&paths.database).expect("open source authority connection");
+        connection
+            .execute(
+                "UPDATE canonical_authority_watermarks
+                 SET max_d_fence_generation = 1,
+                     max_i_permission_epoch = 1
+                 WHERE singleton = 1",
+                [],
+            )
+            .expect("set source authority watermarks");
+        SqliteMemoryStorage::init_restore_anchor_schema(&connection)
+            .expect("initialize source restore-anchor schema");
+    }
+
+    let anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-durable-restore-anchor".into(),
+        d_fence_generation: 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: commit_cursor,
+    };
+    source
+        .bind_restore_anchor(&anchor)
+        .expect("bind source restore anchor");
+    checkpoint_and_copy(&paths.database, &paths.backup);
+    SqliteMemoryStorage::write_anti_rollback_anchor(&paths.anchor, &anchor)
+        .expect("write external restore anchor");
+
+    let mut target = SqliteMemoryStorage::open(&live_path).expect("open live restore target");
+    assert_eq!(
+        target
+            .restore_backup_with_gate(&paths.backup, &paths.anchor)
+            .expect("restore backup into live database"),
+        RestoreOutcome::Activated
+    );
+
+    let independent = Connection::open(&live_path).expect("open independent restored handle");
+    let density: (i64, i64) = independent
+        .query_row(
+            "SELECT COUNT(*), COALESCE(MAX(commit_sequence), 0) FROM commit_log",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("read restored commit sequence from live path");
+    assert_eq!(density, (2, 2));
+
+    let binding: (String, i64, i64, i64) = independent
+        .query_row(
+            "SELECT anchor_id, d_fence_generation,
+                    i_permission_epoch, d_commit_cursor
+             FROM restore_anchor_binding WHERE singleton = 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .expect("read restored anchor binding from live path");
+    assert_eq!(
+        binding,
+        (anchor.anchor_id.clone(), 1, 1, commit_cursor as i64)
+    );
+    drop(independent);
+
+    let staging_prefix = format!(
+        "{}-restore-staging-",
+        paths.backup.file_name().unwrap().to_string_lossy()
+    );
+    assert!(
+        !std::fs::read_dir(paths.backup.parent().unwrap())
+            .expect("read staging directory")
+            .flatten()
+            .any(|entry| entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(&staging_prefix)),
+        "successful restore must remove staging database and sidecars"
+    );
+
+    {
+        let connection = Connection::open(&live_path).expect("open post-restore writer connection");
+        connection
+            .execute_batch(
+                "CREATE TABLE restore_durability_probe (
+                    value TEXT PRIMARY KEY
+                 );",
+            )
+            .expect("create post-restore durability probe");
+        connection
+            .execute(
+                "INSERT INTO restore_durability_probe(value) VALUES ('durable')",
+                [],
+            )
+            .expect("write after restore");
+    }
+
+    drop(target);
+    drop(source);
+
+    let reopened = SqliteMemoryStorage::open(&live_path).expect("reopen restored live database");
+    let connection = Connection::open(&live_path).expect("open reopened raw database");
+    let value: String = connection
+        .query_row("SELECT value FROM restore_durability_probe", [], |row| {
+            row.get(0)
+        })
+        .expect("read durable post-restore write");
+    assert_eq!(value, "durable");
+    assert_eq!(
+        reopened
+            .restore_anchor_binding()
+            .expect("read binding after reopen"),
+        Some(AnchorBinding {
+            anchor_id: anchor.anchor_id,
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: commit_cursor,
+        })
+    );
+}
+
+#[test]
 fn bind_restore_anchor_serializes_with_concurrent_authority_advances() {
     for (table, column) in [
         ("canonical_authority_watermarks", "max_d_fence_generation"),

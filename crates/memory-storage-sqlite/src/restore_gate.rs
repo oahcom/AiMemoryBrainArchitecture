@@ -1,11 +1,29 @@
 use memory_storage::StorageError;
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{backup::Backup, Connection, OptionalExtension};
 use std::fs::OpenOptions;
 use std::io::copy;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn release_exclusive_lock(connection: &Connection) -> Result<(), StorageError> {
+    connection
+        .execute_batch("PRAGMA locking_mode = NORMAL;")
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    // SQLite releases the retained EXCLUSIVE lock only after a subsequent
+    // transaction completes. Finalizing this read statement completes that
+    // transaction before the connection is returned to its caller.
+    connection
+        .query_row("SELECT 1 FROM sqlite_master LIMIT 1", [], |row| {
+            row.get::<_, i64>(0)
+        })
+        .optional()
+        .map_err(|_| StorageError::TransactionUnavailable)?;
+
+    Ok(())
+}
 
 fn remove_staging_files(path: &Path) {
     let _ = std::fs::remove_file(path);
@@ -17,6 +35,10 @@ fn remove_staging_files(path: &Path) {
     let mut shm_path = path.as_os_str().to_os_string();
     shm_path.push("-shm");
     let _ = std::fs::remove_file(PathBuf::from(shm_path));
+
+    let mut journal_path = path.as_os_str().to_os_string();
+    journal_path.push("-journal");
+    let _ = std::fs::remove_file(PathBuf::from(journal_path));
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -361,6 +383,54 @@ impl super::SqliteMemoryStorage {
         ))
     }
 
+    fn validate_live_authority_for_restore(
+        &self,
+        candidate_binding: &AnchorBinding,
+        candidate_watermarks: (u64, u64, u64),
+    ) -> Result<(), StorageError> {
+        let live_watermarks = self.canonical_authority_watermarks()?;
+        let live_commit_cursor = self.canonical_commit_cursor()?;
+
+        if candidate_watermarks.0 < live_watermarks.max_d_fence_generation
+            || candidate_watermarks.1 < live_watermarks.max_i_permission_epoch
+            || candidate_watermarks.2 < live_commit_cursor
+            || candidate_binding.d_fence_generation < live_watermarks.max_d_fence_generation
+            || candidate_binding.i_permission_epoch < live_watermarks.max_i_permission_epoch
+            || candidate_binding.d_commit_cursor < live_commit_cursor
+        {
+            return Err(StorageError::StaleVersion);
+        }
+
+        let live_binding_table_exists: bool = self
+            .connection
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM sqlite_master
+                    WHERE type = 'table' AND name = 'restore_anchor_binding'
+                )",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let live_binding = if live_binding_table_exists {
+            self.restore_anchor_binding()?
+        } else {
+            None
+        };
+
+        if let Some(live_binding) = live_binding {
+            if candidate_binding.d_fence_generation < live_binding.d_fence_generation
+                || candidate_binding.i_permission_epoch < live_binding.i_permission_epoch
+                || candidate_binding.d_commit_cursor < live_binding.d_commit_cursor
+            {
+                return Err(StorageError::StaleVersion);
+            }
+        }
+
+        Ok(())
+    }
+
     pub fn restore_backup_with_gate(
         &mut self,
         backup: impl AsRef<Path>,
@@ -432,6 +502,7 @@ impl super::SqliteMemoryStorage {
             staging_connection
                 .execute_batch(
                     "PRAGMA synchronous = FULL;
+                     PRAGMA secure_delete = ON;
                      PRAGMA foreign_keys = ON;
                      PRAGMA busy_timeout = 5000;",
                 )
@@ -448,65 +519,94 @@ impl super::SqliteMemoryStorage {
             }
         };
 
-        // Serialize validation and activation against all concurrent live writers.
+        // First check under normal WAL locking. This permits us to observe a
+        // committed authority advance even while another connection remains open.
         if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
             drop(staging_connection);
             remove_staging_files(&staging_path);
             return Err(StorageError::TransactionUnavailable);
         }
 
-        let live_validation = (|| -> Result<(), StorageError> {
-            let live_watermarks = self.canonical_authority_watermarks()?;
-            let live_commit_cursor = self.canonical_commit_cursor()?;
-
-            if candidate_watermarks.0 < live_watermarks.max_d_fence_generation
-                || candidate_watermarks.1 < live_watermarks.max_i_permission_epoch
-                || candidate_watermarks.2 < live_commit_cursor
-                || candidate_binding.d_fence_generation < live_watermarks.max_d_fence_generation
-                || candidate_binding.i_permission_epoch < live_watermarks.max_i_permission_epoch
-                || candidate_binding.d_commit_cursor < live_commit_cursor
-            {
-                return Err(StorageError::StaleVersion);
-            }
-
-            let live_binding_table_exists: bool = self
-                .connection
-                .query_row(
-                    "SELECT EXISTS(
-                        SELECT 1 FROM sqlite_master
-                        WHERE type = 'table' AND name = 'restore_anchor_binding'
-                    )",
-                    [],
-                    |row| row.get(0),
-                )
-                .map_err(|_| StorageError::TransactionUnavailable)?;
-            let live_binding = if live_binding_table_exists {
-                self.restore_anchor_binding()?
-            } else {
-                None
-            };
-            if let Some(live_binding) = live_binding {
-                if candidate_binding.d_fence_generation < live_binding.d_fence_generation
-                    || candidate_binding.i_permission_epoch < live_binding.i_permission_epoch
-                    || candidate_binding.d_commit_cursor < live_binding.d_commit_cursor
-                {
-                    return Err(StorageError::StaleVersion);
-                }
-            }
-
-            Ok(())
-        })();
-
-        if let Err(error) = live_validation {
+        if let Err(error) =
+            self.validate_live_authority_for_restore(&candidate_binding, candidate_watermarks)
+        {
             let _ = self.connection.execute_batch("ROLLBACK;");
             drop(staging_connection);
             remove_staging_files(&staging_path);
             return Err(error);
         }
 
-        let old_connection = std::mem::replace(&mut self.connection, staging_connection);
-        let _ = old_connection.execute_batch("ROLLBACK;");
-        drop(old_connection);
+        if self.connection.execute_batch("ROLLBACK;").is_err() {
+            drop(staging_connection);
+            remove_staging_files(&staging_path);
+            return Err(StorageError::TransactionUnavailable);
+        }
+
+        // Revalidate under an exclusive connection lock immediately before
+        // activation, closing the race between the normal-mode check and backup.
+        if self
+            .connection
+            .execute_batch("PRAGMA locking_mode = EXCLUSIVE;")
+            .is_err()
+        {
+            drop(staging_connection);
+            remove_staging_files(&staging_path);
+            return Err(StorageError::TransactionUnavailable);
+        }
+
+        if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
+            let _ = release_exclusive_lock(&self.connection);
+            drop(staging_connection);
+            remove_staging_files(&staging_path);
+            return Err(StorageError::TransactionUnavailable);
+        }
+
+        if let Err(error) =
+            self.validate_live_authority_for_restore(&candidate_binding, candidate_watermarks)
+        {
+            let _ = self.connection.execute_batch("ROLLBACK;");
+            let _ = release_exclusive_lock(&self.connection);
+            drop(staging_connection);
+            remove_staging_files(&staging_path);
+            return Err(error);
+        }
+
+        if self.connection.execute_batch("COMMIT;").is_err() {
+            let _ = self.connection.execute_batch("ROLLBACK;");
+            let _ = release_exclusive_lock(&self.connection);
+            drop(staging_connection);
+            remove_staging_files(&staging_path);
+            return Err(StorageError::TransactionUnavailable);
+        }
+
+        let restore_result = (|| -> Result<(), StorageError> {
+            let backup = Backup::new(&staging_connection, &mut self.connection)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            let result = backup
+                .run_to_completion(5, std::time::Duration::from_millis(50), None)
+                .map_err(|_| StorageError::TransactionUnavailable);
+            drop(backup);
+            result?;
+
+            self.connection
+                .execute_batch(
+                    "PRAGMA journal_mode = WAL;
+                     PRAGMA synchronous = FULL;
+                     PRAGMA foreign_keys = ON;
+                     PRAGMA busy_timeout = 5000;
+                     PRAGMA secure_delete = ON;",
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            Ok(())
+        })();
+
+        let locking_mode_result = release_exclusive_lock(&self.connection);
+
+        drop(staging_connection);
+        remove_staging_files(&staging_path);
+
+        restore_result?;
+        locking_mode_result?;
         Ok(RestoreOutcome::Activated)
     }
 }

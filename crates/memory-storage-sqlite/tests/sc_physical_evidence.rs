@@ -1076,7 +1076,7 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     assert_eq!(changes.records[0].commit_sequence, CommitSequence(1));
     assert_eq!(changes.records[1].commit_sequence, CommitSequence(3));
 
-    let connection = Connection::open(&staging).expect("open restored raw");
+    let connection = Connection::open(&restored_path).expect("open restored live database");
     let density: (i64, i64) = connection
         .query_row(
             "SELECT COUNT(*), COALESCE(MAX(commit_sequence), 0) FROM commit_log",
@@ -1086,6 +1086,10 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
         .expect("read restored commit log density");
     assert_eq!(density, (3, 3));
     drop(connection);
+    assert!(
+        !staging.exists(),
+        "successful restore must remove staging database"
+    );
 
     drop(target);
     drop(source);

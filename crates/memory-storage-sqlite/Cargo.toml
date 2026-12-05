@@ -10,6 +10,6 @@ memory-authorization = { path = "../memory-authorization" }
 memory-domain = { path = "../memory-domain" }
 memory-event-store = { path = "../memory-event-store" }
 memory-storage = { path = "../memory-storage" }
-rusqlite = { version = "0.43.0", features = ["bundled"] }
+rusqlite = { version = "0.43.0", features = ["bundled", "backup"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
