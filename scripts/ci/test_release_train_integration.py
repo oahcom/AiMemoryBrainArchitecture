@@ -255,7 +255,13 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
 
 class LocalGitReplayTests(unittest.TestCase):
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+        command = ["git"]
+        if args and args[0] in {"cherry-pick", "commit"}:
+            command.extend([
+                "-c", "user.name=aimba-release-train",
+                "-c", "user.email=release-train@aimba.local",
+            ])
+        return subprocess.run([*command, *args], cwd=cwd, text=True, capture_output=True)
 
     def _ok(self, cwd: Path, *args: str) -> str:
         proc = self._git(cwd, *args)

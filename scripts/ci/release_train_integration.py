@@ -134,7 +134,11 @@ def replay_verified_commits(
         if not sha:
             ejected.append({"number": number, "reason": "verified commit has no SHA"})
             continue
-        proc = run_git(["cherry-pick", "--no-edit", sha])
+        proc = run_git([
+            "-c", "user.name=aimba-release-train",
+            "-c", "user.email=release-train@aimba.local",
+            "cherry-pick", "--no-edit", sha,
+        ])
         if getattr(proc, "returncode", 1) == 0:
             replayed.append(dict(item))
             continue
