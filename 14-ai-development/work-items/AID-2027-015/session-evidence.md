@@ -51,7 +51,7 @@ document_metadata:
 | Repository | oahcom/AiMemoryBrainArchitecture |
 | Base branch | main |
 | Base commit SHA | `71a88f78a938dba01d298450d2aa16252975bc94` |
-| Tracking issue | #2795 |
+| Tracking issue | #2797 |
 | Pull request | #2789 |
 | Branch | `feat/rt-20-contract-convergence` |
 | Implementing AI session | `6b139e7e-cf28-83ec-85f4-3cb46c0708b8` |
