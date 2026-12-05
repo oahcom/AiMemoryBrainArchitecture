@@ -1,9 +1,23 @@
 use memory_storage::StorageError;
 use rusqlite::{Connection, OptionalExtension};
+use std::fs::OpenOptions;
+use std::io::copy;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn remove_staging_files(path: &Path) {
+    let _ = std::fs::remove_file(path);
+
+    let mut wal_path = path.as_os_str().to_os_string();
+    wal_path.push("-wal");
+    let _ = std::fs::remove_file(PathBuf::from(wal_path));
+
+    let mut shm_path = path.as_os_str().to_os_string();
+    shm_path.push("-shm");
+    let _ = std::fs::remove_file(PathBuf::from(shm_path));
+}
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AntiRollbackAnchor {
@@ -253,7 +267,10 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::StaleVersion);
         }
 
-        if binding.d_commit_cursor < anchor.d_commit_cursor {
+        if binding.d_fence_generation < anchor.d_fence_generation
+            || binding.i_permission_epoch < anchor.i_permission_epoch
+            || binding.d_commit_cursor < anchor.d_commit_cursor
+        {
             return Err(StorageError::StaleVersion);
         }
 
@@ -318,34 +335,71 @@ impl super::SqliteMemoryStorage {
             .to_string_lossy();
 
         let staging_path: PathBuf = parent.join(format!(
-            "{}-restore-staging-{}",
+            "{}-restore-staging-{}-{}",
             file_name,
+            std::process::id(),
             STAGING_COUNTER.fetch_add(1, Ordering::SeqCst)
         ));
 
-        std::fs::copy(backup, &staging_path).map_err(|_| StorageError::TransactionUnavailable)?;
+        let staging_result = (|| -> Result<(), StorageError> {
+            let mut source =
+                std::fs::File::open(backup).map_err(|_| StorageError::TransactionUnavailable)?;
+            let mut staging_file = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&staging_path)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            copy(&mut source, &mut staging_file)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            staging_file
+                .sync_all()
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            Ok(())
+        })();
+
+        if let Err(error) = staging_result {
+            remove_staging_files(&staging_path);
+            return Err(error);
+        }
 
         let validation = Self::validate_restore_candidate(&staging_path, anchor_path);
 
         if let Err(error) = validation {
-            let _ = std::fs::remove_file(&staging_path);
+            remove_staging_files(&staging_path);
             return Err(error);
         }
 
-        let staging_connection =
-            Connection::open(&staging_path).map_err(|_| StorageError::TransactionUnavailable)?;
+        let staging_connection_result = (|| -> Result<Connection, StorageError> {
+            let staging_connection = Connection::open(&staging_path)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        staging_connection
-            .busy_timeout(std::time::Duration::from_secs(5))
-            .map_err(|_| StorageError::TransactionUnavailable)?;
-        super::enable_wal(&staging_connection).map_err(|_| StorageError::TransactionUnavailable)?;
-        staging_connection
-            .execute_batch(
-                "PRAGMA synchronous = FULL;
-                 PRAGMA foreign_keys = ON;
-                 PRAGMA busy_timeout = 5000;",
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+            staging_connection
+                .busy_timeout(std::time::Duration::from_secs(5))
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            super::enable_wal(&staging_connection)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            staging_connection
+                .execute_batch(
+                    "PRAGMA synchronous = FULL;
+                     PRAGMA foreign_keys = ON;
+                     PRAGMA busy_timeout = 5000;",
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            Ok(staging_connection)
+        })();
+
+        let staging_connection = match staging_connection_result {
+            Ok(connection) => connection,
+            Err(error) => {
+                remove_staging_files(&staging_path);
+                return Err(error);
+            }
+        };
 
         self.connection = staging_connection;
         Ok(RestoreOutcome::Activated)

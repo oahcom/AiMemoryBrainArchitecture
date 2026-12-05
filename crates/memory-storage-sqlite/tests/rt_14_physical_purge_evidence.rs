@@ -498,6 +498,82 @@ fn assert_canonical_commit_authority_gate(
     );
     assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
     remove_database_files(&neg_binding);
+
+    let mut lower_fence_name = snapshot.as_os_str().to_os_string();
+    lower_fence_name.push("-lower-binding-fence");
+    let lower_binding_fence = PathBuf::from(lower_fence_name);
+    std::fs::copy(snapshot, &lower_binding_fence).unwrap();
+
+    {
+        let conn = Connection::open(&lower_binding_fence).unwrap();
+        conn.execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_d_fence_generation = ?1
+             WHERE singleton = 1",
+            [t1_sequence + 1],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE restore_anchor_binding
+             SET d_fence_generation = ?1
+             WHERE singleton = 1",
+            [t1_sequence],
+        )
+        .unwrap();
+    }
+
+    let higher_fence_anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-anchor".into(),
+        d_fence_generation: t1_sequence as u64 + 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: 1,
+    };
+    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &higher_fence_anchor).unwrap();
+
+    assert_eq!(
+        store.restore_backup_with_gate(&lower_binding_fence, anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
+    remove_database_files(&lower_binding_fence);
+
+    let mut lower_epoch_name = snapshot.as_os_str().to_os_string();
+    lower_epoch_name.push("-lower-binding-epoch");
+    let lower_binding_epoch = PathBuf::from(lower_epoch_name);
+    std::fs::copy(snapshot, &lower_binding_epoch).unwrap();
+
+    {
+        let conn = Connection::open(&lower_binding_epoch).unwrap();
+        conn.execute(
+            "UPDATE canonical_authority_watermarks
+             SET max_i_permission_epoch = 2
+             WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE restore_anchor_binding
+             SET i_permission_epoch = 1
+             WHERE singleton = 1",
+            [],
+        )
+        .unwrap();
+    }
+
+    let higher_epoch_anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-anchor".into(),
+        d_fence_generation: t1_sequence as u64,
+        i_permission_epoch: 2,
+        d_commit_cursor: 1,
+    };
+    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_path, &higher_epoch_anchor).unwrap();
+
+    assert_eq!(
+        store.restore_backup_with_gate(&lower_binding_epoch, anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(store.read_memory(&id("rt14-memory"), &[scope()]), Ok(None));
+    remove_database_files(&lower_binding_epoch);
 }
 
 fn assert_equal_anchor_restore(snapshot: &Path, anchor_path: &Path, t1_sequence: i64) {
