@@ -30,7 +30,7 @@
    - `crate-layering`
 3. 完成连续 2 次独立冷启动 6 维度审查。`worker_session`、`reviewer_1`、`reviewer_2` 必须是 `so-mcp` SQLite 中真实存在的、互不相同的 UUID；两名审查员必须分别通过冷启动 `session.create` 新建会话。
 4. 发给每名审查员的 prompt 必须同时包含 `oahcom/AiMemoryBrainArchitecture`、`PR #<N>`、精确 40 位 `head_sha` 和审查意图词（例如 `review`）。审查员必须审查该精确 HEAD。
-5. 每名审查员必须在普通正文末尾单独输出一行 `Final Verdict: APPROVE`。该行不得位于代码块或引用块中；不得写非 `APPROVE` 的 `Status:`、`Conclusion:`、`Decision:` 或 `结论:` 键值行；不得出现 `cannot approve`、`不予批准` 等禁用否定短语。协调方汇总三个 UUID 后，仅可在 PR 评论（`pr.comments`）写入以下证据，不得写入 PR 正文：
+5. 每名审查员必须在普通正文末尾单独输出一行 `Final Verdict: APPROVE` 或 `Final Verdict: REJECT`；该行不得位于代码块或引用块中。仅当连续两名独立审查员均给出 `Final Verdict: APPROVE` 时，PR 才具备上车资格。给出 `APPROVE` 时，不得写非 `APPROVE` 的 `Status:`、`Conclusion:`、`Decision:` 或 `结论:` 键值行，也不得出现 `cannot approve`、`不予批准` 等禁用否定短语。协调方汇总三个 UUID 后，仅可在 PR 评论（`pr.comments`）写入以下证据，不得写入 PR 正文：
    `<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char-sha>","worker_session":"<uuid>","reviewer_1":"<uuid>","reviewer_2":"<uuid>","verdict":"APPROVE_2X"} -->`
 6. 规范性文档必须提供语义一致的中英双语配对文件；PR 正文必须包含 `BILINGUAL-MANIFEST: COMPLETE`。
 7. 满足以上条件后方可添加 `ready-for-release`。添加该标签后立即冻结分支，严禁再次 push。

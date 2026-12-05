@@ -25,7 +25,7 @@
    - 涉及 Forget、fence、授权与保留策略的变更，严格执行 D/I 双边联审契约。
 3. **严格会话独立性**：
    - 单 PR 审查必须完成连续 2 次独立冷启动 6 维度 `APPROVE`。`worker_session`、`reviewer_1`、`reviewer_2` 必须是 `so-mcp` SQLite 中真实存在且互不相同的 UUID；两名审查员必须通过冷启动 `session.create` 分别新建。
-   - 审查 prompt 必须包含 `oahcom/AiMemoryBrainArchitecture`、`PR #<N>`、精确 40 位 `head_sha` 和审查意图词（如 `review`）。每名审查员只需在普通正文末尾单独输出 `Final Verdict: APPROVE`；不得放入代码块/引用块，不得写非 `APPROVE` 的 `Status:`、`Conclusion:`、`Decision:`、`结论:` 键值行，也不得出现 `cannot approve`、`不予批准` 等禁用否定短语。
+   - 审查 prompt 必须包含 `oahcom/AiMemoryBrainArchitecture`、`PR #<N>`、精确 40 位 `head_sha` 和审查意图词（如 `review`）。每名审查员必须在普通正文末尾单独输出 `Final Verdict: APPROVE` 或 `Final Verdict: REJECT`；不得放入代码块/引用块。仅当连续两名独立审查员均给出 `Final Verdict: APPROVE` 时，PR 才具备上车资格。给出 `APPROVE` 时，不得写非 `APPROVE` 的 `Status:`、`Conclusion:`、`Decision:`、`结论:` 键值行，也不得出现 `cannot approve`、`不予批准` 等禁用否定短语。
    - 协调方汇总三个 UUID 后，仅在 PR 评论（`pr.comments`）写入证据，不得写入 PR 正文：
      `<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char-sha>","worker_session":"<uuid>","reviewer_1":"<uuid>","reviewer_2":"<uuid>","verdict":"APPROVE_2X"} -->`
    - 每日发布放行（`release/YYYY-MM-DD -> main`）必须获得全部命中模块主理人（B–I）及总主理人（A）对精确 `release_sha` 的独立会话 `AIMBA_RELEASE_APPROVAL: APPROVE`。
