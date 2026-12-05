@@ -184,6 +184,75 @@ class IntegrationWatchdogTests(unittest.TestCase):
         self.assertEqual(result["locked_branches"], ["main", today])
 
 
+class ReleaseTrainLockLifecycleTests(unittest.TestCase):
+    def test_noop_rerun_keeps_already_released_today_branch_locked(self) -> None:
+        today, nxt = "release/2026-12-05", "release/2026-12-06"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            bare = root / "origin.git"
+            work = root / "work"
+            work.mkdir()
+
+            def git(cwd: Path, *args: str) -> str:
+                proc = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+                if proc.returncode:
+                    raise AssertionError(f"git {' '.join(args)} failed: {proc.stderr}")
+                return proc.stdout.strip()
+
+            git(root, "init", "--bare", str(bare))
+            git(work, "init", "-b", "main")
+            git(work, "config", "user.name", "Test")
+            git(work, "config", "user.email", "test@example.invalid")
+            (work / "base.txt").write_text("base\n")
+            git(work, "add", ".")
+            git(work, "commit", "-m", "base")
+            git(work, "remote", "add", "origin", str(bare))
+            git(work, "push", "origin", "main")
+            git(work, "branch", today)
+            git(work, "push", "origin", today)
+
+            db = root / "session.sqlite3"
+            db.touch()
+            protection_calls = []
+
+            def record_protection(branch, _checks, *, locked=False):
+                protection_calls.append((branch, locked))
+
+            real_run = rt.GitHubCLI._run
+
+            def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None):
+                rewritten = [str(bare) if str(arg).startswith("https://github.com/") else arg for arg in args]
+                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env)
+
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.05"),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt.ra, "load_release_owners_from_git", return_value={}),
+                mock.patch.object(rt.GitHubCLI, "_run", new=local_remote_run),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[]),
+                mock.patch.object(rt.GitHubCLI, "set_branch_lock", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_main_protection", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=record_protection),
+                mock.patch.object(rt.GitHubCLI, "ensure_branch", return_value=None),
+            ):
+                result = rt.run_release_train(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    dry_run=False,
+                    lock_file=str(root / "release-train.lock"),
+                    require_review_evidence=False,
+                    session_db=str(db),
+                )
+
+            self.assertFalse(result["promoted"])
+            self.assertIn((today, True), protection_calls)
+            self.assertNotIn((today, False), protection_calls)
+            self.assertIn((nxt, False), protection_calls)
+
+
 class LocalGitReplayTests(unittest.TestCase):
     def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)

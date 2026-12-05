@@ -1808,8 +1808,9 @@ def run_release_train(
             gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
             if promoted:
                 retarget_open_prs(gh, today_branch, next_branch)
-            elif today_branch_exists:
-                # A failed/no-op train must not strand the daytime integration branch locked.
+            elif today_branch_exists and not gh.tag_exists(tag_base):
+                # Only an unpromoted daytime branch may be unlocked after a failed/no-op train.
+                # Once its daily tag exists, it is archived and must remain locked on reruns.
                 gh.reconcile_integration_release_protection(today_branch, active_required, locked=False)
 
         return {
