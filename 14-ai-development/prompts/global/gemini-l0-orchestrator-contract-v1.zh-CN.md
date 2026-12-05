@@ -52,3 +52,12 @@ Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 
 ## 7. 停止条件
 若 base/HEAD 不明确、审计答案缺失、范围扩大、必选上下文缺失或失败、reviewer 会话不独立、连续两轮中任一轮发现缺陷、提示词/回复无法核验哈希、跨 PR 文件重叠未解决、分支保护受到威胁，或任何参与者要求违规直合，立即停止并报告 BLOCKED。只有 Human/获授权 Owner 决策后才能恢复。
+
+## 8. OpenCode 手动启动兜底
+若 OpenCode 不识别仓库根目录的 `opencode.json` 或其 `instructions` 数组，应要求 worker 在仓库根目录启动，并显式注入双语护栏及启动指南：
+
+```bash
+opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md 14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)"
+```
+
+只有 worker 确认已加载/阅读这三份指令文档后才能授权实现。若该命令不可用，则启动 `opencode`，并将同样拼接的完整内容作为第一条指令消息粘贴。
