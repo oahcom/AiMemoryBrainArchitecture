@@ -8,7 +8,9 @@ use memory_domain::{
 };
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::fts5::{Fts5ConsistencyMode, Fts5SearchRequest};
-use memory_storage_sqlite::{AntiRollbackAnchor, RestoreOutcome, SqliteMemoryStorage};
+use memory_storage_sqlite::{
+    AnchorBinding, AntiRollbackAnchor, RestoreOutcome, SqliteMemoryStorage,
+};
 use rusqlite::types::ValueRef;
 use rusqlite::Connection;
 
@@ -1086,6 +1088,79 @@ fn restore_serializes_with_concurrent_live_authority_advance() {
                 .starts_with(&staging_prefix)),
         "failed restore must remove all staging files"
     );
+}
+
+#[test]
+fn bind_restore_anchor_serializes_with_concurrent_authority_advances() {
+    for (table, column) in [
+        ("canonical_authority_watermarks", "max_d_fence_generation"),
+        ("canonical_authority_watermarks", "max_i_permission_epoch"),
+        ("canonical_commit_authority", "max_d_commit_cursor"),
+    ] {
+        let paths = Paths::new();
+        let mut store = SqliteMemoryStorage::open(&paths.database).expect("open binding database");
+
+        {
+            let connection =
+                Connection::open(&paths.database).expect("open restore schema connection");
+            SqliteMemoryStorage::init_restore_anchor_schema(&connection)
+                .expect("initialize restore anchor schema");
+        }
+
+        let anchor = AntiRollbackAnchor {
+            anchor_id: format!("rt14-concurrent-bind-{column}"),
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: 1,
+        };
+        let previous_binding = AnchorBinding {
+            anchor_id: anchor.anchor_id.clone(),
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: 1,
+        };
+        store
+            .bind_restore_anchor(&anchor)
+            .expect("bind initial restore anchor");
+
+        let lock_connection = Connection::open(&paths.database).expect("open competing writer");
+        lock_connection
+            .execute_batch("BEGIN IMMEDIATE;")
+            .expect("acquire competing writer lock");
+
+        let worker_anchor = anchor.clone();
+        let (started_tx, started_rx) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            started_tx.send(()).expect("signal binding worker start");
+            let result = store.bind_restore_anchor(&worker_anchor);
+            (store, result)
+        });
+
+        started_rx.recv().expect("wait for binding worker start");
+        thread::sleep(Duration::from_millis(100));
+        lock_connection
+            .execute(
+                &format!("UPDATE {table} SET {column} = 2 WHERE singleton = 1"),
+                [],
+            )
+            .expect("advance authority while binding worker is blocked");
+        lock_connection
+            .execute_batch("COMMIT;")
+            .expect("commit concurrent authority advance");
+
+        let (store, bind_result) = worker.join().expect("join binding worker");
+        assert_eq!(bind_result, Err(StorageError::StaleVersion));
+        assert_eq!(
+            store
+                .restore_anchor_binding()
+                .expect("read restore anchor binding"),
+            Some(previous_binding),
+            "rejected stale bind must preserve the previous binding for {column}"
+        );
+
+        drop(store);
+        paths.cleanup();
+    }
 }
 
 #[derive(Debug)]

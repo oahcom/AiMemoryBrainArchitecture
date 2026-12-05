@@ -112,40 +112,45 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::InvalidSchema);
         }
 
-        let watermarks = self.canonical_authority_watermarks()?;
-        if anchor.d_fence_generation < watermarks.max_d_fence_generation
-            || anchor.i_permission_epoch < watermarks.max_i_permission_epoch
-        {
-            return Err(StorageError::StaleVersion);
-        }
+        self.connection
+            .execute_batch("BEGIN IMMEDIATE;")
+            .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        let current_commit_cursor = self.canonical_commit_cursor()?;
-        if anchor.d_commit_cursor < current_commit_cursor {
-            return Err(StorageError::StaleVersion);
-        }
-
-        if let Some(existing) = self.restore_anchor_binding()? {
-            if existing.anchor_id != anchor.anchor_id {
-                return Err(StorageError::IdempotencyConflict);
-            }
-            if anchor.d_fence_generation < existing.d_fence_generation
-                || anchor.i_permission_epoch < existing.i_permission_epoch
-                || anchor.d_commit_cursor < existing.d_commit_cursor
+        let result = (|| -> Result<AnchorBinding, StorageError> {
+            let watermarks = self.canonical_authority_watermarks()?;
+            if anchor.d_fence_generation < watermarks.max_d_fence_generation
+                || anchor.i_permission_epoch < watermarks.max_i_permission_epoch
             {
                 return Err(StorageError::StaleVersion);
             }
-        }
 
-        let binding = AnchorBinding {
-            anchor_id: anchor.anchor_id.clone(),
-            d_fence_generation: anchor.d_fence_generation,
-            i_permission_epoch: anchor.i_permission_epoch,
-            d_commit_cursor: anchor.d_commit_cursor,
-        };
+            let current_commit_cursor = self.canonical_commit_cursor()?;
+            if anchor.d_commit_cursor < current_commit_cursor {
+                return Err(StorageError::StaleVersion);
+            }
 
-        self.connection
-            .execute(
-                "INSERT INTO restore_anchor_binding
+            if let Some(existing) = self.restore_anchor_binding()? {
+                if existing.anchor_id != anchor.anchor_id {
+                    return Err(StorageError::IdempotencyConflict);
+                }
+                if anchor.d_fence_generation < existing.d_fence_generation
+                    || anchor.i_permission_epoch < existing.i_permission_epoch
+                    || anchor.d_commit_cursor < existing.d_commit_cursor
+                {
+                    return Err(StorageError::StaleVersion);
+                }
+            }
+
+            let binding = AnchorBinding {
+                anchor_id: anchor.anchor_id.clone(),
+                d_fence_generation: anchor.d_fence_generation,
+                i_permission_epoch: anchor.i_permission_epoch,
+                d_commit_cursor: anchor.d_commit_cursor,
+            };
+
+            self.connection
+                .execute(
+                    "INSERT INTO restore_anchor_binding
                     (singleton, anchor_id, d_fence_generation,
                      i_permission_epoch, d_commit_cursor, bound_at)
                  VALUES (1, ?1, ?2, ?3, ?4,
@@ -155,16 +160,31 @@ impl super::SqliteMemoryStorage {
                     i_permission_epoch=excluded.i_permission_epoch,
                     d_commit_cursor=excluded.d_commit_cursor,
                     bound_at=excluded.bound_at",
-                rusqlite::params![
-                    binding.anchor_id,
-                    binding.d_fence_generation as i64,
-                    binding.i_permission_epoch as i64,
-                    binding.d_commit_cursor as i64,
-                ],
-            )
-            .map_err(|_| StorageError::TransactionUnavailable)?;
+                    rusqlite::params![
+                        binding.anchor_id,
+                        binding.d_fence_generation as i64,
+                        binding.i_permission_epoch as i64,
+                        binding.d_commit_cursor as i64,
+                    ],
+                )
+                .map_err(|_| StorageError::TransactionUnavailable)?;
 
-        Ok(binding)
+            Ok(binding)
+        })();
+
+        match result {
+            Ok(binding) => {
+                if self.connection.execute_batch("COMMIT;").is_err() {
+                    let _ = self.connection.execute_batch("ROLLBACK;");
+                    return Err(StorageError::TransactionUnavailable);
+                }
+                Ok(binding)
+            }
+            Err(error) => {
+                let _ = self.connection.execute_batch("ROLLBACK;");
+                Err(error)
+            }
+        }
     }
 
     pub fn restore_anchor_binding(&self) -> Result<Option<AnchorBinding>, StorageError> {
