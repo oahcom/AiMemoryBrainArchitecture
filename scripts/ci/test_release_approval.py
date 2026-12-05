@@ -156,6 +156,29 @@ class ReleaseApprovalTestCase(unittest.TestCase):
                 )
         run.assert_called_once()
 
+    def test_dispatcher_does_not_retry_permission_or_syntax_errors_with_outcome_unknown(self) -> None:
+        failures = (
+            "PermissionError: [Errno 13] Operation not permitted\nOUTCOME_UNKNOWN",
+            "invalid syntax near OUTCOME_UNKNOWN",
+        )
+        for stderr in failures:
+            with self.subTest(stderr=stderr):
+                failure = subprocess.CalledProcessError(
+                    1, ["fake"], stderr=stderr
+                )
+                with patch.object(
+                    ra.subprocess, "run", side_effect=failure
+                ) as run:
+                    with self.assertRaises(RuntimeError):
+                        ra.dispatch_chatgpt_owner_eval_with_session(
+                            ["fake"],
+                            "prompt",
+                            require_session_id=False,
+                            max_outcome_unknown_retries=5,
+                            retry_delay_seconds=0,
+                        )
+                run.assert_called_once()
+
     def test_build_prompt_contains_anti_bias_independent_verification_directives(self) -> None:
         prompt = ra.build_owner_review_prompt(
             REPO_ROOT,
