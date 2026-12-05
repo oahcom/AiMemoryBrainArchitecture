@@ -18,8 +18,10 @@ Enforces Fail-Closed release promotion:
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -358,6 +360,14 @@ def build_owner_review_prompt(
         f"{files_preview}\n\n"
         f"## Diff Summary\n"
         f"{diff_summary[:6000]}\n\n"
+        f"## Anti-Bias & Independent Verification\n"
+        f"- Default stance: skeptical and adversarial; independently review the candidate, NOT a rubber-stamp exercise.\n"
+        f"- Do NOT anchor on green CI checks, prior Stage 1 approvals, or another owner's conclusions; independently validate every material claim.\n"
+        f"- Independently verify cross-PR semantic conflicts, architecture and security invariants, edge cases, reversibility/rollback safety, and test blind spots.\n"
+        f"- Cite exact repository file paths, symbols, or named invariants in `summary` so the rationale is concrete and auditable.\n"
+        f"- Reject and populate exact offending PR numbers in `rejected_prs` if ANY real defect or material unverified risk exists; do not approve on absence of a reproduced failure.\n\n"
+        f"## Trusted Session ID Handling\n"
+        f"If your own `so-mcp` session UUID is not directly visible in-context, write `session_id: NOT_AVAILABLE`. Never fabricate a session UUID; the trusted dispatcher binds your verified `session_id` automatically.\n\n"
         f"## Mandatory Output Contract\n"
         f"Evaluate cross-PR semantic conflicts, domain/architecture invariants, "
         f"test blind spots, reversibility, and scope fidelity within your authority. "
@@ -366,7 +376,7 @@ def build_owner_review_prompt(
         f"AIMBA_RELEASE_APPROVAL:\n"
         f"owner: {owner_id}\n"
         f"release_sha: {release_sha}\n"
-        f"session_id: <your-cold-start-session-id>\n"
+        f"session_id: NOT_AVAILABLE (if your own so-mcp UUID is not directly visible in-context; otherwise use the visible UUID)\n"
         f"verdict: APPROVE or REJECT\n"
         f"rejected_prs: <comma-separated PR numbers if REJECT, else none>\n"
         f"summary: <concise one-line rationale>\n"
@@ -413,17 +423,30 @@ def _parse_single_approval_block(
         return None, f"Owner mismatch: expected {expected_owner}, got {owner!r}"
     if sha != expected_sha:
         return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha!r})"
-    if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
+    trusted_session_id = (expected_session_id or "").strip()
+    if require_expected_session_id and not trusted_session_id:
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
-    if expected_session_id:
-        is_uuid = bool(re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", session_id, re.IGNORECASE))
-        if is_uuid and session_id != expected_session_id:
-            return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {expected_session_id!r})"
-        session_id = expected_session_id
-    elif not session_id or session_id.startswith("<"):
+    session_id_placeholder = session_id.strip().lower() in {"not_available", "n/a", "auto"}
+    if trusted_session_id:
+        if session_id_placeholder:
+            session_id = trusted_session_id
+        elif session_id != trusted_session_id:
+            return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {trusted_session_id!r})"
+    elif not session_id or session_id.startswith("<") or session_id_placeholder:
         return None, f"Owner {expected_owner}: missing valid session_id"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"
+
+    if verdict == "APPROVE":
+        normalized_summary = " ".join(
+            "".join(char for char in summary.lower() if not unicodedata.category(char).startswith("P")).split()
+        )
+        boilerplate_summaries = {
+            "ok", "lgtm", "looks good", "looks good to me", "approved", "approve",
+            "pass", "passed", "good", "fine", "yes", "ship it", "none", "na",
+        }
+        if normalized_summary in boilerplate_summaries or len(re.sub(r"\s", "", summary)) < 12:
+            return None, f"Owner {expected_owner}: summary must cite concrete review rationale (boilerplate/too short)"
 
     raw_rejected = fields.get("rejected_prs", "")
     rejected_prs: list[int] = []
@@ -485,6 +508,8 @@ def parse_owner_approval(
             require_expected_session_id=require_expected_session_id,
         )
         if item is None:
+            if "summary must cite concrete review rationale" in reason:
+                return None, reason
             return None, f"Owner {expected_owner}: malformed/conflicting AIMBA_RELEASE_APPROVAL block ({reason})"
         parsed_blocks.append(item)
 
@@ -603,17 +628,18 @@ def dispatch_chatgpt_owner_eval_with_session(
     eval_cmd: Sequence[str],
     prompt: str,
     *,
-    timeout_seconds: int = 420,
+    timeout_seconds: int | None = None,
     require_session_id: bool = True,
 ) -> tuple[str, str]:
     """Invoke stateless ChatGPT/so-mcp eval command and require verified_conversation_id on stderr (Fail-Closed)."""
+    resolved_timeout = _resolve_owner_eval_timeout(timeout_seconds)
     try:
         proc = subprocess.run(
             list(eval_cmd),
             input=prompt,
             capture_output=True,
             text=True,
-            timeout=timeout_seconds,
+            timeout=resolved_timeout,
             check=True,
         )
     except subprocess.CalledProcessError as exc:
@@ -630,10 +656,33 @@ def dispatch_chatgpt_owner_eval(
     eval_cmd: Sequence[str],
     prompt: str,
     *,
-    timeout_seconds: int = 300,
+    timeout_seconds: int | None = None,
 ) -> str:
     """Invoke an external stateless ChatGPT/so-mcp evaluation command via stdin/stdout."""
     out, _ = dispatch_chatgpt_owner_eval_with_session(
         eval_cmd, prompt, timeout_seconds=timeout_seconds, require_session_id=False
     )
     return out
+
+
+def _resolve_owner_eval_timeout(explicit_timeout: int | None) -> int:
+    """Resolve the owner evaluator deadline, failing loudly on unsafe configuration."""
+    if explicit_timeout is not None:
+        if isinstance(explicit_timeout, bool) or not isinstance(explicit_timeout, int) or explicit_timeout < 60:
+            raise ValueError("Owner evaluation timeout must be an integer of at least 60 seconds")
+        return explicit_timeout
+
+    raw_timeout = os.environ.get("AIMBA_OWNER_EVAL_TIMEOUT_SECONDS")
+    if raw_timeout is None:
+        return 2400
+    try:
+        timeout = int(raw_timeout.strip())
+    except (AttributeError, ValueError) as exc:
+        raise ValueError(
+            "AIMBA_OWNER_EVAL_TIMEOUT_SECONDS must be a positive integer of at least 60 seconds"
+        ) from exc
+    if timeout < 60:
+        raise ValueError(
+            "AIMBA_OWNER_EVAL_TIMEOUT_SECONDS must be a positive integer of at least 60 seconds"
+        )
+    return timeout
