@@ -169,153 +169,11 @@ UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
 DEFAULT_SESSION_DB = "/var/lib/so-mcp/work-items.sqlite3"
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
-_FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-_HTML_PRE_CODE_CLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
-_HTML_PRE_CODE_UNCLOSED_RE = re.compile(r"<(pre|code)\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
-_HTML_COMMENT_CLOSED_RE = re.compile(r"<!--.*?-->", re.DOTALL)
-_HTML_COMMENT_UNCLOSED_RE = re.compile(r"<!--.*$", re.DOTALL)
-
-
-def _strip_inline_code_spans(text: str) -> str:
-    """Strip single- and multi-line backtick inline code spans (Fail-Closed on unclosed backticks)."""
-    out: List[str] = []
-    i = 0
-    n = len(text)
-    while i < n:
-        if text[i] == "`":
-            j = i
-            while j < n and text[j] == "`":
-                j += 1
-            ticks = j - i
-            close_pat = "`" * ticks
-            k = j
-            found = -1
-            while True:
-                pos = text.find(close_pat, k)
-                if pos == -1:
-                    break
-                before_ok = pos == 0 or text[pos - 1] != "`"
-                after_ok = (pos + ticks) >= n or text[pos + ticks] != "`"
-                if before_ok and after_ok:
-                    found = pos
-                    break
-                k = pos + 1
-            if found == -1:
-                break
-            i = found + ticks
-            continue
-        out.append(text[i])
-        i += 1
-    return "".join(out)
-
-
-_HTML_PRE_CODE_OPEN_RE = re.compile(r"<(pre|code)\b[^>]*>", re.IGNORECASE)
-_HTML_PRE_CLOSE_RE = re.compile(r"</pre\s*>", re.IGNORECASE)
-_HTML_CODE_CLOSE_RE = re.compile(r"</code\s*>", re.IGNORECASE)
-
-
-def _strip_non_authoritative_text(text: str) -> str:
-    """Single-pass left-to-right scanner stripping blockquotes, fences, HTML comments, <pre>/<code>, and inline backticks."""
-    s = text or ""
-    n = len(s)
-    out: list[str] = []
-    i = 0
-    while i < n:
-        at_line_start = i == 0 or s[i - 1] == "\n"
-        if at_line_start:
-            line_end = s.find("\n", i)
-            if line_end == -1:
-                line_end = n
-            line = s[i:line_end]
-            if line.lstrip().startswith(">"):
-                pos = line_end + 1 if line_end < n else n
-                while pos < n:
-                    next_end = s.find("\n", pos)
-                    if next_end == -1:
-                        next_end = n
-                    cur_line = s[pos:next_end]
-                    cur_stripped = cur_line.lstrip()
-                    if (
-                        not cur_stripped
-                        or _FENCE_LINE_RE.match(cur_line)
-                        or cur_stripped.startswith("<!--")
-                        or _HTML_PRE_CODE_OPEN_RE.match(cur_stripped)
-                        or cur_stripped.startswith("#")
-                    ):
-                        break
-                    pos = next_end + 1 if next_end < n else n
-                i = pos
-                continue
-            fm = _FENCE_LINE_RE.match(line)
-            if fm:
-                fence = fm.group(1)
-                fchar = fence[0]
-                flen = len(fence)
-                pos = line_end + 1 if line_end < n else n
-                while pos < n:
-                    next_end = s.find("\n", pos)
-                    if next_end == -1:
-                        next_end = n
-                    cur_line = s[pos:next_end]
-                    cm = _FENCE_LINE_RE.match(cur_line)
-                    pos = next_end + 1 if next_end < n else n
-                    if cm and cm.group(1)[0] == fchar and len(cm.group(1)) >= flen and not cm.group(2).strip():
-                        break
-                else:
-                    # Unclosed fence: Fail-Closed strip through EOF
-                    i = n
-                    break
-                i = pos
-                continue
-
-        if s.startswith("<!--", i):
-            end = s.find("-->", i + 4)
-            if end == -1:
-                break
-            i = end + 3
-            continue
-
-        pm = _HTML_PRE_CODE_OPEN_RE.match(s, i)
-        if pm:
-            tag = pm.group(1).lower()
-            close_re = _HTML_PRE_CLOSE_RE if tag == "pre" else _HTML_CODE_CLOSE_RE
-            cm = close_re.search(s, pm.end())
-            if cm is None:
-                break
-            i = cm.end()
-            continue
-
-        if s[i] == "`":
-            j = i
-            while j < n and s[j] == "`":
-                j += 1
-            ticks = j - i
-            close_pat = "`" * ticks
-            k = j
-            found = -1
-            while True:
-                pos = s.find(close_pat, k)
-                if pos == -1:
-                    break
-                before_ok = pos == 0 or s[pos - 1] != "`"
-                after_ok = (pos + ticks) >= n or s[pos + ticks] != "`"
-                if before_ok and after_ok:
-                    found = pos
-                    break
-                k = pos + 1
-            if found == -1:
-                break
-            i = found + ticks
-            continue
-
-        out.append(s[i])
-        i += 1
-    return "".join(out)
 
 
 def _strip_markdown_code(text: str) -> str:
     """Strip blockquotes, fenced code blocks, HTML comments, HTML pre/code, and inline backticks in scan order."""
-    return _strip_non_authoritative_text(text)
+    return ra._strip_non_authoritative_text(text)
 
 _VERDICT_KV_LINE_RE = re.compile(
     r"^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：]\s*(.+?)\s*$",
@@ -1228,7 +1086,7 @@ def run_release_train(
         if pending_tx is not None:
             with tempfile.TemporaryDirectory(prefix="aimba-release-recover-") as rdir:
                 repo_url = f"https://github.com/{repo}.git"
-                gh._git_remote(["clone", "--no-tags", "--branch", "main", repo_url, rdir])
+                gh._git_remote(["clone", "--no-tags", "--single-branch", "--branch", "main", repo_url, rdir])
                 gh._git_remote(["fetch", "origin", pending_tx["target_sha"]], cwd=rdir)
                 live_main = gh._run(["git", "rev-parse", "HEAD"], cwd=rdir).strip()
                 target_sha = str(pending_tx["target_sha"])
@@ -1276,7 +1134,7 @@ def run_release_train(
         release_tag: Optional[str] = None
         with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir:
             repo_url = f"https://github.com/{repo}.git"
-            gh._git_remote(["clone", "--no-tags", "--branch", "main", repo_url, tmpdir])
+            gh._git_remote(["clone", "--no-tags", "--single-branch", "--branch", "main", repo_url, tmpdir])
             gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
             gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
 
@@ -1290,6 +1148,7 @@ def run_release_train(
 
             promoted = False
             approval_decision: Optional[ra.ApprovalGateDecision] = None
+            approval_diagnostics: List[Dict[str, Any]] = []
             impacted_module_owners: List[str] = []
             chief_owner = "A"
             surviving_prs: List[CandidatePR] = []
@@ -1398,7 +1257,7 @@ def run_release_train(
                             raw_reply, dispatched_sid = ra.dispatch_chatgpt_owner_eval_with_session(
                                 eval_argv, prompt, require_session_id=True
                             )
-                            parsed, _ = ra.parse_owner_approval(
+                            parsed, parse_reason = ra.parse_owner_approval(
                                 raw_reply,
                                 expected_owner=oid,
                                 expected_sha=last_good_sha,
@@ -1406,7 +1265,7 @@ def run_release_train(
                                 require_expected_session_id=True,
                             )
                             if parsed is not None:
-                                ok_os, _ = verify_owner_session_in_sqlite(
+                                ok_os, verify_reason = verify_owner_session_in_sqlite(
                                     Path(session_db),
                                     dispatched_sid,
                                     last_good_sha,
@@ -1416,7 +1275,36 @@ def run_release_train(
                                     expected_prompt_sha256=hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
                                 )
                                 if not ok_os:
+                                    diag = {
+                                        "round": _round + 1,
+                                        "source": "chatgpt_eval_cmd",
+                                        "stage": "module",
+                                        "owner": oid,
+                                        "session_id": dispatched_sid,
+                                        "phase": "sqlite_verify",
+                                        "reason": verify_reason,
+                                    }
+                                    approval_diagnostics.append(diag)
+                                    print(
+                                        f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}",
+                                        file=sys.stderr,
+                                    )
                                     parsed = None
+                            else:
+                                diag = {
+                                    "round": _round + 1,
+                                    "source": "chatgpt_eval_cmd",
+                                    "stage": "module",
+                                    "owner": oid,
+                                    "session_id": dispatched_sid,
+                                    "phase": "parse",
+                                    "reason": parse_reason,
+                                }
+                                approval_diagnostics.append(diag)
+                                print(
+                                    f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}",
+                                    file=sys.stderr,
+                                )
                             if parsed is not None:
                                 collected.append(parsed)
                             if parsed is None or parsed.verdict != "APPROVE":
@@ -1437,7 +1325,7 @@ def run_release_train(
                             raw_chief, chief_sid = ra.dispatch_chatgpt_owner_eval_with_session(
                                 eval_argv, chief_prompt, require_session_id=True
                             )
-                            parsed_chief, _ = ra.parse_owner_approval(
+                            parsed_chief, parse_reason = ra.parse_owner_approval(
                                 raw_chief,
                                 expected_owner=chief_owner,
                                 expected_sha=last_good_sha,
@@ -1445,7 +1333,7 @@ def run_release_train(
                                 require_expected_session_id=True,
                             )
                             if parsed_chief is not None:
-                                ok_cs, _ = verify_owner_session_in_sqlite(
+                                ok_cs, verify_reason = verify_owner_session_in_sqlite(
                                     Path(session_db),
                                     chief_sid,
                                     last_good_sha,
@@ -1455,7 +1343,36 @@ def run_release_train(
                                     expected_prompt_sha256=hashlib.sha256(chief_prompt.encode("utf-8")).hexdigest(),
                                 )
                                 if not ok_cs:
+                                    diag = {
+                                        "round": _round + 1,
+                                        "source": "chatgpt_eval_cmd",
+                                        "stage": "chief",
+                                        "owner": chief_owner,
+                                        "session_id": chief_sid,
+                                        "phase": "sqlite_verify",
+                                        "reason": verify_reason,
+                                    }
+                                    approval_diagnostics.append(diag)
+                                    print(
+                                        f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}",
+                                        file=sys.stderr,
+                                    )
                                     parsed_chief = None
+                            else:
+                                diag = {
+                                    "round": _round + 1,
+                                    "source": "chatgpt_eval_cmd",
+                                    "stage": "chief",
+                                    "owner": chief_owner,
+                                    "session_id": chief_sid,
+                                    "phase": "parse",
+                                    "reason": parse_reason,
+                                }
+                                approval_diagnostics.append(diag)
+                                print(
+                                    f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}",
+                                    file=sys.stderr,
+                                )
                             if parsed_chief is not None:
                                 collected.append(parsed_chief)
 
@@ -1487,9 +1404,9 @@ def run_release_train(
                             oid_approvals: List[ra.OwnerApproval] = []
                             for c in raw_comments:
                                 body = str(c.get("body") or "")
-                                parsed, _ = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
+                                parsed, parse_reason = ra.parse_owner_approval(body, expected_owner=oid, expected_sha=last_good_sha)
                                 if parsed is not None:
-                                    ok_os, _ = verify_owner_session_in_sqlite(
+                                    ok_os, verify_reason = verify_owner_session_in_sqlite(
                                         Path(session_db),
                                         parsed.session_id,
                                         last_good_sha,
@@ -1501,6 +1418,21 @@ def run_release_train(
                                     if ok_os:
                                         collected.append(parsed)
                                         oid_approvals.append(parsed)
+                                    else:
+                                        diag = {
+                                            "round": _round + 1,
+                                            "source": "approval_issue",
+                                            "stage": "module",
+                                            "owner": oid,
+                                            "session_id": parsed.session_id,
+                                            "phase": "sqlite_verify",
+                                            "reason": verify_reason,
+                                        }
+                                        approval_diagnostics.append(diag)
+                                        print(
+                                            f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}",
+                                            file=sys.stderr,
+                                        )
                             if not oid_approvals or any(ap.verdict != "APPROVE" for ap in oid_approvals):
                                 stage1_backup_ok = False
                             else:
@@ -1525,11 +1457,11 @@ def run_release_train(
                             expected_chief_sha = hashlib.sha256(expected_chief_p.encode("utf-8")).hexdigest()
                             for c in raw_comments:
                                 body = str(c.get("body") or "")
-                                parsed_c, _ = ra.parse_owner_approval(
+                                parsed_c, parse_reason = ra.parse_owner_approval(
                                     body, expected_owner=chief_owner, expected_sha=last_good_sha
                                 )
                                 if parsed_c is not None:
-                                    ok_cs, _ = verify_owner_session_in_sqlite(
+                                    ok_cs, verify_reason = verify_owner_session_in_sqlite(
                                         Path(session_db),
                                         parsed_c.session_id,
                                         last_good_sha,
@@ -1540,6 +1472,21 @@ def run_release_train(
                                     )
                                     if ok_cs:
                                         collected.append(parsed_c)
+                                    else:
+                                        diag = {
+                                            "round": _round + 1,
+                                            "source": "approval_issue",
+                                            "stage": "chief",
+                                            "owner": chief_owner,
+                                            "session_id": parsed_c.session_id,
+                                            "phase": "sqlite_verify",
+                                            "reason": verify_reason,
+                                        }
+                                        approval_diagnostics.append(diag)
+                                        print(
+                                            f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}",
+                                            file=sys.stderr,
+                                        )
 
                     pr_worker_sessions: List[str] = []
                     for p in surviving_prs:
@@ -1675,6 +1622,7 @@ def run_release_train(
             "impacted_module_owners": impacted_module_owners,
             "chief_owner": chief_owner,
             "approval_status": approval_decision.reason if approval_decision else "no_changes",
+            "approval_diagnostics": approval_diagnostics,
             "accepted_prs": accepted,
             "ejected_prs": ejected,
             "skipped_prs": [{"number": n, "reason": r} for n, r in skipped],
