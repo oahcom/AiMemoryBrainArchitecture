@@ -146,6 +146,23 @@ def replay_verified_commits(
         })
     return replayed, ejected
 
+def initialize_staging_branch(
+    staging_branch: str,
+    main_sha: str,
+    verified: Sequence[Mapping[str, Any]],
+    run_git: Callable[[Sequence[str]], Any],
+) -> Tuple[str, List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Always anchor staging at main; replay only commits that passed the audit."""
+    checkout = run_git(["checkout", "-B", staging_branch, main_sha])
+    if getattr(checkout, "returncode", 1) != 0:
+        raise RuntimeError(f"Could not initialize {staging_branch} at main {main_sha}")
+    replayed, ejected = replay_verified_commits(verified, run_git)
+    head = run_git(["rev-parse", "HEAD"])
+    if getattr(head, "returncode", 1) != 0:
+        raise RuntimeError(f"Could not resolve staging HEAD for {staging_branch}")
+    return str(head.stdout).strip(), replayed, ejected
+
+
 def should_keep_release_branch_locked(
     branch: str,
     *,

@@ -15,6 +15,7 @@ from scripts.ci.release_train_integration import (
     build_integration_protection_payload,
     extract_pr_numbers_from_commits,
     fetch_release_branch,
+    initialize_staging_branch,
     replay_verified_commits,
     retarget_open_prs,
     should_keep_release_branch_locked,
@@ -270,8 +271,21 @@ class LocalGitReplayTests(unittest.TestCase):
             clone = root / "clone"
             self._ok(root, "clone", "--no-tags", "--single-branch", "--branch", "main", str(bare), str(clone))
             self._ok(clone, "fetch", "origin", "refs/heads/release/2026-12-05:refs/remotes/origin/release/2026-12-05")
+            release_sha = self._ok(clone, "rev-parse", "--verify", "refs/remotes/origin/release/2026-12-05")
             commits = self._ok(clone, "rev-list", "--reverse", f"{main_sha}..refs/remotes/origin/release/2026-12-05")
             self.assertEqual(commits, "")
+            self.assertEqual(self._ok(clone, "merge-base", "--is-ancestor", release_sha, main_sha), "")
+
+            staging_sha, replayed, ejected = initialize_staging_branch(
+                "release-staging/2026-12-05", main_sha, [],
+                lambda args: self._git(clone, *args),
+            )
+            self.assertEqual(staging_sha, main_sha)
+            self.assertEqual(replayed, [])
+            self.assertEqual(ejected, [])
+            self.assertEqual(self._ok(clone, "rev-parse", "HEAD"), main_sha)
+            self.assertEqual(self._ok(clone, "log", "-1", "--format=%s"), "main advanced after release branch creation")
+            self.assertEqual((clone / "main-only.txt").read_text(), "main advancement\n")
 
     def test_main_hotfix_and_release_commit_replay_cleanly(self) -> None:
         with tempfile.TemporaryDirectory(prefix="release-replay-clean-") as tmp:

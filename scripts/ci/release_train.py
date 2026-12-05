@@ -32,7 +32,7 @@ from release_train_integration import (
     audit_integrated_commits,
     build_integration_protection_payload,
     fetch_release_branch,
-    replay_verified_commits,
+    initialize_staging_branch,
     retarget_open_prs,
     should_keep_release_branch_locked,
 )
@@ -1298,11 +1298,11 @@ def run_release_train(
                     )
                     raise RuntimeError(f"Fail-Closed integration-branch evidence audit failed: {details}")
 
-                # Rebuild from current main so emergency hotfixes are retained.
-                # A release commit conflicting with a hotfix is ejected independently.
-                gh._run(["git", "checkout", "-B", staging_branch, main_sha], cwd=tmpdir)
-                replayed_integrated, replay_ejections = replay_verified_commits(
-                    verified_integrated,
+                # Always anchor staging at main, even when release is its ancestor
+                # and the audited main..release commit range is empty. Only audited
+                # commits are replayed; stale release_sha is never a staging base.
+                integration_base_sha, replayed_integrated, replay_ejections = initialize_staging_branch(
+                    staging_branch, main_sha, verified_integrated,
                     lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True),
                 )
                 ejected.extend(replay_ejections)
@@ -1322,7 +1322,6 @@ def run_release_train(
                         comments=[str(c.get("body") or "") for c in (meta.get("comments") or [])],
                         base_branch=today_branch,
                     ))
-                integration_base_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                 if replayed_integrated:
                     gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     checks_ok, check_errors = wait_for_required_checks(
@@ -1334,7 +1333,7 @@ def run_release_train(
                             "Replayed integration commits on current main failed required checks: " + ", ".join(check_errors)
                         )
             last_good_sha = integration_base_sha
-            gh._run(["git", "checkout", "-B", staging_branch, integration_base_sha], cwd=tmpdir)
+            gh._run(["git", "checkout", "-B", staging_branch, last_good_sha], cwd=tmpdir)
 
             promoted = False
             approval_decision: Optional[ra.ApprovalGateDecision] = None
