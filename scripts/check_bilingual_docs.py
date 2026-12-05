@@ -46,13 +46,6 @@ OUTSIDE_ROOT_EXCLUSIONS: dict[str, tuple[str, str]] = {
         "根目录排除为非架构文档。",
     ),
 }
-    "AGENTS.md": (
-        "Root-level AGENTS.md is an auto-loaded CLI agent entrypoint for "
-        "OpenCode/Codex/Claude Code; its operational guardrails are bilingual "
-        "in-file, while canonical specifications live in 14-ai-development/.",
-        "根目录 AGENTS.md 是 OpenCode/Codex/Claude Code 自动加载的 CLI agent 入口；"
-        "其操作护栏在文件内提供英中双语版本，规范性规格则位于 14-ai-development/。",
-    ),
 
 
 def _has_registered_outside_root_exclusion(path: str) -> bool:
