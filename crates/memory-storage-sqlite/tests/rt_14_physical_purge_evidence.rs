@@ -1219,6 +1219,119 @@ fn restore_updates_live_database_and_cleans_staging_artifacts() {
 }
 
 #[test]
+fn restore_rejects_different_live_anchor_identity_and_cleans_staging() {
+    let paths = Paths::new();
+
+    // Build a valid candidate with an anchor identity distinct from the live binding.
+    let mut candidate_store =
+        SqliteMemoryStorage::open(&paths.database).expect("open candidate database");
+    seed(&mut candidate_store);
+    let candidate_commit_cursor = candidate_store
+        .canonical_commit_cursor()
+        .expect("read candidate commit cursor");
+    {
+        let connection =
+            Connection::open(&paths.database).expect("open candidate authority connection");
+        connection
+            .execute(
+                "UPDATE canonical_authority_watermarks
+                 SET max_d_fence_generation = 1,
+                     max_i_permission_epoch = 1
+                 WHERE singleton = 1",
+                [],
+            )
+            .expect("set candidate authority watermarks");
+        SqliteMemoryStorage::init_restore_anchor_schema(&connection)
+            .expect("initialize candidate restore-anchor schema");
+    }
+
+    let candidate_anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-candidate-anchor-identity".into(),
+        d_fence_generation: 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: candidate_commit_cursor,
+    };
+    candidate_store
+        .bind_restore_anchor(&candidate_anchor)
+        .expect("bind candidate restore anchor");
+    drop(candidate_store);
+    checkpoint_and_copy(&paths.database, &paths.backup);
+    SqliteMemoryStorage::write_anti_rollback_anchor(&paths.anchor, &candidate_anchor)
+        .expect("write candidate external anti-rollback anchor");
+
+    // Give the live database equal counters but a different, already-bound identity.
+    let mut live_store = SqliteMemoryStorage::open(&paths.snapshot).expect("open live database");
+    seed(&mut live_store);
+    let live_commit_cursor = live_store
+        .canonical_commit_cursor()
+        .expect("read live commit cursor");
+    assert_eq!(live_commit_cursor, candidate_commit_cursor);
+    {
+        let connection = Connection::open(&paths.snapshot).expect("open live authority connection");
+        connection
+            .execute(
+                "UPDATE canonical_authority_watermarks
+                 SET max_d_fence_generation = 1,
+                     max_i_permission_epoch = 1
+                 WHERE singleton = 1",
+                [],
+            )
+            .expect("set live authority watermarks");
+        SqliteMemoryStorage::init_restore_anchor_schema(&connection)
+            .expect("initialize live restore-anchor schema");
+    }
+
+    let live_anchor = AntiRollbackAnchor {
+        anchor_id: "rt14-live-anchor-identity".into(),
+        d_fence_generation: 1,
+        i_permission_epoch: 1,
+        d_commit_cursor: live_commit_cursor,
+    };
+    live_store
+        .bind_restore_anchor(&live_anchor)
+        .expect("bind live restore anchor");
+    let previous_binding = live_store
+        .restore_anchor_binding()
+        .expect("read live restore anchor binding");
+    assert_eq!(
+        previous_binding,
+        Some(AnchorBinding {
+            anchor_id: live_anchor.anchor_id,
+            d_fence_generation: 1,
+            i_permission_epoch: 1,
+            d_commit_cursor: live_commit_cursor,
+        })
+    );
+
+    assert_eq!(
+        live_store.restore_backup_with_gate(&paths.backup, &paths.anchor),
+        Err(StorageError::IdempotencyConflict)
+    );
+    assert_eq!(
+        live_store
+            .restore_anchor_binding()
+            .expect("read binding after rejected restore"),
+        previous_binding,
+        "rejected restore must preserve the live anchor binding"
+    );
+
+    let staging_prefix = format!(
+        "{}-restore-staging-",
+        paths.backup.file_name().unwrap().to_string_lossy()
+    );
+    assert!(
+        !std::fs::read_dir(paths.backup.parent().unwrap())
+            .expect("read staging directory")
+            .flatten()
+            .any(|entry| entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(&staging_prefix)),
+        "rejected restore must remove all staging files"
+    );
+}
+
+#[test]
 fn bind_restore_anchor_serializes_with_concurrent_authority_advances() {
     for (table, column) in [
         ("canonical_authority_watermarks", "max_d_fence_generation"),

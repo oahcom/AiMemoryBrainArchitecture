@@ -25,20 +25,25 @@ fn release_exclusive_lock(connection: &Connection) -> Result<(), StorageError> {
     Ok(())
 }
 
-fn remove_staging_files(path: &Path) {
-    let _ = std::fs::remove_file(path);
+fn remove_staging_files(path: &Path) -> Result<(), StorageError> {
+    let mut failed = false;
 
-    let mut wal_path = path.as_os_str().to_os_string();
-    wal_path.push("-wal");
-    let _ = std::fs::remove_file(PathBuf::from(wal_path));
+    for suffix in ["", "-wal", "-shm", "-journal"] {
+        let mut file_path = path.as_os_str().to_os_string();
+        file_path.push(suffix);
 
-    let mut shm_path = path.as_os_str().to_os_string();
-    shm_path.push("-shm");
-    let _ = std::fs::remove_file(PathBuf::from(shm_path));
+        match std::fs::remove_file(PathBuf::from(file_path)) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => failed = true,
+        }
+    }
 
-    let mut journal_path = path.as_os_str().to_os_string();
-    journal_path.push("-journal");
-    let _ = std::fs::remove_file(PathBuf::from(journal_path));
+    if failed {
+        Err(StorageError::TransactionUnavailable)
+    } else {
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -420,6 +425,10 @@ impl super::SqliteMemoryStorage {
         };
 
         if let Some(live_binding) = live_binding {
+            if candidate_binding.anchor_id != live_binding.anchor_id {
+                return Err(StorageError::IdempotencyConflict);
+            }
+
             if candidate_binding.d_fence_generation < live_binding.d_fence_generation
                 || candidate_binding.i_permission_epoch < live_binding.i_permission_epoch
                 || candidate_binding.d_commit_cursor < live_binding.d_commit_cursor
@@ -472,7 +481,7 @@ impl super::SqliteMemoryStorage {
         drop(staging_file);
 
         if let Err(error) = staging_result {
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(error);
         }
 
@@ -481,7 +490,7 @@ impl super::SqliteMemoryStorage {
         let (candidate_binding, candidate_watermarks) = match validation {
             Ok(details) => details,
             Err(error) => {
-                remove_staging_files(&staging_path);
+                let _ = remove_staging_files(&staging_path);
                 return Err(error);
             }
         };
@@ -514,7 +523,7 @@ impl super::SqliteMemoryStorage {
         let staging_connection = match staging_connection_result {
             Ok(connection) => connection,
             Err(error) => {
-                remove_staging_files(&staging_path);
+                let _ = remove_staging_files(&staging_path);
                 return Err(error);
             }
         };
@@ -523,7 +532,7 @@ impl super::SqliteMemoryStorage {
         // committed authority advance even while another connection remains open.
         if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
             drop(staging_connection);
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(StorageError::TransactionUnavailable);
         }
 
@@ -532,13 +541,13 @@ impl super::SqliteMemoryStorage {
         {
             let _ = self.connection.execute_batch("ROLLBACK;");
             drop(staging_connection);
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(error);
         }
 
         if self.connection.execute_batch("ROLLBACK;").is_err() {
             drop(staging_connection);
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(StorageError::TransactionUnavailable);
         }
 
@@ -550,14 +559,14 @@ impl super::SqliteMemoryStorage {
             .is_err()
         {
             drop(staging_connection);
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(StorageError::TransactionUnavailable);
         }
 
         if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
             let _ = release_exclusive_lock(&self.connection);
             drop(staging_connection);
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(StorageError::TransactionUnavailable);
         }
 
@@ -567,7 +576,7 @@ impl super::SqliteMemoryStorage {
             let _ = self.connection.execute_batch("ROLLBACK;");
             let _ = release_exclusive_lock(&self.connection);
             drop(staging_connection);
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(error);
         }
 
@@ -575,7 +584,7 @@ impl super::SqliteMemoryStorage {
             let _ = self.connection.execute_batch("ROLLBACK;");
             let _ = release_exclusive_lock(&self.connection);
             drop(staging_connection);
-            remove_staging_files(&staging_path);
+            let _ = remove_staging_files(&staging_path);
             return Err(StorageError::TransactionUnavailable);
         }
 
@@ -603,10 +612,11 @@ impl super::SqliteMemoryStorage {
         let locking_mode_result = release_exclusive_lock(&self.connection);
 
         drop(staging_connection);
-        remove_staging_files(&staging_path);
+        let cleanup_result = remove_staging_files(&staging_path);
 
         restore_result?;
         locking_mode_result?;
+        cleanup_result?;
         Ok(RestoreOutcome::Activated)
     }
 }
