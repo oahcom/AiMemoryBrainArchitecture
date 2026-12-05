@@ -9,10 +9,12 @@
 use bmcp_server::{
     handle_request_body, handle_request_body_with_transport_authenticator_and_memory_port,
     AuthenticatedTransportIdentity, MemoryReadPort, MemoryReadPortError, ReadVerifiedRequest,
-    ReadVerifiedResponse, SearchCandidatesRequest, SearchCandidatesResponse,
-    TransportAuthenticationError, TransportAuthenticator,
+    ReadVerifiedResponse, RunningServer, SearchCandidatesRequest, SearchCandidatesResponse,
+    ServerConfig, TransportAuthenticationError, TransportAuthenticator,
 };
 use serde_json::Value;
+use std::io::{Read, Write};
+use std::net::TcpStream;
 
 /// The published Phase 1 contract: name -> authority and one schema-valid
 /// argument object. `None` authority means the tool requires no transport
@@ -479,4 +481,284 @@ fn rt_18_return_shape_matches_the_published_output_envelope() {
             "isError is always a boolean"
         );
     }
+}
+
+fn rt18_tcp_request(address: std::net::SocketAddr, request: &str) -> Value {
+    let mut stream = TcpStream::connect(address).expect("connect to running BMCP server");
+    stream
+        .write_all(request.as_bytes())
+        .expect("write JSON-RPC request");
+    stream.write_all(b"\n").expect("terminate JSON-RPC line");
+    stream.flush().expect("flush JSON-RPC request");
+
+    let mut response = String::new();
+    stream
+        .read_to_string(&mut response)
+        .expect("read JSON-RPC response until server closes connection");
+    serde_json::from_str(&response).expect("TCP response must be valid JSON")
+}
+
+#[test]
+fn rt_18_eight_parity_dimensions_pass() {
+    // Dimension 1: the published catalog contains exactly the pinned Phase-1
+    // tool names, and no Phase-2-only tool is advertised.
+    let tools = listed_tools();
+    let mut listed_names: Vec<String> = tools
+        .iter()
+        .map(|tool| {
+            tool["name"]
+                .as_str()
+                .expect("catalog tool name must be a string")
+                .to_owned()
+        })
+        .collect();
+    listed_names.sort();
+    let mut pinned_names: Vec<String> = PINNED_CATALOG
+        .iter()
+        .map(|pin| pin.name.to_owned())
+        .collect();
+    pinned_names.sort();
+    assert_eq!(listed_names, pinned_names);
+    for phase2 in PHASE2_ONLY {
+        assert!(!listed_names.iter().any(|name| name == phase2));
+    }
+
+    // Dimension 2: catalog metadata is descriptive only; no handler detail
+    // leaks into the client-facing catalog.
+    for tool in &tools {
+        assert!(
+            tool["description"]
+                .as_str()
+                .is_some_and(|description| !description.is_empty()),
+            "{} must have a non-empty description",
+            tool["name"]
+        );
+        assert!(
+            tool.get("handler").is_none(),
+            "{} must not expose a handler",
+            tool["name"]
+        );
+    }
+
+    // Dimension 3: every published input schema is a closed object schema
+    // with an explicit required-member declaration.
+    for tool in &tools {
+        let schema = &tool["inputSchema"];
+        assert_eq!(schema["type"], "object", "{}", tool["name"]);
+        assert_eq!(
+            schema["additionalProperties"], false,
+            "{} must reject undeclared arguments",
+            tool["name"]
+        );
+        if let Some(required) = schema.get("required") {
+            assert!(
+                required.is_array(),
+                "{} must publish required as an array when present",
+                tool["name"]
+            );
+        } else {
+            assert_eq!(
+                schema["properties"].as_object().map(serde_json::Map::len),
+                Some(0),
+                "{} may omit required only when it has no input properties",
+                tool["name"]
+            );
+        }
+    }
+
+    // Dimension 4: schema restrictions are enforced by dispatch, missing
+    // required arguments fail, and valid arguments reach the handler.
+    for pin in PINNED_CATALOG {
+        let unexpected = rt18_probe_with_unexpected_member(pin.valid_arguments);
+        let response = call_authenticated(1881, &TestAuthenticator::full(), pin.name, &unexpected);
+        assert_eq!(response["error"]["code"], -32602, "{}", pin.name);
+    }
+    let missing_required = call_authenticated(
+        1882,
+        &TestAuthenticator::full(),
+        "memory.search_candidates",
+        "{}",
+    );
+    assert_eq!(missing_required["error"]["code"], -32602);
+    assert!(missing_required["error"]["message"]
+        .as_str()
+        .is_some_and(|message| message.contains("missing required argument: query")));
+    let valid_dispatch = call_authenticated(
+        1883,
+        &TestAuthenticator::full(),
+        "memory.search_candidates",
+        r#"{"query":"parity"}"#,
+    );
+    assert!(
+        valid_dispatch["error"].is_null(),
+        "valid schema arguments must reach dispatch: {valid_dispatch}"
+    );
+    assert_eq!(valid_dispatch["result"]["isError"], false);
+
+    // Dimension 5: each identity-bearing tool fails closed without the
+    // required principal class, scope, or capability. The identity-free
+    // diagnostics tool remains callable without transport authentication.
+    for pin in PINNED_CATALOG {
+        let Some((class, scope, capability)) = pin.authority else {
+            continue;
+        };
+        let unauthenticated = call_unauthenticated(1884, pin.name, pin.valid_arguments);
+        assert_eq!(
+            tool_error_code(&unauthenticated),
+            r#"{"error":"Unauthenticated"}"#,
+            "{} must require authenticated transport identity",
+            pin.name
+        );
+
+        let without_scope = call_authenticated(
+            1885,
+            &TestAuthenticator::without_scope(),
+            pin.name,
+            pin.valid_arguments,
+        );
+        assert_eq!(
+            tool_error_code(&without_scope),
+            r#"{"error":"Unauthorized"}"#,
+            "{} must require scope {scope}",
+            pin.name
+        );
+
+        let without_capability = call_authenticated(
+            1886,
+            &TestAuthenticator::without_capability(),
+            pin.name,
+            pin.valid_arguments,
+        );
+        assert_eq!(
+            tool_error_code(&without_capability),
+            r#"{"error":"Unauthorized"}"#,
+            "{} must require capability {capability}",
+            pin.name
+        );
+
+        let wrong_class = call_authenticated(
+            1887,
+            &TestAuthenticator::wrong_class(),
+            pin.name,
+            pin.valid_arguments,
+        );
+        assert_eq!(
+            tool_error_code(&wrong_class),
+            r#"{"error":"Unauthorized"}"#,
+            "{} must require principal class {class}",
+            pin.name
+        );
+    }
+    let identity_free = call_unauthenticated(1888, "protocol.diagnostics", "{}");
+    assert_eq!(identity_free["result"]["isError"], false);
+
+    // Dimension 6: unknown tools and Phase-2-only tools are rejected rather
+    // than reaching a handler or silently becoming dispatchable.
+    let unknown = call_unauthenticated(1889, "memory.unknown_rt18_tool", "{}");
+    assert_eq!(unknown["error"]["code"], -32602);
+    assert_eq!(
+        unknown["error"]["message"],
+        "unknown tool: memory.unknown_rt18_tool"
+    );
+    for phase2 in PHASE2_ONLY {
+        let response = call_unauthenticated(1890, phase2, "{}");
+        assert_eq!(
+            tool_error_code(&response),
+            r#"{"error":"UnavailableInPhase"}"#,
+            "{phase2} must remain unavailable in Phase 1"
+        );
+    }
+
+    // Dimension 7: successful tool calls retain the exact JSON-RPC result
+    // envelope: content and isError only, with one text item and a boolean.
+    for response in [
+        call_unauthenticated(1891, "protocol.diagnostics", "{}"),
+        call_authenticated(
+            1892,
+            &TestAuthenticator::full(),
+            "memory.search_candidates",
+            r#"{"query":"shape"}"#,
+        ),
+        call_authenticated(
+            1893,
+            &TestAuthenticator::full(),
+            "memory.read_verified",
+            r#"{"candidate_id":"c-1"}"#,
+        ),
+    ] {
+        assert_eq!(response["jsonrpc"], "2.0");
+        assert!(response.get("error").is_none(), "{response}");
+        let result = response["result"]
+            .as_object()
+            .expect("successful call must return a result object");
+        let mut keys: Vec<&str> = result.keys().map(String::as_str).collect();
+        keys.sort();
+        assert_eq!(keys, vec!["content", "isError"]);
+        let content = result["content"]
+            .as_array()
+            .expect("content must be an array");
+        assert_eq!(content.len(), 1);
+        assert_eq!(content[0]["type"], "text");
+        assert!(content[0]["text"]
+            .as_str()
+            .is_some_and(|text| !text.is_empty()));
+        assert!(result["isError"].is_boolean());
+    }
+
+    // Dimension 8: start the real TCP server with catalog-hash enforcement.
+    // Its tools/list response must match the in-process catalog, and the
+    // protocol.diagnostics payload must independently report those same names.
+    let server = RunningServer::start_with_tools_list_hash_enforcement(
+        ServerConfig::new("127.0.0.1:0"),
+        true,
+    )
+    .expect("start server with tools-list hash enforcement");
+    let address = server.local_addr();
+
+    let tcp_list = rt18_tcp_request(
+        address,
+        r#"{"jsonrpc":"2.0","id":1894,"method":"tools/list"}"#,
+    );
+    assert_eq!(tcp_list["id"], 1894);
+    let tcp_tools = tcp_list["result"]["tools"]
+        .as_array()
+        .expect("TCP tools/list must return tools");
+    let mut tcp_names: Vec<String> = tcp_tools
+        .iter()
+        .map(|tool| {
+            tool["name"]
+                .as_str()
+                .expect("TCP catalog tool name must be a string")
+                .to_owned()
+        })
+        .collect();
+    tcp_names.sort();
+    assert_eq!(tcp_names, listed_names);
+
+    let tcp_diagnostics = rt18_tcp_request(
+        address,
+        r#"{"jsonrpc":"2.0","id":1895,"method":"tools/call","params":{"name":"protocol.diagnostics","arguments":{}}}"#,
+    );
+    assert_eq!(tcp_diagnostics["id"], 1895);
+    assert_eq!(tcp_diagnostics["result"]["isError"], false);
+    let diagnostics_text = tcp_diagnostics["result"]["content"][0]["text"]
+        .as_str()
+        .expect("diagnostics result must be text");
+    let diagnostics: Value =
+        serde_json::from_str(diagnostics_text).expect("diagnostics payload must be JSON");
+    let mut diagnostics_names: Vec<String> = diagnostics["tools"]
+        .as_array()
+        .expect("diagnostics must publish a tools array")
+        .iter()
+        .map(|name| {
+            name.as_str()
+                .expect("diagnostics tool name must be a string")
+                .to_owned()
+        })
+        .collect();
+    diagnostics_names.sort();
+    assert_eq!(diagnostics_names, listed_names);
+
+    server.shutdown().expect("shutdown TCP parity server");
+    println!("RT18_EIGHT_PARITY_DIMENSIONS_PASS");
 }
