@@ -825,7 +825,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     work,
                     owner,
                     owners_cfg_test,
-                    release_branch=today_branch_test,
+                    release_branch=today_branch_test.replace("release/", "release-staging/", 1),
                     release_sha=sha,
                     pr_numbers=[101],
                     changed_files=["crates/lib.rs"],
