@@ -542,7 +542,7 @@
       "assertion": "memory-compiler Cargo dependency graph and default features",
       "criterion": "memory-compiler must not depend on rusqlite and its default feature set must not include sqlite.",
       "command": [
-        "python",
+        "python3",
         "-m",
         "pytest",
         "scripts/ci/test_rt_19_crate_layering.py",
