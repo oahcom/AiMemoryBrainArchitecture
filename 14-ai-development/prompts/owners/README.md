@@ -16,9 +16,9 @@ Each Owner has a separate ChatGPT conversation prompt. The prompt defines only t
 | H — BMCP Protocol Architect | [owner-session-v2.md](H/owner-session-v2.md) — Global contract v2 & release-train approval alignment |
 | I — Security & Governance Architect | [owner-session-v3.md](I/owner-session-v3.md) — Global contract v2 + security/Forget governance boundary clarified |
 
-Prompts are PROPOSED until reviewed and accepted. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
+The active table above lists the currently approved execution versions (`ACTIVE`). Newly authored or revised prompts remain `PROPOSED` until reviewed and accepted. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
 
-提示词在审查和批准前均为 PROPOSED。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
+上表列出当前已批准的执行版本（`ACTIVE`）。新编写或修订的提示词在审查和批准前均为 `PROPOSED`。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
 
 
 ## Historical prompt versions / 历史提示词版本
