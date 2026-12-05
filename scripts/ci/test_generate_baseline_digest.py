@@ -302,9 +302,23 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertIsInstance(red_lines, dict)
         self.assertEqual(red_lines["ghost_modules_owner_crate"], "memory-runtime")
         self.assertEqual(
+            self.document["scope_repository"],
+            "oahcom/AiMemoryBrainArchitecture",
+        )
+        self.assertEqual(
             self.document["active_prompts"]["global_contract"],
             "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md",
         )
+        self.assertEqual(
+            self.document["active_prompts"]["v2_owners"],
+            ["A", "C", "E", "F", "G", "H"],
+        )
+        self.assertEqual(
+            self.document["active_prompts"]["v3_owners"],
+            ["B", "D", "I"],
+        )
+        self.assertNotIn("v1_owners", self.document["active_prompts"])
+        self.assertIn("ai-memory-adapter", self.document["repo_boundaries"])
         self.assertIn("vm43-ops", self.document["repo_boundaries"])
 
     def test_head_sha_is_accurate(self) -> None:

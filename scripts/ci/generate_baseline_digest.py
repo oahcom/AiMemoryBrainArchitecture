@@ -374,6 +374,7 @@ def generate_digest(repo_root: Path) -> bytes:
 
     document = {
         "format_version": FORMAT_VERSION,
+        "scope_repository": "oahcom/AiMemoryBrainArchitecture",
         "head_sha": head_sha,
         "required_contexts": load_required_contexts(
             repo_root
@@ -424,11 +425,12 @@ def generate_digest(repo_root: Path) -> bytes:
         "active_prompts": {
             "global_contract": "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md",
             "owner_map": "scripts/ci/config/release-owners.json",
-            "v2_owners": ["B", "D", "I"],
-            "v1_owners": ["A", "C", "E", "F", "G", "H"],
+            "v2_owners": ["A", "C", "E", "F", "G", "H"],
+            "v3_owners": ["B", "D", "I"],
         },
         "repo_boundaries": {
             "AiMemoryBrainArchitecture": "core Rust crates, specs, CI gates",
+            "ai-memory-adapter": "Rust SQLite memory-stdio adapter & WorkItem context injection",
             "chatgpt-session-ops": "lean session transport only (no business DB tables)",
             "vm43-ops": "root-isolated host systemd & release-train deployment",
         },

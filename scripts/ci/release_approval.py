@@ -25,6 +25,15 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
+DEFAULT_GLOBAL_CONTRACT_PATH = "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md"
+_GLOBAL_CONTRACT_V2_FALLBACK = (
+    "# Global ChatGPT Session Contract v2 (Authoritative Reference)\n"
+    "- Contract: `14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md` (ACTIVE; supersedes v1)\n"
+    "- Local coding agents (OpenCode / Codex / Claude Code) after `claim_issue.py` and cold-start "
+    "`so-mcp` release-train approval sessions are authorized channels. Do NOT report `BLOCKED` "
+    "merely because a PR was authored by a local coding agent or dispatched via `so-mcp`.\n"
+    "- Verify exact `release_sha` within your Owner authority and output `AIMBA_RELEASE_APPROVAL`."
+)
 
 APPROVAL_BLOCK_RE = re.compile(
     r"AIMBA_RELEASE_APPROVAL\s*:\s*(?P<body>(?:(?!\s*AIMBA_RELEASE_APPROVAL\s*:)[^\n]*\n?){1,12})",
@@ -317,8 +326,20 @@ def build_owner_review_prompt(
     prior_module_approvals: Sequence[OwnerApproval] = (),
     trusted_ref: str | None = None,
 ) -> str:
-    """Build a self-contained cold-start ChatGPT prompt reusing the repo baseline prompt."""
+    """Build a self-contained cold-start ChatGPT prompt prepending Global Contract v2 and the owner baseline prompt."""
     spec = config["owners"][owner_id]
+    explicit_global_path = config.get("global_contract_path")
+    if explicit_global_path is not None:
+        global_contract = _read_repo_file(
+            repo_root, str(explicit_global_path), trusted_ref=trusted_ref
+        ).strip()
+    else:
+        try:
+            global_contract = _read_repo_file(
+                repo_root, DEFAULT_GLOBAL_CONTRACT_PATH, trusted_ref=trusted_ref
+            ).strip()
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            global_contract = _GLOBAL_CONTRACT_V2_FALLBACK
     baseline_prompt = _read_repo_file(repo_root, spec["prompt_path"], trusted_ref=trusted_ref).strip()
 
     role = spec["role"]
@@ -345,6 +366,8 @@ def build_owner_review_prompt(
         files_preview += f"\n- ... ({len(changed_files) - 80} more files)"
 
     return (
+        f"{global_contract}\n\n"
+        f"---\n"
         f"{baseline_prompt}\n\n"
         f"---\n"
         f"# {stage_label}\n"
@@ -403,11 +426,18 @@ def _parse_single_approval_block(
             continue
         fields[key] = m.group(2).strip().strip("`")
 
-    owner = fields.get("owner", "").upper()
-    sha = fields.get("release_sha", "")
-    session_id = fields.get("session_id", "")
-    verdict = fields.get("verdict", "").upper()
-    summary = fields.get("summary", "")
+    missing_keys = sorted(_ALLOWED_APPROVAL_KEYS - set(fields.keys()))
+    if missing_keys:
+        return None, (
+            f"Owner {expected_owner}: missing required field(s) {', '.join(missing_keys)} "
+            f"in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
+        )
+
+    owner = fields["owner"].upper()
+    sha = fields["release_sha"]
+    session_id = fields["session_id"]
+    verdict = fields["verdict"].upper()
+    summary = fields["summary"].strip()
 
     if owner != expected_owner.upper():
         return None, f"Owner mismatch: expected {expected_owner}, got {owner!r}"
@@ -424,10 +454,14 @@ def _parse_single_approval_block(
         return None, f"Owner {expected_owner}: missing valid session_id"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"
+    if not summary:
+        return None, f"Owner {expected_owner}: empty summary in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
 
-    raw_rejected = fields.get("rejected_prs", "")
+    raw_rejected = fields["rejected_prs"].strip()
+    if not raw_rejected:
+        return None, f"Owner {expected_owner}: empty rejected_prs in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
     rejected_prs: list[int] = []
-    if raw_rejected and raw_rejected.lower() not in ("none", "n/a", "-"):
+    if raw_rejected.lower() not in ("none", "[]"):
         for token in PR_NUM_RE.findall(raw_rejected):
             rejected_prs.append(int(token))
     if verdict == "APPROVE" and extra_lines and _OWNER_BODY_CONFLICT_RE.search("\n".join(extra_lines)):
@@ -436,6 +470,11 @@ def _parse_single_approval_block(
         return None, f"Owner {expected_owner}: conflicting rejection phrase in summary (Fail-Closed)"
     if verdict == "APPROVE" and rejected_prs:
         return None, f"Owner {expected_owner}: contradictory APPROVE verdict with non-empty rejected_prs {rejected_prs!r} (Fail-Closed)"
+    if verdict == "APPROVE" and raw_rejected.lower() not in ("none", "[]"):
+        return None, (
+            f"Owner {expected_owner}: APPROVE verdict requires rejected_prs to be 'none' or '[]', "
+            f"got {raw_rejected!r} (Fail-Closed)"
+        )
 
     return (
         OwnerApproval(
