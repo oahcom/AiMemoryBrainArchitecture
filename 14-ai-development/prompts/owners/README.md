@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
+
 # Owner Prompt Directory / Owner 提示词目录
 
 Each Owner has a separate ChatGPT conversation prompt. The prompt defines only that Owner's authority; all active prompts inherit the [global ChatGPT session contract v2](../global/chatgpt-session-contract-v2.en.md).

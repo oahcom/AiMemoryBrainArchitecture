@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Unchanged
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+---
+
 # Owner E — Memory Compiler Architect Session Prompt v2
 # Owner E — Memory Compiler 与派生记忆生产
 
