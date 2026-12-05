@@ -31,6 +31,8 @@ import release_approval as ra
 from release_train_integration import (
     audit_integrated_commits,
     build_integration_protection_payload,
+    fetch_release_branch,
+    replay_verified_commits,
     retarget_open_prs,
     should_keep_release_branch_locked,
 )
@@ -1255,27 +1257,24 @@ def run_release_train(
 
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
             integration_base_sha = main_sha
+            staging_branch = today_branch.replace("release/", "release-staging/", 1)
             integrated_prs: List[CandidatePR] = []
             if today_branch_exists:
-                gh._git_remote(["fetch", "origin", today_branch], cwd=tmpdir)
-                integration_base_sha = gh._run(["git", "rev-parse", f"origin/{today_branch}"], cwd=tmpdir).strip()
-                ancestor = subprocess.run(
-                    ["git", "merge-base", "--is-ancestor", main_sha, integration_base_sha],
-                    cwd=tmpdir, capture_output=True,
+                integration_ref = f"refs/remotes/origin/{today_branch}"
+                integration_base_sha = fetch_release_branch(
+                    lambda refspec: gh._git_remote(["fetch", "origin", refspec], cwd=tmpdir),
+                    lambda ref: gh._run(["git", "rev-parse", "--verify", ref], cwd=tmpdir),
+                    today_branch,
                 )
-                if ancestor.returncode != 0:
-                    raise RuntimeError(
-                        f"Integration branch {today_branch} does not contain current main {main_sha[:12]}; refusing unsafe promotion"
-                    )
                 raw_commits = gh._run([
-                    "git", "log", "--reverse", "--format=%H%x1f%s",
-                    f"{main_sha}..{integration_base_sha}",
+                    "git", "rev-list", "--reverse", f"{main_sha}..{integration_ref}",
                 ], cwd=tmpdir)
                 integrated_commits = []
-                for line in raw_commits.splitlines():
-                    if "\x1f" not in line:
+                for commit_sha in raw_commits.splitlines():
+                    commit_sha = commit_sha.strip()
+                    if not commit_sha:
                         continue
-                    commit_sha, subject = line.split("\x1f", 1)
+                    subject = gh._run(["git", "show", "-s", "--format=%s", commit_sha], cwd=tmpdir).strip()
                     integrated_commits.append({"sha": commit_sha, "subject": subject})
 
                 def _verify_integrated_pr(meta: Dict[str, Any]) -> Tuple[bool, str]:
@@ -1298,7 +1297,16 @@ def run_release_train(
                         f"#{item.get('pr_number')}: {item.get('reason')}" for item in unverified_integrated
                     )
                     raise RuntimeError(f"Fail-Closed integration-branch evidence audit failed: {details}")
-                for item in verified_integrated:
+
+                # Rebuild from current main so emergency hotfixes are retained.
+                # A release commit conflicting with a hotfix is ejected independently.
+                gh._run(["git", "checkout", "-B", staging_branch, main_sha], cwd=tmpdir)
+                replayed_integrated, replay_ejections = replay_verified_commits(
+                    verified_integrated,
+                    lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True),
+                )
+                ejected.extend(replay_ejections)
+                for item in replayed_integrated:
                     meta = item["pr_meta"]
                     checks = {
                         str(c.get("name") or c.get("context") or ""): str(c.get("conclusion") or c.get("state") or "").lower()
@@ -1314,17 +1322,18 @@ def run_release_train(
                         comments=[str(c.get("body") or "") for c in (meta.get("comments") or [])],
                         base_branch=today_branch,
                     ))
-                if integrated_commits:
+                integration_base_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+                if replayed_integrated:
+                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     checks_ok, check_errors = wait_for_required_checks(
                         gh.get_check_runs, integration_base_sha, required=active_required,
                         timeout_seconds=timeout_per_pr,
                     )
                     if not checks_ok:
                         raise RuntimeError(
-                            "Integrated release branch head failed required checks: " + ", ".join(check_errors)
+                            "Replayed integration commits on current main failed required checks: " + ", ".join(check_errors)
                         )
             last_good_sha = integration_base_sha
-            staging_branch = today_branch.replace("release/", "release-staging/", 1)
             gh._run(["git", "checkout", "-B", staging_branch, integration_base_sha], cwd=tmpdir)
 
             promoted = False

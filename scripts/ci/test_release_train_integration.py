@@ -5,12 +5,17 @@ import unittest
 from unittest import mock
 from datetime import datetime, timezone
 import json
+import subprocess
+import tempfile
+from pathlib import Path
 
 from scripts.ci import release_train as rt
 from scripts.ci.release_train_integration import (
     audit_integrated_commits,
     build_integration_protection_payload,
     extract_pr_numbers_from_commits,
+    fetch_release_branch,
+    replay_verified_commits,
     retarget_open_prs,
     should_keep_release_branch_locked,
 )
@@ -176,6 +181,135 @@ class IntegrationWatchdogTests(unittest.TestCase):
             result = rt.ensure_branch_locks("oahcom/AiMemoryBrainArchitecture", now=now)
         self.assertEqual(calls, [(today, True), (nxt, False)])
         self.assertEqual(result["locked_branches"], ["main", today])
+
+
+class LocalGitReplayTests(unittest.TestCase):
+    def _git(self, cwd: Path, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+
+    def _ok(self, cwd: Path, *args: str) -> str:
+        proc = self._git(cwd, *args)
+        if proc.returncode:
+            raise AssertionError(f"git {' '.join(args)} failed: {proc.stderr}")
+        return proc.stdout.strip()
+
+    def _repository(self, root: Path, *, conflict: bool):
+        work = root / "work"
+        bare = root / "origin.git"
+        work.mkdir()
+        self._ok(root, "init", "--bare", str(bare))
+        self._ok(work, "init", "-b", "main")
+        self._ok(work, "config", "user.name", "Test")
+        self._ok(work, "config", "user.email", "test@example.invalid")
+        (work / "shared.txt").write_text("base\n")
+        (work / "conflict.txt").write_text("base\n")
+        self._ok(work, "add", ".")
+        self._ok(work, "commit", "-m", "base")
+        base = self._ok(work, "rev-parse", "HEAD")
+        self._ok(work, "remote", "add", "origin", str(bare))
+        self._ok(work, "push", "-u", "origin", "main")
+        self._ok(work, "checkout", "-b", "release/2026-12-05")
+        (work / "conflict.txt").write_text("release version\n" if conflict else "base\n")
+        if conflict:
+            self._ok(work, "add", "conflict.txt")
+            self._ok(work, "commit", "-m", "release conflicting change (#101)")
+            conflict_sha = self._ok(work, "rev-parse", "HEAD")
+        else:
+            conflict_sha = None
+        (work / "clean.txt").write_text("release payload\n")
+        self._ok(work, "add", "clean.txt")
+        self._ok(work, "commit", "-m", "release clean change (#102)")
+        clean_sha = self._ok(work, "rev-parse", "HEAD")
+        self._ok(work, "push", "origin", "release/2026-12-05")
+        self._ok(work, "checkout", "main")
+        (work / "hotfix.txt").write_text("emergency hotfix\n")
+        if conflict:
+            (work / "conflict.txt").write_text("main hotfix version\n")
+        self._ok(work, "add", ".")
+        self._ok(work, "commit", "-m", "main emergency hotfix")
+        main_sha = self._ok(work, "rev-parse", "HEAD")
+        self._ok(work, "push", "origin", "main")
+        clone = root / "clone"
+        self._ok(root, "clone", "--no-tags", "--single-branch", "--branch", "main", str(bare), str(clone))
+        return work, bare, clone, base, main_sha, conflict_sha, clean_sha
+
+    def test_single_branch_clone_fetches_explicit_release_refspec(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-fetch-test-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, _main, _conflict, _clean = self._repository(root, conflict=False)
+            sha = fetch_release_branch(
+                lambda refspec: self._ok(clone, "fetch", "origin", refspec),
+                lambda ref: self._ok(clone, "rev-parse", "--verify", ref),
+                "release/2026-12-05",
+            )
+            self.assertEqual(sha, self._ok(clone, "rev-parse", "refs/remotes/origin/release/2026-12-05"))
+            self.assertEqual(self._ok(clone, "rev-parse", "--is-shallow-repository"), "false")
+
+    def test_release_branch_already_ancestor_of_main_has_no_preintegrated_commits(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-already-promoted-") as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            bare = root / "origin.git"
+            work.mkdir()
+            self._ok(root, "init", "--bare", str(bare))
+            self._ok(work, "init", "-b", "main")
+            self._ok(work, "config", "user.name", "Test")
+            self._ok(work, "config", "user.email", "test@example.invalid")
+            (work / "base.txt").write_text("base\n")
+            self._ok(work, "add", ".")
+            self._ok(work, "commit", "-m", "base")
+            self._ok(work, "remote", "add", "origin", str(bare))
+            self._ok(work, "push", "-u", "origin", "main")
+            self._ok(work, "branch", "release/2026-12-05")
+            self._ok(work, "push", "origin", "release/2026-12-05")
+            (work / "main-only.txt").write_text("main advancement\n")
+            self._ok(work, "add", ".")
+            self._ok(work, "commit", "-m", "main advanced after release branch creation")
+            main_sha = self._ok(work, "rev-parse", "HEAD")
+            self._ok(work, "push", "origin", "main")
+            clone = root / "clone"
+            self._ok(root, "clone", "--no-tags", "--single-branch", "--branch", "main", str(bare), str(clone))
+            self._ok(clone, "fetch", "origin", "refs/heads/release/2026-12-05:refs/remotes/origin/release/2026-12-05")
+            commits = self._ok(clone, "rev-list", "--reverse", f"{main_sha}..refs/remotes/origin/release/2026-12-05")
+            self.assertEqual(commits, "")
+
+    def test_main_hotfix_and_release_commit_replay_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-replay-clean-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, main_sha, _conflict, clean_sha = self._repository(root, conflict=False)
+            self._ok(clone, "checkout", "-b", "release-staging/2026-12-05", main_sha)
+            verified = [{"commit": {"sha": clean_sha}, "pr_number": 102}]
+            replayed, ejected = replay_verified_commits(
+                verified, lambda args: self._git(clone, *args),
+            )
+            self.assertEqual([item["pr_number"] for item in replayed], [102])
+            self.assertEqual(ejected, [])
+            self.assertEqual((clone / "hotfix.txt").read_text(), "emergency hotfix\n")
+            self.assertEqual((clone / "clean.txt").read_text(), "release payload\n")
+            self.assertEqual(self._ok(clone, "merge-base", "--is-ancestor", main_sha, "HEAD"), "")
+
+    def test_cherry_pick_conflict_aborts_and_later_verified_commit_survives(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-replay-conflict-") as tmp:
+            root = Path(tmp)
+            _work, _bare, clone, _base, main_sha, conflict_sha, clean_sha = self._repository(root, conflict=True)
+            self._ok(clone, "checkout", "-b", "release-staging/2026-12-05", main_sha)
+            verified = [
+                {"commit": {"sha": conflict_sha}, "pr_number": 101},
+                {"commit": {"sha": clean_sha}, "pr_number": 102},
+            ]
+            replayed, ejected = replay_verified_commits(
+                verified, lambda args: self._git(clone, *args),
+            )
+            self.assertEqual([item["pr_number"] for item in replayed], [102])
+            self.assertEqual(ejected, [{
+                "number": 101,
+                "commit": conflict_sha,
+                "reason": "cherry_pick_conflict_after_main_hotfix",
+            }])
+            self.assertEqual((clone / "conflict.txt").read_text(), "main hotfix version\n")
+            self.assertEqual((clone / "hotfix.txt").read_text(), "emergency hotfix\n")
+            self.assertEqual((clone / "clean.txt").read_text(), "release payload\n")
+            self.assertEqual(self._ok(clone, "status", "--porcelain"), "")
 
 
 if __name__ == "__main__":

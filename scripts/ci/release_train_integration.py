@@ -105,6 +105,47 @@ def audit_integrated_commits(
     return verified, unverified
 
 
+
+def fetch_release_branch(
+    fetch_refspec: Callable[[str], Any],
+    verify_ref: Callable[[str], str],
+    branch: str,
+) -> str:
+    """Fetch a release branch into an explicit remote-tracking ref and verify it."""
+    ref = f"refs/remotes/origin/{branch}"
+    fetch_refspec(f"refs/heads/{branch}:{ref}")
+    sha = str(verify_ref(ref) or "").strip()
+    if not sha:
+        raise RuntimeError(f"Fetched release branch ref is missing: {ref}")
+    return sha
+
+
+def replay_verified_commits(
+    verified: Sequence[Mapping[str, Any]],
+    run_git: Callable[[Sequence[str]], Any],
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Cherry-pick audited commits in order; isolate conflicts and keep later commits eligible."""
+    replayed: List[Dict[str, Any]] = []
+    ejected: List[Dict[str, Any]] = []
+    for item in verified:
+        commit = item.get("commit")
+        sha = str(commit.get("sha") or "").strip() if isinstance(commit, Mapping) else ""
+        number = item.get("pr_number")
+        if not sha:
+            ejected.append({"number": number, "reason": "verified commit has no SHA"})
+            continue
+        proc = run_git(["cherry-pick", "--no-edit", sha])
+        if getattr(proc, "returncode", 1) == 0:
+            replayed.append(dict(item))
+            continue
+        run_git(["cherry-pick", "--abort"])
+        ejected.append({
+            "number": number,
+            "commit": sha,
+            "reason": "cherry_pick_conflict_after_main_hotfix",
+        })
+    return replayed, ejected
+
 def should_keep_release_branch_locked(
     branch: str,
     *,
