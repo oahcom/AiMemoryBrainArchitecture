@@ -318,6 +318,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertEqual(rules["ready_label"], "ready-for-release")
         self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
         self.assertIn("3 distinct sessions", rules["review_evidence_marker"])
+        self.assertIn("consecutive", rules["review_evidence_marker"])
         self.assertIn("head_sha", rules["review_evidence_marker"])
         red_lines = self.document.get("architecture_red_lines")
         self.assertIsInstance(red_lines, dict)
@@ -356,6 +357,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             "no business DB",
             self.document["repo_boundaries"]["chatgpt-session-ops"],
         )
+        self.assertIn("root-isolated", self.document["repo_boundaries"]["vm43-ops"])
         prompts = self.document["active_prompts"]
         self.assertIn("global_contract", prompts)
         self.assertIn("owner_map", prompts)

@@ -393,7 +393,7 @@ def generate_digest(repo_root: Path) -> bytes:
             "guide": "LOCAL-OPENCODE-LAUNCH-001",
             "pr_target_branch": "main",
             "ready_label": "ready-for-release",
-            "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker + 2 cold-start APPROVE matching head_sha)",
+            "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker + 2 consecutive cold-start APPROVE matching head_sha)",
         },
         "architecture_red_lines": {
             "invariants_doc": "00-governance/architecture-invariants.md",
@@ -422,9 +422,9 @@ def generate_digest(repo_root: Path) -> bytes:
             "owner_map": "scripts/ci/config/release-owners.json",
         },
         "repo_boundaries": {
-            "AiMemoryBrainArchitecture": "core crates",
-            "chatgpt-session-ops": "transport-only (no business DB)",
-            "vm43-ops": "host deploy",
+            "AiMemoryBrainArchitecture": "core",
+            "chatgpt-session-ops": "no business DB",
+            "vm43-ops": "root-isolated host deploy",
         },
     }
 
