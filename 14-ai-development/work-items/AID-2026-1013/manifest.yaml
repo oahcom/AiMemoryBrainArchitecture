@@ -31,9 +31,6 @@ session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: "9router-hermes-subagent"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1013/prompt-v1.md"
-    executed_prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
-    executed_prompt_bytes: 0
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-1013/session-evidence.md"
