@@ -1,5 +1,26 @@
 # Pull Request / Pull Request 描述
 
+# Release Train Admission / 发布列车准入（必读）
+
+**EN:** `main` is locked (`lock_branch=true`, `enforce_admins=true`, `strict=true`); direct manual/API merges are blocked (HTTP 405). The sole promotion path is the daily 22:00 CST `aimba-release-train`: speculative batch on `release/YYYY-MM-DD`, six required exact-Head checks (`rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`; `app_id=15368`), automatic `bisect_batch` ejection (`release-ejected`), A–I Module Owner and Chief Owner A cold-start `APPROVE`, then fast-forward `main` and publish `vYYYY.MM.DD` tag/Release. **Do not request or attempt direct merge to `main`.**
+
+**中文：** `main` 已锁定（`lock_branch=true`、`enforce_admins=true`、`strict=true`），禁止直接手动/API 合并（HTTP 405）。唯一晋级路径为每日 22:00 CST 的 `aimba-release-train`：试探性批量合并至 `release/YYYY-MM-DD`、六项精确 Head 必需检查（`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`；`app_id=15368`）、自动 `bisect_batch` 剔除失败 PR（`release-ejected`）、A–I 模块 Owner 与 Chief Owner A 冷启动 `APPROVE`，最后快进 `main` 并发布 `vYYYY.MM.DD` 标签/Release。**不得请求或尝试直接合并到 `main`。**
+
+**Admission evidence / 准入证据 checklist**
+- [ ] Add a machine-verifiable `<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char SHA>","worker_session":"<worker so-mcp session>","reviewer_1":"<cold-start session 1>","reviewer_2":"<cold-start session 2>","reviewer_1_reply_sha256":"<sha256>","reviewer_2_reply_sha256":"<sha256>","verdict":"APPROVE_2X"} -->` comment bound to this exact Head.
+- [ ] Three strictly distinct durable `so-mcp` sessions (1 worker + 2 cold-start reviewers); both reviewer prompts bind this Head SHA.
+- [ ] Distinct durable reviewer `reply_sha256` values and Fail-Closed `Final Verdict: APPROVE` from each reviewer.
+- [ ] Refresh evidence whenever Head SHA changes; missing, stale, duplicate, malformed or non-APPROVE evidence means NOT ADMITTED.
+
+- [ ] 添加绑定本 PR 当前准确 Head 的机器可验证 `AIMBA_REVIEW_EVIDENCE` 评论（标记格式见上方英文示例）。
+- [ ] 三个严格不同且可持久验证的 `so-mcp` 会话：1 个 worker + 2 个冷启动 reviewer；两个 reviewer 的提示词均绑定此 Head SHA。
+- [ ] 两个 reviewer 各自具有不同且可持久验证的 `reply_sha256`，并分别给出 Fail-Closed 的 `Final Verdict: APPROVE`。
+- [ ] Head SHA 变化后重新生成证据；缺失、过期、重复、格式错误或非 APPROVE 证据均表示不准入。
+
+Implementation authority / 实现依据: `scripts/ci/release_train.py`, `scripts/ci/release_approval.py`, [PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md).
+
+---
+
 ## Work item and traceability / 工作项与可追溯性
 - Work Item ID:
 - Related issue(s):
