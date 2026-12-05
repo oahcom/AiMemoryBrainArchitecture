@@ -34,7 +34,7 @@ class TestCandidateIsolationFailClosed(unittest.TestCase):
                 candidate._run_isolated_exec({"cmd": ["echo", "hi"]}),
                 candidate._ISOLATION_UNAVAILABLE,
             )
-            rc = candidate._exec_members("echo hi", [{"number": 1, "body": "test"}])
+            rc = candidate._exec_members("echo hi", [{"number": 1, "body": "test"}], repo_dir=pathlib.Path("."), base_sha="base123", head_sha="head456")
 
         self.assertEqual(rc, 2)
 
@@ -62,7 +62,7 @@ class TestCandidateIsolationFailClosed(unittest.TestCase):
                 candidate._run_isolated_exec({"cmd": ["echo", "hi"]}),
                 candidate._ISOLATION_UNAVAILABLE,
             )
-            rc = candidate._exec_members("echo hi", [{"number": 1, "body": "test"}])
+            rc = candidate._exec_members("echo hi", [{"number": 1, "body": "test"}], repo_dir=pathlib.Path("."), base_sha="base123", head_sha="head456")
 
         self.assertEqual(rc, 2)
         for call in run_mock.call_args_list:

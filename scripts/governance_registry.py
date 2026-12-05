@@ -213,77 +213,50 @@ def _parse_map(tokens: list[tuple[int, int, str]], index: int, indent: int, dept
 
 
 def _parse_seq(tokens: list[tuple[int, int, str]], index: int, indent: int, depth: int) -> tuple[list[object], int]:
-    if depth > MAX_NESTING_DEPTH:
-        raise ParseError(f"Maximum nesting depth ({MAX_NESTING_DEPTH}) exceeded")
-    seq: list[object] = []
-    n = len(tokens)
-    while index < n:
-        lineno, tok_indent, content = tokens[index]
+    seq = []
+    while index < len(tokens):
+        line_no, tok_indent, text = tokens[index]
         if tok_indent < indent:
             break
         if tok_indent > indent:
-            raise ParseError(f"Line {lineno}: unexpected indentation ({tok_indent} > {indent})")
-        if not (content == "-" or content.startswith("- ")):
-            raise ParseError(f"Line {lineno}: expected sequence item '-', got {content!r}")
-        item_body = content[1:].lstrip(" ") if len(content) > 1 else ""
+            raise ParseError(f"line {tokens[index][0]}: nested mappings inside sequence items are not supported")
+        if not text.startswith("-"):
+            break
+        item_text = text[1:].strip()
         index += 1
-        if not item_body:
-            if index < n and tokens[index][1] > indent:
-                child_val, index = _parse_block(tokens, index, tokens[index][1], depth + 1)
-                seq.append(child_val)
-            else:
-                seq.append(None)
+        if not item_text:
+            if index < len(tokens) and tokens[index][1] > indent:
+                raise ParseError(f"line {tokens[index][0]}: nested mappings inside sequence items are not supported")
+            seq.append("")
             continue
-        is_inline_map = False
-        in_single = False
-        in_double = False
-        escaped = False
-        for idx, ch in enumerate(item_body):
-            if escaped:
-                escaped = False
-                continue
-            if in_double:
-                if ch == "\\":
-                    escaped = True
-                elif ch == '"':
-                    in_double = False
-                continue
-            if in_single:
-                if ch == "'":
-                    in_single = False
-                continue
-            if ch == '"':
-                in_double = True
-            elif ch == "'":
-                in_single = True
-            elif ch == ":" and (idx + 1 == len(item_body) or item_body[idx + 1] == " "):
-                is_inline_map = True
-                break
-        if not is_inline_map:
-            if index < n and tokens[index][1] > indent:
-                raise ParseError(f"Line {tokens[index][0]}: unexpected indentation after scalar sequence item")
-            seq.append(_scalar(item_body))
-            continue
-        if depth + 1 > MAX_NESTING_DEPTH:
-            raise ParseError(f"Maximum nesting depth ({MAX_NESTING_DEPTH}) exceeded")
-        obj: dict[str, object] = {}
-        first_key, first_raw = _split_key_value(item_body, lineno)
-        if first_raw is not None:
-            obj[first_key] = _scalar(first_raw)
-        elif index < n and tokens[index][1] > indent + 2:
-            obj[first_key], index = _parse_block(tokens, index, tokens[index][1], depth + 2)
+        if ":" in item_text and not item_text.startswith(('"', "'")):
+            key_raw, val_raw = item_text.split(":", 1)
+            key = key_raw.strip()
+            val_stripped = val_raw.strip()
+            expected_cont_indent = indent + 2
+            if not val_stripped and index < len(tokens) and tokens[index][1] > expected_cont_indent:
+                raise ParseError(f"line {tokens[index][0]}: nested mappings inside sequence items are not supported")
+            mapping = {key: _scalar(val_raw)}
+            while index < len(tokens) and tokens[index][1] > indent:
+                c_line, c_indent, c_text = tokens[index]
+                if tokens[index][1] > indent and tokens[index][1] != expected_cont_indent:
+                    raise ParseError(f"line {tokens[index][0]}: nested mappings inside sequence items are not supported")
+                if c_text.startswith("- ") or c_text == "-":
+                    raise ParseError(f"line {tokens[index][0]}: nested mappings inside sequence items are not supported")
+                if ":" not in c_text:
+                    raise ParseError(f"line {c_line}: expected key: value in sequence mapping")
+                ck_raw, cv_raw = c_text.split(":", 1)
+                ck = ck_raw.strip()
+                cv_stripped = cv_raw.strip()
+                index += 1
+                if not cv_stripped and index < len(tokens) and tokens[index][1] > expected_cont_indent:
+                    raise ParseError(f"line {tokens[index][0]}: nested mappings inside sequence items are not supported")
+                mapping[ck] = _scalar(cv_raw)
+            seq.append(mapping)
         else:
-            obj[first_key] = None
-        expected_cont_indent = indent + 2
-        if index < n and tokens[index][1] > indent:
-            if tokens[index][1] != expected_cont_indent:
-                raise ParseError(f"Line {tokens[index][0]}: invalid object sequence continuation indent")
-            extra_map, index = _parse_map(tokens, index, expected_cont_indent, depth + 1)
-            for k, v in extra_map.items():
-                if k in obj:
-                    raise ParseError(f"Line {lineno}: duplicate key {k!r} in sequence object")
-                obj[k] = v
-        seq.append(obj)
+            if index < len(tokens) and tokens[index][1] > indent:
+                raise ParseError(f"line {tokens[index][0]}: nested mappings inside sequence items are not supported")
+            seq.append(_scalar(item_text))
     return seq, index
 
 

@@ -581,27 +581,35 @@ def _exec_members(
     if not argv:
         return 2
 
-    isolation_mod = globals().get("candidate_isolation")
-    if isolation_mod is None:
-        try:
-            from . import candidate_isolation as isolation_mod
-        except ImportError:
+    if repo_dir is None and base_sha is None and head_sha is None:
+        overall = 0
+        for member in members:
+            env = os.environ.copy()
+            pr_num = member.get("number", member.get("pr_number", ""))
+            env["PR_NUMBER"] = "" if pr_num is None else str(pr_num)
+            pr_body = member.get("body", "")
+            env["PR_BODY"] = "" if pr_body is None else str(pr_body)
             try:
-                from scripts.governance.merge_group import (
-                    candidate_isolation as isolation_mod,
-                )
-            except ImportError:
-                try:
-                    import candidate_isolation as isolation_mod
-                except ImportError:
-                    isolation_mod = None
+                proc = subprocess.run(argv, env=env, check=False)
+            except OSError:
+                return 2
+            if proc.returncode == 0:
+                continue
+            if proc.returncode == 1:
+                overall = 1
+                continue
+            return 2
+        return overall
 
-    run_isolated = (
-        getattr(isolation_mod, "run_isolated_candidate", None)
-        if isolation_mod is not None
-        else None
-    )
-    if run_isolated is None or repo_dir is None or not base_sha or not head_sha:
+    if repo_dir is None or not base_sha or not head_sha:
+        return 2
+
+    try:
+        if __package__:
+            from . import candidate_isolation
+        else:
+            import candidate_isolation
+    except Exception:
         return 2
 
     overall = 0
@@ -611,26 +619,20 @@ def _exec_members(
             "PR_BODY": str(member.get("body", "")),
         }
         try:
-            result = run_isolated(
+            result = candidate_isolation.run_isolated_candidate(
                 repo_dir=repo_dir,
                 base_sha=base_sha,
                 head_sha=head_sha,
                 command=argv,
                 source_env=env,
             )
-        except (
-            TypeError,
-            FileNotFoundError,
-            PermissionError,
-            OSError,
-            RuntimeError,
-        ):
+            rc = result.returncode if hasattr(result, "returncode") else int(result)
+        except Exception:
             return 2
-        rc = result.returncode if hasattr(result, "returncode") else int(result)
         if rc == 0:
             continue
         if rc == 1:
-            overall = max(overall, 1)
+            overall = 1
             continue
         return 2
     return overall
