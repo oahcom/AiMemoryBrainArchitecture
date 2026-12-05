@@ -6,6 +6,8 @@ Implementation authoring and governance convergence for AID-2026-1014 (PR #2799,
 
 Authorized operator brief recorded verbatim in `14-ai-development/work-items/AID-2026-1014/prompt-v1.md` (SHA-256 `354b662568c969ccd6bb9c8e03fe56647f674db1987ccbf53fc36d113b368f87`, `1001` bytes, git blob `d447c82863b904a05d3ecbc3850f858fa853d650`).
 
+Scope convergence note: the immutable `prompt-v1.md` snapshot (blob-pinned and never edited) originally mentioned resolving the dangling `AID-2026-1013` prompt sentinel. Per the `Work-item claim uniqueness` (`WORK_ITEM_MANIFEST_NOT_OWNED`) gate, all `AID-2026-1013` manifest and `INDEX.md` edits have been converged out of PR #2799 into a separate work item so `14-ai-development/work-items/AID-2026-1013/` and its `INDEX.md` row remain byte-identical to `origin/main`.
+
 ## AI-visible output
 
 - 9 new bilingual Owner prompt files (`A/C/E/F/G/H owner-session-v2.md`, `B/D/I owner-session-v3.md`) marked `PROPOSED — becomes ACTIVE upon release-train promotion to main; prior version remains immutable`; historical `v1`/`v2` files unchanged.
@@ -17,7 +19,7 @@ Authorized operator brief recorded verbatim in `14-ai-development/work-items/AID
 
 ## Coordinator verification
 
-Local Python tests (`test_generate_baseline_digest.py`, `test_release_approval.py`, `test_release_train.py`), `check_bilingual_docs.py`, `check_test_reachability.py`, `check_line_endings.py`, and manifest blob-pin ratchet checks executed cleanly with exit code 0.
+Local Python tests (`test_generate_baseline_digest.py` 18/18, `test_release_approval.py` 20/20, `test_release_train.py` 38/38), `check_bilingual_docs.py`, `check_test_reachability.py` (148 reachable, 0 unreachable), `check_line_endings.py`, and manifest blob-pin ratchet checks executed cleanly with exit code 0 after rebasing onto `origin/main` (`636494a11a`).
 
 ## Not verified
 

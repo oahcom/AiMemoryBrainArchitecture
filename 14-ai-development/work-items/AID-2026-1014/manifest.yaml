@@ -28,7 +28,7 @@ scope:
     Align Owner A-I prompts with Global ChatGPT Session Contract v2 and the
     daily 22:00 CST release train, prepend Global Contract v2 in
     release_approval.py, enrich generate_baseline_digest.py, add
-    and .ai/BASELINE_PROMPT.md with GOV-DOC-001/GOV-DOC-002 exclusion registration.
+    .ai/BASELINE_PROMPT.md with GOV-DOC-001/GOV-DOC-002 exclusion registration.
   in_scope:
     - ".ai/BASELINE_PROMPT.md"
     - "00-governance/document-scope-registry.yaml"
@@ -53,7 +53,7 @@ scope:
 
 evidence:
   - type: local_test
-    description: "test_generate_baseline_digest.py (18/18), test_release_approval.py (18/18), test_release_train.py (38/38), check_test_reachability.py, check_line_endings.py, and manifest blob-pin ratchet all exit 0."
+    description: "test_generate_baseline_digest.py (18/18), test_release_approval.py (20/20), test_release_train.py (38/38), check_test_reachability.py, check_line_endings.py, and manifest blob-pin ratchet all exit 0."
     verification_status: VERIFIED
 
 documentation:
@@ -106,7 +106,7 @@ implementation:
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: test_generate_baseline_digest.py (18/18)"
-    - "PASS: test_release_approval.py (18/18)"
+    - "PASS: test_release_approval.py (20/20)"
     - "PASS: test_release_train.py (38/38)"
     - "PASS: check_test_reachability.py (148 reachable, 0 unreachable)"
     - "PASS: check_line_endings.py (0 violations)"
