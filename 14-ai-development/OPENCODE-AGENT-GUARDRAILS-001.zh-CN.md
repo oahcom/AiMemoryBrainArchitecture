@@ -1,12 +1,12 @@
 # OpenCode Agent 护栏 001
 
 - 文档编号：OPENCODE-AGENT-GUARDRAILS-001
-- 版本：1.0
+- 版本：1.1
 - 状态：ACTIVE
 
 **English counterpart / 英文对应文档:** [OPENCODE-AGENT-GUARDRAILS-001.en.md](OPENCODE-AGENT-GUARDRAILS-001.en.md)
 
-**加载方式：** 仓库根目录的 [`opencode.json`](../opencode.json) 将本文档及其英文对应文档配置为 OpenCode 指令。两种语言必须保持语义一致。
+**加载方式：** 仓库根目录的 `opencode.json` 将本文档及其英文对应文档配置为 OpenCode 指令。两种语言必须保持语义一致。
 
 ## 1. 五条硬红线
 
@@ -18,9 +18,16 @@
 
 ## 2. 三步安全闭环
 
-1. **启动：** 使用 `python3 scripts/ci/claim_issue.py --issue <N> --session <UUID>` 原子认领 Issue；读取 `.aimba/baseline_digest.md`；获取并记录精确的 `origin/main` SHA；从 `origin/main` 创建干净任务分支。
-2. **实现与预检：** 将 diff 限定在 Issue 范围内并检查每个变更路径。运行相关本地测试；核验双语配对及 `GOV-DOC-001`；确认 24 条不变量和 crate 双射仍然成立。不得声称运行过未执行的测试。
-3. **交付并停止：** 创建目标为 `main` 的 PR。适用受治理双语文档时，在 PR 正文包含 `BILINGUAL-MANIFEST: COMPLETE`。等待精确 HEAD 上六项必选检查全部通过：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。随后停止并请求独立 2/2 冷启动审查；不得自批、合并或继续发布操作。
+1. **先建 Issue 并完成审计：** 必须在实现前创建/确认 GitHub Issue，并使用 `python3 scripts/ci/claim_issue.py --issue <N> --session <UUID>` 原子认领。编码前须在 Issue 中逐项回答六项必答工程审计：
+   - 具体解决了什么问题？
+   - 解决率是多少，仍有哪些未解决部分？
+   - 做了哪些实战测试与验证，证据是什么？
+   - 引入多少复杂度（文件、分支、依赖、状态及维护负担）？
+   - 如何治理复杂度，还存在哪些隐藏 bug 或失效模式？
+   - 每项改动是否 100% 针对已验证根因，且无无关范围？
+   读取 `.aimba/baseline_digest.md`，记录精确的 `origin/main` SHA，并创建干净任务分支。
+2. **实现与预检：** 将 diff 限定在 Issue 范围内并检查每个变更路径。运行相关本地测试；核验双语配对及 `GOV-DOC-001`；确认 24 条不变量和 crate 双射仍然成立。上车/批量处理前，必须将完整变更路径集合与同一发布批次的所有候选/开放 PR 比对；任何路径重叠都必须阻断上车，直至明确解决并重新核验。不得声称运行过未执行的测试。
+3. **交付并停止：** 创建目标为 `main` 的 PR。适用受治理双语文档时，在 PR 正文包含 `BILINGUAL-MANIFEST: COMPLETE`。等待精确 HEAD 上六项必选检查全部通过：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。随后执行三方六维审查：作者/worker 加两名不同且独立冷启动的 reviewer。两名 reviewer 均须在连续两轮中完成六维审查且零缺陷/零发现；任何发现都会将连续轮次计数清零。不得自批、合并或继续发布操作。
 
 ## 3. 必读规范
 
@@ -32,3 +39,13 @@
 ## 4. 发布 Owner 权限
 
 发布级审批由所有受影响的模块 Owner B–I 提供；适用双边触发条件时，Security/Governance Owner I 必须共同触发；此外还须 Chief Release Owner A。不得错误表述为“模块 Owner A–I 加 Chief A”。
+
+## 5. 手动启动兜底
+
+若 OpenCode 不识别仓库根目录的 `opencode.json` 或其 `instructions` 数组，请在仓库根目录执行以下命令，将双语护栏与启动指南显式注入初始提示词：
+
+```bash
+opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md 14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)"
+```
+
+只有确认已加载/阅读这三份指令文档后才能开始实现；若命令不可用，则启动 `opencode`，并将同样拼接的完整内容作为第一条指令消息粘贴。
