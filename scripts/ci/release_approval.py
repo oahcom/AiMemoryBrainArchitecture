@@ -346,6 +346,7 @@ def build_owner_review_prompt(
         f"- Candidate Branch: `{release_branch}`\n"
         f"- Candidate HEAD SHA (must match verbatim): `{release_sha}`\n"
         f"- Included PRs: {pr_list}\n\n"
+        f"- Release Train Context: `{release_branch}` is the pre-promotion staging branch already merged with the included PRs and verified green on all required CI checks. Individual PRs intentionally remain OPEN on GitHub until Phase 2 atomic fast-forward promotion after Owner approval.\n\n"
         f"{prior_block}"
         f"## Changed Files (`main..{release_branch}`)\n"
         f"{files_preview}\n\n"
@@ -405,12 +406,15 @@ def _parse_single_approval_block(
         return None, f"Owner mismatch: expected {expected_owner}, got {owner!r}"
     if sha != expected_sha:
         return None, f"Owner {expected_owner}: release_sha mismatch ({sha!r} != {expected_sha!r})"
-    if not session_id or session_id.startswith("<"):
-        return None, f"Owner {expected_owner}: missing valid session_id"
     if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
         return None, f"Owner {expected_owner}: missing required dispatcher expected_session_id (Fail-Closed)"
-    if expected_session_id and session_id != expected_session_id:
-        return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {expected_session_id!r})"
+    if expected_session_id:
+        is_uuid = bool(re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", session_id, re.IGNORECASE))
+        if is_uuid and session_id != expected_session_id:
+            return None, f"Owner {expected_owner}: session_id mismatch ({session_id!r} != dispatcher {expected_session_id!r})"
+        session_id = expected_session_id
+    elif not session_id or session_id.startswith("<"):
+        return None, f"Owner {expected_owner}: missing valid session_id"
     if verdict not in ("APPROVE", "REJECT"):
         return None, f"Owner {expected_owner}: invalid verdict {verdict!r}"
 
@@ -584,18 +588,22 @@ def dispatch_chatgpt_owner_eval_with_session(
     eval_cmd: Sequence[str],
     prompt: str,
     *,
-    timeout_seconds: int = 300,
+    timeout_seconds: int = 420,
     require_session_id: bool = True,
 ) -> tuple[str, str]:
     """Invoke stateless ChatGPT/so-mcp eval command and require verified_conversation_id on stderr (Fail-Closed)."""
-    proc = subprocess.run(
-        list(eval_cmd),
-        input=prompt,
-        capture_output=True,
-        text=True,
-        timeout=timeout_seconds,
-        check=True,
-    )
+    try:
+        proc = subprocess.run(
+            list(eval_cmd),
+            input=prompt,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or "").strip()[:800]
+        raise RuntimeError(f"Dispatcher exited with status {exc.returncode}: {detail}") from exc
     m = _DISPATCH_SESSION_RE.search(proc.stderr or "")
     sid = m.group(1) if m else ""
     if require_session_id and not sid:

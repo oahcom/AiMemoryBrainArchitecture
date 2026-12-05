@@ -147,6 +147,7 @@ def count_marker_occurrences(
         except OSError:
             continue
 
+        # Exclude binary files.
         if b"\0" in raw:
             continue
 
@@ -196,10 +197,10 @@ def count_marker_occurrences(
 
 def load_required_contexts(repo_root: Path) -> list[str]:
     """Read contexts from the last active required-context inventory."""
+    path = repo_root / REQUIRED_CONTEXTS_PATH
+
     document = json.loads(
-        (repo_root / REQUIRED_CONTEXTS_PATH).read_text(
-            encoding="utf-8"
-        )
+        path.read_text(encoding="utf-8")
     )
 
     inventories = document.get("inventories", [])
@@ -222,7 +223,10 @@ def load_required_contexts(repo_root: Path) -> list[str]:
             "Active inventory contexts must be a list."
         )
 
-    if not all(isinstance(item, str) for item in contexts):
+    if not all(
+        isinstance(item, str)
+        for item in contexts
+    ):
         raise ValueError(
             "Required contexts must all be strings."
         )
@@ -242,10 +246,14 @@ def load_gate_counts(repo_root: Path) -> dict[str, int]:
     gates = document.get("gates")
 
     if not isinstance(registered_pending, list):
-        raise ValueError("registered_pending must be a list.")
+        raise ValueError(
+            "registered_pending must be a list."
+        )
 
     if not isinstance(gates, list):
-        raise ValueError("gates must be a list.")
+        raise ValueError(
+            "gates must be a list."
+        )
 
     return {
         "registered_pending": len(registered_pending),
@@ -274,18 +282,24 @@ def load_active_allowlist(
         return []
 
     if not isinstance(document, dict):
-        raise ValueError("Allowlist YAML must contain a mapping.")
+        raise ValueError(
+            "Allowlist YAML must contain a mapping."
+        )
 
     entries = document.get("entries", [])
 
     if not isinstance(entries, list):
-        raise ValueError("Allowlist entries must be a list.")
+        raise ValueError(
+            "Allowlist entries must be a list."
+        )
 
     result: list[dict[str, str]] = []
 
     for entry in entries:
         if not isinstance(entry, dict):
-            raise ValueError("Every allowlist entry must be a mapping.")
+            raise ValueError(
+                "Every allowlist entry must be a mapping."
+            )
 
         context = entry.get("context")
         work_item_id = entry.get("work_item_id")
@@ -293,7 +307,11 @@ def load_active_allowlist(
 
         if not all(
             isinstance(value, str)
-            for value in (context, work_item_id, expires_on)
+            for value in (
+                context,
+                work_item_id,
+                expires_on,
+            )
         ):
             raise ValueError(
                 "Allowlist entries require string context, "
@@ -307,10 +325,7 @@ def load_active_allowlist(
                 "Allowlist expires_on must be a valid ISO YYYY-MM-DD date."
             ) from exc
 
-        if (
-            len(expires_on) != 10
-            or parsed_expires_on.isoformat() != expires_on
-        ):
+        if len(expires_on) != 10 or parsed_expires_on.isoformat() != expires_on:
             raise ValueError(
                 "Allowlist expires_on must use the canonical YYYY-MM-DD format."
             )
@@ -333,23 +348,37 @@ def generate_digest(repo_root: Path) -> bytes:
     if not repo_root.is_dir():
         raise NotADirectoryError(str(repo_root))
 
-    head_sha = run_git(repo_root, "rev-parse", "HEAD")
+    head_sha = run_git(
+        repo_root,
+        "rev-parse",
+        "HEAD",
+    )
 
     if not head_sha:
-        raise ValueError("Unable to determine HEAD commit SHA.")
+        raise ValueError(
+            "Unable to determine HEAD commit SHA."
+        )
 
     rust_snapshot = {
-        directory.as_posix(): count_rust_files(repo_root, directory)
+        directory.as_posix(): count_rust_files(
+            repo_root,
+            directory,
+        )
         for directory in RUST_SNAPSHOT_PATHS
     }
 
-    marker_statistics = count_marker_occurrences(repo_root)
+    marker_statistics = count_marker_occurrences(
+        repo_root
+    )
+
     exemptions = load_active_allowlist(repo_root)
 
     document = {
         "format_version": FORMAT_VERSION,
         "head_sha": head_sha,
-        "required_contexts": load_required_contexts(repo_root),
+        "required_contexts": load_required_contexts(
+            repo_root
+        ),
         "rt_gates": load_gate_counts(repo_root),
         "allowlist_entries": {
             "count": len(exemptions),
@@ -358,10 +387,10 @@ def generate_digest(repo_root: Path) -> bytes:
         "rust_snapshot": rust_snapshot,
         "calibration_marker": marker_statistics,
         "release_train_rules": {
-            "claim_cli": "scripts/ci/claim_issue.py",
+            "claim_cli": "claim_issue.py",
             "daily_window_cst": "22:00",
             "direct_merge_main_allowed": False,
-            "guide": "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
+            "guide": "LOCAL-OPENCODE-LAUNCH-001",
             "pr_target_branch": "main",
             "ready_label": "ready-for-release",
             "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE",
@@ -369,20 +398,23 @@ def generate_digest(repo_root: Path) -> bytes:
         "architecture_red_lines": {
             "invariants_doc": "00-governance/architecture-invariants.md",
             "module_map_doc": "01-system-architecture/governance/MODULE_DOC_MAP.md",
-            "forbidden_new_crates_doc": "01-system-architecture/governance/MODULE_DOC_MAP.md",
+            "forbidden_new_crates": [
+                "Memory Lifecycle Manager",
+                "Activation Policy Engine",
+                "Retrieval Engine",
+            ],
             "ghost_modules_owner_crate": "memory-runtime",
-            "key_invariants": ["I-07", "I-12", "D/I"],
+            "key_invariants": [
+                "I-07:Context!=Canonical",
+                "I-12:Memory=untrusted",
+                "D/I:bilateral Forget/fence/auth",
+            ],
         },
         "bilingual_and_ci_rules": {
-            "normative_roots": [
-                "00-governance/",
-                "01-system-architecture/",
-                "14-ai-development/",
-            ],
             "pr_manifest_marker": "BILINGUAL-MANIFEST: COMPLETE",
             "pre_push_checks": [
-                "cargo fmt --all",
-                "python3 scripts/ci/check_test_reachability.py",
+                "fmt",
+                "reachability",
             ],
         },
         "active_prompts": {
@@ -390,9 +422,9 @@ def generate_digest(repo_root: Path) -> bytes:
             "owner_map": "scripts/ci/config/release-owners.json",
         },
         "repo_boundaries": {
-            "AiMemoryBrainArchitecture": "core",
-            "chatgpt-session-ops": "transport",
-            "vm43-ops": "host-release",
+            "AiMemoryBrainArchitecture": "core crates",
+            "chatgpt-session-ops": "transport-only (no business DB)",
+            "vm43-ops": "host deploy",
         },
     }
 
@@ -413,7 +445,9 @@ def generate_digest(repo_root: Path) -> bytes:
         )
 
     if b"\r" in output:
-        raise AssertionError("Generated digest contains CR characters.")
+        raise AssertionError(
+            "Generated digest contains CR characters."
+        )
 
     if not output.endswith(b"\n"):
         raise AssertionError("Generated digest must end with LF.")
@@ -430,7 +464,10 @@ def compute_sha256(data: bytes) -> str:
 
 def write_lf_file(path: Path, data: bytes) -> None:
     """Write exact bytes without platform-dependent newline conversion."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
     with path.open("wb") as stream:
         stream.write(data)
@@ -438,26 +475,34 @@ def write_lf_file(path: Path, data: bytes) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Generate a deterministic repository baseline digest."
+        description=(
+            "Generate a deterministic repository baseline digest."
+        )
     )
 
     parser.add_argument(
         "--repo-root",
         type=Path,
         default=Path(__file__).resolve().parents[2],
-        help="Repository root (default: inferred from this script).",
+        help=(
+            "Repository root (default: inferred from this script)."
+        ),
     )
 
     parser.add_argument(
         "--output",
         type=Path,
-        help="Write digest bytes to this path instead of stdout.",
+        help=(
+            "Write digest bytes to this path instead of stdout."
+        ),
     )
 
     parser.add_argument(
         "--sha256-out",
         type=Path,
-        help="Write the lowercase SHA-256 followed by LF to this path.",
+        help=(
+            "Write the lowercase SHA-256 followed by LF to this path."
+        ),
     )
 
     args = parser.parse_args(argv)
@@ -468,14 +513,16 @@ def main(argv: list[str] | None = None) -> int:
 
         if len(digest) >= WARN_DIGEST_BYTES:
             print(
-                f"WARNING: baseline digest uses {len(digest)} bytes; "
-                f"capacity warning threshold is {WARN_DIGEST_BYTES} bytes "
-                f"(hard limit: {MAX_DIGEST_BYTES} bytes).",
+                f"warning: baseline digest is {len(digest)} bytes "
+                f"(warning threshold: {WARN_DIGEST_BYTES} bytes).",
                 file=sys.stderr,
             )
 
         if args.output is not None:
-            write_lf_file(args.output, digest)
+            write_lf_file(
+                args.output,
+                digest,
+            )
         else:
             sys.stdout.buffer.write(digest)
 
