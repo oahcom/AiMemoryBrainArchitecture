@@ -35,6 +35,7 @@ from release_train_integration import (
     initialize_staging_branch,
     retarget_open_prs,
     should_keep_release_branch_locked,
+    sync_release_branch_to_main,
 )
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -862,6 +863,37 @@ class GitHubCLI:
         if "404" in error or "not found" in error:
             return False
         raise RuntimeError(f"Unable to inspect branch {branch}: {error.strip()}")
+
+    def get_branch_sha(self, branch: str) -> str:
+        out = self._run([
+            "gh", "api",
+            f"repos/{self.repo}/git/ref/heads/{urllib.parse.quote(branch, safe='/')}",
+        ])
+        payload = json.loads(out)
+        sha = str((payload.get("object") or {}).get("sha") or "").strip()
+        if not sha:
+            raise RuntimeError(f"Branch {branch} has no resolvable SHA")
+        return sha
+
+    def compare_branches(self, base: str, head: str) -> Dict[str, Any]:
+        out = self._run([
+            "gh", "api",
+            f"repos/{self.repo}/compare/"
+            f"{urllib.parse.quote(base, safe='')}...{urllib.parse.quote(head, safe='')}",
+        ])
+        payload = json.loads(out)
+        if not isinstance(payload, dict):
+            raise RuntimeError("GitHub compare API returned an invalid response")
+        return payload
+
+    def fast_forward_branch(self, branch: str, sha: str) -> None:
+        if self.dry_run:
+            return
+        self._run([
+            "gh", "api", "-X", "PATCH",
+            f"repos/{self.repo}/git/refs/heads/{urllib.parse.quote(branch, safe='/')}",
+            "--input", "-",
+        ], input_text=json.dumps({"sha": sha, "force": False}))
 
     def list_open_prs_by_base(self, base: str) -> List[Dict[str, Any]]:
         out = self._run([
@@ -1875,6 +1907,7 @@ def ensure_branch_locks(
     *,
     now: Optional[datetime] = None,
     lock_file: Optional[str] = None,
+    sync_active_branches: bool = True,
 ) -> Dict[str, Any]:
     """Declarative reconciler with shared flock mutex and Fail-Loud error reporting."""
     lf = None
@@ -1905,6 +1938,8 @@ def ensure_branch_locks(
         promoted_today = gh.tag_exists(daily_release_tag(now))
         locked: List[str] = []
         errors: List[str] = []
+        sync_results: List[Dict[str, Any]] = []
+        warnings: List[str] = []
         try:
             gh.reconcile_main_protection(required_checks, locked=True)
             locked.append("main")
@@ -1921,6 +1956,17 @@ def ensure_branch_locks(
                 gh.reconcile_integration_release_protection(br, required_checks, locked=branch_locked)
                 if branch_locked:
                     locked.append(br)
+                elif sync_active_branches and callable(
+                    getattr(type(gh), "compare_branches", None)
+                ):
+                    sync_result = sync_release_branch_to_main(
+                        gh, br, locked=branch_locked
+                    )
+                    sync_results.append(sync_result)
+                    warning = sync_result.get("warning")
+                    if warning:
+                        warnings.append(str(warning))
+                        print(str(warning), file=sys.stderr)
             except Exception as exc:
                 errors.append(f"{br}: {exc}")
         if errors:
@@ -1931,6 +1977,8 @@ def ensure_branch_locks(
             "status": "reconciled",
             "locked_branches": locked,
             "reconciled_main_checks": list(required_checks),
+            "branch_sync": sync_results,
+            "warnings": warnings,
         }
     finally:
         if lf is not None:
