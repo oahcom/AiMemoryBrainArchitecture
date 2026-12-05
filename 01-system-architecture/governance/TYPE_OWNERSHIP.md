@@ -5,7 +5,7 @@ document_metadata:
   role: "reference"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: null
       decision_date: null
       approved_version:
