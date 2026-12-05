@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-1015
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2811
+  pull_request_number: null
+  source_branch: fix/2811-release-branch-sync-and-canary
+  created_at: "2026-12-05T21:47:56Z"
+  expires_at: "2026-12-19T21:47:56Z"
+  nonce: "32eee27a6a4b09690ccc2bc5fb016723"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-1015/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-1015
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
