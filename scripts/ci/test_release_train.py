@@ -774,10 +774,17 @@ class ReleaseTrainTests(unittest.TestCase):
                     return out
 
                 def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
-                    if list(args[:2]) == ["gh", "api"] and any("issues/999/comments" in str(a) for a in args):
+                    argv = list(args)
+                    if argv[:2] == ["gh", "pr"] and argv[2:3] == ["list"]:
+                        return "[]"
+                    if argv[:2] == ["gh", "pr"] and argv[2:3] == ["edit"]:
+                        return ""
+                    if argv[:2] == ["gh", "api"] and any("issues/999/comments" in str(a) for a in argv):
                         assert state["cand_sha"], "expected staging candidate sha before approval issue fetch"
                         comments = setup_comments_and_db(db, state["cand_sha"])
                         return json.dumps(comments)
+                    if argv[:1] == ["gh"]:
+                        raise AssertionError(f"unexpected GitHub CLI call in offline test: {argv!r}")
                     return real_run(self_gh, args, input_text=input_text, cwd=cwd, env=env)
 
                 lock_f = str(root / f"train-{scenario_name}.lock")
