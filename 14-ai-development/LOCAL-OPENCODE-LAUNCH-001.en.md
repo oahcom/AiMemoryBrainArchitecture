@@ -5,7 +5,7 @@
 - Status: ACTIVE
 
 **中文对应文档 / Chinese counterpart:** [LOCAL-OPENCODE-LAUNCH-001.zh-CN.md](LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)
-**Root instructions:** [../../AGENTS.md](../../AGENTS.md)
+**OpenCode auto-loaded instructions:** [root opencode.json](../opencode.json), [guardrails (EN)](OPENCODE-AGENT-GUARDRAILS-001.en.md), and [guardrails (ZH-CN)](OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md)
 
 ## 1. Entry & Baseline Sync (Fail-Open)
 Before picking up a task in a local OpenCode / Codex / Claude Code session:
@@ -54,6 +54,9 @@ The `<!-- AIMBA_REVIEW_EVIDENCE: {...} -->` marker is posted in a PR **comment**
 The three session IDs must be distinct. Hashes must be computed from the exact prompt/reply bytes and independently verified; never invent, normalize, or forge evidence.
 
 ## 5. Normative References
+- [OpenCode Agent Guardrails 001 (EN)](OPENCODE-AGENT-GUARDRAILS-001.en.md)
+- [OpenCode Agent Guardrails 001 (ZH-CN)](OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md)
+
 - [PR-GOVERNANCE-001.md](PR-GOVERNANCE-001.md)
 - [Global ChatGPT Session Contract v2 (EN)](prompts/global/chatgpt-session-contract-v2.en.md)
 - [Global ChatGPT Session Contract v2 (ZH-CN)](prompts/global/chatgpt-session-contract-v2.zh-CN.md)
