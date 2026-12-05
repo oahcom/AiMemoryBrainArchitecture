@@ -894,20 +894,70 @@ class GitHubCLI:
             return False
         raise RuntimeError(f"Unable to inspect tag {tag}: {error.strip()}")
 
+    def sync_release_branch_to_main(
+        self, branch: str, *, locked: bool = False,
+        main_sha: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Use the isolated safe fast-forward implementation."""
+        from release_branch_sync import (
+            GitHubAPI, sync_release_branch_to_main as sync_branch,
+        )
+
+        if locked:
+            return {
+                "branch": branch,
+                "status": "locked_branch_skip",
+                "updated": False,
+            }
+
+        token = (
+            os.environ.get("GH_TOKEN")
+            or os.environ.get("GITHUB_TOKEN")
+        )
+        if not token:
+            proc = subprocess.run(
+                ["gh", "auth", "token"],
+                text=True, capture_output=True,
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    "Unable to obtain GitHub API authentication"
+                )
+            token = proc.stdout.strip()
+
+        api = GitHubAPI(self.repo, token=token)
+        target_sha = main_sha
+        if not target_sha:
+            target_sha = api.get_branch("main")["object"]["sha"]
+
+        return sync_branch(
+            self.repo, branch, target_sha,
+            client=api, locked=locked, dry_run=self.dry_run,
+        )
+
     def ensure_branch(self, branch: str, sha: str) -> None:
         if self.dry_run:
             return
-        check = subprocess.run(
-            ["gh", "api", f"repos/{self.repo}/git/ref/heads/{branch}"],
-            text=True,
-            capture_output=True,
-        )
-        if check.returncode != 0:
+
+        if not self.branch_exists(branch):
             self._run([
-                "gh", "api", "-X", "POST", f"repos/{self.repo}/git/refs",
+                "gh", "api", "-X", "POST",
+                f"repos/{self.repo}/git/refs",
                 "-f", f"ref=refs/heads/{branch}",
                 "-f", f"sha={sha}",
             ])
+            return
+
+        result = self.sync_release_branch_to_main(
+            branch, main_sha=sha,
+        )
+        if result.get("status") == "diverged":
+            # Never rewrite an existing daytime integration branch.
+            import logging
+            logging.warning(
+                "Release branch synchronization requires manual "
+                "reconciliation: %s", result.get("warning"),
+            )
 
     def protect_and_lock_release_branch(self, branch: str) -> None:
         if self.dry_run:
@@ -1905,6 +1955,7 @@ def ensure_branch_locks(
         promoted_today = gh.tag_exists(daily_release_tag(now))
         locked: List[str] = []
         errors: List[str] = []
+        branch_sync: List[Dict[str, Any]] = []
         try:
             gh.reconcile_main_protection(required_checks, locked=True)
             locked.append("main")
@@ -1918,6 +1969,18 @@ def ensure_branch_locks(
                     br, today_branch=today_branch, next_branch=next_branch,
                     promoted_today=promoted_today,
                 )
+                if not branch_locked:
+                    sync_result = gh.sync_release_branch_to_main(
+                        br, locked=branch_locked,
+                    )
+                    if isinstance(sync_result, dict):
+                        branch_sync.append(sync_result)
+                    else:
+                        branch_sync.append({
+                            "branch": br,
+                            "status": "sync_result_unavailable",
+                            "updated": False,
+                        })
                 gh.reconcile_integration_release_protection(br, required_checks, locked=branch_locked)
                 if branch_locked:
                     locked.append(br)
@@ -1931,6 +1994,7 @@ def ensure_branch_locks(
             "status": "reconciled",
             "locked_branches": locked,
             "reconciled_main_checks": list(required_checks),
+            "branch_sync": branch_sync,
         }
     finally:
         if lf is not None:
