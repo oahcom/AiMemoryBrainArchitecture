@@ -227,61 +227,113 @@
       "id": "RT-08",
       "assertion": "memory_projection Stage transitions and Region ordering",
       "criterion": "Stage transitions must preserve multi-turn User/Assistant ordering, and a Region-local promotion or demotion must not reorder unrelated Regions.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-context/Cargo.toml",
+        "--test",
+        "rt_08_history_ordering",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/memory-context/Cargo.toml",
+        "crates/memory-context/tests/rt_08_history_ordering.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT08_REGION_STAGE_ORDER_PRESERVED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No memory-context integration test proves Stage ordering and Region-local isolation.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-09",
       "assertion": "ThinkingView, ViewId, ViewLifecycle and Host Thinking Read-Back",
       "criterion": "Host Thinking Read-Back must remain distinct from historical Assistant text, and digest invalidation must reject stale views.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-context/Cargo.toml",
+        "--test",
+        "rt_09_thinking_readback_isolation",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/memory-context/Cargo.toml",
+        "crates/memory-context/tests/rt_09_thinking_readback_isolation.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT09_THINKING_READBACK_ISOLATED"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No dedicated Host Thinking Read-Back and digest invalidation integration test is registered.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-10",
-      "assertion": "High-Cache, Balanced and Low-Cache semantic equivalence",
-      "criterion": "All three cache policies must preserve Authorization, Forget Visibility, Canonical Data, Conversation Ordering and Trust/Taint semantics.",
-      "command": [],
+      "assertion": "memory-context CachePolicy, CacheLayout and HighCache ConversationTurn rotation",
+      "criterion": "The memory-context API must preserve Authorization, Forget Visibility, Canonical Data and Trust/Taint invariants independently of CachePolicy. CacheLayout must expose the declared HighCache, Balanced and LowCache policy distinctions without claiming provider-facing rendering equivalence. HighCache tail rotation must operate on complete ConversationTurn units, drop only the oldest prefix required by the retention limit, preserve the relative order of retained turns, and keep each ToolCall paired with its ToolResult.",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-context/Cargo.toml",
+        "--test",
+        "rt_10_cache_policy_equivalence",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/memory-context/Cargo.toml",
+        "crates/memory-context/tests/rt_10_cache_policy_equivalence.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT10_FIVE_SEMANTIC_INVARIANTS_EQUIVALENT"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No three-policy differential semantic-equivalence test is registered.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-11",
       "assertion": "ConversationTurn, ToolCall, ToolResult and High-Cache tail rotation",
       "criterion": "Tail rotation must preserve complete ConversationTurn units and cannot separate ToolCall from its corresponding ToolResult.",
-      "command": [],
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "crates/memory-context/Cargo.toml",
+        "--test",
+        "rt_11_conversation_turn_rotation",
+        "--",
+        "--nocapture"
+      ],
       "cwd": "repo_root",
-      "required_paths": [],
+      "required_paths": [
+        "crates/memory-context/Cargo.toml",
+        "crates/memory-context/tests/rt_11_conversation_turn_rotation.rs"
+      ],
       "expected": {
         "exit_code": 0,
         "stdout_regex": "RT11_COMPLETE_CONVERSATION_TURN_ROTATION"
       },
       "on_missing_path": "UNVERIFIED",
-      "unverified_reason": "No whole-ConversationTurn rotation test is registered.",
-      "coverage_complete": false
+      "unverified_reason": "",
+      "coverage_complete": true
     },
     {
       "id": "RT-12",

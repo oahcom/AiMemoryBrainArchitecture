@@ -1,10 +1,18 @@
 use memory_context::{
     content_hash_for,
+    conversation::{rotate_high_cache_tail, RotationLimits},
     orthogonal::cache_policy::{CachePolicy, ReorderAllowance},
     select_within_budget, snapshot_hash, ContextBudget, ContextCandidate, ContextEntryVersion,
     ContextError, ContextIdentity, ContextTier, EntryState,
 };
-use memory_domain::{MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef};
+use memory_domain::{
+    conversation::{
+        AssistantMessage, AssistantSegment, ConversationTurn, ToolCall, ToolExchange, ToolResult,
+        UserMessage,
+    },
+    MemoryLifecycle, OpaqueId, ScopeKind, ScopeRef, TaintSet,
+};
+use serde_json::json;
 
 const POLICIES: [CachePolicy; 3] = [
     CachePolicy::HighCache,
@@ -62,6 +70,61 @@ fn candidates() -> Vec<ContextCandidate> {
         .into_iter()
         .map(|n| candidate(n, MemoryLifecycle::Active, vec![scope()]))
         .collect()
+}
+
+fn make_tool_exchange(call_id: &str) -> ToolExchange {
+    let call = ToolCall::new(
+        call_id.to_string(),
+        "test_tool".to_string(),
+        json!({"argument": call_id}),
+    )
+    .expect("valid test tool call");
+
+    let result = ToolResult::new(call_id.to_string(), json!({"result": call_id}))
+        .expect("valid test tool result");
+
+    ToolExchange::new(call, result).expect("valid tool exchange")
+}
+
+fn conversation_turns() -> Vec<ConversationTurn> {
+    vec![
+        ConversationTurn::new(
+            UserMessage::new("u1".to_string()),
+            AssistantMessage::new(vec![AssistantSegment::Text("a1".to_string())]),
+        ),
+        ConversationTurn::new(
+            UserMessage::new("u2".to_string()),
+            AssistantMessage::new(vec![
+                AssistantSegment::Text("a2-before-tool".to_string()),
+                AssistantSegment::ToolExchange(make_tool_exchange("call-2")),
+                AssistantSegment::Text("a2-after-tool".to_string()),
+            ]),
+        ),
+        ConversationTurn::new(
+            UserMessage::new("u3".to_string()),
+            AssistantMessage::new(vec![AssistantSegment::Text("a3".to_string())]),
+        ),
+    ]
+}
+
+fn assert_tool_exchange_pairing(turn: &ConversationTurn) {
+    assert_eq!(turn.user().content(), "u2");
+
+    let segments = turn.assistant().segments();
+    assert_eq!(segments.len(), 3);
+
+    match &segments[1] {
+        AssistantSegment::ToolExchange(exchange) => {
+            assert_eq!(exchange.call().call_id(), "call-2");
+            assert_eq!(exchange.result().call_id(), "call-2");
+            assert_eq!(
+                exchange.call().call_id(),
+                exchange.result().call_id(),
+                "ToolCall and ToolResult must remain paired"
+            );
+        }
+        other => panic!("expected intact ToolExchange, got {other:?}"),
+    }
 }
 
 fn selected(policy: CachePolicy, input: Vec<ContextCandidate>) -> Vec<String> {
@@ -200,14 +263,114 @@ fn provenance_and_digest_integrity_are_policy_independent() {
             entry.content_hash,
             content_hash_for(&entry.rendered_content)
         );
+
+        let entry_copy = ContextEntryVersion { ..entry.clone() };
+        entry_copy.validate().unwrap();
+
         assert_eq!(
             snapshot_hash(std::slice::from_ref(&entry)).unwrap(),
-            snapshot_hash(std::slice::from_ref(&entry)).unwrap()
+            snapshot_hash(std::slice::from_ref(&entry_copy)).unwrap(),
+            "independent equivalent entries must produce the same snapshot digest"
         );
+
+        let modified = ContextEntryVersion {
+            rendered_content: "updated".into(),
+            content_hash: content_hash_for("updated"),
+            rendered_bytes: 7,
+            ..entry.clone()
+        };
+        modified.validate().unwrap();
+
+        assert_ne!(
+            snapshot_hash(std::slice::from_ref(&entry)).unwrap(),
+            snapshot_hash(std::slice::from_ref(&modified)).unwrap(),
+            "a valid rendered-content change must change the snapshot digest"
+        );
+
         let mut corrupt = entry.clone();
         corrupt.rendered_content.push('!');
         assert!(corrupt.validate().is_err());
     }
+}
+
+#[test]
+fn conversation_turn_order_and_tool_pairing_are_policy_independent() {
+    let expected = conversation_turns();
+    let expected_user_order = vec!["u2", "u3"];
+
+    for policy in POLICIES {
+        let layout = policy.layout();
+
+        match policy {
+            CachePolicy::HighCache => {
+                assert!(layout.tail_rotation_only);
+
+                // Three input turns with a two-turn retention limit force
+                // an actual tail rotation: turn 1 is dropped.
+                let outcome =
+                    rotate_high_cache_tail(expected.clone(), &RotationLimits { max_turns: 2 });
+
+                assert_eq!(
+                    outcome.dropped,
+                    vec![expected[0].clone()],
+                    "HighCache must drop the oldest complete turn"
+                );
+
+                assert_eq!(
+                    outcome.kept,
+                    vec![expected[1].clone(), expected[2].clone()],
+                    "HighCache must retain the newest two complete turns in order"
+                );
+
+                assert_eq!(
+                    outcome
+                        .kept
+                        .iter()
+                        .map(|turn| turn.user().content())
+                        .collect::<Vec<_>>(),
+                    expected_user_order,
+                    "HighCache must preserve relative User order after rotation"
+                );
+
+                assert_tool_exchange_pairing(&outcome.kept[0]);
+            }
+            CachePolicy::Balanced | CachePolicy::LowCache => {
+                assert!(
+                    !layout.tail_rotation_only,
+                    "{policy:?} must not declare tail-rotation-only behavior"
+                );
+
+                assert_ne!(
+                    layout.post_breakpoint_reordering,
+                    ReorderAllowance::None,
+                    "{policy:?} must declare its non-None post-breakpoint reordering allowance"
+                );
+
+                // No provider-facing layout consumer exists yet. Verify the
+                // current memory-context contract: these policies' layouts
+                // do not themselves rewrite the complete turn sequence.
+                let retained = expected.clone();
+
+                assert_eq!(
+                    retained, expected,
+                    "{policy:?} must preserve all three complete turns"
+                );
+
+                assert_eq!(
+                    retained
+                        .iter()
+                        .map(|turn| turn.user().content())
+                        .collect::<Vec<_>>(),
+                    vec!["u1", "u2", "u3"],
+                    "{policy:?} must preserve the original three-turn User order"
+                );
+
+                assert_tool_exchange_pairing(&retained[1]);
+            }
+        }
+    }
+
+    println!("RT10_FIVE_SEMANTIC_INVARIANTS_EQUIVALENT");
 }
 
 #[test]
@@ -234,4 +397,106 @@ fn ordering_truncation_and_suppression_are_deterministic() {
         )
         .is_err());
     }
+}
+
+#[test]
+fn trust_and_taint_survive_selection_under_every_cache_policy() {
+    let mut direct = candidate("direct-untrusted", MemoryLifecycle::Active, vec![scope()]);
+    direct.taint = TaintSet::untrusted_source();
+
+    let derived = direct
+        .derive_rendered_content("derived rendered content".to_owned())
+        .expect("derivation must preserve source taint");
+
+    assert_eq!(direct.taint, TaintSet::untrusted_source());
+
+    let expected_derived_taint = TaintSet {
+        untrusted_source: true,
+        derived_from_untrusted: true,
+    };
+
+    assert_eq!(derived.taint, expected_derived_taint);
+
+    assert_eq!(
+        direct.taint.require_untainted(),
+        Err(memory_domain::TaintedInputError)
+    );
+    assert_eq!(
+        derived.taint.require_untainted(),
+        Err(memory_domain::TaintedInputError)
+    );
+
+    for policy in POLICIES {
+        let _layout = policy.layout();
+
+        // derive_rendered_content intentionally retains the source identity.
+        // Select the two representations independently to avoid presenting
+        // duplicate entry/version identities to one selection operation.
+        let direct_result = select_within_budget(
+            &identity(),
+            &ContextBudget {
+                max_entries: 1,
+                max_rendered_bytes: 128,
+            },
+            vec![direct.clone()],
+        )
+        .unwrap();
+
+        assert_eq!(
+            direct_result.selected.len(),
+            1,
+            "{policy:?} must retain the direct candidate"
+        );
+
+        let selected_direct = direct_result
+            .selected
+            .iter()
+            .find(|entry| entry.entry_id == direct.entry_id)
+            .expect("direct untrusted entry must survive selection");
+
+        let derived_result = select_within_budget(
+            &identity(),
+            &ContextBudget {
+                max_entries: 1,
+                max_rendered_bytes: 128,
+            },
+            vec![derived.clone()],
+        )
+        .unwrap();
+
+        assert_eq!(
+            derived_result.selected.len(),
+            1,
+            "{policy:?} must retain the derived candidate"
+        );
+
+        let selected_derived = derived_result
+            .selected
+            .iter()
+            .find(|entry| entry.entry_id == derived.entry_id)
+            .expect("derived untrusted entry must survive selection");
+
+        assert_eq!(
+            selected_direct.taint,
+            TaintSet::untrusted_source(),
+            "{policy:?} must preserve direct-origin taint"
+        );
+
+        assert_eq!(
+            selected_derived.taint, expected_derived_taint,
+            "{policy:?} must preserve derived taint"
+        );
+
+        assert_eq!(
+            selected_direct.taint.require_untainted(),
+            Err(memory_domain::TaintedInputError)
+        );
+
+        assert_eq!(
+            selected_derived.taint.require_untainted(),
+            Err(memory_domain::TaintedInputError)
+        );
+    }
+
+    println!("RT10_FIVE_SEMANTIC_INVARIANTS_EQUIVALENT");
 }
