@@ -51,6 +51,7 @@ READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
 BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "do-not-merge", "needs-owner-triage")
 REQUIRED_CHECKS_APP_ID = 15368
+DEFAULT_LOCK_FILE = "/var/lib/aimba-release-train/release-train.lock"
 MAX_LOCK_HOLD_SECONDS = 5400
 
 
@@ -1126,7 +1127,7 @@ def run_release_train(
     repo: str,
     *,
     dry_run: bool = False,
-    lock_file: str = "/var/lib/aimba/release-train.lock",
+    lock_file: str = DEFAULT_LOCK_FILE,
     timeout_per_pr: int = 2700,
     batch_size: int = 4,
     require_review_evidence: bool = True,
@@ -1266,6 +1267,7 @@ def run_release_train(
             integration_base_sha = main_sha
             staging_branch = today_branch.replace("release/", "release-staging/", 1)
             integrated_prs: List[CandidatePR] = []
+            last_pushed_sha: Optional[str] = None
             if today_branch_exists:
                 integration_ref = f"refs/remotes/origin/{today_branch}"
                 integration_base_sha = fetch_release_branch(
@@ -1331,6 +1333,7 @@ def run_release_train(
                     ))
                 if replayed_integrated:
                     gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    last_pushed_sha = integration_base_sha
                     checks_ok, check_errors = wait_for_required_checks(
                         gh.get_check_runs, integration_base_sha, required=active_required,
                         timeout_seconds=timeout_per_pr,
@@ -1379,8 +1382,8 @@ def run_release_train(
                 for idx in range(0, len(rehearsed_prs), step):
                     chunk = rehearsed_prs[idx : idx + step]
                     batch_base = last_good_sha
-                    verified_subset_sha: Dict[Tuple[int, ...], str] = {}
-                    last_pushed_sha = ""
+                    # Only successful CI checks establish a reusable candidate SHA.
+                    verified_subset_shas: Dict[Tuple[int, ...], str] = {}
 
                     def test_subset(subset: Sequence[CandidatePR]) -> Tuple[bool, List[str]]:
                         nonlocal last_pushed_sha
@@ -1399,10 +1402,13 @@ def run_release_train(
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                         gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                         last_pushed_sha = cand_sha
-                        ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
+                        ok, details = wait_for_required_checks(
+                            gh.get_check_runs, cand_sha,
+                            required=active_required, timeout_seconds=timeout_per_pr,
+                        )
                         if ok:
-                            verified_subset_sha[tuple(p.number for p in subset)] = cand_sha
-                        return ok, failed
+                            verified_subset_shas[tuple(item.number for item in subset)] = cand_sha
+                        return ok, details
 
                     ok_items, bad_items = bisect_batch(chunk, test_subset)
                     for bad_pr, reasons in bad_items:
@@ -1411,37 +1417,84 @@ def run_release_train(
                         ejected.append({"number": bad_pr.number, "reason": reason_str})
 
                     if ok_items:
-                        ok_key = tuple(p.number for p in ok_items)
-                        cached_sha = verified_subset_sha.get(ok_key)
-                        if cached_sha:
-                            gh._run(["git", "reset", "--hard", cached_sha], cwd=tmpdir)
-                            last_good_sha = cached_sha
-                            if last_pushed_sha != cached_sha:
-                                gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
-                                last_pushed_sha = cached_sha
-                            surviving_prs.extend(ok_items)
-                        else:
-                            gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
-                            for item in ok_items:
-                                gh._run(
-                                    ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
-                                    cwd=tmpdir,
-                                )
-                            combined_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                            gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
-                            last_pushed_sha = combined_sha
-                            comb_ok, comb_bad = wait_for_required_checks(
-                                gh.get_check_runs, combined_sha, required=active_required, timeout_seconds=timeout_per_pr
+                        accepted_key = tuple(item.number for item in ok_items)
+                        verified_sha = verified_subset_shas.get(accepted_key)
+                        if verified_sha is None:
+                            raise RuntimeError(
+                                f"Fail-closed: accepted subset {accepted_key} has no CI-verified candidate SHA"
                             )
-                            if comb_ok:
-                                last_good_sha = combined_sha
-                                surviving_prs.extend(ok_items)
-                            else:
-                                gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
-                                reason_str = "; ".join(comb_bad) or "failed combined staging checks"
-                                for item in ok_items:
-                                    gh.eject_pr(item.number, reason_str)
-                                    ejected.append({"number": item.number, "reason": reason_str})
+                        # Restore and publish the exact commit whose checks passed.
+                        # Do not recreate merge commits: their timestamps change the SHA.
+                        gh._run(["git", "reset", "--hard", verified_sha], cwd=tmpdir)
+                        if last_pushed_sha != verified_sha:
+                            gh._git_remote(
+                                ["push", "--force", "origin", f"{verified_sha}:refs/heads/{staging_branch}"],
+                                cwd=tmpdir,
+                            )
+                            last_pushed_sha = verified_sha
+                        last_good_sha = verified_sha
+                        surviving_prs.extend(ok_items)
+                    else:
+                        # A failed batch must never leave its speculative candidate
+                        # as the local or remote staging HEAD. Restore the last
+                        # CI-verified commit before proceeding to the next batch.
+                        gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
+                        if last_pushed_sha is not None and last_pushed_sha != last_good_sha:
+                            gh._git_remote(
+                                [
+                                    "push",
+                                    "--force",
+                                    "origin",
+                                    f"{last_good_sha}:refs/heads/{staging_branch}",
+                                ],
+                                cwd=tmpdir,
+                            )
+                            last_pushed_sha = last_good_sha
+
+                # Phase 1C must approve exactly the commit retained by Phase 1B.
+                # Fail closed rather than allowing approvals against a stale or
+                # speculative local HEAD.
+                current_head = gh._run(
+                    ["git", "rev-parse", "HEAD"], cwd=tmpdir
+                ).strip()
+                if current_head != last_good_sha:
+                    raise RuntimeError(
+                        "Fail-closed: Phase 1C local HEAD does not match "
+                        f"last_good_sha ({current_head} != {last_good_sha})"
+                    )
+
+                if last_pushed_sha is not None:
+                    remote_output = gh._git_remote(
+                        [
+                            "ls-remote",
+                            "origin",
+                            f"refs/heads/{staging_branch}",
+                        ],
+                        cwd=tmpdir,
+                    )
+                    remote_lines = [
+                        line for line in remote_output.splitlines() if line
+                    ]
+                    observed_remote_sha = "<missing>"
+                    if len(remote_lines) == 1:
+                        fields = remote_lines[0].split("\t")
+                        if (
+                            len(fields) == 2
+                            and re.fullmatch(r"[0-9a-fA-F]{40}", fields[0])
+                            and fields[1] == f"refs/heads/{staging_branch}"
+                        ):
+                            observed_remote_sha = fields[0]
+                        else:
+                            observed_remote_sha = "<malformed>"
+                    elif len(remote_lines) > 1:
+                        observed_remote_sha = "<ambiguous>"
+
+                    if observed_remote_sha != last_good_sha:
+                        raise RuntimeError(
+                            "Fail-closed: remote staging SHA mismatch; "
+                            f"expected last_good_sha={last_good_sha}, "
+                            f"observed remote SHA={observed_remote_sha}"
+                        )
 
                 # Phase 1C: Canonical A-I Approval Gate on staging (with reject -> eject -> rebuild -> re-verify loop)
                 owners_cfg = ra.load_release_owners_from_git(Path(tmpdir), main_sha)
@@ -2000,7 +2053,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
     parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
-    parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
+    parser.add_argument("--lock-file", default=DEFAULT_LOCK_FILE)
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--allow-missing-review-evidence", action="store_true", help="Diagnostic/emergency opt-out from 2/2 AIMBA_REVIEW_EVIDENCE hard gate")
