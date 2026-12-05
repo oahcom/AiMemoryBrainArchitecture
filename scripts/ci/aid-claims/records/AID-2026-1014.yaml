@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2026-1014
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2806
+  pull_request_number: 2799
+  source_branch: feat/release-train-owner-prompts-v2-v3
+  created_at: "2026-12-05T08:39:19Z"
+  expires_at: "2026-12-19T08:39:19Z"
+  nonce: "46fd9ff7984bc5db4ee8fe653f1aa62c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2026-1014/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2026-1014
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
