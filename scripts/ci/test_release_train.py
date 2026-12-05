@@ -644,7 +644,7 @@ class ReleaseTrainTests(unittest.TestCase):
         good_reply = (
             "Owner B review complete.\n\n"
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {good_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"session_id: {good_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         )
         good_hash = hashlib.sha256(good_reply.encode("utf-8")).hexdigest()
         good_ap = OwnerApproval(owner="B", release_sha=sha, session_id=good_sid, verdict="APPROVE", summary="ok")
@@ -814,7 +814,7 @@ class ReleaseTrainTests(unittest.TestCase):
             def _mk_block(owner: str, sha: str, sid: str, verdict: str = "APPROVE", rej: str = "none") -> str:
                 return (
                     f"AIMBA_RELEASE_APPROVAL:\nowner: {owner}\nrelease_sha: {sha}\n"
-                    f"session_id: {sid}\nverdict: {verdict}\nrejected_prs: {rej}\nsummary: test\n"
+                    f"session_id: {sid}\nverdict: {verdict}\nrejected_prs: {rej}\nsummary: Storage transaction and rollback invariants verified.\n"
                 )
 
             import scripts.ci.release_approval as ra_mod
@@ -1254,7 +1254,7 @@ class ReleaseTrainTests(unittest.TestCase):
         p_hash = hashlib.sha256(canonical_prompt.encode("utf-8")).hexdigest()
         reply = (
             f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
-            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
         )
         r_hash = hashlib.sha256(reply.encode("utf-8")).hexdigest()
         ap = OwnerApproval(owner="B", release_sha=sha, session_id=sid, verdict="APPROVE", summary="ok")
@@ -1276,7 +1276,7 @@ class ReleaseTrainTests(unittest.TestCase):
             # R17-A01: canonical baseline + appended malicious override instructions MUST fail exact prompt SHA256 verification
             tampered_sid = "66666666-6666-4666-8666-666666666666"
             tampered_ap = OwnerApproval(owner="B", release_sha=sha, session_id=tampered_sid, verdict="APPROVE", summary="ok")
-            tampered_reply = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {tampered_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: ok\n"
+            tampered_reply = f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\nsession_id: {tampered_sid}\nverdict: APPROVE\nrejected_prs: none\nsummary: Storage transaction and rollback invariants verified.\n"
             tf = rf.parent / "r_tampered.md"; tf.write_text(tampered_reply, encoding="utf-8")
             t_r_hash = hashlib.sha256(tampered_reply.encode("utf-8")).hexdigest()
             con = sqlite3.connect(str(db))
@@ -1442,7 +1442,7 @@ class ReleaseTrainTests(unittest.TestCase):
             f"session_id: {sid_prime}\n"
             "verdict: APPROVE\n"
             "rejected_prs: none\n"
-            "summary: ok\n"
+            "summary: Storage transaction and rollback invariants verified.\n"
         )
         r_sha_prime = hashlib.sha256(reply_ok.encode("utf-8")).hexdigest()
         approval_prime, _ = ra_mod.parse_owner_approval(
