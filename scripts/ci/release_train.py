@@ -1322,6 +1322,7 @@ def run_release_train(
 
                 # Phase 1B: Speculative batch integration + fallback bisect on temporary staging branch
                 step = max(1, batch_size)
+                staging_pushed = False
                 for idx in range(0, len(rehearsed_prs), step):
                     chunk = rehearsed_prs[idx : idx + step]
                     batch_base = last_good_sha
@@ -1343,6 +1344,7 @@ def run_release_train(
                                 return False, [f"merge conflict on PR #{item.number}"]
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                         gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                        staging_pushed = True
                         ok, details = wait_for_required_checks(
                             gh.get_check_runs, cand_sha,
                             required=active_required, timeout_seconds=timeout_per_pr,
@@ -1371,8 +1373,36 @@ def run_release_train(
                             ["push", "--force", "origin", f"{verified_sha}:refs/heads/{staging_branch}"],
                             cwd=tmpdir,
                         )
+                        staging_pushed = True
                         last_good_sha = verified_sha
                         surviving_prs.extend(ok_items)
+                    else:
+                        # A failed batch must never leave its speculative candidate
+                        # as the local or remote staging HEAD. Restore the last
+                        # CI-verified commit before proceeding to the next batch.
+                        gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
+                        if last_good_sha != main_sha or staging_pushed:
+                            gh._git_remote(
+                                [
+                                    "push",
+                                    "--force",
+                                    "origin",
+                                    f"{last_good_sha}:refs/heads/{staging_branch}",
+                                ],
+                                cwd=tmpdir,
+                            )
+
+                # Phase 1C must approve exactly the commit retained by Phase 1B.
+                # Fail closed rather than allowing approvals against a stale or
+                # speculative local HEAD.
+                current_head = gh._run(
+                    ["git", "rev-parse", "HEAD"], cwd=tmpdir
+                ).strip()
+                if current_head != last_good_sha:
+                    raise RuntimeError(
+                        "Fail-closed: Phase 1C local HEAD does not match "
+                        f"last_good_sha ({current_head} != {last_good_sha})"
+                    )
 
                 # Phase 1C: Canonical A-I Approval Gate on staging (with reject -> eject -> rebuild -> re-verify loop)
                 owners_cfg = ra.load_release_owners_from_git(Path(tmpdir), main_sha)
