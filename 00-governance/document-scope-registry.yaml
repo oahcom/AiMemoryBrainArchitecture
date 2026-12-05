@@ -82,6 +82,11 @@ governed:
 # 使例外的范围与其理由一样小。
 governed_files:
   - docs/governance/documentation-gaps.md
+  # Root-level agent entrypoint: auto-loaded by OpenCode/Codex/Claude Code CLI
+  # agents; its normative guardrails are bilingual EN/ZH in-file.
+  # 根目录 Agent 入口：由 OpenCode/Codex/Claude Code CLI agent 自动加载；
+  # 规范护栏在同一文件内提供英中双语版本。
+  - AGENTS.md
 
 # Immutable execution-prompt evidence. An Owner adjudication, not a gate
 # convenience: `prompt-v*.md` under a work item IS the bytes that were executed,
