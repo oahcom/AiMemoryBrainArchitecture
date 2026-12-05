@@ -75,7 +75,10 @@ evidence:
     verification_status: RECORDED
   - type: base_commit
     description: >-
-      Declared base commit is 40afc35eb83761aa0f64dac893198bb064542a49.
+      Immutable prompt-v1.md records the original base commit
+      71c422e81be5a3f251b13cae56c84cf9b9fe5618. The PR was rebased onto
+      release/2026-12-06 (fast-forwarded to main), with final base commit
+      40afc35eb83761aa0f64dac893198bb064542a49.
     verification_status: PENDING
   - type: human_review
     description: >-
