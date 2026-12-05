@@ -78,9 +78,9 @@ implementing_ai_session: 6b139e7e-cf28-83ec-85f4-3cb46c0708b8
 | Field | Value |
 |---|---|
 | Prompt snapshot | `14-ai-development/work-items/AID-2027-015/prompt-v1.md` |
-| SHA-256 | `b1787a71dd6fe6db74260b11e7442c726ba3f690f2373e02da95a04dadbaa2c9` |
+| SHA-256 | `0f72809f170fb0259ad1a7129151231069f451fe9ca874baef147aa44653f925` |
 | Prompt bytes | 6503 |
-| Initial registration blob SHA | `7fa95f590c7cc1ec8e047ff83e9b09a04f6e5693` |
+| Initial registration blob SHA | `70a68ac3d378a4a1e172abe5cabd81c3460ee054` |
 | Provenance verification status | NOT_VERIFIED |
 
 ## Measured Verification

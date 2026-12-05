@@ -3,7 +3,7 @@
 ## Work Item Metadata
 
 - **Work Item:** AID-2027-015
-- **Tracking Issue:** #2795
+- **Tracking Issue:** #2797
 - **Pull Request:** #2789
 - **Branch:** `feat/rt-20-contract-convergence`
 - **Base Branch:** `main`
@@ -82,7 +82,7 @@ Execute the repository-compliant work-item and PR workflow:
 
 1. Synchronize with `origin/main` at base commit `71a88f78a`.
 2. Merge the latest `origin/main` into `feat/rt-20-contract-convergence`.
-3. Create tracking issue #2795 with the explicit metadata `AI-assisted work: YES`.
+3. Create tracking issue #2797 with the explicit metadata `AI-assisted work: YES`.
 4. Claim `AID-2027-015` using the repository's required issue-claim procedure.
 5. Generate the required work-item artifacts, including this executed prompt at `14-ai-development/work-items/AID-2027-015/prompt-v1.md`.
 6. Prepare a compliant PR #2789 body containing the required work-item references, implementation scope, validation evidence, and governance metadata.
