@@ -46,7 +46,7 @@ document_metadata:
 
 ## 1. 任务输入
 
-- 追踪 Issue：`#2801`
+- 追踪 Issue：`#2804`
 - Pull Request：`#2799`（`feat/release-train-owner-prompts-v2-v3` -> `main`）
 - 治理约束：已执行 Owner 提示词版本不可变（历史 `v1`/`v2` 文件保持原样）、每日 22:00 CST 发布列车放行（严禁直合 `main`）、`GOV-DOC-001` 双语结构检查，以及 `release_approval.py` 的可信 Git 引用防篡改校验。
 
