@@ -387,10 +387,10 @@ def generate_digest(repo_root: Path) -> bytes:
         "rust_snapshot": rust_snapshot,
         "calibration_marker": marker_statistics,
         "release_train_rules": {
-            "claim_cli": "claim_issue.py",
+            "claim_cli": "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
             "daily_window_cst": "22:00",
             "direct_merge_main_allowed": False,
-            "guide": "LOCAL-OPENCODE-LAUNCH-001",
+            "guide": "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
             "pr_target_branch": "main",
             "ready_label": "ready-for-release",
             "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker + 2 consecutive cold-start APPROVE matching head_sha)",
@@ -413,8 +413,13 @@ def generate_digest(repo_root: Path) -> bytes:
         "bilingual_and_ci_rules": {
             "pr_manifest_marker": "BILINGUAL-MANIFEST: COMPLETE",
             "pre_push_checks": [
-                "fmt",
-                "reachability",
+                "cargo fmt --all",
+                "python3 scripts/ci/check_test_reachability.py",
+            ],
+            "normative_roots": [
+                "00-governance/",
+                "01-system-architecture/",
+                "14-ai-development/",
             ],
         },
         "active_prompts": {

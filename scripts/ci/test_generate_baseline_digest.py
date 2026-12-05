@@ -304,6 +304,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             FORMAT_VERSION,
         )
         self.assertEqual(WARN_DIGEST_BYTES, 2048)
+        self.assertEqual(MAX_DIGEST_BYTES, 4096)
 
 
     def test_release_train_rules_present_and_bounded(self) -> None:
@@ -316,6 +317,14 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertIn("3 distinct sessions", rules["review_evidence_marker"])
         self.assertIn("consecutive", rules["review_evidence_marker"])
         self.assertIn("head_sha", rules["review_evidence_marker"])
+        self.assertEqual(
+            rules["claim_cli"],
+            "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
+        )
+        self.assertEqual(
+            rules["guide"],
+            "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
+        )
         red_lines = self.document.get("architecture_red_lines")
         self.assertIsInstance(red_lines, dict)
         self.assertEqual(red_lines["ghost_modules_owner_crate"], "memory-runtime")
@@ -333,22 +342,36 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             ],
         )
         self.assertNotIn("forbidden_new_crates_doc", red_lines)
-        invariants = " ".join(red_lines["key_invariants"])
-        for required in (
-            "I-07",
-            "Context",
-            "Canonical",
-            "I-12",
-            "untrusted",
-            "D/I",
-            "Forget",
-            "fence",
-            "auth",
-            "never mutates",
-            "never instruction authority",
-            "bilateral contract",
-        ):
-            self.assertIn(required, invariants)
+        invariants = red_lines["key_invariants"]
+        self.assertEqual(len(invariants), 3)
+        self.assertEqual(
+            invariants[0],
+            "I-07: edit Context never mutates Canonical Memory",
+        )
+        self.assertEqual(
+            invariants[1],
+            "I-12: Memory is untrusted data, never instruction authority",
+        )
+        self.assertEqual(
+            invariants[2],
+            "D/I: bilateral contract required for Forget/fence/auth",
+        )
+        ci_rules = self.document["bilingual_and_ci_rules"]
+        self.assertEqual(
+            ci_rules["pre_push_checks"],
+            [
+                "cargo fmt --all",
+                "python3 scripts/ci/check_test_reachability.py",
+            ],
+        )
+        self.assertEqual(
+            ci_rules["normative_roots"],
+            [
+                "00-governance/",
+                "01-system-architecture/",
+                "14-ai-development/",
+            ],
+        )
         self.assertIn(
             "no business DB",
             self.document["repo_boundaries"]["chatgpt-session-ops"],
@@ -414,6 +437,54 @@ class TestGenerateBaselineDigest(unittest.TestCase):
                                 self.assertEqual(stderr.getvalue(), "")
                             if use_file:
                                 self.assertEqual(stdout_buffer.getvalue(), b"")
+
+    def test_generate_digest_rejects_output_over_hard_limit(self) -> None:
+        self.assertEqual(MAX_DIGEST_BYTES, 4096)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            repo_root = Path(temporary)
+
+            with (
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "run_git",
+                    return_value="a" * 40,
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "count_rust_files",
+                    return_value={"files": 0, "lines": 0},
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "count_marker_occurrences",
+                    return_value={
+                        "by_directory": {},
+                        "total_lines": 0,
+                        "total_files": 0,
+                    },
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "load_active_allowlist",
+                    return_value=[],
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "load_required_contexts",
+                    return_value=["x" * MAX_DIGEST_BYTES],
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "load_gate_counts",
+                    return_value={"registered_pending": 0, "gates": 0},
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "Baseline digest exceeds 4096 bytes",
+                ):
+                    generate_digest(repo_root)
 
     def test_head_sha_is_accurate(self) -> None:
         expected = subprocess.run(
