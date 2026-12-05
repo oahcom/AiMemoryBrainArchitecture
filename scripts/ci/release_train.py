@@ -1299,6 +1299,39 @@ def run_release_train(
                         f"last_good_sha ({current_head} != {last_good_sha})"
                     )
 
+                if last_pushed_sha is not None:
+                    remote_output = gh._git_remote(
+                        [
+                            "ls-remote",
+                            "origin",
+                            f"refs/heads/{staging_branch}",
+                        ],
+                        cwd=tmpdir,
+                    )
+                    remote_lines = [
+                        line for line in remote_output.splitlines() if line
+                    ]
+                    observed_remote_sha = "<missing>"
+                    if len(remote_lines) == 1:
+                        fields = remote_lines[0].split("\t")
+                        if (
+                            len(fields) == 2
+                            and re.fullmatch(r"[0-9a-fA-F]{40}", fields[0])
+                            and fields[1] == f"refs/heads/{staging_branch}"
+                        ):
+                            observed_remote_sha = fields[0]
+                        else:
+                            observed_remote_sha = "<malformed>"
+                    elif len(remote_lines) > 1:
+                        observed_remote_sha = "<ambiguous>"
+
+                    if observed_remote_sha != last_good_sha:
+                        raise RuntimeError(
+                            "Fail-closed: remote staging SHA mismatch; "
+                            f"expected last_good_sha={last_good_sha}, "
+                            f"observed remote SHA={observed_remote_sha}"
+                        )
+
                 # Phase 1C: Canonical A-I Approval Gate on staging (with reject -> eject -> rebuild -> re-verify loop)
                 owners_cfg = ra.load_release_owners_from_git(Path(tmpdir), main_sha)
                 max_approval_rounds = max(1, len(surviving_prs))

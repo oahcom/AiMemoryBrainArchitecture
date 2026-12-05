@@ -2677,5 +2677,207 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertIs(result["promoted"], False)
             self.assertEqual(result["accepted_prs"], [])
 
+    def test_rt_2785_remote_staging_drift_before_phase1c_fails_closed(self) -> None:
+        """External staging rewrites between Phase 1B and Phase 1C must fail closed."""
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        import scripts.ci.release_train as rt_mod
+        from scripts.ci.release_train import (
+            CandidatePR,
+            GitHubCLI,
+            REQUIRED_CHECKS,
+            READY_LABEL,
+            run_release_train,
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            bare = root / "origin.git"
+            work = root / "work"
+            subprocess.run(
+                ["git", "init", "--bare", "-b", "main", str(bare)],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "clone", str(bare), str(work)],
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "test"],
+                cwd=work,
+                check=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.email", "test@local"],
+                cwd=work,
+                check=True,
+            )
+
+            cfg_dir = work / "scripts" / "ci" / "config"
+            cfg_dir.mkdir(parents=True)
+            (cfg_dir / "main-required-contexts.json").write_text(
+                json.dumps({
+                    "inventories": [
+                        {"effective_until": None, "contexts": list(REQUIRED_CHECKS)}
+                    ]
+                }),
+                encoding="utf-8",
+            )
+            owners_cfg = {
+                "chief_owner": "A",
+                "owners": {
+                    "A": {
+                        "role": "Chief",
+                        "is_chief_owner": True,
+                        "prompt_path": "pA.md",
+                    }
+                },
+            }
+            (cfg_dir / "release-owners.json").write_text(
+                json.dumps(owners_cfg), encoding="utf-8"
+            )
+            (work / "pA.md").write_text("trusted owner prompt", encoding="utf-8")
+            (work / "base.txt").write_text("base\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=work, check=True)
+            subprocess.run(
+                ["git", "commit", "-m", "base"],
+                cwd=work,
+                check=True,
+                capture_output=True,
+            )
+            subprocess.run(
+                ["git", "push", "origin", "main"],
+                cwd=work,
+                check=True,
+                capture_output=True,
+            )
+            main_sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                cwd=work,
+                check=True,
+                text=True,
+                capture_output=True,
+            ).stdout.strip()
+
+            subprocess.run(
+                ["git", "checkout", "-b", "pr-303", main_sha],
+                cwd=work,
+                check=True,
+                capture_output=True,
+            )
+            (work / "pr-303.txt").write_text("PR 303\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=work, check=True)
+            subprocess.run(
+                ["git", "commit", "-m", "PR 303"],
+                cwd=work,
+                check=True,
+                capture_output=True,
+            )
+            pr_sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                cwd=work,
+                check=True,
+                text=True,
+                capture_output=True,
+            ).stdout.strip()
+            subprocess.run(
+                [
+                    "git", "push", "origin",
+                    "HEAD:refs/pull/303/head",
+                ],
+                cwd=work,
+                check=True,
+                capture_output=True,
+            )
+            candidate = CandidatePR(
+                number=303,
+                title="PR 303",
+                head_sha=pr_sha,
+                created_at="2026-12-04T01:00:00Z",
+                is_draft=False,
+                labels=[READY_LABEL],
+                checks={c: "success" for c in REQUIRED_CHECKS},
+                comments=[],
+            )
+            subprocess.run(
+                ["git", "checkout", "main"],
+                cwd=work,
+                check=True,
+                capture_output=True,
+            )
+
+            today_branch, _ = rt_mod.daily_release_branches()
+            staging_branch = today_branch.replace(
+                "release/", "release-staging/", 1
+            )
+            real_git_remote = GitHubCLI._git_remote
+
+            def local_git_remote(self_gh, args, *, cwd=None):
+                rewritten = [
+                    str(bare) if str(arg).startswith("https://github.com/") else arg
+                    for arg in args
+                ]
+                return real_git_remote(self_gh, rewritten, cwd=cwd)
+
+            def rewrite_remote_staging(*_args, **_kwargs):
+                subprocess.run(
+                    [
+                        "git", "--git-dir", str(bare),
+                        "update-ref",
+                        f"refs/heads/{staging_branch}",
+                        main_sha,
+                    ],
+                    check=True,
+                    capture_output=True,
+                )
+                return True, []
+
+            with (
+                mock.patch.object(
+                    GitHubCLI, "_git_remote", new=local_git_remote
+                ),
+                mock.patch.object(
+                    GitHubCLI, "list_ready_prs", return_value=[candidate]
+                ),
+                mock.patch.object(
+                    GitHubCLI, "set_branch_lock", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "reconcile_main_protection", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "ensure_branch", return_value=None
+                ),
+                mock.patch.object(
+                    GitHubCLI, "protect_and_lock_release_branch",
+                    return_value=None,
+                ),
+                mock.patch.object(
+                    rt_mod, "wait_for_required_checks",
+                    side_effect=rewrite_remote_staging,
+                ),
+                mock.patch.object(
+                    rt_mod.ra, "load_release_owners_from_git"
+                ) as load_owners,
+            ):
+                with self.assertRaisesRegex(
+                    RuntimeError,
+                    r"remote staging SHA mismatch.*last_good_sha=.*observed remote SHA=",
+                ):
+                    run_release_train(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        dry_run=False,
+                        lock_file=str(root / "train.lock"),
+                        batch_size=1,
+                        require_review_evidence=False,
+                    )
+
+            load_owners.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
