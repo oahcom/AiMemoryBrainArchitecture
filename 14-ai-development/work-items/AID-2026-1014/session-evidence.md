@@ -1,0 +1,24 @@
+# Session role / use case
+
+Implementation authoring and governance convergence for AID-2026-1014 (PR #2799, Issue #2806): upgrade Owner A–I prompts to `v2`/`v3`, prepend Global ChatGPT Session Contract v2 in `scripts/ci/release_approval.py`, update `scripts/ci/generate_baseline_digest.py`, add `.ai/BASELINE_PROMPT.md` with `.ai` non-documentation exclusion registration, and remove the dangling absent-prompt sentinel in `AID-2026-1013/manifest.yaml` per the `AID-2026-261` precedent.
+
+## Actual AI input
+
+Authorized operator brief recorded verbatim in `14-ai-development/work-items/AID-2026-1014/prompt-v1.md` (SHA-256 `354b662568c969ccd6bb9c8e03fe56647f674db1987ccbf53fc36d113b368f87`, `1001` bytes, git blob `d447c82863b904a05d3ecbc3850f858fa853d650`).
+
+## AI-visible output
+
+- 9 new bilingual Owner prompt files (`A/C/E/F/G/H owner-session-v2.md`, `B/D/I owner-session-v3.md`) marked `PROPOSED — becomes ACTIVE upon release-train promotion to main; prior version remains immutable`; historical `v1`/`v2` files unchanged.
+- Updated `14-ai-development/prompts/owners/README.md` and `scripts/ci/config/release-owners.json`.
+- Updated `scripts/ci/release_approval.py` (`build_owner_review_prompt` prepends Global Contract v2 via `trusted_ref` with fail-closed checks and fallback) and `scripts/ci/test_release_approval.py`.
+- Updated `scripts/ci/generate_baseline_digest.py` (`scope_repository`, `v2_owners`/`v3_owners`, `ai-memory-adapter`) and `scripts/ci/test_generate_baseline_digest.py`.
+- Added `.ai/BASELINE_PROMPT.md` (4024 bytes <= 4096, embedded bilingual EN/ZH) and registered `.ai` / `.ai/BASELINE_PROMPT.md` exclusion in `00-governance/document-scope-registry.yaml` and `scripts/check_bilingual_docs.py`.
+- Removed the 3 dangling sentinel lines in `14-ai-development/work-items/AID-2026-1013/manifest.yaml` (preserving `NOT_VERIFIED` / `NOT_RECORDED` states) per `AID-2026-261` precedent.
+
+## Coordinator verification
+
+Local Python tests (`test_generate_baseline_digest.py`, `test_release_approval.py`, `test_release_train.py`), `check_bilingual_docs.py`, `check_test_reachability.py`, `check_line_endings.py`, and manifest blob-pin ratchet checks executed cleanly with exit code 0.
+
+## Not verified
+
+Remote GitHub CI for the final PR HEAD, 2/2 independent cold-start ChatGPT reviews (`AIMBA_REVIEW_EVIDENCE`), and Stage 1 / Stage 2 release-train Owner approvals are verified separately on the exact pushed HEAD SHA.

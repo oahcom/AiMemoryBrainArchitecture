@@ -3,7 +3,7 @@
 
 **Prompt ID:** CHATGPT-OWNER-G-001  
 **Version:** 2.0  
-**Status:** ACTIVE — supersedes v1 for future use; v1 remains immutable  
+**Status:** PROPOSED — becomes ACTIVE upon release-train promotion to main; prior version remains immutable  
 **Global contract:** [Global ChatGPT Session Contract v2 (EN)](../../global/chatgpt-session-contract-v2.en.md) / [全局 ChatGPT 会话契约 v2 (ZH)](../../global/chatgpt-session-contract-v2.zh-CN.md)  
 **Authority source:** [AI Development Standard](../../../ai-development-standard.md)
 
