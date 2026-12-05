@@ -100,10 +100,24 @@ def _source_commit(root: Path, data: Any) -> tuple[bool, str | None]:
             check=False,
         )
     except OSError:
-        return False, None
+        # Git inspection could not be performed; fail closed rather than
+        # treating an indeterminate root as a synthetic non-Git directory.
+        return True, None
 
-    if repository.returncode != 0 or repository.stdout.strip() != "true":
-        return False, None
+    git_entry_exists = (root / ".git").exists() or (root / ".git").is_symlink()
+
+    if repository.returncode != 0:
+        # Permit filesystem fallback only when Git positively identifies a
+        # non-repository and no .git entry exists at the root.
+        if (
+            "not a git repository" in repository.stderr.lower()
+            and not git_entry_exists
+        ):
+            return False, None
+        return True, None
+
+    if repository.stdout.strip() != "true":
+        return True, None
 
     source = data.get("source") if isinstance(data, dict) else None
     commit = source.get("read_at_commit") if isinstance(source, dict) else None

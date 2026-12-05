@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import yaml
@@ -28,9 +29,78 @@ def rules(problems):
     return {p.split()[0] for p in problems}
 
 
+def matching_worktree_data():
+    return {
+        "source": {"read_at_commit": "f" * 40},
+        "claims": [
+            {
+                "id": "INSPECTION-FAILURE-01",
+                "assertion": "Git inspection failures must not use the worktree.",
+                "path_line": "src/example.py:1",
+                "quote": "matching worktree line",
+                "verdict": "VERIFIED",
+                "note": "",
+            }
+        ],
+        "counts": {
+            "verified": 1,
+            "mismatch": 0,
+            "partial": 0,
+            "not_reproducible": 0,
+            "total": 1,
+        },
+        "comment_declaration": {
+            "total": 1,
+            "verified": 1,
+            "mismatch": 0,
+            "partial": 0,
+            "not_reproducible": 0,
+        },
+        "anchor_rows": 1,
+    }
+
+
 class CarrierTest(unittest.TestCase):
     def test_shipped_carrier_passes(self):
         self.assertEqual(validate(REPO_ROOT, load()), [])
+
+    def test_git_inspection_oserror_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_file = root / "src" / "example.py"
+            source_file.parent.mkdir()
+            source_file.write_text("matching worktree line\n", encoding="utf-8")
+
+            with patch(
+                "verify_claim_carrier.subprocess.run",
+                side_effect=OSError("git executable unavailable"),
+            ):
+                failures = validate(root, matching_worktree_data())
+
+            self.assertIn("C2_PATH_EXISTS", rules(failures))
+            self.assertNotIn("C4_QUOTE_MATCHES_LINE", rules(failures))
+
+    def test_indeterminate_git_inspection_failure_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_file = root / "src" / "example.py"
+            source_file.parent.mkdir()
+            source_file.write_text("matching worktree line\n", encoding="utf-8")
+
+            git_failure = subprocess.CompletedProcess(
+                args=["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
+                returncode=128,
+                stdout="",
+                stderr="fatal: detected dubious ownership in repository",
+            )
+            with patch(
+                "verify_claim_carrier.subprocess.run",
+                return_value=git_failure,
+            ):
+                failures = validate(root, matching_worktree_data())
+
+            self.assertIn("C2_PATH_EXISTS", rules(failures))
+            self.assertNotIn("C4_QUOTE_MATCHES_LINE", rules(failures))
 
     def test_declared_git_snapshot_is_used_instead_of_worktree(self):
         with tempfile.TemporaryDirectory() as tmp:
