@@ -899,9 +899,15 @@ class GitHubCLI:
         main_sha: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Use the isolated safe fast-forward implementation."""
-        from release_branch_sync import (
-            GitHubAPI, sync_release_branch_to_main as sync_branch,
-        )
+        if __package__:
+            from .release_branch_sync import (
+                GitHubAPI,
+                sync_release_branch_to_main as sync_branch,
+            )
+        else:
+            from release_branch_sync import (
+                GitHubAPI, sync_release_branch_to_main as sync_branch,
+            )
 
         if locked:
             return {
@@ -1969,23 +1975,41 @@ def ensure_branch_locks(
                     br, today_branch=today_branch, next_branch=next_branch,
                     promoted_today=promoted_today,
                 )
-                if not branch_locked:
+                if branch_locked:
+                    locked.append(br)
+            except Exception as exc:
+                errors.append(f"{br}: {exc}")
+                continue
+
+            # Protection reconciliation must not depend on sync success.
+            try:
+                gh.reconcile_integration_release_protection(
+                    br, required_checks, locked=branch_locked,
+                )
+            except Exception as exc:
+                errors.append(f"{br} protection: {exc}")
+
+            if not branch_locked:
+                try:
                     sync_result = gh.sync_release_branch_to_main(
                         br, locked=branch_locked,
                     )
                     if isinstance(sync_result, dict):
                         branch_sync.append(sync_result)
+                        if sync_result.get("status") == "pending_required_checks":
+                            print(
+                                f"WARNING: {br}: required status checks "
+                                "pending; synchronization deferred",
+                                file=sys.stderr,
+                            )
                     else:
                         branch_sync.append({
                             "branch": br,
                             "status": "sync_result_unavailable",
                             "updated": False,
                         })
-                gh.reconcile_integration_release_protection(br, required_checks, locked=branch_locked)
-                if branch_locked:
-                    locked.append(br)
-            except Exception as exc:
-                errors.append(f"{br}: {exc}")
+                except Exception as exc:
+                    errors.append(f"{br} sync: {exc}")
         if errors:
             raise RuntimeError("Watchdog reconciliation failed: " + "; ".join(errors))
         return {

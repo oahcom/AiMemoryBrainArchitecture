@@ -1,8 +1,11 @@
 """Offline regression tests for release branch synchronization."""
 from __future__ import annotations
 
+import io
+import json
 import logging
 import unittest
+import urllib.error
 from datetime import datetime, timezone
 from unittest import mock
 
@@ -73,6 +76,14 @@ class FakeAPI:
         if self.failures.get("tag_exists"):
             return {"ref": "refs/tags/" + tag}
         raise sync.GitHubAPIError(404, "Not Found")
+
+    def get_branch(self, branch):
+        self.calls.append((
+            "GET",
+            self.path("git/ref/heads/" + branch),
+            None,
+        ))
+        return {"object": {"sha": MAIN}}
 
 
 class ReleaseBranchSyncTests(unittest.TestCase):
@@ -212,6 +223,92 @@ class ReleaseBranchSyncTests(unittest.TestCase):
         self.assertEqual(result["status"], "concurrent_update")
         self.assertEqual(self.patches(api), [])
 
+    def test_concurrent_fast_forward_to_main_returns_identical(self):
+        class ConcurrentFastForward(FakeAPI):
+            def __init__(self):
+                super().__init__()
+                self.branch_reads = 0
+
+            def request(self, method, path, payload=None):
+                if method == "GET" and "/git/ref/heads/" in path:
+                    self.branch_reads += 1
+                    self.calls.append((method, path, payload))
+                    return {
+                        "object": {
+                            "sha": OLD if self.branch_reads == 1 else MAIN
+                        }
+                    }
+                return super().request(method, path, payload)
+
+        api = ConcurrentFastForward()
+        result = self.run_sync(api)
+        self.assertEqual(result["status"], "identical")
+        self.assertFalse(result["updated"])
+        self.assertEqual(self.patches(api), [])
+
+    def test_second_compare_identical_returns_identical(self):
+        class IdenticalOnSecondCompare(FakeAPI):
+            def request(self, method, path, payload=None):
+                if method == "GET" and "/compare/" in path:
+                    self.compare_calls += 1
+                    self.calls.append((method, path, payload))
+                    if self.compare_calls == 2:
+                        return {
+                            "status": "identical",
+                            "ahead_by": 0,
+                            "behind_by": 0,
+                        }
+                    return {
+                        "status": "ahead",
+                        "ahead_by": 2,
+                        "behind_by": 0,
+                    }
+                return super().request(method, path, payload)
+
+        api = IdenticalOnSecondCompare()
+        result = self.run_sync(api)
+        self.assertEqual(result["status"], "identical")
+        self.assertFalse(result["updated"])
+        self.assertEqual(self.patches(api), [])
+
+    def test_patch_required_status_check_422_returns_pending(self):
+        class RequiredChecksPending(FakeAPI):
+            def request(self, method, path, payload=None):
+                if method == "PATCH":
+                    raise sync.GitHubAPIError(
+                        422, "Required status check is expected."
+                    )
+                return super().request(method, path, payload)
+
+        api = RequiredChecksPending()
+        with self.assertLogs(sync.LOG, level="WARNING"):
+            result = self.run_sync(api)
+
+        self.assertEqual(result["status"], "pending_required_checks")
+        self.assertFalse(result["updated"])
+        self.assertEqual(result["ahead_by"], 2)
+        self.assertEqual(result["behind_by"], 0)
+
+    def test_other_422_remains_fail_closed(self):
+        class Other422(FakeAPI):
+            def request(self, method, path, payload=None):
+                if method == "PATCH":
+                    raise sync.GitHubAPIError(422, "Validation Failed")
+                return super().request(method, path, payload)
+
+        with self.assertRaises(sync.GitHubAPIError):
+            self.run_sync(Other422())
+
+    def test_patch_403_remains_fail_closed(self):
+        class Forbidden(FakeAPI):
+            def request(self, method, path, payload=None):
+                if method == "PATCH":
+                    raise sync.GitHubAPIError(403, "Resource not accessible")
+                return super().request(method, path, payload)
+
+        with self.assertRaises(sync.GitHubAPIError):
+            self.run_sync(Forbidden())
+
 
 class ActiveBranchDiscoveryTests(unittest.TestCase):
     def test_cst_today_and_tomorrow(self):
@@ -224,7 +321,9 @@ class ActiveBranchDiscoveryTests(unittest.TestCase):
     def test_archived_today_is_skipped(self):
         class Archived(FakeAPI):
             def get_tag(self, tag):
-                return {"ref": "refs/tags/" + tag}
+                if tag == "v2026.12.05":
+                    return {"ref": "refs/tags/" + tag}
+                raise sync.GitHubAPIError(404, "Not Found")
 
         api = Archived()
         results = sync.sync_active_release_branches_to_main(
@@ -261,6 +360,72 @@ class ActiveBranchDiscoveryTests(unittest.TestCase):
                     "--json",
                 ])
         self.assertEqual(code, 2)
+
+    def test_explicit_branch_checks_its_own_archive_tag(self):
+        class ArchivedExplicit(FakeAPI):
+            def get_tag(self, tag):
+                if tag == "v2026.12.06":
+                    return {"ref": "refs/tags/" + tag}
+                raise sync.GitHubAPIError(404, "Not Found")
+
+        api = ArchivedExplicit()
+        results = sync.sync_active_release_branches_to_main(
+            REPO, MAIN,
+            client=api,
+            branches=["release/2026-12-06"],
+            now=datetime(2026, 12, 5, 12, tzinfo=timezone.utc),
+        )
+        self.assertEqual(
+            results[0]["status"], "archived_branch_skip"
+        )
+        self.assertEqual(
+            [call for call in api.calls if call[0] == "PATCH"],
+            [],
+        )
+
+    def test_invalid_explicit_date_branch_is_rejected(self):
+        api = FakeAPI()
+        for branch in (
+            "release/2026-2-05",
+            "release/2026-02-30",
+            "release/2026-12-05-extra",
+            "release/2026-12-05/",
+            "main",
+        ):
+            with self.subTest(branch=branch):
+                with self.assertRaises(ValueError):
+                    sync.sync_active_release_branches_to_main(
+                        REPO, MAIN,
+                        client=api,
+                        branches=[branch],
+                    )
+
+    def test_non_404_archive_lookup_error_propagates(self):
+        class BrokenTag(FakeAPI):
+            def get_tag(self, tag):
+                raise sync.GitHubAPIError(403, "Forbidden")
+
+        with self.assertRaises(sync.GitHubAPIError):
+            sync.sync_active_release_branches_to_main(
+                REPO, MAIN,
+                client=BrokenTag(),
+                branches=[BRANCH],
+            )
+
+    def test_cli_main_sha_does_not_use_github_sha_environment(self):
+        api = FakeAPI(branch_sha=MAIN)
+        with mock.patch.object(sync, "GitHubAPI", return_value=api), \
+             mock.patch.dict(
+                 "os.environ", {"GITHUB_SHA": "c" * 40}
+             ), \
+             mock.patch("sys.stdout"):
+            code = sync.main(["--repo", REPO, "--branch", BRANCH])
+
+        self.assertEqual(code, 0)
+        self.assertTrue(any(
+            c[0] == "GET" and c[1].endswith("/git/ref/heads/main")
+            for c in api.calls
+        ))
 
 
 class ReleaseTrainIntegrationTests(unittest.TestCase):
@@ -309,6 +474,69 @@ class ReleaseTrainIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(result["locked_branches"], ["main", today])
 
+    def test_watchdog_protection_runs_even_when_sync_fails(self):
+        now = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+        today, nxt = rt.daily_release_branches(now)
+        fake = mock.Mock()
+        fake.tag_exists.return_value = False
+        fake.branch_exists.return_value = True
+        fake.sync_release_branch_to_main.side_effect = RuntimeError(
+            "simulated sync failure"
+        )
+        fake.reconcile_main_protection.return_value = None
+        fake.reconcile_integration_release_protection.return_value = None
+
+        with mock.patch.object(rt, "GitHubCLI", return_value=fake), \
+             mock.patch.object(
+                 rt, "load_required_checks", return_value=("required",)
+             ):
+            with self.assertRaisesRegex(
+                RuntimeError, "simulated sync failure"
+            ):
+                rt.ensure_branch_locks(REPO, now=now)
+
+        self.assertEqual(
+            fake.reconcile_integration_release_protection.call_args_list,
+            [
+                mock.call(today, ("required",), locked=False),
+                mock.call(nxt, ("required",), locked=False),
+            ],
+        )
+
+    def test_watchdog_pending_checks_are_not_failures(self):
+        now = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+        today, nxt = rt.daily_release_branches(now)
+        fake = mock.Mock()
+        fake.tag_exists.return_value = False
+        fake.branch_exists.return_value = True
+        fake.sync_release_branch_to_main.side_effect = [
+            {
+                "branch": today,
+                "status": "pending_required_checks",
+                "updated": False,
+            },
+            {
+                "branch": nxt,
+                "status": "identical",
+                "updated": False,
+            },
+        ]
+        fake.reconcile_main_protection.return_value = None
+        fake.reconcile_integration_release_protection.return_value = None
+
+        with mock.patch.object(rt, "GitHubCLI", return_value=fake), \
+             mock.patch.object(
+                 rt, "load_required_checks", return_value=("required",)
+             ), \
+             mock.patch("sys.stderr"):
+            result = rt.ensure_branch_locks(REPO, now=now)
+
+        self.assertEqual(result["status"], "reconciled")
+        self.assertEqual(
+            [item["status"] for item in result["branch_sync"]],
+            ["pending_required_checks", "identical"],
+        )
+
     def test_ensure_branch_creates_missing_branch(self):
         gh = rt.GitHubCLI(REPO)
         with mock.patch.object(gh, "branch_exists", return_value=False), \
@@ -332,6 +560,116 @@ class ReleaseTrainIntegrationTests(unittest.TestCase):
         with mock.patch.object(gh, "branch_exists") as exists:
             gh.ensure_branch(BRANCH, MAIN)
         exists.assert_not_called()
+
+
+class GitHubCLIRealCallChainTests(unittest.TestCase):
+    """Exercise the real GitHubCLI -> GitHubAPI -> sync implementation."""
+
+    def setUp(self):
+        self.transport_calls = []
+        self.main_sha = "a" * 40
+        self.branch_sha = "b" * 40
+
+    @staticmethod
+    def response(payload):
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps(payload).encode("utf-8")
+        return response
+
+    def transport(self, patch_error=None):
+        def request(req, timeout=20):
+            method = req.get_method()
+            url = req.full_url
+            self.transport_calls.append((method, url))
+
+            if method == "GET" and url.endswith("/git/ref/heads/main"):
+                return self.response({
+                    "object": {"sha": self.main_sha}
+                })
+
+            if method == "GET" and "/git/ref/heads/release" in url:
+                return self.response({
+                    "object": {"sha": self.branch_sha}
+                })
+
+            if method == "GET" and url.endswith("/protection"):
+                raise urllib.error.HTTPError(
+                    url, 404, "Not Found", {}, io.BytesIO(b"")
+                )
+
+            if method == "GET" and "/compare/" in url:
+                return self.response({
+                    "status": "ahead",
+                    "ahead_by": 2,
+                    "behind_by": 0,
+                })
+
+            if method == "PATCH":
+                if patch_error is not None:
+                    body = json.dumps({
+                        "message": patch_error[1]
+                    }).encode("utf-8")
+                    raise urllib.error.HTTPError(
+                        url, patch_error[0], "GitHub API Error",
+                        {}, io.BytesIO(body),
+                    )
+                return self.response({"updated": True})
+
+            raise AssertionError((method, url))
+
+        return request
+
+    def invoke(self, *, main_sha=MAIN, patch_error=None):
+        gh = rt.GitHubCLI(REPO, dry_run=False)
+        with mock.patch.dict(
+            "os.environ", {"GH_TOKEN": "offline-test-token"}
+        ), mock.patch(
+            "urllib.request.urlopen",
+            side_effect=self.transport(patch_error),
+        ):
+            return gh.sync_release_branch_to_main(
+                BRANCH, main_sha=main_sha,
+            )
+
+    def test_real_cli_call_chain_fast_forwards(self):
+        result = self.invoke()
+
+        self.assertEqual(result["status"], "fast_forwarded")
+        self.assertTrue(result["updated"])
+        patches = [
+            call for call in self.transport_calls
+            if call[0] == "PATCH"
+        ]
+        self.assertEqual(len(patches), 1)
+
+    def test_real_cli_call_chain_reads_main_when_sha_missing(self):
+        result = self.invoke(main_sha=None)
+
+        self.assertEqual(result["status"], "fast_forwarded")
+        self.assertTrue(any(
+            method == "GET" and url.endswith("/git/ref/heads/main")
+            for method, url in self.transport_calls
+        ))
+
+    def test_real_cli_call_chain_required_checks_422_is_pending(self):
+        with self.assertLogs(sync.LOG, level="WARNING"):
+            result = self.invoke(
+                patch_error=(
+                    422, "Required status check is expected."
+                )
+            )
+
+        self.assertEqual(result["status"], "pending_required_checks")
+        self.assertFalse(result["updated"])
+
+    def test_real_cli_call_chain_403_fails_closed(self):
+        with self.assertRaises(sync.GitHubAPIError) as caught:
+            self.invoke(
+                patch_error=(403, "Resource not accessible")
+            )
+
+        self.assertEqual(caught.exception.status, 403)
 
 
 if __name__ == "__main__":

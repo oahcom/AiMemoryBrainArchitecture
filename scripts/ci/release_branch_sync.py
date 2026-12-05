@@ -6,6 +6,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -250,6 +251,8 @@ def sync_release_branch_to_main(
         raise GitHubAPIError(None, "Latest branch response has no object.sha")
 
     if latest_sha != branch_sha:
+        if latest_sha == main_sha:
+            return _result(branch, main_sha, "identical")
         warning = (
             "Branch moved during synchronization; refusing stale update: "
             "{}".format(branch)
@@ -271,6 +274,12 @@ def sync_release_branch_to_main(
     fresh_ahead = int(fresh.get("ahead_by", 0))
     fresh_behind = int(fresh.get("behind_by", 0))
     if (
+        fresh.get("status") == "identical"
+        or (fresh_ahead == 0 and fresh_behind == 0)
+    ):
+        return _result(branch, main_sha, "identical")
+
+    if (
         fresh.get("status") != "ahead"
         or fresh_ahead <= 0
         or fresh_behind != 0
@@ -283,13 +292,43 @@ def sync_release_branch_to_main(
             warning=warning,
         )
 
-    _api(
-        api, "PATCH",
-        api.path(
-            "git/refs/heads/" + urllib.parse.quote(branch, safe="")
-        ),
-        {"sha": main_sha, "force": False},
-    )
+    try:
+        _api(
+            api, "PATCH",
+            api.path(
+                "git/refs/heads/" + urllib.parse.quote(branch, safe="")
+            ),
+            {"sha": main_sha, "force": False},
+        )
+    except GitHubAPIError as exc:
+        if (
+            exc.status == 422
+            and "required status check" in str(exc).lower()
+        ):
+            warning = (
+                "GitHub deferred release branch update because required "
+                "status checks are pending: {}".format(branch)
+            )
+            LOG.warning(
+                "%s",
+                warning,
+                extra={
+                    "event": "pending_required_checks",
+                    "branch": branch,
+                    "main_sha": main_sha,
+                    "ahead_by": fresh_ahead,
+                    "behind_by": fresh_behind,
+                    "http_status": 422,
+                },
+            )
+            return _result(
+                branch, main_sha, "pending_required_checks",
+                updated=False,
+                ahead_by=fresh_ahead,
+                behind_by=fresh_behind,
+                warning=warning,
+            )
+        raise
     return _result(
         branch, main_sha, "fast_forwarded",
         updated=True, ahead_by=fresh_ahead, behind_by=fresh_behind,
@@ -316,24 +355,33 @@ def sync_active_release_branches_to_main(
     dry_run: bool = False,
 ) -> List[Dict[str, Any]]:
     api = client or GitHubAPI(repo, request=request)
-    selected = list(branches) if branches is not None else _today_branches(now)
+    active_branches = _today_branches(now)
+    selected = (
+        list(branches) if branches is not None else active_branches
+    )
     results = []
 
-    today = _today_branches(now)[0]
-    archived_today = False
-    try:
-        api.get_tag("v" + today[len("release/"):].replace("-", "."))
-        archived_today = True
-    except GitHubAPIError as exc:
-        if exc.status != 404:
-            raise
-
     for branch in selected:
-        if not branch.startswith("release/"):
-            raise ValueError("Only release/YYYY-MM-DD branches are allowed")
-        if branch == today and archived_today:
+        if not re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", branch):
+            raise ValueError(
+                "Only release/YYYY-MM-DD branches are allowed"
+            )
+        try:
+            datetime.strptime(branch[len("release/"):], "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError(
+                "Invalid release branch calendar date: " + branch
+            ) from exc
+
+        tag = "v" + branch[len("release/"):].replace("-", ".")
+        try:
+            api.get_tag(tag)
             results.append(_result(branch, main_sha, "archived_branch_skip"))
             continue
+        except GitHubAPIError as exc:
+            if exc.status != 404:
+                raise
+
         results.append(sync_release_branch_to_main(
             repo, branch, main_sha,
             client=api, dry_run=dry_run,
@@ -348,7 +396,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--repo", default=os.environ.get(
         "GITHUB_REPOSITORY", "oahcom/AiMemoryBrainArchitecture"
     ))
-    parser.add_argument("--main-sha", default=os.environ.get("GITHUB_SHA"))
+    parser.add_argument("--main-sha", default=None)
     parser.add_argument("--branch", help="Synchronize one explicit release branch")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--json", action="store_true")

@@ -33,19 +33,28 @@ jobs:
 
       - name: Synchronize active release branches
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
           GITHUB_API_URL: ${{ github.api_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
           INPUT_BRANCH: ${{ inputs.branch }}
         run: |
           set -euo pipefail
 
+          if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+            echo "::error::REPO_ADMIN_TOKEN is required; refusing to use GITHUB_TOKEN."
+            exit 1
+          fi
+
           args=(
             --repo "${GITHUB_REPOSITORY}"
-            --main-sha "${GITHUB_SHA}"
             --json
           )
+
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            args+=(--main-sha "${GITHUB_SHA}")
+          fi
 
           if [[ -n "${INPUT_BRANCH:-}" ]]; then
             args+=(--branch "${INPUT_BRANCH}")
