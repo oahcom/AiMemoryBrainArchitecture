@@ -1086,7 +1086,7 @@ def run_release_train(
         if pending_tx is not None:
             with tempfile.TemporaryDirectory(prefix="aimba-release-recover-") as rdir:
                 repo_url = f"https://github.com/{repo}.git"
-                gh._git_remote(["clone", "--no-tags", "--branch", "main", repo_url, rdir])
+                gh._git_remote(["clone", "--no-tags", "--single-branch", "--branch", "main", repo_url, rdir])
                 gh._git_remote(["fetch", "origin", pending_tx["target_sha"]], cwd=rdir)
                 live_main = gh._run(["git", "rev-parse", "HEAD"], cwd=rdir).strip()
                 target_sha = str(pending_tx["target_sha"])
@@ -1134,7 +1134,7 @@ def run_release_train(
         release_tag: Optional[str] = None
         with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir:
             repo_url = f"https://github.com/{repo}.git"
-            gh._git_remote(["clone", "--no-tags", "--branch", "main", repo_url, tmpdir])
+            gh._git_remote(["clone", "--no-tags", "--single-branch", "--branch", "main", repo_url, tmpdir])
             gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
             gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
 
