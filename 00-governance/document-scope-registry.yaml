@@ -333,10 +333,6 @@ categorized_scopes:
 
 excluded:
 
-  AGENTS.md:
-    kind: not-documentation
-    reason: "Auto-loaded root CLI agent entrypoint for OpenCode/Codex/Claude Code (bilingual EN/ZH in-file); canonical specifications live in 14-ai-development/."
-
   ".github":
     kind: not-documentation
     reason: "CI configuration and issue/PR templates. They describe how the repository is checked, not what the architecture is; a workflow file makes no architectural claim."
