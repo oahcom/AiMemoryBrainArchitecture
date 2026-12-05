@@ -79,8 +79,10 @@ def _has_registered_outside_root_exclusion(path: str) -> bool:
     excluded = registry.partition("\nexcluded:\n")[2]
     if not excluded:
         return False
+    escaped_root = re.escape(parts[0])
+    key_pat = rf"(?:{escaped_root}|\"{escaped_root}\"|'{escaped_root}')"
     root_entry = re.search(
-        rf"(?m)^  {re.escape(parts[0])}:\n    kind: not-documentation\s*$",
+        rf"(?m)^  {key_pat}:\n    kind: not-documentation\s*$",
         excluded,
     )
     return root_entry is not None
