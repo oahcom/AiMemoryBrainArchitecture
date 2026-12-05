@@ -74,6 +74,12 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
+  - path: "crates/memory-storage-sqlite/src/restore_gate.rs"
+    relationship: implementation
+  - path: "scripts/ci/rt_contract.json"
+    relationship: implementation
+  - path: "scripts/ci/test_rt_20_crate_graph.py"
+    relationship: implementation
   - path: "14-ai-development/work-items/AID-2027-015/prompt-v1.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-015/session-evidence.md"
