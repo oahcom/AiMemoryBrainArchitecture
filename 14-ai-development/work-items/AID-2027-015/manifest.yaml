@@ -91,7 +91,8 @@ documentation:
 
 session_evidence:
   - role: implementation
-    issue_refs: [2797]
+    issue_refs:
+      - 2797
     implementing_ai_session: "6b139e7e-cf28-83ec-85f4-3cb46c0708b8"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-015/prompt-v1.md"
     executed_prompt_sha256: "b1787a71dd6fe6db74260b11e7442c726ba3f690f2373e02da95a04dadbaa2c9"
