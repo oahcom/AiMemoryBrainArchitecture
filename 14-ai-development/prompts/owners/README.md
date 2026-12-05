@@ -16,9 +16,9 @@ Each Owner has a separate ChatGPT conversation prompt. The prompt defines only t
 | H — BMCP Protocol Architect | [owner-session-v2.md](H/owner-session-v2.md) — Global contract v2 & release-train approval alignment |
 | I — Security & Governance Architect | [owner-session-v3.md](I/owner-session-v3.md) — Global contract v2 + security/Forget governance boundary clarified |
 
-The active table above lists the currently approved execution versions (`ACTIVE`). Newly authored or revised prompts remain `PROPOSED` until reviewed and accepted. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
+The active table above lists the execution versions that take effect (`ACTIVE`) once reviewed (2/2 independent cold-start reviews) and promoted to `main` via the daily 22:00 CST release train (`release_train.py` loads `scripts/ci/config/release-owners.json` strictly from `main`'s trusted Git ref, preventing premature activation before promotion). Unmerged branch drafts remain `PROPOSED` until promoted to `main`. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
 
-上表列出当前已批准的执行版本（`ACTIVE`）。新编写或修订的提示词在审查和批准前均为 `PROPOSED`。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
+上表列出经 2/2 独立冷启动审查通过并由每日 22:00 CST 发布列车合入 `main` 后正式生效的执行版本（`ACTIVE`；`release_train.py` 仅从 `main` 的可信 Git 引用读取 `scripts/ci/config/release-owners.json`，合入前不会提前激活）。未合入 `main` 的分支草稿均为 `PROPOSED`。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
 
 
 ## Historical prompt versions / 历史提示词版本

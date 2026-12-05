@@ -46,7 +46,7 @@ document_metadata:
 
 ## 1. Task inputs
 
-- Tracking Issue: `#2801`
+- Tracking Issue: `#2804`
 - Pull Request: `#2799` (`feat/release-train-owner-prompts-v2-v3` -> `main`)
 - Governance constraints: version immutability for executed Owner prompt files (`v1`/`v2` retained unchanged), daily 22:00 CST release-train promotion (no direct merges to `main`), `GOV-DOC-001` bilingual structural checks, and `release_approval.py` trusted Git ref enforcement.
 
