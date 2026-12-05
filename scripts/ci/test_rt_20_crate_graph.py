@@ -7,6 +7,8 @@ synthetic graph and requires identical, acyclic results every time.
 """
 
 import concurrent.futures
+import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -56,6 +58,75 @@ class Rt20DependencyGraphTests(unittest.TestCase):
         self.assertEqual(
             set(self.config.get("out_of_scope", {})), {"brain-bench"}
         )
+
+    def test_brain_bench_concurrency_bench_is_declared_and_present(self):
+        bench_root = ROOT / "benchmarks" / "brain-bench"
+        bench_source = bench_root / "benches" / "concurrency.rs"
+        bench_manifest = bench_root / "Cargo.toml"
+
+        self.assertTrue(
+            bench_source.is_file(),
+            "brain-bench concurrency benchmark source must exist",
+        )
+        self.assertTrue(
+            bench_manifest.is_file(),
+            "brain-bench Cargo.toml must exist",
+        )
+
+        manifest_text = bench_manifest.read_text(encoding="utf-8")
+        bench_sections = re.findall(
+            r"(?ms)^\[\[bench\]\]\s*(.*?)(?=^\[\[|\Z)",
+            manifest_text,
+        )
+        self.assertTrue(
+            any(
+                re.search(r'(?m)^name\s*=\s*"concurrency"\s*$', section)
+                for section in bench_sections
+            ),
+            'brain-bench Cargo.toml must declare [[bench]] name = "concurrency"',
+        )
+
+        package = self.packages.get("brain-bench")
+        self.assertIsNotNone(package, "brain-bench must be a workspace package")
+        self.assertEqual(
+            Path(package["manifest_path"]).resolve(),
+            bench_manifest.resolve(),
+            "brain-bench workspace package must resolve to its benchmark manifest",
+        )
+
+    def test_brain_bench_concurrency_bench_executes_successfully(self):
+        bench_manifest = ROOT / "benchmarks" / "brain-bench" / "Cargo.toml"
+        result = subprocess.run(
+            [
+                "cargo",
+                "bench",
+                "--offline",
+                "--manifest-path",
+                str(bench_manifest),
+                "--bench",
+                "concurrency",
+                "--",
+                "--quick",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        output = result.stdout + result.stderr
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"brain-bench concurrency benchmark failed:\n{output}",
+        )
+        for workload in (
+            "concurrent_forget_vs_read",
+            "multi_tenant_isolation",
+            "wal_long_reader",
+        ):
+            with self.subTest(workload=workload):
+                self.assertIn(workload, output)
 
     def test_each_member_maps_to_its_physical_crate(self):
         for name, package in sorted(self.packages.items()):
