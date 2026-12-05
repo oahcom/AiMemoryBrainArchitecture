@@ -772,6 +772,7 @@ class GitHubCLI:
         input_text: Optional[str] = None,
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
+        timeout: Optional[int] = None,
     ) -> str:
         proc = subprocess.run(
             list(args),
@@ -780,23 +781,32 @@ class GitHubCLI:
             capture_output=True,
             cwd=cwd,
             env=env,
+            timeout=timeout,
         )
         if proc.returncode != 0:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
-    def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None) -> str:
+    def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
         token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
         env = dict(os.environ)
+        cfg_items = [
+            ("http.version", "HTTP/1.1"),
+            ("http.lowSpeedLimit", "1000"),
+            ("http.lowSpeedTime", "30"),
+        ]
         if token:
             b64 = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
-            env["GIT_CONFIG_COUNT"] = "2"
-            env["GIT_CONFIG_KEY_0"] = "credential.helper"
-            env["GIT_CONFIG_VALUE_0"] = ""
-            env["GIT_CONFIG_KEY_1"] = "http.https://github.com/.extraheader"
-            env["GIT_CONFIG_VALUE_1"] = f"AUTHORIZATION: basic {b64}"
-        return self._run(["git", *subargs], cwd=cwd, env=env)
+            cfg_items.extend([
+                ("credential.helper", ""),
+                ("http.https://github.com/.extraheader", f"AUTHORIZATION: basic {b64}"),
+            ])
+        env["GIT_CONFIG_COUNT"] = str(len(cfg_items))
+        for idx, (k, v) in enumerate(cfg_items):
+            env[f"GIT_CONFIG_KEY_{idx}"] = k
+            env[f"GIT_CONFIG_VALUE_{idx}"] = v
+        return self._run(["git", *subargs], cwd=cwd, env=env, timeout=timeout)
 
     def reconcile_main_protection(self, required_checks: Sequence[str], *, locked: bool = True) -> None:
         """Declaratively reconcile main branch protection against the authoritative required contexts."""
@@ -1216,8 +1226,11 @@ def run_release_train(
                 for idx in range(0, len(rehearsed_prs), step):
                     chunk = rehearsed_prs[idx : idx + step]
                     batch_base = last_good_sha
+                    verified_subset_sha: Dict[Tuple[int, ...], str] = {}
+                    last_pushed_sha = ""
 
                     def test_subset(subset: Sequence[CandidatePR]) -> Tuple[bool, List[str]]:
+                        nonlocal last_pushed_sha
                         gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
                         for item in subset:
                             mproc = subprocess.run(
@@ -1232,7 +1245,11 @@ def run_release_train(
                                 return False, [f"merge conflict on PR #{item.number}"]
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                         gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
-                        return wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
+                        last_pushed_sha = cand_sha
+                        ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
+                        if ok:
+                            verified_subset_sha[tuple(p.number for p in subset)] = cand_sha
+                        return ok, failed
 
                     ok_items, bad_items = bisect_batch(chunk, test_subset)
                     for bad_pr, reasons in bad_items:
@@ -1241,14 +1258,37 @@ def run_release_train(
                         ejected.append({"number": bad_pr.number, "reason": reason_str})
 
                     if ok_items:
-                        gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
-                        for item in ok_items:
-                            gh._run(
-                                ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
-                                cwd=tmpdir,
+                        ok_key = tuple(p.number for p in ok_items)
+                        cached_sha = verified_subset_sha.get(ok_key)
+                        if cached_sha:
+                            gh._run(["git", "reset", "--hard", cached_sha], cwd=tmpdir)
+                            last_good_sha = cached_sha
+                            if last_pushed_sha != cached_sha:
+                                gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                                last_pushed_sha = cached_sha
+                            surviving_prs.extend(ok_items)
+                        else:
+                            gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                            for item in ok_items:
+                                gh._run(
+                                    ["git", "merge", "--no-ff", "-m", f"Release train ({today_branch}): merge PR #{item.number}", f"pr-{item.number}"],
+                                    cwd=tmpdir,
+                                )
+                            combined_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+                            gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                            last_pushed_sha = combined_sha
+                            comb_ok, comb_bad = wait_for_required_checks(
+                                gh.get_check_runs, combined_sha, required=active_required, timeout_seconds=timeout_per_pr
                             )
-                        last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                        surviving_prs.extend(ok_items)
+                            if comb_ok:
+                                last_good_sha = combined_sha
+                                surviving_prs.extend(ok_items)
+                            else:
+                                gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
+                                reason_str = "; ".join(comb_bad) or "failed combined staging checks"
+                                for item in ok_items:
+                                    gh.eject_pr(item.number, reason_str)
+                                    ejected.append({"number": item.number, "reason": reason_str})
 
                 # Phase 1C: Canonical A-I Approval Gate on staging (with reject -> eject -> rebuild -> re-verify loop)
                 owners_cfg = ra.load_release_owners_from_git(Path(tmpdir), main_sha)
@@ -1634,7 +1674,7 @@ def run_release_train(
                     _clear_tx_checkpoint(lock_path)
             finally:
                 try:
-                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir)
+                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
                 except Exception:
                     pass
 
@@ -1768,7 +1808,7 @@ def emergency_revert_tag(
             )
         finally:
             try:
-                gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir)
+                gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, timeout=30)
             except Exception:
                 pass
         if not ok:
