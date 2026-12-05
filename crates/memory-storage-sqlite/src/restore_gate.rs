@@ -335,29 +335,30 @@ impl super::SqliteMemoryStorage {
             .to_string_lossy();
 
         let staging_path: PathBuf = parent.join(format!(
-            "{}-restore-staging-{}-{}",
+            "{}-restore-staging-{}",
             file_name,
-            std::process::id(),
             STAGING_COUNTER.fetch_add(1, Ordering::SeqCst)
         ));
 
-        let staging_result = (|| -> Result<(), StorageError> {
-            let mut source =
-                std::fs::File::open(backup).map_err(|_| StorageError::TransactionUnavailable)?;
-            let mut staging_file = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&staging_path)
-                .map_err(|_| StorageError::TransactionUnavailable)?;
+        let mut source =
+            std::fs::File::open(backup).map_err(|_| StorageError::TransactionUnavailable)?;
 
+        let mut staging_file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&staging_path)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        let staging_result = (|| -> Result<(), StorageError> {
             copy(&mut source, &mut staging_file)
                 .map_err(|_| StorageError::TransactionUnavailable)?;
             staging_file
                 .sync_all()
                 .map_err(|_| StorageError::TransactionUnavailable)?;
-
             Ok(())
         })();
+
+        drop(staging_file);
 
         if let Err(error) = staging_result {
             remove_staging_files(&staging_path);
