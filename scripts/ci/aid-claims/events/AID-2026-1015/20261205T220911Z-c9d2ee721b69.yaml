@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261205T220911Z-c9d2ee721b69
+work_item_id: AID-2026-1015
+actor: oahcom
+created_at: '2026-12-05T22:09:16Z'
+reason: 'Bind AID-2026-1015 claim to PR #2815 for Issue #2811'
+related_pr: 2815
+claim_ref_sha: 382429c21d3ba5f3f9437548294f97362043c48b
+issue_number: 2811
+source_branch: fix/2811-release-branch-sync-and-canary
+repository: oahcom/AiMemoryBrainArchitecture
