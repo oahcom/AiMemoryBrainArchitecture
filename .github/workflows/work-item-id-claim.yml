@@ -46,7 +46,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, "release/*"]
     types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     # checks_requested only: a destroyed group needs no verdict, and reporting

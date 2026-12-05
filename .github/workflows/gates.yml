@@ -52,7 +52,7 @@ concurrency:
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "release/*"]
   # Which contexts are required on `main` is recorded in
   # scripts/ci/config/main-required-contexts.json, not in this file; do not
   # infer the set from the job names below. The queue only reports checks
