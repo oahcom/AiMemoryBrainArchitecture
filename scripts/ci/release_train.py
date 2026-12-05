@@ -1152,7 +1152,7 @@ def run_release_train(
                 if not session_db or not str(session_db).strip() or not Path(session_db).is_file():
                     raise RuntimeError("Owner approval gate requires a readable --session-db for SQLite provenance (Fail-Closed)")
             sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo) if (session_db and Path(session_db).is_file()) else None
-        today_branch_exists = gh.branch_exists(today_branch) if not dry_run else False
+        today_branch_exists = gh.branch_exists(today_branch)
         integration_sess_verifier = sess_verifier
         if today_branch_exists:
             if not session_db or not str(session_db).strip() or not Path(session_db).is_file():
@@ -1162,7 +1162,8 @@ def run_release_train(
                 )
             integration_sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo)
             # Freeze the daytime integration branch before inspecting its contents.
-            gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
+            if not dry_run:
+                gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
         prs = gh.list_ready_prs(today_branch=today_branch if today_branch_exists else None)
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 

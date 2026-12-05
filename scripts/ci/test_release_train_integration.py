@@ -185,6 +185,35 @@ class IntegrationWatchdogTests(unittest.TestCase):
 
 
 class ReleaseTrainLockLifecycleTests(unittest.TestCase):
+    def test_dry_run_scans_existing_today_branch_without_freezing_it(self) -> None:
+        today, nxt = "release/2026-12-05", "release/2026-12-06"
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "session.sqlite3"
+            db.touch()
+            gh = mock.Mock()
+            gh.branch_exists.return_value = True
+            gh.list_ready_prs.return_value = []
+
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.05"),
+                mock.patch.object(rt, "GitHubCLI", return_value=gh),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+            ):
+                result = rt.run_release_train(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    dry_run=True,
+                    lock_file=str(Path(td) / "release-train.lock"),
+                    require_review_evidence=False,
+                    session_db=str(db),
+                )
+
+            self.assertEqual(result["mode"], "dry_run")
+            gh.branch_exists.assert_called_once_with(today)
+            gh.list_ready_prs.assert_called_once_with(today_branch=today)
+            gh.reconcile_integration_release_protection.assert_not_called()
+
     def test_noop_rerun_keeps_already_released_today_branch_locked(self) -> None:
         today, nxt = "release/2026-12-05", "release/2026-12-06"
         with tempfile.TemporaryDirectory() as td:
