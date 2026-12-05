@@ -27,6 +27,16 @@ NORMATIVE_ROOTS = {
 # for other files in the same directory. Keep both rationales non-empty and
 # aligned with 00-governance/document-scope-registry.yaml.
 OUTSIDE_ROOT_EXCLUSIONS: dict[str, tuple[str, str]] = {
+    ".ai/BASELINE_PROMPT.md": (
+        "Repository-level AI coding-agent bootstrap prompt summarizing existing "
+        "governance pointers and release-train rules; it is runtime agent "
+        "tooling rather than a normative architecture contract, and the .ai "
+        "root is explicitly excluded as not-documentation in the GOV-DOC-002 "
+        "scope registry.",
+        "面向 AI 编码代理的仓库级基线引导提示词，仅汇总既有治理指针与发布列车规则，"
+        "属于运行时代理工具而非规范性架构契约；GOV-DOC-002 范围登记表已将 .ai "
+        "根目录明确排除为非架构文档。",
+    ),
     "benchmarks/brain-bench/README.md": (
         "Benchmark package usage and harness notes describe offline experiment "
         "mechanics, not architecture contracts or decisions; the benchmarks "
