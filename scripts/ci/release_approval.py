@@ -584,18 +584,22 @@ def dispatch_chatgpt_owner_eval_with_session(
     eval_cmd: Sequence[str],
     prompt: str,
     *,
-    timeout_seconds: int = 300,
+    timeout_seconds: int = 420,
     require_session_id: bool = True,
 ) -> tuple[str, str]:
     """Invoke stateless ChatGPT/so-mcp eval command and require verified_conversation_id on stderr (Fail-Closed)."""
-    proc = subprocess.run(
-        list(eval_cmd),
-        input=prompt,
-        capture_output=True,
-        text=True,
-        timeout=timeout_seconds,
-        check=True,
-    )
+    try:
+        proc = subprocess.run(
+            list(eval_cmd),
+            input=prompt,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or "").strip()[:800]
+        raise RuntimeError(f"Dispatcher exited with status {exc.returncode}: {detail}") from exc
     m = _DISPATCH_SESSION_RE.search(proc.stderr or "")
     sid = m.group(1) if m else ""
     if require_session_id and not sid:
