@@ -278,6 +278,31 @@ def _resolve_verified_raw_reply(
         except (OSError, json.JSONDecodeError):
             pass
 
+    if db_path.is_file():
+        try:
+            snap_con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5.0)
+            try:
+                snap_row = snap_con.execute(
+                    "SELECT messages_json FROM chatgpt_conversation_snapshots WHERE conversation_id = ? LIMIT 1",
+                    (sid,),
+                ).fetchone()
+            finally:
+                snap_con.close()
+            if snap_row and snap_row[0]:
+                msgs = json.loads(snap_row[0])
+                if isinstance(msgs, list):
+                    for msg in reversed(msgs):
+                        if not isinstance(msg, dict):
+                            continue
+                        if str(msg.get("role") or "").lower() != "assistant":
+                            continue
+                        candidate = msg.get("content")
+                        if isinstance(candidate, str) and candidate:
+                            if hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected_sha256:
+                                return candidate, "conversation_snapshot"
+        except (sqlite3.Error, json.JSONDecodeError):
+            pass
+
     inline_reply = evidence.get(f"{role}_reply")
     if isinstance(inline_reply, str) and inline_reply:
         if hashlib.sha256(inline_reply.encode("utf-8")).hexdigest() != expected_sha256:
