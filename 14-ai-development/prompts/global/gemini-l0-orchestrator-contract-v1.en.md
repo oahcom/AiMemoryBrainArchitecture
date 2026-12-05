@@ -52,3 +52,12 @@ Release-level approval is required from impacted Module Owners B–I, with Secur
 
 ## 7. Stop Conditions
 Stop and report BLOCKED if the base/HEAD is ambiguous, audit answers are missing, scope expands, a required context is missing or failing, reviewer sessions are not distinct, either of the two consecutive rounds finds a defect, prompts/replies cannot be hash-verified, cross-PR overlap is unresolved, branch protection is threatened, or any participant requests a forbidden direct merge. Human/authorized Owner decision is required to resume.
+
+## 8. OpenCode Manual Startup Fallback
+If OpenCode does not recognize the repository-root `opencode.json` or its `instructions` array, instruct the worker to start at the repository root and inject the bilingual guardrails plus launch guide explicitly:
+
+```bash
+opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md 14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md)"
+```
+
+Do not authorize implementation until the worker confirms all three instruction documents were loaded/read. If that command is unavailable, start `opencode` and paste the same concatenated contents as the first instruction message.
