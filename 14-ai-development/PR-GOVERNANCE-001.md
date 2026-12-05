@@ -311,3 +311,30 @@ Changes to this standard require a bilingual semantic-parity update and an exact
 Version 1.1 implementation details are maintained in the paired [English enforcement and evidence addendum](../docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md) and [Chinese enforcement and evidence addendum](../docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md). The addendum specifies exact-Head CI and bilingual gates, independent approval, prompt-hash/session audit evidence, CANDIDATE-to-DECIDED evidence, administrator-only branch protection actions for Issue #134, Issue #130 operational coverage audit, and rollback/emergency correction. The addendum remains PROPOSED until its PR is reviewed and merged; this link does not imply platform enforcement.
 
 Version 1.1 的执行细节见[英文强制执行与证据补充规范](../docs/en/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md)和[中文强制执行与证据补充规范](../docs/zh-CN/14-ai-development/PR-GOVERNANCE-001-ENFORCEMENT.md)。补充规范定义精确 Head CI 与双语门禁、独立审批、提示词哈希/会话审计证据、CANDIDATE 升级 DECIDED 的证据标准、Issue #134 仅管理员可执行的平台分支保护操作、Issue #130 运营覆盖审计以及回退/紧急纠正策略。补充规范在其 PR 经审查并合并前保持 PROPOSED；该链接不代表平台强制控制已经启用。
+
+
+## 11. Production release-train governance (normative) / 生产发布列车治理（规范性）
+
+**This section governs every change targeting `main` and supersedes any earlier description in this document that suggests direct manual/API merge or ordinary immediate integration to `main`.** The `main` branch is protected with `lock_branch: true`, `enforce_admins: true`, and `strict: true`. Direct manual or API merge to `main` is intentionally blocked (HTTP 405); no contributor, administrator, bot, or PR author may treat a green PR as permission to bypass the release train.
+
+**本节适用于所有目标为 `main` 的变更，并优先于本文任何暗示可直接手动/API 合并或即时集成到 `main` 的早期描述。** `main` 分支保护配置为 `lock_branch: true`、`enforce_admins: true`、`strict: true`。直接手动或 API 合并到 `main` 会被有意阻止（HTTP 405）；任何贡献者、管理员、机器人或 PR 作者均不得将 PR 检查全绿视为绕过发布列车的许可。
+
+The sole production promotion path is the daily `22:00 CST` (`UTC+08:00`) `aimba-release-train`, implemented by `scripts/ci/release_train.py`. It speculatively batch-merges eligible PRs onto `release/YYYY-MM-DD`, then requires all six exact-Head status checks, emitted by required-check app `app_id=15368`: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, and `Test reachability`. Missing, pending, skipped, failed, stale-Head, or wrong-app checks are not PASS. On batch failure the train automatically runs `bisect_batch`, ejects the failing PR(s), and marks them `release-ejected`; ejection is not a merge or an approval.
+
+唯一生产晋级路径是每日 `22:00 CST`（`UTC+08:00`）运行的 `aimba-release-train`，实现位于 `scripts/ci/release_train.py`。列车先将符合条件的 PR 试探性批量合并到 `release/YYYY-MM-DD`，随后要求由必需检查应用 `app_id=15368` 产出的六项精确 Head 状态检查全部通过：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。缺失、待定、跳过、失败、Head 过期或应用 ID 不符的检查均不算 PASS。批次失败时，列车自动运行 `bisect_batch`，剔除失败 PR，并标记 `release-ejected`；剔除不等于合并或批准。
+
+Promotion then requires the Fail-Closed cold-start approval gate in `scripts/ci/release_approval.py`: every impacted Module Owner B–I (including Security/Governance Owner I when its bilateral triggers apply) must independently return `APPROVE` for the exact release SHA, followed by Chief Owner A's independent cold-start `APPROVE`. Owner approvals must be SHA-bound and use distinct durable sessions; a rejection, missing approval, duplicate session, or SHA mismatch blocks promotion. Only after this gate passes may the train fast-forward `main` and create the `vYYYY.MM.DD` tag and corresponding GitHub Release.
+
+通过检查后，还必须通过 `scripts/ci/release_approval.py` 中 Fail-Closed 的冷启动批准门禁：所有受影响的模块 Owner B–I（包括双边触发条件适用时的安全与治理 Owner I）必须针对准确的 release SHA 独立给出 `APPROVE`，随后由 Chief Owner A 以独立冷启动会话给出 `APPROVE`。Owner 批准必须绑定 SHA、使用彼此不同且可持久验证的会话；任何拒绝、缺失批准、会话重复或 SHA 不匹配都会阻止晋级。只有该门禁通过后，列车才可将 `main` 快进至发布提交，并创建 `vYYYY.MM.DD` 标签及对应 GitHub Release。
+
+**PR admission is independently Fail-Closed.** Before a PR can enter the train, its comments must contain a machine-verifiable `AIMBA_REVIEW_EVIDENCE` marker bound to the current exact `head_sha`. The evidence must prove three strictly distinct durable `so-mcp` sessions: one worker and two cold-start reviewers. Both reviewer prompts must be bound to that Head SHA; each reviewer must have a distinct durable `reply_sha256` and a Fail-Closed `Final Verdict: APPROVE`. The verdict must be `APPROVE_2X`. Missing, malformed, stale, duplicated, non-durable, or non-APPROVE evidence excludes the PR; GitHub account-name differences alone do not establish session independence. The canonical marker shape is:
+
+**PR 准入另行执行 Fail-Closed。** PR 进入列车前，其评论必须包含绑定当前准确 `head_sha` 的机器可验证 `AIMBA_REVIEW_EVIDENCE` 标记。证据必须证明三个严格不同且可持久验证的 `so-mcp` 会话：一个 worker 和两个冷启动 reviewer。两个 reviewer 的提示词都必须绑定该 Head SHA；每个 reviewer 都必须具有各自不同且可持久验证的 `reply_sha256`，并给出 Fail-Closed 的 `Final Verdict: APPROVE`。最终 verdict 必须为 `APPROVE_2X`。缺失、格式错误、过期、重复、不可持久验证或非 APPROVE 的证据均使 PR 不具备准入资格；仅 GitHub 账号名称不同不能证明会话独立。规范标记形状如下：
+
+```html
+<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char SHA>","worker_session":"<so-mcp session>","reviewer_1":"<distinct cold-start session>","reviewer_2":"<distinct cold-start session>","reviewer_1_reply_sha256":"<sha256>","reviewer_2_reply_sha256":"<sha256>","verdict":"APPROVE_2X"} -->
+```
+
+No PR is merged directly to `main`, including by an administrator or automation outside the release-train promotion transaction. Contributors must keep work on PR branches and treat `release-ejected` as a blocking disposition requiring remediation and fresh evidence. The release-train scripts and their machine-checked contracts are authoritative implementation references; this section is the contributor-facing normative rule.
+
+任何 PR 均不得直接合并到 `main`，管理员或发布列车晋级事务之外的自动化也不例外。贡献者必须将工作保留在 PR 分支上，并将 `release-ejected` 视为阻断处置，完成修复并重新提供证据后方可重新准入。发布列车脚本及其机器检查契约是权威实现依据；本节是面向贡献者的规范规则。
