@@ -19,7 +19,7 @@ date: "2026-12-04"
 repository: oahcom/AiMemoryBrainArchitecture
 
 base_branch: main
-base_commit_sha: "71c422e81be5a3f251b13cae56c84cf9b9fe5618"
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 tracking_issue: "#2772"
 
 prompt_file: "14-ai-development/work-items/AID-2027-011/prompt-v1.md"
@@ -75,7 +75,7 @@ evidence:
     verification_status: RECORDED
   - type: base_commit
     description: >-
-      Declared base commit is 71c422e81be5a3f251b13cae56c84cf9b9fe5618.
+      Declared base commit is 40afc35eb83761aa0f64dac893198bb064542a49.
     verification_status: PENDING
   - type: human_review
     description: >-
