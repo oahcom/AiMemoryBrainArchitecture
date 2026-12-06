@@ -7,7 +7,9 @@ The PR is based on `40afc35eb83761aa0f64dac893198bb064542a49` and its recorded
 head is `6545b39e4d1619de63306d23c54118ef4aaf38a7`.
 
 The work concerns seven architecture-convergence documents under
-`docs/architecture-convergence/`. implementing_ai_session: 6b1510a8-2ae8-83ec-bb71-db0b06221b96
+`docs/architecture-convergence/`.
+
+implementing_ai_session: 6b1510a8-2ae8-83ec-bb71-db0b06221b96
 
 The identifier above is the session recorded in the manifest. Its ownership
 is not independently confirmed by an external session registry.
