@@ -26,6 +26,25 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+try:
+    from .release_prompt_budget import (
+        MAX_PROMPT_CHARS,
+        PromptBudgetExceededError,
+        matching_module_owners,
+        normalize_repo_path,
+        prepare_owner_review_inputs,
+        validate_prompt_budget,
+    )
+except ImportError:
+    from release_prompt_budget import (
+        MAX_PROMPT_CHARS,
+        PromptBudgetExceededError,
+        matching_module_owners,
+        normalize_repo_path,
+        prepare_owner_review_inputs,
+        validate_prompt_budget,
+    )
+
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
 
 APPROVAL_BLOCK_RE = re.compile(
@@ -280,28 +299,14 @@ def resolve_impacted_owners(
     config: Mapping[str, Any],
 ) -> tuple[list[str], str]:
     """Deterministically resolve impacted module owners (B-I) and chief owner (A)."""
-    owners_map = config["owners"]
     chief = str(config["chief_owner"]).upper()
     impacted: set[str] = set()
 
     for raw_path in changed_paths:
-        norm = raw_path.strip()
-        while norm.startswith("./"):
-            norm = norm[2:]
-        norm = norm.lstrip("/")
+        norm = normalize_repo_path(raw_path)
         if not norm:
             continue
-        lower = norm.lower()
-        for owner_id, spec in owners_map.items():
-            oid = str(owner_id).upper()
-            if oid == chief:
-                continue
-            prefixes = spec.get("path_prefixes") or []
-            if any(norm.startswith(p) for p in prefixes):
-                impacted.add(oid)
-            keywords = spec.get("bilateral_path_keywords") or []
-            if any(kw.lower() in lower for kw in keywords):
-                impacted.add(oid)
+        impacted.update(matching_module_owners(norm, config))
 
     return sorted(impacted), chief
 
@@ -318,17 +323,26 @@ def build_owner_review_prompt(
     diff_summary: str,
     prior_module_approvals: Sequence[OwnerApproval] = (),
     trusted_ref: str | None = None,
+    max_prompt_chars: int = MAX_PROMPT_CHARS,
 ) -> str:
     """Build a self-contained cold-start ChatGPT prompt reusing the repo baseline prompt."""
-    spec = config["owners"][owner_id]
+    owner = owner_id.upper()
+    spec = config["owners"][owner]
     baseline_prompt = _read_repo_file(repo_root, spec["prompt_path"], trusted_ref=trusted_ref).strip()
+
+    owner_files, owner_diff, coverage_index = prepare_owner_review_inputs(
+        owner,
+        config,
+        changed_files,
+        diff_summary,
+    )
 
     role = spec["role"]
     is_chief = bool(spec.get("is_chief_owner"))
     stage_label = (
         "FINAL CHIEF RELEASE OWNER SIGN-OFF (Stage 2)"
         if is_chief
-        else f"MODULE OWNER RELEASE GATE — Owner {owner_id} (Stage 1)"
+        else f"MODULE OWNER RELEASE GATE — Owner {owner} (Stage 1)"
     )
 
     prior_block = ""
@@ -342,24 +356,24 @@ def build_owner_review_prompt(
         prior_block = "\n".join(lines) + "\n\n"
 
     pr_list = ", ".join(f"#{n}" for n in pr_numbers) if pr_numbers else "(none)"
-    files_preview = "\n".join(f"- `{f}`" for f in changed_files[:80])
-    if len(changed_files) > 80:
-        files_preview += f"\n- ... ({len(changed_files) - 80} more files)"
+    files_preview = "\n".join(f"- `{f}`" for f in owner_files)
+    chief_index_block = coverage_index + "\n\n" if coverage_index else ""
 
-    return (
+    prompt = (
         f"{baseline_prompt}\n\n"
         f"---\n"
         f"# {stage_label}\n"
-        f"- Role: Owner {owner_id} — {role}\n"
+        f"- Role: Owner {owner} — {role}\n"
         f"- Candidate Branch: `{release_branch}`\n"
         f"- Candidate HEAD SHA (must match verbatim): `{release_sha}`\n"
         f"- Included PRs: {pr_list}\n\n"
         f"- Release Train Context: `{release_branch}` is the pre-promotion staging branch already merged with the included PRs and verified green on all required CI checks. Individual PRs intentionally remain OPEN on GitHub until Phase 2 atomic fast-forward promotion after Owner approval.\n\n"
         f"{prior_block}"
+        f"{chief_index_block}"
         f"## Changed Files (`main..{release_branch}`)\n"
         f"{files_preview}\n\n"
         f"## Diff Summary\n"
-        f"{diff_summary[:6000]}\n\n"
+        f"{owner_diff}\n\n"
         f"## Anti-Bias & Independent Verification\n"
         f"- Default stance: skeptical and adversarial; independently review the candidate, NOT a rubber-stamp exercise.\n"
         f"- Do NOT anchor on green CI checks, prior Stage 1 approvals, or another owner's conclusions; independently validate every material claim.\n"
@@ -374,12 +388,18 @@ def build_owner_review_prompt(
         f"End your response with the exact machine-verifiable block as raw plain text "
         f"(do NOT wrap it in a Markdown code fence such as ```yaml or ```, and do NOT prefix lines with '>'):\n\n"
         f"AIMBA_RELEASE_APPROVAL:\n"
-        f"owner: {owner_id}\n"
+        f"owner: {owner}\n"
         f"release_sha: {release_sha}\n"
         f"session_id: NOT_AVAILABLE (if your own so-mcp UUID is not directly visible in-context; otherwise use the visible UUID)\n"
         f"verdict: APPROVE or REJECT\n"
         f"rejected_prs: <comma-separated PR numbers if REJECT, else none>\n"
         f"summary: <concise one-line rationale>\n"
+    )
+    return validate_prompt_budget(
+        prompt,
+        owner,
+        baseline_prompt,
+        max_prompt_chars=max_prompt_chars,
     )
 
 

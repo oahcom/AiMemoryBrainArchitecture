@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import tempfile
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 
+from scripts.ci.release_prompt_budget import (
+    filter_diff_summary,
+    partition_changed_files,
+)
 from scripts.ci.release_train import (
     CandidatePR,
     READY_LABEL,
@@ -27,6 +34,92 @@ def _ev_comment(sha: str, w: str = "s-worker", r1: str = "s-rev1", r2: str = "s-
 
 
 class ReleaseTrainTests(unittest.TestCase):
+    def test_release_diff_dispatch_preserves_cross_owner_rename_and_long_path(self):
+        def git(repo, *args):
+            return subprocess.check_output(
+                ["git", *args],
+                cwd=repo,
+                text=True,
+                stderr=subprocess.PIPE,
+            ).strip()
+
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            git(repo, "init", "-b", "main")
+            git(repo, "config", "user.name", "Release Train Test")
+            git(repo, "config", "user.email", "release-test@example.invalid")
+
+            old_path = "crates/memory-domain/src/old.rs"
+            long_new_path = (
+                "crates/memory-compiler/"
+                + ("long_component_" * 8)
+                + "module.rs"
+            )
+            self.assertGreater(len(long_new_path), 100)
+
+            old_file = repo / old_path
+            old_file.parent.mkdir(parents=True)
+            old_file.write_text("before\n", encoding="utf-8")
+            git(repo, "add", ".")
+            git(repo, "commit", "-m", "base")
+            main_sha = git(repo, "rev-parse", "HEAD")
+
+            new_file = repo / long_new_path
+            new_file.parent.mkdir(parents=True)
+            git(repo, "mv", old_path, long_new_path)
+            new_file.write_text("after\n", encoding="utf-8")
+            git(repo, "add", "-A")
+            git(repo, "commit", "-m", "move across owner domains")
+            last_good_sha = git(repo, "rev-parse", "HEAD")
+
+            revision = f"{main_sha}..{last_good_sha}"
+            raw_changed = subprocess.check_output(
+                [
+                    "git", "-c", "core.quotePath=false", "diff",
+                    "--no-renames", "--name-only", "-z", revision,
+                ],
+                cwd=repo,
+            ).decode("utf-8")
+            changed_files = [
+                path for path in raw_changed.split("\x00") if path
+            ]
+
+            self.assertIn(old_path, changed_files)
+            self.assertIn(long_new_path, changed_files)
+
+            config = {
+                "chief_owner": "A",
+                "owners": {
+                    "A": {"path_prefixes": ["scripts/"]},
+                    "B": {"path_prefixes": ["crates/memory-domain/"]},
+                    "E": {"path_prefixes": ["crates/memory-compiler/"]},
+                },
+            }
+            slices, _counts = partition_changed_files(
+                changed_files, config,
+            )
+            self.assertIn(old_path, slices["B"])
+            self.assertIn(long_new_path, slices["E"])
+
+            diff_summary = subprocess.check_output(
+                [
+                    "git", "-c", "core.quotePath=false", "diff",
+                    "--stat=1000,1000", revision,
+                ],
+                cwd=repo,
+                text=True,
+            )
+            self.assertIn(long_new_path, diff_summary)
+
+            owner_e_diff = filter_diff_summary(
+                diff_summary, "E", config, slices["E"],
+            )
+            owner_a_diff = filter_diff_summary(
+                diff_summary, "A", config, slices["A"],
+            )
+            self.assertIn(long_new_path, owner_e_diff)
+            self.assertNotIn(long_new_path, owner_a_diff)
+
     def test_daily_release_branches_and_tag_cst_year_rollover(self) -> None:
         dt = datetime(2026, 12, 31, 14, 0, 0, tzinfo=timezone.utc)
         today, nxt = daily_release_branches(dt)
