@@ -64,7 +64,9 @@ Base branch: `main`
 
 Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
 
-Frozen PR head for this evidence snapshot: `f38960a62b7a99afee6f9bf63694e987a4fe4691`
+Evidence snapshot taken at: `f38960a62b7a99afee6f9bf63694e987a4fe4691`
+
+Later commits to this Work Item only add the required evidence sections and update manifest bookkeeping; they do not change `ARCHITECTURE_ROADMAP.md` or `README.md` content. The commit that records this sentence is therefore a metadata binding, not a new review target.
 
 Changed paths at this frozen head:
 
