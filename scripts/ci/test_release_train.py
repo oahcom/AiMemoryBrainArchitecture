@@ -788,7 +788,7 @@ class ReleaseTrainTests(unittest.TestCase):
                         state["cand_sha"] = real_run(self_gh, ["git", "rev-parse", "HEAD"], cwd=cwd).strip()
                     return out
 
-                def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None):
+                def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None, retry_transient=False):
                     argv = list(args)
                     if argv[:2] == ["gh", "pr"] and argv[2:3] == ["list"]:
                         return "[]"
@@ -800,7 +800,7 @@ class ReleaseTrainTests(unittest.TestCase):
                         return json.dumps(comments)
                     if argv[:1] == ["gh"]:
                         raise AssertionError(f"unexpected GitHub CLI call in offline test: {argv!r}")
-                    return real_run(self_gh, args, input_text=input_text, cwd=cwd, env=env)
+                    return real_run(self_gh, args, input_text=input_text, cwd=cwd, env=env, timeout=timeout, retry_transient=retry_transient)
 
                 lock_f = str(root / f"train-{scenario_name}.lock")
                 def fake_ensure_branch(self_gh, branch, sha):
@@ -1625,10 +1625,10 @@ class ReleaseTrainTests(unittest.TestCase):
 
             real_run = rt.GitHubCLI._run
 
-            def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
+            def fake_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None, retry_transient=False):
                 if args and args[0] == "git":
                     rewritten = [str(bare) if a.startswith("https://github.com/") else a for a in args]
-                    return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
+                    return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout, retry_transient=retry_transient)
                 return ""
 
             cand = rt.CandidatePR(
@@ -1745,6 +1745,7 @@ class ReleaseTrainTests(unittest.TestCase):
             "isDraft": False,
             "labels": [{"name": READY_LABEL}],
             "baseRefName": "main",
+            "state": "OPEN",
             "statusCheckRollup": [
                 {"name": "ci", "conclusion": "SUCCESS"},
                 {"context": "legacy-ci", "state": "PENDING"},
@@ -1781,8 +1782,56 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertEqual(view_calls[0][3], "101")
         self.assertEqual(
             view_calls[0][view_calls[0].index("--json") + 1],
-            "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+            "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state",
         )
+
+    def test_list_ready_prs_revalidates_phase_two_label_state_and_base(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        lightweight = [{
+            "number": 101,
+            "title": "Ready PR",
+            "headRefOid": "a" * 40,
+            "createdAt": "2026-12-05T00:00:00Z",
+            "isDraft": False,
+            "labels": [{"name": READY_LABEL}],
+            "baseRefName": "main",
+        }]
+        valid_detail = {
+            "number": 101,
+            "title": "Ready PR",
+            "headRefOid": "a" * 40,
+            "createdAt": "2026-12-05T00:00:00Z",
+            "isDraft": False,
+            "labels": [{"name": READY_LABEL}],
+            "baseRefName": "main",
+            "state": "OPEN",
+            "statusCheckRollup": [],
+            "comments": [],
+        }
+        invalid_details = [
+            ("removed ready label", {"labels": []}),
+            ("closed PR", {"state": "CLOSED"}),
+            ("merged PR", {"state": "MERGED"}),
+            ("missing state", {"state": None}),
+            ("retargeted PR", {"baseRefName": "release/other"}),
+        ]
+
+        for scenario, changes in invalid_details:
+            with self.subTest(scenario=scenario):
+                detail = {**valid_detail, **changes}
+
+                def run_side_effect(args, **kwargs):
+                    if args[1:3] == ["pr", "list"]:
+                        return json.dumps(lightweight)
+                    if args[1:3] == ["pr", "view"]:
+                        return json.dumps(detail)
+                    self.fail(f"Unexpected command: {args}")
+
+                with mock.patch.object(gh, "_run", side_effect=run_side_effect):
+                    self.assertEqual(gh.list_ready_prs(), [])
 
     def test_github_cli_run_retries_transient_gateway_errors_with_backoff(self) -> None:
         from unittest import mock
@@ -1795,7 +1844,7 @@ class ReleaseTrainTests(unittest.TestCase):
             mock.patch("scripts.ci.release_train.subprocess.run", side_effect=[failure, failure, failure, success]) as run,
             mock.patch("scripts.ci.release_train.time.sleep") as sleep,
         ):
-            self.assertEqual(gh._run(["gh", "api", "test"]), "ok")
+            self.assertEqual(gh._run(["gh", "api", "test"], retry_transient=True), "ok")
         self.assertEqual(run.call_count, 4)
         self.assertEqual([c.args[0] for c in sleep.call_args_list], [2, 4, 8])
 
@@ -1814,9 +1863,42 @@ class ReleaseTrainTests(unittest.TestCase):
                     mock.patch("scripts.ci.release_train.time.sleep") as sleep,
                 ):
                     with self.assertRaises(RuntimeError):
-                        gh._run(["gh", "api", "test"])
+                        gh._run(["gh", "api", "test"], retry_transient=True)
                 self.assertEqual(run.call_count, 4)
                 self.assertEqual([c.args[0] for c in sleep.call_args_list], [2, 4, 8])
+
+    def test_github_cli_run_does_not_retry_mutations_but_retries_opted_in_queries(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        failure = mock.Mock(returncode=1, stderr="HTTP 502 Bad Gateway", stdout="")
+        success = mock.Mock(returncode=0, stderr="", stdout="ok")
+        with (
+            mock.patch("scripts.ci.release_train.subprocess.run", return_value=failure) as run,
+            mock.patch("scripts.ci.release_train.time.sleep") as sleep,
+        ):
+            with self.assertRaises(RuntimeError):
+                gh._run([
+                    "gh", "api", "-X", "POST",
+                    "repos/oahcom/AiMemoryBrainArchitecture/issues/101/labels",
+                ])
+        self.assertEqual(run.call_count, 1)
+        sleep.assert_not_called()
+
+        with (
+            mock.patch("scripts.ci.release_train.subprocess.run", side_effect=[failure, success]) as run,
+            mock.patch("scripts.ci.release_train.time.sleep") as sleep,
+        ):
+            self.assertEqual(
+                gh._run(
+                    ["gh", "api", "repos/oahcom/AiMemoryBrainArchitecture/commits/abc/check-runs"],
+                    retry_transient=True,
+                ),
+                "ok",
+            )
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [2])
 
     def test_github_cli_run_does_not_retry_non_transient_errors(self) -> None:
         from unittest import mock

@@ -781,6 +781,7 @@ class GitHubCLI:
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
         timeout: Optional[int] = None,
+        retry_transient: bool = False,
     ) -> str:
         for attempt in range(4):
             proc = subprocess.run(
@@ -799,7 +800,7 @@ class GitHubCLI:
                 r"\b(?:502|503|504)\b|bad gateway|service unavailable",
                 error,
                 re.IGNORECASE,
-            ) or attempt == 3:
+            ) or not retry_transient or attempt == 3:
                 raise RuntimeError(
                     f"Command failed ({proc.returncode}): {' '.join(args)}\n{error}"
                 )
@@ -825,7 +826,12 @@ class GitHubCLI:
         for idx, (k, v) in enumerate(cfg_items):
             env[f"GIT_CONFIG_KEY_{idx}"] = k
             env[f"GIT_CONFIG_VALUE_{idx}"] = v
-        return self._run(["git", *subargs], cwd=cwd, env=env, timeout=timeout)
+        command = ["git", *subargs]
+        if subargs and subargs[0] in {"fetch", "clone"}:
+            return self._run(
+                command, cwd=cwd, env=env, timeout=timeout, retry_transient=True
+            )
+        return self._run(command, cwd=cwd, env=env, timeout=timeout)
 
     def reconcile_main_protection(self, required_checks: Sequence[str], *, locked: bool = True) -> None:
         """Declaratively reconcile main branch protection against the authoritative required contexts."""
@@ -878,7 +884,7 @@ class GitHubCLI:
         out = self._run([
             "gh", "pr", "list", "-R", self.repo, "--base", base,
             "--state", "open", "--limit", "1000", "--json", "number",
-        ])
+        ], retry_transient=True)
         return json.loads(out)
 
     def retarget_pr_base(self, pr_number: int, new_base: str) -> None:
@@ -890,7 +896,7 @@ class GitHubCLI:
         out = self._run([
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
             "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit",
-        ])
+        ], retry_transient=True)
         return json.loads(out)
 
     def tag_exists(self, tag: str) -> bool:
@@ -942,7 +948,10 @@ class GitHubCLI:
         )
 
     def get_branch_protection(self, branch: str) -> Dict[str, Any]:
-        out = self._run(["gh", "api", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection"])
+        out = self._run(
+            ["gh", "api", f"repos/{self.repo}/branches/{urllib.parse.quote(branch, safe='')}/protection"],
+            retry_transient=True,
+        )
         return json.loads(out)
 
     def _update_protection(self, branch: str, *, allow_force: Optional[bool], locked: bool) -> None:
@@ -1013,7 +1022,7 @@ class GitHubCLI:
                 "--state", "open",
                 "--limit", "500",
                 "--json", "number,title,headRefOid,createdAt,isDraft,labels,baseRefName",
-            ])
+            ], retry_transient=True)
             for item in json.loads(out):
                 num = int(item["number"])
                 if num in seen:
@@ -1028,8 +1037,18 @@ class GitHubCLI:
                 detail = json.loads(self._run([
                     "gh", "pr", "view", str(num), "-R", self.repo,
                     "--json",
-                    "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
-                ]))
+                    "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state",
+                ], retry_transient=True))
+                detail_labels = [
+                    lb.get("name", "") for lb in (detail.get("labels") or [])
+                ]
+                if (
+                    bool(detail.get("isDraft", False))
+                    or READY_LABEL not in detail_labels
+                    or str(detail.get("state") or "").upper() != "OPEN"
+                    or str(detail.get("baseRefName") or "") != base
+                ):
+                    continue
                 checks: Dict[str, str] = {}
                 for c in detail.get("statusCheckRollup") or []:
                     name = c.get("name") or c.get("context") or ""
@@ -1042,7 +1061,7 @@ class GitHubCLI:
                     head_sha=str(detail["headRefOid"]),
                     created_at=str(detail.get("createdAt") or ""),
                     is_draft=bool(detail.get("isDraft", False)),
-                    labels=[lb.get("name", "") for lb in (detail.get("labels") or [])],
+                    labels=detail_labels,
                     checks=checks,
                     comments=comments,
                     base_branch=str(detail.get("baseRefName") or base),
@@ -1050,7 +1069,10 @@ class GitHubCLI:
         return list(seen.values())
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
-        out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
+        out = self._run(
+            ["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"],
+            retry_transient=True,
+        )
         return json.loads(out).get("check_runs", [])
 
     def eject_pr(self, pr_number: int, reason: str) -> None:
@@ -1077,7 +1099,10 @@ class GitHubCLI:
         if not sha:
             return None
         if obj.get("type") == "tag":
-            tag_obj = json.loads(self._run(["gh", "api", f"repos/{self.repo}/git/tags/{sha}"]))
+            tag_obj = json.loads(self._run(
+                ["gh", "api", f"repos/{self.repo}/git/tags/{sha}"],
+                retry_transient=True,
+            ))
             return str((tag_obj.get("object") or {}).get("sha") or "").strip() or None
         return sha
 
