@@ -242,11 +242,12 @@ class ClassificationTests(unittest.TestCase):
 
 class BoardingTests(unittest.TestCase):
 
-    def evaluate(self, pr=None, train=None):
+    def evaluate(self, pr=None, train=None, repo="oahcom/AiMemoryBrainArchitecture"):
         return status.evaluate_pr_boarding(
             pr or good_pr(),
             train_state=train or good_train(),
             required_checks=REQUIRED,
+            repo=repo,
         )
 
     def test_valid_two_of_two_evidence_and_six_green_checks(self):
@@ -316,7 +317,7 @@ class BoardingTests(unittest.TestCase):
 
     def test_wrong_base_branch(self):
         result = self.evaluate(
-            pr=good_pr(base_branch="main")
+            pr=good_pr(base_branch="release/2026-12-01")
         )
         self.assertFalse(result["eligible"])
         self.assertTrue(any(
@@ -325,7 +326,33 @@ class BoardingTests(unittest.TestCase):
         ))
         self.assertEqual(
             result["next_action"],
-            "Run: gh pr edit 42 --base release/2026-12-05",
+            "Run: gh api -X PATCH repos/oahcom/AiMemoryBrainArchitecture/pulls/42 -f base=release/2026-12-05",
+        )
+
+    def test_main_base_is_eligible_for_release_train(self):
+        result = self.evaluate(pr=good_pr(base_branch="main"))
+        self.assertTrue(result["eligible"], result["blocking_reasons"])
+        self.assertEqual(result["blocking_reasons"], [])
+        self.assertEqual(
+            result["expected_base_branch"],
+            "release/2026-12-05",
+        )
+        self.assertIn("22:00 CST", result["next_action"])
+        self.assertIn("gh api -X PATCH", result["next_action"])
+        self.assertIn(
+            "base=release/2026-12-05",
+            result["next_action"],
+        )
+
+    def test_custom_repo_is_used_in_base_update_command(self):
+        result = self.evaluate(
+            pr=good_pr(base_branch="release/2026-12-01"),
+            repo="example/custom-repo",
+        )
+        self.assertIn(
+            "gh api -X PATCH repos/example/custom-repo/pulls/42 "
+            "-f base=release/2026-12-05",
+            result["next_action"],
         )
 
     def test_running_train_blocks_boarding(self):
@@ -576,6 +603,89 @@ class RunPreflightLockTests(unittest.TestCase):
             result["train_status"],
             "OPEN_FOR_INTEGRATION",
         )
+
+    def run_with_status_paths(
+        self,
+        lock_file,
+        status_file=None,
+        local_status=None,
+        fallback_status=None,
+    ):
+        with (
+            mock.patch.object(
+                release_train,
+                "daily_release_branches",
+                return_value=("release/2026-12-05", "release/2026-12-06"),
+            ),
+            mock.patch.object(
+                release_train,
+                "daily_release_tag",
+                return_value="v2026.12.05",
+            ),
+            mock.patch.object(
+                release_train_status,
+                "_gh_optional",
+                side_effect=[None, {"lock_branch": {"enabled": False}}],
+            ),
+            mock.patch.object(
+                release_train_status,
+                "_gh_api",
+                return_value=[],
+            ),
+            mock.patch.object(
+                release_train_status,
+                "read_train_status",
+                side_effect=[local_status, fallback_status],
+            ) as read_status,
+        ):
+            result = release_train_status.run_preflight(
+                "oahcom/AiMemoryBrainArchitecture",
+                lock_file=lock_file,
+                status_file=status_file,
+            )
+        return result, read_status
+
+    def test_default_status_fallback_records_actual_path(self):
+        fallback = {"state": "running"}
+        result, read_status = self.run_with_status_paths(
+            "/var/lib/aimba/release-train.lock",
+            fallback_status=fallback,
+        )
+        self.assertEqual(
+            read_status.call_args_list,
+            [
+                mock.call(Path("/var/lib/aimba/status.json")),
+                mock.call(Path(release_train_status.DEFAULT_STATUS_FILE)),
+            ],
+        )
+        self.assertEqual(result["local_status"], fallback)
+        self.assertEqual(
+            result["status_file"],
+            str(Path(release_train_status.DEFAULT_STATUS_FILE)),
+        )
+
+    def test_explicit_status_file_does_not_fall_back(self):
+        explicit = Path("/tmp/custom/status.json")
+        result, read_status = self.run_with_status_paths(
+            "/var/lib/aimba/release-train.lock",
+            status_file=str(explicit),
+            local_status=None,
+            fallback_status={"state": "running"},
+        )
+        read_status.assert_called_once_with(explicit)
+        self.assertIsNone(result["local_status"])
+        self.assertEqual(result["status_file"], str(explicit))
+
+    def test_lock_status_path_takes_priority_over_default(self):
+        lock_path = Path("/tmp/custom/status.json")
+        local = {"state": "running"}
+        result, read_status = self.run_with_status_paths(
+            "/tmp/custom/release-train.lock",
+            local_status=local,
+        )
+        read_status.assert_called_once_with(lock_path)
+        self.assertEqual(result["local_status"], local)
+        self.assertEqual(result["status_file"], str(lock_path))
 
 
 class MainPreflightTests(unittest.TestCase):

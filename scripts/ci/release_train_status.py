@@ -291,6 +291,7 @@ def evaluate_pr_boarding(
     *,
     train_state: Dict[str, Any],
     required_checks: Sequence[str],
+    repo: str = "oahcom/AiMemoryBrainArchitecture",
 ) -> Dict[str, Any]:
     import release_train as rt
 
@@ -317,7 +318,10 @@ def evaluate_pr_boarding(
     if draft:
         reasons.append("Draft PR cannot board.")
 
-    if not expected or base != expected:
+    allowed_bases = (
+        {"main", expected} if expected else {"main"}
+    )
+    if base not in allowed_bases:
         reasons.append(
             f"Base branch mismatch: expected {expected!r}, found {base!r}."
         )
@@ -402,9 +406,10 @@ def evaluate_pr_boarding(
         next_action = f"Reopen PR #{number}, then rerun preflight."
     elif draft:
         next_action = f"Mark PR #{number} ready for review, then rerun preflight."
-    elif not expected or base != expected:
+    elif base not in allowed_bases:
         next_action = (
-            f"Run: gh pr edit {number} --base {expected}"
+            f"Run: gh api -X PATCH repos/{repo}/pulls/{number} "
+            f"-f base={expected}"
             if expected else
             "Wait until an active integration branch is available, then rerun preflight."
         )
@@ -431,7 +436,13 @@ def evaluate_pr_boarding(
     elif reasons:
         next_action = "Resolve the remaining blocking reasons, then rerun preflight."
     else:
-        next_action = "PR is ready to board the release train."
+        if base == "main" and expected:
+            next_action = (
+                f"PR is eligible to board the 22:00 CST release train. "
+                f"For daytime integration, optionally run: gh api -X PATCH repos/{repo}/pulls/{number} -f base={expected}"
+            )
+        else:
+            next_action = "PR is ready to board the release train."
 
     eligible = not reasons
 
@@ -496,8 +507,16 @@ def run_preflight(
     )
     local = read_train_status(local_path)
 
-    if local is None and not status_file:
-        local = read_train_status(DEFAULT_STATUS_FILE)
+    default_path = Path(DEFAULT_STATUS_FILE)
+    if (
+        local is None
+        and not status_file
+        and local_path != default_path
+    ):
+        fallback = read_train_status(default_path)
+        if fallback is not None:
+            local = fallback
+            local_path = default_path
 
     tag_ref = _gh_optional(f"repos/{repo}/git/ref/tags/{tag}")
     protection = _gh_optional(
@@ -560,6 +579,7 @@ def run_preflight(
             pr_data,
             train_state=train,
             required_checks=rt.load_required_checks(),
+            repo=repo,
         )
         result["eligible"] = result["boarding"]["eligible"]
 
