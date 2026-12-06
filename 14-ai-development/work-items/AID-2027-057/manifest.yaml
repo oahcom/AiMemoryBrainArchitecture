@@ -99,7 +99,7 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-057/session-evidence.md"
 
 implementation:
-  status: NOT_STARTED
+  status: "NOT_STARTED"  # Schema enum for OPEN / NOT_IMPLEMENTED
   summary: >-
     Implementation remains OPEN / NOT_IMPLEMENTED. This work item records
     documentation and evidence only; the Forget/submission serialization
@@ -126,10 +126,11 @@ review:
   required: true
   status: PENDING
   implementation_identity: "ChatGPT conversation 6b150e60-0700-83e8-8f95-9b71abed31f8"
-  reviewer_identity: "conversation:6b155c8a-0d18-83ee-af77-0dc090c304d1 (independent reviewer, different account, cold-start session); verdict PASS, limited to blob-pinned bilingual parity across the six specification files"
+  reviewer_identity: "conversation:6b155c8a-0d18-83ee-af77-0dc090c304d1"
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-057/session-evidence.md"
-  blocker_reason: "Work Item independent review remains PENDING; the recorded PASS covers only bilingual parity across the six blob-pinned specification files, not the Work Item as a whole."
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/6fe006f69e81df458918a5604011a0348bb95248"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2848"
+  blocker_reason: "Work Item-wide independent review remains PENDING. The supplied reviewer PASS is limited to blob-pinned bilingual parity across the six specification files; the session-evidence record is contextual only and is not substituted for the Review Contract's permitted exact-head evidence."
   exception_ref: null
   reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
   reviewed_head_sha: "6fe006f69e81df458918a5604011a0348bb95248"
