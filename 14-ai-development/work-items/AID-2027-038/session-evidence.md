@@ -1,3 +1,4 @@
+>>
 ---
 document_metadata:
   steward: "Architecture Governance"
@@ -42,6 +43,15 @@ document_metadata:
 
 # Session Evidence — AID-2027-038
 
+## Session role / use case
+
+- Role: `implementation_authoring`
+- Implementing AI session: `6b151178-41b4-83e8-bd03-56b5b850af6a`
+- Orchestration-side account attribution: `acct3`
+- Related issue references: `[]`
+- Session reference status: `RECORDED`
+- Executed prompt provenance: `VERIFIED`
+
 ## Work item
 
 - Work Item ID: `AID-2027-038`
@@ -54,16 +64,7 @@ document_metadata:
 - Claim commit: `35bdc386901b3a4c0ec22076d6222950f4c4eb29`
 - Claim expires: `2026-12-20T09:00:36Z`
 
-## Session identity and role
-
-- Role: `implementation_authoring`
-- Implementing AI session: `6b151178-41b4-83e8-bd03-56b5b850af6a`
-- Orchestration-side account attribution: `acct3`
-- Related issue references: `[]`
-- Session reference status: `RECORDED`
-- Executed prompt provenance: `VERIFIED`
-
-## Executed prompt snapshot
+## Actual AI input
 
 - Snapshot file: `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
 - SHA-256: `fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a`
@@ -72,7 +73,7 @@ document_metadata:
 
 The three prompt integrity values were calculated by the orchestrator from the original bytes and Git blob of `prompt-v1.md`, recorded above, and are consistent with that file.
 
-## Scope and implementation record
+## AI-visible output
 
 This work item is a documentation-only convergence of the M18 architecture documentation entry points, style guidance, and glossary.
 
