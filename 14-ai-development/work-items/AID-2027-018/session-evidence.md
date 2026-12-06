@@ -145,7 +145,7 @@ Gap Register 记录的 13 个缺口为：
 
 The prompt identity above is operator-supplied. The file is to be placed
 byte-for-byte by the operator; this session has not independently hashed
-the resulting file at the time of the original record.
+the resulting file.
 ## Scope classification (frozen prompt authorization and registration requirements)
 
 ### Prompt-authorized business scope
@@ -173,7 +173,7 @@ No user-issued Session Evidence carve-out, Owner ruling, Owner authorization, or
 
 This classification does not assert Owner acceptance, technical-content approval, RT verdict approval, independent review, or PR acceptance.
 
-Session ownership and prompt execution provenance remain `NOT_VERIFIED`. The operator-supplied executed-prompt identity remains 63001 bytes with SHA-256 `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`; this section does not modify or reinterpret that execution record. The repository copy was subsequently whitespace-normalized to 62998 bytes with SHA-256 `48bdb99751c1a1537971c6e7109317a61cecc36d7377f63462df123919f1f894`, without changing prompt text. Execution provenance remains `NOT_VERIFIED`.
+Session ownership and prompt execution provenance remain `NOT_VERIFIED`. The recorded prompt snapshot remains 63001 bytes with SHA-256 `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`; this section does not modify or reinterpret the frozen snapshot.
 
 ## Evidence
 
@@ -181,8 +181,3 @@ See `14-ai-development/work-items/AID-2027-018/evidence.md` for the exact
 base SHA, the reported RT contract and Architecture Gates runner results,
 the 13 PROVEN / 7 PARTIAL verdict distribution, PR #2845 Head identity,
 and the reported baseline and Session Evidence gate states.
-
-
-## Repository artifact normalization addendum
-
-During PR #2845 merge-conflict repair, `prompt-v1.md` was normalized solely for `git diff --check`: two trailing-space bytes and one extra terminal blank-line byte were removed. No prompt text was changed. The current repository artifact is 62998 bytes, SHA-256 `48bdb99751c1a1537971c6e7109317a61cecc36d7377f63462df123919f1f894`, Git blob `8816784f2dd1e0a3901bdf43a1ca7c53aa09f4d0`. The operator-supplied executed-prompt identity remains 63001 bytes, SHA-256 `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`; it is retained as historical input evidence, not asserted as the current file identity. Execution provenance and session ownership remain `NOT_VERIFIED`.
