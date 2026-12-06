@@ -1,6 +1,6 @@
 # Session role / use case
 
-Implementation authoring for AID-2026-1014: reconcile the six existing PRODUCT-FIRST-001 research documents changed by PR #2851 with the Owner-approved V3 architecture freeze contract dated 2026-12-02. The implementing AI session is `6b1511af-4ad8-83ec-92ca-087d274fb0fc`.
+Implementation authoring for AID-2027-052: reconcile the six existing PRODUCT-FIRST-001 research documents changed by PR #2851 with the Owner-approved V3 architecture freeze contract dated 2026-12-02. The implementing AI session is `6b1511af-4ad8-83ec-92ca-087d274fb0fc`.
 
 ## Actual AI input
 
@@ -15,13 +15,13 @@ The material instructions included:
 - Do not modify governance registries, scripts, CI configuration, implementation crates, benchmarks, or other protected paths.
 - Keep the changes within the six existing research documents and provide bilingual reconciliation content.
 
-The executed prompt snapshot is recorded at `14-ai-development/work-items/AID-2026-1014/prompt-v1.md`. Its recorded byte count is 7055 and SHA-256 is `4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878`.
+The executed prompt snapshot is recorded at `14-ai-development/work-items/AID-2027-052/prompt-v1.md`. Its recorded byte count is 7055 and SHA-256 is `4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878`.
 
 ## Subsequent authorization
 
 The original dispatch prompt explicitly prohibited modifying `14-ai-development/**`, including creating or changing Work Item files in that tree.
 
-After that prompt was issued, a subsequent explicit instruction from the Owner authorized creation of the PR-specific Work Item directory under `14-ai-development/work-items/AID-*/`. The three files in `14-ai-development/work-items/AID-2026-1014/` were created under that later, narrower authorization. The authorization did not expand the research-document scope or permit changes to other `14-ai-development/**` paths.
+After that prompt was issued, a subsequent explicit instruction from the Owner authorized creation of the PR-specific Work Item directory under `14-ai-development/work-items/AID-*/`. The three files in `14-ai-development/work-items/AID-2027-052/` were created under that later, narrower authorization. The authorization did not expand the research-document scope or permit changes to other `14-ai-development/**` paths.
 
 Authorization source reference: `NOT_AVAILABLE`.
 

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-1014
+work_item_id: AID-2027-052
 title: "Reconcile PRODUCT-FIRST-001 research documents with the approved V3 architecture contract"
 class: DOC
 risk: R1
@@ -31,16 +31,16 @@ scope:
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-04-SECURITY-GOVERNANCE.md"
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-05-AGENT-RUNTIME.md"
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md"
-    - "14-ai-development/work-items/AID-2026-1014/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-052/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-052/session-evidence.md"
   out_of_scope:
     - "00-governance/**"
     - "scripts/**"
     - ".github/**"
     - "crates/**"
     - "benchmarks/**"
-    - "14-ai-development/** except 14-ai-development/work-items/AID-2026-1014/**"
+    - "14-ai-development/** except 14-ai-development/work-items/AID-2027-052/**"
     - "14-ai-development/work-items/INDEX.md"
   contract:
     - "The approved V3 architecture contract takes precedence over conflicting historical product recommendations."
@@ -145,23 +145,23 @@ documentation:
     relationship: reference
   - path: "docs/research/product-first/PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-1014/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-052/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-052/session-evidence.md"
     relationship: evidence
 
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: "6b1511af-4ad8-83ec-92ca-087d274fb0fc"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
     executed_prompt_sha256: "4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878"
     executed_prompt_bytes: 7055
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-052/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -177,9 +177,9 @@ implementation:
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-04-SECURITY-GOVERNANCE.md"
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-05-AGENT-RUNTIME.md"
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md"
-    - "14-ai-development/work-items/AID-2026-1014/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-052/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-052/session-evidence.md"
   tests: []
 
 review:
