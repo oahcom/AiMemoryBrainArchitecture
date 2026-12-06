@@ -1,5 +1,4 @@
-
-<escape>---</escape>
+---
 document_metadata:
   domain: memory-context
   role: normative-standard
@@ -12,12 +11,17 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "仅完成规范架构收敛；§6.6 明确限定保留的基线实现证据范围；PR CI 仅重跑了 CI 日志中明确出现名称的基线登记测试，日志中未出现的测试不声明为经 CI 验证。"
     usage_status: Active
-    modification_status: Revised
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
+    canonical_conflict_status: None
   steward: "Architecture Governance"
-<escape>---</escape>
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
 
 # Context Version 契约收敛
 
@@ -37,7 +41,7 @@ Storage 负责已提交状态和幂等记录的持久化、唯一性约束、事
 - **G：** 定义 Context 数据与提交语义；检查必需字段、形状、存在性、绑定、等式判据及拒绝结果。G 不取得 I 授权或 D canonical 状态的权威。
 - **Storage：** 强制执行持久化唯一性和原子写入。Storage 不重新定义逻辑授权或血缘契约。
 
-本文补充 `context-versioning.md` 和 `context-version-immutability-decision.md`。对于本文明确列出的条款和历史覆盖记录，本文是具有约束力的规范澄清。上述文件中的其他无关要求继续有效。
+本文补充 `context-versioning.md` 和 `context-version-immutability-decision.md`。对于本文明确列出的条款和历史覆盖记录，本文是具有约束力的规范澄清。上述文件中的其他无关要求继续有效。本文与同目录下的 `context-version-contract-convergence.zh-CN.md` 构成双语配对；由于 DM-12 仅接受位于 `docs/en/` 和 `docs/zh-CN/` 下的对应目标文件，且本文档对未提供的此类镜像不作声明，因此 `bilingual_counterpart` 保持 null。
 
 除非独立实现验证记录明确证明，否则本文中的规范要求均为 **SPEC-DEFINED**。§6.6 按条目记录实现状态，登记状态可以是 `IMPL-UNVERIFIED`；CI 日志仅对日志中明确出现名称的测试提供有限佐证。`IMPL-VERIFIED` 仍作为状态词保留在下方状态词汇表中，但不表示 §6.6 的任何登记已具有该状态。
 
@@ -380,7 +384,7 @@ Replay 必须验证以下全部条件：
 
 Storage 负责持久化 ledger、两项唯一性约束、原子预留与提交、崩溃恢复，以及幂等记录与已提交 ContextVersion 之间的一致性。
 
-G 仅定义逻辑 key、查询顺序、replay 绑定和冲突语义。内存 map、进程内 retry 或非原子的 check-then-insert 均不能证明持久化幂等性。
+G 仅定义逻辑 key、查询顺序、replay 绑定和冲突语义。内存 map、进程内 retry 或非原子的 check-then-insert 均不能证明持久化幂等性。辅助唯一索引项与其对应的主幂等记录必须具有相同的保留生命周期和到期边界；辅助索引不得使用独立 TTL。幂等窗口时长必须由 G 针对 operation family 及绑定到记录的 policy version 在规范策略中定义；调用方和 Storage 均不得自行选择或延长该时长。对于终态结果，到期时间以该结果首次被持久化记录的时间戳为基准，不以查询、replay 或最后一次命中时间为基准；进行中的预留不得过期。在 `outcome_recorded_at + window` 时，Storage 必须在同一事务中原子删除辅助索引项及其对应的主幂等记录。如果无法完成成对删除，必须保留两条记录并重试清理；Storage 不得单独删除任一侧，也不得留下孤立的主记录或索引项。过期清理不得删除或级联删除已提交的 ChangeSet 或 ContextVersion。成对过期删除成功后，再次提交相同 `(principal, caller_key)` 应被视为幂等窗口之外的新请求；此前的跨 Context 冲突不再适用，必须重新执行常规查询和预留流程。
 
 **状态：SPEC-DEFINED。** 本节解决 #1143。
 

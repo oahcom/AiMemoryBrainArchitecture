@@ -1,5 +1,4 @@
-
-<escape>---</escape>
+---
 document_metadata:
   domain: memory-context
   role: normative-standard
@@ -12,12 +11,17 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Normative architecture convergence only; baseline implementation evidence is scoped explicitly in Section 6.6; PR CI reran only the baseline-listed tests whose exact names appear in the CI log, and no test absent from that log is claimed as CI-verified."
     usage_status: Active
-    modification_status: Revised
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     normative_status: Normative
+    canonical_conflict_status: None
   steward: "Architecture Governance"
-<escape>---</escape>
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
 
 # Context Version Contract Convergence
 
@@ -37,7 +41,7 @@ These responsibilities are distinct:
 - **G:** defines Context data and commit semantics; checks required fields, shape, presence, bindings, equality predicates and rejection outcomes. G does not become the authority for I authorization or D canonical state.
 - **Storage:** enforces durable uniqueness and atomic persistence. Storage does not redefine the logical authorization or lineage contract.
 
-This document supplements `context-versioning.md` and `context-version-immutability-decision.md`. It is the controlling clarification for the clauses and historical coverage records explicitly identified here. Unrelated requirements in those documents remain in force.
+This document supplements `context-versioning.md` and `context-version-immutability-decision.md`. It is the controlling clarification for the clauses and historical coverage records explicitly identified here. Unrelated requirements in those documents remain in force. This document is a same-directory bilingual pair with `context-version-contract-convergence.zh-CN.md`; it does not declare `docs/` mirrors because DM-12 accepts counterpart targets only under `docs/en/` and `docs/zh-CN/`, and no such mirrored files are provided by this document pair.
 
 Normative requirements in this document are **SPEC-DEFINED** unless an independent implementation verification record explicitly establishes otherwise. Section 6.6 records implementation status per entry and may classify entries as `IMPL-UNVERIFIED`; CI logs provide limited corroboration only for tests whose names explicitly appear in the logs. `IMPL-VERIFIED` remains defined in the status vocabulary below, but is not asserted for any Section 6.6 registration.
 
@@ -380,7 +384,7 @@ A conflict MUST NOT disclose or return another Context's version or Entries.
 
 Storage owns durable ledger persistence, both uniqueness constraints, atomic reservation and commit, crash recovery and consistency between the idempotency record and the committed ContextVersion.
 
-G defines the logical key, lookup order, replay bindings and conflict semantics only. An in-memory map, process-local retry or non-atomic check-then-insert does not establish durable idempotency.
+G defines the logical key, lookup order, replay bindings and conflict semantics only. An in-memory map, process-local retry or non-atomic check-then-insert does not establish durable idempotency. The auxiliary unique-index entry and its corresponding primary idempotency record MUST have the same retention lifetime and expiration boundary; the auxiliary index MUST NOT have an independent TTL. The idempotency window duration MUST be defined by G's normative policy for the operation family and policy version bound to the record; neither the caller nor Storage may select or extend that duration. For a terminal outcome, expiration is determined from the timestamp at which that outcome is first durably recorded, not from record lookup, replay, or the last hit; an in-progress reservation MUST NOT expire. At `outcome_recorded_at + window`, Storage MUST atomically delete the auxiliary index entry and its corresponding primary idempotency record in one transaction. If paired deletion cannot be completed, both records MUST be retained and the cleanup retried; Storage MUST NOT delete either side independently or leave an orphaned primary record or index entry. Expiration MUST NOT delete or cascade to the committed ChangeSet or ContextVersion. After paired expiration succeeds, a subsequent submission using the same `(principal, caller_key)` is a new request outside the idempotency window; the previous cross-Context conflict no longer applies, and the normal lookup and reservation procedure MUST run again.
 
 **Status: SPEC-DEFINED.** This section resolves #1143.
 
