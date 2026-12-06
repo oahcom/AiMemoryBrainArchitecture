@@ -55,8 +55,8 @@ The documentation change must remain limited to the three in-scope paths and pre
 - `git diff --numstat`:
   - `docs/README.md`: `+70 -61`
   - `docs/documentation-style-guide.md`: `+141 -118`
-  - `docs/glossary/architecture-glossary.md`: `+100 -38`
-  - Three-document subtotal: `+311 -217`
+  - `docs/glossary/architecture-glossary.md`: `+106 -38`
+  - Three-document subtotal: `+317 -217`
 - `untracked`: 0 in the measured documentation-change snapshot.
 - `deleted`: 0.
 - Out-of-bound paths: 0.
@@ -85,7 +85,7 @@ The manifest must use the established Work Item manifest structure and include o
 
 The session evidence document must include a valid `document_metadata` front matter and record the prompt snapshot's SHA-256, byte count, and Git blob SHA.
 
-The three in-scope documentation files must each receive a valid `document_metadata` front matter. Their existing bodies are converged in this PR, with a three-document subtotal of `+311 -217`, and each receives `document_metadata` front matter with `Draft` / `Informative` status. Use the actual roles: `index` for README, `guide` for the style guide, and `reference` for the glossary.
+The three in-scope documentation files must each receive a valid `document_metadata` front matter. Their existing bodies are converged in this PR, with a three-document subtotal of `+317 -217`, and each receives `document_metadata` front matter with `Draft` / `Informative` status. Use the actual roles: `index` for README, `guide` for the style guide, and `reference` for the glossary.
 
 ## Hash and byte integrity
 
@@ -105,4 +105,4 @@ Produce the Work Item prompt snapshot, session evidence, manifest, and the three
 
 ## Errata and authorization
 
-This prompt snapshot records the bounded M18 documentation-convergence instruction as executed. After the initial draft, the orchestrator was explicitly authorized by the Owner to (1) add the `AID-2027-038` Work Item evidence files under `14-ai-development/work-items/AID-2027-038/`, and (2) record the actual `document_metadata` roles of the three documentation files as `index`, `guide`, and `reference`. Two statements from the initial draft were corrected against the measured tree rather than left stale: the three-document diff subtotal is `+311 -217` (`docs/README.md +70 -61`, `docs/documentation-style-guide.md +141 -118`, `docs/glossary/architecture-glossary.md +100 -38`), and the three documentation bodies are converged in this same PR in addition to receiving front matter. No other acceptance statement was changed.
+This prompt snapshot records the bounded M18 documentation-convergence instruction as executed. After the initial draft, the orchestrator was explicitly authorized by the Owner to (1) add the `AID-2027-038` Work Item evidence files under `14-ai-development/work-items/AID-2027-038/`, and (2) record the actual `document_metadata` roles of the three documentation files as `index`, `guide`, and `reference`. Two statements from the initial draft were corrected against the measured tree rather than left stale: the three-document diff subtotal is `+317 -217` (`docs/README.md +70 -61`, `docs/documentation-style-guide.md +141 -118`, `docs/glossary/architecture-glossary.md +106 -38`), and the three documentation bodies are converged in this same PR in addition to receiving front matter. The glossary adds six contract-referenced terms that had never previously been included before this PR: `ForgetFenceGeneration`, `PermissionEpoch`, `Producer Barrier`, `CanonicalCommitCursor`, `IndexWatermark`, and `Anti-resurrection`. These are newly added coverage, not restored or previously deleted glossary entries. No other acceptance statement was changed.
