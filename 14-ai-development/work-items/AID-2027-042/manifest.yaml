@@ -208,10 +208,12 @@ implementation:
     - "Local gate runs, exact-Head CI conclusions, and mergeability are NOT YET MEASURED at the time this record was written."
 
 review:
-  status: NOT_REVIEWED
-  independent_reviewer: NOT_ASSIGNED
-  notes: >-
-    Independence is a property of the reviewing session, not of the GitHub
-    account. A separate session that did not author this change is an independent
-    review and may report through the same identity. Role simulation inside the
-    authoring session is not independent review.
+  required: true
+  status: PENDING
+  implementation_identity: "6b1511b3-7abc-83ec-88b9-58454b1a8651"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
