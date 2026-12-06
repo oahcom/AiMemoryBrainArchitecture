@@ -310,26 +310,7 @@ fn authorization_scope_is_enforced_under_every_policy() {
 
 #[test]
 fn provenance_and_digest_integrity_are_policy_independent() {
-    let entry = ContextEntryVersion {
-        entry_id: id("entry"),
-        memory_id: id("memory"),
-        memory_version_id: id("version"),
-        revision: 1,
-        state: EntryState::Active,
-        tier: ContextTier::P0,
-        priority: 1,
-        activation_reason: "test".into(),
-        rendered_content: "verified".into(),
-        source_refs: vec![id("source")],
-        evidence_refs: vec![id("evidence")],
-        epistemic_qualifiers: vec!["reported".into()],
-        content_hash: content_hash_for("verified"),
-        rendered_bytes: 8,
-        valid_time: None,
-        temporal_ref: None,
-    };
-
-    entry.validate().unwrap();
+    let mut policy_digests = Vec::with_capacity(POLICIES.len());
 
     for policy in POLICIES {
         let selected_result = apply_cache_policy_selection(
@@ -348,26 +329,48 @@ fn provenance_and_digest_integrity_are_policy_independent() {
         assert_eq!(selected_result.layout, policy.layout());
         assert_eq!(selected_result.selection.selected.len(), 1);
 
+        let selected_entry = &selected_result.selection.selected[0];
+
+        assert_eq!(selected_entry.source_refs, vec![id("source-provenance")]);
         assert_eq!(
-            entry.content_hash,
-            content_hash_for(&entry.rendered_content)
+            selected_entry.evidence_refs,
+            vec![id("evidence-provenance")]
+        );
+        assert_eq!(
+            selected_entry.epistemic_qualifiers,
+            vec!["reported".to_owned()]
+        );
+        assert_eq!(
+            selected_entry.content_hash,
+            content_hash_for(&selected_entry.rendered_content)
         );
 
-        let entry_copy = ContextEntryVersion { ..entry.clone() };
-        entry_copy.validate().unwrap();
-
-        assert_eq!(
-            snapshot_hash(std::slice::from_ref(&entry)).unwrap(),
-            snapshot_hash(std::slice::from_ref(&entry_copy)).unwrap(),
-            "equivalent entries must produce the same snapshot digest"
-        );
-
-        let modified = ContextEntryVersion {
-            rendered_content: "updated".into(),
-            content_hash: content_hash_for("updated"),
-            rendered_bytes: 7,
-            ..entry.clone()
+        let entry = ContextEntryVersion {
+            entry_id: selected_entry.entry_id.clone(),
+            memory_id: selected_entry.memory_id.clone(),
+            memory_version_id: selected_entry.memory_version_id.clone(),
+            revision: 1,
+            state: EntryState::Active,
+            tier: selected_entry.tier,
+            priority: selected_entry.priority,
+            activation_reason: selected_entry.activation_reason.clone(),
+            rendered_content: selected_entry.rendered_content.clone(),
+            source_refs: selected_entry.source_refs.clone(),
+            evidence_refs: selected_entry.evidence_refs.clone(),
+            epistemic_qualifiers: selected_entry.epistemic_qualifiers.clone(),
+            content_hash: selected_entry.content_hash.clone(),
+            rendered_bytes: selected_entry.rendered_content.len(),
+            valid_time: None,
+            temporal_ref: None,
         };
+        entry.validate().unwrap();
+
+        policy_digests.push(snapshot_hash(std::slice::from_ref(&entry)).unwrap());
+
+        let mut modified = entry.clone();
+        modified.rendered_content = "updated".into();
+        modified.content_hash = content_hash_for("updated");
+        modified.rendered_bytes = 7;
         modified.validate().unwrap();
 
         assert_ne!(
@@ -376,10 +379,15 @@ fn provenance_and_digest_integrity_are_policy_independent() {
             "a valid rendered-content change must change the snapshot digest"
         );
 
-        let mut corrupt = entry.clone();
+        let mut corrupt = entry;
         corrupt.rendered_content.push('!');
         assert!(corrupt.validate().is_err());
     }
+
+    assert!(
+        policy_digests.windows(2).all(|pair| pair[0] == pair[1]),
+        "all cache policies must produce the same selected-entry snapshot digest"
+    );
 }
 
 #[test]

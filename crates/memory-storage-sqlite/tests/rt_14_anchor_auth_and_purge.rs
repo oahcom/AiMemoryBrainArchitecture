@@ -330,3 +330,101 @@ fn t16_t18_restore_gate_does_not_purge_backup_and_physical_purge_removes_files()
     assert!(!backup.exists());
     assert!(sidecar_paths.iter().all(|path| !path.exists()));
 }
+
+#[cfg(unix)]
+#[test]
+fn t17_physical_purge_rejects_primary_and_sidecar_symlinks_without_mutation() {
+    use std::os::unix::fs::symlink;
+
+    for suffix in ["", "-wal", "-shm", "-journal"] {
+        let paths = TestPaths::new();
+        let backup = paths.path("backup.sqlite");
+        let target = paths.path("symlink-target");
+        let target_contents = b"symlink target must remain unchanged";
+        let primary_contents = b"primary backup must remain unchanged";
+
+        fs::write(&target, target_contents).expect("write symlink target");
+
+        let link_path = {
+            let mut name = backup.as_os_str().to_os_string();
+            name.push(suffix);
+            PathBuf::from(name)
+        };
+
+        if suffix.is_empty() {
+            symlink(&target, &backup).expect("create primary symlink");
+        } else {
+            fs::write(&backup, primary_contents).expect("write primary backup");
+            symlink(&target, &link_path).expect("create sidecar symlink");
+        }
+
+        assert_eq!(
+            SqliteMemoryStorage::physically_purge_backup_file(&backup),
+            Err(StorageError::PermissionDenied),
+            "purge must reject symlink target {suffix:?}"
+        );
+
+        assert_eq!(
+            fs::read(&target).expect("read symlink target"),
+            target_contents,
+            "purge must not modify a symlink target"
+        );
+
+        assert!(
+            fs::symlink_metadata(&link_path)
+                .expect("inspect symlink")
+                .file_type()
+                .is_symlink(),
+            "rejected symlink must remain present"
+        );
+
+        if !suffix.is_empty() {
+            assert_eq!(
+                fs::read(&backup).expect("read primary backup"),
+                primary_contents,
+                "a sidecar symlink must not cause primary backup destruction"
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn t18_authenticated_anchor_apis_reject_symlinks_without_mutation() {
+    use std::os::unix::fs::symlink;
+
+    let paths = TestPaths::new();
+    let target = paths.path("anchor-target.json");
+    let link = paths.path("anchor-link.json");
+
+    write_authenticated(&target, &anchor());
+    let original = fs::read(&target).expect("read original anchor");
+    symlink(&target, &link).expect("create anchor symlink");
+
+    assert_eq!(
+        SqliteMemoryStorage::read_authenticated_anti_rollback_anchor(&link, &key()),
+        Err(StorageError::PermissionDenied)
+    );
+
+    assert_eq!(
+        SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
+            &link,
+            &AntiRollbackAnchor {
+                d_fence_generation: anchor().d_fence_generation + 1,
+                ..anchor()
+            },
+            &key()
+        ),
+        Err(StorageError::PermissionDenied)
+    );
+
+    assert_eq!(
+        fs::read(&target).expect("read anchor target after rejected operations"),
+        original,
+        "anchor symlink rejection must not modify its target"
+    );
+    assert!(fs::symlink_metadata(&link)
+        .expect("inspect anchor symlink")
+        .file_type()
+        .is_symlink());
+}
