@@ -13,14 +13,14 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2027-048; informative companion recording Owner-selected Option B; no normative approval asserted"
+        - "AID-2027-061; informative companion recording Owner-selected Option B; no normative approval asserted"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Records the selected contract direction only; implementation and regression-test conformance are not established."
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null

@@ -13,14 +13,14 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2027-048；记录 Owner 选定的 Option B；不声明本文已获规范批准"
+        - "AID-2027-061；记录 Owner 选定的 Option B；不声明本文已获规范批准"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "仅记录选定的方向；尚未证明实现及回归测试符合该方向。"
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null

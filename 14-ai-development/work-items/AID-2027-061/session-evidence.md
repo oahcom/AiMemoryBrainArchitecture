@@ -2,6 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -12,14 +13,14 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2027-048 session evidence and executed prompt snapshot"
+        - "AID-2027-061 session evidence and executed prompt snapshot"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "The executed prompt snapshot SHA-256 and byte count are placeholders until the exact user-supplied local file is committed and measured."
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,8 +31,8 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "AID-2027-048 session evidence record"
-    canonical_scope_id: "ai-development/aid-2027-048-session-evidence"
+    canonical_scope: "AID-2027-061 session evidence record"
+    canonical_scope_id: "ai-development/aid-2027-061-session-evidence"
     canonical_scope_keywords:
       - session-evidence
       - work-item
@@ -42,9 +43,9 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2027-048 session evidence
+# AID-2027-061 session evidence
 
-- Work Item: AID-2027-048
+- Work Item: AID-2027-061
 - Tracking Issue: #1872
 - Pull Request: #2865
 - Role: CORRECTOR
@@ -52,7 +53,7 @@ document_metadata:
 - Attribution: user-authorized operator (delegated by account owner)
 - Implementing AI session identifier: NOT_RECORDED
 - Executed prompt source: `D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
-- Snapshot repository path: `14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md`
+- Snapshot repository path: `14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md`
 - Snapshot SHA-256: `7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00`
 - Snapshot UTF-8 bytes: `5255`
 - Snapshot provenance: USER_SUPPLIED_LOCAL_FILE_NOT_YET_VERIFIED
@@ -74,7 +75,7 @@ The exact executed prompt snapshot is not reproduced in this evidence document. 
 
 at:
 
-`14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md`
+`14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md`
 
 The SHA-256 and byte count MUST be measured from the committed file bytes and then copied into this document and `manifest.yaml`. No hash or byte count is inferred or fabricated here.
 
@@ -140,7 +141,7 @@ M08 owns the Principal/Actor/Authorization axis. PR #2874 currently changes the 
 
 1. Commit/push the local six-file restoration and six companion documents.
 2. Read back PR #2865 changed filenames and verify that its security-document scope is exactly the six companion files.
-3. Commit the AID-2027-048 manifest, session evidence and exact prompt snapshot.
+3. Commit the AID-2027-061 manifest, session evidence and exact prompt snapshot.
 4. Run `sha256sum` and `wc -c` on `executed-prompt-snapshot.md`; replace `7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00` and `5255` in the manifest and this document with observed values.
 5. Run the GOV-DOC-002 self-test on the final branch and record the observed result.
 6. Run the final exact-head CI set and retain run/job identifiers and terminal results.

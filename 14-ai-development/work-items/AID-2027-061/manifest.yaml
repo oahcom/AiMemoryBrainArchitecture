@@ -1,5 +1,5 @@
 id_status: PROVISIONAL
-work_item_id: AID-2027-048
+work_item_id: AID-2027-061
 title: "Move security-governance addenda to informative companions and close PR #2865 review findings"
 class: DOC/GOVERNANCE
 risk: R2
@@ -23,7 +23,7 @@ identifier_allocation:
   id_status: PROVISIONAL
   observed_main: 40afc35eb83761aa0f64dac893198bb064542a49
   observed_max_registered_id: NOT_VERIFIED
-  assigned_id: AID-2027-048
+  assigned_id: AID-2027-061
   allocation_rule: "Owner-designated identifier; this record does not independently allocate or assert global uniqueness"
 
 authority:
@@ -39,9 +39,9 @@ scope:
     and partial-Scope Option B addenda into six new Non-Canonical, Informative,
     Draft companion documents; record the work-item and executed-prompt
     evidence for PR #2865.
-  canonical_report: 14-ai-development/work-items/AID-2027-048/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md
-  session_evidence: 14-ai-development/work-items/AID-2027-048/session-evidence.md
+  canonical_report: 14-ai-development/work-items/AID-2027-061/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
+  session_evidence: 14-ai-development/work-items/AID-2027-061/session-evidence.md
   files_to_create:
     - 09-security-governance/forget-anti-rollback-recovery-addendum.md
     - docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md
@@ -49,10 +49,11 @@ scope:
     - 09-security-governance/partial-scope-projection-addendum.md
     - docs/en/09-security-governance/partial-scope-projection-addendum.md
     - docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md
-    - 14-ai-development/work-items/AID-2027-048/manifest.yaml
-    - 14-ai-development/work-items/AID-2027-048/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md
-  files_to_modify: []
+    - 14-ai-development/work-items/AID-2027-061/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-061/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
+  files_to_modify:
+    - 14-ai-development/work-items/INDEX.md
   exclusions:
     - "No modification to scripts, tests, schemas, workflows, CI configuration or release logic"
     - "No modification to the six existing canonical/root/EN/ZH-CN Forget and Scope files; they are restored to base"
@@ -140,12 +141,12 @@ session_evidence:
     issue_refs:
       - "#1872"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
     executed_prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
     executed_prompt_bytes: "5255"
     executed_prompt_provenance: USER_SUPPLIED_LOCAL_FILE_NOT_YET_VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: 14-ai-development/work-items/AID-2027-048/session-evidence.md
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-061/session-evidence.md
 
 documentation:
   - path: "09-security-governance/forget-anti-rollback-recovery-addendum.md"

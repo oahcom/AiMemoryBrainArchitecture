@@ -13,14 +13,14 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "AID-2027-048；仅为信息性伴生文件，不声明已获规范批准"
+        - "AID-2027-061；仅为信息性伴生文件，不声明已获规范批准"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "仅为契约提案；尚未证明独立见证已部署或恢复测试已执行。"
     usage_status: Active
-    modification_status: New
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
