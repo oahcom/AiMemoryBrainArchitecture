@@ -198,7 +198,11 @@ These namespace-separation requirements are additive design proposals. They do n
 
 **4. Canonicalization algorithm**
 
-All namespace identifiers MUST be canonicalized in the following six steps, in exactly this order. Decoding MUST precede normalization and case folding; applying either to a still-encoded segment is prohibited.
+The six-step canonicalization algorithm in this section applies **only** to the D ProducerWork Registration Ledger Namespace defined by NS-PR-01..05 (the D namespace identified in item 3 of section 3.1). It MUST NOT be applied to the Owner Snapshot Namespace or the H Idempotency Namespace.
+
+The Owner Snapshot Namespace is resolved and validated by its owning Owner/Authority at the Owner Snapshot capture/publication boundary under section 3.1. The H Idempotency Namespace, including its complete eight-dimensional identity tuple, is defined and constrained by the H idempotency contract (`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`). This section does not define, canonicalize, or alter either of those identifiers. Any namespace identifier other than the D ProducerWork Registration Ledger Namespace MUST use the identifier rules of its own governing contract.
+
+For the D ProducerWork Registration Ledger Namespace only, identifiers MUST be canonicalized in the following six steps, in exactly this order. Decoding MUST precede normalization and case folding; applying either to a still-encoded segment is prohibited.
 
 1. **Trim and split (single authoritative parse):** Remove leading and trailing Unicode White_Space from the entire input. Split the result on ASCII `/`, which is the only permitted segment delimiter; exactly four segments are required, and empty segments and repeated delimiters are prohibited. Individual segments are NOT trimmed at this step: per-segment trimming is performed in step 3, after decoding and normalization, so that whitespace arriving via percent-encoding or via compatibility decomposition is subject to exactly the same rule as literal whitespace. The four segments produced here are the single authoritative parse for steps 2 through 6; no later step may re-parse the input.
 2. **Decode, exactly once:** Percent-decode each of the four segments one time only. A `%` that does not begin a valid `%HH` triplet MUST be rejected, not passed through. The decoded bytes MUST form valid UTF-8; otherwise the input MUST be rejected. Double decoding is prohibited. Because splitting has already occurred, a segment may decode into a literal `/`: that is encoded-delimiter injection and MUST be rejected rather than accepted as ordinary content.
@@ -244,30 +248,39 @@ Rejected inputs MUST NOT be converted into valid identities through permissive p
 
 Definitions:
 
-- `captured`: The Producer Registration High Water actually captured by `CaptureProducerRegistrationHighWater`.
-- `installed`: The ForgetFence High Water actually installed successfully by `InstallForgetFence`.
+- `captured`: The Producer Registration High Water actually captured by `CaptureProducerRegistrationHighWater` in the D ProducerWork Registration Ledger Namespace.
+- `installed`: The ForgetFence High Water actually installed successfully by `InstallForgetFence` in the ForgetFence namespace.
 
 Both values MUST be obtained independently and MUST NOT be fabricated or derived from one another.
 
-| Comparison | Determination | Handling |
+The two values originate from different authoritative operations and different logical namespaces. This contract does not define a common authoritative sequence domain, an ordering relation between those domains, or a conversion or mapping between their values. Numeric comparison between `captured` and `installed` is therefore prohibited. A value MUST NOT be treated as greater than, equal to, or less than the other merely because its decimal representation has a particular numeric magnitude.
+
+Each value MUST be validated only against the authoritative result and namespace binding of its own operation. A successful source-local validation establishes the validity of that individual value only; it does not establish a relationship between the two values or make the combined dual-high-water condition `VALID`.
+
+| Condition | Determination | Handling |
 |---|---|---|
-| installed = captured | VALID | Accept |
-| installed > captured | VALID | Accept |
-| installed < captured | INVALID | Reject |
+| Either value has a malformed, negative, non-integer, or out-of-range decimal representation | INVALID | Reject the proof |
+| `captured` exactly matches the authoritative result of `CaptureProducerRegistrationHighWater`, and its D namespace/source binding is verified | VALID for `captured` only | Accept this value as source-local evidence only |
+| `installed` exactly matches the authoritative result of `InstallForgetFence`, and its ForgetFence namespace/source binding is verified | VALID for `installed` only | Accept this value as source-local evidence only |
+| The authoritative result or namespace/source binding for either value cannot be obtained or verified | UNKNOWN | Reject; do not infer validity |
+| A cross-source numeric comparison or ordering claim between `captured` and `installed` is required or attempted | UNKNOWN | Reject; no cross-source comparison is defined |
+| The proof's acceptance depends on a relationship between `captured` and `installed` | UNKNOWN | Fail closed; do not accept the proof |
 
 Additional requirements:
 
 1. Both high-water values MUST use non-negative decimal integer representations.
 2. Non-decimal representations, negative numbers, and non-integer representations MUST be classified as `INVALID`.
-3. Each value MUST correspond to the actual result of its respective authoritative operation.
+3. Each value MUST correspond exactly to the actual result of its respective authoritative operation. A caller-supplied value or a value reconstructed from another field MUST NOT substitute for that result.
 4. Deriving `captured` or `installed` from `admission_high_water` is prohibited.
 5. Deriving `captured` or `installed` from `owner_high_water` is prohibited.
-6. Leading zeros MUST be accepted and MUST NOT change the value. Comparison MUST be performed on the numeric value, never on the string form.
+6. Leading zeros MUST be accepted and MUST NOT change the value. Where a comparison within one source domain is permitted, it MUST be performed on the numeric value, never on the string form.
 7. A representation consisting solely of zeros MUST be treated as the value zero, and the canonical rendering of zero is `0`.
 8. The canonical decimal rendering of a high-water value MUST NOT contain leading zeros. Re-emitting a received value in canonical form MUST preserve its numeric value exactly.
 9. A leading `+` or `-` sign, surrounding whitespace, thousands separators, exponent notation, and fractional parts MUST be classified as `INVALID`. They MUST NOT be normalized into a valid value.
 10. Implementations MUST support values at least up to 2^63 - 1. A value exceeding the implementation's supported range MUST be classified as `INVALID`; silent truncation, wraparound, and floating-point coercion are prohibited.
 11. The existence of a field or the ability to parse a number MUST NOT establish that a Fence was installed or remains current.
+12. A numeric comparison is permitted only between values belonging to the same authoritative namespace and the same source sequence. The implementation MUST establish that common source namespace and sequence from authoritative evidence before comparing values.
+13. `captured` and `installed` are not values in the same established source sequence under this contract. The cross-source relationship between them remains NOT_DECIDED. Until a separate contract defines an authoritative common sequence domain and its binding evidence, any decision requiring that relationship MUST remain `UNKNOWN` and MUST fail closed.
 
 **6. Currentness determination**
 
@@ -377,12 +390,13 @@ Specific signature algorithms, key registry schemas, key revocation timestamps, 
 | Fence explicitly revoked | INVALID | Reject |
 | Fence replaced by a newer Fence without explicit revocation | STALE | Obtain a new proof |
 | Authoritative state version unavailable | UNKNOWN | MUST NOT pass |
-| installed = captured | VALID | Accept |
-| installed > captured | VALID | Accept |
-| installed < captured | INVALID | Reject |
-| High-water value contains non-decimal characters | INVALID | Reject |
-| High-water value contains leading zeros | VALID | Compare numerically after canonicalization |
-| High-water value exceeds the supported range | INVALID | Reject |
+| `captured` exactly matches its authoritative D Producer Registration High Water result and its source binding is verified | VALID for `captured` only | Accept this value as source-local evidence only |
+| `installed` exactly matches its authoritative ForgetFence High Water result and its source binding is verified | VALID for `installed` only | Accept this value as source-local evidence only |
+| Either high-water value has a malformed, negative, non-integer, or out-of-range representation | INVALID | Reject the proof |
+| The authoritative result or source binding for either high-water value cannot be verified | UNKNOWN | Reject; do not infer validity |
+| A cross-source numeric comparison or ordering claim between `captured` and `installed` is required or attempted | UNKNOWN | Reject; no cross-source comparison is defined |
+| Proof acceptance depends on a relationship between `captured` and `installed` | UNKNOWN | Fail closed; do not accept the proof |
+| High-water value contains leading zeros | VALID for that source-local value if otherwise valid | Canonicalize and preserve its numeric value |
 | Mandatory issuer identity field missing | INVALID | Reject |
 | Issuer Key authorization cannot be confirmed | UNKNOWN | MUST NOT pass |
 | Issuing Authority authorization revoked | INVALID | Reject at scope level |
@@ -414,6 +428,7 @@ The following matters are not defined by this version:
 10. The authoritative state-query interface and transport protocol between D and H.
 11. The concrete storage transaction technology, lock strategy, or equivalent mechanism used to implement the proposed Owner Snapshot atomic capture window.
 12. The concrete Owner Snapshot Namespace serialization and field encoding, provided that the distinct-namespace and authoritative-binding requirements in section 3.1 are preserved.
+13. The authoritative relationship, if any, between the D Producer Registration High Water captured by `CaptureProducerRegistrationHighWater` and the ForgetFence High Water installed by `InstallForgetFence`, including any common sequence domain, mapping, or proof of comparability. Until this relationship is defined by an applicable contract and supported by authoritative binding evidence, cross-source comparison remains NOT_DECIDED and any decision that depends on it MUST remain `UNKNOWN` and fail closed.
 
 The percent-encoding character set (section 4), the high-water leading-zero policy (section 5), the Fence replacement classification boundary (section 6), and the Authority-level revocation scope (section 7) are DECIDED by this version and MUST NOT be listed as undecided or deferred to implementer discretion.
 

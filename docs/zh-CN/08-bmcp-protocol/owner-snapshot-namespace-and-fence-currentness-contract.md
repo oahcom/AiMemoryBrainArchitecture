@@ -197,7 +197,11 @@ D ProducerWork Registration Ledger Namespace 必须继续依照 NS-PR-01..05 及
 
 **4. Canonicalization 算法**
 
-所有命名空间标识符必须按以下六步顺序规范化。百分号解码必须先于规范化与大小写折叠；对仍处于编码态的段执行规范化或折叠属禁止行为。
+本节的六步 canonicalization 算法**仅适用于 NS-PR-01..05 定义的 D ProducerWork Registration Ledger Namespace**，即第 3.1 节第 3 项所述的 D 命名空间。不得将该算法应用于 Owner Snapshot Namespace 或 H Idempotency Namespace。
+
+Owner Snapshot Namespace 由其所属 Owner/Authority 在第 3.1 节规定的 Owner Snapshot 捕获/发布边界解析和验证。H Idempotency Namespace，包括其完整八维身份元组，由 H 幂等契约定义并约束（`docs/en/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`）。本节不定义、不规范化，也不改变这两种标识符。除 D ProducerWork Registration Ledger Namespace 之外的任何命名空间标识符，均必须遵循其自身所属契约的标识符规则。
+
+仅对 D ProducerWork Registration Ledger Namespace，标识符必须严格按以下六步顺序规范化。百分号解码必须先于规范化与大小写折叠；对仍处于编码态的段执行规范化或折叠属禁止行为。
 
 1. **Trim 与拆段（单次权威解析）**：先移除整个输入首尾的 Unicode White_Space；再按 ASCII `/` 拆段，`/` 是唯一允许的段分隔符，必须恰好四段，禁止空段及重复分隔符。**本步不逐段 trim**：段落级 trim 放在第 3 步、即解码与规范化之后执行，从而使经百分号编码到达的空白与经兼容分解产生的空白，与字面空白适用完全相同的规则。此处得到的四段是第 2 至第 6 步的唯一权威解析结果，后续任何步骤不得重新解析输入。
 2. **解码，且仅一次**：对四段各执行一次百分号解码。不以合法 `%HH` 三元组开头的 `%` 必须拒绝，不得原样透传。解码所得字节必须构成合法 UTF-8，否则输入必须拒绝。禁止二次解码。由于拆段已先行完成，某段解码后可能得到字面 `/`：这属于编码后的分隔符注入，必须拒绝，不得作为普通内容接受。
@@ -243,30 +247,39 @@ Canonicalization 必须产生唯一、可重复的 canonical representation。
 
 定义：
 
-- `captured`：`CaptureProducerRegistrationHighWater` 实际捕获的 Producer Registration High Water。
-- `installed`：`InstallForgetFence` 实际成功安装的 ForgetFence High Water。
+- `captured`：`CaptureProducerRegistrationHighWater` 实际捕获的 Producer Registration High Water，属于 D ProducerWork Registration Ledger Namespace。
+- `installed`：`InstallForgetFence` 实际成功安装的 ForgetFence High Water，属于 ForgetFence namespace。
 
 两者必须分别取得，不得相互伪造或推导。
 
-| 比较关系 | 判定 | 处理 |
+两个值来自不同的权威操作及不同的逻辑命名空间。本契约没有定义这两个命名空间之间的共同权威序列域、排序关系、数值转换或映射。因此，禁止直接比较 `captured` 与 `installed` 的数值大小。不得仅因十进制表示的数值大小，就将其中一个判定为大于、等于或小于另一个。
+
+每个值只能依据其自身操作的权威结果及命名空间绑定独立验证。源内验证成功，只能证明该单个值有效；不能证明两个值之间存在关系，也不能使组合后的双高水位条件成为 `VALID`。
+
+| 条件 | 判定 | 处理 |
 |---|---|---|
-| installed = captured | VALID | 允许通过 |
-| installed > captured | VALID | 允许通过 |
-| installed < captured | INVALID | 拒绝证明 |
+| 任一值采用格式错误、负数、非整数或超出支持范围的十进制表示 | INVALID | 拒绝证明 |
+| `captured` 与 `CaptureProducerRegistrationHighWater` 的权威结果完全一致，且其 D namespace/source binding 已验证 | 仅 `captured` 为 VALID | 仅将该值作为源内证据接受 |
+| `installed` 与 `InstallForgetFence` 的权威结果完全一致，且其 ForgetFence namespace/source binding 已验证 | 仅 `installed` 为 VALID | 仅将该值作为源内证据接受 |
+| 任一值的权威结果或 namespace/source binding 无法取得或验证 | UNKNOWN | 拒绝；不得推定有效 |
+| 需要或尝试对 `captured` 与 `installed` 作跨源数值比较或排序判断 | UNKNOWN | 拒绝；未定义跨源比较 |
+| 证明是否接受取决于 `captured` 与 `installed` 之间的关系 | UNKNOWN | fail-closed；不得接受证明 |
 
 补充约束：
 
 1. 两个高水位必须采用非负整数十进制表达。
 2. 非十进制表达、负数、非整数表达均判定为 `INVALID`。
-3. 两个值必须分别对应其权威操作的实际结果。
+3. 每个值必须精确对应其各自权威操作的实际结果。调用方提供的值或从其他字段重建的值不得替代该结果。
 4. 禁止由 `admission_high_water` 推导 captured 或 installed。
 5. 禁止由 `owner_high_water` 推导 captured 或 installed。
-6. 前导零必须被接受，且不得改变数值；比较必须基于数值进行，不得基于字符串形式进行。
+6. 前导零必须被接受，且不得改变数值；仅在同一来源域内允许比较时，比较必须基于数值进行，不得基于字符串形式进行。
 7. 全部由零构成的表示必须视为数值零，零的 canonical 渲染为 `0`。
 8. 高水位值的 canonical 十进制渲染不得包含前导零；将收到的值按 canonical 形式重新输出时，必须精确保留其数值。
 9. 前导 `+` 或 `-` 号、首尾空白、千位分隔符、指数记法及小数部分均判定为 `INVALID`，不得被归一化为合法值。
 10. 实现必须至少支持至 2^63 - 1 的数值。超出实现支持范围的值必须判定为 `INVALID`；禁止静默截断、回绕及浮点强制转换。
 11. 不得以字段存在或数值可解析推定 Fence 已安装或当前有效。
+12. 仅当两个值属于同一个权威命名空间及同一个来源序列时，才允许进行数值比较。实现必须在比较前通过权威证据确立共同来源命名空间及序列。
+13. 按本契约，`captured` 与 `installed` 尚未被确立为同一来源序列中的值。两者的跨源关系仍为 NOT_DECIDED。在适用契约定义权威共同序列域及其绑定证据之前，任何依赖该关系的判定都必须保持为 `UNKNOWN` 并 fail-closed。
 
 **6. 当前性判定**
 
@@ -376,12 +389,13 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 | Fence 明确撤销 | INVALID | 拒绝 |
 | Fence 被更新 Fence 替换且未明确撤销 | STALE | 重新取得证明 |
 | 权威状态版本无法取得 | UNKNOWN | 不得通过 |
-| installed = captured | VALID | 允许 |
-| installed > captured | VALID | 允许 |
-| installed < captured | INVALID | 拒绝 |
-| 高水位包含非十进制字符 | INVALID | 拒绝 |
-| 高水位包含前导零 | VALID | 规范化后按数值比较 |
-| 高水位超出支持范围 | INVALID | 拒绝 |
+| `captured` 与其权威 D Producer Registration High Water 结果完全一致，且来源绑定已验证 | 仅 `captured` 为 VALID | 仅接受为源内证据 |
+| `installed` 与其权威 ForgetFence High Water 结果完全一致，且来源绑定已验证 | 仅 `installed` 为 VALID | 仅接受为源内证据 |
+| 任一高水位值格式错误、为负数、非整数或超出支持范围 | INVALID | 拒绝证明 |
+| 任一高水位值的权威结果或来源绑定无法验证 | UNKNOWN | 拒绝；不得推定有效 |
+| 需要或尝试对 `captured` 与 `installed` 作跨源数值比较或排序判断 | UNKNOWN | 拒绝；未定义跨源比较 |
+| 证明接受取决于 `captured` 与 `installed` 之间的关系 | UNKNOWN | fail-closed；不得接受证明 |
+| 高水位值包含前导零 | 若该来源内的值本身有效则为 VALID | 规范化并保留其数值 |
 | 必需签发主体字段缺失 | INVALID | 拒绝 |
 | 签发 Key 授权状态无法确认 | UNKNOWN | 不得通过 |
 | 签发 Authority 授权已撤销 | INVALID | 按范围拒绝 |
@@ -413,6 +427,7 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 10. D、H 之间权威状态查询接口及其传输协议。
 11. 用于实现新增 Owner Snapshot 原子捕获窗口的具体存储事务技术、锁策略或等价机制。
 12. Owner Snapshot Namespace 的具体序列化及字段编码，但前提是继续满足第 3.1 节的独立命名空间与权威绑定要求。
+13. D 通过 `CaptureProducerRegistrationHighWater` 捕获的 Producer Registration High Water 与 `InstallForgetFence` 安装的 ForgetFence High Water 之间是否存在权威关系，包括共同序列域、映射或可比较性的证明。在适用契约定义该关系并提供权威绑定证据之前，跨源比较仍为 NOT_DECIDED；任何依赖该关系的判定都必须保持为 `UNKNOWN` 并 fail-closed。
 
 百分号编码字符集合（第 4 节）、高水位前导零策略（第 5 节）、Fence 替换的判定边界（第 6 节）及 Authority 级撤销范围（第 7 节）属于本版本已经确定的内容，不得被列为未决项，也不得交由实现方自行裁量。
 
