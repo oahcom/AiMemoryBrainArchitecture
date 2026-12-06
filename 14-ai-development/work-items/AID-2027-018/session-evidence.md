@@ -146,6 +146,27 @@ Gap Register 记录的 13 个缺口为：
 The prompt identity above is operator-supplied. The file is to be placed
 byte-for-byte by the operator; this session has not independently hashed
 the resulting file.
+## Scope classification (prompt authorization and registration)
+
+The frozen prompt snapshot at `14-ai-development/work-items/AID-2027-018/prompt-v1.md`, section 1, authorizes exactly these two paths:
+- `13-engineering-decisions/rt-evidence-ledger.md`
+- `13-engineering-decisions/rt-evidence-ledger.en.md`
+
+The following five Work Item paths are GATE-MANDATED REGISTRATION ARTIFACTS, NOT AUTHORIZED BY THE FROZEN PROMPT:
+- `14-ai-development/work-items/AID-2027-018/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-018/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-018/evidence.md`
+- `14-ai-development/work-items/AID-2027-018/session-evidence.md`
+- `14-ai-development/work-items/INDEX.md`
+
+These five paths are retained as the Work Item registration and traceability package, not as an expansion of prompt-authorized scope.
+The Session Evidence gate requires the AI-assisted PR to declare its Work Item ID and to have the corresponding manifest and session-evidence record present at PR head.
+No Owner ruling or authorization record is claimed or supplied, and authorization provenance for these five paths is not independently verified.
+
+This classification does not verify session ownership or prompt execution provenance. Both remain NOT_VERIFIED.
+The recorded prompt snapshot declaration remains 63001 bytes with SHA-256 `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`; this section does not modify, regenerate, or reinterpret the frozen snapshot.
+Registration is not approval of technical content, RT verdicts, or PR acceptance.
+
 
 ## Evidence
 
