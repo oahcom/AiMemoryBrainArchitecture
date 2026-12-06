@@ -46,7 +46,7 @@ scope:
     - "crates/** runtime code, tests and Cargo manifests"
     - "05-memory-runtime/** root phase documents (other lane; referenced only)"
     - "13-engineering-decisions/rt-evidence-ledger.md and architecture-freeze-v3-contract*"
-    - "docs/governance/**, 00-governance/**, 14-ai-development/** except this work item directory and 14-ai-development/work-items/INDEX.md"
+    - "docs/governance/**, 00-governance/**, 14-ai-development/** except the narrowly scoped Session Evidence registration files 14-ai-development/work-items/AID-2027-044/manifest.yaml and 14-ai-development/work-items/AID-2027-044/session-evidence.md, and the single work-item registration line for AID-2027-044 in 14-ai-development/work-items/INDEX.md; prompt-v1.md is a frozen snapshot and must not be modified"
     - "scripts/**, .github/**"
   contract:
     - "Every status word in the changed rows is backed by a symbol or file that exists at the declared base commit; PARTIAL is the strongest status claimed."
