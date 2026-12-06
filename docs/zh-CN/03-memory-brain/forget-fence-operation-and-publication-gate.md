@@ -108,15 +108,13 @@ document_metadata:
 10. [决议状态与未解决 Owner](forget-fence-operation-and-publication-gate-part2.md#10-决议状态与未解决-owner)
 11. [D-local 验收与非声明](forget-fence-operation-and-publication-gate-part2.md#11-d-local-验收与非声明)
 
-**双语 §8.1 已对齐 — 第 2 部分：**
+**§8.1 要求强度说明 — 第 2 部分：**
 
-英文与中文 §8.1 标题现已对齐：Storage & Persistence Owner 已指定，implementation 仍为 OPEN。
+英文与中文索引均记录 Storage & Persistence Owner 已指定、`implementation OPEN`；这一共同状态说明不表示 §8.1 的规范性 MUST 数量完全相同。
 
-此前中文标题错误地写为 `Owner 未指定`；本 PR 已在 Part 2 中修正该缺陷。
+为遵守 Issue #2868 Acceptance Criterion 6 及 `AID-2027-022/prompt-v1.md` 第 6 行的零要求强度变更规则，中文 Part 2 §8.1 保留原有的“实施批准之前必须明确指定 Storage/Consistency Owner。”要求句。规范契约 metadata 另行记录 Owner 已指定（`document_metadata.steward`，2026-12-02 获批），而 implementation 仍为 OPEN。
 
-中文 §8.1 正文现通过 `document_metadata.steward` 指明已指定的 Owner，与英文标题一致。
-
-本索引仅记录 §8.1 文档修正，不表示实现或符合性已经得到验证。
+未来如需协调英文与中文规范文本的要求强度，必须由单独且明确授权的 work item 处理。本索引不表示实现或符合性已经得到验证。
 
 ### 第 3 部分 — Phase 3.6 线性化、状态机与证明矩阵
 
