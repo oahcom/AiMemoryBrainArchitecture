@@ -82,6 +82,13 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-028/prompt-v1.md"
     relationship: reference
+  - path: "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    relationship: design
+  - path: "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    relationship: evidence
+  - path: "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
+    relationship: schema
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
