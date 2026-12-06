@@ -82,6 +82,10 @@ implementing_ai_session: 6b157b95-b668-83ec-a650-f67472ffa95c
 - Git blob SHA: `1370b6de379bd1e534e1427d73bf6d0f36a38046`
 - The snapshot preserves the operative user instruction, Owner Wave 23 narrow authorization and requested output contract. Integrity values were calculated from the committed candidate bytes, not estimated.
 
+## AI-visible output
+
+This work item records the Round 1 architecture-breakthrough documentation convergence across the eight authorized English/Chinese review documents, together with the narrowly authorized AID-2027-065 evidence package and one INDEX row. The output preserves V3 as normative, labels unvalidated proposals as candidates, and claims neither runtime implementation nor architecture approval.
+
 ## Rebase and authorized path boundary
 
 - The PR branch was fetched and rebased onto `origin/main` at `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` in an isolated worktree.
