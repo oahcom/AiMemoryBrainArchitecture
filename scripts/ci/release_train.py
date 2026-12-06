@@ -201,7 +201,7 @@ _NARRATIVE_CONFLICT_RE = re.compile(
 )
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
-    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested|approval\s+(?:(?:is|was|remains|has\s+been)\s+)?(?:conditional|contingent|subject\s+to|revoked|withdrawn|rescinded)|(?:conditional|revoked|withdrawn|rescinded)\s+approval|conditionally\s+approved|not\s+an\s+unconditional\s+approval)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过)",
+    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested|approval\s+(?:(?:is|was|remains|has\s+been)\s+)?(?:conditional|contingent|subject\s+to|revoked|withdrawn|rescinded)|(?:conditional|revoked|withdrawn|rescinded)\s+approval|conditionally\s+approved|not\s+an\s+unconditional\s+approval|(?:do\s+not|don't)\s+recommend\s+approv\w*|recommend\s+against\s+approv\w*|approval\s+is\s+not\s+recommended|oppose\s+approv\w*)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过)",
     re.IGNORECASE,
 )
 _STANDALONE_VERDICT_TOKENS = frozenset({

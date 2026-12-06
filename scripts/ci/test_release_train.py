@@ -1785,6 +1785,10 @@ class ReleaseTrainTests(unittest.TestCase):
             "Final Verdict: APPROVE\nApproval has been withdrawn.",
             "Final Verdict: APPROVE\nApproval has been revoked.",
             "Final Verdict: APPROVE\nApproval is subject to successful remediation.",
+            "Conclusion: I do not recommend approving this PR.\nFinal Verdict: APPROVE",
+            "Conclusion: I recommend against approval.\nFinal Verdict: APPROVE",
+            "Conclusion: Approval is not recommended.\nFinal Verdict: APPROVE",
+            "Conclusion: I oppose approving this PR.\nFinal Verdict: APPROVE",
             "Conclusion: No blocking findings remain.\n",
         ):
             ok_b, _ = parse_strict_final_verdict(bad)
