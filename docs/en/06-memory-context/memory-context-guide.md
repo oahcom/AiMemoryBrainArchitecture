@@ -7,6 +7,13 @@
 - Chinese counterpart: [记忆上下文架构指南](../../zh-CN/06-memory-context/memory-context-guide.md)
 - Status: Explanatory guide; internal model CANDIDATE and cross-module wire details OPEN
 
+## 12. Bilingual normative-token convention and tracked deviation
+
+In this subtree, the Chinese mirror MUST preserve the English normative tokens `MUST` and `MUST NOT` verbatim within its corresponding Chinese sentences. This lets reviewers enumerate the same obligation and prohibition set by searching either language; translated modality alone is not sufficient evidence of token parity.
+
+**Known, tracked deviation —** `docs/zh-CN/06-memory-context/context-versioning.md` does not yet comply with this convention. Its body is hash-pinned by the `approved-without-provenance` baseline. Normalising its normative tokens is therefore outside this lane's writable surface. Closing this deviation requires a governance action—an approval record or baseline repin—not a documentation edit in this lane.
+
+
 ## 1. What Memory Context is
 
 Memory Context is the Brain-owned, scoped, versioned working view of selected Canonical Memory assets for a particular Agent execution context.

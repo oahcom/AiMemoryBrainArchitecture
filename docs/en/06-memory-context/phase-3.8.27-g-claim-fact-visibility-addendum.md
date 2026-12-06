@@ -10,6 +10,25 @@
 > not an independent competing protocol.
 >
 > The root §13.3 controls in case of textual drift.
+> Cross-contract consistency:
+> This addendum MUST be interpreted together with
+> `context-versioning.md` §13.3 (CV-03..CV-43) and
+> `context-version-immutability-decision.md`
+> (CVI-01..CVI-08).
+>
+> The protected visibility requirements govern whether
+> a ContextVersion may become visible. The immutability
+> decision governs the immutable identity, content,
+> and legal mutation paths of that committed version.
+>
+> A successful protected publication MUST NOT permit
+> in-place mutation of a committed ContextVersion.
+> Any correction, replacement, removal, or Forget
+> invalidation MUST follow the successor-version
+> requirements of the immutability decision.
+>
+> Neither contract supersedes the authority boundary
+> of the other.
 >
 > Lineage: Phase 3.8.27 G Claim/Fact Context
 > Visibility Addendum; AID-2026-014 R5 FLIP_TO_B.

@@ -7,6 +7,13 @@
 - 对应英文：[Memory Context Architecture Guide](../../en/06-memory-context/memory-context-guide.md)
 - 状态：解释性指南；内部模型为 CANDIDATE，跨模块 Wire 细节仍为 OPEN
 
+## 12. 双语规范性 Token 约定及已跟踪偏差
+
+在本目录树中，中文镜像 MUST 在对应的中文句子中原样保留英文规范性 Token `MUST` 和 `MUST NOT`。这样，审查者无论搜索哪种语言，都能枚举出相同的义务与禁止事项集合；仅翻译语气或义务强度，不足以证明 Token 对等。
+
+**已知且已跟踪的偏差 —** `docs/zh-CN/06-memory-context/context-versioning.md` 尚未符合此约定。其正文已由 `approved-without-provenance` 基线进行 Hash 固定。因此，规范性 Token 归一化不属于本 Lane 的可写范围。关闭此偏差需要治理操作——批准记录或重新固定基线——而不是在本 Lane 中编辑文档。
+
+
 ## 1. Memory Context 是什么
 
 Memory Context 是 Brain 为特定 Agent 执行上下文构建的、有 Scope、有版本的工作记忆视图，内容来自选定的 Canonical Memory 资产。
