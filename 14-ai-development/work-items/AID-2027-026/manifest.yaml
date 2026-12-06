@@ -6,10 +6,10 @@ risk: R1
 risk_rationale: >-
   Pure architecture research documentation consolidation. No Rust source code,
   CI scripts, governance-rule changes, schema changes, migrations, runtime
-  behavior or dependency changes. The frozen PR Head for this verification is
-  58747f1c32ad1a84da0058386b0f139d389b306f. The prompt snapshot is present in
-  that Head and its byte count, SHA-256 and Git blob SHA-1 match the manifest
-  pins.
+  behavior or dependency changes. The previous Round 10 verification used
+  historical Head 58747f1c32ad1a84da0058386b0f139d389b306f (where the prompt
+  snapshot byte count, SHA-256, and Git blob SHA-1 matched the manifest pins).
+  The current review target is tracked by the PR Head and verified independently.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
