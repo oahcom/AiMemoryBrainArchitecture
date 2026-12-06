@@ -1210,5 +1210,130 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
                 f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
             )
 
+    def test_p1a_failed_staging_push_preserves_preexisting_remote_branch(self):
+        import contextlib
+        import pathlib
+        import re
+        import subprocess
+        import tempfile
+
+        rt_path = pathlib.Path(__file__).resolve().with_name("release_train.py")
+        rt_src = rt_path.read_text(encoding="utf-8")
+
+        # Verify all staging push sites set pushed=True strictly AFTER gh._git_remote push succeeds.
+        before_re = re.compile(
+            r'^[ \t]+staging_state\["pushed"\] = True\n'
+            r'[ \t]+gh\._git_remote\(\["push",\s*"--force",\s*"origin",',
+            re.MULTILINE,
+        )
+        after_re = re.compile(
+            r'^[ \t]+gh\._git_remote\(\["push",\s*"--force",\s*"origin",[^\n]+\],\s*cwd=tmpdir\)\n'
+            r'[ \t]+staging_state\["pushed"\] = True\n',
+            re.MULTILINE,
+        )
+        self.assertEqual(
+            len(before_re.findall(rt_src)),
+            0,
+            "staging_state['pushed'] = True must never precede gh._git_remote push",
+        )
+        self.assertGreaterEqual(
+            len(after_re.findall(rt_src)),
+            5,
+            "expected at least 5 staging push sites marking pushed=True after push succeeds",
+        )
+
+        # End-to-end bare-remote simulation: pre-existing staging branch must survive a failed push.
+        with tempfile.TemporaryDirectory() as td:
+            origin = pathlib.Path(td) / "origin.git"
+            work = pathlib.Path(td) / "work"
+            subprocess.run(["git", "init", "--bare", str(origin)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(origin), str(work)], check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=work, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=work, check=True)
+            (work / "README.md").write_text("seed\n", encoding="utf-8")
+            subprocess.run(["git", "add", "README.md"], cwd=work, check=True)
+            subprocess.run(["git", "commit", "-m", "seed"], cwd=work, check=True)
+            subprocess.run(
+                ["git", "push", "origin", "HEAD:refs/heads/staging-existing"],
+                cwd=work,
+                check=True,
+                capture_output=True,
+            )
+
+            staging_state = {"pushed": False}
+            deleted_calls = []
+
+            def _cleanup_staging_branch():
+                if not staging_state["pushed"]:
+                    return
+                deleted_calls.append("staging-existing")
+                subprocess.run(
+                    ["git", "push", "origin", ":refs/heads/staging-existing"],
+                    cwd=work,
+                    check=True,
+                    capture_output=True,
+                )
+
+            with self.assertRaises(RuntimeError):
+                with contextlib.ExitStack() as staging_cleanup:
+                    staging_cleanup.callback(_cleanup_staging_branch)
+                    raise RuntimeError("simulated forced push failure")
+                    staging_state["pushed"] = True  # pragma: no cover
+
+            self.assertEqual(deleted_calls, [])
+            verify = subprocess.run(
+                ["git", "--git-dir", str(origin), "show-ref", "--verify", "refs/heads/staging-existing"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(verify.returncode, 0, "pre-existing remote staging branch was unexpectedly deleted")
+
+    def test_p1b_negative_approval_contractions_and_adverbs(self):
+        try:
+            from scripts.ci.release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+        except ImportError:
+            from release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+
+        for sample in (
+            "Approval hasn't been granted.",
+            "Approval hasn't been issued.",
+            "Approval wasn't granted.",
+            "Approval has not yet been granted.",
+            "Approval has never been granted.",
+            "Approval was never granted.",
+            "Approval is not currently granted.",
+        ):
+            self.assertIsNotNone(
+                _GLOBAL_CONFLICT_RE.search(sample),
+                f"expected negative approval conflict match for: {sample!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{sample}\n\nFinal Verdict: APPROVE")
+            self.assertFalse(
+                ok,
+                f"parse_strict_final_verdict should reject: {sample!r} (got ok={ok}, reason={reason!r})",
+            )
+
+        for benign in (
+            "Approval was granted. Missing test hasn't been granted exemption.",
+            "Approval was granted! Missing test was never granted exemption.",
+            "Approval was granted? Missing test is not currently granted exemption.",
+            "Conclusion: Verified that invalid symlinks are rejected by O_NOFOLLOW.",
+        ):
+            self.assertIsNone(
+                _GLOBAL_CONFLICT_RE.search(benign),
+                f"unexpected false positive on benign prose: {benign!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{benign}\n\nFinal Verdict: APPROVE")
+            self.assertTrue(
+                ok,
+                f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
+            )
+
 if __name__ == "__main__":
     unittest.main()
