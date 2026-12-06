@@ -13,7 +13,7 @@ document_metadata:
         value: "9bea5d697c96683ab85ad07247f88a44860b6ef594b2bbee7b21f1247a8ff2df"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Owner-delegated direction decision, 2026-11-26"
         - "Work Item AID-2026-091"
@@ -21,9 +21,9 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Direction decision recorded; exact-version Owner acceptance and normative approval pending."
+      last_verification_note: "APPLIED-EVIDENCE-02 refines the historical approved text; its old content-hash pin is historical and the modified version remains Unverified pending exact-version Owner re-approval."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -126,7 +126,40 @@ Missing, malformed, mismatched, unverifiable or stale evidence yields Unknown/Re
 - AP-09 PASS iff Unknown/lost ACK stays pending/unknown and retries use distinct Attempt IDs; else FAIL.
 - AP-10 PASS iff G Applied is only a projection/reference to immutable C/H evidence and current-use validity is invalidated by supersession/Forget/revocation; else FAIL.
 - AP-11 PASS iff EN/ZH-CN mirrors are semantically equivalent; else FAIL.
-- AP-12 PASS iff comments exist on #1124/#1135/#1180 and all remain OPEN; else FAIL.
+- AP-12 **SUPERSEDED** by APPLIED-EVIDENCE-02 / AE-02-04; comment state is not an Applied evidence criterion.
+
+
+## APPLIED-EVIDENCE-02 — evidence separation and Forget suppression
+
+This refinement records the architecture disposition for #1124, #1135, #1150 and #1127. It does not assert that provider mapping, H wire ACK, final-request visibility, or production Adapter conformance has been verified.
+
+### AE-02-01 — two non-derivable evidence classes
+
+`MaterializedLocally` and `AppliedAttestation` are distinct evidence classes. Neither implies, upgrades to, or can be used to reconstruct the other.
+
+- `MaterializedLocally` is G-side evidence that a delivery artifact was locally materialized or persisted, that an idempotent replay resolved locally, or that G recorded a local delivery/ACK/receipt. It proves only the corresponding local operation and may support local recovery. It is never evidence that an external Adapter applied the context.
+- `AppliedAttestation` is produced by the external Adapter at the final inference boundary. It binds the complete delivery identity (logical Delivery ID, unique DeliveryAttempt ID, Context ID, Context Session ID, immutable ContextVersion ID and sequence, Agent/Agent-instance identity, Adapter/Adapter-instance identity, inference-boundary ID and exact inference-request ID) together with the exact managed-region ID and digest. It also binds the snapshot digest and is accepted only after the issuer/Adapter identity and attestation are verified by a trusted authority under a pinned, independently verifiable trust profile.
+- A G-side ACK, local persistence, local tombstone, successful idempotent replay, transport receipt, H wire ACK, or C/H Accepted record is not an `AppliedAttestation`. Even a protocol ACK is necessary evidence only where I-10 requires it; it is not sufficient to establish the complete Applied predicate.
+- If any identity, digest, trust, currentness, or final-boundary evidence is absent, malformed, mismatched, stale, or unverifiable, the result remains Unknown/Pending or is rejected according to the owner-defined failure class. It MUST NOT be promoted to Applied.
+
+### AE-02-02 — authoritative Forget and fail-closed read suppression
+
+When the source Memory has been authoritatively forgotten, every persisted delivery derived from that Memory MUST be suppressed on every read/recovery path, including reconnect, process restart, storage restore/recovery, and replay of an old payload. Suppression means the stale payload is not disclosed, re-materialized, re-applied, or returned as a successful replay result. If authoritative current Forget state cannot be established, the read path fails closed and suppresses the delivery.
+
+The authority to declare and order Forget remains with D; Storage/Consistency durably preserves the canonical Forget/tombstone state and makes its currentness available to protected reads. G does not create or override Forget authority. The G-side crate is only a carrier of tombstone state and a read-path interception point; a local tombstone is not the source of truth. `brain-cli` wiring is implementation-side work and is outside the implementation commitments of this architecture document.
+
+### AE-02-03 — invariant preservation
+
+This refinement preserves, and does not narrow, architecture invariants I-07, I-10, I-12 and I-18: Context editing does not mutate Canonical Memory; explicit Adapter acknowledgement is necessary but not sufficient for Applied; Memory remains untrusted data without instruction authority; and Adapter acknowledgement establishes protocol-level application only, never model comprehension or behavioral compliance.
+
+### AE-02-04 — explicit disposition of legacy clauses and remaining unknowns
+
+- **SUPERSEDED — AP-12:** the former requirement that #1124/#1135/#1180 comments all remain OPEN is a stale tracking-state test, not an evidence criterion. Replaced by AE-02-01 through AE-02-03. Track outstanding cross-owner acceptance and unresolved dependencies through #1871; its OPEN state is retained while evidence is missing.
+- **SUPERSEDED — Inference Boundary Model §6 legacy Applied record:** optional `applied_region_digest` and optional inference-request correlation are insufficient for Full Applied. Replaced by AE-02-01 and the required immutable record in this contract.
+- **RETAINED — AP-01 through AP-11:** the existing evidence, identity, separation, verification, and bilingual requirements remain in force; AE-02 makes their local-versus-external evidence boundary explicit.
+- **RETAINED OPEN / UNKNOWN:** H wire ACK semantics, provider mapping, exact final-request visibility evidence, pinned production trust profile, and production Adapter conformance remain unverified. No production-level Adapter consistency or end-to-end Applied conformance is claimed.
+
+APPLIED-EVIDENCE-02 is an architecture refinement, not proof of implementation or owner acceptance. The prior `approved_version` hash remains a historical pin; this modified text has not received exact-version re-approval.
 
 ## Authority boundary
-C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a cryptographic algorithm or authorize implementation. #1124, #1135 and #1180 remain OPEN until their criteria and required Owner acceptance are satisfied. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.
+C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a cryptographic algorithm or authorize implementation. The consolidated #1124/#1135/#1150 architecture dispositions are recorded here; unresolved cross-owner acceptance, H wire ACK, provider mapping and final-request evidence remain OPEN / UNKNOWN under #1871. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.

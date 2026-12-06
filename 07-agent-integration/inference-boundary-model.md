@@ -13,15 +13,15 @@ document_metadata:
         value: "67b6b7285db532e6fcdd562f1602066183af5361827020327486d2c5e539dcac"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Classified as Non-Canonical Informative; the document records semantic boundaries and asserts no Runtime implementation or approval."
+      last_verification_note: "APPLIED-EVIDENCE-02 aligns legacy §6 fields with the canonical evidence contract; the historical content-hash pin is not an approval of this modified text. Provider mapping and production visibility remain Unverified."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -140,16 +140,16 @@ Logical Applied record fields:
 | adapter_id / adapter_instance_id | Authenticated applying Adapter |
 | agent_instance_id | Agent instance |
 | boundary_id | Inference assembly hook identity |
-| inference_request_id | Request correlation when available |
+| inference_request_id | Exact inference request identity; required for Full Applied |
 | applied_at | Adapter application time |
-| applied_region_digest | Optional digest of materialized region |
+| applied_region_digest | Required digest of the exact effective managed-region contents |
 | application_mode | Snapshot, delta materialization, etc. |
 | coverage | Whether complete managed region is covered |
 | capability_epoch | Capability declaration under which applied |
 
-Digest is optional and must not expose sensitive content; canonicalization must be versioned. Applied is an Adapter attestation, not provider-side proof.
+The exact managed-region digest is mandatory for Full Applied; its approved canonicalization profile must be versioned and independently verifiable without exposing sensitive content. Applied is an external Adapter attestation, not provider-side proof. See `applied-evidence-contract.md` / APPLIED-EVIDENCE-02 for the complete delivery identity and trusted-authority verification requirements.
 
-**OPEN:** Whether inference_request_id is mandatory. **CANDIDATE:** Require it when exposed; otherwise require a unique boundary invocation ID.
+**SUPERSEDED — §6 legacy optionality:** an optional inference-request correlation or optional managed-region digest cannot support Full Applied. APPLIED-EVIDENCE-02 / AE-02-01 requires the exact inference-request identity and exact managed-region digest bound to the complete delivery identity. The external provider mapping and production visibility evidence remain OPEN / UNKNOWN.
 
 ## 7. Version and base rules
 

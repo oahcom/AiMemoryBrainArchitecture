@@ -13,15 +13,15 @@ document_metadata:
         value: "afcfdeaf89c262c88185c11300c49556971abcf8404f1cdaa988ac652c2ff096"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "登记为非规范信息性文档；本文只记录语义边界，不主张 Runtime 实现或审批。"
+      last_verification_note: "APPLIED-EVIDENCE-02 使旧版 §6 字段与权威证据契约保持一致；历史 content-hash pin 不代表对修改后正文的批准。Provider mapping 与生产可见性仍为 Unverified。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -139,16 +139,16 @@ Adapter MUST NOT 仅因为收到、解析、排队、缓存、追加到未使用
 | adapter_id / adapter_instance_id | 经认证、执行应用的 Adapter |
 | agent_instance_id | Agent instance |
 | boundary_id | Inference assembly hook identity |
-| inference_request_id | 可用时的 request correlation |
+| inference_request_id | 精确 inference request 身份；Full Applied 必须提供 |
 | applied_at | Adapter application time |
-| applied_region_digest | 已物化区域的 optional digest |
+| applied_region_digest | 精确有效 managed-region 内容的必需 digest |
 | application_mode | Snapshot、delta materialization 等 |
 | coverage | 是否覆盖完整 managed region |
 | capability_epoch | 执行应用时所依据的 capability declaration |
 
-Digest 是 optional 的，且不得暴露敏感内容；canonicalization 必须有版本。Applied 是 Adapter attestation，不是 provider-side proof。
+Full Applied 必须提供精确 managed-region digest；其批准的 canonicalization profile 必须有版本且可独立验证，同时不得暴露敏感内容。Applied 是外部 Adapter attestation，不是 provider-side proof。完整投递身份及可信 authority 验证要求见 `applied-evidence-contract.md` / APPLIED-EVIDENCE-02。
 
-**OPEN：**inference_request_id 是否必须提供。**CANDIDATE：**若可获得则要求提供；否则要求唯一的 boundary invocation ID。
+**SUPERSEDED — §6 旧版可选规则：**可选的 inference-request correlation 或可选 managed-region digest 均不足以支持 Full Applied。APPLIED-EVIDENCE-02 / AE-02-01 要求精确 inference-request 身份及精确 managed-region digest 与完整投递身份绑定。外部 provider mapping 和生产可见性证据仍为 OPEN / UNKNOWN。
 
 ## 7. Version 和 base 规则
 
