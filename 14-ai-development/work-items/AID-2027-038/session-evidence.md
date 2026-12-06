@@ -102,7 +102,7 @@ The following results were recorded for the three documentation files:
   - `docs/documentation-style-guide.md`: `+141 -118`
   - `docs/glossary/architecture-glossary.md`: `+106 -38`
   - Three-document subtotal: `+317 -217`
-- Glossary coverage: 6 previously-absent, contract-referenced terms added.
+- Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone `ForgetFenceGeneration` row. This is a coverage refinement, not six newly introduced terms.
 - Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion.
 - Bilingual manifest: `BILINGUAL-MANIFEST: COMPLETE`.
 
