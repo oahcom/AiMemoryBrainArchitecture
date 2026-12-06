@@ -68,11 +68,9 @@ document_metadata:
 implementing_ai_session: 6b151178-41b4-83e8-bd03-56b5b850af6a
 
 - Snapshot file: `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
-- SHA-256: `6f8d5ba491d2ca8f1a341f733ecd074d36357455cb15ba80a1bfc17c0767b5a8`
-- Bytes: `5993`
-- Git blob SHA: `4266eccfd77d3f761f14cebce7090d3a09167656`
-
-The three prompt integrity values were calculated by the orchestrator from the original bytes and Git blob of `prompt-v1.md`, recorded above, and are consistent with that file.
+- SHA-256: `dd78bd18c5e34789d30a7ccbb83068e991994ede93221bff6b990e1344812062`
+- Bytes: `6171`
+- Git blob SHA: `0be311721312b813b661256d4d39fe1705586538`
 
 ## AI-visible output
 
@@ -104,7 +102,7 @@ The following results were recorded for the three documentation files:
   - `docs/documentation-style-guide.md`: `+141 -118`
   - `docs/glossary/architecture-glossary.md`: `+100 -38`
   - Three-document subtotal: `+311 -217`
-- Complete six-file PR diff, including the three Work Item evidence files: `+660 -217`.
+- Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion.
 - Bilingual manifest: `BILINGUAL-MANIFEST: COMPLETE`.
 
 These are recorded implementation-side results, not a claim that an independent reviewer has accepted the work or that all final PR-head governance gates have passed.
