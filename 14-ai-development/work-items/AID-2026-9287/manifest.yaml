@@ -81,7 +81,7 @@ documentation:
   - path: 14-ai-development/work-items/AID-2026-9287/manifest.yaml
     relationship: reference
   - path: 14-ai-development/work-items/AID-2026-9287/prompt-v1.md
-    relationship: executed-prompt-evidence
+    relationship: evidence
 
 session_evidence:
   - role: "AI-assisted documentary repair and Work Item governance record"
