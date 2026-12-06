@@ -48,6 +48,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::authority::Advance
 pub unsafe fn memory_storage_sqlite::authority::AdvanceFenceRequest::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::authority::AdvanceFenceRequest
 pub fn memory_storage_sqlite::authority::AdvanceFenceRequest::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::authority::AdvanceFenceRequest
+pub type memory_storage_sqlite::authority::AdvanceFenceRequest::Output = T
 pub struct memory_storage_sqlite::authority::ForgetFenceEvidence
 pub memory_storage_sqlite::authority::ForgetFenceEvidence::d_commit_cursor: u64
 pub memory_storage_sqlite::authority::ForgetFenceEvidence::d_fence_generation: u64
@@ -94,6 +96,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::authority::ForgetF
 pub unsafe fn memory_storage_sqlite::authority::ForgetFenceEvidence::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::authority::ForgetFenceEvidence
 pub fn memory_storage_sqlite::authority::ForgetFenceEvidence::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::authority::ForgetFenceEvidence
+pub type memory_storage_sqlite::authority::ForgetFenceEvidence::Output = T
 pub struct memory_storage_sqlite::authority::SqliteDAuthority
 impl memory_storage_sqlite::authority::DAuthorityPort for memory_storage_sqlite::authority::SqliteDAuthority
 pub fn memory_storage_sqlite::authority::SqliteDAuthority::advance_commit_cursor(&self, &rusqlite::Connection) -> core::result::Result<u64, memory_storage::StorageError>
@@ -127,6 +131,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::authority::SqliteD
 pub fn memory_storage_sqlite::authority::SqliteDAuthority::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::authority::SqliteDAuthority
 pub fn memory_storage_sqlite::authority::SqliteDAuthority::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::authority::SqliteDAuthority
+pub type memory_storage_sqlite::authority::SqliteDAuthority::Output = T
 pub trait memory_storage_sqlite::authority::DAuthorityPort
 pub fn memory_storage_sqlite::authority::DAuthorityPort::advance_commit_cursor(&self, &rusqlite::Connection) -> core::result::Result<u64, memory_storage::StorageError>
 pub fn memory_storage_sqlite::authority::DAuthorityPort::advance_fence(&self, &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &memory_storage_sqlite::AuthoritativeCanonicalFence) -> core::result::Result<memory_storage_sqlite::CanonicalAuthorityWatermarks, memory_storage::StorageError>
@@ -203,6 +209,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::conflict_store::Co
 pub unsafe fn memory_storage_sqlite::conflict_store::ConflictStoreError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::conflict_store::ConflictStoreError
 pub fn memory_storage_sqlite::conflict_store::ConflictStoreError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::conflict_store::ConflictStoreError
+pub type memory_storage_sqlite::conflict_store::ConflictStoreError::Output = T
 pub struct memory_storage_sqlite::conflict_store::SqliteConflictStore
 impl memory_storage_sqlite::conflict_store::SqliteConflictStore
 pub fn memory_storage_sqlite::conflict_store::SqliteConflictStore::add_conflict_member(&mut self, &memory_domain::conflict_set::ConflictSetId, i64, memory_domain::conflict_set::ConflictMember) -> core::result::Result<i64, memory_storage_sqlite::conflict_store::ConflictStoreError>
@@ -241,6 +249,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::conflict_store::Sq
 pub fn memory_storage_sqlite::conflict_store::SqliteConflictStore::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::conflict_store::SqliteConflictStore
 pub fn memory_storage_sqlite::conflict_store::SqliteConflictStore::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::conflict_store::SqliteConflictStore
+pub type memory_storage_sqlite::conflict_store::SqliteConflictStore::Output = T
 pub mod memory_storage_sqlite::context_version_store
 pub enum memory_storage_sqlite::context_version_store::ContextVersionStoreError
 pub memory_storage_sqlite::context_version_store::ContextVersionStoreError::AlreadyExists
@@ -304,6 +314,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::context_version_st
 pub unsafe fn memory_storage_sqlite::context_version_store::ContextVersionStoreError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::context_version_store::ContextVersionStoreError
 pub fn memory_storage_sqlite::context_version_store::ContextVersionStoreError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::context_version_store::ContextVersionStoreError
+pub type memory_storage_sqlite::context_version_store::ContextVersionStoreError::Output = T
 pub struct memory_storage_sqlite::context_version_store::ImmutableContextVersion
 pub memory_storage_sqlite::context_version_store::ImmutableContextVersion::actor_ref: memory_domain::ActorRef
 pub memory_storage_sqlite::context_version_store::ImmutableContextVersion::canonical_commit_cursor: u64
@@ -365,6 +377,8 @@ pub unsafe fn memory_storage_sqlite::context_version_store::ImmutableContextVers
 impl<T> core::convert::From<T> for memory_storage_sqlite::context_version_store::ImmutableContextVersion
 pub fn memory_storage_sqlite::context_version_store::ImmutableContextVersion::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::context_version_store::ImmutableContextVersion where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::context_version_store::ImmutableContextVersion
+pub type memory_storage_sqlite::context_version_store::ImmutableContextVersion::Output = T
 pub struct memory_storage_sqlite::context_version_store::PinnedTruthRef
 pub memory_storage_sqlite::context_version_store::PinnedTruthRef::claim_revision_ref: core::option::Option<memory_domain::ClaimRevisionRef>
 pub memory_storage_sqlite::context_version_store::PinnedTruthRef::conflict_set_id: core::option::Option<memory_domain::conflict_set::ConflictSetId>
@@ -419,6 +433,8 @@ pub unsafe fn memory_storage_sqlite::context_version_store::PinnedTruthRef::clon
 impl<T> core::convert::From<T> for memory_storage_sqlite::context_version_store::PinnedTruthRef
 pub fn memory_storage_sqlite::context_version_store::PinnedTruthRef::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::context_version_store::PinnedTruthRef where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::context_version_store::PinnedTruthRef
+pub type memory_storage_sqlite::context_version_store::PinnedTruthRef::Output = T
 pub struct memory_storage_sqlite::context_version_store::SqliteContextVersionStore
 impl memory_storage_sqlite::context_version_store::SqliteContextVersionStore
 pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::commit_version(&mut self, &memory_storage_sqlite::context_version_store::ImmutableContextVersion) -> core::result::Result<(), memory_storage_sqlite::context_version_store::ContextVersionStoreError>
@@ -452,6 +468,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::context_version_st
 pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::context_version_store::SqliteContextVersionStore
 pub fn memory_storage_sqlite::context_version_store::SqliteContextVersionStore::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::context_version_store::SqliteContextVersionStore
+pub type memory_storage_sqlite::context_version_store::SqliteContextVersionStore::Output = T
 pub mod memory_storage_sqlite::forget
 pub enum memory_storage_sqlite::forget::RetrievalMode
 pub memory_storage_sqlite::forget::RetrievalMode::Fts5
@@ -500,6 +518,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::forget::RetrievalM
 pub unsafe fn memory_storage_sqlite::forget::RetrievalMode::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::forget::RetrievalMode
 pub fn memory_storage_sqlite::forget::RetrievalMode::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::forget::RetrievalMode
+pub type memory_storage_sqlite::forget::RetrievalMode::Output = T
 pub struct memory_storage_sqlite::forget::ForgetAuthorization<'a>
 pub memory_storage_sqlite::forget::ForgetAuthorization::nonce: &'a str
 pub memory_storage_sqlite::forget::ForgetAuthorization::principal_id: &'a str
@@ -547,6 +567,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::forget::ForgetAuth
 pub unsafe fn memory_storage_sqlite::forget::ForgetAuthorization<'a>::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::forget::ForgetAuthorization<'a>
 pub fn memory_storage_sqlite::forget::ForgetAuthorization<'a>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::forget::ForgetAuthorization<'a>
+pub type memory_storage_sqlite::forget::ForgetAuthorization<'a>::Output = T
 pub struct memory_storage_sqlite::forget::ForgetCleanupTask
 pub memory_storage_sqlite::forget::ForgetCleanupTask::fence_sequence: i64
 pub memory_storage_sqlite::forget::ForgetCleanupTask::memory_id: alloc::string::String
@@ -592,6 +614,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::forget::ForgetClea
 pub unsafe fn memory_storage_sqlite::forget::ForgetCleanupTask::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::forget::ForgetCleanupTask
 pub fn memory_storage_sqlite::forget::ForgetCleanupTask::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::forget::ForgetCleanupTask
+pub type memory_storage_sqlite::forget::ForgetCleanupTask::Output = T
 pub struct memory_storage_sqlite::forget::ForgetT2Outcome
 pub memory_storage_sqlite::forget::ForgetT2Outcome::canary_hits: usize
 pub memory_storage_sqlite::forget::ForgetT2Outcome::checkpointed_frames: i64
@@ -643,6 +667,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::forget::ForgetT2Ou
 pub unsafe fn memory_storage_sqlite::forget::ForgetT2Outcome::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::forget::ForgetT2Outcome
 pub fn memory_storage_sqlite::forget::ForgetT2Outcome::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::forget::ForgetT2Outcome
+pub type memory_storage_sqlite::forget::ForgetT2Outcome::Output = T
 pub struct memory_storage_sqlite::forget::ForgetT2RetryAlert
 pub memory_storage_sqlite::forget::ForgetT2RetryAlert::attempt: u32
 pub memory_storage_sqlite::forget::ForgetT2RetryAlert::busy: i64
@@ -690,6 +716,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::forget::ForgetT2Re
 pub unsafe fn memory_storage_sqlite::forget::ForgetT2RetryAlert::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::forget::ForgetT2RetryAlert
 pub fn memory_storage_sqlite::forget::ForgetT2RetryAlert::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::forget::ForgetT2RetryAlert
+pub type memory_storage_sqlite::forget::ForgetT2RetryAlert::Output = T
 pub struct memory_storage_sqlite::forget::ForgetT2RetryPolicy
 pub memory_storage_sqlite::forget::ForgetT2RetryPolicy::initial_backoff: core::time::Duration
 pub memory_storage_sqlite::forget::ForgetT2RetryPolicy::max_attempts: u32
@@ -738,6 +766,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::forget::ForgetT2Re
 pub unsafe fn memory_storage_sqlite::forget::ForgetT2RetryPolicy::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::forget::ForgetT2RetryPolicy
 pub fn memory_storage_sqlite::forget::ForgetT2RetryPolicy::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::forget::ForgetT2RetryPolicy
+pub type memory_storage_sqlite::forget::ForgetT2RetryPolicy::Output = T
 pub struct memory_storage_sqlite::forget::ForgetT2RetryReport
 pub memory_storage_sqlite::forget::ForgetT2RetryReport::attempts: u32
 pub memory_storage_sqlite::forget::ForgetT2RetryReport::outcome: memory_storage_sqlite::forget::ForgetT2Outcome
@@ -783,6 +813,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::forget::ForgetT2Re
 pub unsafe fn memory_storage_sqlite::forget::ForgetT2RetryReport::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::forget::ForgetT2RetryReport
 pub fn memory_storage_sqlite::forget::ForgetT2RetryReport::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::forget::ForgetT2RetryReport
+pub type memory_storage_sqlite::forget::ForgetT2RetryReport::Output = T
 pub const memory_storage_sqlite::forget::LEXICAL_FALLBACK_MAX_LIMIT: usize
 pub mod memory_storage_sqlite::fts5
 pub use memory_storage_sqlite::fts5::IndexPartitionKind
@@ -832,6 +864,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::fts5::Fts5Consiste
 pub unsafe fn memory_storage_sqlite::fts5::Fts5ConsistencyMode::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::fts5::Fts5ConsistencyMode
 pub fn memory_storage_sqlite::fts5::Fts5ConsistencyMode::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::fts5::Fts5ConsistencyMode
+pub type memory_storage_sqlite::fts5::Fts5ConsistencyMode::Output = T
 pub enum memory_storage_sqlite::fts5::Fts5SearchCompleteness
 pub memory_storage_sqlite::fts5::Fts5SearchCompleteness::Complete
 pub memory_storage_sqlite::fts5::Fts5SearchCompleteness::Partial
@@ -877,6 +911,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::fts5::Fts5SearchCo
 pub unsafe fn memory_storage_sqlite::fts5::Fts5SearchCompleteness::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::fts5::Fts5SearchCompleteness
 pub fn memory_storage_sqlite::fts5::Fts5SearchCompleteness::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::fts5::Fts5SearchCompleteness
+pub type memory_storage_sqlite::fts5::Fts5SearchCompleteness::Output = T
 pub struct memory_storage_sqlite::fts5::Fts5PartitionAuthority
 pub memory_storage_sqlite::fts5::Fts5PartitionAuthority::applied_fence_cursor: memory_domain::domain_value_objects::ForgetFenceCursor
 pub memory_storage_sqlite::fts5::Fts5PartitionAuthority::has_gap: bool
@@ -924,6 +960,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::fts5::Fts5Partitio
 pub unsafe fn memory_storage_sqlite::fts5::Fts5PartitionAuthority::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::fts5::Fts5PartitionAuthority
 pub fn memory_storage_sqlite::fts5::Fts5PartitionAuthority::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::fts5::Fts5PartitionAuthority
+pub type memory_storage_sqlite::fts5::Fts5PartitionAuthority::Output = T
 pub struct memory_storage_sqlite::fts5::Fts5SearchHit
 pub memory_storage_sqlite::fts5::Fts5SearchHit::content_text: alloc::string::String
 pub memory_storage_sqlite::fts5::Fts5SearchHit::memory_id: alloc::string::String
@@ -963,6 +1001,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::fts5::Fts5SearchHi
 pub unsafe fn memory_storage_sqlite::fts5::Fts5SearchHit::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::fts5::Fts5SearchHit
 pub fn memory_storage_sqlite::fts5::Fts5SearchHit::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::fts5::Fts5SearchHit
+pub type memory_storage_sqlite::fts5::Fts5SearchHit::Output = T
 pub struct memory_storage_sqlite::fts5::Fts5SearchRequest
 pub memory_storage_sqlite::fts5::Fts5SearchRequest::consistency: memory_storage_sqlite::fts5::Fts5ConsistencyMode
 pub memory_storage_sqlite::fts5::Fts5SearchRequest::limit: usize
@@ -1003,6 +1043,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::fts5::Fts5SearchRe
 pub unsafe fn memory_storage_sqlite::fts5::Fts5SearchRequest::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::fts5::Fts5SearchRequest
 pub fn memory_storage_sqlite::fts5::Fts5SearchRequest::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::fts5::Fts5SearchRequest
+pub type memory_storage_sqlite::fts5::Fts5SearchRequest::Output = T
 pub struct memory_storage_sqlite::fts5::Fts5SearchResponse
 pub memory_storage_sqlite::fts5::Fts5SearchResponse::completeness: memory_storage_sqlite::fts5::Fts5SearchCompleteness
 pub memory_storage_sqlite::fts5::Fts5SearchResponse::hits: alloc::vec::Vec<memory_storage_sqlite::fts5::Fts5SearchHit>
@@ -1041,6 +1083,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::fts5::Fts5SearchRe
 pub unsafe fn memory_storage_sqlite::fts5::Fts5SearchResponse::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::fts5::Fts5SearchResponse
 pub fn memory_storage_sqlite::fts5::Fts5SearchResponse::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::fts5::Fts5SearchResponse
+pub type memory_storage_sqlite::fts5::Fts5SearchResponse::Output = T
 pub fn memory_storage_sqlite::fts5::advance_fts5_watermark_in_tx(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &memory_storage::watermark::IndexWatermark) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::fts5::advance_fts5_watermark_with_authority_in_tx(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &memory_storage::watermark::IndexWatermark, core::option::Option<&memory_storage::watermark::IndexAuthoritySnapshot>) -> core::result::Result<(), memory_storage::StorageError>
 pub fn memory_storage_sqlite::fts5::erase_and_reindex_in_tx(&mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &dyn memory_storage_sqlite::authority::DAuthorityPort, &[memory_domain::OpaqueId]) -> core::result::Result<usize, memory_storage::StorageError>
@@ -1095,6 +1139,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority
 pub unsafe fn memory_storage_sqlite::identity_authority::AuthorityLookupError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::AuthorityLookupError
 pub fn memory_storage_sqlite::identity_authority::AuthorityLookupError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::identity_authority::AuthorityLookupError
+pub type memory_storage_sqlite::identity_authority::AuthorityLookupError::Output = T
 pub enum memory_storage_sqlite::identity_authority::IdentityStatus
 pub memory_storage_sqlite::identity_authority::IdentityStatus::Active
 pub memory_storage_sqlite::identity_authority::IdentityStatus::Revoked
@@ -1140,6 +1186,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority
 pub unsafe fn memory_storage_sqlite::identity_authority::IdentityStatus::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::IdentityStatus
 pub fn memory_storage_sqlite::identity_authority::IdentityStatus::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::identity_authority::IdentityStatus
+pub type memory_storage_sqlite::identity_authority::IdentityStatus::Output = T
 pub struct memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
 pub memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::scope_id: alloc::string::String
 impl core::clone::Clone for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
@@ -1183,6 +1231,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority
 pub unsafe fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
 pub fn memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::identity_authority::AuthorizationScopeGrant
+pub type memory_storage_sqlite::identity_authority::AuthorizationScopeGrant::Output = T
 pub struct memory_storage_sqlite::identity_authority::AuthorizationSnapshot
 pub memory_storage_sqlite::identity_authority::AuthorizationSnapshot::epoch: u64
 pub memory_storage_sqlite::identity_authority::AuthorizationSnapshot::grant_domain: alloc::string::String
@@ -1230,6 +1280,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority
 pub unsafe fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
 pub fn memory_storage_sqlite::identity_authority::AuthorizationSnapshot::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::identity_authority::AuthorizationSnapshot
+pub type memory_storage_sqlite::identity_authority::AuthorizationSnapshot::Output = T
 pub struct memory_storage_sqlite::identity_authority::TransportIdentity
 pub memory_storage_sqlite::identity_authority::TransportIdentity::created_at: alloc::string::String
 pub memory_storage_sqlite::identity_authority::TransportIdentity::principal_class: alloc::string::String
@@ -1278,6 +1330,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::identity_authority
 pub unsafe fn memory_storage_sqlite::identity_authority::TransportIdentity::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::identity_authority::TransportIdentity
 pub fn memory_storage_sqlite::identity_authority::TransportIdentity::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::identity_authority::TransportIdentity
+pub type memory_storage_sqlite::identity_authority::TransportIdentity::Output = T
 pub mod memory_storage_sqlite::platform_fence
 pub enum memory_storage_sqlite::platform_fence::FilesystemKind
 pub memory_storage_sqlite::platform_fence::FilesystemKind::Btrfs
@@ -1342,6 +1396,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::Fi
 pub unsafe fn memory_storage_sqlite::platform_fence::FilesystemKind::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::FilesystemKind
 pub fn memory_storage_sqlite::platform_fence::FilesystemKind::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::platform_fence::FilesystemKind
+pub type memory_storage_sqlite::platform_fence::FilesystemKind::Output = T
 pub enum memory_storage_sqlite::platform_fence::PlatformFenceError
 pub memory_storage_sqlite::platform_fence::PlatformFenceError::FileLockUnavailable(alloc::string::String)
 pub memory_storage_sqlite::platform_fence::PlatformFenceError::NonLocalFilesystem(memory_storage_sqlite::platform_fence::FilesystemKind)
@@ -1394,6 +1450,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::Pl
 pub unsafe fn memory_storage_sqlite::platform_fence::PlatformFenceError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformFenceError
 pub fn memory_storage_sqlite::platform_fence::PlatformFenceError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::platform_fence::PlatformFenceError
+pub type memory_storage_sqlite::platform_fence::PlatformFenceError::Output = T
 pub enum memory_storage_sqlite::platform_fence::PlatformFenceState
 pub memory_storage_sqlite::platform_fence::PlatformFenceState::Operational
 pub memory_storage_sqlite::platform_fence::PlatformFenceState::RecoveryFenced
@@ -1441,6 +1499,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::Pl
 pub unsafe fn memory_storage_sqlite::platform_fence::PlatformFenceState::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformFenceState
 pub fn memory_storage_sqlite::platform_fence::PlatformFenceState::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::platform_fence::PlatformFenceState
+pub type memory_storage_sqlite::platform_fence::PlatformFenceState::Output = T
 pub enum memory_storage_sqlite::platform_fence::PlatformTarget
 pub memory_storage_sqlite::platform_fence::PlatformTarget::Bsd
 pub memory_storage_sqlite::platform_fence::PlatformTarget::Linux
@@ -1489,6 +1549,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::platform_fence::Pl
 pub unsafe fn memory_storage_sqlite::platform_fence::PlatformTarget::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformTarget
 pub fn memory_storage_sqlite::platform_fence::PlatformTarget::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::platform_fence::PlatformTarget
+pub type memory_storage_sqlite::platform_fence::PlatformTarget::Output = T
 pub struct memory_storage_sqlite::platform_fence::NativePlatformProbe
 impl memory_storage_sqlite::platform_fence::PlatformProbe for memory_storage_sqlite::platform_fence::NativePlatformProbe
 pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::filesystem_kind(&self, &std::path::Path) -> core::result::Result<memory_storage_sqlite::platform_fence::FilesystemKind, memory_storage_sqlite::platform_fence::PlatformFenceError>
@@ -1519,6 +1581,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::Na
 pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::NativePlatformProbe
 pub fn memory_storage_sqlite::platform_fence::NativePlatformProbe::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::platform_fence::NativePlatformProbe
+pub type memory_storage_sqlite::platform_fence::NativePlatformProbe::Output = T
 pub struct memory_storage_sqlite::platform_fence::PlatformFence
 impl memory_storage_sqlite::platform_fence::PlatformFence
 pub fn memory_storage_sqlite::platform_fence::PlatformFence::ensure_operational(&self) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
@@ -1556,6 +1620,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::platform_fence::Pl
 pub fn memory_storage_sqlite::platform_fence::PlatformFence::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::platform_fence::PlatformFence
 pub fn memory_storage_sqlite::platform_fence::PlatformFence::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::platform_fence::PlatformFence
+pub type memory_storage_sqlite::platform_fence::PlatformFence::Output = T
 pub trait memory_storage_sqlite::platform_fence::PlatformProbe: core::marker::Send + core::marker::Sync
 pub fn memory_storage_sqlite::platform_fence::PlatformProbe::filesystem_kind(&self, &std::path::Path) -> core::result::Result<memory_storage_sqlite::platform_fence::FilesystemKind, memory_storage_sqlite::platform_fence::PlatformFenceError>
 pub fn memory_storage_sqlite::platform_fence::PlatformProbe::probe_lock(&self, &std::path::Path) -> core::result::Result<(), memory_storage_sqlite::platform_fence::PlatformFenceError>
@@ -1615,6 +1681,8 @@ pub unsafe fn memory_storage_sqlite::recovery_cas::CasOpKind::clone_to_uninit(&s
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasOpKind
 pub fn memory_storage_sqlite::recovery_cas::CasOpKind::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::recovery_cas::CasOpKind where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::CasOpKind
+pub type memory_storage_sqlite::recovery_cas::CasOpKind::Output = T
 pub enum memory_storage_sqlite::recovery_cas::CasRecoveryError
 pub memory_storage_sqlite::recovery_cas::CasRecoveryError::AntiRollbackViolation
 pub memory_storage_sqlite::recovery_cas::CasRecoveryError::AntiRollbackViolation::candidate_gen: u64
@@ -1674,6 +1742,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::CasR
 pub unsafe fn memory_storage_sqlite::recovery_cas::CasRecoveryError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasRecoveryError
 pub fn memory_storage_sqlite::recovery_cas::CasRecoveryError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::CasRecoveryError
+pub type memory_storage_sqlite::recovery_cas::CasRecoveryError::Output = T
 pub enum memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
 pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::AbortedUncommitted
 pub memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::AbortedUncommitted::g_hwm: u64
@@ -1726,6 +1796,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::Cras
 pub unsafe fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
 pub fn memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome
+pub type memory_storage_sqlite::recovery_cas::CrashReconciliationOutcome::Output = T
 pub enum memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
 pub memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::DatabaseMain
 pub memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::SharedMemoryIndex
@@ -1774,6 +1846,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::Pers
 pub unsafe fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
 pub fn memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::PersistenceArtifactRole
+pub type memory_storage_sqlite::recovery_cas::PersistenceArtifactRole::Output = T
 pub enum memory_storage_sqlite::recovery_cas::StorageExistenceState
 pub memory_storage_sqlite::recovery_cas::StorageExistenceState::Corrupt
 pub memory_storage_sqlite::recovery_cas::StorageExistenceState::Corrupt::reason: alloc::string::String
@@ -1824,6 +1898,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::recovery_cas::Stor
 pub unsafe fn memory_storage_sqlite::recovery_cas::StorageExistenceState::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::StorageExistenceState
 pub fn memory_storage_sqlite::recovery_cas::StorageExistenceState::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::StorageExistenceState
+pub type memory_storage_sqlite::recovery_cas::StorageExistenceState::Output = T
 pub struct memory_storage_sqlite::recovery_cas::CasHwmRecord
 pub memory_storage_sqlite::recovery_cas::CasHwmRecord::active_pending: core::option::Option<memory_storage_sqlite::recovery_cas::CasPendingSlot>
 pub memory_storage_sqlite::recovery_cas::CasHwmRecord::cas_version: u64
@@ -1879,6 +1955,8 @@ pub unsafe fn memory_storage_sqlite::recovery_cas::CasHwmRecord::clone_to_uninit
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasHwmRecord
 pub fn memory_storage_sqlite::recovery_cas::CasHwmRecord::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::recovery_cas::CasHwmRecord where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::CasHwmRecord
+pub type memory_storage_sqlite::recovery_cas::CasHwmRecord::Output = T
 pub struct memory_storage_sqlite::recovery_cas::CasPendingSlot
 pub memory_storage_sqlite::recovery_cas::CasPendingSlot::generation: u64
 pub memory_storage_sqlite::recovery_cas::CasPendingSlot::kind: memory_storage_sqlite::recovery_cas::CasOpKind
@@ -1929,6 +2007,8 @@ pub unsafe fn memory_storage_sqlite::recovery_cas::CasPendingSlot::clone_to_unin
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasPendingSlot
 pub fn memory_storage_sqlite::recovery_cas::CasPendingSlot::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::recovery_cas::CasPendingSlot where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::CasPendingSlot
+pub type memory_storage_sqlite::recovery_cas::CasPendingSlot::Output = T
 pub struct memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C: memory_storage_sqlite::recovery_cas::CasHwmCarrier, J: memory_storage_sqlite::recovery_cas::RecoveryJournal>
 impl<'a, C: memory_storage_sqlite::recovery_cas::CasHwmCarrier, J: memory_storage_sqlite::recovery_cas::RecoveryJournal> memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
 pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::execute_fenced_restore(&mut self, &std::path::Path, &std::path::Path, &str, u64) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
@@ -1960,6 +2040,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::CasR
 pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
 pub fn memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>
+pub type memory_storage_sqlite::recovery_cas::CasRecoveryCoordinator<'a, C, J>::Output = T
 pub struct memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
 impl memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
 pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::new(impl core::convert::AsRef<std::path::Path>) -> Self
@@ -1991,6 +2073,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::File
 pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
 pub fn memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::FileCasHwmCarrier
+pub type memory_storage_sqlite::recovery_cas::FileCasHwmCarrier::Output = T
 pub struct memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
 pub memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::entries: alloc::vec::Vec<(alloc::string::String, alloc::string::String, memory_storage_sqlite::recovery_cas::CasOpKind, u64)>
 impl core::default::Default for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
@@ -2023,6 +2107,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::recovery_cas::InMe
 pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
 pub fn memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal
+pub type memory_storage_sqlite::recovery_cas::InMemoryRecoveryJournal::Output = T
 pub trait memory_storage_sqlite::recovery_cas::CasHwmCarrier
 pub fn memory_storage_sqlite::recovery_cas::CasHwmCarrier::compare_and_swap(&self, u64, memory_storage_sqlite::recovery_cas::CasHwmRecord) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
 pub fn memory_storage_sqlite::recovery_cas::CasHwmCarrier::load(&self) -> core::result::Result<memory_storage_sqlite::recovery_cas::CasHwmRecord, memory_storage_sqlite::recovery_cas::CasRecoveryError>
@@ -2088,6 +2174,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::DiagnosticHandleKind::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::DiagnosticHandleKind
 pub fn memory_storage_sqlite::runtime_gate_hardening::DiagnosticHandleKind::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::DiagnosticHandleKind
+pub type memory_storage_sqlite::runtime_gate_hardening::DiagnosticHandleKind::Output = T
 pub enum memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError
 pub memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError::CompileOptionsReadFailed(alloc::string::String)
 pub memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError::DiagnosticHandleMissing
@@ -2160,6 +2248,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError
 pub fn memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError
+pub type memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError::Output = T
 pub enum memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind
 pub memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind::RollbackJournal
 pub memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind::SharedMemory
@@ -2206,6 +2296,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind
 pub fn memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind
+pub type memory_storage_sqlite::runtime_gate_hardening::SqliteCompanionKind::Output = T
 pub enum memory_storage_sqlite::runtime_gate_hardening::StartupStage
 pub memory_storage_sqlite::runtime_gate_hardening::StartupStage::AfterDllProcessAttach
 pub memory_storage_sqlite::runtime_gate_hardening::StartupStage::BeforeDllProcessAttach
@@ -2256,6 +2348,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::StartupStage::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::StartupStage
 pub fn memory_storage_sqlite::runtime_gate_hardening::StartupStage::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::StartupStage
+pub type memory_storage_sqlite::runtime_gate_hardening::StartupStage::Output = T
 pub struct memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger
 impl memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger
 pub fn memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger::contains_key(&self, &str) -> bool
@@ -2299,6 +2393,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger
 pub fn memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger
+pub type memory_storage_sqlite::runtime_gate_hardening::IdempotencyLedger::Output = T
 pub struct memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt
 pub memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt::context: memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext
 pub memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt::idempotency_key: alloc::string::String
@@ -2346,6 +2442,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt
 pub fn memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt
+pub type memory_storage_sqlite::runtime_gate_hardening::IdempotencyReceipt::Output = T
 pub struct memory_storage_sqlite::runtime_gate_hardening::NonceLedger
 impl memory_storage_sqlite::runtime_gate_hardening::NonceLedger
 pub fn memory_storage_sqlite::runtime_gate_hardening::NonceLedger::consume(&mut self, &str) -> core::result::Result<(), memory_storage_sqlite::runtime_gate_hardening::RuntimeGateError>
@@ -2389,6 +2487,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::NonceLedger::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::NonceLedger
 pub fn memory_storage_sqlite::runtime_gate_hardening::NonceLedger::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::NonceLedger
+pub type memory_storage_sqlite::runtime_gate_hardening::NonceLedger::Output = T
 pub struct memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState
 pub memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState::h_stdout_preconfigured: bool
 pub memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState::mitigation_attribute_configured: bool
@@ -2437,6 +2537,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState
 pub fn memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState
+pub type memory_storage_sqlite::runtime_gate_hardening::Rt03LaunchState::Output = T
 pub struct memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext
 pub memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext::operation_type: alloc::string::String
 pub memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext::sc_tx_id: alloc::string::String
@@ -2484,6 +2586,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::runtime_gate_harde
 pub unsafe fn memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext
 pub fn memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext
+pub type memory_storage_sqlite::runtime_gate_hardening::ScTransactionContext::Output = T
 pub const memory_storage_sqlite::runtime_gate_hardening::FILE_SHARE_DELETE: u32
 pub const memory_storage_sqlite::runtime_gate_hardening::FILE_SHARE_READ: u32
 pub const memory_storage_sqlite::runtime_gate_hardening::FILE_SHARE_WRITE: u32
@@ -2560,6 +2664,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::uow::CommitBoundar
 pub unsafe fn memory_storage_sqlite::uow::CommitBoundaryError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow::CommitBoundaryError
 pub fn memory_storage_sqlite::uow::CommitBoundaryError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow::CommitBoundaryError
+pub type memory_storage_sqlite::uow::CommitBoundaryError::Output = T
 pub struct memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 impl memory_storage_sqlite::uow::ActiveWriteTx<'_>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'_>::commit(self) -> core::result::Result<(), memory_storage::StorageError>
@@ -2604,6 +2710,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow::ActiveWriteTx
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'conn>::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
 pub fn memory_storage_sqlite::uow::ActiveWriteTx<'conn>::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow::ActiveWriteTx<'conn>
+pub type memory_storage_sqlite::uow::ActiveWriteTx<'conn>::Output = T
 pub struct memory_storage_sqlite::uow::CommitBoundary
 pub memory_storage_sqlite::uow::CommitBoundary::forget_fence: u64
 pub memory_storage_sqlite::uow::CommitBoundary::memory_id: alloc::string::String
@@ -2650,6 +2758,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::uow::CommitBoundar
 pub unsafe fn memory_storage_sqlite::uow::CommitBoundary::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow::CommitBoundary
 pub fn memory_storage_sqlite::uow::CommitBoundary::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow::CommitBoundary
+pub type memory_storage_sqlite::uow::CommitBoundary::Output = T
 pub struct memory_storage_sqlite::uow::SqliteUnitOfWork
 impl memory_storage_sqlite::uow::SqliteUnitOfWork
 pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::begin(&mut rusqlite::Connection) -> core::result::Result<memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage::StorageError>
@@ -2679,6 +2789,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow::SqliteUnitOfW
 pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow::SqliteUnitOfWork
 pub fn memory_storage_sqlite::uow::SqliteUnitOfWork::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow::SqliteUnitOfWork
+pub type memory_storage_sqlite::uow::SqliteUnitOfWork::Output = T
 pub struct memory_storage_sqlite::uow::UowRetryConfig
 pub memory_storage_sqlite::uow::UowRetryConfig::max_attempts: u32
 pub memory_storage_sqlite::uow::UowRetryConfig::per_attempt_busy_timeout: core::time::Duration
@@ -2727,6 +2839,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::uow::UowRetryConfi
 pub unsafe fn memory_storage_sqlite::uow::UowRetryConfig::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow::UowRetryConfig
 pub fn memory_storage_sqlite::uow::UowRetryConfig::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow::UowRetryConfig
+pub type memory_storage_sqlite::uow::UowRetryConfig::Output = T
 pub const memory_storage_sqlite::uow::DEFAULT_UOW_BUSY_TIMEOUT: core::time::Duration
 pub const memory_storage_sqlite::uow::DEFAULT_UOW_MAX_ATTEMPTS: u32
 pub const memory_storage_sqlite::uow::DEFAULT_UOW_RETRY_BACKOFF: core::time::Duration
@@ -2760,6 +2874,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow_ports::SqliteC
 pub fn memory_storage_sqlite::uow_ports::SqliteCanonicalCommit::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow_ports::SqliteCanonicalCommit
 pub fn memory_storage_sqlite::uow_ports::SqliteCanonicalCommit::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow_ports::SqliteCanonicalCommit
+pub type memory_storage_sqlite::uow_ports::SqliteCanonicalCommit::Output = T
 pub struct memory_storage_sqlite::uow_ports::SqliteGidDecision
 impl memory_event_store::uow_ports::GidDecisionPort<memory_storage_sqlite::uow::ActiveWriteTx<'_>> for memory_storage_sqlite::uow_ports::SqliteGidDecision
 pub fn memory_storage_sqlite::uow_ports::SqliteGidDecision::record_participant_prepare(&self, &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &memory_event_store::uow_ports::GidParticipantPrepare) -> core::result::Result<(), memory_event_store::uow_ports::UowPortError>
@@ -2789,6 +2905,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow_ports::SqliteG
 pub fn memory_storage_sqlite::uow_ports::SqliteGidDecision::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow_ports::SqliteGidDecision
 pub fn memory_storage_sqlite::uow_ports::SqliteGidDecision::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow_ports::SqliteGidDecision
+pub type memory_storage_sqlite::uow_ports::SqliteGidDecision::Output = T
 pub struct memory_storage_sqlite::uow_ports::SqlitePublicationDecision
 impl memory_event_store::uow_ports::PublicationDecisionPort<memory_storage_sqlite::uow::ActiveWriteTx<'_>> for memory_storage_sqlite::uow_ports::SqlitePublicationDecision
 pub fn memory_storage_sqlite::uow_ports::SqlitePublicationDecision::record_projection(&self, &mut memory_storage_sqlite::uow::ActiveWriteTx<'_>, &memory_event_store::uow_ports::StorageProjectionWrite) -> core::result::Result<(), memory_event_store::uow_ports::UowPortError>
@@ -2817,6 +2935,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::uow_ports::SqliteP
 pub fn memory_storage_sqlite::uow_ports::SqlitePublicationDecision::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::uow_ports::SqlitePublicationDecision
 pub fn memory_storage_sqlite::uow_ports::SqlitePublicationDecision::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::uow_ports::SqlitePublicationDecision
+pub type memory_storage_sqlite::uow_ports::SqlitePublicationDecision::Output = T
 pub mod memory_storage_sqlite::vector_index
 pub enum memory_storage_sqlite::vector_index::VectorIndexError
 pub memory_storage_sqlite::vector_index::VectorIndexError::CommitLag
@@ -2881,6 +3001,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::vector_index::Vect
 pub unsafe fn memory_storage_sqlite::vector_index::VectorIndexError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::vector_index::VectorIndexError
 pub fn memory_storage_sqlite::vector_index::VectorIndexError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::vector_index::VectorIndexError
+pub type memory_storage_sqlite::vector_index::VectorIndexError::Output = T
 pub struct memory_storage_sqlite::vector_index::SqliteVectorIndex
 impl memory_storage_sqlite::vector_index::SqliteVectorIndex
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::begin_write(&mut self) -> core::result::Result<memory_storage_sqlite::uow::ActiveWriteTx<'_>, memory_storage_sqlite::vector_index::VectorIndexError>
@@ -2917,6 +3039,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::vector_index::Sqli
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::vector_index::SqliteVectorIndex
 pub fn memory_storage_sqlite::vector_index::SqliteVectorIndex::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::vector_index::SqliteVectorIndex
+pub type memory_storage_sqlite::vector_index::SqliteVectorIndex::Output = T
 pub struct memory_storage_sqlite::vector_index::VectorDocument
 pub memory_storage_sqlite::vector_index::VectorDocument::canonical_cursor: u64
 pub memory_storage_sqlite::vector_index::VectorDocument::embedding: alloc::vec::Vec<f32>
@@ -2968,6 +3092,8 @@ pub unsafe fn memory_storage_sqlite::vector_index::VectorDocument::clone_to_unin
 impl<T> core::convert::From<T> for memory_storage_sqlite::vector_index::VectorDocument
 pub fn memory_storage_sqlite::vector_index::VectorDocument::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::vector_index::VectorDocument where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::vector_index::VectorDocument
+pub type memory_storage_sqlite::vector_index::VectorDocument::Output = T
 pub struct memory_storage_sqlite::vector_index::VectorSearchHit
 pub memory_storage_sqlite::vector_index::VectorSearchHit::canonical_cursor: u64
 pub memory_storage_sqlite::vector_index::VectorSearchHit::forget_fence_cursor: u64
@@ -3013,6 +3139,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::vector_index::Vect
 pub unsafe fn memory_storage_sqlite::vector_index::VectorSearchHit::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::vector_index::VectorSearchHit
 pub fn memory_storage_sqlite::vector_index::VectorSearchHit::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::vector_index::VectorSearchHit
+pub type memory_storage_sqlite::vector_index::VectorSearchHit::Output = T
 pub struct memory_storage_sqlite::vector_index::VectorSearchQuery
 pub memory_storage_sqlite::vector_index::VectorSearchQuery::caller_scopes: alloc::vec::Vec<memory_domain::ScopeRef>
 pub memory_storage_sqlite::vector_index::VectorSearchQuery::limit: usize
@@ -3060,6 +3188,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::vector_index::Vect
 pub unsafe fn memory_storage_sqlite::vector_index::VectorSearchQuery::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::vector_index::VectorSearchQuery
 pub fn memory_storage_sqlite::vector_index::VectorSearchQuery::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::vector_index::VectorSearchQuery
+pub type memory_storage_sqlite::vector_index::VectorSearchQuery::Output = T
 pub struct memory_storage_sqlite::vector_index::VectorWatermark
 pub memory_storage_sqlite::vector_index::VectorWatermark::applied_fence_cursor: u64
 pub memory_storage_sqlite::vector_index::VectorWatermark::applied_through: u64
@@ -3113,6 +3243,8 @@ pub unsafe fn memory_storage_sqlite::vector_index::VectorWatermark::clone_to_uni
 impl<T> core::convert::From<T> for memory_storage_sqlite::vector_index::VectorWatermark
 pub fn memory_storage_sqlite::vector_index::VectorWatermark::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::vector_index::VectorWatermark where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::vector_index::VectorWatermark
+pub type memory_storage_sqlite::vector_index::VectorWatermark::Output = T
 pub enum memory_storage_sqlite::ProjectionGateReason
 pub memory_storage_sqlite::ProjectionGateReason::Corrupt
 pub memory_storage_sqlite::ProjectionGateReason::Fresh
@@ -3162,6 +3294,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::ProjectionGateReas
 pub unsafe fn memory_storage_sqlite::ProjectionGateReason::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::ProjectionGateReason
 pub fn memory_storage_sqlite::ProjectionGateReason::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::ProjectionGateReason
+pub type memory_storage_sqlite::ProjectionGateReason::Output = T
 pub enum memory_storage_sqlite::ProjectionState
 pub memory_storage_sqlite::ProjectionState::Corrupt
 pub memory_storage_sqlite::ProjectionState::Fresh
@@ -3209,6 +3343,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::ProjectionState wh
 pub unsafe fn memory_storage_sqlite::ProjectionState::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::ProjectionState
 pub fn memory_storage_sqlite::ProjectionState::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::ProjectionState
+pub type memory_storage_sqlite::ProjectionState::Output = T
 pub enum memory_storage_sqlite::ReplicaServingDecision
 pub memory_storage_sqlite::ReplicaServingDecision::DenyMissingAppliedPosition
 pub memory_storage_sqlite::ReplicaServingDecision::DenyStaleCommitSequence
@@ -3263,6 +3399,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::ReplicaServingDeci
 pub unsafe fn memory_storage_sqlite::ReplicaServingDecision::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::ReplicaServingDecision
 pub fn memory_storage_sqlite::ReplicaServingDecision::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::ReplicaServingDecision
+pub type memory_storage_sqlite::ReplicaServingDecision::Output = T
 pub enum memory_storage_sqlite::RestoreOutcome
 pub memory_storage_sqlite::RestoreOutcome::Activated
 impl core::clone::Clone for memory_storage_sqlite::RestoreOutcome
@@ -3307,6 +3445,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::RestoreOutcome whe
 pub unsafe fn memory_storage_sqlite::RestoreOutcome::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::RestoreOutcome
 pub fn memory_storage_sqlite::RestoreOutcome::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::RestoreOutcome
+pub type memory_storage_sqlite::RestoreOutcome::Output = T
 pub enum memory_storage_sqlite::SqliteDatabasePathError
 pub memory_storage_sqlite::SqliteDatabasePathError::FilesystemWriteDenied
 pub memory_storage_sqlite::SqliteDatabasePathError::FilesystemWriteDenied::path: std::path::PathBuf
@@ -3367,6 +3507,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::SqliteDatabasePath
 pub unsafe fn memory_storage_sqlite::SqliteDatabasePathError::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::SqliteDatabasePathError
 pub fn memory_storage_sqlite::SqliteDatabasePathError::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::SqliteDatabasePathError
+pub type memory_storage_sqlite::SqliteDatabasePathError::Output = T
 pub enum memory_storage_sqlite::TerminalDecision
 pub memory_storage_sqlite::TerminalDecision::Abort
 pub memory_storage_sqlite::TerminalDecision::Commit
@@ -3412,6 +3554,38 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::TerminalDecision w
 pub unsafe fn memory_storage_sqlite::TerminalDecision::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::TerminalDecision
 pub fn memory_storage_sqlite::TerminalDecision::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::TerminalDecision
+pub type memory_storage_sqlite::TerminalDecision::Output = T
+pub struct memory_storage_sqlite::AnchorAuthKey
+impl memory_storage_sqlite::AnchorAuthKey
+pub fn memory_storage_sqlite::AnchorAuthKey::new([u8; 32]) -> core::result::Result<Self, memory_storage::StorageError>
+impl core::marker::Forget for memory_storage_sqlite::AnchorAuthKey
+impl core::marker::Freeze for memory_storage_sqlite::AnchorAuthKey
+impl core::marker::Move for memory_storage_sqlite::AnchorAuthKey
+impl core::marker::Send for memory_storage_sqlite::AnchorAuthKey
+impl core::marker::Sync for memory_storage_sqlite::AnchorAuthKey
+impl core::marker::Unpin for memory_storage_sqlite::AnchorAuthKey
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::AnchorAuthKey
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::AnchorAuthKey
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::AnchorAuthKey
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::AnchorAuthKey where U: core::convert::From<T>
+pub fn memory_storage_sqlite::AnchorAuthKey::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::AnchorAuthKey where U: core::convert::Into<T>
+pub type memory_storage_sqlite::AnchorAuthKey::Error = never
+pub fn memory_storage_sqlite::AnchorAuthKey::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::AnchorAuthKey where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::AnchorAuthKey::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::AnchorAuthKey::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_storage_sqlite::AnchorAuthKey where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::AnchorAuthKey::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::AnchorAuthKey where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::AnchorAuthKey::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::AnchorAuthKey where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::AnchorAuthKey::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_storage_sqlite::AnchorAuthKey
+pub fn memory_storage_sqlite::AnchorAuthKey::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::AnchorAuthKey
+pub type memory_storage_sqlite::AnchorAuthKey::Output = T
 pub struct memory_storage_sqlite::AnchorBinding
 pub memory_storage_sqlite::AnchorBinding::anchor_id: alloc::string::String
 pub memory_storage_sqlite::AnchorBinding::d_commit_cursor: u64
@@ -3458,6 +3632,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::AnchorBinding wher
 pub unsafe fn memory_storage_sqlite::AnchorBinding::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::AnchorBinding
 pub fn memory_storage_sqlite::AnchorBinding::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::AnchorBinding
+pub type memory_storage_sqlite::AnchorBinding::Output = T
 pub struct memory_storage_sqlite::AntiRollbackAnchor
 pub memory_storage_sqlite::AntiRollbackAnchor::anchor_id: alloc::string::String
 pub memory_storage_sqlite::AntiRollbackAnchor::d_commit_cursor: u64
@@ -3509,6 +3685,8 @@ pub unsafe fn memory_storage_sqlite::AntiRollbackAnchor::clone_to_uninit(&self, 
 impl<T> core::convert::From<T> for memory_storage_sqlite::AntiRollbackAnchor
 pub fn memory_storage_sqlite::AntiRollbackAnchor::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::AntiRollbackAnchor where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::AntiRollbackAnchor
+pub type memory_storage_sqlite::AntiRollbackAnchor::Output = T
 pub struct memory_storage_sqlite::AppliedPosition
 pub memory_storage_sqlite::AppliedPosition::commit_sequence: u64
 pub memory_storage_sqlite::AppliedPosition::d_fence_generation: u64
@@ -3560,6 +3738,8 @@ pub unsafe fn memory_storage_sqlite::AppliedPosition::clone_to_uninit(&self, *mu
 impl<T> core::convert::From<T> for memory_storage_sqlite::AppliedPosition
 pub fn memory_storage_sqlite::AppliedPosition::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_storage_sqlite::AppliedPosition where T: for<'de> serde_core::de::Deserialize<'de>
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::AppliedPosition
+pub type memory_storage_sqlite::AppliedPosition::Output = T
 pub struct memory_storage_sqlite::AuthoritativeCanonicalFence
 pub memory_storage_sqlite::AuthoritativeCanonicalFence::d_commit_cursor: u64
 pub memory_storage_sqlite::AuthoritativeCanonicalFence::d_fence_generation: u64
@@ -3609,6 +3789,58 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::AuthoritativeCanon
 pub unsafe fn memory_storage_sqlite::AuthoritativeCanonicalFence::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::AuthoritativeCanonicalFence
 pub fn memory_storage_sqlite::AuthoritativeCanonicalFence::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::AuthoritativeCanonicalFence
+pub type memory_storage_sqlite::AuthoritativeCanonicalFence::Output = T
+pub struct memory_storage_sqlite::BackupPurgeReceipt
+pub memory_storage_sqlite::BackupPurgeReceipt::journal_removed: bool
+pub memory_storage_sqlite::BackupPurgeReceipt::original_file_size: u64
+pub memory_storage_sqlite::BackupPurgeReceipt::overwritten_bytes: u64
+pub memory_storage_sqlite::BackupPurgeReceipt::primary_file_removed: bool
+pub memory_storage_sqlite::BackupPurgeReceipt::shm_removed: bool
+pub memory_storage_sqlite::BackupPurgeReceipt::wal_removed: bool
+impl core::clone::Clone for memory_storage_sqlite::BackupPurgeReceipt
+pub fn memory_storage_sqlite::BackupPurgeReceipt::clone(&self) -> Self
+impl core::cmp::Eq for memory_storage_sqlite::BackupPurgeReceipt
+impl core::cmp::PartialEq for memory_storage_sqlite::BackupPurgeReceipt
+pub fn memory_storage_sqlite::BackupPurgeReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_storage_sqlite::BackupPurgeReceipt
+pub fn memory_storage_sqlite::BackupPurgeReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for memory_storage_sqlite::BackupPurgeReceipt
+impl core::marker::Forget for memory_storage_sqlite::BackupPurgeReceipt
+impl core::marker::Freeze for memory_storage_sqlite::BackupPurgeReceipt
+impl core::marker::Move for memory_storage_sqlite::BackupPurgeReceipt
+impl core::marker::Send for memory_storage_sqlite::BackupPurgeReceipt
+impl core::marker::Sync for memory_storage_sqlite::BackupPurgeReceipt
+impl core::marker::Unpin for memory_storage_sqlite::BackupPurgeReceipt
+impl core::marker::UnsafeUnpin for memory_storage_sqlite::BackupPurgeReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for memory_storage_sqlite::BackupPurgeReceipt
+impl core::panic::unwind_safe::UnwindSafe for memory_storage_sqlite::BackupPurgeReceipt
+impl<Q, K> hashbrown::Equivalent<K> for memory_storage_sqlite::BackupPurgeReceipt where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn memory_storage_sqlite::BackupPurgeReceipt::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for memory_storage_sqlite::BackupPurgeReceipt where U: core::convert::From<T>
+pub fn memory_storage_sqlite::BackupPurgeReceipt::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_storage_sqlite::BackupPurgeReceipt where U: core::convert::Into<T>
+pub type memory_storage_sqlite::BackupPurgeReceipt::Error = never
+pub fn memory_storage_sqlite::BackupPurgeReceipt::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_storage_sqlite::BackupPurgeReceipt where U: core::convert::TryFrom<T>
+pub type memory_storage_sqlite::BackupPurgeReceipt::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_storage_sqlite::BackupPurgeReceipt::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_storage_sqlite::BackupPurgeReceipt where T: core::clone::Clone
+pub type memory_storage_sqlite::BackupPurgeReceipt::Owned = T
+pub fn memory_storage_sqlite::BackupPurgeReceipt::clone_into(&self, &mut T)
+pub fn memory_storage_sqlite::BackupPurgeReceipt::to_owned(&self) -> T
+impl<T> core::any::Any for memory_storage_sqlite::BackupPurgeReceipt where T: 'static + ?core::marker::Sized
+pub fn memory_storage_sqlite::BackupPurgeReceipt::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_storage_sqlite::BackupPurgeReceipt where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::BackupPurgeReceipt::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::BackupPurgeReceipt where T: ?core::marker::Sized
+pub fn memory_storage_sqlite::BackupPurgeReceipt::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_storage_sqlite::BackupPurgeReceipt where T: core::clone::Clone
+pub unsafe fn memory_storage_sqlite::BackupPurgeReceipt::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_storage_sqlite::BackupPurgeReceipt
+pub fn memory_storage_sqlite::BackupPurgeReceipt::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::BackupPurgeReceipt
+pub type memory_storage_sqlite::BackupPurgeReceipt::Output = T
 pub struct memory_storage_sqlite::CanonicalAuthorityWatermarks
 pub memory_storage_sqlite::CanonicalAuthorityWatermarks::max_d_fence_generation: u64
 pub memory_storage_sqlite::CanonicalAuthorityWatermarks::max_i_permission_epoch: u64
@@ -3654,6 +3886,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::CanonicalAuthority
 pub unsafe fn memory_storage_sqlite::CanonicalAuthorityWatermarks::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::CanonicalAuthorityWatermarks
 pub fn memory_storage_sqlite::CanonicalAuthorityWatermarks::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::CanonicalAuthorityWatermarks
+pub type memory_storage_sqlite::CanonicalAuthorityWatermarks::Output = T
 pub struct memory_storage_sqlite::GidAuthorityResolution
 pub memory_storage_sqlite::GidAuthorityResolution::gid: alloc::string::String
 pub memory_storage_sqlite::GidAuthorityResolution::terminal: memory_storage_sqlite::TerminalRecord
@@ -3699,6 +3933,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::GidAuthorityResolu
 pub unsafe fn memory_storage_sqlite::GidAuthorityResolution::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::GidAuthorityResolution
 pub fn memory_storage_sqlite::GidAuthorityResolution::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::GidAuthorityResolution
+pub type memory_storage_sqlite::GidAuthorityResolution::Output = T
 pub struct memory_storage_sqlite::GidReplay
 pub memory_storage_sqlite::GidReplay::gid: alloc::string::String
 pub memory_storage_sqlite::GidReplay::participants: alloc::vec::Vec<memory_storage_sqlite::ParticipantIdentity>
@@ -3744,6 +3980,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::GidReplay where T:
 pub unsafe fn memory_storage_sqlite::GidReplay::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::GidReplay
 pub fn memory_storage_sqlite::GidReplay::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::GidReplay
+pub type memory_storage_sqlite::GidReplay::Output = T
 pub struct memory_storage_sqlite::ParticipantIdentity
 pub memory_storage_sqlite::ParticipantIdentity::gid: alloc::string::String
 pub memory_storage_sqlite::ParticipantIdentity::participant_id: alloc::string::String
@@ -3789,6 +4027,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::ParticipantIdentit
 pub unsafe fn memory_storage_sqlite::ParticipantIdentity::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::ParticipantIdentity
 pub fn memory_storage_sqlite::ParticipantIdentity::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::ParticipantIdentity
+pub type memory_storage_sqlite::ParticipantIdentity::Output = T
 pub struct memory_storage_sqlite::ProjectionGateDecision
 pub memory_storage_sqlite::ProjectionGateDecision::may_serve: bool
 pub memory_storage_sqlite::ProjectionGateDecision::reason: memory_storage_sqlite::ProjectionGateReason
@@ -3833,6 +4073,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::ProjectionGateDeci
 pub unsafe fn memory_storage_sqlite::ProjectionGateDecision::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::ProjectionGateDecision
 pub fn memory_storage_sqlite::ProjectionGateDecision::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::ProjectionGateDecision
+pub type memory_storage_sqlite::ProjectionGateDecision::Output = T
 pub struct memory_storage_sqlite::RecoveryProfile
 pub memory_storage_sqlite::RecoveryProfile::max_lost_committed_sequences: u64
 pub memory_storage_sqlite::RecoveryProfile::max_reconciliation_steps: u64
@@ -3880,6 +4122,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::RecoveryProfile wh
 pub unsafe fn memory_storage_sqlite::RecoveryProfile::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::RecoveryProfile
 pub fn memory_storage_sqlite::RecoveryProfile::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::RecoveryProfile
+pub type memory_storage_sqlite::RecoveryProfile::Output = T
 pub struct memory_storage_sqlite::RecoveryReport
 pub memory_storage_sqlite::RecoveryReport::committed_sequences: alloc::vec::Vec<u64>
 pub memory_storage_sqlite::RecoveryReport::lost_committed_sequences: alloc::vec::Vec<u64>
@@ -3927,6 +4171,8 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::RecoveryReport whe
 pub unsafe fn memory_storage_sqlite::RecoveryReport::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::RecoveryReport
 pub fn memory_storage_sqlite::RecoveryReport::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::RecoveryReport
+pub type memory_storage_sqlite::RecoveryReport::Output = T
 pub struct memory_storage_sqlite::SqliteMemoryStorage
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::advance_authorization_epoch(&self, &str, &str) -> core::result::Result<u64, memory_storage_sqlite::identity_authority::AuthorityLookupError>
@@ -3957,11 +4203,16 @@ pub fn memory_storage_sqlite::SqliteMemoryStorage::begin_write(&mut self) -> cor
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::bind_restore_anchor(&mut self, &memory_storage_sqlite::AntiRollbackAnchor) -> core::result::Result<memory_storage_sqlite::AnchorBinding, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::init_restore_anchor_schema(&rusqlite::Connection) -> core::result::Result<(), memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::physically_purge_backup_file(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<memory_storage_sqlite::BackupPurgeReceipt, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::read_anti_rollback_anchor(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<memory_storage_sqlite::AntiRollbackAnchor, memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::read_authenticated_anti_rollback_anchor(impl core::convert::AsRef<std::path::Path>, &memory_storage_sqlite::AnchorAuthKey) -> core::result::Result<memory_storage_sqlite::AntiRollbackAnchor, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::restore_anchor_binding(&self) -> core::result::Result<core::option::Option<memory_storage_sqlite::AnchorBinding>, memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::restore_backup_with_authenticated_gate(&mut self, impl core::convert::AsRef<std::path::Path>, impl core::convert::AsRef<std::path::Path>, &memory_storage_sqlite::AnchorAuthKey) -> core::result::Result<memory_storage_sqlite::RestoreOutcome, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::restore_backup_with_gate(&mut self, impl core::convert::AsRef<std::path::Path>, impl core::convert::AsRef<std::path::Path>) -> core::result::Result<memory_storage_sqlite::RestoreOutcome, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::validate_restore_candidate(impl core::convert::AsRef<std::path::Path>, impl core::convert::AsRef<std::path::Path>) -> core::result::Result<memory_storage_sqlite::AnchorBinding, memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::validate_restore_candidate_with_key(impl core::convert::AsRef<std::path::Path>, impl core::convert::AsRef<std::path::Path>, &memory_storage_sqlite::AnchorAuthKey) -> core::result::Result<memory_storage_sqlite::AnchorBinding, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::write_anti_rollback_anchor(impl core::convert::AsRef<std::path::Path>, &memory_storage_sqlite::AntiRollbackAnchor) -> core::result::Result<(), memory_storage::StorageError>
+pub fn memory_storage_sqlite::SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(impl core::convert::AsRef<std::path::Path>, &memory_storage_sqlite::AntiRollbackAnchor, &memory_storage_sqlite::AnchorAuthKey) -> core::result::Result<(), memory_storage::StorageError>
 impl memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::canary_hits(&self, &[u8]) -> core::result::Result<usize, memory_storage::StorageError>
 pub fn memory_storage_sqlite::SqliteMemoryStorage::forget_t1(&mut self, &memory_domain::OpaqueId, &str, &[memory_domain::ScopeRef]) -> core::result::Result<i64, memory_storage::StorageError>
@@ -4037,6 +4288,8 @@ impl<T> core::borrow::BorrowMut<T> for memory_storage_sqlite::SqliteMemoryStorag
 pub fn memory_storage_sqlite::SqliteMemoryStorage::borrow_mut(&mut self) -> &mut T
 impl<T> core::convert::From<T> for memory_storage_sqlite::SqliteMemoryStorage
 pub fn memory_storage_sqlite::SqliteMemoryStorage::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::SqliteMemoryStorage
+pub type memory_storage_sqlite::SqliteMemoryStorage::Output = T
 pub struct memory_storage_sqlite::TerminalRecord
 pub memory_storage_sqlite::TerminalRecord::d_commit_cursor: u64
 pub memory_storage_sqlite::TerminalRecord::decision: memory_storage_sqlite::TerminalDecision
@@ -4083,4 +4336,6 @@ impl<T> core::clone::CloneToUninit for memory_storage_sqlite::TerminalRecord whe
 pub unsafe fn memory_storage_sqlite::TerminalRecord::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for memory_storage_sqlite::TerminalRecord
 pub fn memory_storage_sqlite::TerminalRecord::from(T) -> T
+impl<T> typenum::type_operators::Same for memory_storage_sqlite::TerminalRecord
+pub type memory_storage_sqlite::TerminalRecord::Output = T
 pub fn memory_storage_sqlite::preflight_database_path(impl core::convert::AsRef<std::path::Path>) -> core::result::Result<(), memory_storage_sqlite::SqliteDatabasePathError>
