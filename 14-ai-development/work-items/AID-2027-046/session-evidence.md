@@ -18,8 +18,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-06"
-      last_verification_note: "Records operator-reported verification output and the M01 session identity. No independent rerun is claimed."
+      last_verified_date: null
+      last_verification_note: "Records operator-reported local outputs and GitHub Actions observations for PR #2855 at f38960a62b7a99afee6f9bf63694e987a4fe4691. Independent verification is incomplete; failing and blocked gates are explicitly retained."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -44,103 +44,222 @@ document_metadata:
 
 Work Item ID: AID-2027-046
 
-implementing_ai_session: 6b151123-6eb8-83ee-b093-185b1b5e8ce9
+implementing_ai_session: `6b151123-6eb8-83ee-b093-185b1b5e8ce9`
 
-## Baseline
+## Session role / use case
+
+This session is the implementation and evidence-recording session for AID-2027-046. Its role is limited to the M01 architecture-roadmap and README documentation alignment, bilingual content, and the Work Item evidence bundle.
+
+This session is not the independent reviewer, approval authority, or governance owner. It does not issue an APPROVE decision, grant an evidence exemption, or establish implementation or production readiness.
+
+The implementing session identifier is recorded as supplied for this Work Item. Its ownership/deliverability was not independently established by the available Session Orchestration lookup.
+
+## Baseline and frozen review target
 
 Repository: `oahcom/AiMemoryBrainArchitecture`
 
-PR: `#2855`
+Pull request: `#2855`
+
+Base branch: `main`
 
 Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
 
-Frozen head under review: `4e325ed1fb25493cb0687c8417699d2ec553271d`
+Frozen PR head for this evidence snapshot: `f38960a62b7a99afee6f9bf63694e987a4fe4691`
 
-Scope: documentation-only architecture alignment and Work Item evidence registration.
+Changed paths at this frozen head:
 
-## Reported verification commands and outputs
+- `ARCHITECTURE_ROADMAP.md`
+- `README.md`
+- `14-ai-development/work-items/AID-2027-046/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-046/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-046/session-evidence.md`
 
-The following results were supplied by the operator. They are recorded as reported evidence and are not represented as commands freshly executed by this worker session.
+Scope: documentation-only architecture alignment and Work Item evidence registration. No changes to `00-governance/**`, `scripts/**`, `.github/**`, `crates/**`, or `benchmarks/**` are authorized by this Work Item.
 
-### Document management check
+## Review status
+
+The manifest review state remains:
+
+- `review.required`: `true`
+- `review.status`: `PENDING`
+- `review.reviewer_identity`: `NOT_ASSIGNED`
+
+The GitHub PR review-list query for PR #2855 returned an empty review list. No GitHub APPROVE review record was found in that query. This evidence therefore does not claim that the PR has been approved or independently accepted.
+
+Two independent cold-start review sessions were reported by the operator as REJECT:
+
+- Session `6b1534fe-ff10-83e8-8845-477c8cc857cb`: REJECT, with findings concerning roadmap scope keywords, README omission in the PR bilingual manifest, inconsistent evidence, review binding, and roadmap verification metadata.
+- Session `6b1536b5-7728-83e8-8886-f81498ecaf50`: REJECT, with findings concerning canonical terminology, the missing prompt-path exemption, stale prompt pin statements, and the missing Session role / use case heading.
+
+These are operator-reported independent-session conclusions. They are not GitHub APPROVE records. The available Session Orchestration deliverability lookups returned UNKNOWN for these review-session identifiers; ownership was not independently verified through that interface.
+
+## Prompt snapshot and pin values
+
+Prompt file:
+
+`14-ai-development/work-items/AID-2027-046/prompt-v1.md`
+
+The following values are recorded in the manifest and were supplied as mechanically measured prompt-file values:
+
+- SHA-256: `395cca7e3f1547cb5a60db761b0ebabc2635a42fc294c996a04b4715069b5809`
+- Bytes: `6791`
+- Git blob SHA: `575546ea7109b4887f7d6efa239c49be60f64f51`
+
+The values above describe the prompt snapshot file. They do not establish that these exact bytes were executed by the implementing session.
+
+`executed_prompt_provenance` remains `NOT_VERIFIED`. No claim is made that the measured snapshot is proven to be the exact prompt bytes consumed during execution.
+
+There is no remaining prompt-hash, byte-count, or blob-SHA calculation claim in this evidence record. The recorded values must not be interpreted as proof of executed-prompt provenance.
+
+## Operator-reported local verification
+
+The following results were supplied by the operator as local executions against the stated frozen head. They are recorded as operator-reported evidence, not as commands freshly executed by this reviewer.
+
+### Document management — incremental local check
 
 Command:
 
-```text
-check_document_management.py --require-changed origin/main
-```
+`python scripts/check_document_management.py --require-changed origin/main`
 
-Reported output:
+Operator-reported result:
 
-```text
-PASS
-```
+`PASS (incremental): 1526 classified / 130 unclassified`
+
+This is an incremental local result only. It does not establish that the exact-path exemption for `prompt-v1.md` exists in the governance registry, and it does not override the failing GitHub Architecture document management gate.
 
 ### Bilingual document check
 
 Command:
 
-```text
-check_bilingual_docs.py
-```
+`check_bilingual_docs.py`
 
-The operator reports that BASE_SHA and HEAD_SHA were explicitly supplied:
+Operator-reported inputs:
 
 - BASE_SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
-- HEAD_SHA used by this historical bilingual-check run: `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`
-- This historical check is not evidence of a PASS on the later frozen R1 review target `4e325ed1fb25493cb0687c8417699d2ec553271d`.
+- HEAD_SHA: `f38960a62b7a99afee6f9bf63694e987a4fe4691`
 
-Reported output:
+Operator-reported result:
 
-```text
-PASS (2 changed paths inspected)
-0 new gaps
-```
+`PASS (5 changed paths inspected), 0 new gaps`
 
-The operator further reports that the two changed paths were outside `NORMATIVE_ROOTS` and were not subject to paired-file inspection. This result is a structural checker result; it is not by itself proof of Chinese/English semantic parity.
+This result is limited to the reported structural bilingual check. It is not an independent semantic review and does not override the separate independent-review REJECT findings.
 
-### Session Evidence Gate — pre-correction result
+### Work Item uniqueness
 
-Reported failure:
+Command:
 
-```text
-missing Work Item ID field and no AID-YYYY-NNN(N) identifier anywhere in the body
-```
+`check_work_item_uniqueness.py --base 40afc35eb83761aa0f64dac893198bb064542a49 --head f38960a62b7a99afee6f9bf63694e987a4fe4691`
 
-This failure was reported before adding the Work Item ID field and this evidence bundle. It must not be described as a passing result for the corrected PR body.
+Operator-reported result:
 
-## Work performed in this session
+`PASS`
 
-1. Confirmed that GitHub MCP, Remote Node MCP, and Session Orchestration MCP were mounted and invoked.
-2. Read `ARCHITECTURE_ROADMAP.md` at the earlier inspected PR commit `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`. This earlier read is historical context and is not the frozen R1 review target.
-3. The frozen R1 review target is the immutable PR commit recorded in `review.reviewed_head_sha`.
-3. Read GOV-DOC-001 and confirmed the bilingual documentation requirements.
-4. Prepared the same-file bilingual approach: preserve the English roadmap and append the Chinese §1–§8 counterpart.
-5. Kept all three `bilingual_counterpart` values as `null`; no separate counterpart file is declared.
-6. Prepared the AID-2027-046 prompt, manifest, and evidence record.
-7. Prepared the PR body additions, including the empty per-Issue mapping table required when `Related issue(s): NONE`.
+This local result is not a pass for the separate authoritative GitHub claim-ledger workflow, which reported an unrelated invalid claim described below.
 
-## Verification limitations and pending work
+### Work Item claims
 
-The local `oachom-local` worktree inspected during this session was not at the frozen PR head. Its observed HEAD was:
+Command:
 
-```text
-b3afec4ffa9aa80adb5750b437c5431e48b1411a
-```
+`check_work_item_claims.py --base 40afc35eb83761aa0f64dac893198bb064542a49 --head f38960a62b7a99afee6f9bf63694e987a4fe4691`
 
-It also contained unrelated untracked files. Therefore, no local command result from that worktree is claimed as verification of frozen PR head `4e325ed1fb25493cb0687c8417699d2ec553271d`.
+Operator-reported result:
 
-The following values remain pending operator calculation:
+`INCOMPLETE — TLS handshake failure`
 
-- `prompt_sha256`
-- `prompt_bytes`
-- `prompt_file_blob_sha`
-- Corresponding executed-prompt digest and byte-count fields in `session_evidence`
+This is not PASS and not FAIL. The check did not complete, so no claim-ledger conclusion is drawn from this local invocation.
 
-The Session Evidence Gate must be rerun after the evidence files are persisted, the prompt metadata is mechanically filled, and the PR body contains the required Work Item ID and evidence references.
+### Manifest session-entry parser
 
-No implementation test, production validation, or new CI PASS is claimed.
+Operator-reported result after the duplicate-field ordering correction:
+
+`parse_manifest_session_entries: PARSE_OK`
+
+Parsed implementation entries: `1`
+
+This is a parser result only. It does not establish that all Session Evidence Gate requirements are satisfied.
+
+## Prompt evidence exemption — BLOCKED
+
+The exact path requiring an evidence exemption is:
+
+`14-ai-development/work-items/AID-2027-046/prompt-v1.md`
+
+The current `00-governance/document-scope-registry.yaml` evidence-exemption entries do not contain this exact path.
+
+The prompt-file exemption is therefore not registered in the current registry snapshot.
+
+This Work Item explicitly excludes `00-governance/**`. The implementation session has no authorization to edit the governance registry, add an exemption, or fabricate an exemption record.
+
+Disposition:
+
+`BLOCKED — exact-path prompt evidence exemption is absent and cannot be added within this Work Item's authorized scope.`
+
+No document-management gate PASS is claimed on the basis of the local incremental result. Governance-owner authorization and a separately scoped registry change are required to resolve this blocker.
+
+## GitHub Actions results at frozen head
+
+The GitHub Actions workflow-run query for PR head `f38960a62b7a99afee6f9bf63694e987a4fe4691` returned the following snapshot.
+
+Successful runs:
+
+- Bilingual documentation gate: SUCCESS (`47636873416`)
+- BMCP conformance canary: SUCCESS (`47636873414`)
+- Architecture Gates: SUCCESS (`47636873478`)
+- Rust Phase 1 Workspace Tests: SUCCESS (`47636873490`)
+- Existing gates: SUCCESS (`47636873407`)
+- Branch freshness: SUCCESS (`47636876067`)
+
+Failed runs:
+
+- Session Evidence Gate: FAILURE (`47636873419`)
+  - Job `146042000420`
+  - Diagnostic: `MISSING: 14-ai-development/work-items/AID-2027-046/session-evidence.md: missing Session role / use case`
+- Architecture document management gate: FAILURE (`47636873473`)
+- Test reachability canary: FAILURE (`47636873439`)
+- Repository hygiene: FAILURE (`47636873447`)
+
+These are results for the frozen head above. They are not statements about a future PR head or a future rerun.
+
+The Session Evidence Gate failure is directly addressed by adding the `## Session role / use case` heading in this evidence file. That edit is a proposed correction until the gate is rerun against a subsequent persisted commit.
+
+The Architecture document management gate remains unresolved. The local incremental PASS does not cancel this CI failure or the missing exact-path exemption.
+
+The Test reachability canary failure is a separate repository-level test failure. It is not evidence that the roadmap content itself failed bilingual validation.
+
+## Repository-level findings outside this PR's changed paths
+
+The following findings were observed in the GitHub workflow logs and are recorded separately from AID-2027-046's own changed-file defects.
+
+### AID-2026-1013 review-contract finding
+
+Repository hygiene reported:
+
+`14-ai-development/work-items/AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING`
+
+The finding concerns another Work Item manifest, not one of this PR's five changed paths. It remains a repository-level blocker and is not repaired or reclassified by this Work Item.
+
+### AID-2027-020 claim-ledger finding
+
+The authoritative Work Item claim workflow reported:
+
+`CLAIM_INVALID AID-2027-020 ... exactly one of records/ or attestations/ must exist (record=False, attestation=False)`
+
+This finding concerns a different Work Item's claim record. It is not a successful claim check for AID-2027-046 and is not evidence of a defect in this PR's five changed paths.
+
+The local `check_work_item_claims.py` TLS failure and the GitHub claim-ledger finding are separate observations. The local result is INCOMPLETE; the GitHub workflow reported the AID-2027-020 violation.
+
+## Work performed and remaining limitations
+
+1. The PR head, base SHA, changed-file list, manifest, prompt snapshot, and session evidence were read from GitHub at the frozen head.
+2. The duplicate-field ordering correction is present in the current manifest. The operator reports `parse_manifest_session_entries` as `PARSE_OK` with one implementation entry.
+3. The prompt file's recorded SHA-256, byte count, and Git blob SHA are present in the manifest.
+4. Executed-prompt provenance remains `NOT_VERIFIED`.
+5. The exact-path evidence exemption is absent and remains BLOCKED because this Work Item cannot modify `00-governance/**`.
+6. The Session Evidence Gate failed because the required Session role / use case heading was absent at this frozen head.
+7. The independent cold-start review conclusions were reported as REJECT. The GitHub review-list query returned no review submissions; no APPROVE record is claimed.
+8. The roadmap verification state remains `Unverified`. No implementation or production verification is claimed.
+9. The current evidence does not claim that all CI gates pass or that the PR is ready to merge.
 
 ## Boundary
 
-This Work Item is documentation and evidence registration only. It does not amend normative architecture contracts, authorize implementation changes, or establish implementation or production readiness.
+This Work Item is documentation and evidence registration only. It does not amend normative architecture contracts, alter governance exemptions, grant implementation authorization, record an approval, or establish implementation or production readiness.

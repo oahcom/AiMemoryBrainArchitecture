@@ -138,7 +138,5 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-046/session-evidence.md"
-  blocker_reason: null
+  blocker_reason: "No GitHub APPROVE review is recorded. Independent cold-start review findings were reported as REJECT; a new independent review is required."
   exception_ref: null
-  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-  reviewed_head_sha: "4e325ed1fb25493cb0687c8417699d2ec553271d"

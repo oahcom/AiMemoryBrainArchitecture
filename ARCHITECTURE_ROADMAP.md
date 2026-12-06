@@ -19,8 +19,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-05"
-      last_verification_note: "Architecture-roadmap scope realignment only. No implementation or production verification is claimed."
+      last_verified_date: null
+      last_verification_note: "Current-version verification has not been completed. The 2026-12-06 PR #2855 checks include operator-reported local results, an incomplete claim check, and failing CI gates. These results do not establish independent verification of this roadmap version. No implementation or production verification is claimed."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -37,9 +37,11 @@ document_metadata:
     canonical_scope_id: "system-architecture/architecture-roadmap"
     canonical_scope_keywords:
       - "architecture-roadmap"
-      - "crate-topology"
-      - "implementation-order"
-      - "vertical-slice"
+      - "architecture-milestones"
+      - "specification-convergence-order"
+      - "logical-module-navigation"
+      - "contract-implementation-layering"
+      - "architecture-status-vocabulary"
       - "storage-consistency"
       - "owner-rulings"
     canonical_conflict_status: None
@@ -477,7 +479,7 @@ V3 Architecture Freeze Contract（V3 架构冻结契约）在其明确规定的�
 
 如果已批准的规范性契约明确冻结了某项实现边界，该要求仍在其规定范围内具有权威性。本路线图既不削弱该要求，也不独立扩展该要求。
 
-实现映射和证据记录不能创建新的契约权威，不能声明规范性的当前版本，也不能把未经验证的能力转化为已接受的架构事实。
+实现映射和证据记录不能创建新的契约权威，不能声明 canonical current version，也不能把未经验证的能力转化为已接受的架构事实。
 
 ### 1.3 架构演进
 
