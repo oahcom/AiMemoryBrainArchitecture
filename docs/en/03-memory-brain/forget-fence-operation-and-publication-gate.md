@@ -108,15 +108,13 @@ Part 2 covers:
 10. [Decision status and unresolved owners](forget-fence-operation-and-publication-gate-part2.md#10-decision-status-and-unresolved-owners)
 11. [D-local acceptance and non-claims](forget-fence-operation-and-publication-gate-part2.md#11-d-local-acceptance-and-non-claims)
 
-**Bilingual §8.1 alignment — Part 2:**
+**§8.1 requirement-strength note — Part 2:**
 
-The English and Chinese §8.1 headings are now aligned: the Storage & Persistence Owner is designated, and implementation remains OPEN.
+The English and Chinese indexes identify the designated Storage & Persistence Owner and retain `implementation OPEN`; this shared status description does not assert that the §8.1 normative MUST counts are identical.
 
-The previous Chinese heading incorrectly stated `Owner 未指定`; this defect has been corrected in Part 2 by this PR.
+To preserve Issue #2868 Acceptance Criterion 6 and the zero-requirement-strength-change rule in `AID-2027-022/prompt-v1.md`, Chinese Part 2 §8.1 retains its original pre-approval Owner-designation MUST sentence. Canonical contract metadata separately records the designated Owner (`document_metadata.steward`, approved 2026-12-02), while implementation remains OPEN.
 
-The Chinese §8.1 body now identifies the designated Owner through `document_metadata.steward`, consistent with the English heading.
-
-This index records the §8.1 documentation correction only. It does not claim that implementation or conformance has been verified.
+Any future harmonization of requirement strength between the English and Chinese normative text requires a separate explicitly authorized work item. This index does not claim implementation or conformance has been verified.
 
 ### Part 3 — Phase 3.6 linearization, state machine and proof matrix
 

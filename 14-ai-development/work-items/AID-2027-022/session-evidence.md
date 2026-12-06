@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-06"
-      last_verification_note: "This record distinguishes historical local content-validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328 from prior frozen PR HEAD 8fc6b1534c8146c529aabdd4a1c48fef9202a3df. The new carrier SHA is not embedded in its own evidence; the PR body's Exact tested Head SHA identifies the resulting frozen PR HEAD. No local tests or new-HEAD CI results are claimed for this correction. SO deliverability returned UNKNOWN, so session ownership is not asserted."
+      last_verification_note: "This record distinguishes three historical roles: earlier evidence carrier commit 7ca72b22059fd5e0c36bb5b7eadbff450683513b; prior frozen PR HEAD at the requirement-restoration stage 8fc6b1534c8146c529aabdd4a1c48fef9202a3df; and immediate PR HEAD before this index/history cleanup a76118962682190216c093f174ada674a6c30a05. Historical local content-validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328 remains the sole commit to which its historical checks are bound. The new carrier SHA is not embedded in its own evidence; the PR body's exact current-HEAD field identifies it. No local tests or new-HEAD CI results are claimed. SO deliverability returned UNKNOWN, so session ownership is not asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -62,8 +62,10 @@ Related GitHub objects:
 - Issue: https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2868
 - Base SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
 - Historical local content-validation commit: `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
-- Prior frozen PR HEAD before this requirement-restoration correction: `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`
-- The new carrier SHA is intentionally not embedded in this file; the PR body's `Exact tested Head SHA` field is authoritative for the resulting frozen PR HEAD and is refreshed after the branch update.
+- Earlier evidence carrier commit: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`.
+- Prior frozen PR HEAD at the requirement-restoration stage: `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`.
+- Immediate PR HEAD before this index/history cleanup: `a76118962682190216c093f174ada674a6c30a05`.
+- These three SHAs describe distinct historical roles. The new carrier SHA is intentionally not embedded in this file; the PR body's exact current-HEAD field identifies the resulting frozen PR HEAD.
 - The preceding head `511a75501f729b21d4472978abd4a1a290bc5b90` carried the session-identity and prompt-trace corrections.
 
 ## Historical validation commit and frozen PR HEAD boundary
@@ -79,18 +81,20 @@ preceding `511a75501f729b21d4472978abd4a1a290bc5b90` head is historical: it
 contains the session-identity and prompt-trace corrections, but it is not
 the historical content-validation commit recorded by this evidence.
 
+The three historical identifiers have separate meanings: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`
+is the earlier evidence carrier commit; `8fc6b1534c8146c529aabdd4a1c48fef9202a3df` is the prior frozen
+PR HEAD at the requirement-restoration stage; and `a76118962682190216c093f174ada674a6c30a05` is the
+immediate PR HEAD before this index/history cleanup. The historical local
+content-validation commit `3ff255fc894e3e0f8c4007b8a774b20628a8e328` is a separate validation reference;
+the historical CI results below are bound only to that commit.
+
 A Git file cannot contain the SHA of the commit that contains that same
-file: the commit SHA is calculated from the commit object, which includes
-the tree containing the file. Accordingly, this record names
-`3ff255fc894e3e0f8c4007b8a774b20628a8e328` as the historical local
-content-validation commit. The prior frozen PR HEAD before this requirement-restoration correction was
-`8fc6b1534c8146c529aabdd4a1c48fef9202a3df`. The current correction restores
-one normative sentence in Chinese Part 2 §8.1 and updates `manifest.yaml`
-and this evidence file. The new carrier SHA is intentionally not embedded
-in either file; the PR body's `Exact tested Head SHA` field identifies the
-resulting frozen PR HEAD. Historical CI results below remain bound only to
-`3ff255fc894e3e0f8c4007b8a774b20628a8e328`. This avoids embedding a
-commit SHA into a file in the commit it identifies as its carrier.
+file because its commit object includes the tree containing the file. The
+new carrier SHA is therefore intentionally not embedded in this evidence
+or the manifest; the PR body's exact current-HEAD field identifies the
+resulting frozen PR HEAD. This cleanup changes index explanations and
+historical-role descriptions only; the restored Chinese §8.1 MUST sentence
+is retained without alteration.
 
 ## Actual AI input
 
@@ -104,8 +108,10 @@ three AID-2027-022 work-item files:
 3. Align Chinese Part 2 §8.1 with the designated Storage & Persistence
    Owner in canonical contract metadata, preserve `implementation OPEN`,
    and retain the four solution options and evidence requirements.
-4. Align both entry indexes with the corrected §8.1 heading and remove the
-   stale bilingual discrepancy statement.
+4. Update both entry indexes to distinguish the shared Owner-designated /
+   implementation-OPEN status from normative requirement-strength parity;
+   explicitly record that Chinese Part 2 §8.1 retains its original
+   pre-approval Owner-designation MUST under AC-6.
 5. Correct the remaining Chinese §8.1 Owner-state contradiction while
    preserving normative text: restore the original pre-implementation
    Owner-designation MUST sentence verbatim, keep the designated Owner
@@ -353,11 +359,11 @@ The prompt snapshot remains pinned at SHA-256
 - PR #2869 is open and unmerged.
 - Historical local content-validation commit:
   `3ff255fc894e3e0f8c4007b8a774b20628a8e328`.
-- Prior frozen PR HEAD before this correction:
-  `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`.
+- Earlier evidence carrier commit: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`.
+- Prior frozen PR HEAD at the requirement-restoration stage: `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`.
+- Immediate PR HEAD before this index/history cleanup: `a76118962682190216c093f174ada674a6c30a05`.
 - The new carrier SHA is intentionally not embedded in this file; the
-  PR body's `Exact tested Head SHA` field identifies the resulting
-  frozen PR HEAD.
+  PR body's exact current-HEAD field identifies the resulting frozen PR HEAD.
 - Review metadata remains `status: PENDING`,
   `reviewer_identity: NOT_ASSIGNED`, `reviewed_head_sha: null`;
   no approval is implied.

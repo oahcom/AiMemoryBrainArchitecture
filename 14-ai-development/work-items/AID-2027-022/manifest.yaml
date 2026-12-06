@@ -1,5 +1,5 @@
 work_item_id: AID-2027-022
-title: "M06 cold-start review corrections: source metadata, line-count convention and bilingual §8.1 alignment"
+title: "M06 cold-start review corrections: source metadata, line-count convention and §8.1 index disclosure"
 class: DOCUMENTATION/GOVERNANCE
 risk: R1
 risk_rationale: >-
@@ -35,22 +35,24 @@ scope:
   objective: >-
     Complete the ten-file M06 documentation correction scope and register
     AID-2027-022 for PR #2869. Historical local content validation was
-    performed at commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328. The
-    pre-correction PR HEAD and prior evidence carrier was
-    7ca72b22059fd5e0c36bb5b7eadbff450683513b. This evidence-only correction
-    will be the next carrier commit; the PR body's Exact tested Head SHA
-    field is authoritative for the resulting frozen PR HEAD. A Git file
-    cannot contain the SHA of the commit that contains that same file, so
-    this record avoids a self-referential carrier-commit claim. The scope corrects the wc -l count,
-    canonical-versus-normative terminology, Chinese Part 2 §8.1 Owner
-    state, and both entry indexes without changing normative requirements.
+    performed at commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328. Commit 7ca72b22059fd5e0c36bb5b7eadbff450683513b is the earlier evidence
+    carrier commit. Commit 8fc6b1534c8146c529aabdd4a1c48fef9202a3df is the prior frozen PR HEAD at the
+    requirement-restoration stage. Commit a76118962682190216c093f174ada674a6c30a05 is the immediate PR
+    HEAD before this index/history cleanup. These are distinct historical
+    roles, not interchangeable HEAD labels. This cleanup updates both
+    entry indexes and this work-item evidence; it retains the restored
+    Chinese Part 2 §8.1 MUST sentence and makes no normative-text change.
+    The new carrier SHA is intentionally not embedded in its own files;
+    the PR body's exact current-HEAD field is authoritative.
   changes:
     - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
       detail: >-
         Correct the baseline line count, identify the root document as a
         canonical source artifact with Informative normative status, and
-        replace the obsolete bilingual discrepancy disclosure with aligned
-        Owner-designated / implementation-OPEN wording.
+        replace the obsolete bilingual discrepancy disclosure with an
+        explicit distinction between shared Owner-designated /
+        implementation-OPEN status and intentionally preserved normative
+        requirement-strength wording.
     - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
       detail: "Correct the source line-count convention and canonical-source terminology."
     - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
@@ -62,8 +64,10 @@ scope:
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
       detail: >-
         Correct the baseline line count and canonical-source terminology;
-        update the §8.1 link and replace the stale discrepancy report with
-        the corrected Owner-designated / implementation-OPEN state.
+        update the §8.1 link and explicitly distinguish shared Owner-designated /
+        implementation-OPEN status from normative requirement-strength parity.
+        Record that Chinese Part 2 §8.1 retains its original Owner-designation
+        MUST under AC-6; any future harmonization needs separate authorization.
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
       detail: "Correct the source line-count convention and canonical-source terminology."
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
@@ -115,20 +119,17 @@ implementation:
     40afc35eb83761aa0f64dac893198bb064542a49 to historical local
     content-validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328
     is five commits ahead and contains the original 13-path M06 scope.
-    The five historical commits are 7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2,
-    dc3e82a2057a9155e608c835562bbb72abeecd5a,
-    1c0a7b1374b154a4eee98c7472e40edae6de8ed4,
-    511a75501f729b21d4472978abd4a1a290bc5b90, and
-    3ff255fc894e3e0f8c4007b8a774b20628a8e328. Historical local
-    content-validation results remain bound only to 3ff255fc. The prior
-    frozen PR HEAD before this correction was
-    8fc6b1534c8146c529aabdd4a1c48fef9202a3df. This correction restores
-    the original Chinese Part 2 §8.1 Owner-designation MUST clause and
-    updates this manifest and session evidence. The new carrier commit SHA
-    is intentionally not embedded in its own files; the PR body's exact
-    Head SHA field is authoritative for the resulting frozen PR HEAD.
-    No local tests or new-HEAD CI results are claimed for this correction.
-    The review remains PENDING.
+    Historical local content-validation results remain bound only to
+    3ff255fc894e3e0f8c4007b8a774b20628a8e328. Commit 7ca72b22059fd5e0c36bb5b7eadbff450683513b is the earlier evidence carrier commit;
+    8fc6b1534c8146c529aabdd4a1c48fef9202a3df is the prior frozen PR HEAD at the requirement-restoration
+    stage; a76118962682190216c093f174ada674a6c30a05 is the immediate PR HEAD before this index/history
+    cleanup. This cleanup revises both entry indexes to distinguish shared
+    Owner-designated / implementation-OPEN status from normative
+    requirement-strength parity, while retaining the restored Chinese
+    §8.1 MUST sentence unchanged. The new carrier SHA is intentionally
+    not embedded in its own files; the PR body's exact current-HEAD field
+    identifies it. No local tests or new-HEAD CI results are claimed.
+    Review remains PENDING.
   files_changed:
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
