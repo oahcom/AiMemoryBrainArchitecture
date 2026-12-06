@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -54,7 +54,7 @@ document_metadata:
 
 该目录包含五份核心 Runtime 设计规范、一份导航索引，以及一组双语 Phase 3.8.1-R 修订文件。
 
-核心设计规范的当前元数据记录为 Approved / Canonical / Normative，但证据验证仍为 Unverified。Phase 3.8.1-R 修订记录为 Approved（仅设计阶段）/ Non-Canonical / Normative，其实现和闭合证据仍为 Unverified。
+核心设计规范的当前元数据记录为 Approved / Canonical / Normative，但证据验证仍为 Unverified。当前 Phase 3.8.1-R 修订的状态为 Under-Review / Non-Canonical / Normative，其实现和闭合证据仍为 Unverified。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。
 
 不得混淆以下元数据语义：
 
@@ -67,7 +67,7 @@ document_metadata:
 
 ### 1.2 生命周期与规范性解释
 
-本修订的状态为 **Approved (Design Only) / Unverified / Non-Canonical**（Owner F/R 2026-12-02 设计阶段批准；§1.3 闭合条件与实现仍待完成/Unverified）。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
+本修订当前版本的状态为 **Under-Review / Unverified / Non-Canonical**。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现仍待完成/Unverified。其规范性状态描述的是本修订针对运行时行为提出的要求；这并不使本文件成为凌驾于 BMCP 或 D 所拥有状态之上的规范权威。
 
 关键字 **MUST**、**MUST NOT**、**SHOULD**、**SHOULD NOT** 和 **MAY** 应解释为以下规范性要求级别：
 
@@ -76,7 +76,7 @@ document_metadata:
 - **MAY** 表示允许采用的选项。
 - **NOT STATED** 表示所提供的权威基线或所引用的运行时源文件没有说明相关要求。这并不意味着可以推断、弱化或默默补全该要求。
 
-未提供 Owner 审批人或批准日期。未提供实现验证。本文件 MUST NOT 被描述为已获 Owner 批准、已认证、已验证、已实现或已被 Owner 接受。
+未提供适用于当前版本的 Owner 审批人或批准日期。元数据中保留的审批人和批准日期仅对应 `approved_version` 所标识的上一内容哈希版本，不能证明当前版本已获得批准。未提供实现验证。本文件 MUST NOT 被描述为已获 Owner 批准、已认证、已验证、已实现或已被 Owner 接受。
 
 ### 1.3 仓库落地的闭合条件
 
@@ -554,7 +554,7 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 本修订仅限于 F 对 Forget Fence 状态的运行时消费与强制执行。本修订不作出以下任何声明：
 
 1. **不声明已实现。** 本修订不声称 BMCP 1.2.17、本修订或任何所列运行时行为已在任何仓库、分支、二进制文件、服务或部署中实现。
-2. **不声明已获 Owner 批准。** 本修订不声称已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。未提供审批人或批准日期。
+2. **不声明当前版本已获 Owner 批准。** 本修订不声称当前版本已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。元数据中保留的审批人和批准日期仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本；未提供适用于当前版本的审批人或批准日期。
 3. **不替代规范权威。** 本修订不取代、修订或替换 `08-bmcp-protocol/` 中的规范权威。当运行时消费者行为依赖 D 所有的语义时，适用的 BMCP 和 D-owner 契约仍具有权威性。
 4. **不声明测试符合性。** 本修订不声称运行时测试、schema 测试、集成测试或仓库门禁已覆盖或通过本文件中的要求。
 5. **不声明 D 已签发。** 本修订不声称 D 已签发 `forgetFenceCurrentnessProof`、接受拟议的 proof 结构、确认其签名语义，或提供所需的当前性查询。
@@ -580,4 +580,4 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 
 | 日期 | 来源 | 变更 |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。Approved（仅设计阶段，Owner F/R 2026-12-02）；Unverified；Non-Canonical；§1.3 闭合条件与实现验证仍未完成。 |
+| 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行。当前版本：Under-Review；Unverified；Non-Canonical。元数据保留了一条日期为 2026-12-02 的历史设计阶段审批记录，该记录仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本。§1.3 闭合条件与实现验证仍未完成。 |

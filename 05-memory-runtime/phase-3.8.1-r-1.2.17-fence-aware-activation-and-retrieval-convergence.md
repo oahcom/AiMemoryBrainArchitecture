@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Approved"
+      decision_status: "Under-Review"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -54,7 +54,7 @@ The current root directory inventory contains eight files:
 
 The directory contains five core Runtime design specifications, one navigation index, and one bilingual Phase 3.8.1-R amendment pair.
 
-The current metadata of the core specifications records Approved / Canonical / Normative status, with evidence verification still Unverified. The Phase 3.8.1-R amendment records Approved (Design Only) / Non-Canonical / Normative status, with implementation and closure evidence still Unverified.
+The current metadata of the core specifications records Approved / Canonical / Normative status, with evidence verification still Unverified. The current Phase 3.8.1-R amendment records Under-Review / Non-Canonical / Normative status, with implementation and closure evidence still Unverified. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to the current version.
 
 These metadata states must not be conflated:
 
@@ -67,7 +67,7 @@ The directory index requires a separate consistency correction: its existing des
 
 ### 1.2 Lifecycle and normative interpretation
 
-This amendment is **Approved (Design Only) / Unverified / Non-Canonical** (Owner F/R 2026-12-02; §1.3 closure conditions & implementation remain pending/Unverified). Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
+This amendment is **Under-Review / Unverified / Non-Canonical**. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; that historical record does not apply to this current version. The §1.3 closure conditions and implementation remain pending/Unverified. Its normative status describes the requirements this amendment proposes for runtime behavior; it does not make this document a canonical authority over BMCP or D-owned state.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** are to be interpreted as normative requirement levels:
 
@@ -76,7 +76,7 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY** ar
 - **MAY** identifies a permitted option.
 - **NOT STATED** means that the supplied authoritative baseline or cited runtime source does not state the relevant requirement. It is not permission to infer, weaken, or silently fill the requirement.
 
-No Owner approver or approval date is supplied. No implementation verification is supplied. This document MUST NOT be described as approved, certified, verified, implemented, or accepted by an Owner.
+No Owner approver or approval date applicable to the current version is supplied. The approver and decision date retained in the metadata refer only to the previous content-hash version identified by `approved_version` and do not establish approval of the current version. No implementation verification is supplied. This document MUST NOT be described as approved, certified, verified, implemented, or accepted by an Owner.
 
 ### 1.3 Closure conditions for repository landing
 
@@ -578,4 +578,4 @@ Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED
 
 | Date | Source | Change |
 |---|---|---|
-| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Approved (Design Only, Owner F/R 2026-12-02); Unverified; Non-Canonical; §1.3 closure conditions and implementation remain unverified. |
+| 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths. Current version: Under-Review; Unverified; Non-Canonical. The metadata retains a historical design-stage approval record dated 2026-12-02 for the previous content-hash version identified by `approved_version`; it does not apply to the current version. §1.3 closure conditions and implementation remain unverified. |
