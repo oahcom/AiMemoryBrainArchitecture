@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -428,23 +428,3 @@ For avoidance of doubt:
 - Physical erasure remains a separate result requiring media/key-scope evidence under the applicable retention and jurisdiction policy.
 
 All policy decisions remain subject to the OPEN register. This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.
-
-## Phase 3.6 鈥?D Fence authority, target granularity and Storage projection
-
-D is the sole logical authority for Forget Fence state, generation and cursor/snapshot semantics. Storage-local rows, indexes, tombstones, watermarks or suppression markers are only rebuildable derived projections of D's authoritative state. They MUST NOT become an independent authority, permit reads when D cannot be consulted, or override a newer D decision.
-
-The target model distinguishes namespace, canonical Memory, canonical MemoryVersion and the transitive derivation lineage. A target identifier MUST be typed and scoped; a broader target covers its governed descendants, while a narrower target MUST NOT be silently widened.
-
-| Target or condition | Required interpretation / protocol | Normative result |
-|---|---|---|
-| Namespace target | Identify the exact namespace and its governed Memory objects, versions and derived descendants | Fence applies to every governed object in that namespace; no namespace-local Storage marker is authoritative |
-| Memory target | Identify one canonical Memory within its owning namespace, including all canonical versions and governed derivatives | All versions and transitive derivatives of that Memory are covered |
-| MemoryVersion target | Identify one canonical MemoryVersion under its canonical Memory identity | The selected version and all derivatives sourced from it are covered; sibling versions are not implicitly selected |
-| Transitive lineage target | Follow every governed derivation edge from the selected namespace, Memory or Version to dependent artifacts, references, indexes, caches and materialized copies | Incomplete, cyclic, ambiguous or unavailable lineage makes completion/read eligibility FAIL-CLOSED |
-| D Fence state, generation or cursor/snapshot | Read the current authoritative D state and bind the decision/cursor to its namespace, target, generation and snapshot position | D alone decides logical suppression and cursor eligibility; Storage projections are rebuildable and disposable |
-| D snapshot unavailable, stale, corrupt, incomplete or inconsistent with the requested target | Do not infer current state from local Storage rows, cache, replica or prior snapshot | DENY protected read and cursor advancement; refresh/reconcile from D before resuming |
-| Cross-owner execution | Establish the D fence durably first; propagate the target/generation to each owner; each owner suppresses reads and invalidates governed derivatives before acknowledging; reconcile gaps and late targets | Ordered protocol is fence-first; missing, stale or contradictory owner evidence blocks completion |
-| Restore or replay encounters previously Forgotten content | Quarantine restored data; load the current independent D Forget ledger and current authorization/revocation state; reapply suppression and reconcile all derived targets before serving, indexing, delivery or inference | Restore MUST NOT resurrect or disclose Forgotten content; uncertainty keeps the data quarantined |
-
-A Storage projection is rebuildable only from D's authoritative, current and verifiable state. Rebuild MUST preserve the D target identity, generation, namespace and lineage coverage. Loss or corruption of a projection may reduce availability but MUST NOT weaken suppression; rebuilding from an older snapshot is prohibited unless D proves that snapshot is current.
-

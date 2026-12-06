@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "34328ae98d22852600ba7da92ef324754779433a529b7e2c0113c71a5ad2c1b0"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -299,21 +299,3 @@ Revocation MUST propagate through three independent paths: (1) Adapter capabilit
 Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
-
-## 第 3.6 阶段——部分 Scope 读者的 MemoryVersion 聚合披露契约
-
-MemoryVersion 是规范版本化对象；其聚合引用和摘要属于可披露数据，并非无害的结构元数据。过滤可见 Claim 后，MUST NOT 仍保留隐藏 Scope 的引用，亦不得保留会泄露被排除内容信息的 digest。
-
-本规则适用于 `entity_refs`、`relation_refs`、`source_refs`、`provenance_refs`、等价聚合引用、计数、摘要和 `content_digest`，无论其由直接读取、元数据 API、检索、change feed、Context 构建还是下游投影返回。
-
-| 条件 | 必需处理 | 规范结果 |
-|---|---|---|
-| 读者获准访问 MemoryVersion 中的每个 Claim 及每个被引用目标 | 按读者当前 I 授权和适用 Scope 验证每个 Claim 与目标 | 可以披露完整规范聚合 |
-| 读者仅获准访问部分 Claim | 在构建聚合引用或摘要前计算可见 Claim 集合 | 仅可披露由可见 Claim 派生的引用 |
-| Entity、relation、source 或 provenance 引用无法绑定到独立获准的 Claim 和目标 | 不返回该引用、标识符、标签、计数贡献或可解引用句柄 | 抑制该引用；无法证明绑定即 DENY |
-| 聚合摘要、计数或 content digest 依赖隐藏 Claim 或隐藏目标 | 不向 partial-Scope 读者返回规范聚合值 | 抑制该值，或重新计算具有独立标识的 Scope 专属投影 |
-| 写入期策略禁止跨 Scope 聚合 | 拒绝或分区该写入，使规范 MemoryVersion 不会混合披露范围不兼容的引用 | MUST NOT 创建混合 Scope 的规范聚合 |
-| 使用 Claim 绑定过滤 | 为每个聚合引用持久化可验证的源 Claim 与目标关联；序列化前同时过滤二者 | 仅返回获准子集；不得残留隐藏引用 |
-| 返回部分投影 | 明确标记为非规范，并将其身份、Scope 和 digest 绑定到该投影；不得将其标记为规范 MemoryVersion 或规范 digest | 披露仅限显式投影；隐藏规范身份/digest |
-
-仅允许三种收敛路径：(1) 将每个聚合引用绑定到其 Claim，并分别过滤 Claim 与目标；(2) 在写入期禁止混合 Scope 聚合；或 (3) 暴露具有独立身份和 digest、明确标记为非规范的 Scope 专属投影。每个聚合字段 MUST 至少选择并记录一种路径。只有在每个字段的来源和披露行为仍然明确时，才允许组合使用不同路径。

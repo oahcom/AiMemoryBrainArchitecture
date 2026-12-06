@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "fd85f7de612398ecb5ce6813eba7037848402ee87e65fe4e745ea562a706780a"
       approval_scope:
         type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
+      approval_applicability: Applicable-To-Current-Version
       evidence_reference:
         - "Source branch session-i-security-governance-2026-11-16 @ 8abddf814467b271344a9814613a6b7ca6a446c6; original blob 03765efac4bb1153f303ce0030f9e277d602e81d"
         - "AID-2026-109 — bounded restoration provenance; no Owner approval asserted"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Original source body bytes are preserved after this metadata block. Restoration does not grant normative approval, cross-owner acceptance or implementation conformance."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -329,22 +329,3 @@ Normative clarification: each protected operation is independently authorized at
 The end-to-end trust-chain sequence, Issuer Trust Registry requirements, Producer/Agent/Adapter/Runtime Session binding rules, complete authorization tuple, PermissionEpoch contract, revocation race matrix, Governance Decision Register and I36-T01..T20 test specifications were historically specified in `phase-3.6-principal-trust-chain-authorization-revocation.md` (unsubmitted and not restored; see [documentation gaps](../docs/governance/documentation-gaps.md)).
 
 This addendum does not redefine B's ActorRef/ScopeRef types or H's transport/wire schema. It consumes the currently available B/C/D/E/H branch artifacts as provisional evidence. A's Phase 3.5 closure review still records INT-P0-02 OPEN and no formal cross-owner approval. Separate Phase 3.6 B/H/C owner artifacts were not present in the inspected branch trees; therefore the Phase 3.6 mapping remains **CANDIDATE / GOVERNANCE-BLOCKED**, and no Contract Freeze or implementation conformance is claimed.
-
-## Phase 3.7 鈥?I-issued read authorization and exact PermissionEpoch
-
-This section is the mandatory read-side contract for every protected disclosure path. I is the sole authority that issues the authorization decision or capability; a caller-provided ScopeRef, scope list, tenant, Principal or ActorRef is request data to be authenticated and bound, never proof of authorization.
-
-A read capability MUST be integrity-protected and bound to the authenticated Principal and ActorRef, issuer, action, exact resource or query class, complete resolved Scope set, audience, purpose, decision ID, policy domain and PermissionEpoch. It MUST be validated against I's authoritative policy state at admission and again at the final disclosure linearization point. A decision for one resource, scope, audience or purpose MUST NOT be reused for another.
-
-| Read path or condition | Required authority / comparison | Normative result |
-|---|---|---|
-| Read by ID, read by version, metadata or aggregate read | Consume a valid I-issued capability or ALLOW decision bound to the exact action, resource, audience, purpose and authenticated subject | Continue only after all bindings and obligations validate; otherwise DENY |
-| Caller supplies ScopeRef, scope list or tenant | Treat it only as an untrusted request constraint; independently resolve authenticated identity and scope bindings and obtain I's decision | Caller-supplied Scope MUST NOT grant, widen or substitute for I authorization |
-| Change feed, list, search or subscription | Authorize the feed operation and each disclosed item under the same I decision contract; bind cursor state to the authorized subject, scope and policy domain | Filter before disclosure; an unbound or stale cursor MUST be rejected |
-| Context materialization or delivery | Reauthorize every protected source dereference and the final materialized disclosure using current I authority | No prior Context, cache hit, lease or admission ALLOW is reusable authorization |
-| Restore, backup replay or event replay | Obtain current I authorization and independently apply current D Forget state before any restored/replayed object is served or dereferenced | Quarantine first; deny serving while either authority is unavailable or indeterminate |
-| Capability PermissionEpoch is lower than I's authoritative high-watermark | Compare the capability epoch for the exact policy domain and issuer with I's authoritative high-watermark | FAIL-CLOSED; stale capability is DENY even if its signature and TTL remain valid |
-| Capability PermissionEpoch is higher than I's authoritative high-watermark, or watermark is unavailable/ambiguous | Require exact equality; do not accept a future epoch or infer authority from a replica/cache | FAIL-CLOSED; no protected read or cursor advancement |
-
-PermissionEpoch comparison is equality, not merely monotonic non-regression: `capability.permission_epoch == I.authoritative_high_watermark(policy_domain, issuer)`. Both lagging and leading values are invalid. The high-watermark MUST be authoritative, scoped to the same policy domain and issuer as the capability, and sufficiently current at the operation's linearization point. Missing, partitioned, stale, conflicting or unavailable high-watermark evidence is INDETERMINATE and therefore DENY.
-

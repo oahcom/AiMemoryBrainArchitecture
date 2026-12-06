@@ -1,0 +1,162 @@
+id_status: PROVISIONAL
+work_item_id: AID-2027-048
+title: "Move security-governance addenda to informative companions and close PR #2865 review findings"
+class: DOC/GOVERNANCE
+risk: R2
+risk_rationale: >-
+  The work records security-governance requirements for D Fence anti-rollback
+  recovery and partial-Scope disclosure. Incorrect wording could imply a
+  second logical Fence authority, permit rollback of Forget state, or disclose
+  hidden-scope metadata. The work is documentation and evidence preparation
+  only; no runtime implementation or conformance is claimed.
+status: EVIDENCE_PREPARED_IMPLEMENTATION_PENDING
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: "Affected domain Owners retain acceptance within their own authority boundaries; no acceptance is inferred"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: 40afc35eb83761aa0f64dac893198bb064542a49
+tracking_issues: ["#1872"]
+
+identifier_allocation:
+  id_status: PROVISIONAL
+  observed_main: 40afc35eb83761aa0f64dac893198bb064542a49
+  observed_max_registered_id: NOT_VERIFIED
+  assigned_id: AID-2027-048
+  allocation_rule: "Owner-designated identifier; this record does not independently allocate or assert global uniqueness"
+
+authority:
+  attribution: "user-authorized operator (delegated by account owner)"
+  signature_status: "Delegated attribution; not a natural-person Owner signature"
+  normative_approval: NOT_GRANTED
+  source_owner_acceptance: NOT_RECORDED
+
+scope:
+  objective: >-
+    Preserve the six existing canonical and bilingual security-governance
+    documents unchanged at their base versions; move the Forget anti-rollback
+    and partial-Scope Option B addenda into six new Non-Canonical, Informative,
+    Draft companion documents; record the work-item and executed-prompt
+    evidence for PR #2865.
+  canonical_report: 14-ai-development/work-items/AID-2027-048/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md
+  session_evidence: 14-ai-development/work-items/AID-2027-048/session-evidence.md
+  files_to_create:
+    - 09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - 09-security-governance/partial-scope-projection-addendum.md
+    - docs/en/09-security-governance/partial-scope-projection-addendum.md
+    - docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md
+    - 14-ai-development/work-items/AID-2027-048/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-048/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md
+  files_to_modify: []
+  exclusions:
+    - "No modification to scripts, tests, schemas, workflows, CI configuration or release logic"
+    - "No modification to the six existing canonical/root/EN/ZH-CN Forget and Scope files; they are restored to base"
+    - "No modification to Principal/Actor/Authorization documents in PR #2865"
+    - "No claim that PR #2865 closes #1136"
+    - "No fabricated APR approval, approver identity, Owner signature or approval timestamp"
+    - "No claim that the independent anti-rollback witness has been implemented or deployed"
+    - "No claim that the anti-rollback fault-injection test has been implemented or passed"
+    - "No claim of runtime conformance, physical erasure, Global Forget Completion or formal cross-owner acceptance"
+    - "No Work Item ID reallocation or unsupported uniqueness assertion"
+
+acceptance_criteria:
+  - id: AC1
+    criterion: "The six existing canonical/root/EN/ZH-CN Forget and Scope documents are byte-for-byte restored to the PR base."
+  - id: AC2
+    criterion: "The six new companion documents are Non-Canonical, Informative and Draft, with steward, unique canonical_scope_id and bilingual_counterpart metadata."
+  - id: AC3
+    criterion: "The root and docs/en Forget companion documents have byte-identical English content."
+  - id: AC4
+    criterion: "The Forget companion preserves D as the sole logical Fence authority and defines an independent monotonic anti-rollback witness outside the D Fence rollback domain."
+  - id: AC5
+    criterion: "Storage/Consistency is accountable for physical persistence and backup/restore custody and validates restore candidates against the independent witness."
+  - id: AC6
+    criterion: "Missing, stale, rolled-back, unauthenticated, unavailable or mismatched witness evidence causes fail-closed restore and protected operations."
+  - id: AC7
+    criterion: "The required older internally consistent snapshot-after-newer-Forget fault-injection test is explicitly specified without claiming implementation or PASS."
+  - id: AC8
+    criterion: "The Scope companion explicitly selects Owner Option B / convergence path (3); paths (1) and (2) are unselected and not implementation bases for this work item."
+  - id: AC9
+    criterion: "Partial-Scope projections filter all Claim-dependent aggregate fields, use separate projection identity/digest, and derive Scope selection from I-validated authorization."
+  - id: AC10
+    criterion: "M08 owns the Principal/Actor/Authorization axis; PR #2865 does not claim to close #1136."
+  - id: AC11
+    criterion: "The executed prompt snapshot exists at the declared path and its SHA-256 and byte count match the manifest."
+  - id: AC12
+    criterion: "Exact-head CI and independent review results are recorded only after they are actually observed."
+
+implementation:
+  status: NOT_STARTED
+  branch: docs/arch-09-security-convergence-1872
+  pull_request: 2865
+  final_pr_head_sha: NOT_YET_PUSHED
+  exact_head_required_checks: NOT_RUN
+  exact_head_checks_result: NOT_RUN
+  normative_acceptance: PENDING
+  pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2865
+  summary: >-
+    Corrective companion-document and evidence package prepared for PR #2865.
+    The six-document local cleanup is reported by the operator but has not
+    yet been pushed or independently read back from GitHub. No final-head CI
+    result is claimed.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "conversation:6b1527e7-25f4-83ee-8872-e5ab35e67b93 (Round 1 independent review reference supplied by the operator; direct session readback NOT_VERIFIED)"
+  blocker_reason: >-
+    The local six-file cleanup and new companion files have not yet been
+    pushed. The current GitHub PR readback still shows the previous nine-file
+    state. F-01 requires implementation and fault-injection evidence before
+    runtime conformance can be claimed. Exact-head CI and independent review
+    remain pending.
+  exception_ref: null
+  reviewed_base_sha: 40afc35eb83761aa0f64dac893198bb064542a49
+  reviewed_head_sha: NOT_YET_PUSHED
+
+acceptance:
+  status: NOT_ACCEPTED
+  owner_acceptance_count: 0
+  pending:
+    - "D Owner acceptance of the D-only logical Fence authority and checkpoint semantics"
+    - "Storage/Consistency Owner acceptance of independent witness custody and restore verification responsibilities"
+    - "I Owner acceptance of the partial-Scope authorization/disclosure boundary"
+    - "Executable anti-rollback fault-injection test and observed result"
+    - "Partial-Scope projection implementation and regression tests"
+    - "Exact final-head GOV-DOC-002 self-test result"
+    - "Exact final-head required-context and non-required workflow results"
+    - "Independent review of the final PR head"
+
+session_evidence:
+  - role: CORRECTOR
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-048/executed-prompt-snapshot.md
+    executed_prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
+    executed_prompt_bytes: "5255"
+    executed_prompt_provenance: USER_SUPPLIED_LOCAL_FILE_NOT_YET_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-048/session-evidence.md
+
+documentation:
+  - path: "09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: informative-companion
+  - path: "docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: bilingual-counterpart
+  - path: "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
+    relationship: bilingual-counterpart
+  - path: "09-security-governance/partial-scope-projection-addendum.md"
+    relationship: informative-companion
+  - path: "docs/en/09-security-governance/partial-scope-projection-addendum.md"
+    relationship: bilingual-counterpart
+  - path: "docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md"
+    relationship: bilingual-counterpart
