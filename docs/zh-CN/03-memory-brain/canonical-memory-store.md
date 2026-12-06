@@ -226,7 +226,7 @@ Canonical Committed Stream 按定义连续。Consumer 观察到的 Gap 是运维
 - H 传输不透明类型化引用和 ACK；D 不定义 Wire Encoding。
 - I 提供授权/撤销策略；D 不定义 Policy Epoch 或全局完成规则。
 
- 
+
 ## 架构收敛补充条款——Single-UoW、准入与 Canonical 可见性（2026-12-05）
 
 **契约状态：** 本补充条款提出规范性要求；跨 Owner 接受与实现符合性仍为 OPEN。本条款不改变本文的 Candidate 权威状态，也不声称生产符合性。若此前候选措辞与 D/I 权威分工冲突，以本补充条款为准。

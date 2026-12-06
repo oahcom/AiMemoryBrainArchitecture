@@ -452,7 +452,7 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 | FTS5 验证与验收 | Architecture Owner | Owner Ruling 2026-12-01 |
 | 契约文本与 Candidate 状态 | ARCH_DOC | Owner Ruling 2026-12-01 |
 
- 
+
 ## 架构收敛补充条款——Single-UoW 与 SC-13 Restore Forget Authority Alignment（2026-12-05）
 
 **状态：** 本文提出规范性要求；D Owner、I Owner、Storage Owner 的接受及实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。

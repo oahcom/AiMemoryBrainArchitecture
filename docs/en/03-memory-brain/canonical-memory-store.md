@@ -238,7 +238,7 @@ The canonical committed stream is contiguous by definition. A consumer-observed 
 - H transports opaque typed refs and acknowledgements; D defines no wire encoding.
 - I supplies authorization/revocation policy; D defines no policy epoch or global completion rule.
 
- 
+
 ## Architecture convergence addendum — Single-UoW, admission and canonical visibility (2026-12-05)
 
 **Contract status:** normative requirements proposed by this addendum; cross-owner acceptance and implementation conformance remain OPEN. This addendum does not change this document's Candidate authority status or assert production conformance. It supersedes earlier candidate wording that conflicts with the D/I authority split below.

@@ -450,7 +450,7 @@ Ownership follows Owner Ruling 2026-12-01; implementation evidence identifies ve
 | FTS5 validation and acceptance | Architecture Owner | Owner Ruling 2026-12-01 |
 | Contract text and candidate status | ARCH_DOC | Owner Ruling 2026-12-01 |
 
- 
+
 ## Architecture convergence addendum — Single-UoW and SC-13 Restore Forget Authority Alignment (2026-12-05)
 
 **Status:** normative requirements proposed; D Owner, I Owner and Storage Owner acceptance and implementation evidence remain OPEN. This document remains Candidate. No backend, crash/power-loss, restore or production durability conformance is asserted. No implementation or default is promoted.
