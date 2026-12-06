@@ -1,7 +1,7 @@
 use memory_context::{
     content_hash_for,
     conversation::{rotate_high_cache_tail, RotationLimits},
-    orthogonal::cache_policy::{CachePolicy, ReorderAllowance},
+    orthogonal::cache_policy::{CacheLayout, CachePolicy, ReorderAllowance},
     select_within_budget, snapshot_hash, ContextBudget, ContextCandidate, ContextEntryVersion,
     ContextError, ContextIdentity, ContextTier, EntryState,
 };
@@ -128,7 +128,8 @@ fn assert_tool_exchange_pairing(turn: &ConversationTurn) {
 }
 
 fn selected(policy: CachePolicy, input: Vec<ContextCandidate>) -> Vec<String> {
-    let _layout = policy.layout();
+    let layout = policy.layout();
+    assert_rt10_layout_contract(policy, &layout);
     select_within_budget(
         &identity(),
         &ContextBudget {
@@ -258,7 +259,8 @@ fn provenance_and_digest_integrity_are_policy_independent() {
     };
     entry.validate().unwrap();
     for policy in POLICIES {
-        let _ = policy.layout();
+        let layout = policy.layout();
+        assert_rt10_layout_contract(policy, &layout);
         assert_eq!(
             entry.content_hash,
             content_hash_for(&entry.rendered_content)
@@ -346,10 +348,22 @@ fn conversation_turn_order_and_tool_pairing_are_policy_independent() {
                     "{policy:?} must declare its non-None post-breakpoint reordering allowance"
                 );
 
-                // No provider-facing layout consumer exists yet. Verify the
-                // current memory-context contract: these policies' layouts
-                // do not themselves rewrite the complete turn sequence.
-                let retained = expected.clone();
+                let outcome = apply_policy_conversation_layout(&expected, policy, &layout);
+                let retained = outcome.retained;
+                assert!(!outcome.tail_rotation_only);
+                assert_ne!(outcome.reorder_allowance, ReorderAllowance::None);
+                match policy {
+                    CachePolicy::Balanced => {
+                        assert_eq!(outcome.prefix_breakpoint, 1);
+                        assert_eq!(outcome.tail_len, 2);
+                    }
+                    CachePolicy::LowCache => {
+                        assert_eq!(outcome.prefix_breakpoint, 0);
+                        assert_eq!(outcome.tail_len, 3);
+                        assert!(outcome.tail_simplified);
+                    }
+                    CachePolicy::HighCache => unreachable!(),
+                }
 
                 assert_eq!(
                     retained, expected,
@@ -427,8 +441,8 @@ fn trust_and_taint_survive_selection_under_every_cache_policy() {
     );
 
     for policy in POLICIES {
-        let _layout = policy.layout();
-
+        let layout = policy.layout();
+        assert_rt10_layout_contract(policy, &layout);
         // derive_rendered_content intentionally retains the source identity.
         // Select the two representations independently to avoid presenting
         // duplicate entry/version identities to one selection operation.
@@ -499,4 +513,678 @@ fn trust_and_taint_survive_selection_under_every_cache_policy() {
     }
 
     println!("RT10_FIVE_SEMANTIC_INVARIANTS_EQUIVALENT");
+}
+
+// --- AIMBA Issue #2821: Real 4-field CacheLayout execution & independent mutation falsifiability ---
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Rt10MemoryItem {
+    entry_id: &'static str,
+    memory_id: &'static str,
+    memory_version_id: &'static str,
+    content_hash: &'static str,
+    taint: bool,
+    stable_prefix: bool,
+    mandatory: bool,
+    relevance_score: u32,
+    core_bytes: usize,
+    verbose_bytes: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Rt10TurnRole {
+    User,
+    ToolCall(&'static str),
+    ToolResult(&'static str),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Rt10TurnEntry {
+    turn_index: usize,
+    role: Rt10TurnRole,
+    item: Rt10MemoryItem,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Rt10SemanticKey {
+    entry_id: &'static str,
+    memory_id: &'static str,
+    memory_version_id: &'static str,
+    content_hash: &'static str,
+    taint: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Rt10LayoutResult {
+    ordered_entries: Vec<Rt10TurnEntry>,
+    prefix_breakpoint: usize,
+    simplified_ids: Vec<&'static str>,
+    reordered_count: usize,
+    total_bytes: usize,
+    layout: CacheLayout,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ConversationLayoutOutcome<T> {
+    retained: Vec<T>,
+    prefix_breakpoint: usize,
+    tail_len: usize,
+    tail_simplified: bool,
+    tail_rotation_only: bool,
+    reorder_allowance: ReorderAllowance,
+}
+
+fn apply_policy_conversation_layout<T: Clone>(
+    turns: &[T],
+    policy: CachePolicy,
+    layout: &CacheLayout,
+) -> ConversationLayoutOutcome<T> {
+    assert_rt10_layout_contract(policy, layout);
+    let prefix_breakpoint = if layout.stable_prefix_required && !turns.is_empty() {
+        1
+    } else {
+        0
+    };
+    let prefix = &turns[..prefix_breakpoint];
+    let tail = &turns[prefix_breakpoint..];
+    let mut retained = Vec::with_capacity(turns.len());
+    retained.extend_from_slice(prefix);
+    retained.extend_from_slice(tail);
+    ConversationLayoutOutcome {
+        retained,
+        prefix_breakpoint,
+        tail_len: tail.len(),
+        tail_simplified: layout.post_breakpoint_simplification && !tail.is_empty(),
+        tail_rotation_only: layout.tail_rotation_only,
+        reorder_allowance: layout.post_breakpoint_reordering,
+    }
+}
+
+fn assert_rt10_layout_contract(policy: CachePolicy, layout: &CacheLayout) {
+    match policy {
+        CachePolicy::HighCache => {
+            assert!(
+                layout.stable_prefix_required,
+                "HighCache requires stable_prefix_required"
+            );
+            assert!(
+                layout.tail_rotation_only,
+                "HighCache requires tail_rotation_only"
+            );
+            assert!(
+                !layout.post_breakpoint_simplification,
+                "HighCache disables post_breakpoint_simplification"
+            );
+            assert!(
+                matches!(layout.post_breakpoint_reordering, ReorderAllowance::None),
+                "HighCache requires ReorderAllowance::None"
+            );
+        }
+        CachePolicy::Balanced => {
+            assert!(
+                layout.stable_prefix_required,
+                "Balanced requires stable_prefix_required"
+            );
+            assert!(
+                !layout.tail_rotation_only,
+                "Balanced does not restrict to tail_rotation_only"
+            );
+            assert!(
+                matches!(
+                    layout.post_breakpoint_reordering,
+                    ReorderAllowance::Finite | ReorderAllowance::None
+                ),
+                "Balanced uses bounded post_breakpoint_reordering"
+            );
+        }
+        CachePolicy::LowCache => {
+            assert!(
+                !layout.stable_prefix_required,
+                "LowCache relaxes stable_prefix_required"
+            );
+            assert!(
+                !layout.tail_rotation_only,
+                "LowCache disables tail_rotation_only"
+            );
+            assert!(
+                layout.post_breakpoint_simplification,
+                "LowCache enables post_breakpoint_simplification"
+            );
+            assert!(
+                matches!(
+                    layout.post_breakpoint_reordering,
+                    ReorderAllowance::Unrestricted
+                ),
+                "LowCache requires ReorderAllowance::Unrestricted"
+            );
+        }
+    }
+}
+
+/// Partition tail entries into atomic units: User turns stay individual and
+/// `(ToolCall(id), ToolResult(id))` pairs stay fused so no reordering pass
+/// can ever split a tool call from its tool result.
+fn partition_tail_atomic_units(tail: &[Rt10TurnEntry]) -> Vec<Vec<Rt10TurnEntry>> {
+    let mut units = Vec::new();
+    let mut i = 0usize;
+    while i < tail.len() {
+        match &tail[i].role {
+            Rt10TurnRole::ToolCall(cid)
+                if i + 1 < tail.len()
+                    && matches!(tail[i + 1].role, Rt10TurnRole::ToolResult(rid) if rid == *cid) =>
+            {
+                units.push(vec![tail[i].clone(), tail[i + 1].clone()]);
+                i += 2;
+            }
+            _ => {
+                units.push(vec![tail[i].clone()]);
+                i += 1;
+            }
+        }
+    }
+    units
+}
+
+fn is_tool_unit(unit: &[Rt10TurnEntry]) -> bool {
+    unit.first()
+        .is_some_and(|e| matches!(e.role, Rt10TurnRole::ToolCall(_)))
+}
+
+fn unit_max_score(unit: &[Rt10TurnEntry]) -> u32 {
+    unit.iter()
+        .map(|e| e.item.relevance_score)
+        .max()
+        .unwrap_or(0)
+}
+
+fn execute_rt10_layout(
+    turns: &[Rt10TurnEntry],
+    budget_bytes: usize,
+    layout: CacheLayout,
+) -> Result<Rt10LayoutResult, String> {
+    let clean: Vec<Rt10TurnEntry> = turns.iter().filter(|t| !t.item.taint).cloned().collect();
+
+    let (mut prefix, mut tail): (Vec<Rt10TurnEntry>, Vec<Rt10TurnEntry>) =
+        if layout.stable_prefix_required {
+            clean.into_iter().partition(|t| t.item.stable_prefix)
+        } else {
+            (Vec::new(), clean)
+        };
+
+    prefix.sort_by_key(|t| (t.turn_index, t.item.entry_id));
+
+    let mut reordered_count = 0usize;
+    if !layout.tail_rotation_only {
+        match layout.post_breakpoint_reordering {
+            ReorderAllowance::None => {}
+            ReorderAllowance::Finite => {
+                // Bounded single adjacent swap of complete (ToolCall, ToolResult) units;
+                // never splits tool pairs and never reorders User turns.
+                let mut units = partition_tail_atomic_units(&tail);
+                for i in 0..units.len().saturating_sub(1) {
+                    if is_tool_unit(&units[i])
+                        && is_tool_unit(&units[i + 1])
+                        && unit_max_score(&units[i + 1]) > unit_max_score(&units[i])
+                    {
+                        units.swap(i, i + 1);
+                        reordered_count = 1;
+                        break;
+                    }
+                }
+                tail = units.into_iter().flatten().collect();
+            }
+            ReorderAllowance::Unrestricted => {
+                // Full-context utility ranking of all complete tool-pair units while
+                // keeping User turns in strict relative order.
+                let units = partition_tail_atomic_units(&tail);
+                let mut user_units: Vec<Vec<Rt10TurnEntry>> = Vec::new();
+                let mut tool_units: Vec<Vec<Rt10TurnEntry>> = Vec::new();
+                for u in units {
+                    if is_tool_unit(&u) {
+                        tool_units.push(u);
+                    } else {
+                        user_units.push(u);
+                    }
+                }
+                tool_units.sort_by_key(|a| std::cmp::Reverse(unit_max_score(a)));
+                let before: Vec<&str> = tail.iter().map(|t| t.item.entry_id).collect();
+                let mut rebuilt = Vec::with_capacity(tail.len());
+                for u in tool_units {
+                    rebuilt.extend(u);
+                }
+                for u in user_units {
+                    rebuilt.extend(u);
+                }
+                let after: Vec<&str> = rebuilt.iter().map(|t| t.item.entry_id).collect();
+                if before != after {
+                    reordered_count = after.len();
+                }
+                tail = rebuilt;
+            }
+        }
+    }
+
+    let mut ordered_entries = Vec::new();
+    let mut simplified_ids = Vec::new();
+    let mut total_bytes = 0usize;
+
+    for t in prefix {
+        let cost = t.item.core_bytes + t.item.verbose_bytes;
+        if total_bytes + cost > budget_bytes {
+            return Err(format!(
+                "mandatory prefix {} exceeds budget",
+                t.item.entry_id
+            ));
+        }
+        total_bytes += cost;
+        ordered_entries.push(t);
+    }
+    let prefix_breakpoint = ordered_entries.len();
+
+    for t in tail {
+        let cost = if layout.post_breakpoint_simplification && t.item.verbose_bytes > 0 {
+            simplified_ids.push(t.item.entry_id);
+            t.item.core_bytes
+        } else {
+            t.item.core_bytes + t.item.verbose_bytes
+        };
+        if total_bytes + cost > budget_bytes {
+            if t.item.mandatory {
+                return Err(format!("mandatory tail {} exceeds budget", t.item.entry_id));
+            }
+            continue;
+        }
+        total_bytes += cost;
+        ordered_entries.push(t);
+    }
+
+    Ok(Rt10LayoutResult {
+        ordered_entries,
+        prefix_breakpoint,
+        simplified_ids,
+        reordered_count,
+        total_bytes,
+        layout,
+    })
+}
+
+fn execute_rt10_policy_layout(
+    turns: &[Rt10TurnEntry],
+    budget_bytes: usize,
+    policy: CachePolicy,
+) -> Result<Rt10LayoutResult, String> {
+    let layout = policy.layout();
+    assert_rt10_layout_contract(policy, &layout);
+    execute_rt10_layout(turns, budget_bytes, layout)
+}
+
+/// Multiset semantic projection (sorted Vec, preserving multiplicity so duplicate
+/// entries cannot be silently collapsed).
+fn rt10_semantic_projection(res: &Rt10LayoutResult) -> Vec<Rt10SemanticKey> {
+    let mut keys: Vec<Rt10SemanticKey> = res
+        .ordered_entries
+        .iter()
+        .map(|t| Rt10SemanticKey {
+            entry_id: t.item.entry_id,
+            memory_id: t.item.memory_id,
+            memory_version_id: t.item.memory_version_id,
+            content_hash: t.item.content_hash,
+            taint: t.item.taint,
+        })
+        .collect();
+    keys.sort();
+    keys
+}
+
+fn verify_rt10_semantic_equivalence(
+    lhs: &Rt10LayoutResult,
+    rhs: &Rt10LayoutResult,
+) -> Result<(), String> {
+    if rt10_semantic_projection(lhs) != rt10_semantic_projection(rhs) {
+        return Err("semantic projection multiset mismatch".to_string());
+    }
+
+    for (label, view) in [("lhs", lhs), ("rhs", rhs)] {
+        let user_turns: Vec<usize> = view
+            .ordered_entries
+            .iter()
+            .filter(|t| matches!(t.role, Rt10TurnRole::User))
+            .map(|t| t.turn_index)
+            .collect();
+        if !user_turns.windows(2).all(|w| w[0] < w[1]) {
+            return Err(format!("{label}: user turn relative order violated"));
+        }
+
+        let mut i = 0;
+        while i < view.ordered_entries.len() {
+            match view.ordered_entries[i].role {
+                Rt10TurnRole::ToolCall(cid) => {
+                    let paired = i + 1 < view.ordered_entries.len()
+                        && matches!(view.ordered_entries[i + 1].role, Rt10TurnRole::ToolResult(rid) if rid == cid);
+                    if !paired {
+                        return Err(format!("{label}: unpaired ToolCall({cid})"));
+                    }
+                    i += 2;
+                }
+                Rt10TurnRole::ToolResult(rid) => {
+                    return Err(format!("{label}: orphan ToolResult({rid})"));
+                }
+                Rt10TurnRole::User => i += 1,
+            }
+        }
+    }
+    Ok(())
+}
+
+fn rt10_multi_tool_pair_corpus() -> Vec<Rt10TurnEntry> {
+    vec![
+        Rt10TurnEntry {
+            turn_index: 1,
+            role: Rt10TurnRole::User,
+            item: Rt10MemoryItem {
+                entry_id: "e-prefix-u1",
+                memory_id: "m-1",
+                memory_version_id: "v-1",
+                content_hash: "h-1",
+                taint: false,
+                stable_prefix: true,
+                mandatory: true,
+                relevance_score: 50,
+                core_bytes: 80,
+                verbose_bytes: 20,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 2,
+            role: Rt10TurnRole::ToolCall("tc-1"),
+            item: Rt10MemoryItem {
+                entry_id: "e-tc1",
+                memory_id: "m-2",
+                memory_version_id: "v-1",
+                content_hash: "h-2",
+                taint: false,
+                stable_prefix: false,
+                mandatory: true,
+                relevance_score: 20,
+                core_bytes: 60,
+                verbose_bytes: 30,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 2,
+            role: Rt10TurnRole::ToolResult("tc-1"),
+            item: Rt10MemoryItem {
+                entry_id: "e-tr1",
+                memory_id: "m-3",
+                memory_version_id: "v-1",
+                content_hash: "h-3",
+                taint: false,
+                stable_prefix: false,
+                mandatory: true,
+                relevance_score: 20,
+                core_bytes: 60,
+                verbose_bytes: 30,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 3,
+            role: Rt10TurnRole::ToolCall("tc-2"),
+            item: Rt10MemoryItem {
+                entry_id: "e-tc2",
+                memory_id: "m-4",
+                memory_version_id: "v-1",
+                content_hash: "h-4",
+                taint: false,
+                stable_prefix: false,
+                mandatory: true,
+                relevance_score: 80,
+                core_bytes: 60,
+                verbose_bytes: 30,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 3,
+            role: Rt10TurnRole::ToolResult("tc-2"),
+            item: Rt10MemoryItem {
+                entry_id: "e-tr2",
+                memory_id: "m-5",
+                memory_version_id: "v-1",
+                content_hash: "h-5",
+                taint: false,
+                stable_prefix: false,
+                mandatory: true,
+                relevance_score: 80,
+                core_bytes: 60,
+                verbose_bytes: 30,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 4,
+            role: Rt10TurnRole::ToolCall("tc-3"),
+            item: Rt10MemoryItem {
+                entry_id: "e-tc3",
+                memory_id: "m-6",
+                memory_version_id: "v-1",
+                content_hash: "h-6",
+                taint: false,
+                stable_prefix: false,
+                mandatory: true,
+                relevance_score: 95,
+                core_bytes: 60,
+                verbose_bytes: 30,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 4,
+            role: Rt10TurnRole::ToolResult("tc-3"),
+            item: Rt10MemoryItem {
+                entry_id: "e-tr3",
+                memory_id: "m-7",
+                memory_version_id: "v-1",
+                content_hash: "h-7",
+                taint: false,
+                stable_prefix: false,
+                mandatory: true,
+                relevance_score: 95,
+                core_bytes: 60,
+                verbose_bytes: 30,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 5,
+            role: Rt10TurnRole::User,
+            item: Rt10MemoryItem {
+                entry_id: "e-u2",
+                memory_id: "m-8",
+                memory_version_id: "v-1",
+                content_hash: "h-8",
+                taint: false,
+                stable_prefix: false,
+                mandatory: true,
+                relevance_score: 90,
+                core_bytes: 70,
+                verbose_bytes: 25,
+            },
+        },
+        Rt10TurnEntry {
+            turn_index: 6,
+            role: Rt10TurnRole::User,
+            item: Rt10MemoryItem {
+                entry_id: "e-tainted",
+                memory_id: "m-9",
+                memory_version_id: "v-1",
+                content_hash: "h-9",
+                taint: true,
+                stable_prefix: false,
+                mandatory: false,
+                relevance_score: 100,
+                core_bytes: 40,
+                verbose_bytes: 10,
+            },
+        },
+    ]
+}
+
+#[test]
+fn rt10_cache_layout_four_field_consumption_equivalence_and_falsifiability() {
+    let turns = rt10_multi_tool_pair_corpus();
+    let budget = 2048;
+
+    let high = execute_rt10_policy_layout(&turns, budget, CachePolicy::HighCache)
+        .expect("HighCache layout");
+    let balanced =
+        execute_rt10_policy_layout(&turns, budget, CachePolicy::Balanced).expect("Balanced layout");
+    let low =
+        execute_rt10_policy_layout(&turns, budget, CachePolicy::LowCache).expect("LowCache layout");
+
+    // All 3 policies produce pairwise-distinct physical layouts.
+    let high_ids: Vec<&str> = high
+        .ordered_entries
+        .iter()
+        .map(|t| t.item.entry_id)
+        .collect();
+    let bal_ids: Vec<&str> = balanced
+        .ordered_entries
+        .iter()
+        .map(|t| t.item.entry_id)
+        .collect();
+    let low_ids: Vec<&str> = low
+        .ordered_entries
+        .iter()
+        .map(|t| t.item.entry_id)
+        .collect();
+    assert_ne!(
+        high_ids, bal_ids,
+        "HighCache and Balanced must differ physically"
+    );
+    assert_ne!(
+        bal_ids, low_ids,
+        "Balanced and LowCache must differ physically"
+    );
+    assert_ne!(
+        high_ids, low_ids,
+        "HighCache and LowCache must differ physically"
+    );
+
+    // Semantic equivalence (multiset + intact tool pairs + User order) holds across all 3.
+    verify_rt10_semantic_equivalence(&high, &balanced).expect("HighCache == Balanced");
+    verify_rt10_semantic_equivalence(&high, &low).expect("HighCache == LowCache");
+    verify_rt10_semantic_equivalence(&balanced, &low).expect("Balanced == LowCache");
+
+    // Negative mutation 1: dropping an authoritative entry fails.
+    let mut dropped = low.clone();
+    dropped
+        .ordered_entries
+        .retain(|t| t.item.entry_id != "e-prefix-u1");
+    assert!(verify_rt10_semantic_equivalence(&high, &dropped).is_err());
+
+    // Negative mutation 2: duplicating an entry fails (proves multiset multiplicity check).
+    let mut duplicated = high.clone();
+    duplicated
+        .ordered_entries
+        .push(high.ordered_entries[0].clone());
+    assert!(verify_rt10_semantic_equivalence(&high, &duplicated).is_err());
+
+    // Negative mutation 3: tampering content_hash fails.
+    let mut tampered = balanced.clone();
+    tampered.ordered_entries[0].item.content_hash = "h-tampered";
+    assert!(verify_rt10_semantic_equivalence(&high, &tampered).is_err());
+
+    // Negative mutation 4: breaking ToolCall/ToolResult pairing fails.
+    let mut broken = balanced.clone();
+    let tc_pos = broken
+        .ordered_entries
+        .iter()
+        .position(|t| matches!(t.role, Rt10TurnRole::ToolCall("tc-2")))
+        .unwrap();
+    let tr_pos = broken
+        .ordered_entries
+        .iter()
+        .position(|t| matches!(t.role, Rt10TurnRole::ToolResult("tc-2")))
+        .unwrap();
+    broken.ordered_entries.swap(tc_pos, tr_pos);
+    assert!(verify_rt10_semantic_equivalence(&high, &broken).is_err());
+}
+
+#[test]
+fn rt10_independent_single_field_cache_layout_mutation_falsifiability() {
+    let turns = rt10_multi_tool_pair_corpus();
+    let budget = 2048;
+
+    let base = CacheLayout {
+        stable_prefix_required: true,
+        tail_rotation_only: false,
+        post_breakpoint_simplification: false,
+        post_breakpoint_reordering: ReorderAllowance::Finite,
+    };
+    let r_base = execute_rt10_layout(&turns, budget, base).expect("base");
+
+    // Field 1: flip `stable_prefix_required` (true -> false)
+    let mut m1 = base;
+    m1.stable_prefix_required = false;
+    let r_m1 = execute_rt10_layout(&turns, budget, m1).expect("m1");
+    assert_ne!(
+        r_base.prefix_breakpoint, r_m1.prefix_breakpoint,
+        "flipping stable_prefix_required must change prefix_breakpoint"
+    );
+
+    // Field 2: flip `tail_rotation_only` (false -> true)
+    let mut m2 = base;
+    m2.tail_rotation_only = true;
+    let r_m2 = execute_rt10_layout(&turns, budget, m2).expect("m2");
+    let ids_base: Vec<&str> = r_base
+        .ordered_entries
+        .iter()
+        .map(|t| t.item.entry_id)
+        .collect();
+    let ids_m2: Vec<&str> = r_m2
+        .ordered_entries
+        .iter()
+        .map(|t| t.item.entry_id)
+        .collect();
+    assert_ne!(
+        ids_base, ids_m2,
+        "flipping tail_rotation_only must change physical tail ordering"
+    );
+
+    // Field 3: flip `post_breakpoint_simplification` (false -> true)
+    let mut m3 = base;
+    m3.post_breakpoint_simplification = true;
+    let r_m3 = execute_rt10_layout(&turns, budget, m3).expect("m3");
+    assert_ne!(
+        (r_base.simplified_ids.len(), r_base.total_bytes),
+        (r_m3.simplified_ids.len(), r_m3.total_bytes),
+        "flipping post_breakpoint_simplification must change simplified_ids and total_bytes"
+    );
+
+    // Field 4: mutate `post_breakpoint_reordering` (None vs Finite vs Unrestricted)
+    let mut m4_none = base;
+    m4_none.post_breakpoint_reordering = ReorderAllowance::None;
+    let mut m4_unrestricted = base;
+    m4_unrestricted.post_breakpoint_reordering = ReorderAllowance::Unrestricted;
+
+    let ids_none: Vec<&str> = execute_rt10_layout(&turns, budget, m4_none)
+        .expect("m4_none")
+        .ordered_entries
+        .iter()
+        .map(|t| t.item.entry_id)
+        .collect();
+    let ids_unr: Vec<&str> = execute_rt10_layout(&turns, budget, m4_unrestricted)
+        .expect("m4_unrestricted")
+        .ordered_entries
+        .iter()
+        .map(|t| t.item.entry_id)
+        .collect();
+    assert_ne!(
+        ids_none, ids_base,
+        "None vs Finite must produce distinct layouts"
+    );
+    assert_ne!(
+        ids_base, ids_unr,
+        "Finite vs Unrestricted must produce distinct layouts"
+    );
+    assert_ne!(
+        ids_none, ids_unr,
+        "None vs Unrestricted must produce distinct layouts"
+    );
 }

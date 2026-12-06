@@ -4659,6 +4659,7 @@ pub use replica_visibility::{AppliedPosition, ReplicaServingDecision};
 mod projection_gate;
 pub use projection_gate::{ProjectionGateDecision, ProjectionGateReason, ProjectionState};
 
+mod anchor_mac;
 mod restore_gate;
 pub use restore_gate::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
 

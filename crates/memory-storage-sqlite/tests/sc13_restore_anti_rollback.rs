@@ -141,6 +141,7 @@ fn apply_fence(db: &Path) {
 
 #[test]
 fn pre_fence_backup_cannot_resurrect_forgotten_data() {
+    ensure_test_anchor_hmac_key();
     let db = path("live");
     let backup = path("backup");
     let anchor_path = anchor_file("current");
@@ -178,6 +179,7 @@ fn pre_fence_backup_cannot_resurrect_forgotten_data() {
 
 #[test]
 fn restore_rejects_missing_or_foreign_anchor() {
+    ensure_test_anchor_hmac_key();
     let db = path("bound-candidate");
     let unbound_db = path("unbound-candidate");
     let backup = path("bound-backup");
@@ -232,6 +234,7 @@ fn restore_rejects_missing_or_foreign_anchor() {
 
 #[test]
 fn restore_of_matching_backup_activates_and_preserves_watermarks() {
+    ensure_test_anchor_hmac_key();
     let db = path("live-match");
     let backup = path("backup-current");
     let anchor_path = anchor_file("matching");
@@ -270,6 +273,7 @@ fn restore_of_matching_backup_activates_and_preserves_watermarks() {
 
 #[test]
 fn rejected_restore_leaves_live_database_unchanged() {
+    ensure_test_anchor_hmac_key();
     let db = path("live-rejected");
     let backup = path("backup-rejected");
     let anchor_path = anchor_file("rejected");
@@ -309,4 +313,17 @@ fn rejected_restore_leaves_live_database_unchanged() {
     cleanup(&db);
     cleanup(&backup);
     cleanup(&anchor_path);
+}
+
+// --- AIMBA Issue #2821: Test-only HMAC key init for fail-closed anchor tests ---
+fn ensure_test_anchor_hmac_key() {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        if std::env::var_os("AIMBA_ANCHOR_HMAC_KEY_HEX").is_none() {
+            std::env::set_var(
+                "AIMBA_ANCHOR_HMAC_KEY_HEX",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            );
+        }
+    });
 }

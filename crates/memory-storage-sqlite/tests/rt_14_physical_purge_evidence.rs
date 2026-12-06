@@ -619,6 +619,7 @@ fn assert_equal_anchor_restore(
 
 #[test]
 fn bind_restore_anchor_rejects_commit_cursor_and_binding_downgrades() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
     let mut store = SqliteMemoryStorage::open(&paths.database).unwrap();
 
@@ -698,6 +699,7 @@ fn bind_restore_anchor_rejects_commit_cursor_and_binding_downgrades() {
 
 #[test]
 fn restore_rejects_candidates_older_than_live_authority_and_cleans_staging() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
 
     {
@@ -828,6 +830,7 @@ fn restore_rejects_candidates_older_than_live_authority_and_cleans_staging() {
 
 #[test]
 fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
 
     let mut store = SqliteMemoryStorage::open(&paths.database).expect("open primary database");
@@ -922,6 +925,7 @@ fn physical_purge_proves_canary_absence_and_restore_anti_rollback() {
 
 #[test]
 fn rollback_journal_delete_mode_purge_leaves_no_journal_or_canary() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
 
     {
@@ -983,6 +987,7 @@ fn rollback_journal_delete_mode_purge_leaves_no_journal_or_canary() {
 
 #[test]
 fn restore_serializes_with_concurrent_live_authority_advance() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
     let live_path = paths.snapshot.clone();
     let anchor = AntiRollbackAnchor {
@@ -1092,6 +1097,7 @@ fn restore_serializes_with_concurrent_live_authority_advance() {
 
 #[test]
 fn restore_updates_live_database_and_cleans_staging_artifacts() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
     let live_path = paths.snapshot.clone();
     let mut source = SqliteMemoryStorage::open(&paths.database).expect("open restore source");
@@ -1220,6 +1226,7 @@ fn restore_updates_live_database_and_cleans_staging_artifacts() {
 
 #[test]
 fn restore_rejects_different_live_anchor_identity_and_cleans_staging() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
 
     // Build a valid candidate with an anchor identity distinct from the live binding.
@@ -1333,6 +1340,7 @@ fn restore_rejects_different_live_anchor_identity_and_cleans_staging() {
 
 #[test]
 fn bind_restore_anchor_serializes_with_concurrent_authority_advances() {
+    ensure_test_anchor_hmac_key();
     for (table, column) in [
         ("canonical_authority_watermarks", "max_d_fence_generation"),
         ("canonical_authority_watermarks", "max_i_permission_epoch"),
@@ -1415,6 +1423,7 @@ struct PhysicalPurgeEvidenceMatrix {
 
 #[test]
 fn rt14_physical_purge_evidence_matrix() {
+    ensure_test_anchor_hmac_key();
     let paths = Paths::new();
     let mut store = SqliteMemoryStorage::open(&paths.database).expect("open primary database");
 
@@ -1628,4 +1637,17 @@ fn rt14_physical_purge_evidence_matrix() {
 
     println!("RT14 physical purge evidence matrix: {matrix:#?}");
     println!("RT14_PHYSICAL_PURGE_EVIDENCE_MATRIX_COMPLETE");
+}
+
+// --- AIMBA Issue #2821: Test-only HMAC key init for fail-closed anchor tests ---
+fn ensure_test_anchor_hmac_key() {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        if std::env::var_os("AIMBA_ANCHOR_HMAC_KEY_HEX").is_none() {
+            std::env::set_var(
+                "AIMBA_ANCHOR_HMAC_KEY_HEX",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            );
+        }
+    });
 }

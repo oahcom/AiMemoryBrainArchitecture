@@ -118,6 +118,7 @@ fn assert_receipts_equal(
 
 #[test]
 fn sc_04_abrupt_exit_worker() {
+    ensure_test_anchor_hmac_key();
     let path = match std::env::var_os("SC04_CRASH_DB") {
         Some(path) => PathBuf::from(path),
         None => return,
@@ -150,6 +151,7 @@ fn sc_04_abrupt_exit_worker() {
 
 #[test]
 fn sc_04_commit_receipt_is_not_returned_before_durable_flush() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc04-crash");
 
     remove_db_files(&path);
@@ -192,6 +194,7 @@ fn sc_04_commit_receipt_is_not_returned_before_durable_flush() {
 
 #[test]
 fn sc_04_backend_profile_is_wal_and_full_synchronous() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc04-profile");
 
     remove_db_files(&path);
@@ -219,6 +222,7 @@ fn sc_04_backend_profile_is_wal_and_full_synchronous() {
 
 #[test]
 fn sc_05_checkpoint_truncation_preserves_contiguous_committed_prefix() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc05");
 
     remove_db_files(&path);
@@ -326,6 +330,7 @@ fn sc_05_checkpoint_truncation_preserves_contiguous_committed_prefix() {
 
 #[test]
 fn sc_06_corrupt_version_payload_fails_closed() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc06-corrupt");
 
     remove_db_files(&path);
@@ -381,6 +386,7 @@ fn sc_06_corrupt_version_payload_fails_closed() {
 // red if: recovery exposes v2 or its idempotency record after the copied WAL tail is truncated.
 #[test]
 fn sc_06_torn_wal_tail_is_discarded_not_partially_applied() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc06");
     let snapshot = temp_db_path("sc06-snapshot");
 
@@ -486,6 +492,7 @@ fn sc_06_torn_wal_tail_is_discarded_not_partially_applied() {
 // red if: CommitReceipt gains or loses a serialized field or changes one of its four field values.
 #[test]
 fn sc_07_receipt_is_exactly_four_field_shape() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc07");
 
     remove_db_files(&path);
@@ -543,6 +550,7 @@ fn sc_07_receipt_is_exactly_four_field_shape() {
 
 #[test]
 fn sc_08_identical_digest_replays_same_receipt_and_changed_digest_conflicts() {
+    ensure_test_anchor_hmac_key();
     let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
 
     store
@@ -613,6 +621,7 @@ fn sc_08_identical_digest_replays_same_receipt_and_changed_digest_conflicts() {
 
 #[test]
 fn sc_09_conflicting_cas_writers_serialize_deterministically() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc09-cas");
 
     remove_db_files(&path);
@@ -665,6 +674,7 @@ fn sc_09_conflicting_cas_writers_serialize_deterministically() {
 
 #[test]
 fn sc_09_blocked_immediate_transaction_fails_without_partial_write() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc09-blocked");
 
     remove_db_files(&path);
@@ -724,6 +734,7 @@ fn sc_09_blocked_immediate_transaction_fails_without_partial_write() {
 
 #[test]
 fn sc_10_read_your_writes_and_prepared_visibility() {
+    ensure_test_anchor_hmac_key();
     let mut store = SqliteMemoryStorage::in_memory().expect("create in-memory store");
 
     store
@@ -845,6 +856,7 @@ fn sc_10_read_your_writes_and_prepared_visibility() {
 
 #[test]
 fn sc_14_storage_persists_caller_supplied_identity() {
+    ensure_test_anchor_hmac_key();
     let path = temp_db_path("sc14");
 
     remove_db_files(&path);
@@ -915,6 +927,7 @@ fn sc_14_storage_persists_caller_supplied_identity() {
 // red if: restore loses m1/v1, its anchor binding, or the next commit fails to continue at sequence 3.
 #[test]
 fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
+    ensure_test_anchor_hmac_key();
     use memory_storage_sqlite::{AnchorBinding, AntiRollbackAnchor, RestoreOutcome};
 
     let path = temp_db_path("sc18-source");
@@ -1099,4 +1112,17 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     remove_db_files(&restored_path);
     remove_db_files(&anchor_path);
     remove_db_files(&staging);
+}
+
+// --- AIMBA Issue #2821: Test-only HMAC key init for fail-closed anchor tests ---
+fn ensure_test_anchor_hmac_key() {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        if std::env::var_os("AIMBA_ANCHOR_HMAC_KEY_HEX").is_none() {
+            std::env::set_var(
+                "AIMBA_ANCHOR_HMAC_KEY_HEX",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            );
+        }
+    });
 }

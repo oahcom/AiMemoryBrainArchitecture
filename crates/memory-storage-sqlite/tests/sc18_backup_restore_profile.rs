@@ -156,6 +156,7 @@ fn prepare_backup(db: &Path, backup: &Path, anchor_file: &Path, count: u64) -> A
 
 #[test]
 fn committed_prefix_survives_backup_restore_with_rpo_zero() {
+    ensure_test_anchor_hmac_key();
     let db = path("rpo-live");
     let backup = path("rpo-backup");
     let anchor_file = anchor_path("rpo");
@@ -195,6 +196,7 @@ fn committed_prefix_survives_backup_restore_with_rpo_zero() {
 
 #[test]
 fn replica_rollback_is_detected_and_refused() {
+    ensure_test_anchor_hmac_key();
     let db = path("rollback-live");
     let old_backup = path("rollback-old");
     let anchor_file = anchor_path("rollback");
@@ -254,6 +256,7 @@ fn replica_rollback_is_detected_and_refused() {
 
 #[test]
 fn recovery_evidence_is_repeatable_across_three_identical_runs() {
+    ensure_test_anchor_hmac_key();
     let mut reports = Vec::new();
 
     for run in 0..3 {
@@ -287,6 +290,7 @@ fn recovery_evidence_is_repeatable_across_three_identical_runs() {
 
 #[test]
 fn declared_profile_detects_an_out_of_budget_gap() {
+    ensure_test_anchor_hmac_key();
     let db = path("gap-live");
     let backup = path("gap-backup");
     let anchor_file = anchor_path("gap");
@@ -317,4 +321,17 @@ fn declared_profile_detects_an_out_of_budget_gap() {
     cleanup(&db);
     cleanup(&backup);
     cleanup(&anchor_file);
+}
+
+// --- AIMBA Issue #2821: Test-only HMAC key init for fail-closed anchor tests ---
+fn ensure_test_anchor_hmac_key() {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        if std::env::var_os("AIMBA_ANCHOR_HMAC_KEY_HEX").is_none() {
+            std::env::set_var(
+                "AIMBA_ANCHOR_HMAC_KEY_HEX",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            );
+        }
+    });
 }
