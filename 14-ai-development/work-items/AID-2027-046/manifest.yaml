@@ -59,6 +59,14 @@ scope:
       The session evidence records the implementing session UUID and
       reported verification output without fabricating execution results.
 
+documentation:
+  - path: "ARCHITECTURE_ROADMAP.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-046/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-046/session-evidence.md"
+    relationship: evidence
+
 session_evidence:
   - role: implementation
     issue_refs: []
@@ -75,14 +83,6 @@ evidence:
   - path: "14-ai-development/work-items/AID-2027-046/prompt-v1.md"
   - path: "14-ai-development/work-items/AID-2027-046/session-evidence.md"
   - path: "ARCHITECTURE_ROADMAP.md"
-
-documentation:
-  - path: "ARCHITECTURE_ROADMAP.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-046/prompt-v1.md"
-    relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-046/session-evidence.md"
-    relationship: evidence
 
 acceptance:
   - >-
@@ -112,20 +112,24 @@ acceptance:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Prepared the in-file bilingual architecture roadmap and the AID-2027-046
-    work-item artifacts. The content has been drafted, but this session has
-    not persisted the files to the repository; implementation verification
-    therefore remains pending.
+    The in-file bilingual architecture roadmap, the README alignment, and the
+    AID-2027-046 artifacts are committed on the PR #2855 branch. The status
+    stays IN_PROGRESS because required CI and the two independent review
+    rounds have not both concluded on a single frozen head; IN_PROGRESS here
+    means "not yet accepted", not "not written".
   files_changed:
     - "ARCHITECTURE_ROADMAP.md"
+    - "README.md"
     - "14-ai-development/work-items/AID-2027-046/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-046/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-046/session-evidence.md"
   tests:
-    - "NOT_RUN: python scripts/ci/check_work_item_manifest_schema.py --workspace (not executed in this session)"
-    - "NOT_RUN: check_document_management.py --require-changed origin/main (not rerun in this session)"
-    - "NOT_RUN: check_bilingual_docs.py (not rerun in this session)"
-    - "NOT_RUN: Session Evidence Gate (not rerun in this session)"
+    - "PASS: python scripts/check_document_management.py --require-changed origin/main at 4e325ed1fb25493cb0687c8417699d2ec553271d (1526 classified, 130 unclassified, no GOV-DOC-002 violation)"
+    - "PASS: scripts/check_bilingual_docs.py with BASE_SHA=40afc35eb83761aa0f64dac893198bb064542a49 HEAD_SHA=4e325ed1fb25493cb0687c8417699d2ec553271d (5 changed paths, 0 new gaps)"
+    - "PASS: scripts/ci/check_work_item_claims.py --base 40afc35eb83761aa0f64dac893198bb064542a49 --head 4e325ed1fb25493cb0687c8417699d2ec553271d"
+    - "PASS: scripts/ci/check_work_item_uniqueness.py --base 40afc35eb83761aa0f64dac893198bb064542a49 --head 4e325ed1fb25493cb0687c8417699d2ec553271d"
+    - "PASS: parse_manifest_session_entries on this manifest after the duplicate-field fix"
+    - "NOT_RUN: Session Evidence Gate end-to-end (requires the live PR body; runs in CI on the frozen head)"
 
 review:
   required: true
