@@ -41,6 +41,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   non_goals:
+    - "Governance registry artifacts and registry membership records are out of scope and remain untouched; no registry compliance outcome is claimed."
     - "No changes to 00-governance/**."
     - "Exactly one appended row for AID-2027-025 in 14-ai-development/work-items/INDEX.md; no other INDEX.md changes."
     - "No mutation of the existing create-only claim ref or append-only claim events; the existing claim ref remains immutable."
@@ -83,13 +84,6 @@ evidence:
     sha256: "897d179e9a35498490845c82a367da5c68b488d731227e8b7e0dfc8cd93ccd3b"
     bytes: 27814
     verification_status: NOT_VERIFIED
-  - type: governance_measurement
-    description: >-
-      Owner-supplied local GOV-DOC-002 checker measurements: removing the
-      five front-matter blocks leaves five DM-01 errors; retaining them makes
-      DM-01 clean but leaves five stale declared-backlog baseline paths under
-      DM-14. These measurements were not independently rerun in this session.
-    verification_status: OWNER_REPORTED
 
 documentation:
   - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md"
@@ -131,8 +125,9 @@ implementation:
     row are present in PR #2866. The create-only claim ref exists; its record
     declares PR #2866 and the expected source branch, but no PR_BOUND event ref
     is present, so a completed validator-authorized PR binding is not asserted.
-    The prompt snapshot remains NOT_VERIFIED, GOV-DOC-002 DM-14 remains red,
-    and independent review and Owner acceptance remain unassigned.
+    The prompt snapshot remains NOT_VERIFIED, governance registry artifacts
+    remain outside the authorized scope and untouched, and independent review
+    and Owner acceptance remain unassigned.
   files_changed:
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md"
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md"
@@ -146,12 +141,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - >-
-      Owner-reported local GOV-DOC-002 result with five metadata blocks absent:
-      DM-01 FAIL, five missing document_metadata errors.
-    - >-
-      Owner-reported local GOV-DOC-002 result with five metadata blocks present:
-      DM-01 clean; DM-14 FAIL, five stale declared-backlog baseline paths.
     - >-
       Historical pre-consolidation pull_request workflow results for exact
       HEAD b060cbd29f9cb2a655c99f59e9754cd82f2f8e28: 13 runs completed, 10

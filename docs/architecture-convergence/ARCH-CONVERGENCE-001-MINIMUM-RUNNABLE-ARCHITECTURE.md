@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-02"
-      last_verification_note: "Non-normative architecture proposal target, not a technology freeze. The lexical retrieval ADOPT row selects a candidate technology only; SQLite FTS5 admission remains TO_VALIDATE per the storage physical consistency contract."
+      last_verification_note: "Normative draft architecture proposal target; not Owner-approved or canonical, and not a technology freeze. The lexical retrieval ADOPT row selects a candidate technology only; SQLite FTS5 admission remains TO_VALIDATE per the storage physical consistency contract."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -30,7 +30,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Non-normative minimum runnable architecture proposal and capability disposition matrix"
+    canonical_scope: "Normative draft minimum runnable architecture proposal and capability disposition matrix; not Owner-approved and non-canonical"
     canonical_scope_id: "architecture-convergence/arch-convergence-001-minimum-runnable-architecture"
     canonical_scope_keywords:
       - "architecture-convergence"
@@ -164,7 +164,7 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 - **Operational details remain open for validation, not database selection.** SQLite version and configuration, WAL operation, lock timeout, bounded busy retry, backup and restore procedures, performance envelopes, and other runtime parameters require implementation evidence and calibration.
 - Any SQLite/PostgreSQL candidate wording elsewhere in this proposal is superseded by this decision and MUST NOT be interpreted as an open Phase 1 database choice. No PostgreSQL Phase 1 profile is authorized by this document.
 
-### 4.2 Phase 1 physical storage contract
+### 4.2 Phase 1 physical storage contract / Phase 1 物理存储合同
 
 | Concern | Phase 1 decision | Remaining validation |
 |---|---|---|
@@ -177,7 +177,7 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 
 No alternative database profile is being evaluated for Phase 1. Any future change to the approved physical database decision requires explicit Owner reapproval and a successor architecture decision; operational calibration cannot silently change the selected database.
 
-### 4.3 Validation and acceptance rule
+### 4.3 Validation and acceptance rule / 验证与验收规则
 
 **Assurance-L4 media-level irrecoverability boundary:** Assurance-L4 requires validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies to establish that the relevant physical copies are unrecoverable. This proof is independent of database-product selection and does not reopen OD-01's frozen Phase 1 SQLite decision.
 

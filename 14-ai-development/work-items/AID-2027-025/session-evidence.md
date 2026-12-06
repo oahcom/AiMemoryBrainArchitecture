@@ -67,7 +67,7 @@ The pre-consolidation PR HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28` contain
    minimum runnable architecture with the frozen transaction and workspace
    constraints.
 
-At pre-consolidation PR HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`, the changed-file set consisted of the seven architecture-convergence documents:
+At pre-consolidation PR HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`, the changed-file set comprised 11 files in two groups: seven architecture-convergence documents and four AID-2027-025 work-item/index files:
 
 - `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`
 - `docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md`
@@ -77,7 +77,7 @@ At pre-consolidation PR HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`, the cha
 - `docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md`
 - `docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md`
 
-It also includes `14-ai-development/work-items/AID-2027-025/manifest.yaml`, `14-ai-development/work-items/AID-2027-025/prompt-v1.md`, `14-ai-development/work-items/AID-2027-025/session-evidence.md`, and `14-ai-development/work-items/INDEX.md` with exactly one appended AID-2027-025 row. This file set, rather than insertion/deletion totals, defines the scope.
+The four additional files are `14-ai-development/work-items/AID-2027-025/manifest.yaml`, `14-ai-development/work-items/AID-2027-025/prompt-v1.md`, `14-ai-development/work-items/AID-2027-025/session-evidence.md`, and `14-ai-development/work-items/INDEX.md` (with exactly one appended AID-2027-025 row). Together, these seven architecture documents and four work-item/index files form the 11-file set; this explicit file set, rather than insertion/deletion totals, defines the scope.
 
 The Owner-reported GOV-DOC-002 measurements show a mutually exclusive
 condition under the frozen registry: omitting the five metadata blocks
