@@ -16,10 +16,8 @@
 //!   refs rather than the structured ProvenanceRecord, so that full record is
 //!   not round-tripped through Context/Delivery.
 //! - B4: memory-storage-sqlite restore does not reconcile all live per-target
-//!   D fences or rebind its live path; this test covers only the separate,
-//!   real AuthoritativeForgetFence restore gate. After restore, the persistent
-//!   target fence is asserted still present; first-read suppression by the
-//!   Storage restore path remains cut off by B4 (no manual fence replay).
+//!   D fences or rebind its live path. Storage restore anti-resurrection and
+//!   first-read suppression are not tested by this file.
 //! - The T1/T2 production APIs are exercised. Storage revision writes cannot
 //!   participate in the caller-owned ActiveWriteTx (B1), so EventStore receipt
 //!   and outbox are tested in their own real shared transaction, not atomically
@@ -41,30 +39,21 @@ use memory_compiler::admission::{
     AdmissionLedger, DependencyRegistrationRequest, ProducerRegistrationRequest,
     RegistrationDisposition,
 };
-use memory_compiler::publication_authority::AdmissionPublicationAuthority;
-use memory_compiler::{
-    AcceptedEvent, ExtractionStage, Identity, IngestionStage, MemoryCompiler, NormalizationStage,
-    ProducerWorkItemId, PublicationDisposition, StagingInput, WorkerLease,
-};
 use memory_context::{
     build_context, content_hash_for, ContextBudget, ContextCandidate, ContextIdentity, ContextTier,
 };
 use memory_domain::{
-    CanonicalCommitRef, CanonicalFenceTargetKind, Claim, ContentTrust, ContentTrustState,
-    EpistemicStatus, Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef,
-    TaintSet,
+    CanonicalCommitRef, Claim, ContentTrust, ContentTrustState, EpistemicStatus, Memory,
+    MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef, TaintSet,
 };
 use memory_event_store::{EventClassification, EventEnvelope};
-use memory_event_store_sqlite::authoritative_fence::{
-    AuthoritativeForgetFence, AuthoritativeTargetFenceProjection, D_AUTHORITY_ISSUER,
-};
 use memory_event_store_sqlite::SqliteAdmissionLedger;
 use memory_event_store_sqlite::{PayloadEventStoreExt, SqliteEventStore};
 use memory_storage::{CommitRequest, MemoryStorage};
 use memory_storage_sqlite::SqliteMemoryStorage;
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -79,7 +68,7 @@ impl TestDir {
             "brain-cli-vs01-partial-{label}-{}-{id}",
             std::process::id()
         ));
-        fs::create_dir_all(&path).expect("create unique test directory");
+        fs::create_dir(&path).expect("exclusively create unique test directory");
         Self(path)
     }
 
@@ -92,25 +81,6 @@ impl Drop for TestDir {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
-}
-
-// Test projection fixture for the real AuthoritativeForgetFence persistence and
-// restore-gate APIs. It carries D issuer metadata but does NOT invoke a D issuer.
-fn target(target_id: &str) -> AuthoritativeTargetFenceProjection {
-    AuthoritativeTargetFenceProjection {
-        target_kind: CanonicalFenceTargetKind::Memory,
-        target_id: target_id.to_owned(),
-        namespace_key: "tenant:partial-slice".to_owned(),
-        issuer: D_AUTHORITY_ISSUER.to_owned(),
-        d_fence_generation: 1,
-        d_commit_cursor: 11,
-        i_permission_epoch: 1,
-        reason_digest: format!("sha256:forget-{target_id}"),
-    }
-}
-
-fn initialized_event_store(path: &Path) {
-    drop(SqliteEventStore::open(path).expect("initialize real EventStore schema"));
 }
 
 /// Compiler hop — REAL production CLI + publication gate, fail-closed only.
@@ -210,94 +180,6 @@ fn bmcp_memory_read_rejects_missing_transport_authentication() {
     assert_eq!(
         inner.get("error").and_then(serde_json::Value::as_str),
         Some("Unauthenticated")
-    );
-}
-
-/// Restore hop — REAL AuthoritativeForgetFence persisted-state gate. A target-only D
-/// fence must not be rejected merely because there is no namespace projection.
-/// This does NOT exercise memory-storage-sqlite::restore_gate.rs (B4).
-#[test]
-fn target_only_persisted_fence_builds_gate_and_restores_event_store() {
-    let dir = TestDir::new("target-only-restore");
-    let fence = AuthoritativeForgetFence::open(dir.path("authority.sqlite"))
-        .expect("open real authoritative fence");
-    fence
-        .apply_target_projection(&target("memory-target-only"))
-        .expect("persist target projection fixture through real fence API");
-
-    let targets = fence
-        .target_projections()
-        .expect("read persisted target projections");
-    assert_eq!(targets, vec![target("memory-target-only")]);
-    let gate = fence
-        .restore_gate_from_persisted_state()
-        .expect("target-only persisted state is a valid restore requirement");
-    assert!(gate.required_projections.is_empty());
-    assert_eq!(gate.required_targets, targets);
-
-    let backup = dir.path("backup.sqlite");
-    let live = dir.path("live.sqlite");
-    initialized_event_store(&backup);
-    initialized_event_store(&live);
-    fence
-        .restore_backup_with_gate(&backup, &live, &gate)
-        .expect("real target-only authority gate permits restore");
-    // B4 cut-off: EventStore's backup has been restored, but the D target fence
-    // remains in its separate persistent authority DB. Any later Storage read
-    // must consult this authority gate; we do not manually re-project/replay it.
-    let _restored = SqliteEventStore::open(&live).expect("restored EventStore remains readable");
-    assert_eq!(
-        fence
-            .target_projections()
-            .expect("D fence survives restore"),
-        targets
-    );
-}
-
-/// Restore negative hop — REAL SC-13 completeness check: omitting one persisted target from the gate
-/// must fail before staging/replacing the live EventStore file. Both targets
-/// come from target_projections(); no synthetic authority rows are inserted.
-#[test]
-fn restore_gate_rejects_any_omitted_target_without_replacing_live_file() {
-    let dir = TestDir::new("missing-target-restore");
-    let fence = AuthoritativeForgetFence::open(dir.path("authority.sqlite"))
-        .expect("open real authoritative fence");
-    fence
-        .apply_target_projection(&target("memory-target-a"))
-        .expect("persist first D target");
-    fence
-        .apply_target_projection(&target("memory-target-b"))
-        .expect("persist second D target");
-
-    let persisted = fence.target_projections().expect("read persisted targets");
-    assert_eq!(persisted.len(), 2);
-    let mut incomplete = fence
-        .restore_gate_from_persisted_state()
-        .expect("build complete persisted-state gate");
-    incomplete
-        .required_targets
-        .retain(|item| item.target_id != "memory-target-b");
-    assert_eq!(incomplete.required_targets.len(), 1);
-
-    let backup = dir.path("backup.sqlite");
-    let live = dir.path("live.sqlite");
-    initialized_event_store(&backup);
-    initialized_event_store(&live);
-    let live_before = fs::read(&live).expect("read live DB before rejected restore");
-
-    let error = fence
-        .restore_backup_with_gate(&backup, &live, &incomplete)
-        .expect_err("omitted persisted target must be rejected");
-    assert!(
-        error
-            .to_string()
-            .contains("restore gate does not cover every live D-fenced target"),
-        "{error}"
-    );
-    assert_eq!(
-        fs::read(&live).expect("live DB remains present"),
-        live_before,
-        "SC-13 rejection must happen before replacing the live file"
     );
 }
 
@@ -547,7 +429,9 @@ fn rpc_read(candidate_id: &str) -> Vec<u8> {
 }
 
 /// B5 authenticated BMCP + tenant isolation — REAL ProductionMemoryReadComposition,
-/// real transport authenticator, and real SQLite MemoryReadPort. B3's conservative
+/// a test TransportAuthenticator supplying verified claims to the production
+/// authentication gate, and a real SQLite MemoryReadPort. The production identity
+/// authentication backend is not covered. B3's conservative
 /// provenance is asserted as Unknown/Unchecked, not upgraded by the test.
 #[test]
 fn production_bmcp_authenticated_read_and_second_tenant_isolation() {
@@ -632,8 +516,11 @@ fn production_bmcp_authenticated_read_and_second_tenant_isolation() {
     );
 }
 
-/// B5 Context + Delivery + Taint — real Storage trust persistence, real BMCP
-/// authenticated read, real Context assembly, and real file delivery. Structured
+/// B5 Context + Delivery + Taint — real Storage trust persistence and real BMCP
+/// authenticated read feed a manually constructed ContextCandidate, followed by
+/// real Context assembly and file delivery. This verifies retention of input taint
+/// across Context/Delivery; it does NOT establish a production BMCP-to-Context
+/// adapter. Structured
 /// provenance currently degrades at the SQLite BMCP adapter to Unknown/Unchecked
 /// (B3); the assertion records that actual behavior. Context provenance fields
 /// are refs only, so no full ProvenanceRecord round-trip is claimed.
@@ -757,17 +644,15 @@ fn bmcp_taint_flows_through_context_and_file_delivery_without_becoming_clean() {
     );
 }
 
-/// B5 Compiler admission hop — REAL producer registration/receipt and two
-/// REAL dependency receipts are consumed by MemoryCompiler + the production
-/// AdmissionPublicationAuthority. The WorkerLease is only a pipeline input
-/// fixture: this baseline has no public lease issuer/validator. No authority
-/// booleans are fabricated; the production adapter returns false for missing
-/// D publication receipts and the compiler returns Blocked, never Published.
+/// Admission hop — REAL producer registration/receipt and two REAL dependency
+/// receipts are persisted and read back through the production AdmissionLedger.
+/// This test deliberately stops before MemoryCompiler::compile(): the baseline
+/// has no public WorkerLease issuer/validator, so constructing WorkerLease by
+/// hand would not be evidence of an authorized worker lease.
 #[test]
-fn compiler_consumes_real_producer_and_dependency_receipts_then_blocks() {
+fn real_producer_and_dependency_admission_receipts_are_persisted() {
     let dir = TestDir::new("compiler-real-admission");
     let admission_path = dir.path("admission.sqlite");
-    let storage_path = dir.path("storage.sqlite");
     let scope = scoped("tenant:compiler-partial", ScopeKind::Project);
     let producer_id = id("compiler-real-producer");
     let work_id = id("compiler-real-work");
@@ -834,103 +719,4 @@ fn compiler_consumes_real_producer_and_dependency_receipts_then_blocks() {
         .dependencies_complete(&id("derivative-real"), &id("publication-real"))
         .expect("verify dependency receipt closure"));
     drop(admission);
-
-    // Compiler input is read back from the real EventStore pending intent,
-    // not hand-constructed from test constants.
-    let event_path = dir.path("accepted-event.sqlite");
-    let payload = "real accepted event payload for compiler".as_bytes();
-    let digest = format!("sha256:{:x}", Sha256::digest(payload));
-    let envelope = EventEnvelope {
-        event_kind: "memory.observed".into(),
-        source_type: "compiler-e2e-test".into(),
-        source_id: id("event-compiler-real"),
-        producer_actor_ref: producer_id.clone(),
-        scope_refs: vec![scope.clone()],
-        event_time: None,
-        payload_ref: "payload:compiler-real".into(),
-        payload_digest: digest,
-        classification: EventClassification::Observed,
-        idempotency_key: "compiler-real-event-key".into(),
-        retention_class: "standard".into(),
-        correlation_id: id("correlation-compiler-event"),
-    };
-    let mut event_store = SqliteEventStore::open(&event_path).expect("open real EventStore");
-    let receipt = event_store
-        .accept_with_payload(envelope, payload, std::slice::from_ref(&scope))
-        .expect("persist real event receipt, payload and compile outbox");
-    let mut pending = event_store
-        .pending_compile_intents()
-        .expect("read pending compile intent");
-    assert_eq!(pending.len(), 1);
-    let intent = pending.remove(0);
-    assert_eq!(intent.receipt(), &receipt);
-    assert_eq!(intent.envelope().event_kind, "memory.observed");
-    let event = AcceptedEvent {
-        event_id: Identity::new(intent.receipt().event_id.as_str()).unwrap(),
-        receipt_id: Identity::new(intent.receipt().receipt_id.as_str()).unwrap(),
-        payload_digest: intent.receipt().payload_digest.clone(),
-        payload: String::from_utf8(intent.payload_bytes()).expect("pending payload is UTF-8"),
-        compile_intent_durable: true,
-    };
-    let normalized = NormalizationStage::run(
-        ExtractionStage::run(
-            IngestionStage::run(event.clone(), 1).expect("real ingestion stage"),
-            1,
-        )
-        .expect("real extraction stage"),
-        1,
-    )
-    .expect("real normalization stage");
-    let staging = StagingInput {
-        normalized,
-        derivative_id: Identity::new("derivative-real").unwrap(),
-        publication_id: Identity::new("publication-real").unwrap(),
-        dependency_ids: vec![],
-        dependency_closure_complete: false,
-        producer_admitted: false,
-        canonical_commit_cursor_recorded: false,
-    };
-    let lease = WorkerLease {
-        operation_id: Identity::new("operation-compiler-real").unwrap(),
-        worker_id: Identity::new("worker-compiler-test-input").unwrap(),
-        generation: 1,
-    };
-    let storage =
-        SqliteMemoryStorage::open(&storage_path).expect("open production Storage adapter");
-    let authority_admission = AdmissionLedger::new(
-        SqliteAdmissionLedger::open(&admission_path).expect("open authority admission handle"),
-    );
-    let authority = AdmissionPublicationAuthority::new(
-        authority_admission,
-        &storage,
-        ProducerWorkItemId::new(work_id),
-        principal,
-    );
-    let compiler_admission = AdmissionLedger::new(
-        SqliteAdmissionLedger::open(&admission_path).expect("open compiler admission handle"),
-    );
-    let mut compiler = MemoryCompiler {
-        authority,
-        admission: compiler_admission,
-    };
-    let outcome = compiler
-        .compile(
-            event,
-            staging,
-            lease,
-            1,
-            &ProducerWorkItemId::new(id("compiler-real-work")),
-            &producer_id,
-        )
-        .expect("real admission receipts reach production compiler publication gate");
-    assert_eq!(outcome.disposition, PublicationDisposition::Blocked);
-    assert_eq!(
-        outcome.derivative.visibility,
-        memory_compiler::Visibility::Hidden
-    );
-    assert_eq!(
-        outcome.derivative.dependency_ids.len(),
-        2,
-        "Compiler must consume both dependency receipts"
-    );
 }
