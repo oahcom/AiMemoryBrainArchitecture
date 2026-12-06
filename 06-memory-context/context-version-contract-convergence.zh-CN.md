@@ -132,7 +132,7 @@ I 授权独立于 D revision 解析。D 解析成功不得被视为 I 授权；I
 | 精确 canonical revision 无法解析 | `SOURCE_REVISION_UNRESOLVED` |
 | 引用绑定到其他 Entry 或 Context 依赖 | `LINEAGE_BINDING_CONFLICT` |
 | D 当前性或 Forget 决策不可用 | `AUTHORITY_STATE_UNKNOWN` |
-| ChangeSet 声明某 Entry 的 canonical source（其类型属于 Section 2.2）不可用并调用 Section 2.5 例外，但未提供 disposition | `UNAVAILABLE_DISPOSITION_MISSING` |
+| ChangeSet 对某个 Section 2.2 类型 Entry 的 canonical-source 声明，携带由责任 canonical 权威签发的不可变 source-state 声明，正式声明该 source 符合 Section 2.5 某项理由而不可用，但 ChangeSet 未提供 disposition | `UNAVAILABLE_DISPOSITION_MISSING`；没有该正式权威 unavailable 声明的 revision 未解析仍使用 `SOURCE_REVISION_UNRESOLVED`，普通 lineage 缺失仍适用 Section 2.4 的 lineage 拒绝码 |
 | Governed unavailable disposition 结构非法或缺少必需字段 | `UNAVAILABLE_DISPOSITION_MALFORMED` |
 | 权威 D 决策引用缺失或无法解析 | `UNAVAILABLE_DECISION_REFERENCE_INVALID` |
 | 必需的不可变审计字段不完整 | `UNAVAILABLE_AUDIT_INCOMPLETE` |
@@ -161,32 +161,45 @@ I 授权独立于 D revision 解析。D 解析成功不得被视为 I 授权；I
 
 该例外仅适用于一个明确标识的 Entry。不得通过推断将其应用到整个 Context、ChangeSet、Session、Principal 或批次。每个受影响的 Entry 都必须有自己的 disposition 记录。
 
-不可变审计记录必须包含：
+`GovernedUnavailableDisposition` 必须是具有以下完整字段结构的带类型对象。下列标记为必需的字段都必须存在；仅在明确说明时才允许 null。
 
-- disposition 标识符和不可变 D 决策引用；
-- 上述封闭理由码之一；
-- 精确 Context ID 和 Context Session ID；
-- 精确 Entry ID 和 Entry revision 身份；
-- source 权威/领域及预期引用类型；
-- capture/decision 时间和适用 policy epoch；
-- D 决策结果和决策版本；
-- 批准权威身份；
-- 受影响的 Scope 和操作身份；
-- 适用的 ForgetFence cursor/引用；
-- disposition payload 的 canonical digest。
+必需的非审计 envelope 字段：
+
+- `disposition_id`：非空不可变标识符字符串，在其签发权威的 disposition 命名空间内唯一。
+- `disposition_type`：精确字面值 `GOVERNED_UNAVAILABLE`。
+- `source_authority` 和 `source_domain`：非空不可变权威/领域标识符，必须匹配 Entry 声明的 canonical source。
+- `expected_reference_kind`：Section 2.2 针对该 canonical source 允许的一种带类型引用。
+
+以下专用校验字段独立于 envelope 和 audit 校验：
+
+- `d_decision_ref`：必需的不可变权威 D 决策引用；必须解析到批准此 disposition 本身的决策。
+- `reason_code`：必须精确取值为 `SOURCE_NOT_RETAINED_BY_AUTHORITY`、`SOURCE_WITHDRAWN_BEFORE_CAPTURE` 或 `SOURCE_AUTHORITY_UNAVAILABLE` 之一。
+- `context_id`、`context_session_id`、`entry_id` 和 `entry_revision_id`：必需的非空不可变标识符，将 disposition 绑定到精确提交的 Context、Session、Entry 和 Entry revision；每项都必须等于相应的提交身份。
+
+必需的 `audit` 对象必须包含以下全部仅用于审计的字段：
+
+- `capture_time` 和 `decision_time`：必需的 UTC RFC 3339 时间戳。
+- `policy_epoch`：适用于 D 决策的必需非空不可变 policy-epoch 标识符。
+- `d_decision_outcome`：精确枚举值 `APPROVED`；`d_decision_version`：必需的不可变决策版本标识符。
+- `approving_authority_id`：批准该 disposition 的 D 权威的必需不可变标识符。
+- `scope_id` 和 `operation_id`：必需的不可变标识符，必须匹配提交的有效 Scope 和精确 operation。
+- `forget_fence_ref`：必需字段，包含适用的不可变 ForgetFence 引用；若不适用则必须显式为 null。
+- `payload_digest`：必需的小写十六进制 SHA-256 digest，针对 canonical disposition payload 计算，计算时排除该 digest 字段本身。
+
+Envelope 字段仅包括 `disposition_id`、`disposition_type`、`source_authority`、`source_domain` 和 `expected_reference_kind`。专用 D 引用、reason 和 Entry 绑定字段必须独立校验。`audit` 对象及其全部内容仅属于审计字段；审计字段缺失或无效必须映射为 `UNAVAILABLE_AUDIT_INCOMPLETE`，不得映射为 envelope 错误。
 
 G 必须将 disposition 校验失败映射为 Section 2.4 中对应的专用 `UNAVAILABLE_*` 拒绝码：
 
 - disposition 缺失 → `UNAVAILABLE_DISPOSITION_MISSING`；
-- 结构非法或必需字段缺失 → `UNAVAILABLE_DISPOSITION_MALFORMED`；
+- envelope 结构非法或必需的 envelope 字段缺失 → `UNAVAILABLE_DISPOSITION_MALFORMED`；
 - 权威 D 决策引用缺失或无法解析 → `UNAVAILABLE_DECISION_REFERENCE_INVALID`；
-- 审计字段不完整 → `UNAVAILABLE_AUDIT_INCOMPLETE`；
+- 必需审计字段不完整或无效 → `UNAVAILABLE_AUDIT_INCOMPLETE`；
 - 理由不在封闭集合中 → `UNAVAILABLE_REASON_NOT_ALLOWED`；
-- Entry 绑定不一致 → `UNAVAILABLE_ENTRY_BINDING_CONFLICT`。
+- Context、Session、Entry 或 Entry revision 绑定缺失或不匹配 → `UNAVAILABLE_ENTRY_BINDING_CONFLICT`。
 
 不得利用 disposition 掩盖实际存在但尚未解析的 revision、来源可用时缺少必需类型引用、格式错误或绑定不匹配的引用、授权失败，或 Forget 检查失败/状态未知。不得借此建立隐式 latest-reference 回退或提交后修补路径。
 
-Disposition 校验必须遵循以下确定性的逐 Entry 算法：(1) 校验 envelope 是否可解析、声明的 disposition 类型，以及必需的非审计结构字段；D 决策引用、reason code、Entry 绑定和审计记录内容不纳入此 envelope 校验，因为它们的缺失或无效分别映射到 `UNAVAILABLE_DECISION_REFERENCE_INVALID`、`UNAVAILABLE_REASON_NOT_ALLOWED`、`UNAVAILABLE_ENTRY_BINDING_CONFLICT` 和 `UNAVAILABLE_AUDIT_INCOMPLETE`；若 envelope 校验失败，则返回 `UNAVAILABLE_DISPOSITION_MALFORMED` 作为主拒绝码，并停止审计完整性校验；(2) 即使其他检查已失败，仍独立评估 D 引用、reason 和 Entry 绑定的存在性/有效性；(3) 仅当 envelope 校验通过时，才评估审计完整性。若多个已评估检查失败，必须按 `UNAVAILABLE_DISPOSITION_MALFORMED`、`UNAVAILABLE_DECISION_REFERENCE_INVALID`、`UNAVAILABLE_REASON_NOT_ALLOWED`、`UNAVAILABLE_ENTRY_BINDING_CONFLICT`、`UNAVAILABLE_AUDIT_INCOMPLETE` 的优先级仅输出一个主拒绝码。因此，同一 Entry 不得同时产生 `UNAVAILABLE_DISPOSITION_MALFORMED` 和 `UNAVAILABLE_AUDIT_INCOMPLETE`；一个失败也不得抑制其他专用 D 引用/reason/Entry 绑定检查。
+Disposition 校验必须遵循以下确定性的逐 Entry 算法：(1) 判断 ChangeSet 的 canonical-source 声明是否包含 Section 2.4 定义的正式权威 unavailable 声明；若没有，则执行普通 lineage 校验，不得从 revision 未解析或缺失推断例外请求；若存在但 disposition 缺失，则返回 `UNAVAILABLE_DISPOSITION_MISSING`；(2) 按上述完整非审计 envelope 字段清单校验 envelope；若失败，则返回 `UNAVAILABLE_DISPOSITION_MALFORMED` 作为主拒绝码，并停止审计完整性校验；(3) 即使其他检查已失败，仍独立评估 D 引用、reason 和所有 Entry 绑定字段的存在性/有效性；(4) 仅当 envelope 校验通过时，才评估审计完整性。若多个已评估检查失败，必须按 `UNAVAILABLE_DISPOSITION_MALFORMED`、`UNAVAILABLE_DECISION_REFERENCE_INVALID`、`UNAVAILABLE_REASON_NOT_ALLOWED`、`UNAVAILABLE_ENTRY_BINDING_CONFLICT`、`UNAVAILABLE_AUDIT_INCOMPLETE` 的优先级仅输出一个主拒绝码。因此，同一 Entry 不得同时产生 `UNAVAILABLE_DISPOSITION_MALFORMED` 和 `UNAVAILABLE_AUDIT_INCOMPLETE`；一个失败也不得抑制其他专用 D 引用/reason/Entry 绑定检查。
 
 **状态：SPEC-DEFINED。** 本节解决 #1120 和 #1121 中的血缘例外要求。
 
@@ -233,7 +246,7 @@ I-07 PASS 必须满足以下全部判据：
 
 1. 每个已提交 ContextVersion 都在 Section 3.1 所列字段及所有适用 CVI-01..08 字段上保持不可变。
 2. 每个已提交 Entry 都具有 Section 2.2 要求的全部带类型 source lineage，或者满足 Section 2.5 的 entry 级受治理 unavailable disposition。
-3. 每个提供的 evidence 引用都标识精确不可变 revision；或者受影响 Entry 针对不可用 source 满足 Section 2.5 的受治理 unavailable disposition。
+3. 每个提供的 evidence 引用都必须标识精确不可变 revision。Section 2.5 的受治理 unavailable disposition 仅是对普通 source revision 引用要求的例外，不得豁免、替代或满足任何 evidence 引用要求。本文不定义 unavailable-evidence 例外。
 4. 每个引用和每个 disposition 都持续绑定到其声明的 source 身份、Entry、Context 和 Context Session。
 5. 缺失必需 lineage、引用格式错误、既有 revision 未解析、授权失败或 Forget 检查失败/状态未知，都必须拒绝整个提议提交；只有 Section 2.5 严格定义的 disposition 可以满足其自身的 source unavailable 例外。
 6. 所有修正、替换、移除或失效处理均遵循 Section 3.3 的 successor-only 路径。
@@ -467,7 +480,7 @@ Coverage row 必须区分：
 | `context-implementation-coverage.md:91` — ContextBudget 边界校验 | 基线覆盖记录将 `ContextBudget` 的 entry-count 和 rendered-byte 限制标记为 `IMPLEMENTED`，并列出 `entry_budget_error_reports_actual_candidate_count`、`byte_budget_error_reports_accumulated_rendered_bytes` 和 `exact_entry_and_byte_budget_boundaries_succeed`。该登记状态为 `IMPL-UNVERIFIED`：基线记录没有提供逐测试执行结果，PR CI 日志仅出现 `exact_entry_and_byte_budget_boundaries_succeed`，未出现 `entry_budget_error_reports_actual_candidate_count` 或 `byte_budget_error_reports_accumulated_rendered_bytes`。CI 结果仅对明确出现的边界测试提供有限佐证，不能验证完整的 ContextBudget 登记。 | 基线实现声明及未出现在日志中的错误报告测试仍未得到验证。该证据不证明 selector 在选择 candidate 时强制执行 byte budget。 | Sections 6.1 和 6.4：entry-count 与 rendered-byte 约束相互独立；selection enforcement 是单独的判据。 |
 | `context-implementation-coverage.md:91` — BudgetVector 维度 | 基线覆盖记录将六个独立的 `BudgetVector` 维度 `tokens`、`relation_fan_out`、`provenance_depth`、`latency_micros`、`cpu_micros` 和 `tier_entries`，以及携带 `actual`/`limit` 的类型化 `BudgetVectorError`，标记为 `IMPLEMENTED`，并列出 10 个测试。该登记状态为 `IMPL-UNVERIFIED`：基线记录没有提供逐测试执行结果。PR CI 日志仅确认 `dimensions_are_independent_so_satisfying_one_does_not_mask_another_overflow`、`an_exhausted_budget_of_zero_is_not_unbounded` 和 `unlisted_tier_is_unbounded_while_a_listed_tier_is_capped`；这三个通过的测试仅提供有限佐证，不能验证完整的 10 项基线登记或其中声明的全部行为。 | BudgetVector 维度记账不能证明 selector 层的 byte-constrained candidate selection。 | Sections 6.1 和 6.4：vector budget 维度与 candidate-selection enforcement 是不同关注点。 |
 | `context-implementation-coverage.md:91` — byte-constrained selection | 没有证据验证 candidate selection 是否在 rendered-byte budget 内选择 candidate。 | Byte-constrained selection 保持 `IMPL-UNVERIFIED`。ContextBudget 边界测试和 BudgetVector 维度测试都不能证明 selector 行为。 | Section 6.4：selection 必须独立强制 rendered-byte budget，并产出 selected 与 omitted candidate 集合。 |
-| `context-implementation-coverage.md:94` — marginal coverage | 历史 marginal-coverage 评分证据仅保留用于 marginal-coverage/ranking 关注点。它不证明准入或 byte-budget 行为。 | 不从保留的证据推导更广泛的实现结论。 | Section 6.3：marginal-coverage 评分不同于 hard-constraint admission 和预算强制执行。 |
+| `context-implementation-coverage.md:94` — marginal coverage | 组合基线登记列出 15 个测试。具名测试仅映射到以下证据类别和允许范围：`hard_constraint_violation_excludes_candidate_before_ranking` → hard-constraint admission → 仅限历史的 ranking 前排除类别；`excluded_candidates_consume_no_budget` → 排除/预算记账 → 仅限历史的“不消耗预算”类别；`subsequent_selection_scores_only_new_dimensions` → marginal-coverage 评分 → 仅限历史的增量维度评分类别；`selection_is_deterministic_across_repeated_calls` → 确定性 → 仅限历史的重复执行一致性类别。组合登记没有提供逐测试执行结果，因此该 marginal-coverage 登记为 `IMPL-UNVERIFIED`。 | 这四个名称标识的是历史测试类别，不是当前实现验证。其余 15 个测试中未在此逐项映射的测试，不构成该 marginal-coverage 登记的证据；任何测试名称本身都不能证明当前行为。 | Section 6.3：marginal-coverage 评分不同于 hard-constraint admission 和预算强制执行；本登记不作实现声明。 |
 | `context-implementation-coverage.md:94` — hard-constraint admission | 历史 `select_candidates` 或 `selector.rs` 名称不能证明当前实现。已删除符号和历史测试名称不属于实现证据。 | Hard-constraint admission 仍为 `IMPL-UNVERIFIED`。任何声称这些已删除符号实现了 admission 的历史声明均为 `SUPERSEDED`。 | Sections 6.2 和 6.4：权威准入是在 ranking/selection 之前必须满足的独立判据。 |
 
 由第 91 行拆分出的三条登记是相互独立的声明，分别具有独立状态。ContextBudget 和 BudgetVector 登记均为 `IMPL-UNVERIFIED`，因为基线覆盖记录没有提供足以证明其完整声明判据的逐测试执行结果。PR CI 日志仅对其中明确出现名称的测试提供有限佐证；这不能证明完整的基线登记，不意味着 PR CI 重新运行了全部基线登记测试，也不能证明 byte-constrained candidate selection。Byte-constrained selection 登记仍独立保持 `IMPL-UNVERIFIED`。

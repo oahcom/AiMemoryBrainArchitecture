@@ -132,7 +132,7 @@ The following catalog is authoritative for the lineage and governed-unavailable 
 | Exact canonical revision unresolved | `SOURCE_REVISION_UNRESOLVED` |
 | Reference bound to a different Entry or Context dependency | `LINEAGE_BINDING_CONFLICT` |
 | D currentness or Forget decision unavailable | `AUTHORITY_STATE_UNKNOWN` |
-| The ChangeSet declares the canonical source of an Entry of a Section 2.2 typed source kind unavailable and invokes the Section 2.5 exception, but supplies no disposition | `UNAVAILABLE_DISPOSITION_MISSING` |
+| The ChangeSet's canonical-source declaration for an Entry of a Section 2.2 typed source kind carries an immutable source-state declaration, issued by the responsible canonical authority, that formally declares the source unavailable under one of the Section 2.5 reasons, but the ChangeSet supplies no disposition | `UNAVAILABLE_DISPOSITION_MISSING`; an unresolved revision without that formal authority-issued unavailable declaration remains `SOURCE_REVISION_UNRESOLVED`, and absent ordinary lineage remains subject to the Section 2.4 lineage codes |
 | Governed unavailable disposition has invalid structure or missing required fields | `UNAVAILABLE_DISPOSITION_MALFORMED` |
 | Authoritative D decision reference is absent or cannot be resolved | `UNAVAILABLE_DECISION_REFERENCE_INVALID` |
 | Required immutable audit fields are incomplete | `UNAVAILABLE_AUDIT_INCOMPLETE` |
@@ -161,32 +161,45 @@ No other reason is permitted. In particular, timeout, caller convenience, missin
 
 The exception applies to one identified Entry only. It MUST NOT be applied to an entire Context, ChangeSet, Session, Principal or batch by implication. Each affected Entry requires its own disposition record.
 
-The immutable audit record MUST contain:
+The `GovernedUnavailableDisposition` MUST be a typed object with the following complete field structure. All fields identified below as required MUST be present; null is permitted only where explicitly stated.
 
-- disposition identifier and immutable D decision reference;
-- one closed reason code from the list above;
-- exact Context ID and Context Session ID;
-- exact Entry ID and Entry revision identity;
-- source authority/domain and expected reference kind;
-- capture/decision time and applicable policy epoch;
-- D decision outcome and decision version;
-- approving authority identity;
-- affected Scope and operation identity;
-- any applicable ForgetFence cursor/reference;
-- the canonical digest of the disposition payload.
+The required non-audit envelope fields are:
+
+- `disposition_id`: a non-empty immutable identifier string, unique within its issuing authority's disposition namespace.
+- `disposition_type`: the exact literal `GOVERNED_UNAVAILABLE`.
+- `source_authority` and `source_domain`: non-empty immutable authority/domain identifiers matching the Entry's declared canonical source.
+- `expected_reference_kind`: one typed reference kind permitted for that canonical source by Section 2.2.
+
+The following dedicated validation fields are separate from the envelope and audit checks:
+
+- `d_decision_ref`: a required immutable reference to the authoritative D decision; it MUST resolve to the decision approving this exact disposition.
+- `reason_code`: one exact enum value from `SOURCE_NOT_RETAINED_BY_AUTHORITY`, `SOURCE_WITHDRAWN_BEFORE_CAPTURE`, or `SOURCE_AUTHORITY_UNAVAILABLE`.
+- `context_id`, `context_session_id`, `entry_id`, and `entry_revision_id`: required non-empty immutable identifiers binding the disposition to the exact submitted Context, Session, Entry and Entry revision. Each MUST equal the corresponding submitted identity.
+
+The required `audit` object MUST contain all of these audit-only fields:
+
+- `capture_time` and `decision_time`: required UTC RFC 3339 timestamps.
+- `policy_epoch`: a required non-empty immutable policy-epoch identifier applicable to the D decision.
+- `d_decision_outcome`: the exact enum value `APPROVED`; `d_decision_version`: a required immutable decision-version identifier.
+- `approving_authority_id`: a required immutable identifier of the approving D authority.
+- `scope_id` and `operation_id`: required immutable identifiers matching the submitted effective Scope and exact operation.
+- `forget_fence_ref`: a required field containing the applicable immutable ForgetFence reference, or explicit null when no such reference applies.
+- `payload_digest`: a required lowercase hexadecimal SHA-256 digest of the canonical disposition payload, computed with the digest field excluded.
+
+The envelope fields are only `disposition_id`, `disposition_type`, `source_authority`, `source_domain`, and `expected_reference_kind`. The dedicated D-reference, reason and Entry-binding fields MUST be checked independently. The `audit` object and all its contents are audit-only; missing or invalid audit fields MUST map to `UNAVAILABLE_AUDIT_INCOMPLETE`, not to an envelope error.
 
 G MUST map disposition validation failures to the specific `UNAVAILABLE_*` rejection code in Section 2.4:
 
 - missing disposition → `UNAVAILABLE_DISPOSITION_MISSING`;
-- invalid structure or missing required fields → `UNAVAILABLE_DISPOSITION_MALFORMED`;
+- invalid envelope structure or missing required envelope fields → `UNAVAILABLE_DISPOSITION_MALFORMED`;
 - absent or unresolved authoritative D decision reference → `UNAVAILABLE_DECISION_REFERENCE_INVALID`;
-- incomplete audit fields → `UNAVAILABLE_AUDIT_INCOMPLETE`;
+- incomplete or invalid required audit fields → `UNAVAILABLE_AUDIT_INCOMPLETE`;
 - reason outside the closed set → `UNAVAILABLE_REASON_NOT_ALLOWED`;
-- Entry binding mismatch → `UNAVAILABLE_ENTRY_BINDING_CONFLICT`.
+- missing or mismatched Context, Session, Entry or Entry-revision binding → `UNAVAILABLE_ENTRY_BINDING_CONFLICT`.
 
 A disposition MUST NOT disguise an unresolved existing revision, a missing required typed reference when the source is available, a malformed or mismatched reference, an authorization failure, or a failed/unknown Forget decision. It MUST NOT create an implicit latest-reference fallback or post-commit repair path.
 
-Disposition validation MUST follow this deterministic per-Entry algorithm: (1) validate envelope parseability, declared disposition type, and required non-audit structural fields; exclude the D decision reference, reason code, Entry binding, and audit-record contents from this envelope check because their absence or invalidity maps respectively to `UNAVAILABLE_DECISION_REFERENCE_INVALID`, `UNAVAILABLE_REASON_NOT_ALLOWED`, `UNAVAILABLE_ENTRY_BINDING_CONFLICT`, and `UNAVAILABLE_AUDIT_INCOMPLETE`; if the envelope fails, return `UNAVAILABLE_DISPOSITION_MALFORMED` as the primary code and do not evaluate audit completeness; (2) independently evaluate D-reference, reason, and Entry-binding presence/validity even if another check has failed; (3) evaluate audit completeness only if the envelope passed. If multiple evaluated checks fail, emit exactly one primary code using precedence `UNAVAILABLE_DISPOSITION_MALFORMED`, `UNAVAILABLE_DECISION_REFERENCE_INVALID`, `UNAVAILABLE_REASON_NOT_ALLOWED`, `UNAVAILABLE_ENTRY_BINDING_CONFLICT`, then `UNAVAILABLE_AUDIT_INCOMPLETE`. Thus the same Entry MUST NOT emit both `UNAVAILABLE_DISPOSITION_MALFORMED` and `UNAVAILABLE_AUDIT_INCOMPLETE`, and one failure MUST NOT suppress the other dedicated D-reference/reason/Entry-binding checks.
+Disposition validation MUST follow this deterministic per-Entry algorithm: (1) determine whether the ChangeSet's canonical-source declaration contains the formal authority-issued unavailable declaration defined in Section 2.4; without it, use ordinary lineage validation and do not infer an exception request from an unresolved or missing source revision; if it is present but the disposition is absent, return `UNAVAILABLE_DISPOSITION_MISSING`; (2) validate the envelope against the complete non-audit envelope field list above; if it fails, return `UNAVAILABLE_DISPOSITION_MALFORMED` as the primary code and do not evaluate audit completeness; (3) independently evaluate D-reference, reason, and all Entry-binding presence/validity even if another check has failed; (4) evaluate audit completeness only if the envelope passed. If multiple evaluated checks fail, emit exactly one primary code using precedence `UNAVAILABLE_DISPOSITION_MALFORMED`, `UNAVAILABLE_DECISION_REFERENCE_INVALID`, `UNAVAILABLE_REASON_NOT_ALLOWED`, `UNAVAILABLE_ENTRY_BINDING_CONFLICT`, then `UNAVAILABLE_AUDIT_INCOMPLETE`. Thus the same Entry MUST NOT emit both `UNAVAILABLE_DISPOSITION_MALFORMED` and `UNAVAILABLE_AUDIT_INCOMPLETE`, and one failure MUST NOT suppress the other dedicated D-reference/reason/Entry-binding checks.
 
 **Status: SPEC-DEFINED.** This section resolves the lineage exception requirements under #1120 and #1121.
 
@@ -233,7 +246,7 @@ I-07 PASS requires every predicate below:
 
 1. Every committed ContextVersion is immutable across all fields listed in Section 3.1 and all applicable CVI-01..08 fields.
 2. Every committed Entry has all required typed source lineage under Section 2.2, or satisfies the entry-scoped governed unavailable disposition in Section 2.5.
-3. Every supplied evidence reference identifies an exact immutable revision, or the affected Entry satisfies the governed unavailable disposition in Section 2.5 for the unavailable source.
+3. Every supplied evidence reference MUST identify an exact immutable revision. The Section 2.5 governed unavailable disposition is an exception only to the ordinary source revision reference requirement; it MUST NOT waive, replace or satisfy any evidence reference requirement. This document defines no unavailable-evidence exception.
 4. Every reference and every disposition remains bound to its declared source identity, Entry, Context and Context Session.
 5. Missing required lineage, malformed references, unresolved existing revisions, failed authorization or failed/unknown Forget decisions reject the entire proposed commit; only the narrowly defined Section 2.5 disposition can satisfy its own unavailable-source exception.
 6. Every correction, replacement, removal or invalidation follows the successor-only path in Section 3.3.
@@ -467,7 +480,7 @@ The following register deliberately splits the historical statements. The source
 | `context-implementation-coverage.md:91` — ContextBudget boundary validation | The baseline coverage record marks `ContextBudget` entry-count and rendered-byte limits as `IMPLEMENTED` and names `entry_budget_error_reports_actual_candidate_count`, `byte_budget_error_reports_accumulated_rendered_bytes`, and `exact_entry_and_byte_budget_boundaries_succeed`. This registration is `IMPL-UNVERIFIED`: the baseline record does not provide per-test execution results, and the PR CI log contains only `exact_entry_and_byte_budget_boundaries_succeed`; it does not contain `entry_budget_error_reports_actual_candidate_count` or `byte_budget_error_reports_accumulated_rendered_bytes`. The CI result is limited corroboration for the named boundary test, not verification of the complete ContextBudget registration. | The baseline implementation claim and the unobserved error-reporting tests remain unverified. This evidence does not establish that a selector chooses candidates while enforcing a byte budget. | Sections 6.1 and 6.4: entry-count and rendered-byte constraints remain independent; selection enforcement is a separate predicate. |
 | `context-implementation-coverage.md:91` — BudgetVector dimensions | The baseline coverage record marks the six `BudgetVector` dimensions `tokens`, `relation_fan_out`, `provenance_depth`, `latency_micros`, `cpu_micros`, and `tier_entries`, together with typed `BudgetVectorError` carrying `actual`/`limit`, as `IMPLEMENTED` and identifies 10 tests. This registration is `IMPL-UNVERIFIED`: the baseline record does not provide per-test execution results. The PR CI log confirms only `dimensions_are_independent_so_satisfying_one_does_not_mask_another_overflow`, `an_exhausted_budget_of_zero_is_not_unbounded`, and `unlisted_tier_is_unbounded_while_a_listed_tier_is_capped`; these three passing tests are limited corroboration and do not verify the complete 10-test baseline registration or every stated behavior. | BudgetVector dimension accounting does not establish selector-level byte-constrained candidate choice. | Sections 6.1 and 6.4: vector budget dimensions and candidate-selection enforcement are separate concerns. |
 | `context-implementation-coverage.md:91` — byte-constrained selection | No implementation verification is established for whether candidate selection chooses within the rendered-byte budget. | Byte-constrained selection remains `IMPL-UNVERIFIED`. Neither ContextBudget boundary tests nor BudgetVector dimension tests prove selector behavior. | Section 6.4: selection must independently enforce rendered-byte budget while producing selected and omitted candidate sets. |
-| `context-implementation-coverage.md:94` — marginal coverage | Historical marginal-coverage scoring evidence is retained only for the marginal-coverage/ranking concern. It does not establish admission or byte-budget behavior. | No broader implementation conclusion is inferred from this retained evidence. | Section 6.3: marginal-coverage scoring is distinct from hard-constraint admission and budget enforcement. |
+| `context-implementation-coverage.md:94` — marginal coverage | The combined baseline registration lists 15 tests. The named tests map to these evidence categories and permitted scopes only: `hard_constraint_violation_excludes_candidate_before_ranking` → hard-constraint admission → historical pre-ranking exclusion category only; `excluded_candidates_consume_no_budget` → exclusion/budget accounting → historical no-budget-consumption category only; `subsequent_selection_scores_only_new_dimensions` → marginal-coverage scoring → historical incremental-dimension scoring category only; `selection_is_deterministic_across_repeated_calls` → determinism → historical repeatability category only. The combined registration provides no per-test execution results, so this marginal-coverage registration is `IMPL-UNVERIFIED`. | The four names identify historical test categories, not current implementation verification. The other tests among the 15 that are not individually mapped here are not evidence for this marginal-coverage registration; no test name alone establishes current behavior. | Section 6.3: marginal-coverage scoring is distinct from hard-constraint admission and budget enforcement; this registration makes no implementation claim. |
 | `context-implementation-coverage.md:94` — hard-constraint admission | No current implementation evidence is established by the historical `select_candidates` or `selector.rs` names. Deleted symbols and historical test names are not implementation evidence. | Hard-constraint admission remains `IMPL-UNVERIFIED`. Any historical claim that those deleted symbols implement admission is `SUPERSEDED`. | Sections 6.2 and 6.4: authority admission is a separate mandatory predicate before ranking/selection. |
 
 The three registrations derived from row 91 are independent statements with independent status assignments. The ContextBudget and BudgetVector registrations are `IMPL-UNVERIFIED` because the baseline coverage record does not provide per-test execution results sufficient to establish their complete stated predicates. The PR CI log provides limited corroboration only for the exact test names present in that log; it does not establish the complete baseline registrations, imply that all baseline-listed tests were rerun, or prove byte-constrained candidate selection. The byte-constrained selection registration independently remains `IMPL-UNVERIFIED`.
