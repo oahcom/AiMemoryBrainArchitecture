@@ -200,9 +200,9 @@ implementation:
     - "14-ai-development/work-items/AID-2027-053/prompt-v8.md"
     - "14-ai-development/work-items/AID-2027-053/prompt-v9.md"
   tests:
-    - "NOT_RUN: Session Evidence Gate for the final PR head."
-    - "NOT_RUN: work-item manifest schema validation for AID-2027-053."
-    - "NOT_RUN: claim uniqueness and PR-binding validation for AID-2027-053."
+    - "RUN: Session Evidence Gate for PR #2883 head 86d8f647be0a4761a83f47473d72e3717f5c0e01 — PASS (run 47638450142; job 146047011739)."
+    - "NOT_RUN: work-item manifest schema validation for AID-2027-053; no execution evidence recorded."
+    - "RUN: repository-wide claim uniqueness and PR-binding validation — FAIL (run 47638450143; job 146048491792): pre-existing AID-2027-020 claim has neither records/ nor attestations/ (record=False, attestation=False); introduced=1, duplicate_declarations=0. This is an existing repository-level violation, not an AID-2027-053 completion or defect claim."
 
 review:
   required: true
