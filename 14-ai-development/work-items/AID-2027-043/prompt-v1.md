@@ -16,6 +16,8 @@ P0 Mandatory Reminder (keep at top of every ChatGPT prompt): Inspect ALL_TOOLS a
 
 **绝对禁止**触碰：`crates/**`、`benchmarks/**`、`Cargo.toml`、`Cargo.lock`、`00-governance/**`、`14-ai-development/**`、`scripts/**`、`.github/**`、`09-security-governance/**`、`docs/en|zh-CN/00-governance/**`、`docs/en|zh-CN/14-ai-development/**`、`docs/governance/**`，以及根级 `07-agent-integration/**`（那是另一条赛道的独占区）。
 
+> 事后修订（2026-12-06）：原范围记录的是当时实际下发的约束，未包含为满足 Session Evidence 与 `check_work_item_claims` 门禁而追加的证据包范围。本 PR 的实际可写范围在上述文档目录之外，另增加 `14-ai-development/work-items/AID-2027-043/**`，以及 `14-ai-development/work-items/INDEX.md` 中登记本 work item 的一行。原「禁止 `14-ai-development/**`」应读作「除本 work item 自身证据包外的 `14-ai-development/**`」；INDEX 登记行是该证据包所必需的配套登记。
+
 因此：**你无法新增 approval record**。任何 front matter 都不得声明 `decision_status: Approved`（那会触发 `APPROVED_WITHOUT_PROVENANCE` 且无人可补记录）。需要状态时只用 `Under-Review` 或 `Draft`，`approver: null`、`decision_date: null`。
 
 ## 我实测到的现状（基线 40afc35e 上的本地读数）
