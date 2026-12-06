@@ -86,8 +86,8 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Documentation convergence in review. Frontmatter approval state aligned to the current
-    content; Section 1.2 approval wording convergence pending. No code changes.
+    Documentation changes are prepared for independent review. Section 1.2 approval wording
+    has been revised and is awaiting independent review; no approval is asserted. No code changes.
   files_changed: ["05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md", "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"]
   tests: ["PASS: check_document_management --require-changed (exit 0)", "PASS: check_bilingual_docs (exit 0)", "PASS: check_line_endings (exit 0)", "PASS: git diff --check (exit 0)"]
 
