@@ -35,7 +35,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     source_absence_reason: null
@@ -47,8 +47,18 @@ document_metadata:
 # ARCH-CONVERGENCE-001 — Integration Synthesis & Cross-Workstream Review
 # ARCH-CONVERGENCE-001 — 集成综合与跨工作流审查
 
+## Normative language and authority boundary / 规范性用语与权威边界
+
+The uppercase terms MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL are to be interpreted as described by RFC 2119, with the capitalization clarification in RFC 8174; they carry those meanings only when written in uppercase. These requirements are normative within this draft's stated subject matter. They do not imply Owner approval, a frozen Owner contract, canonical authority, implementation authorization or acceptance. The metadata remains `decision_status: Draft` and `canonical_status: Non-Canonical`; an approved canonical Owner source prevails in any conflict.
+
+`Test-L4` denotes the end-to-end test execution layer defined in the adversarial test matrix. `Assurance-L4` denotes V3 media-level irrecoverability assurance: validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies. Assurance-L4 is not a database-engine selection, SQLite conformance result, crash-recovery result or test execution layer.
+
+大写术语 MUST、MUST NOT、REQUIRED、SHALL、SHALL NOT、SHOULD、SHOULD NOT、RECOMMENDED、MAY 和 OPTIONAL 应按照 RFC 2119 解释，并遵循 RFC 8174 对大小写的澄清；仅在全部使用大写时才具有这些规范含义。本草案仅在其明确规定的主题范围内提出规范性要求。这不代表 Owner 批准、Owner 契约冻结、规范权威、实现授权或验收。元数据仍保持 `decision_status: Draft` 和 `canonical_status: Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
+
+`Test-L4` 表示对抗性测试矩阵定义的端到端测试执行层。`Assurance-L4` 表示 V3 媒体级不可恢复性保证：经过验证的加密覆盖、加密密钥销毁，以及对 WAL、备份和残留副本的经验证处置。Assurance-L4 不是数据库引擎选型、SQLite 符合性结果、崩溃恢复结果或测试执行层。
+
 - Program: ARCH-CONVERGENCE-001
-- Status: **DRAFT / INTERIM INTEGRATION REVIEW / NON-NORMATIVE**
+- Status: **DRAFT / NORMATIVE INTEGRATION CONSTRAINTS / NON-CANONICAL / NOT OWNER-APPROVED**
 - Review anchor: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Scope: A–E proposal integration, conflict reconciliation, dependency order and gate disposition.
 - This document is not the final independent acceptance review. No Owner contract, ADR, schema, technology or production Gate is approved by this document.
@@ -219,7 +229,7 @@ The workstreams may research independently, but their normative closure order is
 1. **A — source freeze (first and continuous):** correct the inventory, pin exact current refs/Blobs/CI, record approval status, fix stale incident statements and identify canonical document paths. No downstream proposal may rely on a branch snapshot without a currentness pin.
 2. **B + C — parallel contract resolution:** B resolves Fact/Claim or obtains governance approval for a typed-neutral first slice; C resolves Forget/auth/recovery safety with I/D/Storage/COC. These are independent in semantic scope but share D/Storage ordering assumptions.
 3. **D — runtime/Applied integration:** after C and the C/G/H/I/D/Storage identity crosswalk is accepted, freeze the exact final-request evidence predicate and durable G Applied state. F safe retrieval is a prerequisite to G context assembly.
-4. **E — technology and implementation plan:** consume the accepted B/C/D contracts and Storage L1/L4 decision; do not choose a DB, crate boundary or product before the required evidence.
+4. **E — technology and implementation plan:** consume the accepted B/C/D contracts and Storage L1 transaction contract and Assurance-L4 media-level irrecoverability assurance; do not choose a DB, crate boundary or product before the required evidence.
 5. **Independent integration acceptance:** reviewers not authoring the proposals verify all authority boundaries, exact pins, adversarial tests, bilingual parity and unresolved-risk register.
 
 This ordering does not mean the Owner PRs should be merged in that order. Owner acceptance and governance approval must occur on their own authoritative branches/processes; this integration PR only records dependencies.
@@ -242,7 +252,7 @@ This ordering does not mean the Owner PRs should be merged in that order. Owner 
 | Vector DB / graph DB / distributed cache | DEFER | Must demonstrate benefit exceeding added consistency, Forget and restore cost |
 | Microservices / per-Owner databases | DEFER | Logical boundaries do not justify distribution or multiple Phase 1 canonical files |
 
-PostgreSQL is not an alternative Phase 1 profile and MUST NOT be presented as an unresolved selection alongside SQLite. Any future change to the frozen physical decision requires an explicit superseding Owner/governance decision; it cannot arise from benchmark results, operational tuning or this non-normative integration review.
+PostgreSQL is not an alternative Phase 1 profile and MUST NOT be presented as an unresolved selection alongside SQLite. Any future change to the frozen physical decision requires an explicit superseding Owner/governance decision; it cannot arise from benchmark results, operational tuning or this Draft, Non-Canonical integration review.
 
 Physical implementation and operational evidence remain open: exact SQLite version/configuration, anchor-row details, concurrency behavior, crash/failover handling, backup/restore and measured workload characteristics. These items validate conformance to OD-01; they do not authorize a second file or a second governed write path.
 
@@ -271,16 +281,17 @@ The next review cycle must request these precise decisions, not generic approval
 - **I + D + Storage + COC:** define the receipt/epoch/fence/quorum ordering and recovery protocol without claiming a cross-log ACID transaction.
 - **I + D + E/F/G/H/Storage:** close Forget producer/recipient/backup inventory and target evidence; specify exception governance.
 - **C + G + H + I + D + Storage + COC:** exact-review all Applied identity fields and final-request evidence, resolve G's source discrepancy, and pin one compatible schema bundle.
-- **Storage + Engineering:** verify the approved OD-01 SQLite profile against the same conformance suite: one physical `brain.sqlite`, one `SqliteUnitOfWork`, locking/concurrency, crash recovery and backup/restore. L4 physical-erasure evidence (encryption coverage, key destruction and residual-copy handling) is a separate safety proof; it is not database selection.
-- **存储 + 工程：** 使用同一符合性测试套件验证 OD-01 已批准的 SQLite 配置：单一物理文件 `brain.sqlite`、单一 `SqliteUnitOfWork`、锁定/并发、崩溃恢复及备份/恢复。L4 物理擦除证据（加密覆盖、密钥销毁及残留副本处理）是独立安全证明，不属于数据库选型。
+- **Storage + Engineering:** verify the approved OD-01 SQLite profile against the same conformance suite: one physical `brain.sqlite`, one `SqliteUnitOfWork`, locking/concurrency, crash recovery and backup/restore. Assurance-L4 media-level irrecoverability assurance (validated encryption coverage, cryptographic key destruction, and treatment of WAL, backups and residual copies) is a separate safety proof; it is not database selection.
+- **存储 + 工程：** 使用同一符合性测试套件验证 OD-01 已批准的 SQLite 配置：单一物理文件 `brain.sqlite`、单一 `SqliteUnitOfWork`、锁定/并发、崩溃恢复及备份/恢复。Assurance-L4 媒体级不可恢复性保证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）是独立安全证明，不属于数据库选型。
 - **A + all Owners:** correct source inventory/path-map and complete bilingual normative parity ledger.
 
 ## 9. Evidence ceiling and non-claims / 证据上限与不作出的声明
 
-- This integration review is documentation-only and non-normative.
+- This integration review is documentation-only, Draft and Non-Canonical; it does not represent Owner approval or final independent acceptance.
+- 本集成审查仅为文档性草案，保持 Non-Canonical；它不代表 Owner 批准或最终独立验收。
 - No ARCH PR or PRODUCT-FIRST PR is merged or approved by this review.
-- No Fact/Claim ADR, Evidence authority assignment, Cedar deployment, BMCP schema bundle or Applied wire mapping is frozen. OD-01 Phase 1 storage is frozen as one SQLite file; L4 physical-erasure evidence (encryption coverage and key destruction) remains a separate unverified safety obligation.
-- **尚未冻结：** Fact/Claim ADR、Evidence 权威分配、Cedar 部署、BMCP Schema Bundle 或 Applied Wire Mapping。OD-01 已将 Phase 1 存储冻结为单一 SQLite 文件；L4 物理擦除证据（加密覆盖及密钥销毁）仍是独立且尚未验证的安全义务。
+- No Fact/Claim ADR, Evidence authority assignment, Cedar deployment, BMCP schema bundle or Applied wire mapping is frozen. OD-01 Phase 1 storage is frozen as one SQLite file; Assurance-L4 media-level irrecoverability assurance (validated encryption coverage, cryptographic key destruction, and WAL/backup/residual-copy treatment) remains a separate unverified safety obligation.
+- **尚未冻结：** Fact/Claim ADR、Evidence 权威分配、Cedar 部署、BMCP Schema Bundle 或 Applied Wire Mapping。OD-01 已将 Phase 1 存储冻结为单一 SQLite 文件；Assurance-L4 媒体级不可恢复性保证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）仍是独立且尚未验证的安全义务。
 - C 19/19 and H 11/11 are bounded candidate conformance evidence at their cited commits, not production or end-to-end proof.
 - F 19/19 is a deterministic in-memory anti-resurrection reference model, not a real database/index/cache concurrency or restore test.
 - PR #88 bounded formal model results are not unbounded proof or production implementation.

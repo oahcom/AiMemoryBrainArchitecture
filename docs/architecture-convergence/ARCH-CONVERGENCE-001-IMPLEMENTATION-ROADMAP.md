@@ -35,7 +35,7 @@ document_metadata:
     canonical_scope_keywords: []
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: null
@@ -43,6 +43,16 @@ document_metadata:
 ---
 # ARCH-CONVERGENCE-001 — Implementation Roadmap
 # ARCH-CONVERGENCE-001 — 实施路线图
+
+## Normative language and authority boundary / 规范性用语与权威边界
+
+The uppercase terms MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL are to be interpreted as described by RFC 2119, with the capitalization clarification in RFC 8174; they carry those meanings only when written in uppercase. These requirements are normative within this draft's stated subject matter. They do not imply Owner approval, a frozen Owner contract, canonical authority, implementation authorization or acceptance. The metadata remains `decision_status: Draft` and `canonical_status: Non-Canonical`; an approved canonical Owner source prevails in any conflict.
+
+`Test-L4` denotes the end-to-end test execution layer defined in the adversarial test matrix. `Assurance-L4` denotes V3 media-level irrecoverability assurance: validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies. Assurance-L4 is not a database-engine selection, SQLite conformance result, crash-recovery result or test execution layer.
+
+大写术语 MUST、MUST NOT、REQUIRED、SHALL、SHALL NOT、SHOULD、SHOULD NOT、RECOMMENDED、MAY 和 OPTIONAL 应按照 RFC 2119 解释，并遵循 RFC 8174 对大小写的澄清；仅在全部使用大写时才具有这些规范含义。本草案仅在其明确规定的主题范围内提出规范性要求。这不代表 Owner 批准、Owner 契约冻结、规范权威、实现授权或验收。元数据仍保持 `decision_status: Draft` 和 `canonical_status: Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
+
+`Test-L4` 表示对抗性测试矩阵定义的端到端测试执行层。`Assurance-L4` 表示 V3 媒体级不可恢复性保证：经过验证的加密覆盖、加密密钥销毁，以及对 WAL、备份和残留副本的经验证处置。Assurance-L4 不是数据库引擎选型、SQLite 符合性结果、崩溃恢复结果或测试执行层。
 
 - Workstream: E — Runnable Implementation Planning
 - Status: **DRAFT / DEPENDENCY-GATED ROADMAP / NO IMPLEMENTATION AUTHORIZATION**
@@ -69,7 +79,7 @@ The architectural prerequisites are:
 
 The earliest safe completion claim is therefore bounded by the full set of architectural safety conditions, including recovery and independent acceptance. Partial capability demonstrations MUST be labelled by the exact properties they establish and MUST NOT be represented as a complete Brain.
 
-V3 OD-01 freezes the Phase 1 physical database as one SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork`. Operational configuration, locking/concurrency, crash recovery and backup/restore remain validation matters within this approved profile; L4 encryption/key-destruction physical-erasure evidence is a separate safety obligation, not database selection.
+V3 OD-01 freezes the Phase 1 physical database as one SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork`. Operational configuration, locking/concurrency, crash recovery and backup/restore remain validation matters within this approved profile; Assurance-L4 media-level irrecoverability assurance (validated encryption coverage, cryptographic key destruction, and treatment of WAL, backups and residual copies) is a separate safety obligation, not database selection.
 
 ## 2. Phase plan / 阶段计划
 
@@ -114,7 +124,7 @@ Before implementation freeze:
 | G Applied | Exact Context/Delivery/Applied identity and persistence predicate | No Full Applied claim |
 | C Provider | Exact final request, ProviderAttempt, CSubmitOutcome and same-key recovery | No provider handoff success claim |
 | H Wire | Exact schema/version, authentication, capability, observation replay and Adapter ACK | No external Adapter evidence acceptance |
-| Storage / COC | L1 anchor + L4 engine/profile + same-GID/restore evidence where applicable | No physical atomicity/recovery claim |
+| Storage / COC | L1 anchor + Assurance-L4 media-level irrecoverability assurance + separate same-GID/crash/restore recovery evidence where applicable | No physical atomicity/recovery claim |
 
 ## 5. Schema prerequisites / Schema 前置条件
 
@@ -227,9 +237,9 @@ A physical split is justified only by measured independent scaling, failure isol
 - **Current implementation status:** NOT STARTED by repository design; no code is claimed.
 - **Current earliest runnable milestone:** M1 can begin after P1/P2 contracts; it is not a complete Brain.
 - **Full minimum Brain:** M3 + P6 + P7.
-- **Phase 1 storage:** FROZEN by OD-01 as one physical SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork`; remaining work is conformance, locking/concurrency, crash-recovery and backup/restore verification of this approved profile. L4 physical-erasure verification (encryption coverage, key destruction and residual-copy handling) is a separate safety dimension, not a database-selection gate.
+- **Phase 1 storage:** FROZEN by OD-01 as one physical SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork`; remaining work is conformance, locking/concurrency, crash-recovery and backup/restore verification of this approved profile. Assurance-L4 media-level irrecoverability verification (validated encryption coverage, cryptographic key destruction, and treatment of WAL, backups and residual copies) is a separate safety dimension, not a database-selection gate.
 - **Product stack:** no Qdrant/Temporal/Restate/DBOS/Redis/Neo4j/external broker required for the minimum candidate.
 - **Architecture freeze:** NOT AUTHORIZED by this roadmap.
 - **Implementation authorization:** requires Owner and governance gates.
 
-本路线图不授权架构冻结或生产实现。Phase 1 存储已由 OD-01 冻结为单一物理 SQLite 文件 `brain.sqlite`，并由单一 `SqliteUnitOfWork` 协调写入；剩余工作是验证该批准配置的符合性、锁定/并发、崩溃恢复及备份/恢复。L4 物理擦除验证（加密覆盖、密钥销毁及残留副本处理）属于独立安全维度，不是数据库选型门槛。实现启动仍必须遵守 Owner 合同、P6 恢复测试和 P7 独立验收门槛。
+本路线图不授权架构冻结或生产实现。Phase 1 存储已由 OD-01 冻结为单一物理 SQLite 文件 `brain.sqlite`，并由单一 `SqliteUnitOfWork` 协调写入；剩余工作是验证该批准配置的符合性、锁定/并发、崩溃恢复及备份/恢复。Assurance-L4 媒体级不可恢复性验证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）属于独立安全维度，不是数据库选型门槛。实现启动仍必须遵守 Owner 合同、P6 恢复测试和 P7 独立验收门槛。

@@ -38,11 +38,21 @@ document_metadata:
       - "capability-disposition"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # ARCH-CONVERGENCE-001 — Minimum Runnable Architecture
 # ARCH-CONVERGENCE-001 — 最小可运行架构
+
+## Normative language and authority boundary / 规范性用语与权威边界
+
+The uppercase terms MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL are to be interpreted as described by RFC 2119, with the capitalization clarification in RFC 8174; they carry those meanings only when written in uppercase. These requirements are normative within this draft's stated subject matter. They do not imply Owner approval, a frozen Owner contract, canonical authority, implementation authorization or acceptance. The metadata remains `decision_status: Draft` and `canonical_status: Non-Canonical`; an approved canonical Owner source prevails in any conflict.
+
+`Test-L4` denotes the end-to-end test execution layer defined in the adversarial test matrix. `Assurance-L4` denotes V3 media-level irrecoverability assurance: validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies. Assurance-L4 is not a database-engine selection, SQLite conformance result, crash-recovery result or test execution layer.
+
+大写术语 MUST、MUST NOT、REQUIRED、SHALL、SHALL NOT、SHOULD、SHOULD NOT、RECOMMENDED、MAY 和 OPTIONAL 应按照 RFC 2119 解释，并遵循 RFC 8174 对大小写的澄清；仅在全部使用大写时才具有这些规范含义。本草案仅在其明确规定的主题范围内提出规范性要求。这不代表 Owner 批准、Owner 契约冻结、规范权威、实现授权或验收。元数据仍保持 `decision_status: Draft` 和 `canonical_status: Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
+
+`Test-L4` 表示对抗性测试矩阵定义的端到端测试执行层。`Assurance-L4` 表示 V3 媒体级不可恢复性保证：经过验证的加密覆盖、加密密钥销毁，以及对 WAL、备份和残留副本的经验证处置。Assurance-L4 不是数据库引擎选型、SQLite 符合性结果、崩溃恢复结果或测试执行层。
 
 - Workstream: E — Minimal Technology Architecture & Runnable Vertical Slice
 - Status: **DRAFT / IMPLEMENTATION-READY PROPOSAL TARGET / PHASE 1 STORAGE FROZEN BY OD-01**
@@ -56,7 +66,7 @@ document_metadata:
 
 A–I remain logical authority boundaries. They do not require nine services, nine databases or nine crates. Canonical Memory Truth, Evidence/Provenance, Authorization, Forget, Lifecycle and Context Applied remain explicit Brain authorities.
 
-The Storage/D decision and V3 OD-01 freeze Phase 1 physical storage as one SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork` coordinating governed writes in one SQLite write transaction. L1's logical serializable transaction domain and OD-01's physical-file constraint are binding; PostgreSQL is not a Phase 1 alternative. Remaining storage work verifies conformance of this approved SQLite profile: locking/concurrency, crash recovery and backup/restore. L4 physical-erasure proof—encryption coverage, cryptographic key destruction and treatment of WAL/backup/residual copies—is a separate safety dimension and MUST NOT be conflated with database selection.
+The Storage/D decision and V3 OD-01 freeze Phase 1 physical storage as one SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork` coordinating governed writes in one SQLite write transaction. L1's logical serializable transaction domain and OD-01's physical-file constraint are binding; PostgreSQL is not a Phase 1 alternative. Remaining storage work verifies conformance of this approved SQLite profile: locking/concurrency, crash recovery and backup/restore. Assurance-L4 media-level irrecoverability assurance—encryption coverage, cryptographic key destruction and treatment of WAL/backup/residual copies—is a separate safety dimension and MUST NOT be conflated with database selection.
 
 The first implementation should WRAP a narrow SQL-backed job runner, not adopt a general workflow engine. Start with structured and lexical retrieval. Defer vector DB, graph DB, distributed cache, external broker and workflow engine until measurable adoption triggers are met. Use one replaceable Agent/Provider adapter; MCP is optional at the tool edge and BMCP remains H-owned.
 
@@ -66,7 +76,7 @@ The first implementation should WRAP a narrow SQL-backed job runner, not adopt a
 
 A–I 仍是逻辑权威边界，不要求九个服务、九个数据库或九个 Crate。Canonical Memory Truth、Evidence/Provenance、Authorization、Forget、Lifecycle 和 Context Applied 仍由 Brain 明确掌握。
 
-Storage/D 决策与 V3 OD-01 已将 Phase 1 物理存储冻结为单一 SQLite 文件 `brain.sqlite`，由单一 `SqliteUnitOfWork` 在一个 SQLite 写事务中协调受治理的写入。L1 的逻辑 Serializable Transaction Domain 与 OD-01 的物理文件约束均具有约束力；PostgreSQL 不是 Phase 1 候选方案。剩余存储工作是验证该批准 SQLite 配置的符合性：锁定/并发、崩溃恢复及备份/恢复。L4 物理擦除证明——加密覆盖、加密密钥销毁以及 WAL/备份/残留副本处理——属于独立安全维度，绝不能与数据库选型混为一谈。
+Storage/D 决策与 V3 OD-01 已将 Phase 1 物理存储冻结为单一 SQLite 文件 `brain.sqlite`，由单一 `SqliteUnitOfWork` 在一个 SQLite 写事务中协调受治理的写入。L1 的逻辑 Serializable Transaction Domain 与 OD-01 的物理文件约束均具有约束力；PostgreSQL 不是 Phase 1 候选方案。剩余存储工作是验证该批准 SQLite 配置的符合性：锁定/并发、崩溃恢复及备份/恢复。Assurance-L4 媒体级不可恢复性保证——加密覆盖、加密密钥销毁以及 WAL/备份/残留副本处理——属于独立安全维度，绝不能与数据库选型混为一谈。
 
 首版应 WRAP 窄范围 SQL Job Runner，而不是采用通用 Workflow Engine。先实现结构化和全文检索；向量数据库、图数据库、分布式缓存、外部 Broker 和 Workflow Engine 均推迟到满足可测量采用触发条件后。使用一个可替换 Agent/Provider Adapter；MCP 是可选工具边缘协议，BMCP 继续由 H 管理。
 
@@ -139,7 +149,7 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 | External message broker | DEFER | SQL Outbox polling first | Add only when measured throughput/backpressure requires it |
 | Distributed workflow engine | DEFER | Durable SQL state and bounded workers first | Execution ACK never proves business completion |
 
-**Phase 1 技术依赖裁定：** OD-01 已批准单一物理 SQLite 文件 `brain.sqlite`，并要求所有受治理写入经由单一 `SqliteUnitOfWork`。SQLite + WAL 是 Phase 1 已批准配置；PostgreSQL 不是 Phase 1 替代方案。SQL Migration 必须在该单文件配置内验证；SQLite FTS5 仅为 `TO_VALIDATE` 候选；pgvector 与 DBOS 不属于 Phase 1，除非未来另行批准架构变更。锁定/并发、崩溃恢复、备份/恢复验证以及 L4 加密/密钥销毁物理擦除证明均是独立的符合性或安全验证工作，不会重新开启数据库选型。
+**Phase 1 技术依赖裁定：** OD-01 已批准单一物理 SQLite 文件 `brain.sqlite`，并要求所有受治理写入经由单一 `SqliteUnitOfWork`。SQLite + WAL 是 Phase 1 已批准配置；PostgreSQL 不是 Phase 1 替代方案。SQL Migration 必须在该单文件配置内验证；SQLite FTS5 仅为 `TO_VALIDATE` 候选；pgvector 与 DBOS 不属于 Phase 1，除非未来另行批准架构变更。锁定/并发、崩溃恢复、备份/恢复验证以及 Assurance-L4 媒体级不可恢复性保证（加密覆盖及密钥销毁）均是独立的符合性或安全验证工作，不会重新开启数据库选型。
 
 **Lexical retrieval scope note / 词法检索范围限定（2026-12-02）：** `ADOPT` in this matrix selects a **candidate** technology for the storage profile. It is not an FTS5 admission decision, a physical-erasure decision, or a production-readiness claim. This PR's authorized scope is pure-architecture documentation: it records architectural constraints and does not implement or certify runtime code. Runtime implementation artifacts and their verification are outside this PR's authorized change scope and must be evidenced separately. FTS5 remains **`TO_VALIDATE`**; this architecture record does not establish an approved public memory-storage Port integration or a running lexical fallback. Promotion requires separate implementation evidence that the public Port is wired plus `SC-04..18` / `TAB-G1..G5` / Forget physical erasure verified green and consistent, including WAL, backup copies (`Connection.backup()`, `VACUUM INTO`, pre-delete copies) and connection-level PRAGMA state — not only the main database file. **词法检索范围限定（2026-12-02）：** 此矩阵中的 `ADOPT` 仅表示为存储配置选择**候选**技术，不构成 FTS5 准入决定、物理擦除决定或生产就绪声明。本 PR 的授权范围仅限纯架构文档：记录架构约束，不实现或认证运行时代码。运行时实现工件及其验证不属于本 PR 的授权变更范围，必须由独立证据证明。FTS5 仍为 **`TO_VALIDATE`**；本架构记录并未证明公共 memory-storage Port 已获批准并完成集成，也未证明存在正在运行的词法回退路径。晋级必须由独立实现证据证明公共 Port 已接通，并证明 `SC-04..18` / `TAB-G1..G5` / Forget 物理擦除验证均为绿色且一致；物理擦除范围包括 WAL、备份副本（`Connection.backup()`、`VACUUM INTO`、删除前副本）及连接级 PRAGMA 状态，而不仅是主数据库文件。
 
@@ -169,9 +179,9 @@ No alternative database profile is being evaluated for Phase 1. Any future chang
 
 ### 4.3 Validation and acceptance rule
 
-**L4 physical-erasure boundary:** L4 verifies encryption coverage, cryptographic key destruction, and treatment of WAL, backup and residual copies to establish that the relevant physical copies are unrecoverable. This proof is independent of database-product selection and does not reopen OD-01's frozen Phase 1 SQLite decision.
+**Assurance-L4 media-level irrecoverability boundary:** Assurance-L4 requires validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies to establish that the relevant physical copies are unrecoverable. This proof is independent of database-product selection and does not reopen OD-01's frozen Phase 1 SQLite decision.
 
-**L4 物理擦除边界：** L4 验证加密覆盖、加密密钥销毁及 WAL、备份和残留副本的处置，以证明相关物理副本不可恢复。该证明独立于数据库产品选择，不会重新打开 OD-01 已冻结的 Phase 1 SQLite 决策。
+**Assurance-L4 媒体级不可恢复性边界：** Assurance-L4 要求验证加密覆盖、加密密钥销毁及 WAL、备份和残留副本的处置，以证明相关物理副本不可恢复。该证明独立于数据库产品选择，不会重新打开 OD-01 已冻结的 Phase 1 SQLite 决策。
 
 
 Validation MUST establish that the approved SQLite architecture satisfies the required invariants. It is not a process for choosing between database products.
@@ -337,6 +347,23 @@ Acceptance MUST demonstrate:
 6. **Applied correctness:** A Full Applied outcome is supported by the exact required G, C, H, I, D, COC and Storage evidence; dispatch or acknowledgement alone is insufficient.
 7. **Recovery and restore:** Crash recovery and restore establish current control high-waters before workers, projections or serving are released, and cannot resurrect forgotten content.
 8. **Evidence quality:** Fault schedules, durable states, invariant assertions, relevant evidence references and unresolved limitations are reviewable. Skipped or disabled critical scenarios are disclosed.
+
+### AC-to-AT traceability / AC 与 AT 可追溯映射
+
+| Acceptance criterion | Adversarial coverage | 验收标准与对抗场景对应 |
+|---|---|---|
+| AC-1 Frozen topology | Static dependency-DAG and ownership review; AT-02 and AT-20 exercise semantic-boundary enforcement. The scenarios do not replace static DAG review. | 静态依赖 DAG 与权属审查；AT-02、AT-20 验证语义边界执行。场景测试不能替代静态 DAG 审查。 |
+| AC-2 Single-file storage | AT-03–AT-08, AT-17, AT-26; evidence must pin the single `brain.sqlite` file and one `SqliteUnitOfWork`. | AT-03–AT-08、AT-17、AT-26；证据必须固定单一 `brain.sqlite` 文件和单一 `SqliteUnitOfWork`。 |
+| AC-3 Authority separation | AT-02, AT-07–AT-14, AT-20, AT-24–AT-25. | AT-02、AT-07–AT-14、AT-20、AT-24–AT-25。 |
+| AC-4 Durability and idempotency | AT-01, AT-03–AT-08, AT-15–AT-16, AT-26. | AT-01、AT-03–AT-08、AT-15–AT-16、AT-26。 |
+| AC-5 Forget and authorization safety | AT-08–AT-14, AT-17–AT-20. | AT-08–AT-14、AT-17–AT-20。 |
+| AC-6 Applied correctness | AT-12–AT-16, AT-21–AT-26. | AT-12–AT-16、AT-21–AT-26。 |
+| AC-7 Recovery and restore | AT-03–AT-04, AT-15, AT-17–AT-18, AT-26. | AT-03–AT-04、AT-15、AT-17–AT-18、AT-26。 |
+| AC-8 Evidence quality | AT-01–AT-26 plus adversarial matrix §§4–5 exit and cross-owner evidence requirements. | AT-01–AT-26，以及对抗性测试矩阵第 4–5 节的退出条件与跨 Owner 证据要求。 |
+
+This is a traceability map, not a claim that any scenario has been executed or passed. Physical SQLite, Assurance-L4 and restore claims still require the exact profile and evidence specified by their respective acceptance boundaries.
+
+本映射仅建立追踪关系，不表示任何场景已经执行或通过。物理 SQLite、Assurance-L4 和恢复声明仍须提供各自验收边界要求的精确配置与证据。
 
 The acceptance scope remains governed by the minimum vertical slice in §6, durable work and outbox invariants in §7, exit criteria in §12, and applicable frozen V3 requirements and gates.
 

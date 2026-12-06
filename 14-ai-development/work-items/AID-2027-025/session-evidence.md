@@ -3,7 +3,7 @@
 Retrospective AI-assisted architecture-document convergence record for
 `oahcom/AiMemoryBrainArchitecture` PR #2866.
 
-The PR base is `main` at `40afc35eb83761aa0f64dac893198bb064542a49`. This record intentionally does not embed the resulting consolidated HEAD SHA: the canonical current HEAD is the GitHub PR head metadata and the synchronized PR body, avoiding a metadata self-reference loop. The pre-consolidation PR HEAD inspected for this correction was `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`; historical validation observations below apply only to that SHA.
+The dispatch-time baseline was `main` at `40afc35eb83761aa0f64dac893198bb064542a49`. The actual GitHub PR base recorded for the consolidation snapshot was `main` at `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`. These are distinct historical references: the former is the dispatch-time baseline; the latter is the PR base used for the consolidated merge. Neither is the PR head. This record intentionally does not embed the resulting consolidated HEAD SHA: the canonical current HEAD is the GitHub PR head metadata and the synchronized PR body, avoiding a metadata self-reference loop. The pre-consolidation PR HEAD inspected for this correction was `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`; historical validation observations below apply only to that SHA.
 
 The work concerns seven architecture-convergence documents under
 `docs/architecture-convergence/`.
