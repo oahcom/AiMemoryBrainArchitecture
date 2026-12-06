@@ -42,13 +42,13 @@ The source files above are external read-only materials and are not distributed 
 
 - Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
 - Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
-- Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record; no Owner reapproval for the current body is recorded.
+- Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record, and PR #2832 subsequently reconciled Appendix D and recorded the BR-06 provenance verdict. Neither change is covered by the historical version-specific approval; no Owner reapproval for the current body is recorded.
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
 - Baseline recorded by the source: `origin/main @ 5df3a0daba`.
 - Latest tracked baseline recorded by the source, including #2206: `origin/main @ 44b05c15dc`.
 
-The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. The historical Owner approval authorized execution against those frozen decisions; it does not waive the evidence requirements or red-team acceptance gates, and it does not constitute approval of the current post-#2746 document body.
+The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. The historical Owner approval authorized execution against those frozen decisions; it does not waive the evidence requirements or red-team acceptance gates, and it does not constitute approval of the current document body after PR #2746's Known Debt registration and PR #2832's Appendix D reconciliation. Neither the historical approval nor the current `Draft` / `Pending-Reapproval` status means that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
 
 # §1 Scope, Authority and Applicability
 
@@ -67,7 +67,7 @@ This document records the V3 architecture decisions for the `oahcom/AiMemoryBrai
 
 ## 1.2 Authority
 
-The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
+The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and the subsequent #2832 Appendix D reconciliation, and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
 
 This document is `Non-Canonical` but `Normative`. It carries the approved decisions into the repository; it does not replace the external source record or claim to be the canonical source of every implementation detail.
 
