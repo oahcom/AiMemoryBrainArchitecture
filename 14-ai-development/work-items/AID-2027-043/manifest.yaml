@@ -1,4 +1,4 @@
-work_item_id: AID-2027-020
+work_item_id: AID-2027-043
 title: "Converge the docs/07-agent-integration bilingual mirror set and register three unmanaged candidate contracts"
 class: DOC
 risk: R1
@@ -18,7 +18,7 @@ date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-prompt_file: "14-ai-development/work-items/AID-2027-020/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
 prompt_sha256: "091c45ca29efd724b058f1a02250bdda282b1a7526a2b05af01fb0eef5f3dabf"
 prompt_bytes: 4391
 prompt_file_blob_sha: "c306a2cce35d06782d9efaa83b0f9a029a4022ba"
@@ -32,7 +32,7 @@ scope:
   in_scope:
     - "docs/en/07-agent-integration/**"
     - "docs/zh-CN/07-agent-integration/**"
-    - "14-ai-development/work-items/AID-2027-020/"
+    - "14-ai-development/work-items/AID-2027-043/"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "crates/**, benchmarks/**, Cargo.toml, Cargo.lock"
@@ -63,11 +63,11 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2027-020/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-043/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-020/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-020/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-043/session-evidence.md"
     relationship: evidence
   - path: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
     relationship: implementation
@@ -94,12 +94,12 @@ session_evidence:
   - role: implementation_authoring
     issue_refs: []
     implementing_ai_session: "6b15113e-e2c8-83e8-b481-867149e019a4"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-020/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
     executed_prompt_sha256: "091c45ca29efd724b058f1a02250bdda282b1a7526a2b05af01fb0eef5f3dabf"
     executed_prompt_bytes: 4391
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-020/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-043/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -123,9 +123,9 @@ implementation:
     - "docs/zh-CN/07-agent-integration/phase-3.6-final-request-evidence-contract.md"
     - "docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
     - "docs/zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
-    - "14-ai-development/work-items/AID-2027-020/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-020/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-020/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-043/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-043/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - "PASS: check_document_management.py --root . (zero rule violations)"

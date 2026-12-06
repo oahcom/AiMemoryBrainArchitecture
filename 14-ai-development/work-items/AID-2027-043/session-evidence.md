@@ -40,7 +40,7 @@ document_metadata:
     normative_status: Informative
 ---
 
-# AID-2027-020 Session Evidence — docs/07-agent-integration bilingual convergence
+# AID-2027-043 Session Evidence — docs/07-agent-integration bilingual convergence
 
 ## Session role / use case
 
@@ -130,6 +130,16 @@ equivalence verdict per pair, and the reason for each change. Verbatim samples:
 | `check_approved_status_provenance.py --root .` | four edited files `RETIRED` (allowed); the `NEW`/`CHANGED` rows are the pre-existing `TYPE_OWNERSHIP` / `architecture-freeze-v3` debt |
 | heading parity per pair | 31/31, 14/14, 43/43, 7/7, 17/17, 26/26 and the three phase pairs unchanged |
 | §12 source inventory parity | 29 entries on each side, no duplicates |
+
+## Identifier history
+
+The claim was first created as `AID-2027-020`, bound to this pull request. A
+cross-batch check then showed that identifier colliding with an in-flight
+allocation in another track, and an Owner ruling reassigned this work item to
+`AID-2027-043`. The `AID-2027-020` claim ref cannot be deleted (the ruleset
+forbids ref deletion and update), so it remains an occupied identifier with no
+manifest; this record states the fact rather than hiding it. Everything in this
+directory, the INDEX row and the pull-request declaration use `AID-2027-043`.
 
 ## Boundary
 
