@@ -55,8 +55,7 @@ evidence:
       counts, documentation-only diff statistics (README +70/-61, style guide
       +141/-118, glossary +106/-38; three-document subtotal +317/-217),
       relative Markdown link resolution, placeholder scan, and bilingual
-      manifest status. Glossary coverage: 6 previously-absent,
-      contract-referenced terms added. Work Item evidence files are newly added
+      manifest status. Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone ForgetFenceGeneration row. This is a coverage refinement, not six newly introduced terms. Work Item evidence files are newly added
       in this PR, so their own line counts are included in the PR aggregate;
       this record therefore makes no self-referential PR-level aggregate
       assertion. The documentation-subset figures are the reproducible
@@ -114,7 +113,7 @@ implementation:
     - "RECORDED: untracked=0; deleted=0; out-of-bound paths=0."
     - "RECORDED: relative Markdown links 13/13 resolved; broken links=0."
     - "RECORDED: placeholder scan (TBD/TODO/XXX/待补) returned 0 matches."
-    - "RECORDED: documentation-only diff statistics: docs/README.md +70/-61; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +106/-38; three-document subtotal +317/-217. Glossary coverage: 6 previously-absent, contract-referenced terms added."
+    - "RECORDED: documentation-only diff statistics: docs/README.md +70/-61; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +106/-38; three-document subtotal +317/-217. Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone ForgetFenceGeneration row. This is a coverage refinement, not six newly introduced terms."
     - "RECORDED: Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion."
     - "RECORDED: BILINGUAL-MANIFEST: COMPLETE."
     - >-
