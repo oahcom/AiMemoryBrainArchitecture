@@ -55,16 +55,16 @@ A record may contain multiple status qualifications. For example, a semantic pri
 
 ## 3. B-class decision records
 
-Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`. This section indexes `B-DEC-001` through `B-DEC-012` and their statuses only; it does not reproduce the record.
+Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`. This section indexes `B-DEC-001` through `B-DEC-012` and their statuses only; it does not reproduce the record. Each status is based on the corresponding decision entry's `Status` field in the source record; §3.1 preserves the specific semantic qualifications.
 
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
 | B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | The semantic principle is decided; the concrete implementation ID algorithm remains a candidate. | `INDEX_ONLY` |
 | B-DEC-002 | `CANDIDATE` | B | The decision topic remains a candidate and has not reached a final conclusion that can be treated as adopted. | `INDEX_ONLY` |
 | B-DEC-003 | `DECIDED` | B | A decision has been made within the decision scope expressly qualified by the record. | `INDEX_ONLY` |
-| B-DEC-004 | `BLOCKED` | B | The matter remains subject to prerequisites and must not be treated as a completed decision or implementation approval. | `INDEX_ONLY` |
+| B-DEC-004 | `BLOCKED / OPEN` | B | The Fact/Claim ADR remains blocked and unresolved; the current B-preferred Option A is only a `CANDIDATE` and has no formal Architecture Governance approval; no option is decided, accepted, or schema-frozen. | `INDEX_ONLY` |
 | B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | The semantic distinctions among Source, Evidence, and Provenance are decided; the independent identity granularity of each Source/Provenance edge remains unresolved. | `INDEX_ONLY` |
-| B-DEC-006 | `CANDIDATE` | B | The decision topic remains a candidate and awaits further validation or review. | `INDEX_ONLY` |
+| B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | Temporal distinctions remain a candidate recommendation; the exact schema and its authority remain unresolved. | `INDEX_ONLY` |
 | B-DEC-007 | `RECOMMENDED` | B | The record makes a recommendation; the recommendation is not formal approval or normative adoption. | `INDEX_ONLY` |
 | B-DEC-008 | `RECOMMENDED` | B | The record makes a recommendation; the recommendation is not formal approval or normative adoption. | `INDEX_ONLY` |
 | B-DEC-009 | `DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract)` | B | The semantic distinctions are decided; the exact Applied/JF-10 contract remains blocked. | `INDEX_ONLY` |
@@ -124,7 +124,7 @@ The semantic boundary remains a candidate/recommended direction. Production cryp
 
 ## 4. B-class Fact/Claim identity record
 
-Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`. This section indexes that record's identity status and qualifications only.
+Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`. This section indexes that record's identity status and qualifications only; its status is based on the ADR `Status` field, and the relationship between Option A and C2/Option B follows the source record's supersession notice.
 
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
@@ -148,12 +148,12 @@ Source record: `13-engineering-decisions/technology-research/TECH-REALITY-001-C/
 
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime is outside Brain's canonical domain authority boundary. | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED` | C | Agent Runtime is outside Brain's domain authority boundary. | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | Model output is untrusted candidate data. Generation does not establish truth, verification, or canonical status; validation/provenance and D/E rules remain mandatory, while the exact pipeline remains open. | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | Preserve the C Provider Handoff Outcome algebra: `HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`; exact joint adoption remains open. | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry remains a candidate and is not an approved implementation contract. | `INDEX_ONLY` |
 | C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer, not distributed services; A topology approval remains outstanding. | `INDEX_ONLY` |
-| C-DEC-006 | `CANDIDATE` | C | Use OTel/W3C trace context for causal observability; audit and authorization evidence remain under I. | `INDEX_ONLY` |
+| C-DEC-006 | `CANDIDATE` | C | Use OTel trace context with W3C Trace Context propagation for causal observability; I is responsible for audit and authorization evidence. | `INDEX_ONLY` |
 
 ### 5.1 Phase 1 Owner rulings (2026-12-01)
 
@@ -173,7 +173,7 @@ The following five records index explicit Owner decisions with bounded scope. Th
 
 ### 5.2 Qualifications
 
-C-DEC-001 records the boundary principle that Agent Runtime remains outside Brain's canonical domain authority.
+C-DEC-001 records the boundary principle that Agent Runtime remains outside Brain's domain authority boundary.
 
 C-DEC-002 records that model output is untrusted candidate data. The exact pipeline remains open.
 
@@ -187,7 +187,7 @@ C-DEC-004 proposes a layered Provider Capability Registry. It is not an approved
 
 C-DEC-005 proposes a modular integration layer in a local-first modular monolith. A topology approval remains absent.
 
-C-DEC-006 proposes OTel/W3C trace context for causal observability; audit and authorization evidence remain under I.
+C-DEC-006 proposes OTel trace context with W3C Trace Context propagation for causal observability; I is responsible for audit and authorization evidence.
 
 The following remain open in the source record:
 
@@ -202,7 +202,7 @@ The following remain open in the source record:
 
 Section 15 of `technology-architecture-blueprint.md` requires the following ADRs to be created after Owner review. This register records only the identifiers, topics, initial recommendations, and blueprint statuses. These ADRs do not currently exist, have no ADR bodies, and have not undergone Owner review.
 
-The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the initial-recommendation table at lines 643–660, and the Fact/Claim restriction at line 91. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. Reproduction: `git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` must return the blob SHA-1 above.
+The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the D/E/Storage atomic-contract qualification at line 90, the Fact/Claim restriction at line 91, and the initial-recommendation table at lines 643–660. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. Reproduction: `git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` must return the blob SHA-1 above.
 
 For each row, `NOT_CREATED` means only that the corresponding ADR record has not yet been created. It does not mean that the ADR has been approved, that a decision has been made or frozen, or that any initial recommendation listed below has become a formal architecture decision. Initial recommendations and statuses are recorded only as stated in the blueprint's lines 643–660; no recommendation is inferred where the blueprint does not provide one.
 

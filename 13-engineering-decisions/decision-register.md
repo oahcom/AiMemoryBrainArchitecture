@@ -55,16 +55,16 @@ document_metadata:
 
 ## 3. B 类决策记录
 
-来源记录：`13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`。本节仅索引该记录中的 `B-DEC-001` 至 `B-DEC-012` 及其状态，不复制正文。
+来源记录：`13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`。本节仅索引该记录中的 `B-DEC-001` 至 `B-DEC-012` 及其状态，不复制正文。各项状态以源记录对应决策条目的 `Status` 字段为依据；第 3.1 节保留各项状态的具体语义限定。
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
 | B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | 语义原则已经决定；具体实现 ID 算法仍为候选。 | `INDEX_ONLY` |
 | B-DEC-002 | `CANDIDATE` | B | 相关决策主题仍处于候选阶段，尚未形成可视为已采纳的最终结论。 | `INDEX_ONLY` |
 | B-DEC-003 | `DECIDED` | B | 该记录所明确限定的决策范围内已形成决定。 | `INDEX_ONLY` |
-| B-DEC-004 | `BLOCKED` | B | 相关事项仍受前置条件限制，不能视为已完成决定或实施批准。 | `INDEX_ONLY` |
+| B-DEC-004 | `BLOCKED / OPEN` | B | Fact/Claim ADR 仍受阻塞且问题未解决；当前 B 优先的 Option A 仅为 `CANDIDATE`，尚未获得正式 Architecture Governance 批准；没有任何方案已决定、接受或冻结 Schema。 | `INDEX_ONLY` |
 | B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | Source、Evidence 与 Provenance 的语义区分已经决定；每条 Source/Provenance 边的独立身份粒度仍未解决。 | `INDEX_ONLY` |
-| B-DEC-006 | `CANDIDATE` | B | 相关决策主题仍处于候选阶段，尚待进一步验证或评审。 | `INDEX_ONLY` |
+| B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | 时间区分保留为候选建议；精确 Schema 及其权威性仍未解决。 | `INDEX_ONLY` |
 | B-DEC-007 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` |
 | B-DEC-008 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` |
 | B-DEC-009 | `DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract)` | B | 语义区分已经决定；精确的 Applied/JF-10 契约仍受阻塞。 | `INDEX_ONLY` |
@@ -124,7 +124,7 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 
 ## 4. B 类 Fact/Claim 身份记录
 
-来源记录：`13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`。本节仅索引该记录的身份状态与限定。
+来源记录：`13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`。本节仅索引该记录的身份状态与限定；状态依据源记录的 ADR `Status` 字段，Option A 与 C2/Option B 的关系依据源记录的替代说明。
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
@@ -153,7 +153,7 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | 保留 C Provider Handoff Outcome 五态代数：`HANDOFF_ACCEPTED`、`HANDOFF_REJECTED`、`NOT_INVOKED`、`UNKNOWN`、`IN_DOUBT`；精确联合采纳仍未解决。 | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry（分层 Provider Capability Registry）仍为候选方案，尚非已批准的实现契约。 | `INDEX_ONLY` |
 | C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer，而非分布式服务；A 的拓扑批准仍未完成。 | `INDEX_ONLY` |
-| C-DEC-006 | `CANDIDATE` | C | 使用 OTel/W3C trace context 进行因果可观测性追踪；审计与授权证据仍保留在 I 之下。 | `INDEX_ONLY` |
+| C-DEC-006 | `CANDIDATE` | C | 使用 OTel trace context（采用 W3C Trace Context）进行因果可观测性追踪；审计与授权证据仍由 I 负责。 | `INDEX_ONLY` |
 
 ### 5.1 业主 Phase 1 裁决记录（2026-12-01）
 
@@ -185,7 +185,7 @@ C-DEC-004 提出分层 Provider Capability Registry；它不是已批准的实�
 
 C-DEC-005 提出 local-first modular monolith 中的模块化集成层；拓扑批准仍不存在。
 
-C-DEC-006 提出使用 OTel/W3C trace context 进行因果可观测性追踪；审计与授权证据仍保留在 I 之下。
+C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因果可观测性追踪；审计与授权证据仍由 I 负责。
 
 源记录中以下事项仍未解决：
 
@@ -200,7 +200,7 @@ C-DEC-006 提出使用 OTel/W3C trace context 进行因果可观测性追踪；�
 
 蓝图 `technology-architecture-blueprint.md` 第 15 节要求在业主评审后创建以下 ADR。当前登记仅记录这些 ADR 的标识、蓝图所列主题、初始建议及蓝图状态；这些 ADR 当前尚不存在、尚无正文、未经业主评审。
 
-本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、初始建议表第 643–660 行，以及 Fact/Claim 限制第 91 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算方式：`git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` 应返回上述 blob SHA-1。
+本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、D/E/Storage 原子契约限制第 90 行、Fact/Claim 限制第 91 行，以及初始建议表第 643–660 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算方式：`git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` 应返回上述 blob SHA-1。
 
 本节每行的 `NOT_CREATED` 只表示相应 ADR 记录尚未创建。它不表示该 ADR 已经批准、已形成决策、已冻结，或其中列出的初始建议已经成为正式架构要求。初始建议和状态仅按蓝图第 643–660 行所列内容登记；未提供对应初始建议的主题不作推断。
 
