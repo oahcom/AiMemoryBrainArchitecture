@@ -21,6 +21,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-019/prompt-v1.md"
 prompt_sha256: "82ac1de62d9f4a7dc9d63802191010b39fd94d688f4fa2be3c6468ec54b1efb2"
 prompt_bytes: 4002
 prompt_file_blob_sha: "bd5dc7b6ea2ccf40c33c57b04b6c4536f924a92a"
+prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
@@ -131,7 +132,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "NOT_RECORDED"
+  implementation_identity: "6b151cd3-f124-83ec-b0bf-0b46be71fa4b"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: "Actual implementing session identity and independent exact-HEAD review have not been recorded."
