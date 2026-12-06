@@ -38,7 +38,7 @@ evidence:
   repo_checks: "scripts/check_document_management.py --require-changed PASS; scripts/test_check_document_management.py 426/426; scripts/check_bilingual_docs.py PASS; scripts/ci/check_line_endings.py 0 violations"
   runtime_tests: "NOT RUN; documentation and evidence change only"
   independent_review: "NOT RECORDED"
-  exact_head_ci: "NOT OBSERVED AT THIS REVISION"
+  exact_head_ci: DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS
 
 identifier_allocation:
   id_status: PROVISIONAL
@@ -117,8 +117,8 @@ implementation:
   branch: docs/arch-09-security-convergence-1872
   pull_request: 2865
   documentation_status: COMMITTED_TO_PR_BRANCH
-  exact_head_required_checks: PENDING
-  exact_head_checks_result: PENDING
+  exact_head_required_checks: DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS
+  exact_head_checks_result: DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS
   normative_acceptance: PENDING
   files_changed:
     - 09-security-governance/forget-anti-rollback-recovery-addendum.md
@@ -140,7 +140,8 @@ implementation:
   summary: >-
     The companion-document and evidence package is committed to the PR branch.
     This work item records documentation and evidence only; runtime
-    implementation, owner acceptance and exact-head CI results remain pending.
+    implementation and owner acceptance remain pending. Exact-head CI status is
+    evaluated dynamically from GitHub PR live-head CheckRuns (live PR Checks tab).
 
 review:
   required: true
@@ -163,7 +164,7 @@ acceptance:
     - "Executable anti-rollback fault-injection test and observed result"
     - "Partial-Scope projection implementation and regression tests"
     - "Exact final-head GOV-DOC-002 self-test result"
-    - "Exact final-head required-context and non-required workflow results"
+    - "Exact final-head required-context and non-required workflow results are evaluated dynamically from GitHub PR live-head CheckRuns (live PR Checks tab)"
     - "Independent review of the final PR head"
 
 documentation:
