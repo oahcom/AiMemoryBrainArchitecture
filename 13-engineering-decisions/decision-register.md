@@ -64,7 +64,7 @@ document_metadata:
 | B-DEC-003 | `DECIDED` | B | 该记录所明确限定的决策范围内已形成决定。 | `INDEX_ONLY` |
 | B-DEC-004 | `BLOCKED / OPEN` | B | Fact/Claim ADR 仍受阻塞且问题未解决；当前 B 优先的 Option A 仅为 `CANDIDATE`，尚未获得正式 Architecture Governance 批准；没有任何方案已决定、接受或冻结 Schema。 | `INDEX_ONLY` |
 | B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | Source、Evidence 与 Provenance 的语义区分已经决定；每条 Source/Provenance 边的独立身份粒度仍未解决。 | `INDEX_ONLY` |
-| B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | 时间区分保留为候选建议；精确 Schema 及其权威性仍未解决。 | `INDEX_ONLY` |
+| B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | 保留 Event/Observed/Recorded/Valid/Transaction 五类时间轴区分；选择性双时态能力仅为候选建议，不建议普遍设置双时态字段。精确 Schema 及其权威性仍未解决。 | `INDEX_ONLY` |
 | B-DEC-007 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` |
 | B-DEC-008 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` |
 | B-DEC-009 | `DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract)` | B | 语义区分已经决定；精确的 Applied/JF-10 契约仍受阻塞。 | `INDEX_ONLY` |
@@ -148,7 +148,7 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 规范域权威边界之外。 | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 规范域权威边界之外；Brain 保留规范 Memory 权威。 | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | 模型输出是不可信的候选数据。生成本身不建立真实性、验证结果或规范性状态；验证/来源信息及 D/E 规则仍为强制要求，精确处理流水线仍未解决。 | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | 保留 C Provider Handoff Outcome 五态代数：`HANDOFF_ACCEPTED`、`HANDOFF_REJECTED`、`NOT_INVOKED`、`UNKNOWN`、`IN_DOUBT`；精确联合采纳仍未解决。 | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry（分层 Provider Capability Registry）仍为候选方案，尚非已批准的实现契约。 | `INDEX_ONLY` |
@@ -165,7 +165,7 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 | C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` 是 Phase 1 唯一 `DECIDED` 协议基线。范围仅覆盖 Phase 1 协议冻结与一致性判断，不表示超出该版本的协议能力已被采纳。证据锚点：`#2062`、`#1999`、`#2022`。 | Phase 1 | 复核协议门禁、基线引用及相关文档均指向 BMCP `1.2.17`；协议基线变更须形成新的明确业主决定。 | `INDEX_ONLY` |
 | C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` 中超出 `1.2.17` 的特性统一归为 Phase 2 演进项，不得作为 Phase 1 冻结或合入的阻塞条件。此决定仅调整阶段归属，不预先批准任何 `1.3.0` 特性的最终设计。证据锚点：`#2062`、`#1999`、`#2022`。 | Phase 2 | 复核 Phase 1 文档、门禁及验收条件未将 `1.3.0` 特性列为前置要求；Phase 2 特性须另行评审和决定。 | `INDEX_ONLY` |
 | C-DEC-010 | `DECIDED` | C / Security & Identity | Phase 1 禁止静默 reinstatement。任何恢复必须以带新 provenance 的新 Revision/Claim 追加，保持 append-only；`ActorRef`、`ScopeRef` 与单调 `Epoch` 以 `crates/memory-domain` 和 `crates/memory-authorization` 已合入的强类型为权威基准。范围不包括外部联邦或密钥轮换的详细方案。证据锚点：`#2022`；`crates/memory-domain`；`crates/memory-authorization`。 | Phase 1 | 复核撤销后恢复路径不会重活化或改写原 Revision/Claim，且身份、Scope、Epoch 使用上述强类型；联邦与密钥轮换另按 Phase 2 复核。 | `INDEX_ONLY` |
-| C-DEC-011 | `DECIDED` | Storage 权威 | D 是唯一逻辑 Fence/Cursor 签发者。本地 SQLite AUTOINCREMENT 序列、隐式 rowid 及其他 Storage 本地单调计数器不得形成竞争性的逻辑签发权威。Storage 只持久化并执行 D 签发的值。FTS5 仍是 external-content index 候选方案，在全部强制升格条件满足前保持 `TO_VALIDATE`。决策来源：Owner Ruling 2026-12-01 §4；权威契约记录：`storage-physical-consistency-contract.md` §6.4 Entry 1 和 Entry 2。历史引用：#2022。实现证据独立跟踪，不得从本决策记录或其历史引用推断实现符合性。 | 架构治理 | 适用的检查点与证据要求仍须独立满足；FTS5 升格要求全部强制条件通过。 | Owner 裁决引用；不构成独立实现或证据接受。 |
+| C-DEC-011 | `DECIDED` | Storage 权威 | D 是唯一逻辑 Fence/Cursor 签发者。本地 SQLite AUTOINCREMENT 序列、隐式 rowid 及其他 Storage 本地单调计数器不得形成竞争性的逻辑签发权威。Storage 只持久化并执行 D 签发的值。FTS5 仍是 external-content index 候选方案，在全部强制升格条件满足前保持 `TO_VALIDATE`。此处 `TO_VALIDATE` 限定 external-content index 的具体实现及其升格，不改变 ADR-TEC-003 蓝图初始建议表中 lexical search engine selection 的 `DECIDED / FROZEN` 状态；两者范围不同。决策来源：Owner Ruling 2026-12-01 §4；权威契约记录：`storage-physical-consistency-contract.md` §6.4 Entry 1 和 Entry 2。历史引用：#2022。实现证据独立跟踪，不得从本决策记录或其历史引用推断实现符合性。 | 架构治理 | 适用的检查点与证据要求仍须独立满足；FTS5 升格要求全部强制条件通过。 | Owner 裁决引用；不构成独立实现或证据接受。 |
 
 **INDEX_ONLY 权威与证据说明**
 
@@ -231,10 +231,10 @@ C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因
 
 | 标识 | 状态 | 所属分区 | 主题 | 处置 |
 |---|---|---|---|---|
-| ADR-RUN-001 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
-| ADR-RUN-002 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
-| ADR-RUN-003 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
-| ADR-RUN-004 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
+| ADR-RUN-001 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
+| ADR-RUN-002 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
+| ADR-RUN-003 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
+| ADR-RUN-004 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
 
 ### 7.1 原始状态保留
 

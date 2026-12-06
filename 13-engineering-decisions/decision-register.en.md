@@ -64,7 +64,7 @@ Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-00
 | B-DEC-003 | `DECIDED` | B | A decision has been made within the decision scope expressly qualified by the record. | `INDEX_ONLY` |
 | B-DEC-004 | `BLOCKED / OPEN` | B | The Fact/Claim ADR remains blocked and unresolved; the current B-preferred Option A is only a `CANDIDATE` and has no formal Architecture Governance approval; no option is decided, accepted, or schema-frozen. | `INDEX_ONLY` |
 | B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | The semantic distinctions among Source, Evidence, and Provenance are decided; the independent identity granularity of each Source/Provenance edge remains unresolved. | `INDEX_ONLY` |
-| B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | Temporal distinctions remain a candidate recommendation; the exact schema and its authority remain unresolved. | `INDEX_ONLY` |
+| B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | Preserve the distinctions among Event, Observed, Recorded, Valid, and Transaction time; selective bitemporal capability is a candidate recommendation only, not a recommendation for universal bitemporal fields. The exact schema and its authority remain unresolved. | `INDEX_ONLY` |
 | B-DEC-007 | `RECOMMENDED` | B | The record makes a recommendation; the recommendation is not formal approval or normative adoption. | `INDEX_ONLY` |
 | B-DEC-008 | `RECOMMENDED` | B | The record makes a recommendation; the recommendation is not formal approval or normative adoption. | `INDEX_ONLY` |
 | B-DEC-009 | `DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract)` | B | The semantic distinctions are decided; the exact Applied/JF-10 contract remains blocked. | `INDEX_ONLY` |
@@ -148,7 +148,7 @@ Source record: `13-engineering-decisions/technology-research/TECH-REALITY-001-C/
 
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime is outside Brain's domain authority boundary. | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED` | C | Agent Runtime is outside Brain's domain authority boundary; Brain retains canonical Memory authority. | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | Model output is untrusted candidate data. Generation does not establish truth, verification, or canonical status; validation/provenance and D/E rules remain mandatory, while the exact pipeline remains open. | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | Preserve the C Provider Handoff Outcome algebra: `HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`; exact joint adoption remains open. | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry remains a candidate and is not an approved implementation contract. | `INDEX_ONLY` |
@@ -165,7 +165,7 @@ The following five records index explicit Owner decisions with bounded scope. Th
 | C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` is the sole `DECIDED` protocol baseline for Phase 1. This decision governs Phase 1 protocol freeze and consistency; it does not adopt protocol capabilities beyond that version. Evidence: `#2062`, `#1999`, `#2022`. | Phase 1 | Recheck that protocol gates, baseline references, and related documents point to BMCP `1.2.17`; changing the baseline requires a new explicit Owner decision. | `INDEX_ONLY` |
 | C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` features beyond `1.2.17` are classified as Phase 2 evolution items and MUST NOT block Phase 1 freeze or integration. This changes phase assignment only; it does not pre-approve the final design of any `1.3.0` feature. Evidence: `#2062`, `#1999`, `#2022`. | Phase 2 | Recheck that Phase 1 documents, gates, and acceptance criteria do not make `1.3.0` features prerequisites; Phase 2 features require separate review and decision. | `INDEX_ONLY` |
 | C-DEC-010 | `DECIDED` | C / Security & Identity | Silent reinstatement is prohibited in Phase 1. Any restoration MUST be appended as a new Revision/Claim with new provenance, preserving append-only history. `ActorRef`, `ScopeRef`, and monotonic `Epoch` in the already-merged `crates/memory-domain` and `crates/memory-authorization` are the authoritative strong-type baseline. External federation and key-rotation details are excluded from this scope. Evidence: `#2022`; `crates/memory-domain`; `crates/memory-authorization`. | Phase 1 | Recheck that reinstatement cannot reactivate or rewrite the revoked Revision/Claim and that the stated strong types are used for identity, Scope, and Epoch; federation and key rotation are reviewed separately as Phase 2 work. | `INDEX_ONLY` |
-| C-DEC-011 | `DECIDED` | Storage authority | D is the sole logical Fence/Cursor issuer. Local SQLite AUTOINCREMENT sequences, implicit rowids, and other storage-local monotonic counters MUST NOT create competing logical issuance authority. Storage only persists and enforces D-issued values. FTS5 remains an external-content index candidate with `TO_VALIDATE` status until all mandatory promotion conditions pass. Decision source: Owner Ruling 2026-12-01 §4; authoritative contract records: `storage-physical-consistency-contract.md` §6.4 Entry 1 and Entry 2. Historical reference: #2022. Implementation evidence is tracked separately and must not be inferred from this decision record or its historical references. | Architecture governance | Applicable checkpoint and evidence requirements remain independently enforceable; FTS5 promotion requires all mandatory conditions to pass. | Owner ruling reference; no independent implementation or evidence acceptance. |
+| C-DEC-011 | `DECIDED` | Storage authority | D is the sole logical Fence/Cursor issuer. Local SQLite AUTOINCREMENT sequences, implicit rowids, and other storage-local monotonic counters MUST NOT create competing logical issuance authority. Storage only persists and enforces D-issued values. FTS5 remains an external-content index candidate with `TO_VALIDATE` status until all mandatory promotion conditions pass. Here, `TO_VALIDATE` qualifies the specific external-content index implementation and its promotion; it does not change the `DECIDED / FROZEN` status of lexical search engine selection in the blueprint's initial recommendation table for ADR-TEC-003. These are different scopes. Decision source: Owner Ruling 2026-12-01 §4; authoritative contract records: `storage-physical-consistency-contract.md` §6.4 Entry 1 and Entry 2. Historical reference: #2022. Implementation evidence is tracked separately and must not be inferred from this decision record or its historical references. | Architecture governance | Applicable checkpoint and evidence requirements remain independently enforceable; FTS5 promotion requires all mandatory conditions to pass. | Owner ruling reference; no independent implementation or evidence acceptance. |
 
 **INDEX_ONLY authority and evidence clarification**
 
@@ -233,10 +233,10 @@ The following entries belong to the `14-ai-development/adr/` partition. This tab
 
 | ID | Status | Owning partition | Topic | Disposition |
 |---|---|---|---|---|
-| ADR-RUN-001 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
-| ADR-RUN-002 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
-| ADR-RUN-003 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
-| ADR-RUN-004 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+| ADR-RUN-001 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+| ADR-RUN-002 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+| ADR-RUN-003 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+| ADR-RUN-004 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
 
 ### 7.1 Original status preservation
 
