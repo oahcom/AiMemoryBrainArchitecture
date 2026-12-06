@@ -140,6 +140,15 @@ The immutable executed prompt snapshot `prompt-v1.md` (SHA-256 `801bffd0670dd070
 
 The root README's pre-existing verification note and prose at lines 23 and 74 state Informative. Those statements remain unchanged because `04-memory-compiler/README.md` is explicitly outside this work item's authorized scope; no root-file edit is claimed. By governance precedence, the root's structured `normative_status: Normative` frontmatter governs the mirror classification. This resolves the prompt-to-mirror classification discrepancy deterministically without editing the immutable prompt or the out-of-scope root file. The root's own frontmatter/prose inconsistency remains transparently disclosed as pre-existing and out of scope; no new owner approval is asserted. Independent exact-HEAD review remains pending.
 
+## Governance-owned translation-status follow-up (out of scope)
+
+The pre-existing `docs/governance/translation-status.md:74` still marks
+`accepted-receipt-and-idempotency-contract.md` as `DEREFERENCED`, although
+the canonical root source is present. This stale governance-register entry is
+tracked as a separate governance-owned follow-up outside the authorized scope
+of AID-2027-019. This work item does not edit `docs/governance/**` and makes no
+claim that the register has been corrected.
+
 ## Session identity
 
 implementing_ai_session: 6b151cd3-f124-83ec-b0bf-0b46be71fa4b
@@ -177,7 +186,7 @@ Perform the M03 documentation-only work in `oahcom/AiMemoryBrainArchitecture` on
 
 ## Objective
 
-Converge the English and Simplified Chinese mirrors of the Memory Compiler reading guide and Accepted Receipt / Idempotency contract. Correct source pointers against the exact base tree, remove stale approval claims from modified mirrors, preserve the distinction between the informative reading guide and the normative Accepted Receipt specification, and register truthful session/work-item evidence.
+Converge the English and Simplified Chinese mirrors of the Memory Compiler reading guide and Accepted Receipt / Idempotency contract. Correct source pointers against the exact base tree, remove stale approval claims from modified mirrors, preserve the distinction between the reading guide and the normative Accepted Receipt specification, and register truthful session/work-item evidence.
 
 ## Authorized scope
 
