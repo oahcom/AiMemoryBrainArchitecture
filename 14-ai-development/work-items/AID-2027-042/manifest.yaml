@@ -111,6 +111,44 @@ scope:
         freeze-review source records are described by the decision documents as
         external read-only materials and are not included in this repository.
 
+  verification_boundary:
+    observed_pr_head_before_this_evidence_update: "673beec7c459eb95fb481b494f0a7615b9dfd0dd"
+    current_branch_head_status: NOT_VERIFIED
+    current_branch_head_note: >-
+      The observed PR head above is newer than the exact head covered by the
+      historical successful runs below. This evidence-only commit will advance
+      the branch again; neither this observed head nor the resulting commit is
+      claimed as validated by those runs.
+    historical_verified_head:
+      sha: "971217cbe028ccc709f45ad614b2474dddc52f56"
+      classification: HISTORICAL_ONLY
+      checks:
+        - name: "BMCP conformance suite (hard gate)"
+          conclusion: SUCCESS
+          run_id: "47652945258"
+        - name: "GOV-DOC-001 structural checks"
+          conclusion: SUCCESS
+          run_id: "47652945212"
+        - name: "Test reachability"
+          conclusion: SUCCESS
+          run_id: "47652945215"
+        - name: "crate-layering"
+          conclusion: SUCCESS
+          run_id: "47652945275"
+        - name: "rt-gates"
+          conclusion: SUCCESS
+          run_id: "47652945275"
+        - name: "rust-workspace-test"
+          conclusion: SUCCESS
+          run_id: "47652945389"
+        - name: "Session Evidence"
+          conclusion: SUCCESS
+          run_id: "47652945224"
+    invalidation_rule: >-
+      Exact-HEAD verification is valid only for the SHA explicitly tested.
+      Any later commit, including this evidence update, requires fresh runs;
+      no historical result is inherited by a descendant commit.
+
 evidence:
   - >-
     On 2026-12-06, the base commit was read locally as
@@ -140,9 +178,11 @@ evidence:
     The delivered Markdown was scanned for HTML component tags; every delivered
     file was clean.
   - >-
-    Local CI results, exact-Head check conclusions, and mergeability are NOT YET
-    MEASURED at the time this record was written, because no pull request existed
-    yet. They are recorded after the checks run, and are never asserted in advance.
+    At initial authoring time, local CI results, exact-Head check conclusions, and
+    mergeability were NOT YET MEASURED because no pull request existed. Subsequent
+    successful checks were read on 971217cbe028ccc709f45ad614b2474dddc52f56 only;
+    their run IDs and HISTORICAL_ONLY classification are recorded under
+    scope.verification_boundary. They do not validate the later PR head.
 
 documentation:
   - path: "14-ai-development/work-items/AID-2027-042/manifest.yaml"

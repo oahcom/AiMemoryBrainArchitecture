@@ -72,3 +72,22 @@ controlling_architecture_basis.not_proven: This work item does not claim that th
 - The rewritten `agent-integration-cross-owner-contract-matrix.md` and `agent-integration-conflict-register.md`, both recording each cell's authority owner and each unresolved item as `OPEN`.
 - The rewritten `evidence/README.md` and `validation/README.md`.
 - This session-evidence record, and the manifest that carries it.
+
+
+## Verification boundary / 验证提交边界
+
+- The live PR head read before this evidence-only update was `673beec7c459eb95fb481b494f0a7615b9dfd0dd`. It is later than the exact commit covered by the previously reported successful checks. No exact-HEAD validation is claimed for that observed head.
+- The seven successful check results recorded in the PR description were run against `971217cbe028ccc709f45ad614b2474dddc52f56` only: BMCP conformance (`47652945258`), GOV-DOC-001 (`47652945212`), Test reachability (`47652945215`), crate-layering and rt-gates (`47652945275`), rust-workspace-test (`47652945389`), and Session Evidence (`47652945224`). They are `HISTORICAL_ONLY`, not evidence for `673beec7c459eb95fb481b494f0a7615b9dfd0dd` or this subsequent evidence update.
+- The commit created by this update also requires fresh checks. Until those checks complete against its exact SHA, current validation status remains `NOT_VERIFIED`; no green status is inherited from an ancestor commit.
+- The PR body must identify the resulting live branch HEAD and retain the earlier run IDs only under an explicitly historical heading. The branch HEAD and PR body are re-read after push.
+
+## Six-question self-check and complexity-degradation gate / 六问自检与复杂度降解门禁
+
+1. **Scope:** Are changes limited to the authorized AID-2027-042 evidence carrier? Yes; only `manifest.yaml` and `session-evidence.md` are changed. The PR body is synchronized separately.
+2. **Abstraction:** Is a new abstraction, helper, dependency, or runtime mechanism necessary? No; this is metadata/evidence only.
+3. **Duplication:** Is new logic duplicated? No; the manifest carries the structured run ledger, while this narrative explains the validity boundary and points to the same recorded run IDs.
+4. **State and concurrency:** Does the change add state transitions, locks, asynchronous work, or race-sensitive behavior? No; no executable behavior changes.
+5. **Failure and edge cases:** Can a prior green run be mistaken for validation of a later commit? The explicit `HISTORICAL_ONLY` classification, unverified current-head status, and invalidation rule prevent that claim.
+6. **Simplest sufficient design:** Can the requirement be met with fewer changes? The two existing evidence files are the minimum authorized carriers; no new file, script, schema, or dependency is introduced.
+
+- Complexity-degradation result: **PASS**. No implementation complexity is added; stale verification claims are narrowed to their exact tested SHA.
