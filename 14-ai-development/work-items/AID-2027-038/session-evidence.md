@@ -1,0 +1,117 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-06"
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Unchanged
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# Session Evidence — AID-2027-038
+
+## Work item
+
+- Work Item ID: `AID-2027-038`
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Branch: `docs/pure-arch-m18-docs-glossary-hub`
+- Base branch: `main`
+- Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
+- Date: `2026-12-06`
+- Claim ref: `refs/heads/aid-claims/AID-2027-038`
+- Claim commit: `35bdc386901b3a4c0ec22076d6222950f4c4eb29`
+- Claim expires: `2026-12-20T09:00:36Z`
+
+## Session identity and role
+
+- Role: `implementation_authoring`
+- Implementing AI session: `6b151178-41b4-83e8-bd03-56b5b850af6a`
+- Orchestration-side account attribution: `acct3`
+- Related issue references: `[]`
+- Session reference status: `RECORDED`
+- Executed prompt provenance: `VERIFIED`
+
+## Executed prompt snapshot
+
+- Snapshot file: `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
+- SHA-256: `fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a`
+- Bytes: `5993`
+- Git blob SHA: `bea6cdc540e5c8d2d3e135b043c4c3ff2eaac180`
+
+The three prompt integrity values were calculated by the orchestrator from the original bytes and Git blob of `prompt-v1.md`, recorded above, and are consistent with that file.
+
+## Scope and implementation record
+
+This work item is a documentation-only convergence of the M18 architecture documentation entry points, style guidance, and glossary.
+
+The implementation scope is limited to:
+
+- `docs/README.md`
+- `docs/documentation-style-guide.md`
+- `docs/glossary/architecture-glossary.md`
+- `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-038/session-evidence.md`
+- `14-ai-development/work-items/AID-2027-038/manifest.yaml`
+
+No runtime implementation or architecture contract change is claimed by this evidence record.
+
+## Recorded verification evidence
+
+The following results were recorded for the three documentation files:
+
+- Changed documentation paths: 3; all within the declared documentation boundary.
+- `untracked`: 0.
+- `deleted`: 0.
+- Out-of-bound paths: 0.
+- Relative links checked: 13; resolved: 13; broken: 0.
+- Placeholder scan (`TBD/TODO/XXX/待补`): 0 matches.
+- Diff statistics:
+  - `docs/README.md`: `+33 -64`
+  - `docs/documentation-style-guide.md`: `+101 -118`
+  - `docs/glossary/architecture-glossary.md`: `+60 -38`
+  - Total: `+194 -220`
+- Bilingual manifest: `BILINGUAL-MANIFEST: COMPLETE`.
+
+These are recorded implementation-side results, not a claim that an independent reviewer has accepted the work or that all final PR-head governance gates have passed.
+
+## Review status
+
+- Review required: `true`
+- Review status: `PENDING`
+- Reviewer identity: `NOT_ASSIGNED`
+- Reviewed base SHA: `null`
+- Reviewed head SHA: `null`
+
+This record establishes the implementation session and its prompt provenance. It does not represent independent review approval.
