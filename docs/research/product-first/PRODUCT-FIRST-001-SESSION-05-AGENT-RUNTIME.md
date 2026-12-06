@@ -609,3 +609,33 @@ The architecture should reuse Agent Runtime and Tool ecosystem products while ke
 - No PR is merged and no architecture freeze or production activation is requested.
 
 本报告不批准或冻结任何 Agent Runtime、Framework、Provider、MCP SDK 或部署拓扑；不修改 C Owner 契约、BMCP Schema/Wire/ACK、Applied 语义、Provider Outcome 或 Telemetry 合同；未创建 Brain 实现、Runtime Adapter、MCP Server、Sandbox、基准测试或生产部署；不声称跨 Owner 批准、安全审计、生产密钥注册、Forget/Applied 端到端证明或独立审查通过；不合并 PR，也不请求架构冻结或生产激活。
+
+---
+
+## V3 Reconciliation Addendum / V3 收敛补充
+
+**Classification: HISTORICAL RESEARCH / NON-NORMATIVE / PHASE 1 SCOPE OVERRIDES EARLIER RUNTIME PROPOSALS.**
+
+The 2026-11-18 LangGraph, Hermes, Letta and MCP evaluation remains historical product research. The Owner-approved V3 architecture freeze contract and Owner ruling dated 2026-12-02 govern the Phase 1 integration boundary.
+
+### English
+
+1. The approved Phase 1 BMCP baseline is Unified `1.2.17`.
+2. The Phase 1 server exposes ONLY `ProtocolDiagnostics` and authorized `MemoryRead`, including `memory.search_candidates` and `memory.read_verified`.
+3. BMCP writes, publish, principal switching, administrative operations and multi-agent registry/orchestration capabilities remain Phase 2.
+4. The earlier proposal to select an Agent Runtime or conduct a LangGraph integration spike in the first runnable slice must not be interpreted as an approved Phase 1 Brain integration requirement.
+5. LangGraph, Hermes and Letta remain replaceable external product references or future candidates. Their checkpoint, session, memory and tool state cannot become Brain canonical truth or authorization authority.
+6. MCP interoperability may complement external tool integration but cannot replace BMCP wire, identity, Scope, authorization, ACK, Applied or Forget semantics.
+7. An external Agent host does not obtain additional BMCP capabilities merely because its own runtime supports them.
+
+### 中文
+
+1. 已批准的 Phase 1 BMCP 基线为 Unified `1.2.17`。
+2. Phase 1 Server **仅**暴露 `ProtocolDiagnostics` 和经过授权的 `MemoryRead`，包括 `memory.search_candidates` 与 `memory.read_verified`。
+3. BMCP 写操作、Publish、Principal 切换、管理操作及多 Agent Registry/编排能力均保留在 Phase 2。
+4. 此前关于首个可运行切片选择 Agent Runtime 或开展 LangGraph 集成 Spike 的建议，不得解释为已批准的 Phase 1 Brain 集成要求。
+5. LangGraph、Hermes 和 Letta 保留为可替换的外部产品参考或未来候选。它们的 Checkpoint、Session、Memory 和 Tool 状态不能成为 Brain Canonical Truth 或授权权威。
+6. MCP 互操作可以补充外部工具接入，但不能替代 BMCP Wire、Identity、Scope、Authorization、ACK、Applied 或 Forget 语义。
+7. 外部 Agent Host 不会仅因为自身 Runtime 支持更多能力，就自动获得额外 BMCP 权限。
+
+This addendum does not modify the BMCP schema, wire contract, ACK semantics, Owner contracts or implementation authorization. No additional Phase 1 tool or runtime capability is approved.

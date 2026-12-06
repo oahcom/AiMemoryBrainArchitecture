@@ -1008,3 +1008,35 @@ MySQL/InnoDB 和 SQL Server 都是成熟关系数据库，但目前没有足够�
 - **不得冻结：** PostgreSQL、SQLite、pgvector、Qdrant、任何 Schema、拓扑或索引引擎。L4 仍 OPEN。
 - **不改变语义：** Canonical Truth、Evidence、D Forget、I Authorization、Storage Visibility 和 COC 权威均不变。
 - **研究验证：** 已检查官方产品文档，已读取项目精确基线/ADR Blob；未执行原型、基准、故障注入、安全审计或生产部署；等待独立审查。
+
+---
+
+## V3 Reconciliation Addendum / V3 收敛补充
+
+**Classification: HISTORICAL RESEARCH / NON-NORMATIVE / V3 OVERRIDES CONFLICTING CANDIDATE PROFILES.**
+
+The storage and search alternatives documented on 2026-11-18 remain historical comparative research. The Owner-approved V3 architecture freeze contract dated 2026-12-02 determines the Phase 1 baseline.
+
+### English
+
+1. **Primary persistence:** Phase 1 uses one physical `brain.sqlite`, with a shared `SqliteUnitOfWork` and a single write-transaction coordination boundary.
+2. PostgreSQL is no longer an alternative Phase 1 authority profile. Its comparison, operational observations and historical benchmark rationale remain research evidence only.
+3. **D Authority:** D Fence/Cursor persistence belongs to the V3-designated D Authority. Storage-side fence values are derived/read-only projections, not competing authorities.
+4. **Lexical search:** FTS5 remains subject to V3 validation and acceptance restrictions. Until those requirements pass, production retrieval uses the prescribed bounded lexical fallback. FTS5 is offline/shadow evaluation only and must not return production results or participate in admission.
+5. Tantivy remains a historical deferred alternative, not an approved Phase 1 search dependency.
+6. pgvector and Qdrant remain historical vector-search candidates. External vector databases, ANN services and embedding runtimes are not Phase 1 dependencies.
+7. SQLite-resident vector projection is distinct from adopting an external vector database. The presence of SQLite vector-related tables does not authorize an external ANN service.
+8. Forget suppression, index invalidation, rebuild, backup/restore and canonical revalidation follow V3's approved semantics and applicable acceptance gates.
+
+### 中文
+
+1. **主持久化：** Phase 1 使用单一物理文件 `brain.sqlite`、共享 `SqliteUnitOfWork` 和单一写事务协调边界。
+2. PostgreSQL 不再是 Phase 1 主权威存储的替代 Profile。其比较、运维观察和历史基准理由仅保留为研究证据。
+3. **D Authority：** D Fence/Cursor 持久化权威归属于 V3 指定的 D Authority。Storage 侧 Fence 值只能作为只读/派生投影，不能形成竞争权威。
+4. **全文检索：** FTS5 仍受 V3 验证与验收限制。在相应要求通过前，生产检索必须使用规定的有界词法回退。FTS5 仅用于离线/影子评估，不得返回生产检索结果或参与 admission。
+5. Tantivy 保留为历史上的延后评估候选，不是已批准的 Phase 1 搜索依赖。
+6. pgvector 和 Qdrant 保留为历史向量检索候选。外部向量数据库、ANN 服务和 Embedding Runtime 不属于 Phase 1 依赖。
+7. SQLite 内部向量投影与采用外部向量数据库是两回事。存在 SQLite 向量相关表不意味着获准引入外部 ANN 服务。
+8. Forget 抑制、索引失效、重建、备份恢复和 Canonical Revalidation 必须遵守 V3 语义及相应验收门禁。
+
+The earlier two-profile comparison is retained as historical analysis, not as a selectable Phase 1 configuration. This addendum does not relax validation requirements, add a gate exemption, or claim any acceptance gate has passed.

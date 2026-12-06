@@ -303,3 +303,81 @@ Each ADR requires affected Owner review (A–I and Storage as applicable), bilin
 
 **当前最大阻塞不是缺少更多产品，而是当前 main 的详细 Owner 契约可发现性、B Fact/Claim、D/Storage 物理事务合同、Storage L4、Forget/Restore、Authorization/Revocation 和 Applied 证据尚未形成完整可验证闭环。** 因此本报告的最终处置为：研究整合完成；架构与产品采用仍待 Owner 审批及验证。
 
+---
+
+## 11. V3 Architecture Freeze Reconciliation / V3 架构冻结契约对齐
+
+**Status of this addendum: HISTORICAL RESEARCH RECONCILIATION / NON-NORMATIVE.**
+
+This addendum records how the recommendations in this 2026-11-18 integration review relate to the subsequently Owner-approved V3 architecture freeze contract dated 2026-12-02. It does not amend V3, approve an ADR, or authorize implementation.
+
+### 11.1 Superseding authority / 优先适用的架构依据
+
+The governing reference is `13-engineering-decisions/architecture-freeze-v3-contract.md`, together with `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`.
+
+Where this report's product recommendations differ from the approved V3 Phase 1 architecture, V3 takes precedence. The recommendations below remain historical research evidence, not alternative implementation choices.
+
+### 11.2 Reconciled dispositions / 收敛处置
+
+| Earlier research recommendation | V3-aligned disposition |
+|---|---|
+| SQLite versus PostgreSQL primary storage profiles | SUPERSEDED: Phase 1 uses one physical `brain.sqlite` and one shared `SqliteUnitOfWork`. |
+| PostgreSQL FTS versus SQLite FTS5 | SUPERSEDED: FTS5 remains subject to its explicit validation and production-use restrictions. |
+| pgvector, Qdrant and external vector infrastructure | SUPERSEDED for Phase 1: external ANN/vector databases and embedding runtimes remain outside the frozen initial scope. SQLite-resident vector projection does not imply an external vector service. |
+| SQL job runner and Temporal/Restate/DBOS | RECONCILED: durable work must respect the single SQLite authority and transaction boundary; external workflow engines are not Phase 1 architectural dependencies. |
+| Cedar as initial PDP candidate; OPA/OpenFGA alternatives | HISTORICAL CANDIDATES ONLY: no product-specific PDP adoption is approved by this research report or implied by V3. I authorization authority and D Fence authority remain distinct. |
+| LangGraph and external Agent runtime choices | SUPERSEDED as Phase 1 integration commitments: no product runtime may enlarge the frozen BMCP surface. |
+| Selective MCP adoption | RECONCILED: external tool interoperability cannot replace or redefine Brain-owned BMCP semantics. |
+
+### 11.3 Phase 1 protocol boundary / Phase 1 协议边界
+
+The approved Phase 1 protocol baseline is BMCP Unified `1.2.17`.
+
+The Phase 1 server surface is restricted to:
+
+1. `ProtocolDiagnostics`.
+2. Authorized `MemoryRead`, including `memory.search_candidates` and `memory.read_verified`.
+
+BMCP writes, publish operations, principal switching, administrative operations and the associated multi-agent registry/orchestration capabilities remain Phase 2.
+
+MCP ecosystem compatibility and external Agent product capabilities do not constitute authorization to expose additional Phase 1 server tools.
+
+### 11.4 Storage and retrieval restrictions / 存储与检索限制
+
+The single-file SQLite arrangement is not interchangeable with the two-profile alternative described in §4.2.
+
+The shared UoW is the physical serialization boundary. D Fence persistence authority remains with D; Storage fence data are derived/read-only projections as specified by V3.
+
+FTS5 must not be treated as an unrestricted production retrieval backend. Until the applicable V3 validation and acceptance requirements pass, the prescribed bounded lexical fallback remains the production retrieval path. FTS5 is restricted to offline/shadow evaluation.
+
+The two-stage Forget lifecycle and its physical-erasure assurance limits must also be preserved. Plaintext SQLite must not claim L4 media-level irrecoverability.
+
+### 11.5 Historical conclusions retained / 保留的历史研究结论
+
+The following conclusions remain useful:
+
+- Brain retains canonical semantic and lifecycle authority.
+- External memory products provide candidates and derived projections, not canonical truth.
+- Derived indexes require authorization, Scope and Forget revalidation.
+- Durable execution completion is not Canonical Commit, Provider Outcome or Context Applied evidence.
+- Product-specific policy engines cannot replace I authorization, revocation or audit authority.
+- External Agent runtimes cannot replace BMCP or Brain-owned memory semantics.
+- Infrastructure expansion requires demonstrated requirements and evidence.
+
+### 11.6 Approval boundary / 批准边界
+
+This addendum does not convert any candidate product into an approved dependency.
+
+V3 approval of the architecture contract does not mean its implementation gates have passed. The applicable RT-01 through RT-20 verification obligations remain governed by their actual implementation and test evidence.
+
+No gate exemption, allowlist, baseline relaxation or implementation authorization is introduced here.
+
+**中文补充说明：**
+
+本补充仅记录 2026-11-18 历史研究与 2026-12-02 Owner 批准 V3 架构之间的关系。V3 优先于本报告中不一致的候选建议。
+
+Phase 1 使用单一 `brain.sqlite`、共享 `SqliteUnitOfWork`，BMCP 采用 Unified `1.2.17`，仅暴露 `ProtocolDiagnostics` 和经过授权的 `MemoryRead`。
+
+PostgreSQL、DBOS、Temporal、Restate、Qdrant、Tantivy、Cedar、OPA、OpenFGA、LangGraph、Hermes 和 Letta 的历史研究记录可以保留，但不得据此宣称这些产品已经成为 V3 Phase 1 的批准实施依赖。
+
+本补充不修改规范、不批准 ADR、不改变任何门禁，也不宣称 V3 验收已经完成。
