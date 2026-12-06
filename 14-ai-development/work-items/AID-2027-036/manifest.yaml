@@ -22,7 +22,7 @@ base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 # measurement. Do not replace them with guessed values.
 prompt_file: "14-ai-development/work-items/AID-2027-036/prompt-v1.md"
 prompt_sha256: "789521b4c30b35414a0f34113f0da249d1f1e557b568f957695b9e1f4747113b"
-prompt_bytes: "1600"
+prompt_bytes: 1600
 prompt_file_blob_sha: "e80224df7e3ef16d529ae7cc4a4496910eb262c1"
 
 # Included by the established AID-2027-014 manifest convention: the prompt
