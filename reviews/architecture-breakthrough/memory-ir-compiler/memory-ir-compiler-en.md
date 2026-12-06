@@ -1,4 +1,3 @@
-
 # Memory IR and Memory Compiler Architecture Breakthrough Research
 
 - Research ID: MB-IR-001
@@ -138,7 +137,12 @@ A potential narrow pipeline is:
 
 ### 4.1 Provenance Requirements
 
-A candidate IR should preserve:
+A candidate IR should preserve provenance. The first adoption question is:
+
+
+1. Does IR reduce transformation complexity? **Not proven.** It may reduce repeated interpretation but adds stages and version-governance cost.
+
+The provenance record should include:
 
 - Exact source version and digest.
 - Source locator or span.

@@ -1,0 +1,10 @@
+session_evidence:
+  - role: architecture-documentation-revision
+    issue_refs: []
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2026-9287/executed-prompt-snapshot.md
+    executed_prompt_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+    executed_prompt_bytes: 0
+    executed_prompt_provenance: NOT_RECORDED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2026-9287/session-evidence.md
