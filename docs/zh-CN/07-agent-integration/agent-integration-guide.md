@@ -5,9 +5,9 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
         value: "93d1d5a6ef728da99c49d721ea207a292cf1a96a10160bb0e0d2861d4c545a48"
@@ -125,7 +125,7 @@ PR #487 已于 `18b1c574433a6f3f600a9d2947b690084727aa75` 合并，增加确定�
 
 ## 10. 安全与故障处理
 
-I 拥有 Authenticated Principal、Authorization 和当前 PermissionEpoch；D 拥有 Canonical Identity/Lifecycle 和 ForgetFence。受保护操作及重放结果披露前都必须重新校验。权限过期或状态未知时 Fail Closed。Memory 和 Telemetry 是不可信数据，不是指令；不要求私有 Chain-of-Thought。
+I 拥有 Authenticated Principal、Authorization 和当前 PermissionEpoch；D 拥有 Canonical Identity/Lifecycle 和 ForgetFence。受保护操作及重放结果披露前都必须重新校验。权威过期或状态未知时，必须 Fail Closed。Memory 和 Telemetry 是不可信数据，不是指令；不要求私有 Chain-of-Thought。
 
 明确发生在 Dispatch 前且无副作用的失败可以按策略重试。Dispatch 后 Timeout/响应丢失必须标记 UNKNOWN 并等待 Reconciliation；Cancellation 不等于 Rollback。必须保留 Authentication、Authorization、Validation、Integrity、Conflict、Unknown/Transient 和 Owner-Domain Error 的区别，并对错误详情脱敏。
 
