@@ -257,6 +257,14 @@ These are hosted workflow results associated with the follow-up HEAD, not local
 test executions. Workflow conclusions are reported as returned; this record
 does not reinterpret failures as passes.
 
+The workflow table above is historical CI evidence for HEAD
+`9fba827f27a48a65347d6ddf1e71f002f119ea97`. It does not describe the later
+provenance-correction commits that update this manifest and evidence file.
+No local test suite was rerun for those later commits. CI for the final
+provenance-correction HEAD must be read from that exact commit's workflow runs;
+no pending or unobserved result is represented here as a pass.
+
+
 Prompt-to-commit trace: the prompt identity is pinned by the snapshot SHA-256,
 byte count and Git blob SHA. The earlier statement that the trace passed "on
 the reviewed head" refers to parent PR HEAD
