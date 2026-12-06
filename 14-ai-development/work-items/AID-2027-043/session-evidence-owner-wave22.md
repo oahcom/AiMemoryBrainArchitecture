@@ -127,3 +127,10 @@ untouched by this repair.
 - The first post-correction Session identity preflight identified the existing Wave 22 manifest entry's `session_reference_status: NOT_AVAILABLE` as unsupported. The repository validator accepts only `RECORDED` or `NOT_RECORDED`; sentinel values such as `NOT_AVAILABLE` belong in `implementing_ai_session`, not in the status field.
 - Corrected only the AID-2027-043 manifest entry to `session_reference_status: NOT_RECORDED`, retaining `implementing_ai_session: NOT_AVAILABLE`. This records the unavailable identity honestly and does not fabricate a session UUID. Correction commit: `bde5b0c31e04ade6459e3e4d92a3499710e6bc24`.
 - The preflight failure is not represented as a pass. The corrected head must be re-evaluated by the newly triggered Session identity and Session Evidence workflows.
+
+
+### Prompt-to-commit ratchet evidence-pin correction
+
+- The first CI run on the corrected session-status head passed Session Identity preflight/ratchet and Session Evidence, but the repository's Prompt-to-commit trace ratchet reported `AID-2027-043:NO_TRACE` because the second (Owner authorization) prompt snapshot had no per-entry `prompt_file_blob_sha` in the manifest. The immutable `prompt-v1.md` top-level pin remained intact; no prompt bytes were changed.
+- Added the already-recorded Owner authorization Git blob SHA `16d11d2710aca771ca50a759fce382e01e3db741` as `prompt_file_blob_sha` to the matching `owner_authorized_session_evidence_repair` manifest entry. The session remains `NOT_RECORDED` / `NOT_AVAILABLE`; no identity or implementation commit was fabricated. Manifest correction commit: `5a68fca8d27dcca9f881b3ba28657ef69a02c8f5`.
+- The CI failure was read from the raw job log; the four unrelated missing INDEX rows and five other manifest baseline issues remain out of scope and unchanged. Revalidation is required on the new final head.
