@@ -81,6 +81,20 @@ documentation:
     - path: "14-ai-development/work-items/AID-2027-021/session-evidence.md"
       relationship: evidence
 
+evidence:
+  - type: local_gate
+    description: "scripts/check_bilingual_docs.py: bilingual baseline 74 frozen, 0 new gaps; PASS (8 changed paths inspected)."
+    verification_status: VERIFIED
+  - type: local_gate
+    description: "scripts/check_document_management.py --require-changed origin/main: PASS (incremental), no GOV-DOC-002 violations."
+    verification_status: VERIFIED
+  - type: local_gate
+    description: "scripts/ci/check_markdown_link_integrity.py --tree HEAD: PASS with 4 pre-existing dangling references."
+    verification_status: VERIFIED
+  - type: structural_parity
+    description: "Heading/list/table/code-span counts per EN/ZH pair: 11/49/14/7, 10/30/24/13, 9/29/13/22, 6/21/7/21 on both sides."
+    verification_status: VERIFIED
+
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -113,6 +127,11 @@ implementation:
     - "14-ai-development/work-items/AID-2027-021/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-021/prompt-v3.md"
     - "14-ai-development/work-items/AID-2027-021/session-evidence.md"
+  tests:
+    - "PASS: python -X utf8 scripts/check_bilingual_docs.py (exit 0)."
+    - "PASS: python -X utf8 scripts/check_document_management.py --require-changed origin/main (exit 0)."
+    - "PASS: python -X utf8 scripts/ci/check_markdown_link_integrity.py --tree HEAD (exit 0)."
+    - "NOT RUN: runtime conformance; no test is claimed executed by this documentation work."
 
 review:
   required: true
