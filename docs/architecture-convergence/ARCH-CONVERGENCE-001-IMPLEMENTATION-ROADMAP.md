@@ -44,6 +44,16 @@ document_metadata:
 # ARCH-CONVERGENCE-001 — Implementation Roadmap
 # ARCH-CONVERGENCE-001 — 实施路线图
 
+## Terminology and authority boundary / 术语与权威边界
+
+This document is an informative, non-approved draft. Uppercase requirement words (including MUST, MUST NOT, SHOULD and MAY) are descriptive proposal language only; this document does not assign them RFC 2119 normative force or establish an Owner-approved contract. `decision_status` remains `Draft`, `approver` remains `null`, and `canonical_status` remains `Non-Canonical`; an approved canonical Owner source prevails in any conflict.
+
+`Test-L4` denotes the end-to-end test execution layer defined in the adversarial test matrix. `Assurance-L4` denotes V3 media-level irrecoverability assurance: validated encryption coverage, cryptographic key destruction, and verified treatment of WAL, backups and residual copies. Assurance-L4 is not a database-engine selection, SQLite conformance result, crash-recovery result or test execution layer.
+
+本文档是供参考的、未经批准的草案。大写要求用语（包括 MUST、MUST NOT、SHOULD 和 MAY）仅用于描述提案；本文档不赋予这些用语 RFC 2119 规范效力，也不建立经 Owner 批准的合同。`decision_status` 保持 `Draft`，`approver` 保持 `null`，`canonical_status` 保持 `Non-Canonical`；发生冲突时，以已批准的规范性 Owner 来源为准。
+
+`Test-L4` 表示对抗性测试矩阵定义的端到端测试执行层。`Assurance-L4` 表示 V3 媒体级不可恢复性保证：经过验证的加密覆盖、加密密钥销毁，以及对 WAL、备份和残留副本的经验证处置。Assurance-L4 不是数据库引擎选型、SQLite 符合性结果、崩溃恢复结果或测试执行层。
+
 - Workstream: E — Runnable Implementation Planning
 - Status: **DRAFT / DEPENDENCY-GATED ROADMAP / NO IMPLEMENTATION AUTHORIZATION**
 - Baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
@@ -55,31 +65,38 @@ document_metadata:
 
 ## 1. Executive roadmap / 执行路线摘要
 
-The repository README states implementation has not started by design. No Rust workspace or runnable Brain implementation is claimed in this roadmap.
+This roadmap describes the architectural conditions that must hold for a Minimum Runnable Brain to be considered safe and complete. It does not prescribe implementation order, workspace creation order, or engineering milestones. Those matters remain governed by the canonical implementation-order authority and the frozen V3 workspace contract.
 
-The earliest useful executable milestone is a **Canonical Core Slice**: authenticated durable ingestion → idempotent acceptance → D producer admission → typed candidate compilation → evidence/provenance validation → atomic D Canonical Commit → outbox replay → authorized canonical retrieval. This milestone is not yet a complete Brain because it does not prove Context Applied.
+The architectural prerequisites are:
 
-The earliest **complete Minimum Runnable Brain** must add: D/I Forget and authorization race enforcement → F projection/read suppression → G ContextVersion/Delivery → C exact final request/Provider Outcome → H authenticated evidence → G durable Applied → crash/retry/restore/anti-rollback tests. No earlier compiling skeleton or mock-only demo may be called complete.
+- **Semantic authority:** Each Owner's decisions, state transitions and evidence obligations are explicit. Unresolved semantics remain blocked or use an explicitly approved neutral boundary.
+- **Durable canonical state:** Accepted work, D producer admission, canonical commit, immutable versions, commit evidence and outbox state preserve their distinct authority and transaction boundaries.
+- **Protected access:** I authorization currentness and D Forget state are checked at protected operations, including retrieval, publication, dispatch and disclosure.
+- **Derived-state safety:** F projections and indexes remain derived, cannot manufacture verified evidence, and fail closed on incomplete or unknown currentness.
+- **Applied correctness:** G Full Applied is supported by the exact required C, H, I, D, COC and Storage evidence; dispatch or acknowledgement alone is insufficient.
+- **Recovery safety:** Recovery and restore establish current control high-waters before serving, and cannot resurrect forgotten content or roll back authoritative state.
+- **Independent evidence:** Conformance is established through observable invariant outcomes, fault and race evidence, and independent acceptance—not through compilation or a demonstration alone.
 
-README 明确表示实现按设计尚未启动，本路线图不声称已有 Rust Workspace 或可运行 Brain。
+The earliest safe completion claim is therefore bounded by the full set of architectural safety conditions, including recovery and independent acceptance. Partial capability demonstrations MUST be labelled by the exact properties they establish and MUST NOT be represented as a complete Brain.
 
-最早有价值的可执行里程碑是 **Canonical Core Slice**：认证持久摄取 → 幂等接收 → D Producer Admission → 强类型候选编译 → Evidence/Provenance 校验 → D 原子 Canonical Commit → Outbox 重放 → 授权后的规范检索。该里程碑还不是完整 Brain，因为它不证明 Context Applied。
-
-最早的**完整 Minimum Runnable Brain** 必须进一步实现：D/I Forget 和授权竞争执行 → F 投影/读取抑制 → G ContextVersion/Delivery → C 精确最终请求/Provider Outcome → H 认证证据 → G 持久 Applied → 崩溃/重试/恢复/防回滚测试。更早的可编译骨架或纯 Mock 演示都不能称为完成。
+V3 OD-01 freezes the Phase 1 physical database as one SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork`. Operational configuration, locking/concurrency, crash recovery and backup/restore remain validation matters within this approved profile; Assurance-L4 media-level irrecoverability assurance (validated encryption coverage, cryptographic key destruction, and treatment of WAL, backups and residual copies) is a separate safety obligation, not database selection.
 
 ## 2. Phase plan / 阶段计划
 
-| Phase | Work | Prerequisites | Owner(s) | Exit gate |
-|---|---|---|---|---|
-| P0 — Source freeze | Source inventory, exact branch heads, H/C integrity reconciliation, README path register, bilingual parity | Current main and all relevant Owner refs | A + all Owners | A0: every source pin/status/approval discoverable; H/C refs reconciled |
-| P1 — Semantic contracts | Fact/Claim ADR; D canonical transaction; D/Storage anchor row ownership; I PermissionEpoch/Forget; G Applied and C/H mapping | P0 | B + Governance; D + Storage; I; C/G/H | P1: no unowned P0 invariant; exact Owner decisions or explicit blocked state |
-| P2 — Schema prerequisites | Typed ID registry, neutral candidate schema, accepted receipt, work/lease, canonical rows, commit receipt/cursor, outbox, fence/barrier, evidence refs, Context/Applied records | P1 contracts; Fact/Claim either decided or typed neutral scope approved | B/D/E/F/G/H/I/Storage | P2: schema/validator/version compatibility and migration plan accepted |
-| P3 — Canonical Core Slice | Rust workspace, SQL transaction adapter, durable acceptance, work runner, D canonical store, provenance linkage, outbox and canonical read | P2 + one provisional storage profile with L1 proof | E + D + Storage + B | P3: crash-before/after-commit, duplicate, CAS and outbox tests pass |
-| P4 — Forget/Auth safe read and projection | I PEP/PermissionEpoch, D Fence/Producer barrier, E registration/replay, F scope-before-candidate and final revalidation, lexical projection | P3 + I/D/E/F exact interfaces | I + D + E + F + Storage | P4: Forget-ingestion/retrieval/index races and cross-scope tests pass |
-| P5 — Context/Applied vertical slice | G ContextVersion/Delivery, H delivery/materialization evidence, C final request and provider outcome, G Applied ledger | P1 Applied exact mapping + P2 schemas + P4 safe retrieval | C + G + H + I + D + Storage | P5: exact final request and Full Applied predicate tests pass |
-| P6 — Recovery and restore | Crash hooks, lease fencing, same-key replay, COC/Storage same-GID, backup restore quarantine, current I/D high-waters, anti-rollback | P3–P5; JF-10 owner acceptance | D + I + E + F + G + H + Storage + COC | P6: physical crash/failover/PITR/restore test evidence and no resurrection |
-| P7 — Independent acceptance | Full adversarial matrix, bilingual parity, source pin review, security review, independent integration reviewer | P0–P6 | Independent reviewer + all Owners | P7: no unowned critical invariant; all remaining OPEN items have owners/conditions |
-| P8 — Measured optimization | Vector, graph, cache, external broker/workflow, service split, model acceleration | P7 baseline and measured workload | Engineering + relevant Owners | P8: each adoption has reproducible trigger evidence and rollback path |
+The following gates describe architectural dependencies and the evidence required to establish conformance. They are not an implementation schedule, a crate-delivery plan, or an alternative implementation-order authority. The canonical implementation-order authority and frozen V3 contract govern implementation sequencing and workspace dependency structure.
+
+| Architectural gate | Required architectural condition | Blocking consequence if absent |
+|---|---|---|
+| A — Authority and semantics | Owner responsibilities, state ownership, evidence issuers and unresolved semantic decisions are explicit; blocked semantics remain blocked or use an approved neutral boundary | No claim of canonical meaning or authority may rely on an unresolved decision |
+| B — Contract and identity integrity | Typed identities, cursor/epoch namespaces, authorization bindings, Forget lineage, commit evidence and Applied evidence have unambiguous contracts | No protected operation may rely on ambiguous or interchangeable identity/evidence |
+| C — Durable canonical integrity | Durable acceptance, D admission, canonical commit, CAS, commit evidence and outbox preserve their required atomicity and idempotency invariants | No canonical-write or durable-acceptance correctness claim |
+| D — Protected retrieval and publication | I current authorization, D Forget state, scope-before-candidate, canonical revalidation and derived-state completeness are enforced | No protected retrieval, publication or disclosure claim |
+| E — Context and Applied integrity | Context, delivery, exact final request, provider outcome and G Applied are bound by the required identities and evidence | No Full Applied claim |
+| F — Recovery and restore safety | Indeterminate outcomes, leases, prepared participants where applicable, backup recovery and current control high-waters are reconciled before serving | No recovery, restore or anti-resurrection claim |
+| G — Independent acceptance | Required adversarial scenarios, owner evidence, bilingual parity and independent review establish the declared safety envelope | No complete Minimum Runnable Brain or production-readiness claim |
+| H — Measured extension | Any additional index, cache, broker, workflow product or topology change has measured justification and preserves authority, Forget and restore obligations | No extension or topology change may be treated as accepted |
+
+These gates express prerequisite relationships, not a prescribed sequence of implementation tasks. A gate may remain explicitly blocked while independent work proceeds, provided no dependent capability is represented as accepted and no blocked invariant is bypassed.
 
 ## 3. Documentation prerequisites / 文档前置条件
 
@@ -107,54 +124,60 @@ Before implementation freeze:
 | G Applied | Exact Context/Delivery/Applied identity and persistence predicate | No Full Applied claim |
 | C Provider | Exact final request, ProviderAttempt, CSubmitOutcome and same-key recovery | No provider handoff success claim |
 | H Wire | Exact schema/version, authentication, capability, observation replay and Adapter ACK | No external Adapter evidence acceptance |
-| Storage / COC | L1 anchor + L4 engine/profile + same-GID/restore evidence where applicable | No physical atomicity/recovery claim |
+| Storage / COC | L1 anchor + Assurance-L4 media-level irrecoverability assurance + separate same-GID/crash/restore recovery evidence where applicable | No physical atomicity/recovery claim |
 
 ## 5. Schema prerequisites / Schema 前置条件
 
-Schema work begins only after the corresponding Owner semantic decisions. Minimum families:
-- Domain: typed Actor/Principal/Scope/Environment refs; EventRef; MemoryId/MemoryVersionId; typed evidence/provenance refs; neutral candidate schema if Fact/Claim remains blocked.
-- Ingress: idempotency namespace/digest, AcceptedReceipt, CompileIntent, ProducerWorkItem, Attempt/Lease, terminal disposition.
-- Canonical: aggregate head, immutable version, lifecycle event, CanonicalCommit receipt/cursor, outbox event.
-- Forget: ForgetOperation, target set/lineage, ForgetFence, producer registry/high-water/barrier, dependency registration, target ACK/exception evidence.
-- Authorization: I PolicyDomain/PermissionEpoch, authenticated decision and single-use CommitAuthorizationReceipt binding; I retains own ledger semantics.
-- Storage: per-authority serialization anchor, prepared participant, VisibilityPointer, PublicationReceipt, outcome, same-GID/DB incarnation and restore proofs.
-- Retrieval: projection version/schema, partition-scoped IndexWatermark, completeness and stale/gap metadata.
-- Context/Applied: ContextVersion, ChangeSet, Delivery/attempt, H observation identities, C ProviderAttempt/CSubmitOutcome, G Applied identity/evidence revision.
-- Protocol: H schema revision, signed envelope, nonce/replay identity, capability epoch, evidence kind/coverage, C/G/I owner refs.
+Data representation is subordinate to the approved Owner contracts and the frozen architecture. This section defines semantic information that must be represented and validated; it does not prescribe tables, migrations, column layouts, serialization formats or persistence adapters.
 
-Do not invent a generic status field that collapses owner-specific states. Do not compare cursor/epoch namespaces as generic integers.
+The architecture must preserve the following distinct information:
+
+- **Identity and scope:** Authenticated Principal/Actor, Scope and Environment bindings; typed event, memory, version, operation and evidence identities.
+- **Ingress and durable work:** Idempotency namespace and request digest, accepted-work identity, logical execution identity, per-attempt identity, lease/fencing evidence and terminal disposition.
+- **Canonical state:** Immutable version identity, aggregate-head/CAS state, lifecycle ordering, D-issued commit evidence and the relationship between canonical commit and derived notification.
+- **Forget:** D-owned operation and fence identity, target lineage, producer registration and barrier evidence, target outcomes and unresolved exceptions.
+- **Authorization:** I-owned PolicyDomain and PermissionEpoch, authenticated decision evidence, protected-operation binding and commit authorization evidence.
+- **Storage consistency:** The distinction between authoritative state, prepared-participant identity, visibility decision, publication outcome and restore evidence. These concepts MUST NOT be collapsed into a generic status or inferred from absence in a local view.
+- **Retrieval:** Scope and canonical-reference binding, projection identity, watermark completeness, and explicit stale, gap or unknown knowledge.
+- **Context and Applied:** Context and delivery identities, Adapter observation evidence, exact final-request identity, provider outcome and G-owned Applied evidence revision.
+- **Protocol evidence:** Schema/version identity, authenticated caller and capability context, replay identity, evidence kind and coverage, and the responsible Owner reference.
+
+Cursor, epoch, generation and watermark namespaces MUST remain typed and non-interchangeable. Unknown, missing or incomplete evidence MUST remain distinguishable from a verified negative result. A representation MUST NOT permit a consumer to fabricate an authority-issued proof or infer terminality from missing data.
+
+The physical Phase 1 persistence boundary is fixed by V3 OD-01: one physical SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork`. The exact schema and operational parameters remain implementation and validation concerns under that frozen decision.
 
 ## 6. Core implementation sequence / 核心实现顺序
 
-1. Create Rust workspace with dependency direction: domain → core → storage/adapters → app composition.
-2. Add migration runner and one per-authority transaction adapter implementing the Storage L1 serialization anchor.
-3. Implement I-authenticated request context and fail-closed test PEP; do not expose a permissive fallback.
-4. Implement E AcceptedReceipt + idempotency + durable work intent transaction.
-5. Implement D producer registry/admission and stable work identity.
-6. Implement deterministic typed candidate validation; keep Fact/Claim neutral until ADR gate closes.
-7. Implement Evidence/Provenance binding and canonical reference validation.
-8. Implement D Canonical Store: immutable MemoryVersion, aggregate-head CAS, lifecycle event, CanonicalCommit receipt/cursor, outbox in one atomic transaction.
-9. Implement outbox worker and projection checkpoint with duplicate/out-of-order handling.
-10. Implement F structured/lexical retrieval with Scope-before-candidate and final D/I revalidation.
-11. Implement D/I Forget and F suppression at reads, writes, retries, cache and projection publication.
-12. Implement G ContextVersion/Delivery and C/H exact request evidence.
-13. Implement G Applied decision ledger and same-identity recovery.
-14. Implement restore quarantine and current COC/I/D/Storage high-water reconciliation.
-15. Run independent adversarial acceptance.
+This section states architectural dependency relationships only. It does not define crate creation order, workspace decomposition, adapter implementation order or a competing dependency graph. The exact workspace members, layer assignments and permitted dependency edges are frozen by the approved V3 architecture contract and MUST be followed without reinterpretation.
+
+The following relationships are mandatory:
+
+1. **Semantic decisions precede dependent claims.** Canonical Fact/Claim semantics must be approved, or the first slice must remain within an explicitly approved typed-neutral boundary.
+2. **Authority contracts constrain every consumer.** D alone issues Forget fences and commit cursors; I owns authorization and PermissionEpoch decisions; consumers validate evidence rather than minting or reconstructing it.
+3. **Durable acceptance is distinct from canonical commit.** Accepted work and its intent must be recoverable and idempotent; D canonical commit has one authoritative commit point and its required atomic write set.
+4. **Derived publication follows authoritative commit.** Outbox notification, projection work and index advancement cannot create canonical truth or bypass D/I gates.
+5. **Protected retrieval requires current evidence.** Scope is applied before candidate generation, followed by current D/I revalidation; unknown currentness suppresses affected results.
+6. **Applied follows exact delivery and request evidence.** G alone decides Applied from the required owner evidence; delivery or provider acknowledgement is not a substitute.
+7. **Restore precedes resumed operation.** Current COC, I, D and applicable Storage control state must be reconciled before workers, projections or serving resume.
+8. **Independent acceptance closes the safety claim.** The declared capability and failure envelope must be supported by adversarial evidence and independent review.
+
+All governed Phase 1 SQLite writes MUST respect the V3 single-file `brain.sqlite` decision and its single `SqliteUnitOfWork` coordination model. Nested transactions, implicit second connections, independent commits and alternate write coordinators are non-conforming.
+
+Any apparent conflict between these relationships and a proposed implementation sequence is resolved in favor of the frozen V3 architecture and canonical implementation-order authority. This roadmap does not authorize a different workspace DAG or transaction architecture.
 
 ## 7. Earliest runnable milestones / 最早可运行里程碑
 
-| Milestone | What exists | What may be claimed | What may NOT be claimed |
+The following states describe the scope of architectural claims that evidence may support. They are not build milestones, implementation phases or authorization to declare a capability complete merely because its components compile or run.
+
+| Architectural evidence state | Required demonstrated properties | Permitted claim | Claims that remain prohibited |
 |---|---|---|---|
-| M0 — Compiling skeleton | Rust crates, interfaces, empty adapters | Build succeeds | No Brain capability or correctness |
-| M1 — Canonical Core Slice | Durable accepted ingestion, D canonical commit, evidence refs, outbox and authorized canonical read | One local canonical memory path works under tested profile | No global Forget, full runtime Applied or restore safety |
-| M2 — Safe Retrieval Slice | M1 + I current authorization, D fence, F scope-before-candidate and suppression | Tested protected retrieval under defined races | No Adapter Applied or external recipient cleanup |
-| M3 — Full Minimum Runnable Brain | M2 + G Context, C final request/provider outcome, H evidence, G Applied, COC/Storage gates | Full vertical slice for the tested profile and declared failure envelope | No production scale/HA/physical erasure beyond tested evidence |
-| M4 — Production candidate | M3 + selected L4 deployment, HA/PITR, operator, security review and operational drills | Only the exact tested production candidate profile | No blanket guarantee beyond declared scope |
+| Canonical integrity established | Durable acceptance, D admission, canonical commit, immutable state, idempotency and outbox consistency are demonstrated | The tested canonical write path preserves its declared invariants | Global Forget completion, protected retrieval, Full Applied or restore safety |
+| Protected access established | Canonical integrity plus current I authorization, D Forget enforcement, scope-before-candidate and final revalidation are demonstrated under declared races | The tested protected retrieval path is safe within its declared envelope | External delivery, Full Applied or global physical erasure |
+| Applied evidence established | Protected access plus G Context/Delivery, authenticated H evidence, exact C final request/provider outcome and G Applied predicate are demonstrated | The tested vertical path satisfies the exact declared Applied outcome | Recovery safety beyond tested cases, production HA or guarantees outside the evidence scope |
+| Recovery and restore established | Required crash, retry, indeterminate-outcome, participant-resolution and restore anti-rollback conditions are demonstrated | The tested system recovers and restores safely within the declared failure envelope | Untested physical-erasure levels, deployment profiles or blanket production guarantees |
+| Independent acceptance complete | Required evidence is independently reviewed, open issues are bounded and owned, and all mandatory safety gates are satisfied | A complete Minimum Runnable Brain claim is permitted within the accepted scope | Any broader guarantee not established by the reviewed evidence |
 
-The earliest *canonical* runnable slice is M1. The earliest *complete Brain* slice is M3, and it cannot be declared before M3/P6 recovery and M7 independent acceptance gates are satisfied.
-
-最早可运行的**规范核心**是 M1；最早完整 Brain 是 M3，且必须在 M3/P6 恢复测试与 P7 独立验收门槛全部满足后才能宣布。
+No state may inherit a claim from a later or unrelated state. A successful build, a running demonstration, a mock-only integration or a logical reference-model result is not evidence of physical transaction, recovery, Forget or production conformance. Every claim MUST identify its tested scope and retain unresolved limitations as explicit limitations.
 
 ## 8. Automated, integration and recovery test gates / 自动化、集成与恢复测试门槛
 
@@ -214,9 +237,9 @@ A physical split is justified only by measured independent scaling, failure isol
 - **Current implementation status:** NOT STARTED by repository design; no code is claimed.
 - **Current earliest runnable milestone:** M1 can begin after P1/P2 contracts; it is not a complete Brain.
 - **Full minimum Brain:** M3 + P6 + P7.
-- **Technology selection:** SQLite vs PostgreSQL remains OPEN at L4.
+- **Phase 1 storage:** FROZEN by OD-01 as one physical SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork`; remaining work is conformance, locking/concurrency, crash-recovery and backup/restore verification of this approved profile. Assurance-L4 media-level irrecoverability verification (validated encryption coverage, cryptographic key destruction, and treatment of WAL, backups and residual copies) is a separate safety dimension, not a database-selection gate.
 - **Product stack:** no Qdrant/Temporal/Restate/DBOS/Redis/Neo4j/external broker required for the minimum candidate.
 - **Architecture freeze:** NOT AUTHORIZED by this roadmap.
 - **Implementation authorization:** requires Owner and governance gates.
 
-本路线图不授权架构冻结或生产实现。实现启动必须遵守 Owner 合同、L4 物理证据、P6 恢复测试和 P7 独立验收门槛。
+本路线图不授权架构冻结或生产实现。Phase 1 存储已由 OD-01 冻结为单一物理 SQLite 文件 `brain.sqlite`，并由单一 `SqliteUnitOfWork` 协调写入；剩余工作是验证该批准配置的符合性、锁定/并发、崩溃恢复及备份/恢复。Assurance-L4 媒体级不可恢复性验证（经过验证的加密覆盖、加密密钥销毁，以及 WAL、备份和残留副本的处置）属于独立安全维度，不是数据库选型门槛。实现启动仍必须遵守 Owner 合同、P6 恢复测试和 P7 独立验收门槛。
