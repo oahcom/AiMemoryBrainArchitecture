@@ -146,7 +146,7 @@ Logical Applied record fields:
 | coverage | Whether complete managed region is covered |
 | capability_epoch | Capability declaration under which applied |
 
-The exact managed-region digest is mandatory for Full Applied; its approved canonicalization profile must be versioned and independently verifiable without exposing sensitive content. Applied is an external Adapter attestation, not provider-side proof. See `applied-evidence-contract.md` / APPLIED-EVIDENCE-02 for the complete delivery identity and trusted-authority verification requirements.
+Full Applied requires the exact `agent-integration/managed-region/v1+sha-256` canonical byte stream and SHA-256 digest, plus `coverage = COMPLETE` under APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01B in `applied-evidence-contract.md`. The profile fixes field order, UTF-8 encoding, 64-bit big-endian length prefixes, entry-order sensitivity, empty-region treatment, and fail-closed exact-set coverage; implementations MUST use that definition rather than invent normalization. Applied remains an external Adapter attestation, not provider-side proof.
 
 **SUPERSEDED — §6 legacy optionality:** an optional inference-request correlation or optional managed-region digest cannot support Full Applied. APPLIED-EVIDENCE-02 / AE-02-01 requires the exact inference-request identity and exact managed-region digest bound to the complete delivery identity. The external provider mapping and production visibility evidence remain OPEN / UNKNOWN.
 

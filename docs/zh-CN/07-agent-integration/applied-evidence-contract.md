@@ -80,10 +80,11 @@ context_version_sequence: 42
 snapshot_digest:
   algorithm_profile: "<已批准的规范摘要配置>"
   value: "<精确规范有序快照字节的摘要>"
-managed_region_id: "<托管区域标识>"
+managed_region_id: "brain-managed-memory"
 managed_region_digest:
-  algorithm_profile: "<已批准的摘要配置>"
-  value: "<有效托管区域内容的摘要>"
+  algorithm_profile: "agent-integration/managed-region/v1+sha-256"
+  value: "<64 位小写十六进制字符>"
+coverage: "COMPLETE"
 agent_instance_id: "<Agent 实例>"
 adapter_id: "<Adapter>"
 adapter_instance_id: "<Adapter 实例>"
@@ -141,6 +142,30 @@ G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/
 - `AppliedAttestation` 必须由外部 Adapter 在最终推理边界产生。它必须绑定完整投递身份（逻辑 Delivery ID、唯一 DeliveryAttempt ID、Context ID、Context Session ID、不可变 ContextVersion ID 与序号、Agent/Agent-instance 身份、Adapter/Adapter-instance 身份、inference-boundary ID 和精确 inference-request ID），并绑定精确的 managed-region ID 与 digest。它还须绑定 snapshot digest；只有在可信 authority 使用固定且可独立验证的信任配置验证签发者/Adapter 身份及 Attestation 后，才可接受。
 - G 侧 ACK、本地持久化、本地 tombstone、成功的本地幂等重放、传输 receipt、H wire ACK 或 C/H Accepted 记录，均不是 `AppliedAttestation`。即使协议 ACK 是 I-10 要求的必要证据，它也不足以单独成立完整的 Applied 判定。
 - 若任一身份、digest、信任、currentness 或最终边界证据缺失、格式错误、不匹配、过期或无法验证，结果必须保持 Unknown/Pending，或按 owner 定义的失败类别拒绝。绝不得升级为 Applied。
+
+### AE-02-01A — managed-region 确定性 canonical bytes 与 digest
+
+以下 profile 是规范性且可直接执行的定义；解释它不依赖未来另行发布的 profile 文档。Profile 标识符必须精确为 `agent-integration/managed-region/v1+sha-256`。实现必须拒绝缺失、未知或拼写不同的 profile 标识符。Digest 算法是对下述 canonical byte string 执行 SHA-256；结果必须恰为 64 位小写十六进制字符。哈希前不得隐式执行文本规范化。
+
+1. 输入是在最终推理边界上的完整逻辑 `BrainManagedMemory` region，以权威 Context snapshot 及每个 entry 的精确 rendered bytes 表示。System/developer instructions、user input、安全策略、tool schemas、working state、传输 envelope，以及该 managed region 之外的字节均不纳入。
+2. 严格按以下顺序构造一个 byte string。首先写入 ASCII 字面字节 `agent-integration/managed-region/v1`（不带 NUL 终止符）。随后依次追加：(a) `context_id` 的 UTF-8 字节，前置其无符号 64 位 big-endian 字节长度；(b) `context_version`，作为无符号 64 位 big-endian 整数；(c) UTF-8 字面 region 标识符 `brain-managed-memory`，前置其无符号 64 位 big-endian 字节长度；(d) `entry_count`，作为无符号 64 位 big-endian 整数。
+3. 按权威 snapshot 现有 `entries` 数组顺序逐项追加 entry；不得排序。每个 entry 严格按以下顺序追加：`entry_id`、`memory_id`、`memory_version_id`、`content_hash`，每项均编码为精确 UTF-8 字节并前置无符号 64 位 big-endian 字节长度；随后追加 `rendered_bytes`（无符号 64 位 big-endian 整数）；最后追加 `rendered_content` 的精确 UTF-8 字节，并前置其无符号 64 位 big-endian 字节长度。
+4. 除上述明确规定的长度前缀外，字段之间不得插入分隔符、delimiter、终止符、padding、JSON wrapper、BOM 或额外长度前缀。整数恰为 8 字节、无符号、big-endian。字符串长度按 UTF-8 octet 计数，不按字符计数。若 UTF-8 无效、整数溢出、entry 的 rendered-byte 数量不等于其 `rendered_content` 的 UTF-8 字节长度，或 snapshot 的 `rendered_bytes` 不等于逐项 rendered-byte 数量的 checked sum，必须拒绝。不得 trim 空白、规范化 Unicode、改写换行符、折叠标识符大小写或规范化 content hash；这些字节均有意义。
+5. Entry 顺序敏感：重排 entry 会改变 canonical bytes 和 digest。不得静默丢弃空内容。仅当权威 snapshot 的 entry 数量为零且 `rendered_bytes = 0` 时，空 managed region 才有效；此时仍须对 header（domain、context identity/version、region 标识符及零 entry count）计算 hash。region 缺失不等于空 region，必须失败。
+
+上述 region digest 是对传入 digest 函数的 canonical region bytes 执行 SHA-256。这与参考 verifier 的 `SHA-256(actual_bytes)` 操作一致：canonicalization 在字节传入 verifier 之前完成。它与 attestation-authentication envelope 不同。后者使用独立的 `agent-integration/applied-attestation/v1` domain、字段顺序，并在每个字段字节前添加无符号 64 位 big-endian 长度前缀；不得将二者混淆，也不得把该 envelope 前置到或替代 managed-region digest 输入。Region digest 本身只使用步骤 1–4 定义的 canonicalization domain 和字段 framing。
+
+### AE-02-01B — 可机械判定的完整 coverage
+
+只有针对由 `context_id`、`context_version_id`/sequence 和 `snapshot_digest` 标识的精确权威 snapshot，以下所有检查均通过时，`coverage = COMPLETE` 才有效：
+
+- 必须覆盖的逻辑集合恰好是该 snapshot 完整且有序的 `entries` 数组，且位于唯一逻辑 region `brain-managed-memory` 内。每个预期 `entry_id` 必须在物化 region 中按相同顺序恰好出现一次；不得缺少预期 entry，也不得出现未引用/额外 entry。
+- Region 声明的 `entry_count` 必须等于权威 snapshot 的 entry 数量。每个 entry 的 `entry_id`、`memory_id`、`memory_version_id`、`content_hash`、`rendered_bytes` 及精确 `rendered_content` 字节，必须与 snapshot 对应 entry 完全相等。Rendered-byte 总数必须等于 snapshot 总数。必须基于完整有序集合重新计算 canonical byte string 和 digest，不得仅接受 Adapter 提供的 count 或 digest。
+- 若 Adapter 将一个逻辑 region 物理拆分为多个 fragment，每个 fragment 必须携带无歧义的从零开始的 entry index；verifier 必须在 canonicalization 前重建精确连续序列 `0..entry_count-1`。存在 gap、重复 index、重叠、fragment 乱序、fragment 缺失或同一 entry 出现在多个 fragment 中，均属于 coverage 失败。Fragment 边界是传输细节，不纳入 canonical bytes。
+- 任何其他 inference-request region 均不属于此 coverage 集合。未知 region 标识符、重复逻辑 managed region、与受保护/非 managed region 重叠、managed region 缺失或额外 entry，均必须 fail-closed。受保护 region 绝不能计入 managed-memory coverage。
+- 对于空的权威 snapshot，完整 coverage 是当前存在的 `brain-managed-memory` region 中明确的空集合，entry 数量和 rendered bytes 均为零。省略 region、snapshot 未知或无法建立权威预期集合，均不构成完整 coverage。
+
+任何缺失、额外、重复、重叠、乱序、截断、无法验证或不匹配的项目，都会使 coverage 成为 `INCOMPLETE`/Unknown，并禁止 Full Applied。生产者不得把部分 region、仅 entry-count 相等但 entry 不完全相等，或未与权威 snapshot/coverage 比较的匹配 digest 转换为 `COMPLETE`。`COMPLETE` 是对精确预期与实际有序 entry 序列的谓词，不是 Adapter 可自由声明的文本值。
 
 ### AE-02-02 — 权威 Forget 与 fail-closed 读路径抑制
 

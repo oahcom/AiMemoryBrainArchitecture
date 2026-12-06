@@ -76,10 +76,11 @@ context_version_sequence: 42
 snapshot_digest:
   algorithm_profile: "<approved canonical digest profile>"
   value: "<digest of exact canonical ordered snapshot bytes>"
-managed_region_id: "<managed region identifier>"
+managed_region_id: "brain-managed-memory"
 managed_region_digest:
-  algorithm_profile: "<approved digest profile>"
-  value: "<digest of effective managed-region contents>"
+  algorithm_profile: "agent-integration/managed-region/v1+sha-256"
+  value: "<64 lowercase hexadecimal characters>"
+coverage: "COMPLETE"
 agent_instance_id: "<Agent instance>"
 adapter_id: "<Adapter>"
 adapter_instance_id: "<Adapter instance>"
@@ -137,6 +138,30 @@ This refinement records the architecture disposition for #1124, #1135, #1150 and
 - `AppliedAttestation` is produced by the external Adapter at the final inference boundary. It binds the complete delivery identity (logical Delivery ID, unique DeliveryAttempt ID, Context ID, Context Session ID, immutable ContextVersion ID and sequence, Agent/Agent-instance identity, Adapter/Adapter-instance identity, inference-boundary ID and exact inference-request ID) together with the exact managed-region ID and digest. It also binds the snapshot digest and is accepted only after the issuer/Adapter identity and attestation are verified by a trusted authority under a pinned, independently verifiable trust profile.
 - A G-side ACK, local persistence, local tombstone, successful idempotent replay, transport receipt, H wire ACK, or C/H Accepted record is not an `AppliedAttestation`. Even a protocol ACK is necessary evidence only where I-10 requires it; it is not sufficient to establish the complete Applied predicate.
 - If any identity, digest, trust, currentness, or final-boundary evidence is absent, malformed, mismatched, stale, or unverifiable, the result remains Unknown/Pending or is rejected according to the owner-defined failure class. It MUST NOT be promoted to Applied.
+
+### AE-02-01A — deterministic managed-region canonical bytes and digest
+
+The following profile is normative and directly executable; a future profile document is not required to interpret it. The profile identifier is exactly `agent-integration/managed-region/v1+sha-256`. An implementation MUST reject an absent, unknown, or differently spelled profile identifier. The digest algorithm is SHA-256 over the canonical byte string below; the result is exactly 64 lowercase hexadecimal characters. There is no implicit text normalization before hashing.
+
+1. The input is the complete logical `BrainManagedMemory` region at the final inference boundary, represented by the authoritative Context snapshot and the exact rendered bytes for each entry. System/developer instructions, user input, safety policy, tool schemas, working state, transport envelopes, and bytes outside this managed region are excluded.
+2. Construct one byte string in this exact order. Start with the literal ASCII bytes `agent-integration/managed-region/v1` (no NUL terminator). Then append: (a) `context_id` as UTF-8 preceded by its unsigned 64-bit big-endian byte length; (b) `context_version` as an unsigned 64-bit big-endian integer; (c) the literal UTF-8 region identifier `brain-managed-memory`, preceded by its unsigned 64-bit big-endian byte length; (d) `entry_count` as an unsigned 64-bit big-endian integer.
+3. Append each entry in the authoritative snapshot's existing `entries` array order; do not sort. For each entry append, in order: `entry_id`, `memory_id`, `memory_version_id`, and `content_hash`, each encoded as exact UTF-8 bytes preceded by an unsigned 64-bit big-endian byte length; then `rendered_bytes` as an unsigned 64-bit big-endian integer; then `rendered_content` as exact UTF-8 bytes preceded by its unsigned 64-bit big-endian byte length.
+4. No separator, delimiter, terminator, padding, JSON wrapper, BOM, or additional length prefix is inserted between fields beyond the length prefixes explicitly specified above. Integer fields are exactly 8 bytes, unsigned, big-endian. String lengths count UTF-8 octets, not characters. Reject invalid UTF-8, integer overflow, a rendered-byte count unequal to the UTF-8 byte length of that entry's `rendered_content`, or a snapshot `rendered_bytes` unequal to the checked sum of its entries' rendered-byte counts. Do not trim whitespace, normalize Unicode, rewrite line endings, case-fold identifiers, or normalize content hashes; those bytes are significant.
+5. Entry order is significant: reordering entries changes canonical bytes and digest. Empty content is not silently dropped. An empty managed region is valid only when the authoritative snapshot has zero entries and `rendered_bytes = 0`; it still hashes the header (domain, context identity/version, region identifier, and zero entry count). An absent region is not an empty region and MUST fail.
+
+The region digest above is SHA-256 of the canonical region bytes as supplied to the digest function. This is consistent with the reference verifier's `SHA-256(actual_bytes)` operation: canonicalization occurs before those bytes are passed to the verifier. It is distinct from the attestation-authentication envelope. That envelope uses the separate `agent-integration/applied-attestation/v1` domain, ordered fields, and an unsigned 64-bit big-endian length prefix before each field's bytes; it MUST NOT be confused with, prepended to, or substituted for the managed-region digest input. The region digest itself has only the canonicalization domain and field framing defined in steps 1–4 above.
+
+### AE-02-01B — mechanically decidable complete coverage
+
+`coverage = COMPLETE` is valid only if all of the following checks pass against the exact authoritative snapshot identified by `context_id`, `context_version_id`/sequence, and `snapshot_digest`:
+
+- The required logical coverage set is exactly the full ordered `entries` array of that snapshot, within the single logical region `brain-managed-memory`. Every expected `entry_id` occurs exactly once in the materialized region, in the same order; no expected entry is missing and no unreferenced/extra entry is present.
+- The region's declared `entry_count` equals the authoritative snapshot entry count. Each entry's `entry_id`, `memory_id`, `memory_version_id`, `content_hash`, `rendered_bytes`, and exact `rendered_content` bytes equal the corresponding snapshot entry. The total rendered-byte count equals the snapshot total. The canonical byte string and digest MUST be recomputed from this complete ordered set, not accepted from an Adapter-supplied count or digest alone.
+- If the Adapter physically splits the one logical region into fragments, the fragments MUST carry an unambiguous zero-based entry index and the verifier MUST reconstruct the exact contiguous sequence `0..entry_count-1` before canonicalization. A gap, duplicate index, overlap, reordered fragment, missing fragment, or entry appearing in more than one fragment is a coverage failure. Fragment boundaries are transport details and are not included in canonical bytes.
+- No other inference-request region is part of this coverage set. An unknown region identifier, duplicate logical managed region, overlap with a protected/non-managed region, omitted managed region, or extra entry fails closed. Protected regions are never counted as managed-memory coverage.
+- For an empty authoritative snapshot, complete coverage is the explicit empty set in the present `brain-managed-memory` region with zero entries and zero rendered bytes. An omitted region, unknown snapshot, or inability to establish the authoritative expected set is not complete coverage.
+
+Any missing, extra, duplicate, overlapping, reordered, truncated, unverifiable, or mismatched item makes coverage `INCOMPLETE`/Unknown and prohibits Full Applied. A producer MUST NOT convert a partial region, an entry-count match without exact entry equality, or a matching digest without authoritative snapshot/coverage comparison into `COMPLETE`. `COMPLETE` is a predicate over the exact expected and actual ordered entry sequence, not a free-form Adapter assertion.
 
 ### AE-02-02 — authoritative Forget and fail-closed read suppression
 
