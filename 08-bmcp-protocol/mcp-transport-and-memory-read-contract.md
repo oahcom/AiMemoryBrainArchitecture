@@ -125,12 +125,12 @@ JSON-RPC 错误分类 MUST 按以下顺序执行：
 | 错误码 | 名称 | 触发条件 | 响应要求 |
 |---|---|---|---|
 | `-32700` | Parse error | JSON 文本无法解析，包含空消息帧 | `id` MUST 为 `null`；JSON 解析失败，无法从输入中提取请求 ID |
-| `-32600` | Invalid Request | JSON 合法，但消息无法被识别为 JSON-RPC Request 对象 | 若有效请求 `id` 可被无歧义提取，则原样回显；否则响应 `id` MUST 为 `null` |
+| `-32600` | Invalid Request | JSON 合法，但消息不符合 JSON-RPC 2.0 Request Object 信封结构 | 按 JSON-RPC 2.0 第 5 节回显可可靠识别的有效请求 `id`；否则响应 `id` MUST 为 `null` |
 | `-32601` | Method not found | 请求信封合法，但方法不存在 | 返回 Method not found |
 | `-32602` | Invalid params | 方法存在，但请求参数不符合方法契约 | 返回 Invalid params |
 | `-32000` | Server error | 请求已通过协议及参数验证，但服务端执行失败 | 返回服务端错误 |
 
-对于产生 JSON-RPC error response 的请求，若服务端能够从输入中无歧义地提取有效 `id`（JSON String、Number 或 Null），响应 MUST 原样回显该 `id` 值，不得转换其类型或值。响应 `id` MUST 为 JSON `null` 的情形仅限于 JSON 解析失败，或无法从输入中无歧义地提取有效请求 `id`。此 `id` 回显规则独立于错误码分类，不改变错误码分类结果。Notification MUST 遵守无响应语义，不得为其生成响应。
+对于产生 JSON-RPC error response 的请求，响应对象的 `id` MUST 遵循 JSON-RPC 2.0 第 5 节：仅当能够从原请求顶层对象中可靠识别有效 `id` 成员时，才 MUST 原样回显该值（String、Number 或 Null），不得转换其类型或值；若无法可靠识别有效请求 `id`，响应 `id` MUST 为 JSON `null`。不得从嵌套字段、非对象值或含糊/重复的 `id` 成员推断请求 ID。此响应 `id` 规则独立于错误码分类，不得改变错误码分类结果。Notification MUST 遵守无响应语义，不得为其生成响应。
 
 ### 3.3 Parse error 的强制语义
 
@@ -150,9 +150,9 @@ JSON-RPC 错误分类 MUST 按以下顺序执行：
 
 JSON 解析成功与 JSON-RPC 请求有效是两个独立判定。
 
-凡 JSON 合法但消息无法被识别为 JSON-RPC Request 对象的情形 MUST 分类为 `-32600`，不得分类为 `-32700`。此分类不取决于请求 `id` 是否存在或能否被无歧义提取。若有效请求 `id` 可被无歧义提取，`-32600` error response MUST 原样回显该 `id`；否则其响应 `id` MUST 为 JSON `null`。
+凡 JSON 合法但消息不符合 JSON-RPC 2.0 Request Object 信封结构的情形 MUST 统一分类为 `-32600`，不得分类为 `-32700`、`-32601`、`-32602` 或 `-32000`。这包括但不限于：顶层值不是对象、缺失或错误的 `jsonrpc: "2.0"`、`method` 缺失或类型不是 String，以及 `params` 存在但不是 Object 或 Array。此分类完全独立于 `id` 是否存在、有效或可被可靠提取；即使能可靠提取有效 `id`，也 MUST 保持 `-32600`。对应 error response 的 `id` MUST 严格按 JSON-RPC 2.0 第 5 节处理：仅在能从原请求顶层对象可靠识别有效 `id` 成员时原样回显，否则 MUST 为 JSON `null`。
 
-错误码分类 MUST 仅依据第 3.1 节规定的判定阶段及请求信封结构决定；`id` 的存在或可提取性 MUST NOT 改变错误码分类。对任何产生 error response 的请求，`id` 回显或置为 `null` 均遵循第 3.2 节的独立规则。
+错误码分类 MUST 仅依据第 3.1 节规定的判定阶段及 Request Object 信封结构决定；`id` 的存在、有效性或可提取性 MUST NOT 改变错误码分类。对任何产生 error response 的请求，`id` 回显或置为 `null` 均严格遵循第 3.2 节所述 JSON-RPC 2.0 第 5 节规则。
 
 `-32700` Parse error 响应的 `id` MUST 为 `null`，具体要求见第 3.3 节。
 

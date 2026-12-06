@@ -125,12 +125,12 @@ A later stage MUST NOT override an error category already established by an earl
 | Error code | Name | Trigger condition | Response requirement |
 |---|---|---|---|
 | `-32700` | Parse error | JSON text cannot be parsed, including an empty message frame | `id` MUST be `null`; JSON parsing failed, so the request ID cannot be extracted |
-| `-32600` | Invalid Request | JSON is valid, but the message cannot be recognized as a JSON-RPC Request object | Echo the valid request `id` if it can be unambiguously extracted; otherwise the response `id` MUST be `null` |
+| `-32600` | Invalid Request | JSON is valid, but the message does not conform to the JSON-RPC 2.0 Request Object envelope structure | Echo a reliably identifiable valid request `id` as required by JSON-RPC 2.0 Section 5; otherwise the response `id` MUST be `null` |
 | `-32601` | Method not found | The request envelope is valid but the method does not exist | Return Method not found |
 | `-32602` | Invalid params | The method exists but its parameters violate the method contract | Return Invalid params |
 | `-32000` | Server error | Server execution fails after protocol and parameter validation | Return a server error |
 
-For a request that produces a JSON-RPC error response, if the server can unambiguously extract a valid `id` (JSON String, Number, or Null) from the input, the response MUST echo that exact `id` value without converting its type or value. The response `id` MUST be JSON `null` only when JSON parsing fails or a valid request `id` cannot be unambiguously extracted from the input. This ID-echo rule is independent of error-code classification and MUST NOT change the classification result. Notifications MUST follow no-response semantics and MUST NOT receive a response.
+For a request that produces a JSON-RPC error response, the response object's `id` MUST follow JSON-RPC 2.0 Section 5: the server MUST echo the exact value (String, Number, or Null), without changing its type or value, only when a valid `id` member can be reliably identified in the original request's top-level object; if a valid request `id` cannot be reliably identified, the response `id` MUST be JSON `null`. The server MUST NOT infer an ID from nested fields, non-object values, or ambiguous/duplicate `id` members. This response-ID rule is independent of error-code classification and MUST NOT change the classification result. Notifications MUST follow no-response semantics and MUST NOT receive a response.
 
 ### 3.3 Mandatory Parse-Error Semantics
 
@@ -150,9 +150,9 @@ An empty message frame MUST follow the same parse-failure semantics.
 
 Successful JSON parsing and a valid JSON-RPC request are two independent determinations.
 
-Any valid JSON message that cannot be recognized as a JSON-RPC Request object MUST be classified as `-32600`, not `-32700`. This classification does not depend on whether a request `id` is present or can be unambiguously extracted. If a valid request `id` can be unambiguously extracted, the `-32600` error response MUST echo that exact `id`; otherwise its response `id` MUST be JSON `null`.
+Any valid JSON message that does not conform to the JSON-RPC 2.0 Request Object envelope structure MUST uniformly be classified as `-32600`, not `-32700`, `-32601`, `-32602`, or `-32000`. This includes, but is not limited to: a top-level value that is not an object; a missing or incorrect `jsonrpc: "2.0"`; a missing `method` or a `method` whose type is not String; and a present `params` whose type is neither Object nor Array. This classification is wholly independent of whether an `id` is present, valid, or reliably extractable; even when a valid `id` can be reliably identified, the classification MUST remain `-32600`. The corresponding error response's `id` MUST be handled strictly under JSON-RPC 2.0 Section 5: echo the valid `id` member only when it can be reliably identified in the original request's top-level object; otherwise it MUST be JSON `null`.
 
-Error-code classification MUST be determined solely by the decision stages and request-envelope structure specified in Section 3.1; the presence or extractability of an `id` MUST NOT change the error-code classification. Echoing the `id` or using `null` for it in an error response follows the independent rule in Section 3.2.
+Error-code classification MUST be determined solely by the decision stages and Request Object envelope structure specified in Section 3.1; the presence, validity, or extractability of an `id` MUST NOT change the error-code classification. Echoing the `id` or using `null` in an error response MUST follow strictly the JSON-RPC 2.0 Section 5 rule stated in Section 3.2.
 
 A `-32700` Parse error response MUST use `id: null`, as specified in Section 3.3.
 
