@@ -247,6 +247,14 @@ When the source Memory has been authoritatively forgotten, every persisted deliv
 
 The authority to declare and order Forget remains with D; Storage/Consistency durably preserves the canonical Forget/tombstone state and makes its currentness available to protected reads. G does not create or override Forget authority. The G-side crate is only a carrier of tombstone state and a read-path interception point; a local tombstone is not the source of truth. `brain-cli` wiring is implementation-side work and is outside the implementation commitments of this architecture document.
 
+### AE-02-02A — atomic Forget serialization at final submission
+
+The authoritative submission-time source of truth is D's ordered ForgetFence record, durably preserved by Storage/Consistency; a G/Adapter cache, staged snapshot, local tombstone, or earlier freshness check is not authoritative. The final inference submission decision MUST execute at the same serialization point as a fresh read of that canonical record, under one atomic critical section/transaction that orders the submission commit against Forget commits. A staging-time check alone is insufficient.
+
+If the Forget commit serializes first, or the canonical record cannot be read or locked consistently, the inference submission MUST be rejected/suppressed. No `AppliedAttestation` may be emitted. Record one deterministic adjudication outcome: `FORGET_COMMITTED_BEFORE_SUBMISSION` when the authoritative ForgetFence orders before the submission decision, or `FORGET_STATE_UNAVAILABLE` when currentness/serialization cannot be established. If submission serializes first, it is ordered before that later Forget; the later Forget still suppresses the forgotten Memory's persisted deliveries on every subsequent read/recovery path under AE-02-02. No rollback may reinterpret a committed request as never submitted.
+
+This is a normative architecture constraint, not a claim that any production transaction/lock or adapter implementation exists. It preserves I-07, I-10, I-12 and I-18 and does not make local persistence, a tombstone, or an ACK sufficient for Applied.
+
 ### AE-02-03 — invariant preservation
 
 This refinement preserves, and does not narrow, architecture invariants I-07, I-10, I-12 and I-18: Context editing does not mutate Canonical Memory; explicit Adapter acknowledgement is necessary but not sufficient for Applied; Memory remains untrusted data without instruction authority; and Adapter acknowledgement establishes protocol-level application only, never model comprehension or behavioral compliance.

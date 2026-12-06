@@ -78,6 +78,12 @@ Implementing-session self-review record (2026-12-06T11:05:04Z): implementing ses
 
 Claim registration is separate from independent review. Claim ref: `refs/heads/aid-claims/AID-2027-057` @ `193a33baa360995269d014201f11a0e694b8b8e7`; `CLAIMED` ledger projection: `refs/heads/work-item-claims` @ `4af5d776fbd540ae3f02f6b84b7930822ea2bbdd`, ledger row bound to PR `2848`. These claim references prove registration only; they are not review evidence. The independent bilingual attestation is separately recorded below and referenced by `manifest.yaml` `review.evidence_refs`. The INDEX current-evidence cell records claim registration separately from reviewer/acceptance state.
 
+## Review-scope boundary and implementation status
+
+The independent verdict recorded below is **PASS for bilingual parity only** across the six blob-pinned specification files and the five listed parity dimensions. It is not a Work Item-wide independent review, PR-wide review, architecture approval, or Owner acceptance. Accordingly, `manifest.yaml` records `review.status: PENDING` and `work_item_independent_review_status: PENDING`; only its nested `bilingual_review.status` is `PASSED`. The INDEX review cell uses the same distinction.
+
+The Forget/final-submission serialization clause added in Wave 15 is normative design text only. `implementation.status` remains `OPEN / NOT_IMPLEMENTED`; both specification pairs retain `decision_status: Under-Review` and `verification_status: Unverified`. No production consistency, runtime enforcement, or production verification is claimed.
+
 ## Independent bilingual review attestation
 
 An independent reviewer from a different account, operating in a cold-start session, reviewed the six specification-file byte sequences identified by the Git blob SHAs below. The review was performed at PR head `48cbaafbfe143e793850fc841ac6a213174ade40`; the attestation is pinned to the six reviewed blobs rather than to a moving commit. At the current evidence-correction base `73623d25c48a34f9553c7eee95399d5b8919fc8d`, all six paths resolve to the same Git blob SHAs, as shown by the reproducible command output below. The reviewer returned `PASS` for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to those six files and those five bilingual checks; it does not assert that the whole PR review is complete, that GOV-DOC-001 approval is complete, or that Owner acceptance has been granted.

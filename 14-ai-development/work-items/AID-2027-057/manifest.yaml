@@ -99,12 +99,11 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-057/session-evidence.md"
 
 implementation:
-  status: IMPLEMENTED
+  status: OPEN / NOT_IMPLEMENTED
   summary: >-
-    Recorded the existing bilingual INVALID_REGION_SPAN contract correction and
-    this conversation's session evidence. The claim and ledger operations are
-    executed by scripts/ci/claim_work_item.py against their dedicated remote refs;
-    no scripts files are added to the PR branch.
+    This work item records documentation and evidence only; the Forget/submission
+    serialization requirement is normative design, not an implemented runtime
+    mechanism. Production implementation and verification remain open.
   files_changed:
     - "14-ai-development/work-items/AID-2027-057/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
@@ -125,12 +124,14 @@ implementation:
 
 review:
   required: true
-  status: PASSED
-  implementation_identity: "ChatGPT conversation 6b150e60-0700-83e8-8f95-9b71abed31f8"
-  reviewer_identity: "conversation:6b154a0b-3210-83ec-bc86-f93d385f469c (independent reviewer session, account acct3)"
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2027-057/session-evidence.md"
-  blocker_reason: null
+  status: PENDING
+  scope: "Bilingual parity only across the six specification files; this is not a Work Item-wide independent review."
+  bilingual_review:
+    status: PASSED
+    reviewer_identity: "conversation:6b154a0b-3210-83ec-bc86-f93d385f469c (independent reviewer session, account acct3)"
+    verdict: PASS
+    pinning: "Six exact Git blob SHAs recorded in session-evidence.md; reviewed PR head 48cbaafbfe143e793850fc841ac6a213174ade40."
+    evidence_ref: "14-ai-development/work-items/AID-2027-057/session-evidence.md"
+  work_item_independent_review_status: PENDING
+  blocker_reason: "Only the six-file bilingual parity review is attested; no Work Item-wide independent review is recorded."
   exception_ref: null
-  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-  reviewed_head_sha: "48cbaafbfe143e793850fc841ac6a213174ade40"

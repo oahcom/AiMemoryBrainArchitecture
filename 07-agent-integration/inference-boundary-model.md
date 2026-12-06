@@ -218,6 +218,14 @@ If an operation cannot be applied, default to rejecting the delivery. Partial ap
 6. Brain serializes concurrent context changes; Adapter rejects unknown-base deltas.
 7. Request retries record whether they reuse the same context version or assemble a newer one.
 
+### 10.1 Authoritative Forget serialization at submission
+
+The authoritative source at the submission decision is D's ordered ForgetFence record as durably preserved by Storage/Consistency. The request assembler/Adapter MUST re-read that canonical record at the final submission boundary and serialize the read plus the submission commit in one atomic critical section/transaction against Forget commits. The serialization point, not staging time, determines the order.
+
+If Forget commits first, or the authoritative record cannot be read/serialized consistently, reject or suppress submission, emit no Applied attestation, and persist exactly one deterministic adjudication outcome: `FORGET_COMMITTED_BEFORE_SUBMISSION` for the first case or `FORGET_STATE_UNAVAILABLE` for the second. If submission serializes first, it precedes the later Forget; the later Forget still suppresses the affected persisted delivery on every subsequent read/recovery path. Do not rollback or relabel an already committed request. A local tombstone/cache is not the source of truth.
+
+This is a normative design requirement only; implementation remains OPEN / NOT_IMPLEMENTED and verification remains Unverified. It preserves I-07, I-10, I-12 and I-18, and does not make local persistence or protocol ACK equivalent to Applied.
+
 ## 11. Offline, reconnect, restart, mismatch
 
 **Adapter offline:** Brain tracks pending delivery subject to TTL/retention. Agent continues without fresh proactive updates. No Applied claim.

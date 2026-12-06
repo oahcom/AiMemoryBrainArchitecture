@@ -247,6 +247,14 @@ Verifier 必须依据完整 inventory 和精确 request 字节应用以下规则
 
 声明并排序 Forget 的权威仍属于 D；Storage/Consistency 负责持久保存 canonical Forget/tombstone 状态，并向受保护读路径提供其 currentness。G 不创建或覆盖 Forget 权威。G 侧 crate 仅承载 tombstone 状态并作为读路径拦截点；本地 tombstone 不是事实来源。`brain-cli` 接线属于实现侧工作，不属于本文档的实现承诺范围。
 
+### AE-02-02A — 最终提交时的 Forget 原子序列化
+
+提交时的权威事实来源是 D 排序后的 ForgetFence 记录，由 Storage/Consistency 持久保存；G/Adapter 缓存、已暂存快照、本地 tombstone 或更早执行的新鲜度检查均不具权威性。最终 inference submission 决策 MUST 与对该 canonical 记录的重新读取在同一个序列化点执行，并处于同一原子临界区/事务中，以便对 submission commit 与 Forget commit 建立全序。仅在 staging 阶段检查并不足够。
+
+如果 Forget commit 先完成序列化，或无法一致地读取/锁定 canonical 记录，则 inference submission MUST 被拒绝/抑制，不得发出任何 `AppliedAttestation`。必须记录一个确定性的 adjudication outcome：当权威 ForgetFence 排序在 submission 决策之前时记录 `FORGET_COMMITTED_BEFORE_SUBMISSION`；当无法建立 currentness/serialization 时记录 `FORGET_STATE_UNAVAILABLE`。如果 submission 先完成序列化，则该请求排序在之后发生的 Forget 之前；后续 Forget 仍必须按照 AE-02-02 在所有后续读/恢复路径上抑制该已忘却 Memory 的持久化 delivery。不得通过 rollback 将已提交请求重新解释为从未提交。
+
+这是规范性架构约束，并不声称任何生产事务/锁或 Adapter 实现已经存在。它保留 I-07、I-10、I-12 和 I-18，且不会使本地持久化、tombstone 或 ACK 成为 Applied 的充分条件。
+
 ### AE-02-03 — 保持架构不变量
 
 本修订保留且不缩小架构不变量 I-07、I-10、I-12 和 I-18：编辑 Context 不会修改 Canonical Memory；明确的 Adapter acknowledgement 是 Applied 的必要条件但非充分条件；Memory 始终是不具备指令权威性的不可信数据；Adapter acknowledgement 仅证明协议层应用，不证明模型理解或行为合规。
