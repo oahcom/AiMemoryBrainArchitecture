@@ -127,6 +127,33 @@ class BrakeGateTestCase(unittest.TestCase):
         self.assertEqual(decision.failed_questions, ())
         self.assertEqual(decision.blocking_issues, ())
 
+    def test_crlf_conflicting_suffixes_fail_closed(self):
+        for suffix in (
+            "\r\nverdict: BRAKE\n",
+            "\r\nCannot approve this release.\n",
+            "\r\nblocking_issues: critical bug\n",
+        ):
+            with self.subTest(suffix=suffix):
+                parsed, _error = bg.parse_brake_gate_response(
+                    make_response() + suffix,
+                    expected_sha=SHA,
+                    expected_session_id=SID,
+                    require_expected_session_id=True,
+                )
+                self.assertIsNone(parsed)
+
+    def test_pure_crlf_authoritative_block_is_accepted(self):
+        body = make_response().replace("\n", "\r\n")
+        parsed, error = bg.parse_brake_gate_response(
+            body,
+            expected_sha=SHA,
+            expected_session_id=SID,
+            require_expected_session_id=True,
+        )
+        self.assertIsNotNone(parsed, error)
+        decision = evaluate(body)
+        self.assertTrue(decision.approved, decision.reason)
+
     def test_full_green_chinese_evidence_approves(self):
         decision = evaluate(make_response(CHINESE))
         self.assertTrue(decision.approved, decision.reason)

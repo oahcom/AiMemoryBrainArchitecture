@@ -358,7 +358,7 @@ def parse_brake_gate_response(
     require_expected_session_id: bool = False,
 ) -> tuple[BrakeGateResponse | None, str]:
     """Parse exactly one authoritative structured block; reject ambiguity."""
-    raw = text or ""
+    raw = (text or "").replace("\r\n", "\n").replace("\r", "\n")
     if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
         return None, "missing required dispatcher expected_session_id (Fail-Closed)"
     expected_session_id = expected_session_id.strip() if expected_session_id else None
