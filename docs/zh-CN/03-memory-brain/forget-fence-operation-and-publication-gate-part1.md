@@ -2,9 +2,9 @@
 
 - 文档 ID：D-FORGET-GATE-001-P1
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5`；当前仓库不存在可解析的规范性源文件。
+- 源文件版本：根级规范源 `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；627 行）。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示规范源已经缺失。
 - 对应英文：[Part 1 — Forget Fence Atomicity, Producer Admission and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
-- 源规范：DEREFERENCED — 原规范源路径 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)（Blob `a090c79ff79de0c88d309281fcc6edfce4ac91ca`；仅为对照文本，不是规范性替代源）。
+- 源规范：本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
 - 覆盖源规范第 1–5 节
 
 ## 1. 规范性不变量
