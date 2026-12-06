@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "The executed prompt snapshot SHA-256 and byte count are placeholders until the exact user-supplied local file is committed and measured."
+      last_verification_note: "The prompt snapshot SHA-256 and UTF-8 byte count were measured from the committed prompt-v1.md bytes; source provenance remains NOT_VERIFIED and the implementing session reference remains NOT_RECORDED."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -51,12 +51,12 @@ document_metadata:
 - Role: CORRECTOR
 - Date: 2026-12-06
 - Attribution: user-authorized operator (delegated by account owner)
-- Implementing AI session identifier: NOT_RECORDED
+- Implementing AI session identifier: NOT_RECORDED (the original platform session identifier was not captured in the evidence record and cannot be independently recovered from the operator-supplied reference)
 - Executed prompt source: `D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
 - Snapshot repository path: `14-ai-development/work-items/AID-2027-061/prompt-v1.md`
 - Snapshot SHA-256: `7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00`
 - Snapshot UTF-8 bytes: `5255`
-- Snapshot provenance: USER_SUPPLIED_LOCAL_FILE_NOT_YET_VERIFIED
+- Snapshot provenance: NOT_VERIFIED (the committed snapshot bytes were measured, but the original external source file was not independently available for byte-for-byte comparison)
 - Round 1 independent reviewer reference: `conversation:6b1527e7-25f4-83ee-8872-e5ab35e67b93` (acct6; reviewer result supplied by the operator; direct session readback NOT_VERIFIED)
 
 ## Session role / use case
@@ -77,7 +77,7 @@ at:
 
 `14-ai-development/work-items/AID-2027-061/prompt-v1.md`
 
-The SHA-256 and byte count MUST be measured from the committed file bytes and then copied into this document and `manifest.yaml`. No hash or byte count is inferred or fabricated here.
+The committed snapshot SHA-256 and byte count were measured from the local file bytes and match the manifest. The original external source file was not independently available for byte-for-byte comparison, so source provenance remains NOT_VERIFIED.
 
 ## AI-visible repository observations
 
@@ -125,6 +125,12 @@ This is selected to remove the PR-introduced canonical-status self-test failure.
 ## M08 ownership boundary
 
 M08 owns the Principal/Actor/Authorization axis. PR #2874 currently changes the two English and zh-CN Principal mirrors. The root Principal source and the full #1136 axis are handed to M08 for coordinated treatment. PR #2865 excludes all Principal files and does not claim to close #1136.
+
+## AI-visible output
+
+NOT_RECORDED
+
+The complete response from the original implementing session was not captured as a durable transcript or output artifact. Only the factual summary in this record remains; no transcript is reconstructed or fabricated.
 
 ## AI-visible output limitations
 
