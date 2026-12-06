@@ -69,7 +69,7 @@ The architectural prerequisites are:
 
 The earliest safe completion claim is therefore bounded by the full set of architectural safety conditions, including recovery and independent acceptance. Partial capability demonstrations MUST be labelled by the exact properties they establish and MUST NOT be represented as a complete Brain.
 
-The approved Phase 1 physical database decision is one physical SQLite file, `brain.sqlite`, under V3 OD-01. Any legacy statement in this roadmap that describes SQLite versus PostgreSQL as an open Phase 1 selection is superseded by that decision. Operational SQLite configuration and measured limits remain validation matters, not competing database choices.
+V3 OD-01 freezes the Phase 1 physical database as one SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork`. Operational configuration, locking/concurrency, crash recovery and backup/restore remain validation matters within this approved profile; L4 encryption/key-destruction physical-erasure evidence is a separate safety obligation, not database selection.
 
 ## 2. Phase plan / 阶段计划
 
@@ -227,9 +227,9 @@ A physical split is justified only by measured independent scaling, failure isol
 - **Current implementation status:** NOT STARTED by repository design; no code is claimed.
 - **Current earliest runnable milestone:** M1 can begin after P1/P2 contracts; it is not a complete Brain.
 - **Full minimum Brain:** M3 + P6 + P7.
-- **Technology selection:** SQLite vs PostgreSQL remains OPEN at L4.
+- **Phase 1 storage:** FROZEN by OD-01 as one physical SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork`; remaining work is conformance, locking/concurrency, crash-recovery and backup/restore verification of this approved profile. L4 physical-erasure verification (encryption coverage, key destruction and residual-copy handling) is a separate safety dimension, not a database-selection gate.
 - **Product stack:** no Qdrant/Temporal/Restate/DBOS/Redis/Neo4j/external broker required for the minimum candidate.
 - **Architecture freeze:** NOT AUTHORIZED by this roadmap.
 - **Implementation authorization:** requires Owner and governance gates.
 
-本路线图不授权架构冻结或生产实现。实现启动必须遵守 Owner 合同、L4 物理证据、P6 恢复测试和 P7 独立验收门槛。
+本路线图不授权架构冻结或生产实现。Phase 1 存储已由 OD-01 冻结为单一物理 SQLite 文件 `brain.sqlite`，并由单一 `SqliteUnitOfWork` 协调写入；剩余工作是验证该批准配置的符合性、锁定/并发、崩溃恢复及备份/恢复。L4 物理擦除验证（加密覆盖、密钥销毁及残留副本处理）属于独立安全维度，不是数据库选型门槛。实现启动仍必须遵守 Owner 合同、P6 恢复测试和 P7 独立验收门槛。

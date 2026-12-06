@@ -271,14 +271,16 @@ The next review cycle must request these precise decisions, not generic approval
 - **I + D + Storage + COC:** define the receipt/epoch/fence/quorum ordering and recovery protocol without claiming a cross-log ACID transaction.
 - **I + D + E/F/G/H/Storage:** close Forget producer/recipient/backup inventory and target evidence; specify exception governance.
 - **C + G + H + I + D + Storage + COC:** exact-review all Applied identity fields and final-request evidence, resolve G's source discrepancy, and pin one compatible schema bundle.
-- **Storage + Engineering:** run the SQLite/PostgreSQL profile comparison against the same conformance suite before L4 selection.
+- **Storage + Engineering:** verify the approved OD-01 SQLite profile against the same conformance suite: one physical `brain.sqlite`, one `SqliteUnitOfWork`, locking/concurrency, crash recovery and backup/restore. L4 physical-erasure evidence (encryption coverage, key destruction and residual-copy handling) is a separate safety proof; it is not database selection.
+- **存储 + 工程：** 使用同一符合性测试套件验证 OD-01 已批准的 SQLite 配置：单一物理文件 `brain.sqlite`、单一 `SqliteUnitOfWork`、锁定/并发、崩溃恢复及备份/恢复。L4 物理擦除证据（加密覆盖、密钥销毁及残留副本处理）是独立安全证明，不属于数据库选型。
 - **A + all Owners:** correct source inventory/path-map and complete bilingual normative parity ledger.
 
 ## 9. Evidence ceiling and non-claims / 证据上限与不作出的声明
 
 - This integration review is documentation-only and non-normative.
 - No ARCH PR or PRODUCT-FIRST PR is merged or approved by this review.
-- No Fact/Claim ADR, Evidence authority assignment, L4 DB, Cedar deployment, BMCP schema bundle or Applied wire mapping is frozen.
+- No Fact/Claim ADR, Evidence authority assignment, Cedar deployment, BMCP schema bundle or Applied wire mapping is frozen. OD-01 Phase 1 storage is frozen as one SQLite file; L4 physical-erasure evidence (encryption coverage and key destruction) remains a separate unverified safety obligation.
+- **尚未冻结：** Fact/Claim ADR、Evidence 权威分配、Cedar 部署、BMCP Schema Bundle 或 Applied Wire Mapping。OD-01 已将 Phase 1 存储冻结为单一 SQLite 文件；L4 物理擦除证据（加密覆盖及密钥销毁）仍是独立且尚未验证的安全义务。
 - C 19/19 and H 11/11 are bounded candidate conformance evidence at their cited commits, not production or end-to-end proof.
 - F 19/19 is a deterministic in-memory anti-resurrection reference model, not a real database/index/cache concurrency or restore test.
 - PR #88 bounded formal model results are not unbounded proof or production implementation.

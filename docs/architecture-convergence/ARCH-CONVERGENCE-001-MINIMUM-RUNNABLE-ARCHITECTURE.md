@@ -45,7 +45,7 @@ document_metadata:
 # ARCH-CONVERGENCE-001 — 最小可运行架构
 
 - Workstream: E — Minimal Technology Architecture & Runnable Vertical Slice
-- Status: **DRAFT / IMPLEMENTATION-READY PROPOSAL TARGET / NOT A TECHNOLOGY FREEZE**
+- Status: **DRAFT / IMPLEMENTATION-READY PROPOSAL TARGET / PHASE 1 STORAGE FROZEN BY OD-01**
 - Review anchor: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Primary sources: TAB-001 Blob `7b6f2d139217dbe13ab3a3af31bfbff525f20e71`; PRODUCT-FIRST PRs #74–#79; Storage/D L1 ADR Blob `bb544ba2f346bdc130d524bd5c7310d86f367988`; ARCH-A/B/C/D Draft PRs #99/#101/#103/#104.
 - Authority rule: technology topology may consolidate processes, crates and databases; it may not merge or delegate Brain semantic authorities.
@@ -56,7 +56,7 @@ document_metadata:
 
 A–I remain logical authority boundaries. They do not require nine services, nine databases or nine crates. Canonical Memory Truth, Evidence/Provenance, Authorization, Forget, Lifecycle and Context Applied remain explicit Brain authorities.
 
-The Storage/D ADR has already selected L1 Option A: one logical serializable transaction domain per Canonical Memory authority. This does not select the physical database product. L4 remains open. SQLite local and PostgreSQL server are candidate profiles; neither is frozen. The first implementation must demonstrate the same semantic transaction and recovery contract on whichever profile is selected.
+The Storage/D decision and V3 OD-01 freeze Phase 1 physical storage as one SQLite file, `brain.sqlite`, with one `SqliteUnitOfWork` coordinating governed writes in one SQLite write transaction. L1's logical serializable transaction domain and OD-01's physical-file constraint are binding; PostgreSQL is not a Phase 1 alternative. Remaining storage work verifies conformance of this approved SQLite profile: locking/concurrency, crash recovery and backup/restore. L4 physical-erasure proof—encryption coverage, cryptographic key destruction and treatment of WAL/backup/residual copies—is a separate safety dimension and MUST NOT be conflated with database selection.
 
 The first implementation should WRAP a narrow SQL-backed job runner, not adopt a general workflow engine. Start with structured and lexical retrieval. Defer vector DB, graph DB, distributed cache, external broker and workflow engine until measurable adoption triggers are met. Use one replaceable Agent/Provider adapter; MCP is optional at the tool edge and BMCP remains H-owned.
 
@@ -66,7 +66,7 @@ The first implementation should WRAP a narrow SQL-backed job runner, not adopt a
 
 A–I 仍是逻辑权威边界，不要求九个服务、九个数据库或九个 Crate。Canonical Memory Truth、Evidence/Provenance、Authorization、Forget、Lifecycle 和 Context Applied 仍由 Brain 明确掌握。
 
-Storage/D ADR 已选择 L1 Option A：每个 Canonical Memory Authority 使用一个逻辑 Serializable Transaction Domain。这并未选择物理数据库产品，L4 仍 OPEN。SQLite 本地 Profile 与 PostgreSQL 服务端 Profile 均为候选，尚未冻结。首个实现必须在选定 Profile 上证明相同的语义事务和恢复合同。
+Storage/D 决策与 V3 OD-01 已将 Phase 1 物理存储冻结为单一 SQLite 文件 `brain.sqlite`，由单一 `SqliteUnitOfWork` 在一个 SQLite 写事务中协调受治理的写入。L1 的逻辑 Serializable Transaction Domain 与 OD-01 的物理文件约束均具有约束力；PostgreSQL 不是 Phase 1 候选方案。剩余存储工作是验证该批准 SQLite 配置的符合性：锁定/并发、崩溃恢复及备份/恢复。L4 物理擦除证明——加密覆盖、加密密钥销毁以及 WAL/备份/残留副本处理——属于独立安全维度，绝不能与数据库选型混为一谈。
 
 首版应 WRAP 窄范围 SQL Job Runner，而不是采用通用 Workflow Engine。先实现结构化和全文检索；向量数据库、图数据库、分布式缓存、外部 Broker 和 Workflow Engine 均推迟到满足可测量采用触发条件后。使用一个可替换 Agent/Provider Adapter；MCP 是可选工具边缘协议，BMCP 继续由 H 管理。
 
@@ -123,7 +123,7 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 | Forget / recovery | BUILD | D fence/barrier, I global inventory/exception, owner-specific cleanup and restore proofs | DELETE endpoint or product filter is insufficient |
 | Durable execution | WRAP | SQL work table, leases, attempts, transactional outbox, idempotent handlers and reconciliation | PR #75 recommends narrow SQL runner; Temporal/Restate/DBOS deferred |
 | Structured retrieval | BUILD | F query planner and D/I revalidation over canonical typed refs | Required for MVP; product-native retrieval cannot authorize |
-| Lexical retrieval | ADOPT (candidate technology; FTS5 admission `TO_VALIDATE`) | Native SQLite FTS5 or PostgreSQL FTS per selected storage profile | No separate search cluster initially |
+| Lexical retrieval | CANDIDATE ONLY (`TO_VALIDATE`) | SQLite FTS5 candidate within the approved Phase 1 SQLite profile; no PostgreSQL FTS alternative | Public Port integration, multilingual behavior and Forget/WAL/backup physical-erasure evidence must be verified |
 | Vector retrieval | DEFER / EXTEND later | Optional pgvector or embedded ANN after labeled recall/latency evaluation | Qdrant adds second consistency/Forget/restore surface |
 | Graph retrieval | DEFER | Typed SQL edges and bounded recursive queries first | Neo4j not required for initial graph semantics |
 | Context / Applied | BUILD | G ContextVersion/Delivery/Applied ledger; C final request; H evidence transport | No product ACK can replace exact Applied evidence |
@@ -138,6 +138,8 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 | Test infrastructure | BUILD | Contract, property, concurrency, fault injection, cross-profile and independent acceptance | No vendor product substitutes for Brain safety tests |
 | External message broker | DEFER | SQL Outbox polling first | Add only when measured throughput/backpressure requires it |
 | Distributed workflow engine | DEFER | Durable SQL state and bounded workers first | Execution ACK never proves business completion |
+
+**Phase 1 技术依赖裁定：** OD-01 已批准单一物理 SQLite 文件 `brain.sqlite`，并要求所有受治理写入经由单一 `SqliteUnitOfWork`。SQLite + WAL 是 Phase 1 已批准配置；PostgreSQL 不是 Phase 1 替代方案。SQL Migration 必须在该单文件配置内验证；SQLite FTS5 仅为 `TO_VALIDATE` 候选；pgvector 与 DBOS 不属于 Phase 1，除非未来另行批准架构变更。锁定/并发、崩溃恢复、备份/恢复验证以及 L4 加密/密钥销毁物理擦除证明均是独立的符合性或安全验证工作，不会重新开启数据库选型。
 
 **Lexical retrieval scope note / 词法检索范围限定（2026-12-02）：** `ADOPT` in this matrix selects a **candidate** technology for the storage profile. It is not an FTS5 admission decision, a physical-erasure decision, or a production-readiness claim. This PR's authorized scope is pure-architecture documentation: it records architectural constraints and does not implement or certify runtime code. Runtime implementation artifacts and their verification are outside this PR's authorized change scope and must be evidenced separately. FTS5 remains **`TO_VALIDATE`**; this architecture record does not establish an approved public memory-storage Port integration or a running lexical fallback. Promotion requires separate implementation evidence that the public Port is wired plus `SC-04..18` / `TAB-G1..G5` / Forget physical erasure verified green and consistent, including WAL, backup copies (`Connection.backup()`, `VACUUM INTO`, pre-delete copies) and connection-level PRAGMA state — not only the main database file. **词法检索范围限定（2026-12-02）：** 此矩阵中的 `ADOPT` 仅表示为存储配置选择**候选**技术，不构成 FTS5 准入决定、物理擦除决定或生产就绪声明。本 PR 的授权范围仅限纯架构文档：记录架构约束，不实现或认证运行时代码。运行时实现工件及其验证不属于本 PR 的授权变更范围，必须由独立证据证明。FTS5 仍为 **`TO_VALIDATE`**；本架构记录并未证明公共 memory-storage Port 已获批准并完成集成，也未证明存在正在运行的词法回退路径。晋级必须由独立实现证据证明公共 Port 已接通，并证明 `SC-04..18` / `TAB-G1..G5` / Forget 物理擦除验证均为绿色且一致；物理擦除范围包括 WAL、备份副本（`Connection.backup()`、`VACUUM INTO`、删除前副本）及连接级 PRAGMA 状态，而不仅是主数据库文件。
 
@@ -166,6 +168,11 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 No alternative database profile is being evaluated for Phase 1. Any future change to the approved physical database decision requires explicit Owner reapproval and a successor architecture decision; operational calibration cannot silently change the selected database.
 
 ### 4.3 Validation and acceptance rule
+
+**L4 physical-erasure boundary:** L4 verifies encryption coverage, cryptographic key destruction, and treatment of WAL, backup and residual copies to establish that the relevant physical copies are unrecoverable. This proof is independent of database-product selection and does not reopen OD-01's frozen Phase 1 SQLite decision.
+
+**L4 物理擦除边界：** L4 验证加密覆盖、加密密钥销毁及 WAL、备份和残留副本的处置，以证明相关物理副本不可恢复。该证明独立于数据库产品选择，不会重新打开 OD-01 已冻结的 Phase 1 SQLite 决策。
+
 
 Validation MUST establish that the approved SQLite architecture satisfies the required invariants. It is not a process for choosing between database products.
 
@@ -276,12 +283,12 @@ Required rules:
 | Technology | Initial status | Why | Trigger to reconsider |
 |---|---|---|---|
 | Rust + Tokio + Serde | RECOMMENDED | TAB-001 direction and core implementation fit | Revisit only for measured ecosystem/latency issue |
-| SQL migrations | BUILD/ADOPT | Versioned schema and repeatable migration | Need multi-profile migration tests |
-| SQLite + WAL | CANDIDATE local | Embedded local-first profile | Write contention, multi-host, HA or recovery limitations measured |
-| PostgreSQL | CANDIDATE server | Multi-writer/server profile; PostgreSQL 18.7 JF-10 probes exist | Workload/HA requirement and physical conformance |
+| SQL migrations | BUILD/ADOPT | Versioned schema and repeatable migration for the approved SQLite profile | Migration compatibility and rollback evidence within the single-file profile |
+| SQLite + WAL | APPROVED — OD-01 Phase 1 | The sole physical database file is `brain.sqlite`; governed writes use one `SqliteUnitOfWork` | Verify locking/concurrency, crash recovery, backup/restore and the declared operating envelope; no alternate Phase 1 database |
+| PostgreSQL | NOT A PHASE 1 ALTERNATIVE | OD-01 freezes Phase 1 to one physical SQLite file, `brain.sqlite` | Any future change requires an explicit superseding Owner/governance decision; it is not an L4 validation outcome |
 | SQL Outbox + Work Table | WRAP | Narrow durable execution with one transaction authority | Throughput/backpressure/worker scaling measurements |
-| PostgreSQL FTS / SQLite FTS5 | ADOPT by profile (candidate; FTS5 status `TO_VALIDATE`, see §3 scope note) | Native lexical retrieval | Multilingual corpus proves inadequate |
-| pgvector | EXTEND later | Candidate vector search in SQL | Labeled recall/latency and scope-filter benchmark |
+| SQLite FTS5 | CANDIDATE ONLY (`TO_VALIDATE`; see §3 scope note) | Native lexical retrieval within the approved Phase 1 SQLite profile | Multilingual corpus and Forget/WAL/backup physical-erasure evidence pass; no PostgreSQL FTS alternative in Phase 1 |
+| pgvector | NOT IN PHASE 1 | PostgreSQL extension is outside the approved Phase 1 SQLite profile | Requires a separately approved future architecture change and evidence; not implied by OD-01 |
 | Qdrant | DEFER | Separate consistency, Forget, backup and restore plane | Measured scale/sharding/ANN need after dual-store proof |
 | Tantivy | DEFER | Embedded Rust full-text alternative | FTS ranking/tokenization/throughput failure measured |
 | Neo4j | DEFER | Typed SQL edges sufficient initially | Recursive graph workloads exceed SQL with evidence |
@@ -291,7 +298,7 @@ Required rules:
 | OPA | DEFER | Sidecar/Wasm/management surface | Cross-language policy distribution requirement measured |
 | OpenFGA | DEFER | Separate ReBAC service and tuple synchronization | High-fanout relationship sharing requirement measured |
 | Temporal / Restate | DEFER | General workflow infrastructure unnecessary initially | Complex long-running workflows/timers/compensation and operations justify |
-| DBOS Rust | DEFER | PRODUCT-FIRST #75 marks Rust 0.6 pre-production and PostgreSQL-specific | Maturity and exact support verified later |
+| DBOS Rust | DEFER | General workflow adoption is unnecessary for the minimum Phase 1 SQLite profile | Reconsider only after maturity, exact support and operational value are independently verified |
 | Kafka / NATS / external broker | DEFER | SQL outbox is enough initially | Measured throughput/backpressure/independent scaling |
 | OpenTelemetry | ADOPT | One trace/metric pipeline | Exporter/backend choice remains operational |
 | MCP | ADOPT selectively | Tool ecosystem interoperability | Only where concrete tool servers are required |
