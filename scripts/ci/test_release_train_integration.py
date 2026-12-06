@@ -1168,5 +1168,47 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
                 f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
             )
 
+    def test_p1_sentence_punctuation_and_perfect_passive_approval(self):
+        try:
+            from scripts.ci.release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+        except ImportError:
+            from release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+
+        for sample in (
+            "Approval has not been granted pending evidence.",
+            "Approval has not been issued yet.",
+        ):
+            self.assertIsNotNone(
+                _GLOBAL_CONFLICT_RE.search(sample),
+                f"expected perfect-passive negative approval match for: {sample!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{sample}\n\nFinal Verdict: APPROVE")
+            self.assertFalse(
+                ok,
+                f"parse_strict_final_verdict should reject: {sample!r} (got ok={ok}, reason={reason!r})",
+            )
+
+        for benign in (
+            "I approve this PR! Tested with conditions in staging.",
+            "Did we approve? Tested with conditions in staging.",
+            "Approval was granted! Missing test is not granted exemption.",
+            "Approval was granted? Missing test is not granted exemption.",
+        ):
+            self.assertIsNone(
+                _GLOBAL_CONFLICT_RE.search(benign),
+                f"sentence punctuation should prevent cross-sentence false positive: {benign!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{benign}\n\nFinal Verdict: APPROVE")
+            self.assertTrue(
+                ok,
+                f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
+            )
+
 if __name__ == "__main__":
     unittest.main()
