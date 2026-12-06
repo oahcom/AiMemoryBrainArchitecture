@@ -111,16 +111,16 @@ All 32 JSON Schema files in the audited `schemas/` directory:
 
 ## Unified Schema version declaration
 
-**Latest observed artifact:** `bmcp.coc-jf10-unified-1.2.17.schema.json`; **canonical current version: NOT DECLARED**.
+**Latest observed artifact:** `bmcp.coc-jf10-unified-1.2.17.schema.json`; canonical-current status is governed by `BMCP-1.2.17-BASELINE-STATUS-01` below.
 
 Evidence:
 - The audited directory contains the 18 distinct Unified artifacts numbered 1.2.0 through 1.2.17.
-- 1.2.17 has the highest observed semantic version and its own description identifies it as artifact revision 1.2.17. That does not declare it the canonical current version.
-- No release/supersession rule or authoritative current-version declaration was found in the Unified schemas or this index.
-- Conformance material still explicitly references earlier versions, including 1.2.8, 1.2.10, 1.2.11, 1.2.12, 1.2.14, 1.2.15 and 1.2.16. The 1.2.10 test has a local skip annotation saying its semantics are superseded by 1.2.11/1.2.12; that test annotation is not a repository-wide release policy.
-- Therefore this index MUST NOT say `Current unified schema: ...1.2.17...` until an authority decision is recorded.
+- 1.2.17 is the highest observed artifact revision. Its ordering does not independently declare a canonical current version.
+- The existence of a version-release/supersession rule does not itself constitute a canonical-current declaration.
+- Conformance material still explicitly references earlier versions, including 1.2.8, 1.2.10, 1.2.11, 1.2.12, 1.2.14, 1.2.15 and 1.2.16. The 1.2.10 test's local skip annotation is not a repository-wide release policy.
+- Therefore this index MUST NOT say `Current unified schema: ...1.2.17...` until a separate canonical-current declaration identifies its version axis and provides the required authority evidence.
 
-**Required authority decision:** BMCP Protocol Owner (Owner H) must provide the version-release/supersession rule and recommend the canonical version; Architecture Owner must ratify the canonical-current declaration. Neither role is silently substituted by filename ordering in this index.
+**Canonical-current authority boundary:** The Phase 1 baseline decision is already recorded in the Owner ADR. It does not satisfy or replace the separate canonical-current declaration. Any future canonical-current declaration MUST comply with the version-release-and-supersession rule and obtain the required Architecture Owner ratification. This index MUST NOT infer that declaration from artifact ordering or the Phase 1 baseline decision.
 
 ## Type definitions (not message types)
 
@@ -192,19 +192,29 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 
 ## BMCP Schema Consolidation & Canonical Baseline
 
-**Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`.** `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN. The proposal text retained in this section is the historical record of what that decision resolved; it does not by itself establish a canonical baseline, supersession, or archival disposition.
+**Authoritative status tuple — `BMCP-1.2.17-BASELINE-STATUS-01` (the single status authority for this index):**
 
-The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
+| Dimension | Normative value | Authority and meaning |
+|---|---|---|
+| Artifact revision | `schema_artifact_revision = 1.2.17` | Identifies the individual schema artifact revision. |
+| Wire family version | `schema_version = 1.3.0` | Identifies the protocol-family wire version. |
+| Phase 1 baseline decision | BMCP Unified 1.2.17 = `DECIDED` | Owner decision recorded in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`. |
+| Canonical-current declaration | `NOT DECLARED` | No canonical-current declaration is established by the Phase 1 decision. |
+| Index-document metadata | `Draft` / `Unverified` / `Non-Canonical` / `Informative` | Applies to this index document itself, not to the Phase 1 baseline decision. |
 
-### Proposed Candidate Baseline
+These dimensions are independent. Artifact revision and wire family version identify different version axes. The Phase 1 baseline decision is a governance decision. Canonical-current status is a separate release declaration. Index-document frontmatter describes the index document itself.
 
-Proposed candidate baseline: `bmcp.coc-jf10-unified-1.2.17.schema.json`. Its highest observed version number establishes artifact ordering only, not canonical authority or production readiness.
+The ADR is authoritative for the Phase 1 baseline decision only. Its canonical scope does not establish a canonical current schema version or publish a release. This section MUST NOT upgrade the index frontmatter.
+
+### Historical Candidate Proposal (Retained for Provenance)
+
+The proposed-candidate wording below records the historical proposal stage. It is superseded only with respect to the Phase 1 baseline decision: BMCP Unified 1.2.17 is now DECIDED for Phase 1. This does not establish canonical-current status, supersession, or archival.
 
 ### Proposed Lifecycle Dispositions
 
 - `bmcp.coc-jf10-unified-1.2.0` through `bmcp.coc-jf10-unified-1.2.16`: **PROPOSED SUPERSESSION**. These versions MUST NOT be marked `SUPERSEDED` until formal approval by both the H Owner and Architecture Owner is recorded.
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`: **PROPOSED ARCHIVAL**. It MUST NOT be marked `ARCHIVED` until formal approval by both the H Owner and Architecture Owner is recorded.
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`: proposed candidate baseline only; canonical-current status remains undeclared pending the same approvals.
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`: Phase 1 baseline `DECIDED`; canonical-current status remains `NOT DECLARED`. No supersession or archival is implied.
 
 ### Equivalence Requirements
 
@@ -212,25 +222,25 @@ Recovery Cutoff, Recovery Join, attestation, and related schemas remain `EQUIVAL
 
 Equivalence MUST include field-level and semantic mapping of message types, required/optional fields, constraints, lifecycle meaning, producer/consumer responsibilities, and authority boundaries. Unresolved mappings MUST remain `OPEN` and MUST NOT be represented as equivalent.
 
-### Ratification Gate (historical threshold record)
+### Historical Ratification Threshold
 
-The Phase 1 baseline question this gate guarded was adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` (BMCP Unified 1.2.17 = DECIDED); `canonical current version` remains NOT DECLARED, and the version-release/publication rules remain OPEN. The conditions below are retained as the historical threshold record. The H Owner MUST review the version-release policy, schema compatibility, and proposed lifecycle dispositions. The Architecture Owner MUST independently ratify the canonical baseline and lifecycle transitions. Both approvals MUST identify the exact reviewed revision and provide auditable evidence.
+The Phase 1 baseline question is resolved by the ADR. Any remaining dual-approval requirements apply to proposed supersession, archival, or a separate canonical-current declaration, not to re-deciding the Phase 1 baseline.
 
-Until both approvals are recorded, all dispositions remain proposals. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
+Until the required approvals for those separate lifecycle or canonical-current transitions are recorded, those dispositions MUST remain proposals. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
 
-## Unified 1.2.17 Candidate Baseline Convergence Ledger (CANDIDATE)
+## Unified 1.2.17 Phase 1 Baseline Evidence Ledger (DECIDED; Canonical Current NOT DECLARED)
 
 ### Status and authority boundary
 
-**Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`; `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN.** The ledger rows below are the measured record that supported that decision, not an open ratification request.
+This ledger records measured evidence supporting the single authoritative status tuple `BMCP-1.2.17-BASELINE-STATUS-01`. It is an evidence record, not a second status authority, candidate state, or pending Phase 1 ratification request.
 
-This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
+The ledger's measured artifact and structural records MUST be interpreted under that status tuple. It does not upgrade the index-document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged.
 
-The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the proposed candidate baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
+The canonical-current declaration remains `NOT DECLARED` under the authoritative status tuple. The Phase 1 baseline decision, artifact revision, and wire family version MUST NOT be substituted for that declaration.
 
-This ledger does not constitute ratification, approval, supersession, or archival. Earlier artifact revisions retain their recorded identities and evidence; any proposed replacement disposition below remains a proposal, not a terminal lifecycle transition (`08-bmcp-protocol/protocol-index.md:195-205`).
+This ledger does not constitute supersession or archival. Earlier artifact revisions retain their recorded identities and evidence until the required lifecycle approvals are recorded.
 
-The existing `## Message types` section and its 22-row, six-column table remain outside this ledger. This ledger is an appended section and does not modify that table (`08-bmcp-protocol/protocol-index.md` §Message types; `08-bmcp-protocol/scripts/check_protocol_index.py`).
+The existing `## Message types` section and its 22-row, six-column table remain outside this ledger. This ledger does not modify that table (`08-bmcp-protocol/scripts/check_protocol_index.py`).
 
 ### Two version axes (measured)
 

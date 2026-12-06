@@ -107,16 +107,16 @@ document_metadata:
 
 ## Unified Schema 版本声明
 
-**Latest observed artifact：** `bmcp.coc-jf10-unified-1.2.17.schema.json`；**canonical current version: NOT DECLARED**。
+**最新观测工件：** `bmcp.coc-jf10-unified-1.2.17.schema.json`；canonical-current 状态由下文 `BMCP-1.2.17-BASELINE-STATUS-01` 统一约束。
 
 证据：
 - 审计目录中存在 18 个不同的 Unified 工件，编号为 1.2.0 至 1.2.17。
-- 1.2.17 是当前观测到的最高语义版本，其自身 description 将其称为 artifact revision 1.2.17；这并未声明它是规范当前版本。
-- 在 Unified Schemas 和本索引中，没有找到版本发布/替代规则，也没有找到权威 current-version 声明。
-- 一致性材料仍明确引用较早版本，包括 1.2.8、1.2.10、1.2.11、1.2.12、1.2.14、1.2.15 和 1.2.16。1.2.10 测试有一条本地 skip 注释，称其语义被 1.2.11/1.2.12 替代；这条测试注释不是整个仓库的版本发布政策。
-- 因此，在权威裁定记录前，本索引 MUST NOT 写成 `Current unified schema: ...1.2.17...`。
+- 1.2.17 是当前观测到的最高工件修订号。其排序本身不构成 canonical current version 声明。
+- 版本发布/替代规则的存在本身不构成 canonical-current 声明。
+- 一致性材料仍明确引用较早版本，包括 1.2.8、1.2.10、1.2.11、1.2.12、1.2.14、1.2.15 和 1.2.16。1.2.10 测试中的本地 skip 注释不是整个仓库的版本发布政策。
+- 因此，在单独的 canonical-current 声明明确指定版本轴并提供所需权威证据之前，本索引 MUST NOT 写成 `Current unified schema: ...1.2.17...`。
 
-**所需权威裁定：** BMCP Protocol Owner（Owner H）必须提供版本发布/替代规则并推荐规范版本；Architecture Owner 必须批准 canonical-current 声明。本索引不以文件名排序代替任何一方的裁定。
+**Canonical-current 权威边界：** Phase 1 基线裁定已经记录于 Owner ADR，但该裁定不满足或替代独立的 canonical-current 声明。任何未来的 canonical-current 声明 MUST 遵循版本发布与替代规则，并取得该规则要求的 Architecture Owner 批准。本索引 MUST NOT 根据工件排序或 Phase 1 基线裁定推断该声明。
 
 ## 类型定义（非消息类型）
 
@@ -188,19 +188,29 @@ RecoveryJoin Schema、Validator 和一致性测试均存在。Validator 检查 J
 
 ## BMCP Schema 整合与规范基线
 
-**状态：Phase 1 基线已裁定（DECIDED）——BMCP Unified 1.2.17，裁定记录见 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`。** `canonical current version` 仍为 NOT DECLARED；1.2.17 validator 缺口与版本发布/公布规则仍为 OPEN。本节保留的提案文本是记录该裁定所解决对象的历史记载，其本身不构成规范基线声明、版本取代或归档决定。
+**权威状态元组——`BMCP-1.2.17-BASELINE-STATUS-01`（本索引唯一的状态权威来源）：**
 
-本文件 frontmatter 仍具有权威性：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative`。本节 MUST NOT 覆盖或提升这些元数据状态。
+| 维度 | 规范值 | 权威来源与含义 |
+|---|---|---|
+| 构件修订号 | `schema_artifact_revision = 1.2.17` | 标识单个 Schema 构件修订版本。 |
+| 线上族版本 | `schema_version = 1.3.0` | 标识协议族线上版本。 |
+| Phase 1 基线裁定 | BMCP Unified 1.2.17 = `DECIDED` | Owner 裁定记录见 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`。 |
+| Canonical-current 声明 | `NOT DECLARED` | Phase 1 裁定不构成 canonical-current 声明。 |
+| 索引文档元数据 | `Draft` / `Unverified` / `Non-Canonical` / `Informative` | 适用于本索引文档本身，不代表 Phase 1 基线裁定状态。 |
 
-### 提案候选基线
+上述维度相互独立。构件修订号和线上族版本标识不同的版本轴。Phase 1 基线裁定属于治理裁定。Canonical-current 状态属于独立的版本发布声明。索引 frontmatter 描述索引文档自身。
 
-Phase 1 提案候选 BMCP 协议基线：`bmcp.coc-jf10-unified-1.2.17.schema.json`。该候选主张仅确立构件排序，不声明 canonical current version，也不代表生产就绪或实现符合性已经验证。
+ADR 仅对 Phase 1 基线裁定具有权威性。其 canonical scope 不声明规范当前 Schema 版本，也不代表已经发布协议版本。本节 MUST NOT 提升索引 frontmatter 状态。
+
+### 历史候选提案（保留溯源记录）
+
+下文的提案候选措辞记录历史提案阶段。其仅在 Phase 1 基线裁定这一维度被后续决定取代：BMCP Unified 1.2.17 已被裁定为 Phase 1 的 DECIDED 基线。这不构成 canonical-current、版本取代或归档决定。
 
 ### 生命周期处置提案
 
 - `bmcp.coc-jf10-unified-1.2.0` 至 `bmcp.coc-jf10-unified-1.2.16`：**PROPOSED SUPERSESSION（拟议取代）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `SUPERSEDED`。
 - `bmcp.applied-ack-1.1.0-jf10-bridge.schema.json`：**PROPOSED ARCHIVAL（拟议归档）**。在 H Owner 和 Architecture Owner 均正式批准并留下记录之前，MUST NOT 标记为 `ARCHIVED`。
-- `bmcp.coc-jf10-unified-1.2.17.schema.json`：仅提案候选基线；超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase 2 演进项，不属于 Phase 1 阻塞要求。canonical-current 状态在获得同样批准前保持未声明。
+- `bmcp.coc-jf10-unified-1.2.17.schema.json`：Phase 1 基线为 `DECIDED`；canonical-current 状态仍为 `NOT DECLARED`。不隐含任何版本取代或归档决定。
 
 ### 等价性要求
 
@@ -208,27 +218,25 @@ Recovery Cutoff、Recovery Join、Attestation 及相关 Schema 继续保持 `EQU
 
 等价性验证 MUST 包含消息类型、必需/可选字段、约束、生命周期含义、生产者/消费者职责及权威边界的字段级和语义映射。未解决的映射 MUST 保持 `OPEN`，不得表述为已经等价。
 
-超出 BMCP 1.2.17 的协议版本及特性统一标记为 `CANDIDATE (Phase-2)`，属于 Phase-2 演进项，不得作为 Phase 1 一致性比较的阻塞条件。
+### 历史批准门槛
 
-### 正式批准门禁（历史门槛记录）
+Phase 1 基线问题已经由 ADR 裁定。任何尚未完成的双重批准要求，仅适用于拟议取代、归档或独立的 canonical-current 声明，不再适用于重新裁定 Phase 1 基线。
 
-本门禁所约束的 Phase 1 基线问题已由 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` 裁定（BMCP Unified 1.2.17 = DECIDED）；`canonical current version` 仍为 NOT DECLARED，版本发布/公布规则仍为 OPEN。以下条件保留为历史门槛记录。H Owner MUST 审查版本发布策略、Schema 兼容性和拟议生命周期处置。Architecture Owner MUST 独立批准规范基线及生命周期状态转换。两项批准 MUST 标明精确审查版本并提供可审计证据。
+在这些独立生命周期转换或 canonical-current 声明所要求的批准完成记录之前，对应处置 MUST 保持提案状态。任何实现、索引条目或测试结果均不能单独将拟议状态转为终态生命周期状态。
 
-在两项批准均完成记录之前，所有处置均保持提案状态。任何实现、索引条目或测试结果均不能单独将拟议状态转为终态生命周期状态。
-
-## Unified 1.2.17 候选基线收敛台账（CANDIDATE）
+## Unified 1.2.17 Phase 1 基线证据台账（DECIDED；Canonical Current NOT DECLARED）
 
 ### 状态与权威边界
 
-**状态：Phase 1 基线已裁定（DECIDED）——BMCP Unified 1.2.17，裁定记录见 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`；`canonical current version` 仍为 NOT DECLARED，1.2.17 validator 缺口与版本发布/公布规则仍为 OPEN。** 下文台账行是支撑该裁定的实测记录，不是尚待处理的转正请求。
+本台账记录支撑唯一权威状态元组 `BMCP-1.2.17-BASELINE-STATUS-01` 的实测证据。它是证据记录，不是第二个状态权威来源、候选状态或尚待处理的 Phase 1 批准请求。
 
-本台账记录实测 schema 构件、结构增量、审计覆盖、溯源冲突及尚未解决的候选基线风险。本节不覆盖或提升现有文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持其已记录状态（`08-bmcp-protocol/protocol-index.zh-CN.md` §document_metadata）。本节不构成对元数据的覆盖或升级，不声明 canonical current version。
+本台账的构件和结构实测记录 MUST 按该状态元组解释。本台账不提升索引文档元数据：`decision_status: Draft`、`verification_status: Unverified`、`normative_status: Informative` 和 `canonical_status: Non-Canonical` 均保持不变。
 
-现有声明原样保持：**canonical current version: NOT DECLARED**（`08-bmcp-protocol/protocol-index.zh-CN.md:110`）。实测最高构件修订号 1.2.17 以及提议中的候选基线，均不构成 canonical current version 声明（`08-bmcp-protocol/protocol-index.zh-CN.md:108-117`；`08-bmcp-protocol/protocol-index.zh-CN.md:189-199`）。
+根据权威状态元组，canonical-current 声明仍为 `NOT DECLARED`。Phase 1 基线裁定、构件修订号和线上族版本 MUST NOT 被替代解释为该声明。
 
-本台账不构成批准、批准式确认、取代或归档。此前的构件修订号继续保留其已记录的身份和证据；下文任何拟议替代处置仍然只是提案，不是终态生命周期转换（`08-bmcp-protocol/protocol-index.zh-CN.md:191-199`）。
+本台账不构成版本取代或归档。此前的构件修订号继续保留其已记录的身份和证据，直至相应生命周期批准完成记录。
 
-现有 `## Message types` 区段及其 22 行、6 列表格不属于本台账的修改范围。本台账作为追加章节存在，不修改该表格（`08-bmcp-protocol/protocol-index.zh-CN.md` §Message types；`08-bmcp-protocol/scripts/check_protocol_index.py`）。
+现有 `## Message types` 区段及其 22 行、6 列表格仍不属于本台账的修改范围。本台账不修改该表格（`08-bmcp-protocol/scripts/check_protocol_index.py`）。
 
 ### 两条版本轴（实测）
 
