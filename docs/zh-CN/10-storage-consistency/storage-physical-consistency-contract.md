@@ -451,3 +451,49 @@ FTS5 在所有指定检查点及 Forget 擦除一致性条件完成验证之前�
 | Producer 准入与发布门控 | CRATES/Pillar A | Owner Ruling 2026-12-01 |
 | FTS5 验证与验收 | Architecture Owner | Owner Ruling 2026-12-01 |
 | 契约文本与 Candidate 状态 | ARCH_DOC | Owner Ruling 2026-12-01 |
+
+ 
+## 架构收敛补充条款——Single-UoW 与 SC-13 Restore Forget Authority Alignment（2026-12-05）
+
+**状态：** 本文提出规范性要求；D Owner、I Owner、Storage Owner 的接受及实现证据仍为 OPEN。本文继续保持 Candidate，不声称后端、崩溃/断电、Restore 或生产耐久性符合性。不晋升任何实现或默认值。
+
+### Single-UoW 物理边界
+
+Single-UoW 是 Canonical 操作唯一允许的写单元。其提交边界 MUST 覆盖（按操作适用）：准确操作/请求身份及 Digest；Actor 与授权 Scope 绑定；在 Compile-Outbox 可见前持久化 ProducerWork 注册及屏障计数递增；当前 D 签发的 ForgetFence/Cursor 证明；当前且独立的 I PermissionEpoch 证明；全部 Canonical Revision 和 Aggregate Head 变更；Lifecycle 记录；Commit Receipt/Cursor；持久化 Outbox Intent。逻辑参与者为 Producer Admission、D、I、Canonical Memory Store 和 Storage 事务/恢复协调方。D 独占逻辑 ForgetFence/Cursor 签发权；I 独立签发 PermissionEpoch；Storage 负责持久化与协调，但不签发二者。Outbox Delivery 和 Projection 属于下游效果。
+
+强制读—检—写顺序：(1) 绑定 Actor、操作、Digest 和 Scope；(2) 在任何对应 Compile-Outbox 可见前持久化注册 ProducerWork 并递增屏障；(3) 独立读取 D、I 权威 Anchor；(4) 进入串行化边界，在该线性化点重新验证两个权威以及 Scope、目标集、Digest、预期 Head 和领域不变量；(5) 原子提交 Canonical 写入、Head 变更、必要 Lifecycle 记录、Producer/屏障计数、Commit Receipt 和 Outbox Intent；(6) 仅在持久化提交后暴露 Canonical 状态和 Outbox Intent。任何并发 D/I 变更必须先于该写入完成串行化，否则拒绝操作。无法证明时必须 fail closed。
+
+可恢复 Prepare/Commit 设计只有在持久化提交决定前不存在部分 Canonical Version、Commit Cursor、已接受 Event 或 Outbox Item 可见，并且重启恢复能确定性地将每个 Prepared 操作解析为 committed 或 aborted 时，才等价于 Single-UoW。未经证明的独立写入不构成 Single-UoW。
+
+提交前任何失败 MUST 回滚 Canonical 写入、Head 移动、Cursor 分配、Event 接受和 Outbox 可见性。ProducerWork/屏障计数必须随 UoW 回滚，或被持久化地终结为 rejected/aborted。回滚操作不消耗 CanonicalCommitCursor。提交后，相同幂等身份和 Request Digest 的重试返回同一 Receipt；Digest 不匹配时拒绝。只有当不可变 Payload 身份/Digest 绑定到已提交操作及持久化 Outbox Intent 时，Event 才可被 Canonical 接受。Delivery/ACK 不等于 Canonical 接受，也不证明下游已应用或 Forget 已完成。
+
+### D/I 准入与可见性判据
+
+| 要求 | PASS 判据 | FAIL 判据 | 必须后果 |
+|---|---|---|---|
+| #1130 ProducerWork 准入 | 每个可见 Compile-Outbox Event 都在同一 UoW 中先行建立持久化 ProducerWork 注册及匹配屏障计数 | Event 在注册/计数缺失时可见，或 Producer 未计入时屏障已通过 | 拒绝发布；不得 Canonical 可见 |
+| #1132 publish_prepared | 每次成功发布都绑定当前 D/I 证明、准确操作 Digest 和 Single-UoW Commit Receipt | 直接/替代调用绕过 Commit Gate 暴露 Prepared Content | 拒绝发布；Prepared 状态不产生授权 |
+| #1133 write_revision | 每个 Canonical Revision 仅在获授权 Single-UoW 内写入，并与当前 D/I 证明、Head 转换和 Receipt 原子关联 | Revision 通过缺少 Commit Authorization 的路径持久化或可见 | 视为 Non-Canonical；不得作为已提交 MemoryVersion 暴露 |
+| #1139 Canonical Identity 与 Scope 过滤 | 仅在授权时以 Canonical Identity 返回完整不可变版本；过滤输出具有不同 Non-Canonical View Identity | Scope 过滤、脱敏或部分内容以 Canonical MemoryVersion Identity/Digest 返回 | 拒绝响应；不得作为 Canonical 内容缓存/索引/发布 |
+
+先前证明、Prepared 状态、本地序列、成功的传输 Delivery 或 Storage 本地 Fence Row，均不能替代提交时 D/I 重新验证。证明必须绑定准确操作、Payload Digest、Actor、Scope 和目标集。Storage 串行化点必须阻止陈旧证明与权威更新发生竞态。
+
+### SC-13 — Restore Forget Authority Alignment
+
+**权威分工。** Restore MUST 保留备份之外已经形成的权威顺序。D 是逻辑 ForgetOperation 身份/状态以及 ForgetFence Generation/Cursor 的唯一签发者。I 独立签发授权/撤销策略及 PermissionEpoch。Storage 本地 Fence 表、Restore Manifest 和 Backup Metadata 均为只读 Projection/证据；任何一方都不能签发、推进或证明 D/I 权威。本地 Fence 库内部自洽不足以证明新鲜度。
+
+**独立单调 Anchor。** Restore 激活前，必须分别从 D 和 I 获取可独立验证的当前单调 Anchor，且各自绑定相关 Brain/Tenant/Namespace 及权威 Lineage。D 覆盖权威 ForgetFence Generation/Target-Set Lineage；I 覆盖 PermissionEpoch/Revocation Lineage。二者 MUST 保持独立，不得从对方、Storage 序列或待恢复 Backup 推导。Backup 携带最后已知 D/I Anchor 引用及其 Projection 身份/Digest，仅作为比较证据。
+
+**拒绝陈旧或冲突 Backup。** 激活前分别将 Backup 的 D、I 引用与当前权威 Anchor 比较。任一引用落后、缺失、无法验证、属于不同 Lineage/Namespace，或与 Backup Projection 不一致，都必须拒绝激活。若 Backup 声称的 Anchor 超前于或与当前权威冲突，也必须拒绝并要求权威协调；更大的数字不是证明。任一权威不可用或无法证明单调性/Lineage 时，保持非激活并 fail closed。陈旧本地 Projection MUST NOT 通过信任自身最大序列或仅重放自身记录来修复。
+
+**Projection、激活与路径完整性。** 激活前，Storage MUST 验证 Backup Identity、Manifest、Content Digest、D/I Anchor 引用、Fence Projection、Tenant/Namespace、Schema/Format Generation、Restore Target 和解析后的 Storage Path 均指向同一份准确 Artifact 及 Generation。任何不匹配、替换、路径解析歧义或 Metadata/Content 不一致都必须拒绝激活。激活是一个受 Gate 控制的状态转换：经过验证的 Artifact 与 Path Metadata 必须同时生效，或者都不生效。Path/Metadata 更新不能使未经验证的 Backup 激活；Activation Record 不能指向与已校验 Digest/Anchor 不同的 Artifact。
+
+**激活前后抑制 Gate。** 激活前，Restore Target 不可用于 Canonical Read 或 Publication。激活后，在恢复的本地 Fence Projection 尚未针对两个当前 Anchor 完成协调，并证明其覆盖 D ForgetFence Lineage 和 I PermissionEpoch/Revocation Lineage 各自权威 High-Water Mark 之前，该 Projection 仍不具权威性。此 Gate 满足前，所有受影响操作 MUST 持续被围栏：首次 Read、Retrieval/Search 结果暴露、Compile/Publication、Index/Projection 物化，以及 Context Assembly/Delivery。该限制在激活后立即生效，且**早于任何人工重新投影、重建、缓存预热或操作员触发的协调**。后续人工 Projection 不能追溯性地使此前暴露变安全。
+
+**确定性结果。** SC-13 PASS 必须同时满足：获取两个独立当前 Anchor；Lineage/Namespace 匹配；Backup 引用不陈旧且无冲突；Artifact/Path/Metadata 身份一致；激活与已验证 Path Metadata 原子绑定；双权威 Projection 覆盖得到证明前持续阻断暴露。SC-13 FAIL 包括 Anchor 缺失/不可验证、引用陈旧或冲突、仅依赖本地自检、Artifact/Path 不匹配、部分激活，或双权威对齐前发生暴露。FAIL 意味着拒绝/隔离 Restore、保持 Read/Publication 禁用，并要求 D Owner、I Owner 权威协调及 Storage Owner 恢复证据。禁止回退到本地生成序列。
+
+**接受与证据仍为 OPEN。**
+- **D Owner：** 确认 D Anchor 身份、Scope/Lineage 语义、ForgetFence High-Water 证明及协调判据。
+- **I Owner：** 确认独立 PermissionEpoch/Revocation Anchor、Scope/Lineage 语义及协调判据。
+- **Storage Owner：** 以可复现证据证明原子激活/Path Metadata 绑定、陈旧/冲突拒绝、崩溃/断电恢复、Backup/Restore 行为及 fail-closed Gate。
+- **Architecture Governance：** 解决跨 Owner 冲突、记录接受并授权状态晋升。所有必要 Owner 接受且证据经独立审查前，SC-13 保持 OPEN，不授权生产耐久性或 Restore 安全声明。
