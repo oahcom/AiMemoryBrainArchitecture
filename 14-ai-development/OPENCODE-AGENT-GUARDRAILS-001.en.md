@@ -43,3 +43,15 @@ Root `opencode.json` uses relative instruction paths. If the installed OpenCode 
 ## 5. Minimal Intrusion
 
 For documentation-only work, do not modify code, CI gates, or governance scripts. Do not duplicate existing standards or expand Issue scope. Verify existing contracts first and make the smallest paired bilingual changes. Every claim must be auditable against repository files, Git history, or actual command output.
+
+## 6. P0: ChatGPT MCP Tool Self-Discovery (Prompt Opening)
+
+**The first instruction in every prompt sent to ChatGPT MUST explicitly tell ChatGPT to inspect its own available tool list (ALL_TOOLS), identify the GitHub MCP, remote host/VM execution MCP, and session-orchestration MCP actually mounted in that session, and directly call the applicable tools for reading, verification, execution, and session handoff.** Remote-execution and session-orchestration MCP namespaces vary by account and connector configuration. Prompts MUST NOT hard-code those namespaces or tool names; ChatGPT must discover the actual names from ALL_TOOLS and call the tools it finds.
+
+Never assume ChatGPT has no tools. Never ask the user to manually transfer an entire large repository or file bundle, and never replace available MCP reads, execution, or session handoff with manual copy/paste. If a connector category is genuinely unavailable or a call fails, ChatGPT must report the observed absence/error and affected steps; it must not guess that a tool exists or claim work was completed.
+
+## 7. F-01: File-Based Execution for PowerShell Commands
+
+Whenever Windows OpenCode executes a PowerShell command containing $, $_, a pipeline (|), or nested quotation marks, **inline nested escaping through a -Command string is prohibited**. First write the complete script to a .ps1 file under C:\Users\Administrator\AppData\Local\Temp\opencode\, then execute it with powershell -NoLogo -NoProfile -NonInteractive -File <script.ps1>. If Python is more suitable, write a .py file in the same directory and execute it with python -X utf8 <script.py>.
+
+Temporary scripts must be UTF-8. Verify the target path and script contents before execution. Do not bypass this rule with cmd /c, .bat, or .cmd wrappers. Do not skip file-based execution merely because a command appears simple.
