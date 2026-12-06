@@ -43,7 +43,7 @@ P0 Mandatory Reminder (keep at top of every ChatGPT prompt): Inspect ALL_TOOLS a
 聚焦四条主线：**推理边界（inference boundary）、Applied 证据契约（applied evidence contract）、因果序（causal order）、遥测模型（telemetry model）**。具体做三件事：
 
 1. **双语语义对齐**：en 与 zh-CN 每一对必须表达同一组规范陈述，不多不少。标题骨架必须逐条对应（同一层级、同一序号、同一语义）。当前已知 `agent-integration-architecture-completion.md` 差 1 个标题，请找出是 en 多写还是 zh 漏译，并给出修正后的完整文件。
-2. **四个无元数据文件补齐 front matter**：按仓库 `00-governance/architecture-document-metadata.schema.yaml` 的字段集补 `document_metadata`（domain / role / steward / lifecycle…），状态用 `Under-Review`，`approver: null`、`decision_date: null`，并保证不声称任何审批。字段必须严格落在 schema 枚举内，否则 DM 门禁会 fail-closed。
+2. **三个无元数据文件（三对）补齐 front matter**：按仓库 `00-governance/architecture-document-metadata.schema.yaml` 的字段集补 `document_metadata`（domain / role / steward / lifecycle…），状态用 `Under-Review`，`approver: null`、`decision_date: null`，并保证不声称任何审批。字段必须严格落在 schema 枚举内，否则 DM 门禁会 fail-closed。
 3. **规范一致性**：如果 en 正文里存在与 zh 镜像冲突的陈述（例如同一契约在两侧给出不同的状态值、不同的字段名、不同的时序约束），以**更强的约束**为准并两侧同步；不要为了对齐而弱化任何既有约束。
 
 ## 交付格式（必须可机械落盘）
