@@ -42,7 +42,7 @@ document_metadata:
 
 # AID-2027-065 Session Evidence — PR #2870 architecture-breakthrough documentation
 
-## Session identity
+## Session role / use case
 
 implementing_ai_session: 6b157b95-b668-83ec-a650-f67472ffa95c
 
