@@ -1,0 +1,146 @@
+work_item_id: AID-2027-025
+title: "Record AI-assisted architecture convergence for PR #2866"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Retrospective documentation and evidence registration for an existing
+  documentation-only architecture convergence PR. No production code,
+  governance policy, CI workflow, or Owner authority is changed by this
+  Work Item record.
+status: BLOCKED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "ChatGPT-assisted retrospective record; implementing session identity not recorded"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+
+scope:
+  objective: >-
+    Record the AI-assisted architecture-document convergence represented by
+    PR #2866, preserve the seven-document scope and its authority invariants,
+    and document the evidence and unresolved governance gates without
+    inflating CI, independent-review, or Owner-acceptance status.
+  changes:
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CURRENTNESS-ADDENDUM-2026-11-18.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-IMPLEMENTATION-ROADMAP.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md"
+    - "14-ai-development/work-items/AID-2027-025/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
+  non_goals:
+    - "No changes to 00-governance/**."
+    - "No changes to 14-ai-development/work-items/INDEX.md."
+    - "No new refs/heads/aid-claims/* claim ref."
+    - "No changes to governance scripts, .github/**, crates/**, or benchmarks/**."
+    - "No claim of exact-Head CI success, independent review, or Owner acceptance."
+    - "No claim that Work Item membership or claim gates are satisfied."
+
+evidence:
+  - type: session_evidence
+    description: >-
+      Retrospective record of the AI-assisted documentation convergence
+      associated with PR #2866. The implementing session identity is not
+      independently recorded.
+    path: "14-ai-development/work-items/AID-2027-025/session-evidence.md"
+    verification_status: RECORDED_WITH_LIMITATIONS
+  - type: prompt_snapshot
+    description: >-
+      Owner-specified snapshot identity. The actual snapshot bytes were not
+      available for independent digest and byte-count verification when this
+      manifest draft was prepared.
+    path: "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
+    sha256: "897d179e9a35498490845c82a367da5c68b488d731227e8b7e0dfc8cd93ccd3b"
+    bytes: 27814
+    verification_status: NOT_VERIFIED
+  - type: governance_measurement
+    description: >-
+      Owner-supplied local GOV-DOC-002 checker measurements: removing the
+      five front-matter blocks leaves five DM-01 errors; retaining them makes
+      DM-01 clean but leaves five stale declared-backlog baseline paths under
+      DM-14. These measurements were not independently rerun in this session.
+    verification_status: OWNER_REPORTED
+
+documentation:
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md"
+    relationship: design
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md"
+    relationship: design
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-CURRENTNESS-ADDENDUM-2026-11-18.md"
+    relationship: evidence
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md"
+    relationship: design
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-IMPLEMENTATION-ROADMAP.md"
+    relationship: design
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md"
+    relationship: design
+  - path: "docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-025/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-025/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
+    executed_prompt_sha256: "897d179e9a35498490845c82a367da5c68b488d731227e8b7e0dfc8cd93ccd3b"
+    executed_prompt_bytes: 27814
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-025/session-evidence.md"
+
+implementation:
+  status: BLOCKED
+  summary: >-
+    The seven architecture-convergence documents are present in PR #2866.
+    Work Item evidence registration remains incomplete: the exact prompt
+    snapshot has not been verified, and the Owner ruling prohibits both an
+    INDEX row and a claim ref, leaving Work Item membership and claim gates
+    unsatisfied.
+  files_changed:
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CURRENTNESS-ADDENDUM-2026-11-18.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-FORGET-AUTHORIZATION-RECOVERY.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-IMPLEMENTATION-ROADMAP.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-INTEGRATION-REVIEW.md"
+    - "docs/architecture-convergence/ARCH-CONVERGENCE-001-MINIMUM-RUNNABLE-ARCHITECTURE.md"
+    - "14-ai-development/work-items/AID-2027-025/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
+  tests:
+    - >-
+      Owner-reported local GOV-DOC-002 result with five metadata blocks absent:
+      DM-01 FAIL, five missing document_metadata errors.
+    - >-
+      Owner-reported local GOV-DOC-002 result with five metadata blocks present:
+      DM-01 clean; DM-14 FAIL, five stale declared-backlog baseline paths.
+    - >-
+      Exact-Head CI is not asserted. Independent review is not asserted.
+      Owner acceptance is not asserted.
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_RECORDED
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: >-
+    Prompt snapshot provenance is not independently verified; Work Item
+    membership and claim gates cannot be satisfied under the current Owner
+    restrictions.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

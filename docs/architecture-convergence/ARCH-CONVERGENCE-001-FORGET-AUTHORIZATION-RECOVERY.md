@@ -1,3 +1,49 @@
+---
+document_metadata:
+  domain: architecture
+  role: design-specification
+  steward: "user-authorized operator (delegated by account owner)"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Draft convergence document; the metadata addition and current PR head have not yet been independently revalidated by GOV-DOC-002."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+  bilingual_counterpart:
+    source: null
+    source_absence_reason: null
+    en: null
+    zh-CN: null
+    mirrors: []
+---
+
 # ARCH-CONVERGENCE-001 — Forget, Authorization & Recovery Safety
 # ARCH-CONVERGENCE-001 — Forget、授权与恢复安全合同
 
