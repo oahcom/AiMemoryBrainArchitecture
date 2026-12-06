@@ -44,7 +44,7 @@ document_metadata:
 
 ## Canonical-source structure mapping (explanatory mirror)
 
-This document is an explanatory guide, not a section-by-section replacement for the canonical source at `01-system-architecture/system-overview.md`. Its nine reader-oriented sections are followed by four evidence sections; the reader-oriented structure intentionally regroups the source's twelve sections. This mapping records the editorial difference; the canonical source remains authoritative for complete wording and semantics.
+This document is an explanatory guide, not a section-by-section replacement for the canonical source at `01-system-architecture/system-overview.md`. The nine reader-oriented sections reorganize canonical sections 1–12 as shown in the mapping table below. The guide's four evidence sections (sections 10–13) cover canonical sections 13–16—Implementation Mapping, Deviation Register, Unimplemented and Unverified Items, and Responsibility and Ownership—and retain the corresponding detailed evidence from the canonical source's four unnumbered tail sections. This mapping records the editorial difference; the canonical source remains authoritative for complete wording and semantics.
 
 | Canonical source section | Coverage in this explanatory guide |
 |---|---|
