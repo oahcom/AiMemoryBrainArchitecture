@@ -81,45 +81,33 @@ The committed snapshot SHA-256 and byte count were measured from the local file 
 
 ## AI-visible repository observations
 
-1. GitHub PR #2865 was read directly through GitHub MCP.
-   - Remote PR state: Open, non-Draft.
-   - Remote head: `bd042b83be12d42c1f1e20c0c3a004d01a915860`.
-   - Remote base: `40afc35eb83761aa0f64dac893198bb064542a49`.
-   - Remote changed-file count at read time: 9.
-   - The remote changed-file list still included the three Principal/Actor/Authorization paths. The operator reports that the local branch has restored all three to `origin/main`; this local change has not yet been pushed and is not reflected in GitHub readback.
+1. GitHub PR #2865 was read directly through GitHub MCP before this corrective commit.
+   - Remote PR state: Open, non-Draft; head branch: `docs/arch-09-security-convergence-1872`.
+   - At that readback, the PR reported 10 changed files and `mergeable=true`.
+   - The changed-file list comprised the six companion documents, the AID-2027-061 manifest and session evidence, the immutable prompt snapshot, and the generated work-item index.
+   - This evidence deliberately does not freeze a HEAD SHA; the live PR is the source of truth for the current head and its CI runs.
 
-2. PR #2874 was read directly.
-   - Its changed-file count is 5.
-   - It changes the two Principal/Actor/Authorization mirrors under `docs/en` and `docs/zh-CN`, plus three AID-2027-023 work-item files.
-   - It does not currently list the root Principal source as a changed path.
-   - The operator's ownership instruction assigns the root Principal and the full #1136 axis to M08; PR #2865 does not claim #1136 closure.
+2. Prompt/work-item continuity was verified from the committed snapshot.
+   - The immutable `prompt-v1.md` contains the historical instruction assigning the work to `AID-2027-048`.
+   - The work was subsequently carried forward/reassigned and registered as `AID-2027-061`; the current manifest and this evidence record disclose that relationship.
+   - The snapshot is not edited or retroactively relabeled. Its recorded SHA-256 and UTF-8 byte count remain unchanged; source provenance remains `NOT_VERIFIED`.
 
-3. The `main-required-contexts.json` file was read.
-   - Its latest inventory is effective from 2026-12-04.
-   - It lists six contexts, but that list differs from the operator-reported current platform list: the file includes `rust-workspace-test` and does not include `Bilingual docs coverage (ratchet)`.
-   - The file does not list `GOV-DOC-002 metadata checks`.
-   - The GitHub MCP tool set available in this session does not expose a live branch-protection/ruleset read action. The actual platform-required context set is therefore NOT independently verified here.
+3. The work-item record preserves the M08 ownership boundary.
+   - M08 owns the Principal/Actor/Authorization axis.
+   - PR #2865 excludes Principal files and does not claim to close #1136.
 
-4. The AID-2026-109 manifest and session-evidence document were read as templates.
-   - The manifest's `session_evidence` entry uses `role`, `issue_refs`, `implementing_ai_session`, `executed_prompt_snapshot_file`, `executed_prompt_sha256`, `executed_prompt_bytes`, `executed_prompt_provenance`, `session_reference_status` and `session_evidence_ref`.
-   - This record follows that field shape and does not invent a session identifier or prompt hash.
-
-5. The current PR diff was read.
-   - It showed the Forget Phase 3.6 D Fence target/projection addendum and the Scope Phase 3.6 aggregate-disclosure addendum.
-   - The English root and `docs/en` addendum content is intended to be byte-identical.
-   - The original three-path Scope wording is replaced in the companion proposal by explicit Owner-selected Option B / path (3).
+4. Historical evidence limits remain explicit.
+   - The original implementing AI session identifier was not captured and remains `NOT_RECORDED`.
+   - The Round 1 reviewer reference was operator-supplied; direct session readback was not established by the original evidence.
+   - No session identifier, Owner approval or external prompt-source provenance is inferred.
 
 ## F-02 disposition
 
-The operator supplied a local self-test result of `425/426; 1 skipped`. The sole failure reports a stale wording/status mismatch for the Forget and Scope canonical documents because this PR changed those documents to Draft.
-
-The selected resolution is to restore the six existing root/EN/ZH-CN Forget and Scope documents byte-for-byte to base and move the addenda to six new companion files. Each companion is Non-Canonical, Informative and Draft. No current canonical approval record is altered or fabricated.
-
-This is selected to remove the PR-introduced canonical-status self-test failure. The result must still be verified by rerunning the self-test on the final branch; no pass is claimed in this record.
+The six existing canonical/root/EN/ZH-CN Forget and Scope documents remain outside this corrective change. The six companion documents remain Non-Canonical, Informative and Draft. This update does not fabricate approval or claim a new self-test result.
 
 ## F-01 and #1128 direction
 
-- F-01: D remains the sole logical Forget Fence authority. Storage/Consistency is responsible for physical persistence and backup/restore custody and must validate restore candidates against an independent monotonic witness outside the D Fence rollback domain. Missing, stale, rolled-back, unauthenticated, unavailable or mismatched witness evidence fails closed. A reproducible old-snapshot-after-newer-Forget fault-injection test is required. No implementation or test pass is claimed.
+- F-01: D remains the sole logical Forget Fence authority. For generation N+1, D durably commits first, then the independent witness durably advances and acknowledges that exact D checkpoint. Until acknowledgement, Forget remains pending and protected reads/recovery remain fail-closed. A crash in the gap requires quarantine and reconciliation against recoverable D-authoritative commit evidence plus the independent witness; generation comparison alone is insufficient. The required fault-injection case restores an older snapshot after a successful D commit but before witness acknowledgement. No implementation or test pass is claimed.
 - #1128: Owner-selected Option B / convergence path (3) is the sole current direction for this work item. Paths (1) and (2) are unselected alternatives and must not be used as its implementation basis. Partial projections filter all Claim-dependent aggregate fields and use separate projection identity/digest. Scope derives from I-validated authorization and is not itself authorization.
 
 ## M08 ownership boundary
@@ -134,21 +122,17 @@ The complete response from the original implementing session was not captured as
 
 ## AI-visible output limitations
 
-- No repository file was written, committed or pushed by this session.
-- No PR body was changed.
-- No CI workflow was rerun.
-- No exact-head CI success is claimed.
-- The local six-file restoration is operator-reported and has not yet been read back from the remote PR.
-- The prompt snapshot source file is operator-supplied; its contents and hash have not been independently read from the Windows path in this session.
-- No Owner approval, domain-owner acceptance, implementation conformance, physical erasure or Global Forget Completion is claimed.
-- The Round 1 reviewer result is operator-supplied; direct SMC session readback was not established.
+- The five in-scope files in this corrective update are committed through GitHub MCP directly to the PR branch; no local `git push` is used.
+- No PR body is changed.
+- No CI workflow is rerun by this session; exact-head CI results remain pending until observed on the live PR head.
+- The immutable prompt snapshot is preserved; its external source provenance remains `NOT_VERIFIED`.
+- The implementing AI session identifier remains `NOT_RECORDED`; `review.status` remains `PENDING`.
+- No Owner approval, domain-owner acceptance, runtime implementation/conformance, physical erasure or Global Forget Completion is claimed.
+- The Round 1 reviewer result remains operator-supplied; direct session readback is not newly established here.
 
 ## Pending verification
 
-1. Commit/push the local six-file restoration and six companion documents.
-2. Read back PR #2865 changed filenames and verify that its security-document scope is exactly the six companion files.
-3. Commit the AID-2027-061 manifest, session evidence and exact prompt snapshot.
-4. Run `sha256sum` and `wc -c` on `executed-prompt-snapshot.md`; replace `7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00` and `5255` in the manifest and this document with observed values.
-5. Run the GOV-DOC-002 self-test on the final branch and record the observed result.
-6. Run the final exact-head CI set and retain run/job identifiers and terminal results.
-7. Obtain independent review and the applicable D, Storage/Consistency and I Owner acceptance.
+1. Observe the exact-head required-context and non-required workflow results on the live PR head; record only returned run/job identifiers and terminal results.
+2. Obtain independent review of the final PR head.
+3. Obtain the applicable D, Storage/Consistency and I Owner acceptance.
+4. Implement and execute the separately required anti-rollback fault-injection and partial-Scope regression tests in their authorized implementation workstreams; this documentation PR does not claim those results.

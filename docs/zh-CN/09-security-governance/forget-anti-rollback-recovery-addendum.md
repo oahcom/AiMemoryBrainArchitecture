@@ -82,6 +82,10 @@ D MUST 生成经过认证的 checkpoint，标识权威 ledger、已提交 genera
 
 如果见证缺失、陈旧、已回滚、未认证、不可用、不一致，或无法绑定到恢复的 ledger 和 checkpoint，恢复激活及所有受影响的受保护操作 MUST FAIL-CLOSED。恢复后的数据库 MUST 持续隔离。对受影响数据的受保护读取、发布、cursor 推进、索引、交付和推理 MUST 被拒绝，直到当前 D 权威状态已得到独立验证，并且恢复存储已与其完成协调。本地完整性检查、snapshot 时间戳、本地存储的 generation，或从同一回滚域恢复出来的见证副本，均 MUST NOT 替代独立的新鲜度证明。
 
-可复现的故障注入验收测试 MUST 创建并保留 generation N 的已知有效 Fence snapshot，提交一个更新的 generation N+1 Forget，将独立见证推进至 N+1，然后在隔离恢复环境中尝试恢复较旧但内部自洽的 generation N snapshot。测试 MUST 证明恢复校验器在激活前拒绝该 snapshot，并证明任何受保护读取、发布、cursor 推进、索引、交付、推理或对已 Forget 目标的披露均不能成功。测试 MUST 记录 snapshot 和 fixture 标识符及 digest、D ledger 身份、见证身份及 high-water mark、预期与实际校验结果、进程退出状态、隔离状态和相关日志。负向测试 MUST 覆盖见证缺失或不可用、见证陈旧或已回滚、checkpoint 未认证或被重放、ledger 或 namespace 身份不匹配，以及 checkpoint digest 不匹配。
+Forget generation 的 D 提交本身并不表示操作已对外完成。对于从 generation N 到 N+1 的每次转换，D MUST 先持久化提交 Forget 记录及其经过认证的 checkpoint；随后独立见证 MUST 将水位持久化推进至 N+1，并返回与该 D ledger 身份及 checkpoint 绑定的持久化确认。在收到该确认之前，Forget 操作 MUST 保持待确认状态，不得对外报告完成；受影响数据的受保护读取以及恢复/重启激活 MUST 保持 FAIL-CLOSED。只有收到独立持久化确认后，操作才可对外标记为完成，并可依据当前 D 状态重新评估受影响的受保护操作。
+
+如果进程在 D 提交成功、但见证推进尚未获得持久化确认之前崩溃，恢复或重启 MUST 将该 generation 视为尚未确认：隔离受影响数据，恢复并协调 D 权威已提交记录/checkpoint 与独立取得的见证，并在差异解决前拒绝受保护读取和恢复激活。如果无法从仍然存续的 D 权威证据中确立 N+1 的 D 提交，恢复 MUST 持续隔离并 fail closed。不得仅因 restored_generation >= witness_high_water_mark 就激活恢复候选数据；两者相等时，仍可能放行尚未反映到见证中的 N+1 D 提交之前的 generation N。恢复路径 MUST 将候选数据与最新可恢复的 D 权威提交/checkpoint 对账，并在释放前取得相应的独立见证确认。 恢复流程 MUST NOT 将恢复候选数据本身，或与候选数据来自同一回滚域的 D ledger/checkpoint，视为不存在后续 D 提交的独立证明。恢复流程 MUST 取得能够在候选数据回滚域之外存续的当前 D 权威提交/checkpoint 证据；如果该证据不可用，或无法确立 N+1 是否已提交，候选数据 MUST 持续隔离。
+
+可复现的故障注入验收测试 MUST 创建并保留 generation N 的已知有效 Fence snapshot，提交一个更新的 generation N+1 Forget，将独立见证推进至 N+1，然后模拟 D 已成功提交 generation N+1、但独立见证尚未推进/确认时发生崩溃，并在隔离恢复环境中尝试恢复较旧但内部自洽的 generation N snapshot。测试 MUST 证明恢复流程识别未确认的 D 提交；即使仅有 generation N 候选 snapshot 和 N 见证且无法取得回滚域外的当前 D 提交证据，也必须保持隔离并在激活前拒绝该 snapshot，并证明任何受保护读取、发布、cursor 推进、索引、交付、推理或对已 Forget 目标的披露均不能成功。测试 MUST 记录 snapshot 和 fixture 标识符及 digest、D ledger 身份、见证身份及 high-water mark、预期与实际校验结果、进程退出状态、隔离状态和相关日志。负向测试 MUST 覆盖见证缺失或不可用、见证陈旧或已回滚、checkpoint 未认证或被重放、ledger 或 namespace 身份不匹配，以及 checkpoint digest 不匹配。
 
 本伴生文件规定必需契约和验收测试。它 NOT 声称独立见证已经实现或部署、恢复校验器目前已经执行该契约，或故障注入测试已经实现或通过。

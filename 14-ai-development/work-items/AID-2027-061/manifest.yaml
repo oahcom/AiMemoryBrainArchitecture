@@ -9,7 +9,7 @@ risk_rationale: >-
   second logical Fence authority, permit rollback of Forget state, or disclose
   hidden-scope metadata. The work is documentation and evidence preparation
   only; no runtime implementation or conformance is claimed.
-status: EVIDENCE_PREPARED_IMPLEMENTATION_PENDING
+status: EVIDENCE_PREPARED_REVIEW_PENDING
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: "Affected domain Owners retain acceptance within their own authority boundaries; no acceptance is inferred"
@@ -19,6 +19,14 @@ base_branch: main
 base_commit_sha: 40afc35eb83761aa0f64dac893198bb064542a49
 prompt_commit_trace_initial_registration: true
 prompt_file: 14-ai-development/work-items/AID-2027-061/prompt-v1.md
+prompt_history:
+  original_work_item_reference: AID-2027-048
+  current_work_item_reference: AID-2027-061
+  relationship: >-
+    The immutable executed prompt snapshot retains its historical AID-2027-048
+    assignment reference and was carried forward as evidence when the work was
+    reassigned to AID-2027-061. The snapshot is preserved byte-for-byte and is
+    not retroactively relabeled or rewritten.
 prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
 prompt_file_blob_sha: "878fd3ba2d7e1d954ffe431accb39cd88343ce56"
 tracking_issues: ["#1872"]
@@ -108,9 +116,9 @@ implementation:
   status: NOT_STARTED
   branch: docs/arch-09-security-convergence-1872
   pull_request: 2865
-  final_pr_head_sha: NOT_YET_PUSHED
-  exact_head_required_checks: NOT_RUN
-  exact_head_checks_result: NOT_RUN
+  documentation_status: COMMITTED_TO_PR_BRANCH
+  exact_head_required_checks: PENDING
+  exact_head_checks_result: PENDING
   normative_acceptance: PENDING
   files_changed:
     - 09-security-governance/forget-anti-rollback-recovery-addendum.md
@@ -130,10 +138,9 @@ implementation:
     - "python -X utf8 scripts/ci/check_line_endings.py -> 0 violations, exit 0"
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2865
   summary: >-
-    Corrective companion-document and evidence package prepared for PR #2865.
-    The six-document local cleanup is reported by the operator but has not
-    yet been pushed or independently read back from GitHub. No final-head CI
-    result is claimed.
+    The companion-document and evidence package is committed to the PR branch.
+    This work item records documentation and evidence only; runtime
+    implementation, owner acceptance and exact-head CI results remain pending.
 
 review:
   required: true
