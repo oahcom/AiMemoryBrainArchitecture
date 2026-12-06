@@ -28,6 +28,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra
+try:
+    from .release_github_resilience import (
+        flatten_paginated_check_runs,
+        flatten_paginated_items,
+        run_command_with_retries,
+    )
+except ImportError:
+    from release_github_resilience import (
+        flatten_paginated_check_runs,
+        flatten_paginated_items,
+        run_command_with_retries,
+    )
 from release_train_integration import (
     audit_integrated_commits,
     build_integration_protection_payload,
@@ -782,18 +794,15 @@ class GitHubCLI:
         env: Optional[Dict[str, str]] = None,
         timeout: Optional[int] = None,
     ) -> str:
-        proc = subprocess.run(
-            list(args),
-            input=input_text,
-            text=True,
-            capture_output=True,
+        return run_command_with_retries(
+            args,
+            runner=subprocess.run,
+            input_text=input_text,
             cwd=cwd,
             env=env,
             timeout=timeout,
+            sleep=time.sleep,
         )
-        if proc.returncode != 0:
-            raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
-        return proc.stdout
 
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
@@ -880,7 +889,18 @@ class GitHubCLI:
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
             "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit",
         ])
-        return json.loads(out)
+        metadata = json.loads(out)
+        comments = metadata.get("comments") or []
+        if isinstance(comments, list) and len(comments) >= 100:
+            metadata["comments"] = self.list_issue_comments(pr_number)
+        return metadata
+
+    def list_issue_comments(self, pr_number: int) -> List[Dict[str, Any]]:
+        out = self._run([
+            "gh", "api", "--paginate", "--slurp",
+            f"repos/{self.repo}/issues/{pr_number}/comments?per_page=100",
+        ])
+        return flatten_paginated_items(out)
 
     def tag_exists(self, tag: str) -> bool:
         proc = subprocess.run(
@@ -1012,7 +1032,14 @@ class GitHubCLI:
                     name = c.get("name") or c.get("context") or ""
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
-                comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
+                raw_comments = item.get("comments") or []
+                if isinstance(raw_comments, list) and len(raw_comments) >= 100:
+                    raw_comments = self.list_issue_comments(num)
+                comments = [
+                    str(comment.get("body") or "")
+                    for comment in raw_comments
+                    if isinstance(comment, dict)
+                ]
                 seen[num] = CandidatePR(
                     number=num,
                     title=str(item.get("title") or ""),
@@ -1027,8 +1054,11 @@ class GitHubCLI:
         return list(seen.values())
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
-        out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
-        return json.loads(out).get("check_runs", [])
+        out = self._run([
+            "gh", "api", "--paginate", "--slurp",
+            f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100",
+        ])
+        return flatten_paginated_check_runs(out)
 
     def eject_pr(self, pr_number: int, reason: str) -> None:
         if self.dry_run:
