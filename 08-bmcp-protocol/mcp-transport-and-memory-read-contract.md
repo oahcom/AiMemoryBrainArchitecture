@@ -53,29 +53,28 @@ document_metadata:
 
 ## 2. MCP 传输与会话边界
 
-### 2.1 单连接多消息会话
+### 2.1 多消息会话与版本化初始化
 
-一个持续存在的 MCP 会话 MUST 支持在同一会话连接上顺序交换多条独立 JSON-RPC 消息。
+对于 MCP 协议版本 `2025-11-25` 及以前的版本，一个 MCP 会话 MUST 支持在同一逻辑会话内顺序交换多条独立 JSON-RPC 消息。服务端 MUST NOT 将一个传输连接等同于一条 JSON-RPC 消息。
 
-服务端 MUST NOT 将一个连接等同于一条 JSON-RPC 消息。
-
-服务端 MUST NOT 在成功处理第一条合法请求后，无协议依据地关闭会话连接。
-
-以下握手及工具调用序列 MUST 能在同一持续会话内完成：
+对于 MCP 协议版本 `2025-11-25` 及以前的版本，以下初始化握手及工具调用序列 MUST 能在同一持续逻辑会话内完成：
 
 1. `initialize`
 2. `notifications/initialized`
 3. `tools/list`
 4. `tools/call`
 
+此握手序列仅适用于 MCP 协议版本 `2025-11-25` 及以前的版本。MUST NOT 将其作为 MCP 协议版本 `2026-07-28` 及后续版本的前置条件。对于 `2026-07-28` 及后续版本，每个请求 MUST 能作为自包含的协议请求独立处理；请求处理 MUST NOT 要求此前已发送 `initialize` 请求或 `notifications/initialized` 通知。客户端 MAY 在未发送这两条握手消息的情况下发送其他有效的 `tools/list` 或 `tools/call` 请求，但该请求自身仍须满足认证、授权和方法级校验要求。
+
 每条消息 MUST 独立完成帧识别、JSON 解析、JSON-RPC 分类和对应的响应处理。
 
-一条消息的结束 MUST NOT 被解释为整个会话的结束。
+对于定义了持续逻辑会话的协议版本，一条消息的结束 MUST NOT 被解释为整个会话的结束。逻辑会话的连续性 MUST 由适用的传输方式和协议版本决定，不得假定其取决于某一条物理 TCP 连接的存续时间。
 
 ### 2.2 帧定界
 
 对于 stdio 传输：
 
+- 单条 stdio 传输连接 MUST 承载顺序消息流；每条消息均以其末尾的 LF 换行符定界。
 - 每条消息 MUST 为一个完整 UTF-8 JSON-RPC JSON 文本。
 - 每条消息 MUST 以 LF 换行符结束。
 - 一个换行定界帧只对应一条 JSON-RPC 消息。
@@ -84,17 +83,18 @@ document_metadata:
 - JSON 字符串中的换行必须使用 JSON 转义表示，不得形成未转义的物理换行。
 - 空帧 MUST 作为独立的解析失败处理，不得直接当作正常 EOF 丢弃。
 
-对于其他持续连接传输：
+对于 Streamable HTTP 传输：
 
-传输绑定 MUST 明确规定帧边界、消息顺序和会话终止条件。
+- 每个 HTTP `POST` 请求体 MUST 作为该请求所承载 JSON-RPC 消息（一条或多条）的消息边界；HTTP 响应边界 MUST 独立遵守。
+- 对于使用旧版会话机制的有状态 Streamable HTTP 会话，MUST 使用 `Mcp-Session-Id` 将连续的 HTTP 请求关联到同一逻辑会话。
+- `Mcp-Session-Id` 标识的逻辑会话 MUST NOT 等同于或依赖于一条持续开放的物理 TCP 连接。不同 HTTP 请求 MAY 使用不同底层连接，同时引用同一逻辑会话。
+- 无状态 Streamable HTTP 交互 MUST 按各自请求/响应边界处理，不得凭空增加持久连接要求。
 
-接收方 MUST 支持该传输绑定所规定的多消息会话，不得自行将一条消息限制为整个连接的唯一消息。
+每种传输绑定 MUST 定义自身的消息边界、顺序和适用的会话生命周期。接收方 MUST NOT 将 stdio 换行帧定界套用于 HTTP 消息，也 MUST NOT 强加跨传输共用的单一物理持久连接前提。
 
-响应 MUST 使用与对应传输绑定一致的消息定界方式。
+### 2.3 初始化通知与版本范围
 
-### 2.3 初始化通知
-
-`notifications/initialized` 是 JSON-RPC notification。
+对于 MCP 协议版本 `2025-11-25` 及以前的版本，在 `initialize` 交互成功后，`notifications/initialized` 是用于表示初始化完成的 JSON-RPC notification。
 
 服务端 MUST NOT 对其返回 JSON-RPC response。
 
@@ -102,9 +102,11 @@ document_metadata:
 
 服务端 MUST NOT 将该通知解释为普通请求，也不得为其合成 `id: null` 响应。
 
-成功接收该通知后，服务端 MUST 继续保持会话可用，以便接收后续 `tools/list` 和 `tools/call` 消息。
+上述无响应要求适用于所有 JSON-RPC notification，而不只适用于 `notifications/initialized`。
 
-此项要求适用于所有 JSON-RPC notification，而不只适用于 `notifications/initialized`。
+成功接收该通知后，服务端 MUST 继续保持逻辑会话可用，以便接收后续 `tools/list` 和 `tools/call` 消息。
+
+MCP 协议版本 `2026-07-28` 及后续版本不要求 `initialize` / `notifications/initialized` 握手。实现这些版本的服务端 MUST NOT 仅因客户端未发送任一握手消息，就拒绝其他有效的自包含请求。如果收到 `notifications/initialized` 通知，该消息仍受 JSON-RPC notification 语义约束，MUST NOT 对其返回响应。
 
 ## 3. JSON-RPC 解析与错误分类
 

@@ -53,29 +53,28 @@ This document is currently Draft, Non-Canonical, and Unverified. It does not ass
 
 ## 2. MCP Transport and Session Boundaries
 
-### 2.1 Multi-Message Sessions on One Connection
+### 2.1 Multi-Message Sessions and Versioned Initialization
 
-An MCP session MUST support the sequential exchange of multiple independent JSON-RPC messages over the same session connection.
+For MCP protocol versions `2025-11-25` and earlier, an MCP session MUST support the sequential exchange of multiple independent JSON-RPC messages within the same logical session. A server MUST NOT treat one transport connection as equivalent to one JSON-RPC message.
 
-A server MUST NOT treat one connection as equivalent to one JSON-RPC message.
-
-A server MUST NOT close a session connection after successfully processing its first valid request without a protocol-defined reason.
-
-The following handshake and tool-call sequence MUST be completable within the same continuing session:
+For MCP protocol versions `2025-11-25` and earlier, the following initialization handshake and tool-call sequence MUST be completable within the same continuing logical session:
 
 1. `initialize`
 2. `notifications/initialized`
 3. `tools/list`
 4. `tools/call`
 
+This handshake sequence is specific to MCP protocol versions `2025-11-25` and earlier. It MUST NOT be imposed as a prerequisite on MCP protocol version `2026-07-28` or later. For protocol version `2026-07-28` and later, each request MUST be processable as a self-contained protocol request; request processing MUST NOT require a preceding `initialize` request or a `notifications/initialized` notification. A client MAY issue an otherwise valid `tools/list` or `tools/call` request without either handshake message, subject to that request's own authentication, authorization, and method-level validation.
+
 Each message MUST independently undergo frame recognition, JSON parsing, JSON-RPC classification, and corresponding response handling.
 
-The end of one message MUST NOT be interpreted as the end of the entire session.
+For protocol versions that define a continuing logical session, the end of one message MUST NOT be interpreted as the end of the entire session. Logical session continuity MUST be determined by the applicable transport and protocol version, not assumed from the lifetime of one physical TCP connection.
 
 ### 2.2 Frame Delimitation
 
 For stdio transport:
 
+- One stdio transport connection MUST carry the sequential message stream; each message is delimited by its terminating LF newline.
 - Each message MUST be one complete UTF-8 JSON-RPC JSON text.
 - Each message MUST terminate with an LF newline delimiter.
 - One newline-delimited frame MUST correspond to one JSON-RPC message.
@@ -84,17 +83,18 @@ For stdio transport:
 - An empty frame MUST be processed as an independent parse failure, not silently discarded as normal EOF.
 - A JSON string newline MUST be represented using JSON escaping and MUST NOT create a literal physical newline inside a message.
 
-For other persistent-connection transports:
+For Streamable HTTP transport:
 
-The transport binding MUST explicitly define frame boundaries, message ordering, and session termination conditions.
+- Each HTTP `POST` request body MUST be treated as the message boundary for the JSON-RPC message or messages carried in that request; HTTP response boundaries MUST be respected independently.
+- For a stateful Streamable HTTP session using the legacy session mechanism, `Mcp-Session-Id` MUST be used to associate successive HTTP requests with the same logical session.
+- The logical session identified by `Mcp-Session-Id` MUST NOT be equated with, or made dependent on, one continuously open physical TCP connection. Separate HTTP requests MAY use separate underlying connections while referring to the same logical session.
+- A stateless Streamable HTTP exchange MUST be handled according to its request/response boundaries without inventing a persistent connection requirement.
 
-The receiver MUST support the multi-message session defined by that transport binding and MUST NOT independently restrict one connection to one message.
+Each transport binding MUST define its own message boundaries, ordering, and applicable session lifecycle. A receiver MUST NOT impose stdio newline framing on HTTP messages or impose a cross-transport requirement for one persistent physical connection.
 
-Responses MUST use message delimitation consistent with the corresponding transport binding.
+### 2.3 Initialization Notifications and Version Scope
 
-### 2.3 Initialization Notifications
-
-`notifications/initialized` is a JSON-RPC notification.
+For MCP protocol versions `2025-11-25` and earlier, after a successful `initialize` exchange, `notifications/initialized` is a JSON-RPC notification used to signal completion of initialization.
 
 The server MUST NOT return a JSON-RPC response to it.
 
@@ -102,9 +102,11 @@ The server MUST NOT return a JSON-RPC error response to it.
 
 The server MUST NOT interpret it as an ordinary request or synthesize a response with `id: null`.
 
-After successfully receiving this notification, the server MUST keep the session available for subsequent `tools/list` and `tools/call` messages.
+The no-response requirement above applies to all JSON-RPC notifications, not only `notifications/initialized`.
 
-This requirement applies to all JSON-RPC notifications, not only `notifications/initialized`.
+After successfully receiving this notification, the server MUST keep the logical session available for subsequent `tools/list` and `tools/call` messages.
+
+MCP protocol version `2026-07-28` and later does not require the `initialize` / `notifications/initialized` handshake. A server implementing those versions MUST NOT reject an otherwise valid self-contained request solely because either handshake message was not sent. If `notifications/initialized` is received as a notification, it remains subject to JSON-RPC notification semantics and MUST NOT produce a response.
 
 ## 3. JSON-RPC Parsing and Error Classification
 
