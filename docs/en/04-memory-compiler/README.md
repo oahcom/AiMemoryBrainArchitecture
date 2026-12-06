@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The root README frontmatter still says normative_status: Normative, conflicting with its explicit Informative verification note and prose; the root is outside this PR scope and remains unchanged. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
+      last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README structured frontmatter declares normative_status: Normative, so this Non-Canonical English mirror is Normative under governance precedence. The root README's pre-existing verification note and prose at lines 23 and 74 say Informative; they remain unchanged because the root file is outside this PR scope. The mirror classification follows the root frontmatter, not those out-of-scope prose statements. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -34,7 +34,7 @@ document_metadata:
       - bilingual-documentation
       - architecture-reading-order
     canonical_conflict_status: None
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "04-memory-compiler/README.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/README.md"
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: E-READING-GUIDE-001
 - Version: 1.2
 - Stage A frozen-snapshot base: `c58878fce24528a0842b4f8887c93ddbf465b566`; source Blob: `5f50d470bf26d46dfffad48ad23059fc7a36c489`.
-- Canonical (Informative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `ae40a320a491bf7bd4056830eec8fad769c367d8`. This is its Non-Canonical English mirror.
+- Canonical (Normative) root reading-guide source: [`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md); source Blob: `ae40a320a491bf7bd4056830eec8fad769c367d8`. This is its Non-Canonical English mirror.
 
 ## Available bilingual source specifications
 
@@ -69,15 +69,15 @@ E owns source ingestion/compilation orchestration, candidate generation, stage l
 
 CANDIDATE descriptions are not approved schemas. E emits neutral CandidateProposition/ExtractionIR only; it does not mint ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef or infer Fact from confidence. D owns canonical identity/revision/currentness/lifecycle and D ForgetFence; I owns authorization/PermissionEpoch, attestor authorization, retention and global Forget policy/completion. Exact B/D/I/H/Storage consumer contracts and transaction/compatibility evidence remain OPEN. No schema, DDL, public API, wire or Runtime freeze is authorized.
 
-**Source/mirror status:** this is the Non-Canonical / Informative English mirror of the Canonical / Informative root reading guide `04-memory-compiler/README.md`; the ZH-CN file is its Non-Canonical / Informative sibling language mirror. The root file's frontmatter currently says `normative_status: Normative`, conflicting with its explicit Informative verification note and prose; that root-level inconsistency is outside this PR's changed-file scope and is not silently represented as resolved here. R53 superseded the contrary reading-guide classification in Issue #564 comment 7074302216; that historical comment remains unchanged. The normative specifications have separate canonical root sources.
+**Source/mirror status:** this is the Non-Canonical / Normative English mirror of the Canonical / Normative root reading guide `04-memory-compiler/README.md`; the ZH-CN file is its Non-Canonical / Normative sibling language mirror. The root file's structured frontmatter declares `normative_status: Normative`, which governs the mirror classification by governance precedence. The root README's pre-existing verification note and prose at lines 23 and 74 say Informative; those statements remain unchanged because the root file is outside this PR's authorized scope. This follow-up aligns only the mirrors and does not claim to edit or reconcile the root prose. R53 superseded the contrary reading-guide classification in Issue #564 comment 7074302216; that historical comment remains unchanged. The normative specifications have separate canonical root sources.
 
 ## Implementation Mapping
 
 | Implementation location | Evidence | Status |
 |---|---|---|
-| `04-memory-compiler/README.md` | Canonical / Informative reading guide for the E — Memory Compiler module. | ASSET PRESENT |
-| `docs/en/04-memory-compiler/README.md` | Non-Canonical / Informative English language mirror of the root reading guide. | ASSET PRESENT |
-| `docs/zh-CN/04-memory-compiler/README.md` | Non-Canonical / Informative Simplified Chinese language mirror of the root reading guide. | ASSET PRESENT |
+| `04-memory-compiler/README.md` | Canonical / Normative reading guide for the E — Memory Compiler module. | ASSET PRESENT |
+| `docs/en/04-memory-compiler/README.md` | Non-Canonical / Normative English language mirror of the root reading guide. | ASSET PRESENT |
+| `docs/zh-CN/04-memory-compiler/README.md` | Non-Canonical / Normative Simplified Chinese language mirror of the root reading guide. | ASSET PRESENT |
 | `crates/memory-compiler/src/lib.rs` | Defines the compiler's core types and contracts, including `StageName`, `StageExecution`, `IngestedEvent`, `ExtractionIR`, `NormalizedIR`, `StagingInput`, `StagedDerivative`, `PublishedDerivative`, `PublicationDisposition`, `WorkerLease`, `PublicationProof`, `PublicationGate`, `MemoryCompiler`, `Provenance`, and `Identity`; also provides `canonical_subject_digest` and `accepted_event_from`. | ASSET PRESENT |
 | `crates/memory-compiler/src/admission.rs` | Implements the WorkItem / Attempt / Lease admission state machine and Retry / Replay decisions. | ASSET PRESENT |
 | `crates/memory-compiler/src/pipeline.rs` | Implements `deduplicate`, `invalidate_superseded`, `trim_to_budget`, and `run_minimal_pipeline` as the reference pipeline operations. | ASSET PRESENT |

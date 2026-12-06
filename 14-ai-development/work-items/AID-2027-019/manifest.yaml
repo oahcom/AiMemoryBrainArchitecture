@@ -99,14 +99,16 @@ evidence:
     verification_status: VERIFIED
   - type: repository_inspection
     description: >-
-      Prompt classification discrepancy — see
-      14-ai-development/work-items/AID-2027-019/session-evidence.md#prompt-classification-discrepancy.
-      Immutable prompt-v1.md line 25 specifies Non-Canonical / Normative mirrors;
-      this manifest and session evidence classify them Non-Canonical / Informative
-      based on the root README prose and last_verification_note. The root
-      README's structured normative_status: Normative conflicts with that prose.
-      The prompt snapshot is not edited and its recorded identity is unchanged.
-      This discrepancy remains unresolved pending authoritative reconciliation.
+      Prompt classification discrepancy — resolved deterministic alignment;
+      see 14-ai-development/work-items/AID-2027-019/session-evidence.md#prompt-classification-discrepancy.
+      Immutable prompt-v1.md line 25 specifies Canonical / Normative root and
+      Non-Canonical / Normative mirrors. Both mirror frontmatter and matching
+      classification notes now use Normative, following the root README's
+      structured normative_status: Normative under governance precedence.
+      The root README's pre-existing Informative verification note/prose at
+      lines 23 and 74 remain unchanged and out of scope. The prompt snapshot
+      identity is unchanged; no root-file edit or new owner approval is claimed.
+      The mirror classification discrepancy is deterministically resolved.
     verification_status: VERIFIED
 
 documentation:
@@ -146,7 +148,7 @@ implementation:
     2482b309df17ece5b532f3253ee168e29688c899. They were not rerun locally on
     follow-up HEAD 9fba827f27a48a65347d6ddf1e71f002f119ea97, whose INDEX-only
     change has separate hosted CI results recorded in session-evidence.md.
-    The EN and ZH reading-guide mirrors remain Non-Canonical / Informative. Their E-OPEN-08 rows now accurately state that the canonical root source 04-memory-compiler/forget-fence-and-derived-registration.md exists, both language mirrors are absent (HTTP 404), and the detailed-spec pairing remains 7/8 with one pair outstanding, matching docs/governance/translation-status.md. The root reading-guide frontmatter/prose conflict remains recorded and outside this PR scope. Local tests remain attributed only to parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899; no local tests are claimed for subsequent follow-up commits. Independent exact-HEAD review remains pending.
+    The EN and ZH reading-guide mirrors are Non-Canonical / Normative, aligned to the root README structured normative_status: Normative frontmatter under governance precedence. The root's pre-existing Informative verification note/prose at lines 23 and 74 remain unchanged and out of scope; no root-file edit is claimed. Their E-OPEN-08 rows accurately state that the canonical root source 04-memory-compiler/forget-fence-and-derived-registration.md exists, both language mirrors are absent (HTTP 404), and detailed-spec pairing remains 7/8 with one pair outstanding, matching docs/governance/translation-status.md. Local tests remain attributed only to parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899; no local tests are claimed for subsequent follow-up commits. Independent exact-HEAD review remains pending.
   files_changed:
     - "docs/en/04-memory-compiler/README.md"
     - "docs/zh-CN/04-memory-compiler/README.md"
