@@ -1712,5 +1712,264 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertEqual(src, "conversation_snapshot")
 
 
+
+    def test_2817_narrative_summary_prefixes_do_not_false_negative_and_keep_fail_closed(self) -> None:
+        from scripts.ci.release_train import parse_strict_final_verdict
+
+        # Real PR #2789 reviewer_2 reply structure + hyphenated compound words like Fail-Closed
+        pr_2789_reply = (
+            '<badge color="success">APPROVE</badge>\n\n'
+            "**Conclusion: No confirmed P0 or P1 blocking findings remain in the requested "
+            "restore-gate implementation at the exact target commit.**\n\n"
+            "Conclusion: Fail-Closed behavior is verified at exact commit.\n"
+            "Conclusion: Fail_Closed snake_case invariant is verified.\n"
+            "Status: Block-level checksums and Approve-path tests all passed (0 failures).\n"
+            "Decision: Ready to proceed to nightly release train.\n"
+            "结论：未发现阻塞性缺陷，所有六维度检查通过。\n\n"
+            "Final Verdict: APPROVE\n"
+        )
+        ok, reason = parse_strict_final_verdict(pr_2789_reply)
+        self.assertTrue(ok, f"Expected PASS for PR #2789 + Fail-Closed structure, got {reason}")
+
+        for good_standalone in (
+            "Decision: APPROVE\n",
+            "Conclusion: APPROVE\n",
+            "结论：APPROVE\n",
+        ):
+            ok_s, reason_s = parse_strict_final_verdict(good_standalone)
+            self.assertTrue(ok_s, f"Expected PASS for {good_standalone!r}, got {reason_s}")
+
+        # Fail-Closed: standalone REQUEST_CHANGES, leading/inflected/spaced/Chinese negative or conditional verdicts
+        for bad in (
+            "REQUEST_CHANGES\nFinal Verdict: APPROVE",
+            "Conclusion: REJECT\nFinal Verdict: APPROVE",
+            "Conclusion: REJECT — missing tests\nFinal Verdict: APPROVE",
+            "Conclusion: Rejected due to P1\nFinal Verdict: APPROVE",
+            "Decision: Request changes (2 major)\nFinal Verdict: APPROVE",
+            "Decision: Needs changes before merge\nFinal Verdict: APPROVE",
+            "Conclusion: Changes requested on lock path\nFinal Verdict: APPROVE",
+            "Status: Blocked by P1 finding\nFinal Verdict: APPROVE",
+            "Status: Failed on integration gate\nFinal Verdict: APPROVE",
+            "Conclusion: Conditional APPROVE pending fix\nFinal Verdict: APPROVE",
+            "Conclusion: APPROVE with minor changes\nFinal Verdict: APPROVE",
+            "Decision: APPROVE, but this is NOT APPROVE.\nFinal Verdict: APPROVE",
+            "Conclusion: I cannot approve this PR.\nFinal Verdict: APPROVE",
+            "结论：REJECT\n最终裁决：APPROVE",
+            "结论：驳回\n最终裁决：APPROVE",
+            "结论：需修改后再合入\n最终裁决：APPROVE",
+            "结论：拒绝\n最终裁决：APPROVE",
+            "结论：不通过\n最终裁决：APPROVE",
+            "结论：有条件通过\n最终裁决：APPROVE",
+            "Conclusion: **APPROVE** with minor changes\nFinal Verdict: APPROVE",
+            "Conclusion: *APPROVE* (conditional on follow-up)\nFinal Verdict: APPROVE",
+            "Status: **FAILED** on integration gate\nFinal Verdict: APPROVE",
+            "Decision: **FAIL** — missing tests\nFinal Verdict: APPROVE",
+            "Status: **BLOCKED** pending P1 fix\nFinal Verdict: APPROVE",
+            "Decision: **BLOCK** — security issue\nFinal Verdict: APPROVE",
+            "Conclusion: APPROVE—with minor changes\nFinal Verdict: APPROVE",
+            "Status: FAILED—integration gate red\nFinal Verdict: APPROVE",
+            "Status: BLOCKED—P1 finding\nFinal Verdict: APPROVE",
+            "Final Verdict: APPROVE\nApproval is conditional on unresolved findings being fixed.",
+            "Final Verdict: APPROVE\nThis is not an unconditional approval.",
+            "Conclusion: _APPROVE_ with minor changes\nFinal Verdict: APPROVE",
+            "Conclusion: __APPROVE__ with minor changes\nFinal Verdict: APPROVE",
+            "Status: __FAILED__ on integration gate\nFinal Verdict: APPROVE",
+            "Status: __BLOCKED__ pending P1 fix\nFinal Verdict: APPROVE",
+            "Final Verdict: APPROVE\nThe approval remains conditional on unresolved findings.",
+            "Final Verdict: APPROVE\nApproval is contingent upon remediation.",
+            "Final Verdict: APPROVE\nThis PR is conditionally approved pending follow-up.",
+            "Final Verdict: APPROVE\nConclusion: Approval is revoked.",
+            "Final Verdict: APPROVE\nApproval was withdrawn.",
+            "Final Verdict: APPROVE\nApproval rescinded.",
+            "Conclusion: **_APPROVE_** with minor changes\nFinal Verdict: APPROVE",
+            "Final Verdict: APPROVE\nApproval has been withdrawn.",
+            "Final Verdict: APPROVE\nApproval has been revoked.",
+            "Final Verdict: APPROVE\nApproval is subject to successful remediation.",
+            "Conclusion: No blocking findings remain.\n",
+        ):
+            ok_b, _ = parse_strict_final_verdict(bad)
+            self.assertFalse(ok_b, f"Expected FAIL for {bad!r}, got PASS")
+
+    def test_2816_lock_and_staging_cleanup_across_phase0_phase2_and_corrupt_checkpoint(self) -> None:
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from scripts.ci import release_train as rt
+
+        today, nxt = "release/2026-12-06", "release/2026-12-07"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            bare = root / "origin.git"
+            work = root / "work"
+            work.mkdir()
+
+            def git(cwd: Path, *args: str) -> str:
+                proc = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+                if proc.returncode:
+                    raise AssertionError(f"git {' '.join(args)} failed: {proc.stderr}")
+                return proc.stdout.strip()
+
+            git(root, "init", "--bare", str(bare))
+            git(work, "init", "-b", "main")
+            git(work, "config", "user.name", "Test")
+            git(work, "config", "user.email", "test@example.invalid")
+            (work / "base.txt").write_text("base\n")
+            git(work, "add", ".")
+            git(work, "commit", "-m", "base")
+            git(work, "remote", "add", "origin", str(bare))
+            git(work, "push", "origin", "main")
+            git(work, "checkout", "-b", today)
+            (work / "feat.txt").write_text("feat\n")
+            git(work, "add", ".")
+            git(work, "commit", "-m", "feat: sample (#2789)")
+            git(work, "push", "origin", today)
+
+            db = root / "session.sqlite3"
+            db.touch()
+
+            real_run = rt.GitHubCLI._run
+
+            def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
+                rewritten = [str(bare) if str(arg).startswith("https://github.com/") else arg for arg in args]
+                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
+
+            # Case 1: Phase 0 audit_integrated_commits fails -> today_branch unlocked, no redundant staging delete
+            protection_calls = []
+            def record_protection(branch, _checks, *, locked=False):
+                protection_calls.append((branch, locked))
+
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.06"),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt.GitHubCLI, "_run", new=local_remote_run),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=False),
+                mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[]),
+                mock.patch.object(rt.GitHubCLI, "set_branch_lock", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_main_protection", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=record_protection),
+                mock.patch.object(rt, "audit_integrated_commits", return_value=([], [{"pr_number": 2789, "reason": "bad"}])),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "Fail-Closed integration-branch evidence audit failed"):
+                    rt.run_release_train(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        dry_run=False,
+                        lock_file=str(root / "train1.lock"),
+                        require_review_evidence=True,
+                        session_db=str(db),
+                    )
+            self.assertEqual(protection_calls, [(today, True), (today, False)])
+
+            # Case 2: Phase 0 replay CI fails after pushing staging_branch -> BOTH staging deleted AND today_branch unlocked
+            protection_calls.clear()
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.06"),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt.GitHubCLI, "_run", new=local_remote_run),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=False),
+                mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[]),
+                mock.patch.object(rt.GitHubCLI, "set_branch_lock", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_main_protection", return_value=None),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=record_protection),
+                mock.patch.object(
+                    rt,
+                    "audit_integrated_commits",
+                    side_effect=lambda commits, _meta, _ver: (
+                        [{"commit": commits[0], "pr_number": 2789, "pr_meta": {"number": 2789, "title": "t", "headRefOid": "a" * 40, "createdAt": "2026-12-06T00:00:00Z", "labels": [], "statusCheckRollup": [], "comments": []}}],
+                        [],
+                    ),
+                ),
+                mock.patch.object(rt, "wait_for_required_checks", return_value=(False, ["rt-gates failed"])),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "Replayed integration commits on current main failed required checks"):
+                    rt.run_release_train(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        dry_run=False,
+                        lock_file=str(root / "train2.lock"),
+                        require_review_evidence=True,
+                        session_db=str(db),
+                    )
+            self.assertEqual(protection_calls, [(today, True), (today, False)])
+            remote_heads = git(root, "--git-dir", str(bare), "for-each-ref", "--format=%(refname)", "refs/heads")
+            self.assertNotIn("release-staging/2026-12-06", remote_heads)
+
+            # Case 3: Pre-lock callback registered BEFORE remote lock -> partial remote lock error still triggers unlock
+            protection_calls.clear()
+            def flaky_lock(branch, _checks, *, locked=False):
+                protection_calls.append((branch, locked))
+                if locked:
+                    raise RuntimeError("timeout after remote lock applied")
+
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.06"),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=False),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=flaky_lock),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "timeout after remote lock applied"):
+                    rt.run_release_train(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        dry_run=False,
+                        lock_file=str(root / "train3.lock"),
+                        require_review_evidence=True,
+                        session_db=str(db),
+                    )
+            self.assertEqual(protection_calls, [(today, True), (today, False)])
+
+            # Case 4: Corrupted Phase 2 checkpoint on disk -> MUST NOT unlock today_branch
+            protection_calls.clear()
+            lp4 = root / "train4.lock"
+            rt._tx_checkpoint_path(lp4).write_text("{corrupt json", encoding="utf-8")
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.06"),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=False),
+                mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[]),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=record_protection),
+            ):
+                with self.assertRaises((RuntimeError, ValueError)):
+                    rt.run_release_train(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        dry_run=False,
+                        lock_file=str(lp4),
+                        require_review_evidence=True,
+                        session_db=str(db),
+                    )
+            self.assertEqual(protection_calls, [(today, True)])
+
+            # Case 5: Already released today (tag_exists=True) -> exception MUST NOT unlock archived today_branch
+            protection_calls.clear()
+            with (
+                mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+                mock.patch.object(rt, "daily_release_tag", return_value="v2026.12.06"),
+                mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+                mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+                mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=True),
+                mock.patch.object(rt.GitHubCLI, "list_ready_prs", side_effect=RuntimeError("boom")),
+                mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=record_protection),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "boom"):
+                    rt.run_release_train(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        dry_run=False,
+                        lock_file=str(root / "train5.lock"),
+                        require_review_evidence=True,
+                        session_db=str(db),
+                    )
+            self.assertEqual(protection_calls, [(today, True)])
+
 if __name__ == "__main__":
     unittest.main()
