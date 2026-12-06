@@ -347,7 +347,8 @@ G 还必须验证 Section 4.1 的七项绑定均存在、格式正确且内部�
 - I authorization decision 引用和 policy epoch；
 - 精确的已提交 ChangeSet 身份；
 - 精确的结果 ContextVersion 身份；
-- 持久化 outcome 和 commit 身份。
+- 持久化 outcome 和 commit 身份；
+- 不可变的 `retention_policy_version`，用于标识与该 operation family 绑定的精确 G 定义保留策略版本。
 
 不得仅因为 payload digest 匹配，就将 caller key 解释为全局成功重放。
 
@@ -397,7 +398,7 @@ Replay 必须验证以下全部条件：
 
 Storage 负责持久化 ledger、两项唯一性约束、原子预留与提交、崩溃恢复，以及幂等记录与已提交 ContextVersion 之间的一致性。
 
-G 仅定义逻辑 key、查询顺序、replay 绑定和冲突语义。内存 map、进程内 retry 或非原子的 check-then-insert 均不能证明持久化幂等性。辅助唯一索引项与其对应的主幂等记录必须具有相同的保留生命周期和到期边界；辅助索引不得使用独立 TTL。幂等窗口时长必须由 G 针对 operation family 及绑定到记录的 policy version 在规范策略中定义；调用方和 Storage 均不得自行选择或延长该时长。对于终态结果，到期时间以该结果首次被持久化记录的时间戳为基准，不以查询、replay 或最后一次命中时间为基准；进行中的预留不得过期。在 `outcome_recorded_at + window` 时，Storage 必须在同一事务中原子删除辅助索引项及其对应的主幂等记录。如果无法完成成对删除，必须保留两条记录并重试清理；Storage 不得单独删除任一侧，也不得留下孤立的主记录或索引项。过期清理不得删除或级联删除已提交的 ChangeSet 或 ContextVersion。成对过期删除成功后，再次提交相同 `(principal, caller_key)` 应被视为幂等窗口之外的新请求；此前的跨 Context 冲突不再适用，必须重新执行常规查询和预留流程。
+G 仅定义逻辑 key、查询顺序、replay 绑定和冲突语义。内存 map、进程内 retry 或非原子的 check-then-insert 均不能证明持久化幂等性。辅助唯一索引项与其对应的主幂等记录必须具有相同的保留生命周期和到期边界；辅助索引不得使用独立 TTL。幂等窗口时长必须由 G 针对 operation family 及绑定到记录的不可变策略版本在规范策略中定义；调用方和 Storage 均不得自行选择或延长该时长。幂等记录首次被持久化写入时（包括初始预留），Storage 必须在记录中持久化该 operation family 当时生效的不可变 `retention_policy_version`。对于终态结果，到期时间必须根据 `outcome_recorded_at` 加上该记录持久化的 `retention_policy_version` 所定义的窗口长度计算，不得使用查询、replay、最后一次命中时间或查询/清理时当前生效的策略版本；进行中的预留不得过期。策略版本升级不得追溯改变任何现有记录的到期时刻。如果已持久化的 `retention_policy_version` 无法在保留的策略表中解析，清理必须 fail closed：Storage 不得替换为当前策略版本，不得使用当前策略重新计算窗口，也不得将记录标记为已过期或永不过期。Storage 必须保留主幂等记录及其辅助索引项，使该记录保持未过期状态，将清理标记为等待策略版本解析，并要求通过明确的治理/操作人员对齐恢复该精确历史策略定义后，才可重试到期清理。只有在持久化策略版本重新可解析且达到 `outcome_recorded_at + window` 后，Storage 才能在同一事务中原子删除辅助索引项及其对应的主幂等记录。如果无法完成成对删除，必须保留两条记录并重试清理；Storage 不得单独删除任一侧，也不得留下孤立的主记录或索引项。过期清理不得删除或级联删除已提交的 ChangeSet 或 ContextVersion。成对过期删除成功后，再次提交相同 `(principal, caller_key)` 应被视为幂等窗口之外的新请求；此前的跨 Context 冲突不再适用，必须重新执行常规查询和预留流程。
 
 **状态：SPEC-DEFINED。** 本节解决 #1143。
 
