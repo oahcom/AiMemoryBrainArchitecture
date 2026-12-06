@@ -327,3 +327,23 @@ class ReleaseApprovalPromptRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAmbiguousRequiredContextInventory(unittest.TestCase):
+    def test_multiple_active_inventories_without_effective_from_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cfg = root / "scripts" / "ci" / "config"
+            cfg.mkdir(parents=True)
+            (cfg / "main-required-contexts.json").write_text(
+                json.dumps({
+                    "schema_version": "1",
+                    "inventories": [
+                        {"effective_from": "2026-12-01T00:00:00Z", "effective_until": None, "contexts": ["a"]},
+                        {"effective_until": None, "contexts": ["b"]},
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "Ambiguous active required-context inventories"):
+                ra._load_required_status_checks(root)

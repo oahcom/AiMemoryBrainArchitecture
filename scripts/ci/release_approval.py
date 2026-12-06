@@ -388,7 +388,10 @@ def _load_required_status_checks(
     ):
         selected = max(active, key=lambda item: item["effective_from"])
     else:
-        selected = active[-1]
+        raise ValueError(
+            "Ambiguous active required-context inventories: multiple active "
+            "entries require non-empty effective_from timestamps"
+        )
     contexts = selected.get("contexts")
 
     if (
