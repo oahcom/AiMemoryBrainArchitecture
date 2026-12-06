@@ -251,30 +251,68 @@ that every proposed patch from the earlier response was merged or accepted.
 
 ### PR and repository readback
 
+The following values are point-in-time readback facts. A readback
+describes only the repository and PR state observed at that readback
+time; it is not a permanent assertion about a moving PR head.
+
+- Readback date: `2026-12-06` (UTC).
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 - PR: #2861
-- PR state at readback: OPEN
-- Mergeable value at readback: `true` (`MERGEABLE`)
+- PR state at GitHub readback: `OPEN`
+- Mergeable value at GitHub readback: `true` (`MERGEABLE`)
 - Base branch: `main`
 - Exact base SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
 - Head branch: `docs/arch-04-compiler-convergence-1868`
-- Exact Head SHA at readback:
-  `d0ed228c88bdbddec2bdf4aa81a2bb919c83a088`
-- Changed paths: the four `04-memory-compiler/**` files listed above.
+- Head SHA: the PR head evolves as the PR advances. When this paragraph
+  was written, the head included commit
+  `1147980985961e8aedadcd55816bc0f8fe29dc34` and subsequent commits.
+  This is not a permanent current-head pin.
+- Subsequent GitHub readback: at the readback performed on
+  `2026-12-06` around `09:59 UTC`, GitHub reported PR head
+  `0289e6343a63262629b982d5db7095f7ffc9b843`.
+- Any later readback is valid only for the state observed at that
+  readback time. A head SHA from one readback MUST NOT be represented
+  as the current head after the PR advances.
+
+The seven non-index content paths in this PR are:
+
+- `04-memory-compiler/decision-change-log.md`
+- `04-memory-compiler/decision-change-log.zh-CN.md`
+- `04-memory-compiler/module-baseline-and-redlines.md`
+- `04-memory-compiler/module-baseline-and-redlines.zh-CN.md`
+- `14-ai-development/work-items/AID-2026-1016/manifest.yaml`
+- `14-ai-development/work-items/AID-2026-1016/prompt-v1.md`
+- `14-ai-development/work-items/AID-2026-1016/session-evidence.md`
+
+The repository registry also contains the single-row update to
+`14-ai-development/work-items/INDEX.md`. GitHub reports eight changed
+files in total: the seven content paths above plus that registry file.
 
 ### Session Evidence workflow readback
 
-The workflow jobs read for the exact Head included:
+The `Session Evidence` failure recorded for the earlier PR head
+`d0ed228c88bdbddec2bdf4aa81a2bb919c83a088` is a historical workflow
+result. It is not a statement about the current PR head.
 
-- `Session Evidence self-test (base)`: SUCCESS
-- `Session Evidence self-test (head)`: SUCCESS
-- `Session Evidence`: FAILURE
-
-The failing job reported:
+The earlier failing job reported the following exact error:
 
 `Work Item ID NONE is only valid when AI-assisted work is NO with N/A references; a pull request that declares AI-assisted work YES must name a work item, because its session evidence entry is validated against that work item's manifest`
 
-This is the PR declaration/manifest resolution failure addressed by the Work Item and evidence-path additions in this record.
+The PR declaration has since been changed to identify the Work Item:
+
+- `Work Item ID: AID-2026-1016`
+- `AI-assisted work: YES`
+- `Session evidence reference(s): 14-ai-development/work-items/AID-2026-1016/session-evidence.md`
+
+The referenced evidence path is a repository file. The current PR body
+readback contains the Work Item ID and this repository evidence path,
+rather than the earlier `Work Item ID: NONE` declaration and
+conversation-only evidence reference.
+
+This declaration correction addresses the recorded PR-body/manifest
+resolution mismatch. It does not establish that all required checks
+have passed on the evolving PR head. No all-green or complete
+new-head CI conclusion is asserted here.
 
 ### Prompt snapshot byte audit
 
@@ -336,21 +374,23 @@ authentication limitation.
 ## Not verified
 
 - Independent authentication that session
-  `6b150ea2-9f84-83ee-8af6-4c45ceac088e` is owned by the claimed implementing
-  principal.
-- Independent authentication of the session's identity or model provenance.
-- Registration and validity of
-  `refs/heads/aid-claims/AID-2026-1016` beyond the readback recorded above.
+  `6b150ea2-9f84-83ee-8af6-4c45ceac088e` is owned by the claimed
+  implementing principal. The SMC deliverability readback returned
+  `status: unknown`, `allowed: false`, and
+  `error: SESSION_OWNERSHIP_UNKNOWN`.
+- Independent authentication of the session's identity or model
+  provenance.
 - Owner acceptance of this Work Item or of the architecture decisions
   recorded by PR #2861.
-- Session Evidence gate result after the manifest, prompt snapshot, evidence
-  document, and PR body declarations are committed together.
-- Work item ID claim result on the resulting new Head.
-- All required CI results and independent reviews on the resulting new Head.
+- Complete required CI results bound to the latest PR head. Individual
+  workflow results are point-in-time observations and do not establish
+  that the evolving head is green.
+- Independent cold-start review results bound to the latest PR head.
+  Any review findings from an earlier head do not substitute for a
+  fresh review of the latest head.
 
-This record distinguishes the byte-level provenance of the three prompt
-deliveries from the independent authenticity of the session identity. It
-records the actual prompt inputs and AI-visible outputs without asserting
-that SMC session ownership has been authenticated. It does not claim
-implementation completion, Owner acceptance, production conformance, or
-deployment.
+This record distinguishes prompt snapshot byte provenance and the
+recorded implementing-session reference from independent session
+ownership and identity authentication. It does not claim
+implementation completion, Owner acceptance, production conformance,
+deployment, complete CI success, or independent review acceptance.

@@ -534,12 +534,16 @@ to bypass an unresolved Owner boundary.
 ### 1. #637 — exact staged payload binding
 
 The canonical commit digest MUST bind the exact immutable staged
-derivative subject, including its decision-relevant payload bytes.
+derivative subject and the decision-relevant payload bytes carried
+by that subject.
 
-A provenance-only digest is insufficient. The subject encoding,
-field coverage, self-reference normalization and deterministic
-issuance/validation requirements are recorded in the Phase 3.8
-supporting contract.
+A digest over provenance metadata alone is insufficient. The subject
+encoding, field coverage, self-reference normalization, and
+deterministic issuance/validation rules are not recorded in a
+verified repository contract by this change set. Those details
+remain unlanded and pending specification in a future, non-frozen
+contract. Implementation MUST NOT rely on unspecified subject
+encoding or normalization behavior.
 
 Implementation and regression evidence remain unverified.
 
