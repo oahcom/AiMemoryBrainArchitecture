@@ -79,7 +79,7 @@ def exemption_diff_is_baseline_restoration(
     for entry in entries:
         status = entry.get("status")
         paths = entry.get("paths")
-        if status not in {"A", "M", "D", "T", "U", "X", "B", "R", "C"}:
+        if status not in {"A", "M", "D", "T", "R", "C"}:
             return False
         if not isinstance(paths, (list, tuple)) or len(paths) != (2 if status in {"R", "C"} else 1):
             return False

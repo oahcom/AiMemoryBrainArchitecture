@@ -206,6 +206,10 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertFalse(pap.exemption_diff_is_baseline_restoration(
             [{"status": "M", "paths": [path]}], {}, {path: blob}
         ))
+        for unsupported in ("U", "X", "B"):
+            self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+                [{"status": unsupported, "paths": [path]}], {path: blob}, {path: blob}
+            ))
 
     def test_absolute_blockers_are_shared_and_malformed_owner_reviews_fail_closed(self) -> None:
         self.assertTrue(pap.has_absolute_blocker([next(iter(pap.ABSOLUTE_BLOCKING_LABELS)).upper()]))
