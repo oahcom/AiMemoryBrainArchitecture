@@ -53,7 +53,7 @@ This record captures the AI-assisted implementation-authoring session associated
 
 The authorized implementing AI session is `6b15115d-90ac-83e8-8826-021cb6cb5d98`. This Work Item is specific to the M02 architecture convergence documentation work represented by PR #2863. It replaces the use of the earlier Work Item AID-2026-253 as the session-evidence record for this PR; it does not rewrite or retroactively alter that earlier Work Item.
 
-The declared repository baseline is `main` at `40afc35eb83761aa0f64dac893198bb064542a49`. The PR head recorded for this evidence is `67dc5b28f0891b904feffe9f7efb15b93d8f4b84`.
+The declared repository baseline is `main` at `40afc35eb83761aa0f64dac893198bb064542a49`. At the evidence freeze, the PR head was `d28dc5d1c4eef59d7652fb06bde71331357ef911`. The Wave-16 corrective commit changes only the manifest scope and validation statements, the dependency-map direction and ownership wording, and this record; the head after that correction is recorded in the PR conversation evidence comment rather than here.
 
 ## Actual AI input
 
@@ -68,13 +68,13 @@ The instructions required Chinese and English content to be semantically equival
 5. `docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTRACT-DEPENDENCY-MAP.md`
 6. `docs/architecture-convergence/ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md`
 
-Following the three-party cold-start review conclusions, the instructions further required completion of Chinese mirrors, explicit historical-baseline labeling, consistent dependency-edge direction, and SOT-F evidence anchors. The session was also instructed to add `document_metadata` front matter to five designated documents and to keep unverified facts explicitly marked rather than treating them as established.
+Following the three-party cold-start review conclusions, the instructions further required completion of Chinese mirrors, explicit historical-baseline labeling, consistent dependency-edge direction, and SOT-F evidence anchors. The session was also instructed to add `document_metadata` front matter to five designated documents and to keep unverified facts explicitly marked rather than treating them as established. Five architecture convergence documents received new `document_metadata` front matter; `ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md` already contained `document_metadata` at the declared base, so all six changed architecture convergence documents carry it at the frozen head.
 
 The prompt snapshot is recorded at `14-ai-development/work-items/AID-2027-055/prompt-v1.md`. Its supplied byte count and SHA-256 are recorded in the manifest. Prompt provenance remains `NOT_VERIFIED`; the recorded digest and byte count are not represented as independently verified by this session.
 
 ## AI-visible output
 
-1. Retrieved and inspected architecture convergence document content at the recorded PR-head revisions, including files at the earlier head prefix `4171210e7a` and the later head prefix `67dc5b28f0`. The later PR head recorded for this Work Item is `67dc5b28f0891b904feffe9f7efb15b93d8f4b84`.
+1. Retrieved and inspected architecture convergence document content at historical intermediate head snapshots, including the earlier head prefix `4171210e7a` and the later head prefix `67dc5b28f0`. Those prefixes are historical snapshots only; at the evidence freeze the PR head was `d28dc5d1c4eef59d7652fb06bde71331357ef911`.
 
 2. Produced a six-file documentation diff and full-text rewrites for the in-scope architecture convergence documents. The authoring work addressed bilingual parity, historical baseline labeling, dependency-edge direction, SOT-F evidence anchors, and explicit non-normative and evidence boundaries.
 
@@ -86,12 +86,15 @@ The prompt snapshot is recorded at `14-ai-development/work-items/AID-2027-055/pr
 4. Revised the documentation in response to those review findings, including the requested Chinese mirrors, historical-baseline annotations, dependency direction consistency, and SOT-F evidence references. These review counts describe the reported review rounds; this record does not substitute for the underlying review artifacts or claim that every review finding has been independently revalidated here.
 
 5. The local validation outcomes recorded for this work were:
-   - `check_document_management.py --require-changed`: exit status 0.
+   - `check_document_management.py --require-changed`: one DM-14 finding, not exit 0. The finding is that five changed documents carrying `document_metadata` remain listed in the `declared-backlog` baseline of `00-governance/document-scope-registry.yaml`.
    - `check_bilingual_docs.py`: PASS.
    - `check_line_endings.py`: 0 violations.
+   - `scripts/ci/check_prompt_commit_trace.py`: exit 0, with `AID-2027-055` at `PINNED_OK` and `initial_registration_eligible: true`.
    - `git diff --check`: exit status 0.
 
    These are recorded as local results supplied for this Work Item. They are not a claim that this session independently reran every command against the final PR head.
+
+   The generated `--pin` delta to `00-governance/document-scope-registry.yaml` was reverted before the frozen head. No `00-governance/**` path is included in this PR's diff, and the DM-14 backlog re-pin belongs to the governance track rather than to this pure-architecture change.
 
 6. Prepared this PR-specific Work Item manifest and session-evidence record, binding the authorized implementing session, Issue #265, the supplied prompt snapshot digest and byte count, and the six architecture convergence reference documents.
 

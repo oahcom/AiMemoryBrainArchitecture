@@ -2,7 +2,7 @@ work_item_id: AID-2027-055
 title: "M02 PR #2863 architecture convergence documentation alignment and session evidence"
 class: "DOC/GOVERNANCE + ARCHITECTURE-CONVERGENCE"
 risk: R1
-risk_rationale: "This work changes only non-normative architecture convergence documents, their document_metadata front matter, and documentation governance metadata. It does not modify Rust code, scripts, or workflows. A failure can only leave a documentation gate red; it cannot create a false green by changing implementation or gate behavior."
+risk_rationale: "This work changes only six non-normative architecture convergence documents and the PR-scoped AID-2027-055 work-item records; five architecture convergence documents receive new document_metadata front matter. It does not modify governance registry metadata, Rust code, scripts, or workflows. A failure can only leave a documentation gate red; it cannot create a false green by changing implementation or gate behavior."
 
 status: DISPATCHED
 id_status: PROVISIONAL
@@ -31,7 +31,6 @@ scope:
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTRACT-DEPENDENCY-MAP.md"
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md"
     - "Add document_metadata front matter to the five designated architecture convergence documents."
-    - "Re-pin five backlog entries in 00-governance/document-scope-registry.yaml using the validator's --pin operation."
     - "Record PR-specific AI session evidence and the executed prompt snapshot binding for AID-2027-055."
   out_of_scope:
     - "Rust source code, runtime behavior, database schema, and production implementation."
@@ -53,8 +52,8 @@ evidence:
     description: "The local check_bilingual_docs.py run reported PASS for all 6 changed architecture convergence paths."
     verification_status: "PASS_REPORTED_BY_OPERATOR_NOT_INDEPENDENTLY_RERUN"
   - type: "local_validation"
-    description: "The local check_document_management.py --require-changed run exited with status 0."
-    verification_status: "PASS_REPORTED_BY_OPERATOR_NOT_INDEPENDENTLY_RERUN"
+    description: "The local check_document_management.py --require-changed run reported one DM-14 finding because five changed documents with document_metadata remain listed in the declared-backlog baseline in 00-governance/document-scope-registry.yaml; the generated --pin delta was reverted to preserve the PR boundary, so no 00-governance/** path is changed."
+    verification_status: "FINDING_REPORTED_BY_OPERATOR_NOT_INDEPENDENTLY_RERUN"
   - type: "local_validation"
     description: "The local check_line_endings.py run reported 0 violations."
     verification_status: "PASS_REPORTED_BY_OPERATOR_NOT_INDEPENDENTLY_RERUN"
