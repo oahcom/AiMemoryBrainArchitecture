@@ -375,6 +375,7 @@ def generate_digest(repo_root: Path) -> bytes:
 
     document = {
         "format_version": FORMAT_VERSION,
+        "scope_repository": "oahcom/AiMemoryBrainArchitecture",
         "head_sha": head_sha,
         "required_contexts": load_required_contexts(
             repo_root
@@ -428,6 +429,7 @@ def generate_digest(repo_root: Path) -> bytes:
         },
         "repo_boundaries": {
             "AiMemoryBrainArchitecture": "core",
+            "ai-memory-adapter": "SQLite memory-stdio adapter",
             "chatgpt-session-ops": "no business DB",
             "vm43-ops": "root-isolated host deploy",
         },
