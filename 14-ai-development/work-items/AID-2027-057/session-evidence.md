@@ -80,7 +80,7 @@ Claim registration is separate from independent review. Claim ref: `refs/heads/a
 
 ## Review-scope boundary and implementation status
 
-The independent verdict recorded below is **PASS for bilingual parity only** across the six blob-pinned specification files and the five listed parity dimensions. It is not a Work Item-wide independent review, PR-wide review, architecture approval, or Owner acceptance. Accordingly, `manifest.yaml` records `review.status: PENDING` and `work_item_independent_review_status: PENDING`; only its nested `bilingual_review.status` is `PASSED`. The INDEX review cell uses the same distinction.
+The independent verdict recorded below is **PASS for bilingual parity only** across the six blob-pinned specification files and the five listed parity dimensions. It is not a Work Item-wide independent review, PR-wide review, architecture approval, or Owner acceptance. Accordingly, `manifest.yaml` records `review.status: PENDING`; its `reviewer_identity` and `blocker_reason` explicitly limit the PASS to the six-file bilingual parity review. No Work Item-wide independent review is recorded. The INDEX review cell uses the same distinction.
 
 The Forget/final-submission serialization clause added in Wave 15 is normative design text only. `implementation.status` remains `OPEN / NOT_IMPLEMENTED`; both specification pairs retain `decision_status: Under-Review` and `verification_status: Unverified`. No production consistency, runtime enforcement, or production verification is claimed.
 
