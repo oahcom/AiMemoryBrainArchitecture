@@ -1,8 +1,7 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{CommitRequest, MemoryStorage, StorageError};
 use memory_storage_sqlite::{
-    AnchorAuthKey, AntiRollbackAnchor, CanonicalFenceTargetKind, RestoreOutcome,
-    SqliteMemoryStorage,
+    AntiRollbackAnchor, CanonicalFenceTargetKind, RestoreOutcome, SqliteMemoryStorage,
 };
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
@@ -107,10 +106,6 @@ fn commit_one(store: &mut SqliteMemoryStorage) {
         .unwrap();
 }
 
-fn anchor_key() -> AnchorAuthKey {
-    AnchorAuthKey::new([0x42; 32]).unwrap()
-}
-
 fn initial_anchor() -> AntiRollbackAnchor {
     AntiRollbackAnchor {
         anchor_id: "anchor-1".into(),
@@ -161,17 +156,12 @@ fn pre_fence_backup_cannot_resurrect_forgotten_data() {
     let mut store = open_store(&db);
     apply_fence(&db);
     store.bind_restore_anchor(&current_anchor()).unwrap();
-    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
-        &anchor_path,
-        &current_anchor(),
-        &anchor_key(),
-    )
-    .unwrap();
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 
     let watermarks_before = store.canonical_authority_watermarks().unwrap();
 
     assert_eq!(
-        store.restore_backup_with_authenticated_gate(&backup, &anchor_path, &anchor_key()),
+        store.restore_backup_with_gate(&backup, &anchor_path),
         Err(StorageError::StaleVersion)
     );
     assert_eq!(
@@ -211,28 +201,23 @@ fn restore_rejects_missing_or_foreign_anchor() {
     let mut live = open_store(&db);
 
     assert_eq!(
-        live.restore_backup_with_authenticated_gate(&backup, &missing, &anchor_key()),
-        Err(StorageError::PermissionDenied)
+        live.restore_backup_with_gate(&backup, &missing),
+        Err(StorageError::InvalidSchema)
     );
 
     let foreign_anchor = AntiRollbackAnchor {
         anchor_id: "different-anchor".into(),
         ..initial_anchor()
     };
-    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
-        &foreign,
-        &foreign_anchor,
-        &anchor_key(),
-    )
-    .unwrap();
+    SqliteMemoryStorage::write_anti_rollback_anchor(&foreign, &foreign_anchor).unwrap();
 
     assert_eq!(
-        live.restore_backup_with_authenticated_gate(&backup, &foreign, &anchor_key()),
+        live.restore_backup_with_gate(&backup, &foreign),
         Err(StorageError::InvalidSchema)
     );
 
     assert_eq!(
-        live.restore_backup_with_authenticated_gate(&unbound_backup, &foreign, &anchor_key()),
+        live.restore_backup_with_gate(&unbound_backup, &foreign),
         Err(StorageError::InvalidSchema)
     );
 
@@ -260,16 +245,11 @@ fn restore_of_matching_backup_activates_and_preserves_watermarks() {
     }
 
     copy_closed(&db, &backup);
-    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
-        &anchor_path,
-        &current_anchor(),
-        &anchor_key(),
-    )
-    .unwrap();
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 
     let mut live = open_store(&db);
     assert_eq!(
-        live.restore_backup_with_authenticated_gate(&backup, &anchor_path, &anchor_key()),
+        live.restore_backup_with_gate(&backup, &anchor_path),
         Ok(RestoreOutcome::Activated)
     );
 
@@ -304,19 +284,14 @@ fn rejected_restore_leaves_live_database_unchanged() {
     let mut live = open_store(&db);
     apply_fence(&db);
     live.bind_restore_anchor(&current_anchor()).unwrap();
-    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
-        &anchor_path,
-        &current_anchor(),
-        &anchor_key(),
-    )
-    .unwrap();
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 
     let watermarks_before = live.canonical_authority_watermarks().unwrap();
     let binding_before = live.restore_anchor_binding().unwrap();
     let visible_before = live.read_current(&id("m1"), &[scope()]).unwrap();
 
     assert_eq!(
-        live.restore_backup_with_authenticated_gate(&backup, &anchor_path, &anchor_key()),
+        live.restore_backup_with_gate(&backup, &anchor_path),
         Err(StorageError::StaleVersion)
     );
 

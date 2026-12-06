@@ -1,0 +1,117 @@
+work_item_id: AID-2027-062
+title: "Restore pure architecture boundary and enforce Rust implementation path red lines for Issue #2857 PR-A1"
+class: "GATE/CI/GOVERNANCE"
+risk: R2
+risk_rationale: "Changes release-train admission, Issue claiming and CI enforcement for the repository-wide pure-architecture boundary. No Rust implementation is added."
+status: IN_PROGRESS
+id_status: PROVISIONAL
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-06
+base_commit_sha: "8f72263e960dc8bb8272cc297d2d6e3567e1c9ea"
+
+prompt_file: "14-ai-development/work-items/AID-2027-062/prompt-v1.md"
+prompt_sha256: "5d67a27a06d0bf0615939c03293e864666bd022d0683ee4d45f86d2dc0b7e639"
+prompt_file_blob_sha: "c40c4a1095322438d4a46bcadb2675b7812cf2a6"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: "Restore the release branch's crates/** and benchmarks/** paths to the pure architecture baseline and enforce fail-closed Rust implementation path restrictions at Issue claim, release-train selection and CI workflow levels."
+
+  in_scope:
+    - "Restore every affected crate path to origin/main (16 paths at base 2eb02d619d; 24 paths after #2833 8f72263e96 landed on the release head)."
+    - "Delete newly introduced crate test files that do not exist in origin/main."
+    - "Reject Issue claims carrying rust-impl-out-of-scope or do-not-merge."
+    - "Reject release-train candidates touching crates/** or benchmarks/** without explicit Owner exemption."
+    - "Add the pure-arch-guard GitHub Actions workflow."
+    - "Register canonical prompt and session evidence."
+    - "Register the new AID in the generated work-item INDEX."
+
+  out_of_scope:
+    - "New Rust implementation or Rust tests."
+    - "Changes to scripts/ci/release_train_integration.py."
+    - "Changes to scripts/ci/check_release_train_drift.py."
+    - "RT contract migration owned by A2."
+    - "Changes to GitHub branch protection or required-context inventories."
+    - "Changes to historical AID-2027-015 records."
+
+  contract:
+    - "crates/** and benchmarks/** must match origin/main."
+    - "Unknown Issue label metadata must fail closed."
+    - "Unknown changed-file metadata must fail closed."
+    - "Owner exemption must not override blocking labels."
+    - "No CI success may be asserted without exact-head evidence."
+    - "Session evidence prompt hashes and byte counts must match Git blob bytes."
+
+evidence:
+  - type: prompt_snapshot
+    description: "The exact source prompt file was independently read and its SHA-256 and byte count were recomputed. This verifies snapshot bytes, not platform session identity."
+    verification_status: VERIFIED
+
+documentation:
+  - path: "scripts/ci/release_train.py"
+    relationship: code
+  - path: "scripts/ci/claim_issue.py"
+    relationship: code
+  - path: ".github/workflows/pure-arch-guard.yml"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2027-062/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-062/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-062/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2857"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-062/prompt-v1.md"
+    executed_prompt_sha256: "5d67a27a06d0bf0615939c03293e864666bd022d0683ee4d45f86d2dc0b7e639"
+    executed_prompt_bytes: 6283
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-062/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: "A1 rollback and pure-architecture governance changes are being prepared for coordinator application and exact-head validation."
+  files_changed:
+    - "crates/** (24 affected paths restored to origin/main)"
+    - "scripts/ci/claim_issue.py"
+    - "scripts/ci/test_claim_issue.py"
+    - "scripts/ci/release_train.py"
+    - "scripts/ci/test_release_train.py"
+    - ".github/workflows/pure-arch-guard.yml"
+    - "14-ai-development/work-items/AID-2027-062/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-062/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-062/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "git diff --exit-code origin/main -- crates benchmarks"
+    - "git diff --check"
+    - "python -m unittest scripts.ci.test_claim_issue -v"
+    - "python -m unittest scripts.ci.test_release_train -v"
+    - "python scripts/render_work_item_index.py --check"
+    - "python scripts/ci/check_work_item_manifest_schema.py --workspace"
+    - "python scripts/governance/session_evidence/validate.py"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

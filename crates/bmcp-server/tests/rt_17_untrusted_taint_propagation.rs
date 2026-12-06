@@ -692,11 +692,5 @@ fn untrusted_content_stays_tainted_across_search_read_compression_projection() {
     assert!(projected.is_tainted());
     assert_eq!(projected.require_untainted(), Err(TaintedInputError));
 
-    assert_eq!(
-        ContentTrust::combine(ContentTrust::Trusted, ContentTrust::Unverified),
-        ContentTrust::Unverified
-    );
-
     remove_trust_files(&path);
-    println!("RT17_UNTRUSTED_TAINT_IRREVERSIBLE");
 }

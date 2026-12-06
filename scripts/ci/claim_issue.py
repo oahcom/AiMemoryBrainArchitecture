@@ -32,6 +32,10 @@ API_VERSION = "2022-11-28"
 USER_AGENT = "aimba-claim-issue/1.0"
 CLAIM_LABEL = "in-progress"
 DEFAULT_CLAIM_TTL_HOURS = 24.0
+BLOCKING_ISSUE_LABELS = frozenset({
+    "rust-impl-out-of-scope",
+    "do-not-merge",
+})
 CLAIM_MARKER_RE = re.compile(r"<!--\s*aimba-issue-claim:session=([^\s>]+)\s*-->")
 RELEASE_MARKER_RE = re.compile(r"<!--\s*aimba-issue-release:session=([^\s>]+)\s*-->")
 
@@ -253,6 +257,24 @@ def claim_issue(
     if issue.get("state") != "open":
         raise ClaimError(
             f"Issue #{issue_number} is not open (state={issue.get('state')!r})"
+        )
+
+    raw_labels = issue.get("labels")
+    if not isinstance(raw_labels, list) or any(
+        not isinstance(label, Mapping) for label in raw_labels
+    ):
+        raise ClaimError(
+            f"Issue #{issue_number} has malformed or missing label metadata; refusing claim"
+        )
+    issue_labels = {
+        str(label.get("name") or "").strip()
+        for label in raw_labels
+    }
+    blocked_labels = sorted(issue_labels.intersection(BLOCKING_ISSUE_LABELS))
+    if blocked_labels:
+        raise ClaimError(
+            f"Issue #{issue_number} is blocked from claiming by label(s): "
+            + ", ".join(blocked_labels)
         )
 
     existing = active_claims(client.list_comments(repo, issue_number))

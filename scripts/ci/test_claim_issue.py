@@ -22,8 +22,10 @@ class FakeClaimClient:
         comments: list[dict] | None = None,
         inject_race_comment: dict | None = None,
         baseline_text: str | None = "# Baseline Digest\nsha=abc123\n",
+        labels: list[str] | None = None,
     ) -> None:
         self.state = state
+        self.labels = list(labels or [])
         self.comments: list[dict] = list(comments or [])
         self.inject_race_comment = inject_race_comment
         self.baseline_text = baseline_text
@@ -34,7 +36,11 @@ class FakeClaimClient:
 
     def get_issue(self, repo: str, issue_number: int) -> dict:
         del repo
-        return {"number": issue_number, "state": self.state}
+        return {
+            "number": issue_number,
+            "state": self.state,
+            "labels": [{"name": name} for name in self.labels],
+        }
 
     def list_comments(self, repo: str, issue_number: int) -> list[dict]:
         del repo, issue_number
@@ -71,6 +77,35 @@ class FakeClaimClient:
 
 
 class ClaimIssueTestCase(unittest.TestCase):
+    def test_out_of_scope_issue_cannot_be_claimed_even_with_force(self) -> None:
+        for label in ("rust-impl-out-of-scope", "do-not-merge"):
+            with self.subTest(label=label):
+                client = FakeClaimClient(labels=[label])
+                with self.assertRaisesRegex(claim_issue.ClaimError, label):
+                    claim_issue.claim_issue(
+                        client,
+                        "oahcom/AiMemoryBrainArchitecture",
+                        2857,
+                        "blocked-session",
+                        force=True,
+                    )
+                self.assertEqual(client.comments, [])
+                self.assertEqual(client.labels_added, [])
+
+    def test_malformed_issue_labels_fail_closed(self) -> None:
+        class MalformedClient(FakeClaimClient):
+            def get_issue(self, repo: str, issue_number: int) -> dict:
+                del repo
+                return {"number": issue_number, "state": "open"}
+
+        with self.assertRaisesRegex(claim_issue.ClaimError, "label metadata"):
+            claim_issue.claim_issue(
+                MalformedClient(),
+                "oahcom/AiMemoryBrainArchitecture",
+                2857,
+                "unknown-label-session",
+            )
+
     def test_clean_claim_and_fail_open_baseline_sync(self) -> None:
         client = FakeClaimClient()
         with tempfile.TemporaryDirectory() as tmp:

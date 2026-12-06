@@ -50,7 +50,15 @@ REQUIRED_CHECKS: Tuple[str, ...] = (
 
 READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
-BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "do-not-merge", "needs-owner-triage")
+RUST_IMPL_OUT_OF_SCOPE_LABEL = "rust-impl-out-of-scope"
+OWNER_RUST_IMPL_EXEMPTION_LABEL = "owner-approved-rust-impl-exemption"
+BLOCKING_LABELS = (
+    EJECTED_LABEL,
+    "release-train-ejected",
+    "do-not-merge",
+    "needs-owner-triage",
+    RUST_IMPL_OUT_OF_SCOPE_LABEL,
+)
 REQUIRED_CHECKS_APP_ID = 15368
 MAX_LOCK_HOLD_SECONDS = 5400
 
@@ -170,6 +178,7 @@ class CandidatePR:
     checks: Dict[str, str] = field(default_factory=dict)
     comments: List[str] = field(default_factory=list)
     base_branch: str = "main"
+    changed_files: List[str] = field(default_factory=list)
 
 
 
@@ -691,6 +700,29 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
     return "SUCCESS", []
 
 
+def normalize_pr_path(raw: str) -> str:
+    """Return a repository-relative POSIX path for a changed-file entry.
+
+    Only explicit ``./`` segments are stripped (``str.lstrip("./")`` would also
+    eat leading dots from names such as ``.crates/x``). Absolute,
+    drive-qualified, empty and ``..``-traversing inputs are rejected so callers
+    fail closed instead of guessing.
+    """
+    path = str(raw).replace("\\", "/")
+    while path.startswith("./"):
+        path = path[2:]
+    if (
+        not path
+        or path.startswith("/")
+        or re.match(r"^[A-Za-z]:/", path)
+        or path == ".."
+        or path.startswith("../")
+        or "/../" in path
+    ):
+        raise ValueError(f"refusing non-repository-relative PR path: {raw!r}")
+    return path
+
+
 def select_eligible_prs(
     prs: Sequence[CandidatePR],
     required: Sequence[str] = REQUIRED_CHECKS,
@@ -709,6 +741,28 @@ def select_eligible_prs(
         if blocked:
             skipped.append((pr.number, "blocked by label: " + ", ".join(blocked)))
             continue
+
+        try:
+            changed = [normalize_pr_path(path) for path in pr.changed_files]
+        except ValueError as exc:
+            skipped.append((pr.number, f"unusable changed-file metadata: {exc}"))
+            continue
+        out_of_scope_files = [
+            path
+            for path in changed
+            if path.startswith(("crates/", "benchmarks/"))
+        ]
+        if (
+            out_of_scope_files
+            and OWNER_RUST_IMPL_EXEMPTION_LABEL not in pr.labels
+        ):
+            skipped.append((
+                pr.number,
+                "pure-architecture path violation: "
+                + ", ".join(sorted(out_of_scope_files)),
+            ))
+            continue
+
         if require_ready_label and READY_LABEL not in pr.labels:
             skipped.append((pr.number, f"missing label {READY_LABEL}"))
             continue
@@ -1101,6 +1155,22 @@ class GitHubCLI:
                 num = int(item["number"])
                 if num in seen:
                     continue
+                raw_files = self._run([
+                    "gh", "api",
+                    f"repos/{self.repo}/pulls/{num}/files",
+                    "--paginate",
+                    "--jq", ".[].filename",
+                ])
+                changed_files = [
+                    line.strip()
+                    for line in raw_files.splitlines()
+                    if line.strip()
+                ]
+                if not changed_files:
+                    raise RuntimeError(
+                        f"PR #{num} returned no changed-file metadata; "
+                        "refusing release-train selection (Fail-Closed)"
+                    )
                 checks: Dict[str, str] = {}
                 for c in item.get("statusCheckRollup") or []:
                     name = c.get("name") or c.get("context") or ""
@@ -1117,6 +1187,7 @@ class GitHubCLI:
                     checks=checks,
                     comments=comments,
                     base_branch=str(item.get("baseRefName") or base),
+                    changed_files=changed_files,
                 )
         return list(seen.values())
 

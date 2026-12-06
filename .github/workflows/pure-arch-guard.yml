@@ -1,0 +1,81 @@
+name: Pure Architecture Guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pure-architecture-path-guard:
+    name: pure-arch-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect changed paths and Owner exemption
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr || !Number.isInteger(pr.number)) {
+              core.setFailed("Fail-Closed: pull_request identity is missing");
+              return;
+            }
+
+            const labels = new Set(
+              (pr.labels || []).map(label => String(label.name || ""))
+            );
+            const exemption = "owner-approved-rust-impl-exemption";
+
+            let files;
+            try {
+              files = await github.paginate(
+                github.rest.pulls.listFiles,
+                {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: pr.number,
+                  per_page: 100
+                }
+              );
+            } catch (error) {
+              core.setFailed(
+                `Fail-Closed: cannot retrieve changed files: ${error.message}`
+              );
+              return;
+            }
+
+            if (
+              !Array.isArray(files) ||
+              files.some(file => !file || typeof file.filename !== "string")
+            ) {
+              core.setFailed("Fail-Closed: malformed changed-file response");
+              return;
+            }
+
+            const violations = files
+              .map(file => file.filename.replaceAll("\\", "/"))
+              .filter(path =>
+                path.startsWith("crates/") ||
+                path.startsWith("benchmarks/")
+              );
+
+            if (violations.length && !labels.has(exemption)) {
+              core.setFailed(
+                "Pure architecture boundary violation: " +
+                violations.join(", ")
+              );
+              return;
+            }
+
+            if (violations.length) {
+              core.warning(
+                "Owner exemption present; paths remain subject to release-train audit: " +
+                violations.join(", ")
+              );
+            } else {
+              core.info(
+                "PASS: no crates/** or benchmarks/** changes detected"
+              );
+            }

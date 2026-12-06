@@ -82,99 +82,6 @@ impl CachePolicy {
     }
 }
 
-/// Result of applying a cache policy to budget-based context selection.
-///
-/// The policy and layout are retained alongside the ordinary selection
-/// outcome so downstream callers can inspect the policy decision.
-#[derive(Debug)]
-pub struct CachePolicySelectionOutcome {
-    pub policy: CachePolicy,
-    pub layout: CacheLayout,
-    pub selection: crate::SelectionOutcome,
-}
-
-/// Applies a cache policy while preserving the existing selection semantics.
-///
-/// Cache policy currently annotates the provider-facing layout; selection
-/// itself remains delegated to the shared `select_within_budget` function.
-pub fn apply_cache_policy_selection(
-    policy: CachePolicy,
-    identity: &crate::ContextIdentity,
-    budget: &crate::ContextBudget,
-    candidates: Vec<crate::ContextCandidate>,
-) -> Result<CachePolicySelectionOutcome, crate::ContextError> {
-    let layout = policy.layout();
-    let selection = crate::select_within_budget(identity, budget, candidates)?;
-
-    Ok(CachePolicySelectionOutcome {
-        policy,
-        layout,
-        selection,
-    })
-}
-
-/// Describes the conversation-window behavior actually applied.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ConversationLayoutAction {
-    /// Rotate the oldest complete turns out of the retained tail.
-    TailRotationOnly,
-    /// Retain the complete input sequence under a stable-prefix policy.
-    PrefixPreservingWindow,
-    /// Retain the complete input sequence without a stable-prefix constraint.
-    FullContextWindow,
-}
-
-/// Result of applying a cache policy to complete conversation turns.
-#[derive(Debug)]
-pub struct CachePolicyTurnOutcome {
-    pub policy: CachePolicy,
-    pub layout: CacheLayout,
-    pub action: ConversationLayoutAction,
-    pub kept: Vec<memory_domain::conversation::ConversationTurn>,
-    pub dropped: Vec<memory_domain::conversation::ConversationTurn>,
-}
-
-/// Applies the policy's currently implemented conversation-window behavior.
-///
-/// HighCache invokes the real tail-rotation implementation. Balanced and
-/// LowCache currently retain all complete turns; this function does not claim
-/// that either policy has a provider-facing reordering implementation.
-pub fn apply_cache_policy_turns(
-    policy: CachePolicy,
-    turns: Vec<memory_domain::conversation::ConversationTurn>,
-    limits: &crate::conversation::RotationLimits,
-) -> CachePolicyTurnOutcome {
-    let layout = policy.layout();
-
-    if layout.tail_rotation_only {
-        let outcome = crate::conversation::rotate_high_cache_tail(turns, limits);
-
-        CachePolicyTurnOutcome {
-            policy,
-            layout,
-            action: ConversationLayoutAction::TailRotationOnly,
-            kept: outcome.kept,
-            dropped: outcome.dropped,
-        }
-    } else if layout.stable_prefix_required {
-        CachePolicyTurnOutcome {
-            policy,
-            layout,
-            action: ConversationLayoutAction::PrefixPreservingWindow,
-            kept: turns,
-            dropped: Vec::new(),
-        }
-    } else {
-        CachePolicyTurnOutcome {
-            policy,
-            layout,
-            action: ConversationLayoutAction::FullContextWindow,
-            kept: turns,
-            dropped: Vec::new(),
-        }
-    }
-}
-
 /// Events that can trigger tool-loop execution.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum ToolLoopTrigger {
@@ -285,44 +192,6 @@ impl OrthogonalConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use memory_domain::conversation::{
-        AssistantMessage, AssistantSegment, ConversationTurn, UserMessage,
-    };
-    use memory_domain::{OpaqueId, ScopeKind, ScopeRef};
-
-    fn test_identity() -> crate::ContextIdentity {
-        let id = |value: &str| OpaqueId::new(value).expect("valid test ID");
-        let scope = ScopeRef {
-            scope_id: id("user-1"),
-            scope_kind: ScopeKind::User,
-            namespace_key: "user:1".into(),
-        };
-
-        crate::ContextIdentity {
-            context_id: id("ctx"),
-            scope_refs: vec![scope],
-            agent_id: id("agent"),
-            agent_instance_id: id("instance"),
-            session_id: id("session"),
-            task_id: None,
-            environment_id: None,
-            purpose: "cache policy unit test".into(),
-            schema_version: "1".into(),
-        }
-    }
-
-    fn test_turns() -> Vec<ConversationTurn> {
-        vec![
-            ConversationTurn::new(
-                UserMessage::new("first".into()),
-                AssistantMessage::new(vec![AssistantSegment::Text("reply-1".into())]),
-            ),
-            ConversationTurn::new(
-                UserMessage::new("second".into()),
-                AssistantMessage::new(vec![AssistantSegment::Text("reply-2".into())]),
-            ),
-        ]
-    }
 
     fn assert_exhaustive(policy: &ToolLoopPolicy) {
         match policy {
@@ -366,51 +235,6 @@ mod tests {
             layout.post_breakpoint_reordering,
             ReorderAllowance::Unrestricted
         );
-    }
-
-    #[test]
-    fn selection_adapter_returns_policy_layout_and_selection() {
-        let result = apply_cache_policy_selection(
-            CachePolicy::Balanced,
-            &test_identity(),
-            &crate::ContextBudget {
-                max_entries: 1,
-                max_rendered_bytes: 32,
-            },
-            Vec::new(),
-        )
-        .expect("empty candidate selection should succeed");
-
-        assert_eq!(result.policy, CachePolicy::Balanced);
-        assert_eq!(result.layout, CachePolicy::Balanced.layout());
-        assert!(result.selection.selected.is_empty());
-    }
-
-    #[test]
-    fn turn_adapter_applies_distinct_policy_actions() {
-        let limits = crate::conversation::RotationLimits { max_turns: 1 };
-
-        let high = apply_cache_policy_turns(CachePolicy::HighCache, test_turns(), &limits);
-        assert_eq!(high.action, ConversationLayoutAction::TailRotationOnly);
-        assert_eq!(high.kept.len(), 1);
-        assert_eq!(high.dropped.len(), 1);
-        assert_eq!(high.kept[0].user().content(), "second");
-
-        let balanced = apply_cache_policy_turns(CachePolicy::Balanced, test_turns(), &limits);
-        assert_eq!(
-            balanced.action,
-            ConversationLayoutAction::PrefixPreservingWindow
-        );
-        assert_eq!(balanced.kept.len(), 2);
-        assert!(balanced.dropped.is_empty());
-
-        let low = apply_cache_policy_turns(CachePolicy::LowCache, test_turns(), &limits);
-        assert_eq!(low.action, ConversationLayoutAction::FullContextWindow);
-        assert_eq!(low.kept.len(), 2);
-        assert!(low.dropped.is_empty());
-
-        assert_ne!(high.layout, balanced.layout);
-        assert_ne!(balanced.layout, low.layout);
     }
 
     #[test]
