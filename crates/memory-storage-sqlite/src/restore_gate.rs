@@ -252,6 +252,14 @@ fn write_anchor_atomically(path: &Path, bytes: &[u8]) -> Result<(), StorageError
     result
 }
 
+fn anchor_exists(path: &Path) -> Result<bool, StorageError> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(_) => Err(StorageError::TransactionUnavailable),
+    }
+}
+
 impl super::SqliteMemoryStorage {
     /// Legacy unauthenticated API: disabled fail-closed.
     pub fn write_anti_rollback_anchor(
@@ -278,7 +286,7 @@ impl super::SqliteMemoryStorage {
 
         let _lock = AnchorFileLock::acquire(path)?;
 
-        if fs::symlink_metadata(path).is_ok() {
+        if anchor_exists(path)? {
             let existing = Self::read_authenticated_anti_rollback_anchor(path, key)?;
 
             if existing.anchor_id != anchor.anchor_id {
@@ -965,5 +973,27 @@ mod tests {
         let path = Path::new("anchor-relative.json");
 
         assert!(sync_parent_directory(path).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn anchor_exists_fails_closed_for_non_not_found_errors() {
+        let base = std::env::temp_dir().join(format!(
+            "restore-gate-anchor-parent-{}-{}",
+            std::process::id(),
+            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        let missing = base.with_extension("missing");
+
+        assert!(matches!(anchor_exists(&missing), Ok(false)));
+
+        fs::write(&base, b"file").unwrap();
+
+        assert!(matches!(
+            anchor_exists(&base.join("anchor.json")),
+            Err(StorageError::TransactionUnavailable)
+        ));
+
+        fs::remove_file(&base).unwrap();
     }
 }
