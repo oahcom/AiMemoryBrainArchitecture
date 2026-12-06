@@ -554,13 +554,13 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 本修订仅限于 F 对 Forget Fence 状态的运行时消费与强制执行。本修订不作出以下任何声明：
 
 1. **不声明已实现。** 本修订不声称 BMCP 1.2.17、本修订或任何所列运行时行为已在任何仓库、分支、二进制文件、服务或部署中实现。
-2. **不声明当前版本已获 Owner 批准。** 本修订不声称当前版本已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。元数据中保留的审批人和批准日期仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本；未提供适用于当前版本的审批人或批准日期。
+2. **不声明当前版本已获 Owner 批准。** 本修订不声称当前版本已获得 Owner D、Owner F、Owner H 或任何其他 Owner 的批准。元数据中保留的 `approver` 和 `decision_date` 仅对应 `approved_version` 所标识的上一内容哈希版本，不适用于当前版本；未提供适用于当前版本的审批人或批准日期。
 3. **不替代规范权威。** 本修订不取代、修订或替换 `08-bmcp-protocol/` 中的规范权威。当运行时消费者行为依赖 D 所有的语义时，适用的 BMCP 和 D-owner 契约仍具有权威性。
 4. **不声明测试符合性。** 本修订不声称运行时测试、schema 测试、集成测试或仓库门禁已覆盖或通过本文件中的要求。
 5. **不声明 D 已签发。** 本修订不声称 D 已签发 `forgetFenceCurrentnessProof`、接受拟议的 proof 结构、确认其签名语义，或提供所需的当前性查询。
 6. **不声明存在 Storage 证据。** 本修订不声称 storage、索引、投影、副本、缓存或物理清理能够提供 Forget 完成或全局擦除的证据。
 7. **不声明 proof 真实性。** 本修订不声称某个 proof reference、digest、字段集合、snapshot 或 signature 仅仅因为运行时能够解析它，或因为它符合拟议的 schema，就具有真实性。
-8. **不声明物理擦除。** 运行时抑制、失效、拒绝、隔离或驱逐并不能证明已完成物理删除或全局 Forget。
+8. **不声明物理擦除。** 运行时抑制、失效、拒绝（包括 Event 读取拒绝）、隔离或驱逐并不能证明已完成物理删除或全局 Forget。
 9. **不声明 schema 完整性。** 此处的运行时要求不能证明 BMCP schema 增补、D owner-snapshot schema、membership-proof schema 或 Forget evidence schema 已经落地。
 10. **不假设 digest 域相同。** 本修订不定义缺失的规范化或 digest 域规则，也不假定 `target_set_digest` 和 `lineage_manifest_digest` 可以互换。
 11. **不赋予本地当前性权威。** F 不拥有 ForgetFence namespace、其 high-water、最新适用 Fence 的判定，或权威当前性 proof 的签发和签名权限。
@@ -572,7 +572,6 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 
 15. **不声明 Outbox 迁移已经实现。** §2.5 的候选状态模型不能证明 durable claim/lease、终态化、重启恢复或 DLQ replay 符合性。
 
-16. **不声明物理 Forget。** Runtime suppression 和 Event read denial 不能证明物理删除或全局擦除已经完成。
 
 适用权威未提供的任何必需事实均保持为 `NOT_SUPPLIED`。任何未实际执行的验证均保持为 `NOT RUN`。
 

@@ -552,13 +552,13 @@ A bounded retry MAY be used to obtain missing authoritative state, provided the 
 This amendment is limited to F's runtime consumption and enforcement of Forget Fence state. It makes none of the following claims:
 
 1. **No implementation claim.** It does not claim that BMCP 1.2.17, this amendment, or any listed runtime behavior has been implemented in any repository, branch, binary, service, or deployment.
-2. **No Owner approval claim.** It does not claim approval by Owner D, Owner F, Owner H, or any other Owner. No approver or approval date is supplied.
+2. **No current-version Owner approval claim.** It does not claim that the current version has been approved by Owner D, Owner F, Owner H, or any other Owner. The `approver` and `decision_date` retained in the metadata correspond only to the previous content-hash version identified by `approved_version` and do not apply to the current version; no approver or approval date applicable to the current version is supplied.
 3. **No replacement of normative authority.** It does not supersede, amend, or replace the normative authority in `08-bmcp-protocol/`. Where the runtime consumer behavior depends on D-owned semantics, the applicable BMCP and D-owner contracts remain authoritative.
 4. **No test-conformance claim.** It does not claim that runtime tests, schema tests, integration tests, or repository gates cover or pass the requirements in this document.
 5. **No D issuance claim.** It does not claim that D has issued `forgetFenceCurrentnessProof`, accepted the proposed proof structure, confirmed its signature semantics, or exposed the required currentness query.
 6. **No Storage evidence claim.** It does not claim that storage, indexes, projections, replicas, caches, or physical cleanup provide evidence of Forget completion or global erasure.
 7. **No proof-authenticity claim.** It does not claim that a proof reference, digest, field set, snapshot, or signature is authentic merely because the runtime can parse it or because it conforms to a proposed schema.
-8. **No physical-erasure claim.** Runtime suppression, invalidation, denial, quarantine, or eviction does not establish physical deletion or global Forget completion.
+8. **No physical-erasure claim.** Runtime suppression, invalidation, denial (including Event read denial), quarantine, or eviction does not establish physical deletion or global Forget completion.
 9. **No schema-completeness claim.** The runtime requirements here do not establish that the BMCP schema additions, D owner-snapshot schema, membership-proof schema, or Forget evidence schema have been landed.
 10. **No digest-domain assumption.** It does not define missing canonicalization or digest-domain rules and does not assume that `target_set_digest` and `lineage_manifest_digest` are interchangeable.
 11. **No local currentness authority.** F does not own the ForgetFence namespace, its high-water, the latest-applicable-Fence decision, or the issuance and signing of the authoritative currentness proof.
@@ -570,7 +570,6 @@ This amendment is limited to F's runtime consumption and enforcement of Forget F
 
 15. **No implementation claim for outbox transitions.** The candidate state model in §2.5 is not evidence of a durable claim/lease implementation, terminalization, restart recovery or DLQ replay conformance.
 
-16. **No physical Forget claim.** Runtime suppression and Event read denial do not establish physical deletion or global erasure.
 
 Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED`. Any verification not actually executed remains `NOT RUN`.
 
