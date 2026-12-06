@@ -32,18 +32,19 @@ related_prs:
 prompt_id: AID-2027-018-PROMPT
 prompt_version: v1
 prompt_file: "14-ai-development/work-items/AID-2027-018/prompt-v1.md"
-prompt_sha256: "48bdb99751c1a1537971c6e7109317a61cecc36d7377f63462df123919f1f894"
-prompt_bytes: 62998
-prompt_file_blob_sha: "8816784f2dd1e0a3901bdf43a1ca7c53aa09f4d0"
+prompt_sha256: "f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093"
+prompt_bytes: 63001
+prompt_file_blob_sha: "4223f93812bc68e61947edca96f58b61ade55d15"
 prompt_commit_trace_initial_registration: true
 prompt_provenance_tier: NOT_VERIFIED
-prompt_initial_registration_blob_sha: "4223f93812bc68e61947edca96f58b61ade55d15"
 prompt_provenance_note: >-
-  The initial registration blob SHA is retained as historical evidence and
-  is not the current prompt-v1.md blob. The current repository artifact blob
-  is recorded in prompt_file_blob_sha. Neither blob establishes execution
-  source, authorship, timing, or session ownership. Prompt execution
-  provenance remains NOT_VERIFIED.
+  The manifest declares Git blob SHA
+  4223f93812bc68e61947edca96f58b61ade55d15 for prompt-v1.md. This blob SHA
+  matches the prompt file at the declared path in the reviewed PR head and is
+  recorded solely as a file-integrity and content-addressing identifier.
+  It is not proof that this prompt was executed, and does not establish the
+  execution source, authorship, or timing. Prompt execution provenance remains
+  NOT_VERIFIED.
 
 scope:
   objective: >-
@@ -103,9 +104,9 @@ evidence:
       declared state before the prompt snapshot had been placed and
       independently verified. The prompt file was subsequently aligned with
       that declaration and independently re-verified at the exact PR head:
-      62998 bytes, SHA-256
-      48bdb99751c1a1537971c6e7109317a61cecc36d7377f63462df123919f1f894,
-      and Git blob SHA 8816784f2dd1e0a3901bdf43a1ca7c53aa09f4d0.
+      63001 bytes, SHA-256
+      f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093,
+      and Git blob SHA 4223f93812bc68e61947edca96f58b61ade55d15.
       File integrity and content addressing are verified; this does not
       establish prompt execution. Prompt execution provenance remains
       NOT_VERIFIED. See prompt_provenance_note and implementation.tests
@@ -187,8 +188,8 @@ session_evidence:
     executed_prompt_sha256: "f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093"
     executed_prompt_bytes: 63001
     executed_prompt_provenance: NOT_VERIFIED
-    prompt_file_blob_sha: "8816784f2dd1e0a3901bdf43a1ca7c53aa09f4d0"
-    prompt_file_bytes: 62998
+    prompt_file_blob_sha: "4223f93812bc68e61947edca96f58b61ade55d15"
+    prompt_file_bytes: 63001
     session_evidence_ref: "14-ai-development/work-items/AID-2027-018/session-evidence.md"
 
 review:
@@ -232,10 +233,8 @@ implementation:
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - >-
-      VERIFIED: prompt-v1.md contains 62998 bytes and SHA-256
-      48bdb99751c1a1537971c6e7109317a61cecc36d7377f63462df123919f1f894. The three trailing-whitespace bytes were removed without
-      changing prompt text; operator-supplied execution identity remains
-      separately recorded as NOT_VERIFIED.
+      VERIFIED: prompt-v1.md contains 63001 bytes and SHA-256
+      f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093.
     - >-
       VERIFIED: current GitHub PR body declares Work Item ID AID-2027-018
       and AI-assisted work YES; Session Evidence Gate is successful.
