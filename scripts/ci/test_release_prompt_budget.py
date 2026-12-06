@@ -11,6 +11,7 @@ from scripts.ci.release_prompt_budget import (
     MAX_PROMPT_CHARS,
     PromptBudgetExceededError,
     build_coverage_index,
+    _expand_rename_paths,
     filter_diff_summary,
     matching_module_owners,
     normalize_repo_path,
@@ -514,6 +515,53 @@ class ReleasePromptBudgetTests(unittest.TestCase):
         for owner_id in "BCDEFGHI":
             for path in adjacent_paths:
                 self.assertNotIn(path, slices[owner_id])
+
+    def test_rename_brace_expansion_is_bounded_to_one_group(self):
+        import time
+
+        raw_path = "crates/memory-domain/" + "/".join(
+            "{old_%02d.rs => new_%02d.rs}" % (index, index)
+            for index in range(24)
+        )
+        started = time.perf_counter()
+        expanded = _expand_rename_paths(raw_path)
+        elapsed = time.perf_counter() - started
+
+        self.assertLessEqual(len(expanded), 2)
+        self.assertLess(elapsed, 1.0)
+
+    def test_git_c_quoted_stat_paths_are_retained_by_module_owner(self):
+        changed_files = [
+            'crates/memory-domain/quote"file.rs',
+            "crates/memory-domain/back\\slash.rs",
+            "crates/memory-domain/tab\tfile.rs",
+            'crates/memory-domain/new"quoted.rs',
+            "crates/memory-domain/new\\slash.rs",
+        ]
+        summary = "\n".join([
+            r' "crates/memory-domain/quote\"file.rs" | 1 +',
+            r' "crates/memory-domain/back\\slash.rs" | 2 ++',
+            r' "crates/memory-domain/tab\tfile.rs" | 1 +',
+            r' "crates/memory-domain/{old\"quoted.rs => new\"quoted.rs}" | 2 +-',
+            r' "crates/memory-domain/old\\slash.rs" => "crates/memory-domain/new\\slash.rs" | 2 +-',
+            " 5 files changed, 6 insertions(+), 2 deletions(-)",
+        ])
+
+        owner_files, owner_diff, _ = prepare_owner_review_inputs(
+            "B", self.config, changed_files, summary,
+        )
+        chief_files, chief_diff, _ = prepare_owner_review_inputs(
+            "A", self.config, changed_files, summary,
+        )
+
+        self.assertEqual(
+            set(owner_files),
+            {normalize_repo_path(path) for path in changed_files},
+        )
+        for raw_row in summary.splitlines()[:-1]:
+            self.assertIn(raw_row, owner_diff)
+        self.assertEqual(chief_files, [])
+        self.assertEqual(chief_diff, "")
 
 
 if __name__ == "__main__":

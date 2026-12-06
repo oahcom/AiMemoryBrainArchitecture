@@ -87,6 +87,60 @@ def _unique_normalized_paths(paths: Sequence[str]) -> list[str]:
     return result
 
 
+def _unquote_git_path(token: str) -> str:
+    """Decode one complete Git C-quoted path token; leave other text intact."""
+    if len(token) < 2 or token[0] != '"' or token[-1] != '"':
+        return token
+
+    decoded = bytearray()
+    index = 1
+    end = len(token) - 1
+    escapes = {
+        '"': b'"',
+        "\\": b"\\",
+        "t": b"\t",
+        "n": b"\n",
+        "r": b"\r",
+        "a": b"\a",
+        "b": b"\b",
+        "f": b"\f",
+        "v": b"\v",
+    }
+    while index < end:
+        char = token[index]
+        if char == '"':
+            return token
+        if char != "\\":
+            decoded.extend(char.encode("utf-8"))
+            index += 1
+            continue
+
+        index += 1
+        if index >= end:
+            return token
+        escaped = token[index]
+        if escaped in escapes:
+            decoded.extend(escapes[escaped])
+            index += 1
+        elif (
+            escaped in "01234567"
+            and index + 2 < end
+            and all(c in "01234567" for c in token[index:index + 3])
+        ):
+            value = int(token[index:index + 3], 8)
+            if value > 255:
+                return token
+            decoded.append(value)
+            index += 3
+        else:
+            return token
+
+    try:
+        return decoded.decode("utf-8")
+    except UnicodeDecodeError:
+        return token
+
+
 def partition_changed_files(
     changed_files: Sequence[str],
     config: Mapping[str, Any],
@@ -130,31 +184,35 @@ def partition_changed_files(
 
 def _expand_rename_paths(raw_path: str) -> list[str]:
     """Expand Git's old => new and {old => new} stat path notation."""
-    candidates = [raw_path.strip()]
-    while True:
-        expanded: list[str] = []
-        changed = False
-        for candidate in candidates:
-            match = _RENAME_BRACE_RE.search(candidate)
-            if match:
-                before = candidate[:match.start()]
-                after = candidate[match.end():]
-                expanded.append(before + match.group(1).strip() + after)
-                expanded.append(before + match.group(2).strip() + after)
-                changed = True
-            else:
-                expanded.append(candidate)
-        candidates = list(dict.fromkeys(expanded))
-        if not changed:
-            break
+    candidate = _unquote_git_path(raw_path.strip())
+    candidates = [candidate]
+    match = _RENAME_BRACE_RE.search(candidate)
+    if match:
+        before = candidate[:match.start()]
+        after = candidate[match.end():]
+        candidates = [
+            before + match.group(1).strip() + after,
+            before + match.group(2).strip() + after,
+        ]
+        return list(dict.fromkeys(
+            normalized
+            for normalized in (
+                normalize_repo_path(_unquote_git_path(path.strip()))
+                for path in candidates
+            )
+            if normalized
+        ))
 
     final: list[str] = []
     for candidate in candidates:
         match = _RENAME_ARROW_RE.match(candidate)
         if match:
-            final.extend((match.group(1), match.group(2)))
+            final.extend((
+                _unquote_git_path(match.group(1).strip()),
+                _unquote_git_path(match.group(2).strip()),
+            ))
         else:
-            final.append(candidate)
+            final.append(_unquote_git_path(candidate.strip()))
     return list(dict.fromkeys(
         normalized
         for normalized in (normalize_repo_path(path) for path in final)
