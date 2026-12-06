@@ -5,7 +5,9 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
 
-_PR_SUBJECT_RE = re.compile(r"\(#([1-9][0-9]*)\)")
+_PR_SUBJECT_RE = re.compile(
+    r"\(#([1-9][0-9]*)\)[ \t.,;:!?]*\Z"
+)
 
 
 def _is_strict_int(value: Any) -> bool:
@@ -34,10 +36,16 @@ def build_integration_protection_payload(
 
 
 def extract_pr_numbers_from_commits(subjects: Sequence[str]) -> List[int]:
-    """Extract squash-merge PR numbers from commit subjects, preserving order."""
+    """Extract at most one terminal squash-merge PR number per subject."""
     numbers: List[int] = []
+
     for subject in subjects:
-        numbers.extend(int(match.group(1)) for match in _PR_SUBJECT_RE.finditer(str(subject or "")))
+        text = str(subject or "")
+        match = _PR_SUBJECT_RE.search(text)
+
+        if match is not None:
+            numbers.append(int(match.group(1)))
+
     return numbers
 
 
@@ -59,55 +67,347 @@ def audit_integrated_commits(
     fetch_pr_meta: Callable[[int], Any],
     verify_evidence: Callable[[Any], Any],
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Fail-closed audit of squash commits already integrated into a release branch.
+    """Fail-closed audit of one squash PR per integrated commit.
 
-    ``fetch_pr_meta`` receives the PR number parsed from ``(#N)`` and must return
-    its metadata. ``verify_evidence`` receives that metadata and may return a bool
-    or ``(bool, reason)``; production callers should bind it to the strict 2/2
-    AIMBA_REVIEW_EVIDENCE plus SQLite provenance verifier.
+    The PR number is extracted only from the terminal GitHub squash-merge
+    suffix. Every integrated commit must independently pass PR metadata,
+    merge SHA identity, and review evidence verification.
     """
     verified: List[Dict[str, Any]] = []
     unverified: List[Dict[str, Any]] = []
+
     for commit in commits:
         subject = _commit_subject(commit)
         numbers = extract_pr_numbers_from_commits([subject])
+
         if not numbers:
-            unverified.append({"commit": commit, "pr_number": None, "reason": "commit subject has no (#PR) reference"})
+            unverified.append({
+                "commit": commit,
+                "pr_number": None,
+                "reason": "commit subject has no (#PR) reference",
+            })
             continue
-        # Squash history is expected to be one PR per commit. Multiple references
-        # are audited independently and the commit is accepted only if all pass.
-        for number in numbers:
-            record: Dict[str, Any] = {"commit": commit, "pr_number": number}
-            try:
-                meta = fetch_pr_meta(number)
-                record["pr_meta"] = meta
-                commit_sha = str(commit.get("sha") or "").strip() if isinstance(commit, Mapping) else ""
-                merge_obj = meta.get("mergeCommit") if isinstance(meta, Mapping) else None
-                merge_sha = str((merge_obj or {}).get("oid") or "").strip() if isinstance(merge_obj, Mapping) else ""
-                if commit_sha and not merge_sha:
-                    record["reason"] = "PR metadata is missing its squash merge commit SHA"
-                    unverified.append(record)
-                    continue
-                if commit_sha and merge_sha != commit_sha:
-                    record["reason"] = "integrated commit SHA does not match the PR squash merge commit"
-                    unverified.append(record)
-                    continue
-                outcome = verify_evidence(meta)
-                if isinstance(outcome, tuple):
-                    ok = bool(outcome[0]) if outcome else False
-                    reason = str(outcome[1]) if len(outcome) > 1 else "evidence rejected"
-                else:
-                    ok, reason = bool(outcome), "evidence rejected"
-                if ok:
-                    verified.append(record)
-                else:
-                    record["reason"] = reason
-                    unverified.append(record)
-            except Exception as exc:  # any lookup/verifier error is a hard audit failure
-                record["reason"] = f"audit error: {exc}"
+
+        # One squash commit represents one PR. Any earlier (#N) references
+        # are part of the title/body and are deliberately not audited as PRs.
+        number = numbers[0]
+        record: Dict[str, Any] = {
+            "commit": commit,
+            "pr_number": number,
+        }
+
+        try:
+            meta = fetch_pr_meta(number)
+            record["pr_meta"] = meta
+
+            commit_sha = (
+                str(commit.get("sha") or "").strip()
+                if isinstance(commit, Mapping)
+                else ""
+            )
+
+            merge_obj = (
+                meta.get("mergeCommit")
+                if isinstance(meta, Mapping)
+                else None
+            )
+
+            merge_sha = (
+                str(merge_obj.get("oid") or "").strip()
+                if isinstance(merge_obj, Mapping)
+                else ""
+            )
+
+            if commit_sha and not merge_sha:
+                record["reason"] = (
+                    "PR metadata is missing its squash merge commit SHA"
+                )
                 unverified.append(record)
+                continue
+
+            if commit_sha and merge_sha != commit_sha:
+                record["reason"] = (
+                    "integrated commit SHA does not match "
+                    "the PR squash merge commit"
+                )
+                unverified.append(record)
+                continue
+
+            outcome = verify_evidence(meta)
+
+            if isinstance(outcome, tuple):
+                ok = bool(outcome[0]) if outcome else False
+                reason = (
+                    str(outcome[1])
+                    if len(outcome) > 1
+                    else "evidence rejected"
+                )
+            else:
+                ok = bool(outcome)
+                reason = "evidence rejected"
+
+            if ok:
+                verified.append(record)
+            else:
+                record["reason"] = reason
+                unverified.append(record)
+
+        except Exception as exc:
+            # Any metadata, identity, or evidence error remains fail-closed.
+            record["reason"] = f"audit error: {exc}"
+            unverified.append(record)
+
     return verified, unverified
 
+
+
+def diagnose_superseded_integrations(
+    open_prs: Sequence[Mapping[str, Any]],
+    integrated_commits: Sequence[Mapping[str, Any]],
+) -> Dict[str, Any]:
+    """Diagnose open PRs whose Issues are already covered by integration.
+
+    Expected normalized inputs:
+
+    open_prs:
+        [{"number": 2818, "issue_numbers": [2817, 2816]}]
+
+    integrated_commits:
+        [{
+            "sha": "<40-hex SHA>",
+            "pr_number": 2838,
+            "issue_numbers": [2817, 2816],
+        }]
+
+    The function performs no GitHub, network, filesystem, or Git operations.
+    All Issue references must be resolved by the caller before invocation.
+    Malformed entries make the overall report incomplete.
+    """
+
+    report: Dict[str, Any] = {
+        "status": "complete",
+        "matches": [],
+        "invalid_open_prs": [],
+        "invalid_integrated_commits": [],
+    }
+
+    def valid_sequence(value: Any) -> bool:
+        return (
+            isinstance(value, Sequence)
+            and not isinstance(value, (str, bytes, bytearray))
+        )
+
+    def valid_issue_numbers(value: Any) -> bool:
+        return (
+            valid_sequence(value)
+            and all(
+                _is_strict_int(number) and number > 0
+                for number in value
+            )
+        )
+
+    if not valid_sequence(open_prs):
+        report["status"] = "incomplete"
+        report["invalid_open_prs"].append({
+            "index": None,
+            "reason": "open_prs must be a sequence",
+        })
+        return report
+
+    if not valid_sequence(integrated_commits):
+        report["status"] = "incomplete"
+        report["invalid_integrated_commits"].append({
+            "index": None,
+            "reason": "integrated_commits must be a sequence",
+        })
+        return report
+
+    integrations_by_issue: Dict[int, List[Dict[str, Any]]] = {}
+
+    for index, item in enumerate(integrated_commits):
+        if not isinstance(item, Mapping):
+            report["invalid_integrated_commits"].append({
+                "index": index,
+                "reason": "integrated commit must be a mapping",
+            })
+            continue
+
+        sha = item.get("sha")
+        pr_number = item.get("pr_number")
+        issue_numbers = item.get("issue_numbers")
+
+        if not isinstance(sha, str) or not sha.strip():
+            reason = "missing or invalid commit SHA"
+        elif not _is_strict_int(pr_number) or pr_number <= 0:
+            reason = "missing or invalid integrated PR number"
+        elif not valid_issue_numbers(issue_numbers):
+            reason = "missing or invalid issue_numbers"
+        else:
+            reason = ""
+
+        if reason:
+            report["invalid_integrated_commits"].append({
+                "index": index,
+                "reason": reason,
+            })
+            continue
+
+        integration = {
+            "sha": sha.strip(),
+            "pr_number": pr_number,
+        }
+
+        for issue_number in sorted(set(issue_numbers)):
+            integrations_by_issue.setdefault(
+                issue_number, []
+            ).append(integration)
+
+    for index, item in enumerate(open_prs):
+        if not isinstance(item, Mapping):
+            report["invalid_open_prs"].append({
+                "index": index,
+                "reason": "open PR must be a mapping",
+            })
+            continue
+
+        pr_number = item.get("number")
+        issue_numbers = item.get("issue_numbers")
+
+        if not _is_strict_int(pr_number) or pr_number <= 0:
+            reason = "missing or invalid PR number"
+        elif not valid_issue_numbers(issue_numbers):
+            reason = "missing or invalid issue_numbers"
+        else:
+            reason = ""
+
+        if reason:
+            report["invalid_open_prs"].append({
+                "index": index,
+                "reason": reason,
+            })
+            continue
+
+        covered_issues = sorted(
+            set(issue_numbers).intersection(integrations_by_issue)
+        )
+
+        if not covered_issues:
+            continue
+
+        matched_integrations: Dict[Tuple[str, int], Dict[str, Any]] = {}
+
+        for issue_number in covered_issues:
+            for integration in integrations_by_issue[issue_number]:
+                key = (
+                    integration["sha"],
+                    integration["pr_number"],
+                )
+                matched_integrations[key] = integration
+
+        report["matches"].append({
+            "status": "superseded-by-integration",
+            "pr_number": pr_number,
+            "issue_numbers": covered_issues,
+            "integrated_commits": [
+                matched_integrations[key]
+                for key in sorted(matched_integrations)
+            ],
+        })
+
+    if (
+        report["invalid_open_prs"]
+        or report["invalid_integrated_commits"]
+    ):
+        report["status"] = "incomplete"
+
+    return report
+
+
+def diagnose_nonstandard_pr_bases(
+    open_prs: Sequence[Mapping[str, Any]],
+    today_branch: str,
+) -> Dict[str, Any]:
+    """Diagnose open PRs targeting neither main nor today's release branch.
+
+    The function is pure and accepts only already-fetched PR metadata.
+    Missing or malformed baseRefName values are reported as incomplete,
+    never silently treated as an allowed base.
+    """
+
+    report: Dict[str, Any] = {
+        "status": "complete",
+        "diagnostics": [],
+        "invalid_open_prs": [],
+    }
+
+    if (
+        not isinstance(today_branch, str)
+        or re.fullmatch(
+            r"release/[0-9]{4}-[0-9]{2}-[0-9]{2}",
+            today_branch,
+        ) is None
+    ):
+        report["status"] = "incomplete"
+        report["invalid_open_prs"].append({
+            "index": None,
+            "reason": "today_branch must match release/YYYY-MM-DD",
+        })
+        return report
+
+    if (
+        not isinstance(open_prs, Sequence)
+        or isinstance(open_prs, (str, bytes, bytearray))
+    ):
+        report["status"] = "incomplete"
+        report["invalid_open_prs"].append({
+            "index": None,
+            "reason": "open_prs must be a sequence",
+        })
+        return report
+
+    expected_bases = ["main", today_branch]
+
+    for index, item in enumerate(open_prs):
+        if not isinstance(item, Mapping):
+            report["invalid_open_prs"].append({
+                "index": index,
+                "reason": "open PR must be a mapping",
+            })
+            continue
+
+        pr_number = item.get("number")
+        base_ref = item.get("baseRefName")
+
+        if not _is_strict_int(pr_number) or pr_number <= 0:
+            reason = "missing or invalid PR number"
+        elif not isinstance(base_ref, str) or not base_ref.strip():
+            reason = "missing or invalid baseRefName"
+        else:
+            reason = ""
+
+        if reason:
+            report["invalid_open_prs"].append({
+                "index": index,
+                "reason": reason,
+            })
+            continue
+
+        base_ref = base_ref.strip()
+
+        if base_ref in expected_bases:
+            continue
+
+        report["diagnostics"].append({
+            "status": "nonstandard-base",
+            "pr_number": pr_number,
+            "baseRefName": base_ref,
+            "expected_bases": expected_bases,
+        })
+
+    if report["invalid_open_prs"]:
+        report["status"] = "incomplete"
+
+    return report
 
 
 def fetch_release_branch(
