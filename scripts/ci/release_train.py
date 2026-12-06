@@ -1729,12 +1729,82 @@ def run_release_train(
                                 except json.JSONDecodeError:
                                     continue
 
+                    forbidden_sessions = pr_worker_sessions + [a.session_id for a in collected]
+                    if chatgpt_eval_cmd:
+                        brake_decision = ra.run_brake_gate_review(
+                            shlex.split(chatgpt_eval_cmd), release_branch=staging_branch,
+                            release_sha=last_good_sha, pr_numbers=accepted,
+                            changed_files=changed_files, diff_summary=diff_summary,
+                            forbidden_sessions=forbidden_sessions,
+                        )
+                    elif approval_issue is not None:
+                        brake_decision = ra.evaluate_brake_gate(
+                            None, expected_sha=last_good_sha,
+                            parse_error="approval_issue has no independently verified BRAKE_GATE evidence",
+                        )
+                        prompt = ra.build_brake_gate_prompt(
+                            release_branch=staging_branch, release_sha=last_good_sha,
+                            pr_numbers=accepted, changed_files=changed_files,
+                            diff_summary=diff_summary,
+                        )
+                        prompt_sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+                        verified_brake_blocks = 0
+                        for comment in raw_comments:
+                            body = str(comment.get("body") or "")
+                            parsed, _ = ra.parse_brake_gate_response(body, expected_sha=last_good_sha)
+                            if parsed is None:
+                                continue
+                            sid = parsed.session_id
+                            try:
+                                with sqlite3.connect(f"file:{session_db}?mode=ro", uri=True, timeout=5.0) as con:
+                                    created = con.execute("SELECT 1 FROM chatgpt_jobs WHERE conversation_id=? AND operation='session.create' AND status='succeeded' LIMIT 1", (sid,)).fetchone()
+                                    sends = con.execute("SELECT arguments_json,result_json FROM chatgpt_jobs WHERE conversation_id=? AND operation='session.send' AND status='succeeded'", (sid,)).fetchall()
+                                if not created or len(sends) != 1:
+                                    continue
+                                args_obj, receipt = json.loads(sends[0][0] or "{}"), json.loads(sends[0][1] or "{}")
+                                if args_obj.get("prompt") != prompt or hashlib.sha256(prompt.encode("utf-8")).hexdigest() != prompt_sha:
+                                    continue
+                                if receipt.get("reply_state") != "captured" or not receipt.get("receipt_durable"):
+                                    continue
+                                raw_reply, _ = _resolve_verified_raw_reply(
+                                    db_path=Path(session_db), role="owner", sid=sid,
+                                    expected_sha256=str(receipt.get("reply_sha256") or ""),
+                                    res_obj=receipt, evidence={"owner_reply": body},
+                                )
+                                if raw_reply != body:
+                                    continue
+                                verified, _ = ra.parse_brake_gate_response(
+                                    raw_reply, expected_sha=last_good_sha,
+                                    expected_session_id=sid, require_expected_session_id=True,
+                                )
+                                if verified is not None:
+                                    verified_brake_blocks += 1
+                                    if verified_brake_blocks > 1:
+                                        brake_decision = ra.evaluate_brake_gate(
+                                            None, expected_sha=last_good_sha,
+                                            parse_error="multiple independently verified BRAKE_GATE blocks are ambiguous",
+                                        )
+                                        continue
+                                    brake_decision = ra.evaluate_brake_gate(
+                                        verified, expected_sha=last_good_sha,
+                                        expected_session_id=sid, forbidden_sessions=forbidden_sessions,
+                                    )
+                            except (sqlite3.Error, ValueError, TypeError, json.JSONDecodeError):
+                                continue
+                    else:
+                        brake_decision = ra.evaluate_brake_gate(
+                            None, expected_sha=last_good_sha,
+                            parse_error="Required independent Brake Gate decision is missing",
+                        )
+
                     approval_decision = ra.verify_all_owner_approvals(
                         impacted_module_owners,
                         chief_owner,
                         collected,
                         expected_sha=last_good_sha,
                         forbidden_sessions=pr_worker_sessions,
+                        brake_decision=brake_decision,
+                        require_brake_gate=True,
                     )
                     if approval_decision.approved:
                         break

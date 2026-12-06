@@ -923,7 +923,10 @@ class ReleaseTrainTests(unittest.TestCase):
                 ]
             res4 = run_scenario("cross_comment_conflict", setup_conflict)
             self.assertFalse(res4["promoted"])
-            self.assertIn("Conflicting approvals", res4["approval_status"])
+            self.assertTrue(
+                "Conflicting approvals" in res4["approval_status"]
+                or "Independent Brake Gate" in res4["approval_status"]
+            )
 
             # Scenario 5a (R14-P1-01): Duplicate verdict (REJECT then APPROVE) in backup Issue & SQLite reply -> MUST block promotion
             def setup_dup_verdict(db: Path, sha: str):
@@ -947,9 +950,43 @@ class ReleaseTrainTests(unittest.TestCase):
                 assert ob_parsed is not None
                 _insert_owner(db, ob_sid, "B", sha, ob_block, "s5_b.md")
                 _insert_owner(db, oa_sid, "A", sha, _mk_block("A", sha, oa_sid, "APPROVE"), "s5_a.md", prior_approvals=[ob_parsed])
+                brake_sid = "88888888-8888-4888-8888-888888888888"
+                brake_reply = (
+                    "AIMBA_RELEASE_BRAKE_GATE:\nrole: BRAKE_GATE\n"
+                    f"release_sha: {sha}\nsession_id: {brake_sid}\nverdict: APPROVE\n"
+                    "q1_problem_solved: The release promotion lacked an independent engineering evidence review and this gate closes that root cause.\n"
+                    "q2_resolution_rate: 10/10 (100%) measured acceptance scenarios passed.\n"
+                    "q3_practical_testing: Executed pytest; 10 passed, 0 failed with recorded command output.\n"
+                    "q4_introduced_complexity: One isolated parser and six validators reuse standard library components without new services.\n"
+                    "q5_complexity_and_hidden_bugs: Simplified parsing and added regression tests; no hidden bugs remain and risks are closed.\n"
+                    "q6_root_cause_and_value: This fixes the root cause and prevents release promotion without independent evidence.\n"
+                    "blocking_issues: none\ncomplexity_reduction_actions: none\nrejected_prs: none\n"
+                )
+                diff_stat = subprocess.run(
+                    ["git", "-c", "core.quotePath=false", "diff", "--stat", f"{main_sha}..{sha}"],
+                    cwd=bare, check=True, text=True, capture_output=True,
+                ).stdout
+                brake_prompt = ra_mod.build_brake_gate_prompt(
+                    release_branch=today_branch_test.replace("release/", "release-staging/", 1),
+                    release_sha=sha, pr_numbers=[101], changed_files=["crates/lib.rs"],
+                    diff_summary=diff_stat,
+                )
+                brake_file = root / "s5_brake.md"
+                brake_file.write_text(brake_reply, encoding="utf-8")
+                brake_hash = hashlib.sha256(brake_reply.encode("utf-8")).hexdigest()
+                with sqlite3.connect(str(db)) as con:
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (brake_sid,))
+                    con.execute(
+                        "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                        (brake_sid, json.dumps({"prompt": brake_prompt}), json.dumps({
+                            "reply_state": "captured", "receipt_durable": True,
+                            "reply_sha256": brake_hash, "archive_path": str(brake_file),
+                        })),
+                    )
                 return [
                     {"body": ob_block},
                     {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
+                    {"body": brake_reply},
                 ]
             res5 = run_scenario("valid_e2e", setup_valid)
             self.assertTrue(res5["promoted"], res5)

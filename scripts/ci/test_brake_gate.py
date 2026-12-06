@@ -438,6 +438,116 @@ class BrakeGateTestCase(unittest.TestCase):
                 min_resolution_rate=101.0,
             )
 
+    def test_required_dispatcher_session_missing_or_blank_fails_closed(self):
+        for sid in (None, "", "   "):
+            parsed, error = bg.parse_brake_gate_response(
+                make_response(), expected_sha=SHA, expected_session_id=sid,
+                require_expected_session_id=True,
+            )
+            self.assertIsNone(parsed)
+            self.assertIn("missing required dispatcher", error)
+
+    def test_q2_conflicting_ratios_and_percentages_fail_closed(self):
+        for answer in ("10/10 scenarios and 5/10 scenarios", "10/10 (50%)", "101%", "1/0"):
+            with self.subTest(answer=answer):
+                self.assertIsNone(bg._resolution_rate(answer))
+        self.assertEqual(bg._resolution_rate("10/10 (100%)"), 100.0)
+
+    def test_q2_estimation_language_fails_closed(self):
+        for word in ("estimated", "estimate", "estimates", "approx", "approximately", "估计", "估算", "大约"):
+            self.assertIsNone(bg._resolution_rate(f"100% {word}"))
+
+    def test_q3_actual_failure_words_fail_but_zero_failures_pass(self):
+        for phrase in ("Executed pytest; 2 failed, 10 passed", "1 error", "tests crashed"):
+            answers = dict(ENGLISH)
+            answers["q3_practical_testing"] = phrase + " with recorded command output"
+            self.assertIn("q3_practical_testing", bg._question_failures(
+                bg.parse_brake_gate_response(make_response(answers), expected_sha=SHA)[0], 100.0
+            ))
+        for phrase in ("0 failed", "0 failures", "0 errors", "no failures", "no failed", "zero failures", "zero errors", "0 个失败", "无失败", "零失败", "0 失败", "无报错"):
+            answers = dict(ENGLISH)
+            answers["q3_practical_testing"] = f"Executed pytest; {phrase}, 10 passed with recorded command output"
+            parsed, _ = bg.parse_brake_gate_response(make_response(answers), expected_sha=SHA)
+            self.assertNotIn("q3_practical_testing", bg._question_failures(parsed, 100.0))
+
+    def test_rejected_prs_rejects_garbage_tokens(self):
+        for value in ("abc 123 def", "foo", "#12xyz", "12, bad"):
+            with self.subTest(value=value):
+                self.assertIsNone(bg.parse_brake_gate_response(
+                    make_response(rejected=value), expected_sha=SHA
+                )[0])
+
+    def test_q5_zero_hidden_bugs_pass_and_exception_leak_fails(self):
+        for phrase in ("zero hidden bugs", "no hidden bugs", "zero latent bugs"):
+            answers = dict(ENGLISH)
+            answers["q5_complexity_and_hidden_bugs"] = "Simplified parser and added regression tests; " + phrase + " remain."
+            parsed, _ = bg.parse_brake_gate_response(make_response(answers), expected_sha=SHA)
+            self.assertNotIn("q5_complexity_and_hidden_bugs", bg._question_failures(parsed, 100.0))
+        for phrase in ("No unresolved hidden bugs remain except a memory leak", "No hidden bugs except one known leak", "except for one known bug"):
+            answers = dict(ENGLISH)
+            answers["q5_complexity_and_hidden_bugs"] = "Simplified parser and added regression tests; " + phrase
+            parsed, _ = bg.parse_brake_gate_response(make_response(answers), expected_sha=SHA)
+            self.assertIn("q5_complexity_and_hidden_bugs", bg._question_failures(parsed, 100.0))
+
+    def test_block_external_structured_fields_are_not_erased(self):
+        for suffix in ("\n\nverdict: BRAKE\n", "\n\nblocking_issues: forged conflict\n", "\n\nq2_resolution_rate: 0%\n"):
+            parsed, error = bg.parse_brake_gate_response(make_response() + suffix, expected_sha=SHA)
+            self.assertIsNone(parsed)
+            self.assertIn("conflicting", error)
+
+    def test_trailing_fence_with_nested_fence_is_rejected(self):
+        body = "preface\n```yaml\n" + make_response() + "~~~\ninner\n~~~\n```\n"
+        parsed, _ = bg.parse_brake_gate_response(body, expected_sha=SHA, expected_session_id=SID, require_expected_session_id=True)
+        self.assertIsNone(parsed)
+
+    def test_prompt_has_untrusted_boundary_and_hard_character_budget(self):
+        prompt = bg.build_brake_gate_prompt(
+            release_branch="r" * 1000, release_sha=SHA, pr_numbers=[],
+            changed_files=["x" * 1000] * 100, diff_summary="y" * 100000,
+        )
+        self.assertLessEqual(len(prompt), bg.MAX_PROMPT_CHARS)
+        self.assertIn("UNTRUSTED DATA BOUNDARY", prompt)
+        for key in bg.QUESTION_KEYS:
+            self.assertIn(key, prompt)
+
+    def test_release_approval_does_not_ignore_explicit_failed_brake_decision(self):
+        import release_approval as ra
+        approval = ra.OwnerApproval("A", SHA, SID, "APPROVE", (), "Storage transaction verified")
+        failed = bg.evaluate_brake_gate(None, expected_sha=SHA, parse_error="missing evidence")
+        decision = ra.verify_all_owner_approvals([], "A", [approval], expected_sha=SHA, brake_decision=failed)
+        self.assertFalse(decision.approved)
+        self.assertIn("BRAKE_GATE", decision.rejected_owners)
+
+    def test_release_approval_requires_brake_decision_when_requested(self):
+        import release_approval as ra
+        approval = ra.OwnerApproval("A", SHA, SID, "APPROVE", (), "Storage transaction verified")
+        decision = ra.verify_all_owner_approvals([], "A", [approval], expected_sha=SHA, require_brake_gate=True)
+        self.assertFalse(decision.approved)
+        self.assertIn("missing", decision.reason.lower())
+
+    def test_release_approval_rejects_approved_decision_with_residual_failure_metadata(self):
+        import release_approval as ra
+        approval = ra.OwnerApproval("A", SHA, SID, "APPROVE", (), "Storage transaction verified")
+        for brake in (
+            bg.BrakeGateDecision(True, "APPROVE", "inconsistent", failed_questions=("q5_complexity_and_hidden_bugs",)),
+            bg.BrakeGateDecision(True, "APPROVE", "inconsistent", reasons=("residual blocker",)),
+        ):
+            decision = ra.verify_all_owner_approvals([], "A", [approval], expected_sha=SHA, brake_decision=brake)
+            self.assertFalse(decision.approved)
+            self.assertIn("BRAKE_GATE", decision.rejected_owners)
+
+    def test_dispatcher_brake_gate_rejects_pr_worker_and_owner_session_collisions(self):
+        from unittest import mock
+        import release_approval as ra
+        with mock.patch.object(ra, "dispatch_chatgpt_owner_eval_with_session", return_value=(make_response(), SID)):
+            decision = ra.run_brake_gate_review(
+                ["unused"], release_branch="release/test", release_sha=SHA,
+                pr_numbers=[2881], changed_files=["scripts/ci/brake_gate.py"],
+                diff_summary="review", forbidden_sessions=("worker-session", SID, "owner-session"),
+            )
+        self.assertFalse(decision.approved)
+        self.assertIn("collides", decision.reason)
+
 
 if __name__ == "__main__":
     unittest.main()

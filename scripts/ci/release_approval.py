@@ -609,8 +609,8 @@ def verify_all_owner_approvals(
             )
         used_sessions.add(item.session_id)
 
-    # Independent Brake Gate enforcement is opt-in for backwards compatibility.
-    if require_brake_gate:
+    # An explicitly supplied Brake Gate decision is never silently ignored.
+    if require_brake_gate or brake_decision is not None:
         if brake_decision is None:
             return ApprovalGateDecision(
                 approved=False,
@@ -624,6 +624,8 @@ def verify_all_owner_approvals(
             or brake_decision.verdict != "APPROVE"
             or brake_decision.blocking_issues
             or brake_decision.rejected_prs
+            or brake_decision.failed_questions
+            or brake_decision.reasons
         ):
             return ApprovalGateDecision(
                 approved=False,
