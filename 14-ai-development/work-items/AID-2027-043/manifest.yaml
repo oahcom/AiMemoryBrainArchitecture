@@ -165,8 +165,6 @@ review:
   implementation_identity: ChatGPT-conversation-6b157671-d3b4-83ee-820b-9f054904717f
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - 14-ai-development/work-items/AID-2027-043/prompt-v1.md
-    - 14-ai-development/work-items/AID-2027-043/owner-authorization-2026-12-06.md
     - 14-ai-development/work-items/AID-2027-043/session-evidence.md
     - 14-ai-development/work-items/AID-2027-043/session-evidence-owner-wave22.md
   blocker_reason: Independent exact-HEAD review has not been performed; no Owner acceptance is claimed.
