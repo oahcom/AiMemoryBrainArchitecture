@@ -1,4 +1,3 @@
-```yaml
 work_item_id: AID-2027-022
 title: "M06 cold-start review corrections: source metadata, line-count convention and bilingual §8.1 alignment"
 class: DOCUMENTATION/GOVERNANCE
@@ -96,4 +95,3 @@ implementation:
     - "RMC read of the schema and Session Evidence validator source"
     - "GitHub MCP read of PR #2869 and Issue #2868"
     - "SO session deliverability lookup returned SESSION_OWNERSHIP_UNKNOWN"
-```
