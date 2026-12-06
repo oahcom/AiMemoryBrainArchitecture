@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-AI-assisted documentation work-item registration for `AID-2026-1016`,
+AI-assisted documentation work-item registration for `AID-2027-027`,
 associated with PR #2871.
 
 The purpose of this record is to bind the AI-assisted PR to a real Work
@@ -48,9 +48,9 @@ The scoped documentation files are:
 
 The work-item registration files are:
 
-- `14-ai-development/work-items/AID-2026-1016/manifest.yaml`
-- `14-ai-development/work-items/AID-2026-1016/prompt-v1.md`
-- `14-ai-development/work-items/AID-2026-1016/session-evidence.md`
+- `14-ai-development/work-items/AID-2027-027/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-027/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-027/session-evidence.md`
 
 ## Bilingual normative-token measurements
 

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-1016
+work_item_id: AID-2027-027
 title: "M04: Record bilingual context-document parity work and the pinned mirror deviation"
 class: DOC/ARCHITECTURE
 risk: R1
@@ -18,7 +18,7 @@ date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-prompt_file: "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2027-027/prompt-v1.md"
 prompt_sha256: "f14799c70f6397a2f302ea07f7eb4445d6890702b6315192e6e2cd3ce2b210cc"
 prompt_file_blob_sha: "f2061994288b2a8cb04bc04da5d6a31a2f03f898"
 prompt_commit_trace_initial_registration: true
@@ -36,9 +36,9 @@ scope:
     - "docs/zh-CN/06-memory-context/memory-context-guide.md"
     - "docs/en/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md"
     - "docs/zh-CN/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md"
-    - "14-ai-development/work-items/AID-2026-1016/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-1016/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-027/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-027/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-027/session-evidence.md"
   out_of_scope:
     - "No Rust changes."
     - "No changes to scripts/**."
@@ -105,12 +105,12 @@ session_evidence:
   - role: repair_authoring
     issue_refs: []
     implementing_ai_session: "6b15116c-b9c0-83ee-802d-f9ea4ba239ee"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-027/prompt-v1.md"
     executed_prompt_sha256: "f14799c70f6397a2f302ea07f7eb4445d6890702b6315192e6e2cd3ce2b210cc"
     executed_prompt_bytes: 4036
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-1016/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-027/session-evidence.md"
 
 implementation:
   status: NOT_APPLICABLE
@@ -127,9 +127,9 @@ implementation:
     - "docs/zh-CN/06-memory-context/memory-context-guide.md"
     - "docs/en/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md"
     - "docs/zh-CN/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md"
-    - "14-ai-development/work-items/AID-2026-1016/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-1016/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-027/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-027/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-027/session-evidence.md"
   tests:
     - >-
       NOT_APPLICABLE: no Rust, executable code, or test files are changed.
@@ -149,7 +149,7 @@ review:
   implementation_identity: "AI-assisted documentation authoring; repository registration and validation remain to be completed"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2026-1016/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-027/session-evidence.md"
   blocker_reason: "Work-item registration commit SHA and final PR-tree validation results are pending."
   exception_ref: null
   reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
