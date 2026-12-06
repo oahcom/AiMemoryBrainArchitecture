@@ -1,77 +1,135 @@
-# Evidence Index / 证据索引
+# Evidence Index
 
-Research capture date: 2026-11-18. Prefer official, versioned documentation; moving docs require re-check before implementation.
+**Document:** `TECH-REALITY-001-C`  
+**Purpose:** Define how evidence references in this directory are classified, recorded, and consumed.
 
-## Official provider/runtime sources
-- OpenAI Responses streaming: https://developers.openai.com/api/docs/guides/streaming-responses
-- OpenAI Structured Outputs: https://developers.openai.com/api/docs/guides/structured-outputs
-- OpenAI Agents SDK capabilities: https://openai.github.io/openai-agents-python/
-- OpenAI Agents tracing: https://openai.github.io/openai-agents-python/docs/tracing/
-- Gemini GenerateContent / streamGenerateContent: https://ai.google.dev/api/generate-content
-- vLLM OpenAI-compatible server: https://docs.vllm.ai/en/latest/serving/online_serving/openai_compatible_server/
-- llama.cpp server source/docs: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+## 1. Directory scope
 
-## Agent framework source inspections
-- Hermes Agent architecture: https://github.com/NousResearch/hermes-agent/blob/main/website/docs/developer-guide/architecture.md
-- Hermes Agent tools reference: https://github.com/NousResearch/hermes-agent/blob/main/website/docs/reference/tools-reference.md
-- LangGraph interrupts/checkpointing: https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/
-- PydanticAI retries: https://pydantic.dev/docs/ai/core-concepts/retries/
-- PydanticAI deferred tool results: https://github.com/pydantic/pydantic-ai/blob/main/docs/toolsets.md
-- AutoGen migration context: https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/
-- MCP specification changelog: https://modelcontextprotocol.io/specification/draft/changelog
+`evidence/` is a **reference-oriented evidence index**. It identifies source material, captured observations, and verifiable handles so reviewers can locate and independently inspect the underlying material.
 
-## Observability/security
-- OpenTelemetry context propagation: https://opentelemetry.io/docs/concepts/context-propagation/
-- OTel GenAI conventions (moved): https://opentelemetry.io/docs/specs/semconv/gen-ai/
+It is not an immutable audit store. Immutable security and audit authority belongs to Owner I and its governed systems. A file in this directory, a copied log, or a trace excerpt MUST NOT be represented as the authoritative audit record.
 
-## Project evidence
-- Main baseline HEAD: b3c666e67982cb3d3374e759cfb6552c7765aacb
-- A PR #45 research HEAD: 6c7c5919c1b50f38c4d24be679a3885ee3c15b97; A independent review PR #56 verdict REVISE.
-- B PR #55 research HEAD: f95b479b223ebb63c8aebcfca13a4cd9b28d5331; Draft; B0 partial and B5 blocked.
-- C old branch HEAD: 71047cdb51139ca4080ac67f451e38a48698859d; diverged from current main.
-- D Forget contract Blob: 1f0391bc49d007c44ec74165bd33d37412cc7990.
-- G Applied contract Blob: aa3afa73d8a76cc6f025839c52bfbff6a983046a.
-- H Unified 1.2.15 schema Blob: 860fc4cec658db7d2703cd6adf72aa31a2723f6d.
-- I governance register Blob: f5fd2558c657f4ef49396a7a00cdbcd0f226f853.
-- Storage v3.3.2 manifest Blob: 5c614375e10698e4931d83deb57d20321445e068.
+## 2. Evidence classifications
 
-## Limitations / 限制
-Anthropic Messages, Ollama, Hugging Face Inference, current AutoGen package versions, exact SDK releases/licenses, provider cancellation/idempotency semantics and complete current MCP security profiles were not fully verified in this pass. Do not treat absent sources as negative capability evidence.
+- `HISTORICAL_ONLY` — Evidence captured for a past state, version, or time window. It may explain prior decisions but MUST NOT be presented as proof of current behavior without a fresh check.
+- `REPOSITORY_OBSERVED` — Bytes, metadata, or repository state directly inspected at a stated revision or time. This establishes what was observed in that scope, not whether the content is correct or approved.
+- `NOT_VERIFIED` — A claim or source has been identified, but the required inspection or independent verification has not been completed.
+- `NOT YET MEASURED` — A required runtime, CI, performance, integration, or other measurement has not been performed. Do not replace this status with an estimate or expected result.
 
+Classification describes evidence maturity and scope; it does not grant authority or imply approval.
 
-## 中文证据索引
+## 3. What this directory proves
 
-官方 Provider/Runtime 资料包括 OpenAI Responses 流式文档、OpenAI Structured Outputs、OpenAI Agents SDK、Gemini GenerateContent、vLLM OpenAI-Compatible Server 和 llama.cpp Server。它们用于核验具体 API/能力，不证明跨 Provider 完全等价。
+When the reference is complete and its handle remains accessible, an entry can establish:
 
-Agent 框架资料包括 Hermes Architecture/Tools、LangGraph Interrupts、PydanticAI Retries/Deferred Tools、Microsoft AutoGen Migration 和 MCP Specification Changelog。滚动文档在正式实现前需重新固定版本。
+- Which source type was consulted.
+- How the source was collected or inspected.
+- The `as-of` time or revision to which the observation applies.
+- Which specific bytes, revision, or run can be independently checked.
 
-OpenTelemetry Context Propagation 说明 Trace Context 跨进程传播，以及对不可信外部 Trace Header 和 Baggage 的安全注意事项。GenAI Semantic Conventions 页面已迁移，需检查新规范仓库。
+An entry does **not**, by itself, establish:
 
-项目证据：main HEAD b3c666...；A PR #45 Draft、A Review PR #56 REVISE；B PR #55 Draft；D/G/H/I/Storage 使用精确 Branch/Blob Pin。H 1.2.15 和 Storage v3.3.2 不匹配，G Applied 仍阻塞。
+- Factual truth, correctness, completeness, or runtime behavior beyond the observed scope.
+- Approval by any Owner, including cross-owner approval.
+- Authorization, immutable audit admissibility, or production readiness.
+- That a historical observation remains true at the present time.
 
-本轮未完整核验 Anthropic Messages、Ollama、Hugging Face Inference、AutoGen 当前包版本、全部 SDK 许可证、Provider Cancellation/Idempotency 语义及完整 MCP 安全配置。没有来源不代表能力不存在。
+## 4. Required evidence reference format
 
+Every evidence entry MUST include all four fields:
 
+| Required field | Meaning |
+|---|---|
+| Source type | Repository file, commit, blob, CI run, official specification, runtime observation, or other explicit source category |
+| Collection method | How it was obtained: direct repository fetch, pinned source inspection, CI log inspection, controlled execution, etc. |
+| `as-of` | Timestamp, revision, version, or explicitly bounded observation time |
+| Verifiable handle | Exact commit, blob, or run ID that allows the observation to be checked |
 
-## Additional official sources verified / 新增已核验官方来源
-- Anthropic Messages API reference (API version 2026-10-21): https://platform.claude.com/docs/en/api/http/beta/messages/create
-- Ollama Chat endpoint: https://docs.ollama.com/api/chat
-- Hugging Face Inference Providers: https://huggingface.co/docs/inference-providers/index
-- Hugging Face provider routing/failover: https://huggingface.co/docs/inference-providers/routing
-- MCP specification 2025-11-25: https://modelcontextprotocol.io/specification/2025-11-25
-- OpenTelemetry GenAI conventions landing/migration page: https://opentelemetry.io/docs/specs/semconv/gen-ai/ (page says moved; current docs registry shows semantic conventions 1.45.0)
+If any field is absent, mark the entry `INCOMPLETE`. A URL or descriptive filename alone is not a substitute for a required verifiable handle where a commit, blob, or run ID is applicable. Never invent, abbreviate, or infer an identifier.
 
-### 中文说明
-上述来源补齐了 Anthropic Messages、Ollama Chat、Hugging Face Router/Failover、MCP 2025-11-25 和 OTel GenAI 规范迁移状态。它们只证明所列官方文档明确记载的能力，不证明完整 API 等价、稳定 Request ID、统一取消、幂等或许可证状态。上述未明确的内容仍需固定版本后逐项验证。
+For a source that has no commit/blob/run handle, state that limitation explicitly and mark the reference `INCOMPLETE` until an acceptable independently verifiable handle is available. For work not performed, use `NOT YET MEASURED`; do not fabricate a run.
 
+## 5. Relationship to files in this directory
 
+This README defines the index conventions only. Other files under `evidence/` contain source inventories, pinned references, captured observations, or evidence-specific notes. They remain responsible for their own scope, dates, limitations, and handles.
 
-## Additional project evidence pins / 补充项目证据 Pin
-- C Phase 3.8.4 Provider Handoff contract: `07-agent-integration/phase-3.8.4-c-normative-provider-submit-outcome-contract.md`, Blob `819705037da89834e10b6dd2ec6e66c1b8c70886`.
-- CSubmitOutcome 1.0.1 schema: `07-agent-integration/schemas/c-submit-outcome-1.0.1.schema.json`, Blob `a631bc7a519be7ce93fcfd7c548fa2ca8e8c1cda`.
-- A PR #45 complete 14-file package: exact file pins are in `existing-integration-baseline.md`; all 14 were fetched in this pass.
-- B PR #55 selected 14 core domain research files: exact pins are in `existing-integration-baseline.md`; remaining 7 PR files are NOT VERIFIED.
-- Open issues directly fetched: #3, #4, #5, #7, #10, #25, #29, #43 — all OPEN.
+Do not duplicate another file's substantive analysis here. Link to the relevant evidence entry and preserve its classification and limitations when citing it elsewhere.
 
-## 中文补充
-本目录新增 C Handoff 合同和 CSubmitOutcome 1.0.1 精确 Blob Pin；A 的 14 项 PR 文件均已读回；B 的 21 项研究文件中 14 项核心文件已读回；并直接核验八项关键开放 Issue 均处于 OPEN。
+## 6. Normative requirements
+
+- **TR1C-E-001:** `evidence/` MUST be treated as a reference index, not as the immutable audit authority; I retains audit authority.
+- **TR1C-E-002:** Each evidence entry MUST state its evidence classification and scope.
+- **TR1C-E-003:** Each evidence reference MUST contain source type, collection method, `as-of`, and a verifiable handle; otherwise it MUST be marked `INCOMPLETE`.
+- **TR1C-E-004:** Historical or repository-observed evidence MUST NOT be represented as proof of present truth, Owner approval, or production readiness.
+- **TR1C-E-005:** Unperformed measurements MUST be marked `NOT YET MEASURED`; expected outcomes MUST NOT be reported as observed results.
+- **TR1C-E-006:** Referencing evidence MUST preserve the source's limitations and MUST NOT upgrade its authority or classification.
+
+---
+
+## 完整中文版本
+
+# 证据索引
+
+**文档：** `TECH-REALITY-001-C`  
+**目的：** 定义本目录中证据引用的分类、记录和使用方式。
+
+## 1. 目录定位
+
+`evidence/` 是**引用型证据索引**，用于标识来源材料、已采集观察和可核验句柄，使审查者能够定位并独立检查底层材料。
+
+本目录不是不可变审计存储。不可变安全与审计权威归 Owner I 及其治理系统所有。本目录中的文件、复制的日志或 Trace 摘录 MUST NOT 被表述为权威审计记录。
+
+## 2. 证据分类
+
+- `HISTORICAL_ONLY` — 为过去的状态、版本或时间窗口采集的证据。它可以解释历史决策，但未经重新检查 MUST NOT 被用作当前行为的证明。
+- `REPOSITORY_OBSERVED` — 在明确的修订版本或时间点直接检查到的字节、元数据或仓库状态。它只能证明该范围内观察到了什么，不能证明内容正确或已获批准。
+- `NOT_VERIFIED` — 已识别某项主张或来源，但尚未完成所需检查或独立验证。
+- `NOT YET MEASURED` — 尚未执行所需的 Runtime、CI、性能、集成或其他测量。不得用估计值或预期结果替代。
+
+分类描述证据成熟度和适用范围；它不授予权威，也不意味着已经批准。
+
+## 3. 本目录能证明什么、不能证明什么
+
+当引用完整且句柄仍可访问时，条目可以证明：
+
+- 查阅了哪种来源类型。
+- 如何采集或检查该来源。
+- 观察适用的 `as-of` 时间或修订版本。
+- 哪些具体字节、修订版本或运行记录可以被独立核验。
+
+条目本身不能证明：
+
+- 事实真实性、正确性、完整性，或超出观察范围的运行时行为。
+- 任何 Owner 的批准，包括跨 Owner 批准。
+- 授权、不可变审计可采信性或生产就绪。
+- 历史观察在当前时点仍然成立。
+
+## 4. 必需的证据引用格式
+
+每条证据 MUST 包含以下四个字段：
+
+| 必需字段 | 含义 |
+|---|---|
+| 来源类型 | 仓库文件、Commit、Blob、CI Run、官方规范、Runtime 观察或其他明确的来源类别 |
+| 采集方式 | 获取方式，例如直接仓库读取、固定版本来源检查、CI 日志检查、受控执行等 |
+| `as-of` | 时间戳、修订版本、版本号或明确限定的观察时间 |
+| 可核验句柄 | 可供检查该观察的精确 Commit、Blob 或 Run ID |
+
+缺少任何字段时，必须将条目标记为 `INCOMPLETE`。如果适用 Commit、Blob 或 Run ID，仅有 URL 或描述性文件名不能替代必需的可核验句柄。不得编造、缩写或推断标识符。
+
+如果来源没有 Commit/Blob/Run 句柄，必须明确说明这一限制；在获得可接受的独立核验句柄前，将引用标记为 `INCOMPLETE`。尚未执行的工作应标记为 `NOT YET MEASURED`，不得伪造 Run。
+
+## 5. 与本目录其他文件的关系
+
+本 README 只定义索引约定。`evidence/` 下的其他文件负责保存来源清单、固定引用、采集观察或特定证据说明。每个文件仍须对自身范围、日期、限制和句柄负责。
+
+不要在此重复其他文件的实质分析。引用时应链接到相关证据条目，并在其他文档中保留其分类和限制。
+
+## 6. 规范性要求
+
+- **TR1C-E-001：** `evidence/` MUST 被视为引用索引，而不是不可变审计权威；审计权威由 I 保留。
+- **TR1C-E-002：** 每条证据 MUST 声明其证据分类和适用范围。
+- **TR1C-E-003：** 每条证据引用 MUST 包含来源类型、采集方式、`as-of` 和可核验句柄；否则 MUST 标记为 `INCOMPLETE`。
+- **TR1C-E-004：** 历史证据或仓库观察证据 MUST NOT 被表述为当前事实、Owner 批准或生产就绪的证明。
+- **TR1C-E-005：** 未执行的测量 MUST 标记为 `NOT YET MEASURED`；不得将预期结果报告为观察结果。
+- **TR1C-E-006：** 引用证据 MUST 保留来源本身的限制，MUST NOT 提升其权威级别或分类。
