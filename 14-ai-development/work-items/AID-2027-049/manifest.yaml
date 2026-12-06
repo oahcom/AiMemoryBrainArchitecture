@@ -73,7 +73,10 @@ evidence:
     description: "GOV-DOC-002: main baseline run 47512048466 already carries four pre-existing provenance findings; PR run 47624325895 additionally reports the twelve changed domain-model documents."
     verification_status: VERIFIED
   - type: local_test
-    description: "FactRevision cardinality convergence applied: 17 body replacements across 8 documents; residual singular/1:1 scan over 02-domain-model, docs/en/02-domain-model and docs/zh-CN/02-domain-model returns only the unrelated producer_id 1:1 mapping note."
+    description: "FactRevision cardinality convergence applied across 8 documents: 16 body replacements plus one explicit 1:N sentence; residual singular/1:1 scan over 02-domain-model, docs/en/02-domain-model and docs/zh-CN/02-domain-model returns only the unrelated producer_id 1:1 mapping note."
+    verification_status: VERIFIED
+  - type: local_test
+    description: "python -X utf8 scripts/ci/aid_2026_345_carrier_validation.py --root . --data 14-ai-development/work-items/AID-2026-345/carrier-data.yaml: AID-2026-345 CARRIER CHECK PASS. The AID-2026-345 carrier quotes 02-domain-model/core-entities.md:132, so that line is preserved verbatim and the 1:N statement is added on the following line."
     verification_status: VERIFIED
 
 documentation:

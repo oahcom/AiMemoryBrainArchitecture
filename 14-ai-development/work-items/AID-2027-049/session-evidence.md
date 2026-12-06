@@ -62,6 +62,16 @@ The convergence review established these decisions:
 
 ## CI evidence
 
+### Fact/Claim cardinality convergence
+
+16 body replacements aligned the root, English and Simplified Chinese documents on the V3
+`FactRevision -> ClaimRevision` 1:N relationship, and one explicit 1:N sentence was added.
+
+The sentence at `02-domain-model/core-entities.md:132` is preserved verbatim because the
+AID-2026-345 carrier data pins that exact path and line; the 1:N statement for the same section
+is carried on the following line instead. `scripts/ci/aid_2026_345_carrier_validation.py`
+returns `AID-2026-345 CARRIER CHECK PASS`.
+
 ### Repository hygiene
 
 PR run: 47624325894.

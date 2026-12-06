@@ -129,7 +129,9 @@ Claim identity classification follows DOMAIN-MODEL-001 §2.4.
 
 Fact is an independent governed Attestation object.
 
-FactRevision is immutable and references one or more exact immutable ClaimRevisionRef values, plus the relevant Evidence, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values.
+FactRevision is immutable and references exact ClaimRevisionRef, Evidence, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values.
+
+FactRevision binds one or more exact immutable `ClaimRevisionRef` values; the V3 relationship is `FactRevision -> ClaimRevision 1:N`.
 
 A Fact is not a Verified Claim alias or an objective-truth flag.
 
