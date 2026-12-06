@@ -45,8 +45,12 @@ evidence:
     description: >-
       scripts/check_bilingual_docs.py PASS (2 changed paths inspected, 74 frozen,
       0 new gaps); scripts/check_document_management.py --require-changed PASS
-      (incremental, 0 violations) against base
-      40afc35eb83761aa0f64dac893198bb064542a49.
+      against base 40afc35eb83761aa0f64dac893198bb064542a49. This is the
+      incremental changed-file check only: it asserts that no GOV-DOC-002
+      violation is attributable to a path this PR touches. It is not a handle-
+      wide pass, and the separate work-item uniqueness step still fails on this
+      Head because of the foreign claim AID-2027-020, which this PR neither
+      creates nor owns.
     verification_status: VERIFIED
 
 documentation:
