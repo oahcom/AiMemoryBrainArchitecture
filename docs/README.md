@@ -86,4 +86,3 @@ Candidate proposals and convergence records MUST be interpreted according to the
 - 使用 `governance/` 查找文档治理及审计记录。
 - 使用 `../00-governance/templates/` 查找治理类文档模板。
 - 将文档内容视为强制规范前，必须检查其权威性和状态。
-
