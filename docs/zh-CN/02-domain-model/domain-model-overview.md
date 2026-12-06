@@ -246,13 +246,13 @@ ContextEntry 是 MemoryContext 内的一条引用/呈现。
 
 ### 3.12 ScopeRef
 
-ScopeRef 标识对象或操作所属的命名空间。
+ScopeRef 标识对象或操作所属的稳定命名空间及适用性边界。Scope 身份不同于经过认证的 Principal 身份。ScopeRef 不会认证其所有者、不授予 Permission，也不建立 Issuer/Delegation 关系。所有权角色和适用性角色 MUST 根据适用的资源契约显式解析。
 
 Scope 与 Permission 分离。Phase 1 不从对象所有权推导 Permission；跨 Scope 访问必须有授权决策。
 
 ### 3.13 ActorRef
 
-ActorRef 标识负责操作或来源的主体，是审计/Provenance 元数据，不是领域 Permission 授权本身。
+ActorRef 标识被归属为执行操作或捕获来源的 Actor/组件，是审计/Provenance 元数据，不是经过认证的 Principal 身份、所有权授权或领域 Permission 决策。当 Actor 或 Workload 代表 Principal 行事时，Actor 身份与经过认证的 Principal/Delegation 身份 MUST 保持区分。二者的权威绑定依赖 I/H 契约。
 
 ### 3.14 TemporalRef
 

@@ -231,7 +231,9 @@ Environment Scope 字段：environment_scope_id、environment_kind、environment
 - **CANDIDATE：** 类型化引用采用 object_type + object_id + 可选 version_id 结构。
 - **TO_VALIDATE：** 高扇出情况下 Schema 和 Provenance 性能。
 
-## Fact/Claim 边界与解决机制补充条款
+## SUPERSEDED — Fact/Claim 边界与解决机制补充条款（历史记录）
+
+**SUPERSEDED 说明：** 原补充条款中关于候选状态，以及声称本文 frontmatter 为 Draft / Unverified / Non-Canonical 的前置声明，均已过时。当前文档权威状态以本文 frontmatter 为准；当前 Fact/Claim 契约以 V3 冻结契约及下方规范条款为准。原有内容保留供历史追溯，不得覆盖当前契约。
 
 **状态：CANDIDATE ADDENDUM — 等待 Owner B 与跨 Owner（D/E/F/G/I）验收。**
 
@@ -248,6 +250,34 @@ Environment Scope 字段：environment_scope_id、environment_kind、environment
 9. **Fail-Closed 不变量。** 未知 Scope、身份不明确、缺少授权、冲突未解决或 Forget 状态无法验证，均 MUST NOT 被视为允许晋升、暴露或恢复内容。此类情况 MUST 保持未解决，直至权威证据和授权 Resolution 确立有效结果。
 10. **Resolution 与生命周期一致性。** 每次 Fact 晋升、Claim 解决、Scope 转换和 Forget 状态变更 MUST 保留不可变历史引用、执行权限与抑制控制，并产生可独立审计的证据。下游投影 MUST NOT 削弱这些不变量，也不得成为独立权威来源。
 
+
+## Fact/Claim、Resolution 与 Attestation 契约（与 V3 对齐）
+
+本节统一当前领域层 Fact/Claim 语义。不批准物理 Schema、DDL、Public API、Wire Encoding、生产密钥或实现符合性。
+
+1. **身份独立。** `Claim` 与 `Fact` 是两个不同的规范身份。Claim 表示命题身份，具有稳定的 `ClaimRef` 和不可变的 `ClaimRevision` 历史。Fact 表示独立受治理的 Attestation 身份。不得通过别名、重命名、Confidence 变化或文本相似性从一个身份推导另一个身份。
+
+2. **精确修订绑定。** `FactRevision` MUST 引用一个或多个精确、不可变的 `ClaimRevisionRef`。V3 冻结关系为 `FactRevision -> ClaimRevision 1:N`。不得自动跟随 Claim 的可变 Current Head，也不得静默替换为更新的 Revision。Claim Revision 必须受到 Canonical Commit 和 Authorization 边界约束。
+
+3. **禁止隐式提升。** 重复出现、数据摄取、来源数量、Confidence、Evidence Strength，或 Claim 的 `Verified` 认知状态，均不得单独创建 Fact。形成 Fact 必须经过明确受治理的 Attestation、已获授权的 Attestor、精确且不可变的 Attestation Method 标识和版本、适用 Scope、精确 Evidence 与 Provenance 引用，以及相应的 I `AuthorizationDecisionRef`。
+
+4. **Resolution 不等于 Attestation。** `Resolution` 是针对一个或多个精确 Claim 身份/修订的独立、可识别、受治理处置记录。它 MUST 保留受影响的 Claim 引用、Scope、经授权的决策主体、理由、支持/反驳 Evidence 和决策历史。结果必须区分 `ACCEPTED`、`REJECTED`、`SUPERSEDED` 和 `UNRESOLVED`。Resolution 不得修改或删除 Claim 历史。`ACCEPTED` Resolution 本身不是 Fact，也不得绕过 I 对 Attestor 的授权。只有通过独立 Attestation 契约才能形成 Fact。
+
+5. **冲突共存。** 相互矛盾的 Claim MUST 保留各自独立的身份、修订历史、归属、Scope、Evidence 和 Provenance 绑定。发现冲突不等于证明任何命题为假。禁止隐式选择胜者、合并、删除或提升为 Fact。
+
+6. **Evidence 与 Provenance 分离。** Evidence 标识支持、反驳、限定或上下文来源材料。Provenance 记录来源身份、谱系、派生、Method/Version、输入 Digest 和派生时间。Evidence 和 Provenance 均不能独立授予 Authority、Permission、执行权或指令权威。
+
+7. **V3 连续性。** 在 Claim Revision 创建、转换和替代过程中，Provenance、Trust 和 Taint 信息 MUST 保留，不得在修订边界丢失或弱化。FactRevision 与 ClaimRevision 引用必须保持精确并可独立审计。
+
+8. **权威分离。** B 负责领域语义；I 是 Attestor 授权及适用治理决定的权威；D 负责规范持久化和提交机制；H 负责适用的调用方认证/传输边界。D 校验并持久化精确的 I 授权引用，但 MUST NOT 自行制造 I 权威。Payload 提供的 Actor 或 Workload 身份不构成已认证 Principal 证据。
+
+9. **历史不可变。** 更正、重新评估、撤回和撤销 MUST 创建受治理的后继历史。既有 ClaimRevision 和 FactRevision MUST NOT 被覆盖。Retraction 与 Forget 是不同处置；历史引用存在不等于获得披露受抑制内容的授权。
+
+10. **不推断实现符合性。** 本契约不冻结物理 Schema、DDL、生产 Attestation 密钥材料、Trust Root、密码学配置、存储拓扑或实现验收。
+
+**文档管理元数据边界：** `modification_status` 完全由 `00-governance/architecture-document-management-policy.md` 管理。Rule L1 定义审批失效后的状态转换；Rule L3 允许 `Pending-Reapproval` 无限期存续。本文不重新定义该字段的合法枚举值或转换模型。规范约束力仅由 `normative_status` 决定，不得从 `usage_status` 或 `modification_status` 推导。
+
+---
 
 ## Phase 3.6 最终请求证据领域约束（CANDIDATE）
 

@@ -231,12 +231,12 @@ Required semantics: entry_id, context_id, referenced memory_version_id, ordering
 Removing or replacing an entry does not mutate or delete its referenced canonical Memory.
 
 ### 3.12 ScopeRef
-ScopeRef identifies the namespace in which an object or operation is valid.
+ScopeRef identifies the stable namespace and applicability boundary in which an object or operation is valid. Scope identity is distinct from authenticated Principal identity. A ScopeRef does not authenticate its owner, grant Permission, or establish an issuer/delegation relationship. Ownership and applicability roles MUST be explicitly resolved under the applicable resource contract.
 
 Scope is distinct from Permission. Phase 1 does not infer permission from object ownership. Cross-scope access requires an authorization decision.
 
 ### 3.13 ActorRef
-ActorRef identifies the principal responsible for an operation or source. It is audit/provenance metadata, not a domain permission grant.
+ActorRef identifies the Actor or component attributed with performing an operation or capturing a source. It is audit/Provenance metadata, not an authenticated Principal identity, ownership grant, or domain Permission decision. When an Actor or workload acts on behalf of a Principal, the Actor identity and authenticated Principal/delegation identity MUST remain distinct. Their authoritative binding depends on I/H contracts.
 
 ### 3.14 TemporalRef
 TemporalRef preserves the distinction between event time, recording time, and validity time.
