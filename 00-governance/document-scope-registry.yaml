@@ -315,7 +315,13 @@ categorized_scopes:
       - "docs/glossary/architecture-glossary.md"
       - "docs/governance/2026-11-20-issue-407-zero-cjk-disposition.md"
       - "docs/governance/owner-branch-translation-inventory.md"
+      - "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
       - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-01-MEMORY-PRODUCTS.md"
+      - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-02-DURABLE-EXECUTION.md"
+      - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-03-STORAGE-SEARCH.md"
+      - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-04-SECURITY-GOVERNANCE.md"
+      - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-05-AGENT-RUNTIME.md"
+      - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md"
 
     include:
       - "docs/**"

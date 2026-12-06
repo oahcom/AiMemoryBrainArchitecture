@@ -1,21 +1,3 @@
----
-document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
-  domain: memory-runtime
-  role: research
-  lifecycle:
-    approval:
-      decision_status: Draft
-    evidence_verification:
-      verification_status: Unverified
-    usage_status: Active
-    modification_status: Modified
-  authority:
-    canonical_status: Non-Canonical
-    canonical_conflict_status: None
-    normative_status: Informative
----
-
 # PRODUCT-FIRST-001 — Session 02: Durable Execution & Workflow Product Adoption
 # PRODUCT-FIRST-001 — Session 02：持久化执行与工作流产品采用研究
 
