@@ -17,6 +17,10 @@ date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+prompt_commit_trace_initial_registration: true
+prompt_file: "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
+prompt_file_blob_sha: "d324274a47289c92327fc7c9b1a32f54968265c2"
+prompt_sha256: "897d179e9a35498490845c82a367da5c68b488d731227e8b7e0dfc8cd93ccd3b"
 
 scope:
   objective: >-
