@@ -551,27 +551,7 @@ def _exec_members(
     if not argv:
         return 2
 
-    if repo_dir is None and base_sha is None and head_sha is None:
-        overall = 0
-        for member in members:
-            env = os.environ.copy()
-            pr_num = member.get("number", member.get("pr_number", ""))
-            env["PR_NUMBER"] = "" if pr_num is None else str(pr_num)
-            pr_body = member.get("body", "")
-            env["PR_BODY"] = "" if pr_body is None else str(pr_body)
-            try:
-                proc = subprocess.run(argv, env=env, check=False)
-            except OSError:
-                return 2
-            if proc.returncode == 0:
-                continue
-            if proc.returncode == 1:
-                overall = 1
-                continue
-            return 2
-        return overall
-
-    if repo_dir is None or not base_sha or not head_sha:
+    if not repo_dir or not base_sha or not head_sha:
         return 2
 
     try:
@@ -584,9 +564,13 @@ def _exec_members(
 
     overall = 0
     for member in members:
+        pr_num = member.get("number")
+        if pr_num is None:
+            pr_num = member.get("pr_number", "")
+        pr_body = member.get("body", "")
         env = {
-            "PR_NUMBER": str(member.get("number", "")),
-            "PR_BODY": str(member.get("body", "")),
+            "PR_NUMBER": "" if pr_num is None else str(pr_num),
+            "PR_BODY": "" if pr_body is None else str(pr_body),
         }
         try:
             result = candidate_isolation.run_isolated_candidate(
