@@ -1,8 +1,8 @@
-# Session evidence — AID-2026-1016
+# Session evidence — AID-2026-1101
 
 ## Identity
 
-- Work item: `AID-2026-1016`
+- Work item: `AID-2026-1101`
 - Pull request: `oahcom/AiMemoryBrainArchitecture#2867`
 - Authoring AI session: `6b151564-a268-83ec-b509-1bd3c3c6dc3d` (ChatGPT, account acct4 via `chatgpt-session-ops` API channel)
 - Coordinating session: local orchestrator; mechanical application, measurement and Git operations only
@@ -18,8 +18,8 @@ request and reported measurements back. The coordinator did not author normative
 
 | Snapshot | Bytes | SHA-256 |
 |---|---|---|
-| `14-ai-development/work-items/AID-2026-1016/prompt-v1.md` | 7458 | `6996e6cfbf5bdfb22b59f0565afaa2e3db4ecab07f8fd8a2b2927fdb08a618f9` |
-| `14-ai-development/work-items/AID-2026-1016/prompt-v2.md` | 6436 | `732cd3d22bf826a9598d414f4a3d810597ce434bc8d88257db644b2dbae8e987` |
+| `14-ai-development/work-items/AID-2026-1101/prompt-v1.md` | 7458 | `6996e6cfbf5bdfb22b59f0565afaa2e3db4ecab07f8fd8a2b2927fdb08a618f9` |
+| `14-ai-development/work-items/AID-2026-1101/prompt-v2.md` | 6436 | `732cd3d22bf826a9598d414f4a3d810597ce434bc8d88257db644b2dbae8e987` |
 
 `prompt-v1.md` is the first M14 dispatch: repository baseline, writable surface, red lines, the measured
 duplicated-section inventory, the deliverable format. It produced the two-file consolidation patch.

@@ -1,4 +1,4 @@
-work_item_id: AID-2026-1016
+work_item_id: AID-2026-1101
 title: "Remove duplicated system-overview evidence sections and reconcile canonical-source mapping"
 class: DOC/ARCH
 risk: R2
@@ -17,7 +17,7 @@ date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-prompt_file: "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2026-1101/prompt-v1.md"
 prompt_sha256: "6996e6cfbf5bdfb22b59f0565afaa2e3db4ecab07f8fd8a2b2927fdb08a618f9"
 prompt_bytes: 7458
 prompt_file_blob_sha: "5d06319b78171a376b56c7f280e22ea7206bda3c"
@@ -50,13 +50,13 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
-  - path: "14-ai-development/work-items/AID-2026-1016/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2026-1101/manifest.yaml"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2026-1101/prompt-v1.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-1016/prompt-v2.md"
+  - path: "14-ai-development/work-items/AID-2026-1101/prompt-v2.md"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2026-1016/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2026-1101/session-evidence.md"
     relationship: evidence
   - path: "docs/en/01-system-architecture/system-overview.md"
     relationship: reference
@@ -67,12 +67,12 @@ session_evidence:
   - role: documentation_authoring
     issue_refs: []
     implementing_ai_session: "6b151564-a268-83ec-b509-1bd3c3c6dc3d"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1101/prompt-v1.md"
     executed_prompt_sha256: "6996e6cfbf5bdfb22b59f0565afaa2e3db4ecab07f8fd8a2b2927fdb08a618f9"
     executed_prompt_bytes: 7458
     executed_prompt_provenance: RECORDED_SNAPSHOT
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2026-1016/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1101/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -84,10 +84,10 @@ implementation:
   files_changed:
     - "docs/en/01-system-architecture/system-overview.md"
     - "docs/zh-CN/01-system-architecture/system-overview.md"
-    - "14-ai-development/work-items/AID-2026-1016/manifest.yaml"
-    - "14-ai-development/work-items/AID-2026-1016/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2026-1016/prompt-v2.md"
-    - "14-ai-development/work-items/AID-2026-1016/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-1101/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1101/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1101/prompt-v2.md"
+    - "14-ai-development/work-items/AID-2026-1101/session-evidence.md"
   tests:
     - "PASS: check_bilingual_docs.py (GOV-DOC-001) on 2 changed paths"
     - "PASS: check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49"
