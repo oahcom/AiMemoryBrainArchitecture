@@ -62,7 +62,7 @@ document_metadata:
 | B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | 语义原则已经决定；具体实现 ID 算法仍为候选。 | `INDEX_ONLY` |
 | B-DEC-002 | `CANDIDATE` | B | 相关决策主题仍处于候选阶段，尚未形成可视为已采纳的最终结论。 | `INDEX_ONLY` |
 | B-DEC-003 | `DECIDED` | B | 该记录所明确限定的决策范围内已形成决定。 | `INDEX_ONLY` |
-| B-DEC-004 | `BLOCKED / OPEN` | B | Fact/Claim ADR 仍受阻塞且问题未解决；当前 B 优先的 Option A 仅为 `CANDIDATE`，尚未获得正式 Architecture Governance 批准；没有任何方案已决定、接受或冻结 Schema。 | `INDEX_ONLY` |
+| B-DEC-004 | `BLOCKED / OPEN` | B | 源记录 Status 同时标记阻塞与未解决；本登记将阻塞状态规范化为 `BLOCKED`，并保留 `OPEN`，故此处 `BLOCKED / OPEN` 同时表达阻塞和问题未解决。当前 B 优先的 Option A 仅为 `CANDIDATE`，尚未获得正式 Architecture Governance 批准；没有任何方案已决定、接受或冻结 Schema。 | `INDEX_ONLY` |
 | B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | Source、Evidence 与 Provenance 的语义区分已经决定；每条 Source/Provenance 边的独立身份粒度仍未解决。 | `INDEX_ONLY` |
 | B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | 保留 Event/Observed/Recorded/Valid/Transaction 五类时间轴区分；选择性双时态能力仅为候选建议，不建议普遍设置双时态字段。精确 Schema 及其权威性仍未解决。 | `INDEX_ONLY` |
 | B-DEC-007 | `RECOMMENDED` | B | 该记录提出建议；建议不等同于正式批准或规范性采纳。 | `INDEX_ONLY` |
@@ -148,11 +148,11 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 规范域权威边界之外；Brain 保留规范 Memory 权威。 | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED (边界原则；依据现有主 C Overview 和责任矩阵)` | C | Agent Runtime 位于 Brain 规范域权威边界之外；Brain 保留规范 Memory 权威。 | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | 模型输出是不可信的候选数据。生成本身不建立真实性、验证结果或规范性状态；验证/来源信息及 D/E 规则仍为强制要求，精确处理流水线仍未解决。 | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | 保留 C Provider Handoff Outcome 五态代数：`HANDOFF_ACCEPTED`、`HANDOFF_REJECTED`、`NOT_INVOKED`、`UNKNOWN`、`IN_DOUBT`；精确联合采纳仍未解决。 | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry（分层 Provider Capability Registry）仍为候选方案，尚非已批准的实现契约。 | `INDEX_ONLY` |
-| C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer，而非分布式服务；A 的拓扑批准仍未完成。 | `INDEX_ONLY` |
+| C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer，而非分布式服务；A 的拓扑批准仍未完成。它与蓝图 TEC-016 Deployment 是不同记录，不得互相替代；两者的范围和状态分别依据各自来源。 | `INDEX_ONLY` |
 | C-DEC-006 | `CANDIDATE` | C | 使用 OTel trace context（采用 W3C Trace Context）进行因果可观测性追踪；审计与授权证据仍由 I 负责。 | `INDEX_ONLY` |
 
 ### 5.1 业主 Phase 1 裁决记录（2026-12-01）
@@ -183,7 +183,7 @@ C-DEC-003 保留五状态 Provider Handoff 候选：
 
 C-DEC-004 提出分层 Provider Capability Registry；它不是已批准的实现契约。
 
-C-DEC-005 提出 local-first modular monolith 中的模块化集成层；拓扑批准仍不存在。
+C-DEC-005 提出 local-first modular monolith 中的模块化集成层；该表述直接依据源记录 C-DEC-005 的 Decision：“modular logical layer in a local-first modular monolith; optional isolated inference process.” 该项仍为 `CANDIDATE`，A 的拓扑批准仍不存在。
 
 C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因果可观测性追踪；审计与授权证据仍由 I 负责。
 
@@ -200,7 +200,16 @@ C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因
 
 蓝图 `technology-architecture-blueprint.md` 第 15 节要求在业主评审后创建以下 ADR。当前登记仅记录这些 ADR 的标识、蓝图所列主题、初始建议及蓝图状态；这些 ADR 当前尚不存在、尚无正文、未经业主评审。
 
-本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、D/E/Storage 原子契约限制第 90 行、Fact/Claim 限制第 91 行，以及初始建议表第 643–660 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算方式：`git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` 应返回上述 blob SHA-1。
+本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、D/E/Storage 原子契约限制第 90 行、Fact/Claim 限制第 91 行，以及初始建议表第 643–660 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算 blob 与行号时，可在仓库根目录直接执行以下命令；命令先校验 blob SHA-1，再输出所引用的原始行号：
+
+set -eu
+commit=40afc35eb83761aa0f64dac893198bb064542a49
+path=13-engineering-decisions/technology-architecture-blueprint.md
+expected=19c469475875afcd9c32038ce037f697a5ee359e
+actual="$(git rev-parse "${commit}:${path}")"
+test "$actual" = "$expected"
+printf 'Verified blob SHA-1: %s\n' "$actual"
+git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 
 本节每行的 `NOT_CREATED` 只表示相应 ADR 记录尚未创建。它不表示该 ADR 已经批准、已形成决策、已冻结，或其中列出的初始建议已经成为正式架构要求。初始建议和状态仅按蓝图第 643–660 行所列内容登记；未提供对应初始建议的主题不作推断。
 
@@ -214,7 +223,7 @@ C-DEC-006 提出使用 OTel trace context（采用 W3C Trace Context）进行因
 | ADR-TEC-006 | `NOT_CREATED` | `13-engineering-decisions/` | Local generative inference backend and GPU scheduling。初始建议对应项：llama.cpp-compatible backend，状态 `CANDIDATE`。 | `INDEX_ONLY` |
 | ADR-TEC-007 | `NOT_CREATED` | `13-engineering-decisions/` | BMCP encoding, transport, and schema compatibility。初始建议对应项：JSON initial candidate; binary alternative retained，状态 `OPEN / H-owned`；HTTP/local IPC adapter abstraction，状态 `OPEN / H-owned`。 | `INDEX_ONLY` |
 | ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack。蓝图初始建议表仅为 Observability 单项提供建议：tracing + metrics facade; OpenTelemetry/Prometheus exporters，状态 `RECOMMENDED`。蓝图未为 audit 或 diagnostics 提供独立初始建议，本登记不补写或推断。 | `INDEX_ONLY` |
-| ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model。初始建议对应项：local modular monolith + optional inference worker，状态 `CANDIDATE`。 | `INDEX_ONLY` |
+| ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model。初始建议对应项：local modular monolith + optional inference worker，状态 `CANDIDATE`。此项索引蓝图 TEC-016 Deployment；它与 C-DEC-005 是不同记录，不得互相替代；两者的范围和状态分别依据各自来源。 | `INDEX_ONLY` |
 | ADR-TEC-010 | `NOT_CREATED` | `13-engineering-decisions/` | Backup, restore, encryption, and key management。蓝图初始建议表提供了相关 secrets/crypto 项：OS key store where available; vetted crypto libraries，状态 `OPEN / I-owned`。该初始建议仅覆盖蓝图明确列出的 secrets/crypto 内容；该表未提供独立的 backup/restore 初始建议，本登记不补写或推断。 | `INDEX_ONLY` |
 
 **核心 ADR 的登记边界**

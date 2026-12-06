@@ -62,7 +62,7 @@ Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-00
 | B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | The semantic principle is decided; the concrete implementation ID algorithm remains a candidate. | `INDEX_ONLY` |
 | B-DEC-002 | `CANDIDATE` | B | The decision topic remains a candidate and has not reached a final conclusion that can be treated as adopted. | `INDEX_ONLY` |
 | B-DEC-003 | `DECIDED` | B | A decision has been made within the decision scope expressly qualified by the record. | `INDEX_ONLY` |
-| B-DEC-004 | `BLOCKED / OPEN` | B | The Fact/Claim ADR remains blocked and unresolved; the current B-preferred Option A is only a `CANDIDATE` and has no formal Architecture Governance approval; no option is decided, accepted, or schema-frozen. | `INDEX_ONLY` |
+| B-DEC-004 | `BLOCKED / OPEN` | B | The source Status marks the item as both blocked and unresolved; this register normalizes the blocking status to `BLOCKED` and retains `OPEN`, so `BLOCKED / OPEN` expresses both conditions. The current B-preferred Option A is only a `CANDIDATE` and has no formal Architecture Governance approval; no option is decided, accepted, or schema-frozen. | `INDEX_ONLY` |
 | B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | The semantic distinctions among Source, Evidence, and Provenance are decided; the independent identity granularity of each Source/Provenance edge remains unresolved. | `INDEX_ONLY` |
 | B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | Preserve the distinctions among Event, Observed, Recorded, Valid, and Transaction time; selective bitemporal capability is a candidate recommendation only, not a recommendation for universal bitemporal fields. The exact schema and its authority remain unresolved. | `INDEX_ONLY` |
 | B-DEC-007 | `RECOMMENDED` | B | The record makes a recommendation; the recommendation is not formal approval or normative adoption. | `INDEX_ONLY` |
@@ -148,11 +148,11 @@ Source record: `13-engineering-decisions/technology-research/TECH-REALITY-001-C/
 
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime is outside Brain's domain authority boundary; Brain retains canonical Memory authority. | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED (boundary principle; based on existing main C overview and responsibility matrix)` | C | Agent Runtime is outside Brain's domain authority boundary; Brain retains canonical Memory authority. | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | Model output is untrusted candidate data. Generation does not establish truth, verification, or canonical status; validation/provenance and D/E rules remain mandatory, while the exact pipeline remains open. | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | Preserve the C Provider Handoff Outcome algebra: `HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`; exact joint adoption remains open. | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry remains a candidate and is not an approved implementation contract. | `INDEX_ONLY` |
-| C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer, not distributed services; A topology approval remains outstanding. | `INDEX_ONLY` |
+| C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer, not distributed services; A topology approval remains outstanding. It is a distinct record from blueprint TEC-016 Deployment; the two must not substitute for one another, and each retains the scope and status established by its own source. | `INDEX_ONLY` |
 | C-DEC-006 | `CANDIDATE` | C | Use OTel trace context with W3C Trace Context propagation for causal observability; I is responsible for audit and authorization evidence. | `INDEX_ONLY` |
 
 ### 5.1 Phase 1 Owner rulings (2026-12-01)
@@ -185,7 +185,7 @@ Exact joint adoption remains open.
 
 C-DEC-004 proposes a layered Provider Capability Registry. It is not an approved implementation contract.
 
-C-DEC-005 proposes a modular integration layer in a local-first modular monolith. A topology approval remains absent.
+C-DEC-005 proposes a modular integration layer in a local-first modular monolith. This wording is directly supported by the C-DEC-005 source Decision: “modular logical layer in a local-first modular monolith; optional isolated inference process.” The item remains `CANDIDATE`, and A topology approval remains absent.
 
 C-DEC-006 proposes OTel trace context with W3C Trace Context propagation for causal observability; I is responsible for audit and authorization evidence.
 
@@ -202,7 +202,16 @@ The following remain open in the source record:
 
 Section 15 of `technology-architecture-blueprint.md` requires the following ADRs to be created after Owner review. This register records only the identifiers, topics, initial recommendations, and blueprint statuses. These ADRs do not currently exist, have no ADR bodies, and have not undergone Owner review.
 
-The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the D/E/Storage atomic-contract qualification at line 90, the Fact/Claim restriction at line 91, and the initial-recommendation table at lines 643–660. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. Reproduction: `git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` must return the blob SHA-1 above.
+The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the D/E/Storage atomic-contract qualification at line 90, the Fact/Claim restriction at line 91, and the initial-recommendation table at lines 643–660. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. To reproduce both the blob check and cited line numbers, run the following from the repository root. The command verifies the blob SHA-1 before printing the source lines:
+
+set -eu
+commit=40afc35eb83761aa0f64dac893198bb064542a49
+path=13-engineering-decisions/technology-architecture-blueprint.md
+expected=19c469475875afcd9c32038ce037f697a5ee359e
+actual="$(git rev-parse "${commit}:${path}")"
+test "$actual" = "$expected"
+printf 'Verified blob SHA-1: %s\n' "$actual"
+git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 
 For each row, `NOT_CREATED` means only that the corresponding ADR record has not yet been created. It does not mean that the ADR has been approved, that a decision has been made or frozen, or that any initial recommendation listed below has become a formal architecture decision. Initial recommendations and statuses are recorded only as stated in the blueprint's lines 643–660; no recommendation is inferred where the blueprint does not provide one.
 
@@ -216,7 +225,7 @@ For each row, `NOT_CREATED` means only that the corresponding ADR record has not
 | ADR-TEC-006 | `NOT_CREATED` | `13-engineering-decisions/` | Local generative inference backend and GPU scheduling. Corresponding initial recommendation: llama.cpp-compatible backend, status `CANDIDATE`. | `INDEX_ONLY` |
 | ADR-TEC-007 | `NOT_CREATED` | `13-engineering-decisions/` | BMCP encoding, transport, and schema compatibility. Corresponding initial recommendations: JSON initial candidate; binary alternative retained, status `OPEN / H-owned`; HTTP/local IPC adapter abstraction, status `OPEN / H-owned`. | `INDEX_ONLY` |
 | ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack. The blueprint's initial-recommendation table provides a recommendation only for the Observability item: tracing + metrics facade; OpenTelemetry/Prometheus exporters, status `RECOMMENDED`. The blueprint provides no separate initial recommendation for audit or diagnostics; this register does not add or infer one. | `INDEX_ONLY` |
-| ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model. Corresponding initial recommendation: local modular monolith + optional inference worker, status `CANDIDATE`. | `INDEX_ONLY` |
+| ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model. Corresponding initial recommendation: local modular monolith + optional inference worker, status `CANDIDATE`. This entry indexes blueprint TEC-016 Deployment; it is a distinct record from C-DEC-005, and the two must not substitute for one another. Each retains the scope and status established by its own source. | `INDEX_ONLY` |
 | ADR-TEC-010 | `NOT_CREATED` | `13-engineering-decisions/` | Backup, restore, encryption, and key management. The blueprint's initial-recommendation table includes a related secrets/crypto item: OS key store where available; vetted crypto libraries, status `OPEN / I-owned`. This initial recommendation covers only the secrets/crypto content expressly listed by the blueprint; the table provides no separate backup/restore initial recommendation, which this register does not invent or infer. | `INDEX_ONLY` |
 
 **Core ADR registration boundaries**
