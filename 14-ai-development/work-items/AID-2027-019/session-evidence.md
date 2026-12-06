@@ -144,7 +144,7 @@ They are not a document approval or PR acceptance.
 ## Actual AI input
 
 Executed prompt snapshot: `14-ai-development/work-items/AID-2027-019/prompt-v1.md`
-(SHA-256 `ecd48867d18756ea594ace77800ac66fd6acda3196da61a63338321f6dfd1652`, 3998 bytes).
+(SHA-256 `801bffd0670dd070b3f4b45110eea8afac93e21575222f15df7eb5dc9adac1bd`, 3986 bytes).
 
 Verbatim opening of the executed input:
 

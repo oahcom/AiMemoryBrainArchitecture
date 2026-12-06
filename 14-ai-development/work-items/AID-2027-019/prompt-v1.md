@@ -4,7 +4,7 @@ Perform the M03 documentation-only work in `oahcom/AiMemoryBrainArchitecture` on
 
 ## Objective
 
-Converge the English and Simplified Chinese mirrors of the Memory Compiler reading guide and Accepted Receipt / Idempotency contract. Correct source pointers against the exact base tree, remove stale approval claims from modified mirrors, preserve the distinction between the informative reading guide and the normative Accepted Receipt specification, and register truthful session/work-item evidence.
+Converge the English and Simplified Chinese mirrors of the Memory Compiler reading guide and Accepted Receipt / Idempotency contract. Correct source pointers against the exact base tree, remove stale approval claims from modified mirrors, preserve the distinction between the reading guide and the normative Accepted Receipt specification, and register truthful session/work-item evidence.
 
 ## Authorized scope
 

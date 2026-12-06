@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
+      last_verification_note: "Language mirror. This revision replaces the previous source-absence statement with a pointer to the canonical root normative source and records the base revision and base blob; the rest of the body is preserved. Independent semantic review has not completed."
     usage_status: Active
     modification_status: Modified
     supersession:
