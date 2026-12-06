@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import hashlib
 import json
 import re
@@ -9,14 +10,21 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import yaml
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import generate_baseline_digest
 from generate_baseline_digest import (
     FORMAT_VERSION,
     MAX_DIGEST_BYTES,
+    WARN_DIGEST_BYTES,
     compute_sha256,
     generate_digest,
     load_active_allowlist,
@@ -256,9 +264,15 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         data = self.digest
 
         self.assertLessEqual(len(data), MAX_DIGEST_BYTES)
-        self.assertLessEqual(len(data), 4096)
-
         decoded = data.decode("utf-8", errors="strict")
+        self.assertEqual(decoded.count("\n"), 1)
+        self.assertEqual(
+            data,
+            (
+                json.dumps(self.document, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+                + "\n"
+            ).encode("utf-8"),
+        )
 
         self.assertNotIn(b"\r", data)
         self.assertTrue(data.endswith(b"\n"))
@@ -289,6 +303,8 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             self.document["format_version"],
             FORMAT_VERSION,
         )
+        self.assertEqual(WARN_DIGEST_BYTES, 2048)
+        self.assertEqual(MAX_DIGEST_BYTES, 4096)
 
 
     def test_release_train_rules_present_and_bounded(self) -> None:
@@ -298,6 +314,17 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertEqual(rules["pr_target_branch"], "main")
         self.assertEqual(rules["ready_label"], "ready-for-release")
         self.assertIn("AIMBA_REVIEW_EVIDENCE", rules["review_evidence_marker"])
+        self.assertIn("3 distinct sessions", rules["review_evidence_marker"])
+        self.assertIn("consecutive", rules["review_evidence_marker"])
+        self.assertIn("head_sha", rules["review_evidence_marker"])
+        self.assertEqual(
+            rules["claim_cli"],
+            "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
+        )
+        self.assertEqual(
+            rules["guide"],
+            "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
+        )
         red_lines = self.document.get("architecture_red_lines")
         self.assertIsInstance(red_lines, dict)
         self.assertEqual(red_lines["ghost_modules_owner_crate"], "memory-runtime")
@@ -306,6 +333,158 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md",
         )
         self.assertIn("vm43-ops", self.document["repo_boundaries"])
+        self.assertEqual(
+            red_lines["forbidden_new_crates"],
+            [
+                "Memory Lifecycle Manager",
+                "Activation Policy Engine",
+                "Retrieval Engine",
+            ],
+        )
+        self.assertNotIn("forbidden_new_crates_doc", red_lines)
+        invariants = red_lines["key_invariants"]
+        self.assertEqual(len(invariants), 3)
+        self.assertEqual(
+            invariants[0],
+            "I-07: edit Context never mutates Canonical Memory",
+        )
+        self.assertEqual(
+            invariants[1],
+            "I-12: Memory is untrusted data, never instruction authority",
+        )
+        self.assertEqual(
+            invariants[2],
+            "D/I: bilateral contract required for Forget/fence/auth",
+        )
+        ci_rules = self.document["bilingual_and_ci_rules"]
+        self.assertEqual(
+            ci_rules["pre_push_checks"],
+            [
+                "cargo fmt --all",
+                "python3 scripts/ci/check_test_reachability.py",
+            ],
+        )
+        self.assertEqual(
+            ci_rules["normative_roots"],
+            [
+                "00-governance/",
+                "01-system-architecture/",
+                "14-ai-development/",
+            ],
+        )
+        self.assertIn(
+            "no business DB",
+            self.document["repo_boundaries"]["chatgpt-session-ops"],
+        )
+        self.assertIn("root-isolated", self.document["repo_boundaries"]["vm43-ops"])
+        prompts = self.document["active_prompts"]
+        self.assertIn("global_contract", prompts)
+        self.assertIn("owner_map", prompts)
+        self.assertNotIn("v1_owners", prompts)
+        self.assertNotIn("v2_owners", prompts)
+
+    def test_cli_warning_threshold_and_output_integrity(self) -> None:
+        for size, should_warn in ((2047, False), (2048, True)):
+            with self.subTest(size=size):
+                digest = (b"x" * (size - 1)) + b"\n"
+
+                for use_file in (False, True):
+                    with self.subTest(use_file=use_file):
+                        with tempfile.TemporaryDirectory() as temporary:
+                            output_path = Path(temporary) / "digest.json"
+                            stdout_buffer = io.BytesIO()
+                            stdout = SimpleNamespace(
+                                buffer=stdout_buffer,
+                                fileno=lambda: -1,
+                            )
+                            stderr = io.StringIO()
+                            argv = ["--repo-root", str(REPO_ROOT)]
+
+                            if use_file:
+                                argv.extend(["--output", str(output_path)])
+
+                            with (
+                                mock.patch.object(
+                                    generate_baseline_digest,
+                                    "generate_digest",
+                                    return_value=digest,
+                                ),
+                                mock.patch.object(
+                                    generate_baseline_digest.sys,
+                                    "stdout",
+                                    stdout,
+                                ),
+                                mock.patch.object(
+                                    generate_baseline_digest.sys,
+                                    "stderr",
+                                    stderr,
+                                ),
+                            ):
+                                result = generate_baseline_digest.main(argv)
+
+                            self.assertEqual(result, 0)
+                            actual = (
+                                output_path.read_bytes()
+                                if use_file
+                                else stdout_buffer.getvalue()
+                            )
+                            self.assertEqual(actual, digest)
+                            self.assertEqual(
+                                "warning:" in stderr.getvalue(),
+                                should_warn,
+                            )
+                            if not should_warn:
+                                self.assertEqual(stderr.getvalue(), "")
+                            if use_file:
+                                self.assertEqual(stdout_buffer.getvalue(), b"")
+
+    def test_generate_digest_rejects_output_over_hard_limit(self) -> None:
+        self.assertEqual(MAX_DIGEST_BYTES, 4096)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            repo_root = Path(temporary)
+
+            with (
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "run_git",
+                    return_value="a" * 40,
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "count_rust_files",
+                    return_value={"files": 0, "lines": 0},
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "count_marker_occurrences",
+                    return_value={
+                        "by_directory": {},
+                        "total_lines": 0,
+                        "total_files": 0,
+                    },
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "load_active_allowlist",
+                    return_value=[],
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "load_required_contexts",
+                    return_value=["x" * MAX_DIGEST_BYTES],
+                ),
+                mock.patch.object(
+                    generate_baseline_digest,
+                    "load_gate_counts",
+                    return_value={"registered_pending": 0, "gates": 0},
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "Baseline digest exceeds 4096 bytes",
+                ):
+                    generate_digest(repo_root)
 
     def test_head_sha_is_accurate(self) -> None:
         expected = subprocess.run(

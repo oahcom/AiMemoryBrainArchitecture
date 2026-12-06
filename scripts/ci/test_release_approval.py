@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -40,6 +41,143 @@ class ReleaseApprovalTestCase(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(ValueError, "AIMBA_OWNER_EVAL_TIMEOUT_SECONDS"):
                     ra._resolve_owner_eval_timeout(None)
+
+    def test_outcome_unknown_retry_configuration_defaults_and_overrides(self) -> None:
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(ra._resolve_outcome_unknown_retries(None), 2)
+        with patch.dict(
+            os.environ, {"AIMBA_OWNER_EVAL_OUTCOME_UNKNOWN_RETRIES": "5"}, clear=True
+        ):
+            self.assertEqual(ra._resolve_outcome_unknown_retries(None), 5)
+        self.assertEqual(ra._resolve_outcome_unknown_retries(0), 0)
+        self.assertEqual(ra._resolve_outcome_unknown_retries(3), 3)
+
+    def test_outcome_unknown_retry_configuration_rejects_invalid_values(self) -> None:
+        for value in ("abc", "", "-1", "6", "1.5"):
+            with self.subTest(value=value), patch.dict(
+                os.environ,
+                {"AIMBA_OWNER_EVAL_OUTCOME_UNKNOWN_RETRIES": value},
+                clear=True,
+            ):
+                with self.assertRaisesRegex(
+                    ValueError, "AIMBA_OWNER_EVAL_OUTCOME_UNKNOWN_RETRIES"
+                ):
+                    ra._resolve_outcome_unknown_retries(None)
+        for value in (-1, 6, True, 1.5):
+            with self.subTest(explicit=value), self.assertRaises(ValueError):
+                ra._resolve_outcome_unknown_retries(value)
+
+    def test_dispatcher_retries_transient_outcome_unknown_and_sleeps_linearly(self) -> None:
+        sid = "11111111-1111-4111-8111-111111111111"
+        transient = subprocess.CalledProcessError(
+            1, ["fake"], stderr="temporary OUTCOME_UNKNOWN"
+        )
+        success = unittest.mock.Mock(
+            stdout="approval output",
+            stderr=f"verified_conversation_id={sid}",
+        )
+        sleeps = []
+        with patch.object(
+            ra.subprocess, "run", side_effect=[transient, transient, success]
+        ) as run:
+            output, got_sid = ra.dispatch_chatgpt_owner_eval_with_session(
+                ["fake"], "prompt",
+                max_outcome_unknown_retries=2,
+                retry_delay_seconds=3,
+                sleep_fn=sleeps.append,
+            )
+        self.assertEqual(output, "approval output")
+        self.assertEqual(got_sid, sid)
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(sleeps, [3, 6])
+
+    def test_dispatcher_exhausted_outcome_unknown_retries_fail_closed(self) -> None:
+        transient = subprocess.CalledProcessError(
+            1, ["fake"], stderr="OUTCOME_UNKNOWN: receipt pending"
+        )
+        with patch.object(ra.subprocess, "run", side_effect=transient) as run:
+            with self.assertRaisesRegex(
+                RuntimeError, r"OUTCOME_UNKNOWN after 3 attempts"
+            ):
+                ra.dispatch_chatgpt_owner_eval_with_session(
+                    ["fake"], "prompt",
+                    require_session_id=False,
+                    max_outcome_unknown_retries=2,
+                    retry_delay_seconds=0,
+                )
+        self.assertEqual(run.call_count, 3)
+
+    def test_dispatcher_does_not_retry_non_outcome_unknown_errors(self) -> None:
+        failure = subprocess.CalledProcessError(
+            7, ["fake"], stderr="authentication failed"
+        )
+        with patch.object(ra.subprocess, "run", side_effect=failure) as run:
+            with self.assertRaisesRegex(RuntimeError, "authentication failed"):
+                ra.dispatch_chatgpt_owner_eval_with_session(
+                    ["fake"], "prompt",
+                    require_session_id=False,
+                    max_outcome_unknown_retries=5,
+                    retry_delay_seconds=0,
+                )
+        run.assert_called_once()
+
+    def test_dispatcher_does_not_retry_outcome_unknown_with_fatal_authentication_stderr(self) -> None:
+        failure = subprocess.CalledProcessError(
+            1,
+            ["fake"],
+            stderr="Authentication failed; previous OUTCOME_UNKNOWN receipt unavailable",
+        )
+        with patch.object(ra.subprocess, "run", side_effect=failure) as run:
+            with self.assertRaisesRegex(RuntimeError, "Authentication failed"):
+                ra.dispatch_chatgpt_owner_eval_with_session(
+                    ["fake"],
+                    "prompt",
+                    require_session_id=False,
+                    max_outcome_unknown_retries=5,
+                    retry_delay_seconds=0,
+                )
+        run.assert_called_once()
+
+    def test_dispatcher_does_not_retry_when_outcome_unknown_appears_only_in_stdout(self) -> None:
+        failure = subprocess.CalledProcessError(
+            1,
+            ["fake"],
+            output="OUTCOME_UNKNOWN",
+            stderr="",
+        )
+        with patch.object(ra.subprocess, "run", side_effect=failure) as run:
+            with self.assertRaisesRegex(RuntimeError, "OUTCOME_UNKNOWN"):
+                ra.dispatch_chatgpt_owner_eval_with_session(
+                    ["fake"],
+                    "prompt",
+                    require_session_id=False,
+                    max_outcome_unknown_retries=5,
+                    retry_delay_seconds=0,
+                )
+        run.assert_called_once()
+
+    def test_dispatcher_does_not_retry_permission_or_syntax_errors_with_outcome_unknown(self) -> None:
+        failures = (
+            "PermissionError: [Errno 13] Operation not permitted\nOUTCOME_UNKNOWN",
+            "invalid syntax near OUTCOME_UNKNOWN",
+        )
+        for stderr in failures:
+            with self.subTest(stderr=stderr):
+                failure = subprocess.CalledProcessError(
+                    1, ["fake"], stderr=stderr
+                )
+                with patch.object(
+                    ra.subprocess, "run", side_effect=failure
+                ) as run:
+                    with self.assertRaises(RuntimeError):
+                        ra.dispatch_chatgpt_owner_eval_with_session(
+                            ["fake"],
+                            "prompt",
+                            require_session_id=False,
+                            max_outcome_unknown_retries=5,
+                            retry_delay_seconds=0,
+                        )
+                run.assert_called_once()
 
     def test_build_prompt_contains_anti_bias_independent_verification_directives(self) -> None:
         prompt = ra.build_owner_review_prompt(
