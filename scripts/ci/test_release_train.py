@@ -27,6 +27,100 @@ def _ev_comment(sha: str, w: str = "s-worker", r1: str = "s-rev1", r2: str = "s-
 
 
 class ReleaseTrainTests(unittest.TestCase):
+    def test_list_ready_prs_uses_lightweight_list_then_per_pr_enrichment_for_57_plus(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        metadata = [{
+            "number": n, "title": f"PR {n}", "headRefName": f"feature/{n}",
+            "headRefOid": f"{n:040x}", "baseRefName": "main", "isDraft": False,
+            "mergeable": "MERGEABLE", "labels": [{"name": READY_LABEL}],
+            "updatedAt": "2026-12-06T00:00:00Z", "createdAt": f"2026-12-{(n % 28) + 1:02d}T00:00:00Z",
+            "url": f"https://github.com/oahcom/AiMemoryBrainArchitecture/pull/{n}",
+            "author": {"login": "contributor"},
+        } for n in range(1, 61)]
+        calls = []
+
+        def fake_run(args, **kwargs):
+            calls.append(list(args))
+            if args[1:3] == ["pr", "list"]:
+                return json.dumps(metadata)
+            if args[1:3] == ["pr", "view"]:
+                return json.dumps({
+                    "statusCheckRollup": [{"name": REQUIRED_CHECKS[0], "conclusion": "success"}],
+                    "comments": [{"body": f"evidence for {args[3]}"}],
+                })
+            raise AssertionError(args)
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(gh, "_run", side_effect=fake_run):
+            prs = gh.list_ready_prs()
+
+        self.assertEqual(len(prs), 60)
+        self.assertEqual(sum(call[1:3] == ["pr", "list"] for call in calls), 1)
+        self.assertEqual(sum(call[1:3] == ["pr", "view"] for call in calls), 60)
+        self.assertTrue(all("statusCheckRollup" not in call[-1] and "comments" not in call[-1] for call in calls if call[1:3] == ["pr", "list"]))
+        self.assertEqual(prs[0].checks, {REQUIRED_CHECKS[0]: "success"})
+        self.assertEqual(prs[0].comments, ["evidence for 1"])
+
+    def test_list_ready_prs_skips_enrichment_for_drafts_wrong_bases_and_blocked_labels(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import BLOCKING_LABELS, GitHubCLI
+
+        metadata = [
+            {"number": 1, "title": "draft", "headRefOid": "a" * 40, "baseRefName": "main", "isDraft": True, "labels": []},
+            {"number": 2, "title": "wrong base", "headRefOid": "b" * 40, "baseRefName": "develop", "isDraft": False, "labels": []},
+            {"number": 3, "title": "blocked", "headRefOid": "c" * 40, "baseRefName": "main", "isDraft": False, "labels": [{"name": BLOCKING_LABELS[0]}]},
+            {"number": 4, "title": "candidate", "headRefOid": "d" * 40, "baseRefName": "main", "isDraft": False, "labels": []},
+        ]
+        calls = []
+
+        def fake_run(args, **kwargs):
+            calls.append(list(args))
+            if args[1:3] == ["pr", "list"]:
+                return json.dumps(metadata)
+            return json.dumps({"statusCheckRollup": [], "comments": []})
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(gh, "_run", side_effect=fake_run):
+            prs = gh.list_ready_prs(today_branch="release/2026-12-06")
+
+        self.assertEqual([pr.number for pr in prs], [1, 3, 4])
+        self.assertEqual([call[3] for call in calls if call[1:3] == ["pr", "view"]], ["4"])
+        self.assertEqual(prs[0].checks, {})
+        self.assertEqual(prs[1].checks, {})
+
+    def test_list_ready_prs_retries_transient_gateway_errors_with_bounded_backoff(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(gh, "_run", side_effect=[RuntimeError("HTTP 502: Bad Gateway"), RuntimeError("HTTP 503: Service Unavailable"), "{}"] ) as run, \
+             mock.patch("scripts.ci.release_train.time.sleep") as sleep:
+            self.assertEqual(gh._run_with_transient_retry(["gh", "pr", "view", "1"], attempts=3), "{}")
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [0.5, 1.0])
+
+        with mock.patch.object(gh, "_run", side_effect=RuntimeError("HTTP 502: Bad Gateway")) as failed, \
+             mock.patch("scripts.ci.release_train.time.sleep") as sleep:
+            with self.assertRaisesRegex(RuntimeError, "502"):
+                gh._run_with_transient_retry(["gh", "pr", "view", "1"], attempts=3)
+        self.assertEqual(failed.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+
+        with mock.patch.object(gh, "_run", side_effect=[RuntimeError("HTTP 504: Gateway Timeout"), "{}"] ) as timeout_retry, \
+             mock.patch("scripts.ci.release_train.time.sleep") as timeout_sleep:
+            self.assertEqual(gh._run_with_transient_retry(["gh", "pr", "view", "1"]), "{}")
+        self.assertEqual(timeout_retry.call_count, 2)
+        self.assertEqual(timeout_sleep.call_args_list[0].args, (0.5,))
+
+        with mock.patch.object(gh, "_run", side_effect=RuntimeError("authentication failed")) as nontransient, \
+             mock.patch("scripts.ci.release_train.time.sleep") as no_sleep:
+            with self.assertRaisesRegex(RuntimeError, "authentication failed"):
+                gh._run_with_transient_retry(["gh", "pr", "view", "1"])
+        self.assertEqual(nontransient.call_count, 1)
+        no_sleep.assert_not_called()
+
     def test_daily_release_branches_and_tag_cst_year_rollover(self) -> None:
         dt = datetime(2026, 12, 31, 14, 0, 0, tzinfo=timezone.utc)
         today, nxt = daily_release_branches(dt)

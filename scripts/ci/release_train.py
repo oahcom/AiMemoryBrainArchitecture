@@ -795,6 +795,26 @@ class GitHubCLI:
             raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
         return proc.stdout
 
+    def _run_with_transient_retry(
+        self,
+        args: Sequence[str],
+        *,
+        attempts: int = 3,
+        backoff_seconds: float = 0.5,
+    ) -> str:
+        """Retry bounded GitHub transient gateway failures without retrying other errors."""
+        for attempt in range(attempts):
+            try:
+                return self._run(args)
+            except RuntimeError as exc:
+                message = str(exc)
+                if not any(code in message for code in ("HTTP 502", "HTTP 503", "HTTP 504", "502 Bad Gateway", "503 Service Unavailable", "504 Gateway Timeout")):
+                    raise
+                if attempt + 1 >= attempts:
+                    raise
+                time.sleep(backoff_seconds * (2 ** attempt))
+        raise AssertionError("unreachable retry loop")
+
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
         token = (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
@@ -992,39 +1012,58 @@ class GitHubCLI:
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
-        if today_branch and today_branch not in bases:
+        if today_branch and re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", today_branch) and today_branch not in bases:
             bases.append(today_branch)
-        seen: Dict[int, CandidatePR] = {}
+        metadata_by_number: Dict[int, Dict[str, Any]] = {}
         for base in bases:
             out = self._run([
                 "gh", "pr", "list", "-R", self.repo,
                 "--base", base,
                 "--state", "open",
                 "--limit", "500",
-                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+                "--json", "number,title,headRefName,headRefOid,baseRefName,isDraft,mergeable,labels,updatedAt,url,author,createdAt",
             ])
             for item in json.loads(out):
                 num = int(item["number"])
-                if num in seen:
+                if num in metadata_by_number:
                     continue
-                checks: Dict[str, str] = {}
-                for c in item.get("statusCheckRollup") or []:
+                actual_base = str(item.get("baseRefName") or base)
+                if actual_base != "main" and not re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", actual_base):
+                    continue
+                metadata_by_number[num] = item
+
+        candidates: List[CandidatePR] = []
+        for num, item in metadata_by_number.items():
+            labels = [str(lb.get("name") or "") for lb in (item.get("labels") or []) if isinstance(lb, dict)]
+            is_draft = bool(item.get("isDraft", False))
+            # Keep draft/blocked entries in the CandidatePR result so the existing
+            # selector reports its established skip reason, but do not enrich them.
+            should_enrich = not is_draft and not any(lb in BLOCKING_LABELS for lb in labels)
+            checks: Dict[str, str] = {}
+            comments: List[str] = []
+            if should_enrich:
+                detail_out = self._run_with_transient_retry([
+                    "gh", "pr", "view", str(num), "-R", self.repo,
+                    "--json", "statusCheckRollup,comments",
+                ])
+                details = json.loads(detail_out)
+                for c in details.get("statusCheckRollup") or []:
                     name = c.get("name") or c.get("context") or ""
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
-                comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
-                seen[num] = CandidatePR(
-                    number=num,
-                    title=str(item.get("title") or ""),
-                    head_sha=str(item["headRefOid"]),
-                    created_at=str(item.get("createdAt") or ""),
-                    is_draft=bool(item.get("isDraft", False)),
-                    labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
-                    checks=checks,
-                    comments=comments,
-                    base_branch=str(item.get("baseRefName") or base),
-                )
-        return list(seen.values())
+                comments = [str(c.get("body") or "") for c in (details.get("comments") or [])]
+            candidates.append(CandidatePR(
+                number=num,
+                title=str(item.get("title") or ""),
+                head_sha=str(item.get("headRefOid") or ""),
+                created_at=str(item.get("createdAt") or item.get("updatedAt") or ""),
+                is_draft=is_draft,
+                labels=labels,
+                checks=checks,
+                comments=comments,
+                base_branch=str(item.get("baseRefName") or "main"),
+            ))
+        return candidates
 
     def get_check_runs(self, sha: str) -> List[Dict[str, Any]]:
         out = self._run(["gh", "api", f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100"])
