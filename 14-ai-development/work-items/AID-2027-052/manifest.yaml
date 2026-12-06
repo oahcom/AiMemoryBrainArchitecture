@@ -17,6 +17,10 @@ date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+prompt_sha256: "4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878"
+prompt_file: "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
+prompt_file_blob_sha: "c046991017cb3ac6a7e46c8ef7ecd9752bd0273b"
+prompt_commit_trace_initial_registration: true
 
 scope:
   objective: >-
@@ -51,7 +55,7 @@ scope:
 evidence:
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
       all six required contexts reported SUCCESS:
       rust-workspace-test, BMCP conformance suite (hard gate),
       GOV-DOC-001 structural checks, rt-gates, crate-layering,
@@ -59,54 +63,83 @@ evidence:
     verification_status: VERIFIED
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
-      Session Evidence workflow SUCCESS, run 47630788598.
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
+      Session Evidence workflow SUCCESS, run 47633668401.
     verification_status: VERIFIED
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
       Work Item manifest schema (read-only baseline) workflow SUCCESS,
-      run 47630788474.
+      job in run 47633013322.
     verification_status: VERIFIED
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
-      Bilingual docs coverage (ratchet) SUCCESS.
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
+      Bilingual docs coverage (ratchet) SUCCESS, run 47633668425.
     verification_status: VERIFIED
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
+      Work item ID claim workflow SUCCESS, run 47633012913, after the official
+      claim operation returned "CLAIMED AID-2027-052; A authority;
+      B projection updated" with exit code 0.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
+      scripts/ci/check_work_item_claims.py --pull-request 2851 reported
+      PASS with claim_refs=368, checked=1, historical=0, quarantined=0,
+      violations=0, exit code 0.
+    verification_status: VERIFIED
+  - type: prompt_commit_trace
+    description: >-
+      Initial-registration prompt evidence for this new Work Item: prompt_file,
+      prompt_sha256 and prompt_file_blob_sha pin the immutable prompt blob;
+      prompt_commit_trace_initial_registration is true, and no implementation
+      commit is claimed for this documentation-only change.
+    verification_status: VERIFIED
+  - type: ci_check
+    description: >-
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
       GOV-DOC-002 metadata checks FAILURE with six DM-01 findings
       for the modified research documents. This remains unresolved
-      and is not represented as passed or waived.
+      and is not represented as passed or waived. Adding metadata
+      would make the declared-backlog baseline stale and require a
+      governance re-pin outside this work item's authorized scope.
     verification_status: FAILED
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
       Repository hygiene FAILURE. The reported condition is also
       present on main and is recorded as existing repository debt;
-      this evidence does not claim the check passed.
+      the local finding is
+      14-ai-development/work-items/AID-2026-1013/manifest.yaml:
+      REVIEW_NODE_NOT_MAPPING, a file outside this change. This
+      evidence does not claim the check passed.
     verification_status: FAILED
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
+      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
       Test reachability canary FAILURE while the required
       Test reachability context reported SUCCESS.
     verification_status: FAILED
   - type: ci_check
     description: >-
-      CURRENT HEAD fe9441371ddc508b1488ae226536d019e55bc6c3:
-      The Actions run list additionally reports FAILURE for Work item ID
-      claim, Session identity ratchet, Architecture document management
-      gate, and the aggregate Existing gates workflow. Their individual
-      failure causes are not established in this evidence record.
+      HISTORICAL HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7 before this
+      record: Session identity preflight reported FAILURE with
+      SESSION_EVIDENCE_ID_MISSING because this evidence file did not contain
+      the exact implementing_ai_session line. Prompt-to-commit trace (ratchet)
+      reported NEW_FINDINGS:AID-2027-052:NO_TRACE because no immutable prompt
+      pin was declared. Both records were corrected in the commit that
+      contains this evidence entry; their status is re-established by CI at
+      that new head and is not asserted here.
     verification_status: FAILED
   - type: ci_check
     description: >-
       HISTORICAL BASELINE ONLY — PR head cadf0c847fcef1a2e440037d307d810b5d6a1f63:
       all six required contexts were reported green. This result is retained
       only as historical evidence and does not establish the status of
-      current head fe9441371ddc508b1488ae226536d019e55bc6c3.
+      current head 170fe9c0f2554acb4c0ea5d7e440651917717ee7.
     verification_status: VERIFIED
   - type: ci_check
     description: >-
@@ -129,7 +162,7 @@ evidence:
       completed with 7 tests passing; test_autofill_work_item_manifests.py
       completed with 12 tests passing; test_apply_manifest_proposals.py
       completed with 60 tests passing. These results are not represented as
-      tests run against current head fe9441371ddc508b1488ae226536d019e55bc6c3.
+      tests run against current head 170fe9c0f2554acb4c0ea5d7e440651917717ee7.
     verification_status: VERIFIED
 
 documentation:
