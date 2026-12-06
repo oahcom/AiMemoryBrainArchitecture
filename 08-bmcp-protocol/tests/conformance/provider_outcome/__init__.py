@@ -1,1 +1,0 @@
-"""BMCP conformance test package."""

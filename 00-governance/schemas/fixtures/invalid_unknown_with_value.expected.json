@@ -1,4 +1,0 @@
-{
-  "valid": false,
-  "reason": "UNKNOWN must not carry a value; smuggling a value defeats the state machine"
-}

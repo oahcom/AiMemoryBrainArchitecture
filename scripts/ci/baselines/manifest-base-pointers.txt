@@ -1,6 +1,0 @@
-# Issue #1499: initial exact finding set for manifest base commit pointers.
-# Entries are known defects, not accepted or valid base pointers.
-# New findings fail; stale entries fail and must be retired.
-# Do not add entries to this file to make a failing candidate green.
-# Initial registration measured at main e1385cc93bc8d8fd5674ed89f37f57fa6e65b8b2.
-# The sole INCOMPLETE finding was retired after its registration baseline was derived from the manifest's first-add commit parent.
