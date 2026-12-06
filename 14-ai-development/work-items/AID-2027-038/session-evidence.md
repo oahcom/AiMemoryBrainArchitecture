@@ -1,4 +1,5 @@
 >>
+<escape>>></escape>
 ---
 document_metadata:
   steward: "Architecture Governance"
@@ -65,6 +66,8 @@ document_metadata:
 - Claim expires: `2026-12-20T09:00:36Z`
 
 ## Actual AI input
+
+implementing_ai_session: 6b151178-41b4-83e8-bd03-56b5b850af6a
 
 - Snapshot file: `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
 - SHA-256: `fdbd675a318a957da673ca1f310e15deb426c988fb994275aa3f2f52be7a869a`
