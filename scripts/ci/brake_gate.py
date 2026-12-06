@@ -414,8 +414,10 @@ def parse_brake_gate_response(
     lines = tail.splitlines()
     values: dict[str, str] = {}
     errors: list[str] = []
-    for line in lines:
+    for line_index, line in enumerate(lines):
         if not line.strip():
+            if trailing is not None and any(remaining.strip() for remaining in lines[line_index + 1:]):
+                errors.append("non-empty content after blank line in trailing fenced block")
             break
         match = _KV_RE.match(line)
         if not match:

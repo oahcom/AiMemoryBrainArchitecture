@@ -1824,6 +1824,36 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertIsNone(raw)
         self.assertIn("JSON objects", reason)
 
+    def test_a3_string_false_receipt_durable_is_rejected(self) -> None:
+        import hashlib
+        import json
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import _verify_cold_start_session_in_sqlite
+
+        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        prompt = f"review {sha}"
+        reply = "captured reply"
+        receipt = {
+            "reply_state": "captured", "receipt_durable": "false",
+            "reply_sha256": hashlib.sha256(reply.encode()).hexdigest(),
+        }
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "sessions.sqlite3"
+            with sqlite3.connect(db) as con:
+                con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (sid, json.dumps({"prompt": prompt}), json.dumps(receipt)))
+            con.close()
+            _prompt, _receipt, raw, reason = _verify_cold_start_session_in_sqlite(
+                db, sid, sha, expected_prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+                comment_body=reply,
+            )
+        self.assertIsNone(raw)
+        self.assertIn("not durably captured", reason)
+
     def test_b1_sqlite_connection_is_closed_on_early_return_without_resource_warning(self) -> None:
         import sqlite3
         import tempfile

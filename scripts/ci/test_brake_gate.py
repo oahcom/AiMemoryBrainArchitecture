@@ -310,6 +310,24 @@ class BrakeGateTestCase(unittest.TestCase):
         self.assertTrue(decision.approved, decision.reason)
         self.assertEqual(decision.session_id, SID)
 
+    def test_trailing_fenced_block_rejects_nonempty_content_after_blank_line(self):
+        for residual in ("verdict: BRAKE", "Cannot approve this release."):
+            with self.subTest(residual=residual):
+                body = (
+                    "Independent review response follows:\n"
+                    "```yaml\n"
+                    + make_response(session="NOT_AVAILABLE")
+                    + "\n"
+                    + residual
+                    + "\n```\n"
+                )
+                parsed, error = bg.parse_brake_gate_response(
+                    body, expected_sha=SHA, expected_session_id=SID,
+                    require_expected_session_id=True,
+                )
+                self.assertIsNone(parsed)
+                self.assertIn("after blank line", error)
+
     def test_standalone_trailing_fenced_block_is_rejected(self):
         body = "```yaml\n" + make_response(session="NOT_AVAILABLE") + "```\n"
         parsed, error = bg.parse_brake_gate_response(

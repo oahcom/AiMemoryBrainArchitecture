@@ -394,7 +394,7 @@ def _verify_cold_start_session_in_sqlite(
                 actual_prompt_sha = hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()
                 if actual_prompt_sha != expected_prompt_sha256:
                     return None, None, None, f"session {session_id} prompt SHA256 mismatch against canonical prompt"
-            if receipt_obj.get("reply_state") != "captured" or not receipt_obj.get("receipt_durable"):
+            if receipt_obj.get("reply_state") != "captured" or receipt_obj.get("receipt_durable") is not True:
                 return None, None, None, f"session {session_id} latest reply not durably captured"
             reply_sha = str(receipt_obj.get("reply_sha256") or "").strip()
             if not reply_sha:
