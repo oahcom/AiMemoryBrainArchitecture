@@ -1,3 +1,4 @@
+
 # Workload Model and Benchmark Plan / 工作负载模型与基准测试计划
 
 - Task: TECH-REALITY-001-A | Owner A | Date: 2026-11-17
@@ -166,3 +167,76 @@ TAB-001 只给出本地优先初始方向，以及可选本地推理 12–16 GB 
 T1 比较 SQLite/PostgreSQL 和 DB Worker/NATS/Temporal/Restate；T2 比较 FTS5/Tantivy，再按需比较 Vector；T3 比较 JSON/HTTP、IPC、CBOR/gRPC 和 Cedar；T4 比较 ort/Candle/llama.cpp 及完整 DB+Blob+Index 恢复。每项必须记录精确 Commit、Rust Toolchain、硬件、OS、DB 配置、语料校验、模型、并发、Cache 状态、样本数、分位数、正确性 Oracle 和日志。
 
 没有目标硬件与 Brain 原型前，不能负责任地选择数据库吞吐、向量引擎 Recall、特定模型 VRAM、生产 SLO/RTO/RPO 或 Profile L 分布式部署。
+
+## 9. Profile interpretation and evidence status / Profile 解释与证据状态
+
+Profiles S/M/L are **assumption envelopes**, not approved product requirements, forecasts, acceptance criteria, or service commitments. Their numeric values are preserved from the historical research snapshot solely to make benchmark scenarios reproducible. They must not be treated as observed Brain workload.
+
+The following interpretation is mandatory:
+
+- Profile S is a hypothetical personal/single-user test scenario.
+- Profile M is a hypothetical multi-Agent/power-user test scenario.
+- Profile L is a hypothetical multi-tenant/service stress and architecture-evolution scenario.
+- No profile is currently approved as the production target.
+- No profile establishes a database, search engine, vector engine, broker, workflow service, topology, hardware, or deployment decision.
+- No profile establishes QPS, latency, capacity, concurrency, availability, durability, RPO, RTO, or SLA commitments.
+
+All profile dimensions without direct Brain telemetry, approved owner requirements, or reproducible benchmark output remain **UNVERIFIED**. The existence of a range in this document is not evidence that the range has been measured or accepted.
+
+Profile S/M/L 均为**假设区间**，不是已批准产品要求、预测、验收标准或服务承诺。保留历史研究中的数值只是为了使测试场景可复现，不代表 Brain 已观察到相应负载。
+
+- Profile S：假设的个人单用户测试场景。
+- Profile M：假设的多 Agent/Power User 测试场景。
+- Profile L：假设的多租户服务压力测试和架构演进场景。
+- 当前没有任何 Profile 获得生产目标批准。
+- Profile 不构成数据库、检索引擎、向量引擎、Broker、Workflow 服务、部署拓扑、硬件或部署决策。
+- Profile 不构成 QPS、延迟、容量、并发、可用性、持久性、RPO、RTO 或 SLA 承诺。
+
+凡缺少 Brain 实际遥测、批准的 Owner 需求或可复现基准输出的维度，一律标记 **UNVERIFIED**。文档中存在某个数值区间，不证明该区间已经测量或获批。
+
+## 10. Workload evidence classification / 工作负载证据分类
+
+| Evidence class | Meaning | Permitted use |
+|---|---|---|
+| Approved owner requirement | Explicitly approved by the responsible authority with provenance | May constrain implementation and acceptance |
+| Direct Brain telemetry | Captured from a traceable Brain build and declared environment | May characterize only the measured environment and period |
+| Reproducible benchmark | Exact commit, hardware, corpus, workload generator, commands and correctness oracle retained | May compare the tested configurations |
+| Historical snapshot | Older research observation with capture date and currentness qualification | Background only; revalidation required |
+| Assumption envelope | Hypothetical test input without product approval | Scenario design only |
+| UNVERIFIED | Evidence missing, incomplete, stale or not independently reproduced | No decision or commitment may rely on it |
+
+A benchmark result must not silently promote an assumption envelope into an approved requirement. Any promotion requires an explicit owner decision and traceable evidence.
+
+基准结果不得自动把假设区间提升为已批准需求。任何提升都必须具有明确 Owner 决策和可追溯证据。
+
+## 11. V3 and architecture constraints / V3 与架构约束
+
+All workload experiments remain subordinate to **V3 已冻结** constraints. Performance optimization cannot weaken:
+
+- Canonical Truth and its declared transaction authority.
+- Evidence provenance and access control.
+- Forget admission, fencing, suppression, and publication guarantees.
+- PermissionEpoch and revocation behavior.
+- ContextVersion and Applied semantics.
+- Typed cursor and lifecycle-state distinctions.
+- Fail-closed behavior for unknown or unauthorized states.
+
+A benchmark that improves throughput by bypassing any of these guarantees is not a valid implementation candidate. It is an invalid test configuration.
+
+所有工作负载实验必须服从 **V3 已冻结** 约束。不得通过绕过 Canonical Truth、Evidence 来源与访问控制、Forget Admission/Fence/Suppression/Publication、PermissionEpoch、撤销、ContextVersion、Applied、Typed Cursor 或 Fail-Closed 语义来换取性能。任何以破坏这些保证为前提的基准配置均无效。
+
+## 12. Explicit non-claims / 明确不作出的声明
+
+This document does not claim that:
+
+- The historical S/M/L values describe actual users, Agents, Events, claims, or traffic.
+- Any throughput, QPS, latency, capacity, concurrency, or storage figure has been measured on Brain.
+- A provisional latency envelope is an approved p95 target or SLO.
+- Profile L is a requirement to deploy a distributed or multi-tenant service.
+- SQLite or PostgreSQL has passed the complete Brain transaction and recovery contract.
+- A vector database or external workflow service has been selected.
+- The optional local inference VRAM planning envelope proves that a specific model, context length, or concurrency will fit.
+- Any backup, restore, RPO, RTO, availability, or durability commitment has been approved.
+
+本文件不声明历史 S/M/L 数值描述了真实用户、Agent、Event、Claim 或流量；不声明任何吞吐、QPS、延迟、容量、并发或存储数字已经在 Brain 上测量；不把暂定延迟区间视为获批 p95 目标或 SLO；不把 Profile L 视为分布式或多租户部署要求；不声明 SQLite/PostgreSQL 已通过完整 Brain 事务和恢复契约；不声明已经选择向量数据库或外部 Workflow 服务；不把 VRAM 规划区间视为特定模型和并发配置可以运行的证明；不声明备份、恢复、RPO、RTO、可用性或持久性承诺已经获批。
+
