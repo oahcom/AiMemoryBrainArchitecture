@@ -1335,5 +1335,54 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
                 f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
             )
 
+    def test_p1_negative_approval_general_adverbs(self):
+        try:
+            from scripts.ci.release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+        except ImportError:
+            from release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+
+        for sample in (
+            "Approval wasn't ever granted.",
+            "Approval has not actually been granted.",
+            "Approval has not yet formally been granted.",
+            "Approval won't be granted.",
+            "Approval hasn't been granted.",
+            "Approval is denied.",
+            "Approval was refused.",
+            "Approval was withheld.",
+            "Approval is revoked.",
+        ):
+            self.assertIsNotNone(
+                _GLOBAL_CONFLICT_RE.search(sample),
+                f"expected negative approval conflict match for: {sample!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{sample}\n\nFinal Verdict: APPROVE")
+            self.assertFalse(
+                ok,
+                f"parse_strict_final_verdict should reject: {sample!r} (got ok={ok}, reason={reason!r})",
+            )
+
+        for benign in (
+            "Approval was granted. Missing test is not granted exemption.",
+            "Approval was granted! Missing test is not granted exemption.",
+            "The change was not reverted. Approval was granted.",
+            "Conclusion: Verified that invalid symlinks are rejected by O_NOFOLLOW.",
+        ):
+            self.assertIsNone(
+                _GLOBAL_CONFLICT_RE.search(benign),
+                f"unexpected false positive on benign prose: {benign!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{benign}\n\nFinal Verdict: APPROVE")
+            self.assertTrue(
+                ok,
+                f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
+            )
+
 if __name__ == "__main__":
     unittest.main()

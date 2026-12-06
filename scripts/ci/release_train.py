@@ -193,7 +193,7 @@ _GLOBAL_CONFLICT_RE = re.compile(
     r"(?:(?<![A-Za-z\-])(?:"
     r"cannot[\s_-]+approve|do[\s_-]+not[\s_-]+approve|don't[\s_-]+approve|not[\s_-]+approved?|no[\s_-]+approv(?:e|ed|al)|unable[\s_-]+to[\s_-]+approve"
     r"|withhold(?:s|ing)?[\s_-]+approval"
-    r"|approval\b[^.!?\n]{0,40}\b(?:(?:(?:is|was|remains|will[\s_-]+be|has|have)[\s_-]+)?(?:not|never)(?:[\s_-]+(?:yet|currently|still))?(?:[\s_-]+been)?[\s_-]+(?:granted|given|issued|approved)|(?:isn't|wasn't|hasn't|haven't|won't[\s_-]+be)(?:[\s_-]+(?:yet|currently|still))?(?:[\s_-]+been)?[\s_-]+(?:granted|given|issued|approved)|(?:(?:is|was|remains|will[\s_-]+be|has[\s_-]+been|have[\s_-]+been)[\s_-]+)?(?:denied|refused|withheld|revoked))\b"
+    r"|approval\b[^.!?\n]{0,40}\b(?:(?:(?:not|never|isn't|wasn't|hasn't|haven't|won't)(?:[\s_-]+[a-z]+){0,3}[\s_-]+(?:granted|given|issued|approved))|(?:(?:is|was|remains|will[\s_-]+be)[\s_-]+)?(?:denied|refused|withheld|revoked))\b"
     r"|request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|needs?[\s_-]+changes"
     r"|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)"
     r"|approv(?:e|ed|es|ing|al)[\s_-]+(?:with[\s_-]+(?:changes|conditions|caveats)|(?:(?:is|was|remains|has[\s_-]+been)[\s_-]+)?(?:conditional|contingent|subject[\s_-]+to|revoked|withdrawn|rescinded))"
