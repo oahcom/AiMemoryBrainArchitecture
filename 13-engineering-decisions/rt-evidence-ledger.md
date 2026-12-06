@@ -185,19 +185,19 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 
 上述三个场景分别缺少可用的长读事务/WAL 测量接口、生产物理清理完成证据，以及 crash injection / interrupted-transaction recovery fixture。它们是 RT-20 当前保留缺口的直接执行证据。
 
-### 2.6 目标 SHA 的 GitHub Actions 状态
+### 2.6 base SHA `40afc35eb83761aa0f64dac893198bb064542a49` 的 GitHub Actions 状态
 
-GitHub MCP 查询的 workflow run 均绑定目标 SHA。结果如下：
+以下 GitHub Actions workflow run 均绑定审查基线 base SHA `40afc35eb83761aa0f64dac893198bb064542a49`，触发事件均为 `push`。结果如下：
 
 | Workflow / 检查 | Run ID | 结果 | 说明 |
 |---|---:|---|---|
 | Architecture Gates | `47555737605` | `success` | `rt-gates`、`public-api-snapshot`、`crate-layering` 三个 job 成功 |
 | Rust Phase 1 Workspace Tests | `47555737640` | `success` | `rust-workspace-test` job 成功 |
 | Brain Bench CI | `47512048117` | `success` | workflow 成功；其 `bench.yml` 执行范围不等于 NT-10 三个已跳过场景的覆盖 |
-| Repository hygiene | `47555737756` | `failure` | 目标 SHA 上该 workflow 失败 |
+| Repository hygiene | `47555737756` | `failure` | base SHA 上该 workflow 失败 |
 | Architecture document management gate | `47512048466` | `failure` | GOV-DOC-002 metadata job 失败 |
 
-因此，本次审查不将目标 SHA 的 CI 概括为“全绿”。Architecture Gates、Rust Phase 1 和 Brain Bench 三项成功；Repository hygiene 与 GOV-DOC-002 metadata 检查失败。上述 workflow 状态只描述对应 CI 检查，不替代各 RT 的契约覆盖判定。
+因此，本节所列 base SHA 的 CI 不应概括为“全绿”。Architecture Gates、Rust Phase 1 和 Brain Bench 三项成功；Repository hygiene 与 GOV-DOC-002 metadata 检查失败。本节只描述 base SHA 的 CI 状态；PR head 的 CI 状态不在本节，见 PR #2845。不得将 base SHA 的 workflow run 与 PR head 的 check-run 结论混用。上述 workflow 状态只描述对应 CI 检查，不替代各 RT 的契约覆盖判定。
 
 ## 3. RT-01–RT-20 汇总判定
 

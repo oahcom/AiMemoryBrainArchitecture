@@ -185,19 +185,19 @@ No supported crash-injection harness or interrupted-transaction recovery fixture
 
 These three scenarios respectively lack an available long-read-transaction/WAL measurement interface, production physical-cleanup completion evidence, and a crash-injection / interrupted-transaction recovery fixture. They are direct execution evidence for the gaps currently retained under RT-20.
 
-### 2.6 GitHub Actions status for the target SHA
+### 2.6 GitHub Actions status for base SHA `40afc35eb83761aa0f64dac893198bb064542a49`
 
-The workflow runs queried through GitHub MCP are all bound to the target SHA. The results are:
+The following GitHub Actions workflow runs are all bound to the audit baseline base SHA `40afc35eb83761aa0f64dac893198bb064542a49`; all were triggered by `push` events. The results are:
 
 | Workflow / check | Run ID | Result | Description |
 |---|---:|---|---|
 | Architecture Gates | `47555737605` | `success` | The `rt-gates`, `public-api-snapshot`, and `crate-layering` jobs succeeded. |
 | Rust Phase 1 Workspace Tests | `47555737640` | `success` | The `rust-workspace-test` job succeeded. |
 | Brain Bench CI | `47512048117` | `success` | The workflow succeeded; the execution scope of its `bench.yml` is not equivalent to coverage of the three skipped NT-10 scenarios. |
-| Repository hygiene | `47555737756` | `failure` | This workflow failed on the target SHA. |
+| Repository hygiene | `47555737756` | `failure` | This workflow failed on the base SHA. |
 | Architecture document management gate | `47512048466` | `failure` | The GOV-DOC-002 metadata job failed. |
 
-Therefore, this review does not characterize CI for the target SHA as "all green". Architecture Gates, Rust Phase 1, and Brain Bench succeeded; Repository hygiene and the GOV-DOC-002 metadata check failed. These workflow statuses describe only their respective CI checks and do not replace the contract-coverage verdict for each RT.
+Therefore, the CI listed in this section for the base SHA must not be characterized as "all green". Architecture Gates, Rust Phase 1, and Brain Bench succeeded; Repository hygiene and the GOV-DOC-002 metadata check failed. This section describes only the CI status for the base SHA; the PR head CI status is not covered here and is recorded in PR #2845. Base SHA workflow runs must not be conflated with PR head check-run conclusions. These workflow statuses describe only their respective CI checks and do not replace the contract-coverage verdict for each RT.
 
 ## 3. RT-01–RT-20 summary verdicts
 
