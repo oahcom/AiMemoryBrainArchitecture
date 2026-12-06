@@ -30,8 +30,11 @@ scope:
     claim ref and its authoritative ledger projection with the repository tool.
   in_scope:
     - "07-agent-integration/applied-evidence-contract.md"
+    - "07-agent-integration/inference-boundary-model.md"
     - "docs/en/07-agent-integration/applied-evidence-contract.md"
+    - "docs/en/07-agent-integration/inference-boundary-model.md"
     - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    - "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
     - "14-ai-development/work-items/AID-2027-057/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-057/session-evidence.md"
@@ -108,8 +111,11 @@ implementation:
     - "14-ai-development/work-items/AID-2027-057/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
     - "07-agent-integration/applied-evidence-contract.md"
+    - "07-agent-integration/inference-boundary-model.md"
     - "docs/en/07-agent-integration/applied-evidence-contract.md"
+    - "docs/en/07-agent-integration/inference-boundary-model.md"
     - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    - "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
   tests:
     - "python3 scripts/ci/check_work_item_manifest_schema.py --workspace"
     - "python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/main"
