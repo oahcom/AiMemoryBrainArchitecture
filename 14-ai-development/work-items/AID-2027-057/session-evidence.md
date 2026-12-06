@@ -78,14 +78,30 @@ Bilingual review record (2026-12-06T11:05:04Z): reviewer `ChatGPT GPT-6`, implem
 
 Claim registration is separate from independent review. Claim ref: `refs/heads/aid-claims/AID-2027-057` @ `193a33baa360995269d014201f11a0e694b8b8e7`; `CLAIMED` ledger projection: `refs/heads/work-item-claims` @ `4af5d776fbd540ae3f02f6b84b7930822ea2bbdd`, ledger row bound to PR `2848`. `review.evidence_refs: []` is intentionally retained because no independent review artifact exists; the claim ref is not a review artifact and must not be misrepresented as one. The INDEX current-evidence cell records claim registration separately from reviewer/acceptance state.
 
-## Independent bilingual review attestation (pending; do not infer values)
+## Independent bilingual review attestation
 
-The following fields are reserved for the next independently supplied reviewer attestation. They are intentionally unpopulated in this commit; no verdict or review result is asserted here.
+An independent reviewer from a different account, operating in a cold-start session, reviewed the six bilingual specification files listed below at the exact frozen head `48cbaafbfe143e793850fc841ac6a213174ade40`. The reviewer returned `PASS` for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to those six files and those five bilingual checks; it does not assert that the whole PR review is complete, that GOV-DOC-001 approval is complete, or that Owner acceptance has been granted.
 
 ```yaml
-reviewer_identity: null
-reviewed_head: null
-verdict: null
-reviewed_items: []
-reply_sha256: null
+reviewer_identity: "conversation:6b154a0b-3210-83ec-bc86-f93d385f469c (independent reviewer session, account acct3)"
+reviewed_head: "48cbaafbfe143e793850fc841ac6a213174ade40"
+verdict: PASS
+reviewed_items:
+  - pairing across the six files
+  - semantic parity across the six files
+  - identifier parity across the six files
+  - status parity across the six files
+  - reciprocal-link parity across the six files
+reply_sha256: "814505ee22726995f66cbee7ebaae2e87f21fc0427189676fd8099a122612ba0"
+prompt_sha256: "d848e86cabbbf15125c8e18979d2faa28c7f445b25b385faf45e5ff2488cee15"
 ```
+
+Reviewed files:
+- `07-agent-integration/applied-evidence-contract.md`
+- `docs/en/07-agent-integration/applied-evidence-contract.md`
+- `docs/zh-CN/07-agent-integration/applied-evidence-contract.md`
+- `07-agent-integration/inference-boundary-model.md`
+- `docs/en/07-agent-integration/inference-boundary-model.md`
+- `docs/zh-CN/07-agent-integration/inference-boundary-model.md`
+
+The reviewer identity, account designation, frozen head, verdict, and artifact hashes above are recorded as supplied with the independent attestation. The reply and prompt artifacts were not available in this operator workspace for independent byte-level hash recomputation; the hashes are therefore provenance values, not locally recalculated values. An SMC deliverability lookup for the supplied reviewer conversation returned `SESSION_OWNERSHIP_UNKNOWN`; this operator does not claim independent SMC verification of that session's ownership.
