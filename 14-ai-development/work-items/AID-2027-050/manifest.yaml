@@ -74,6 +74,18 @@ evidence:
     verification_status: VERIFIED
 
 documentation:
+  - path: "03-memory-brain/canonical-memory-store.md"
+    relationship: normative
+  - path: "10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "docs/en/03-memory-brain/canonical-memory-store.md"
+    relationship: normative
+  - path: "docs/en/10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
+  - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
+    relationship: normative
+  - path: "docs/zh-CN/10-storage-consistency/storage-physical-consistency-contract.md"
+    relationship: normative
   - path: "14-ai-development/work-items/AID-2027-050/manifest.yaml"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-050/prompt-v1.md"
@@ -97,8 +109,10 @@ implementation:
   summary: >-
     Set lifecycle.approval.decision_status to Under-Review on the six
     changed document copies (Approved no longer describes the changed body),
-    and registered the PR-specific session evidence for PR #2847. The
-    architecture text itself is unchanged by this work item.
+    registered the PR-specific session evidence for PR #2847, declared the
+    six affected documents in this manifest's documentation list (R1 review
+    F-01) and added the explicit canonical-mutation prohibition to the SC-13
+    suppression gate in all three language copies (R1 review F-02).
   files_changed:
     - "03-memory-brain/canonical-memory-store.md"
     - "10-storage-consistency/storage-physical-consistency-contract.md"
