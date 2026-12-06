@@ -3,10 +3,10 @@ title: "Anchor integrated PR subject parsing and add superseded-integration diag
 class: CODE/TEST
 risk: R2
 risk_rationale: >-
-  The work repairs release-train integration commit subject parsing and adds
-  deterministic diagnostics for superseded integrations and nonstandard PR
-  bases. The change is limited to the release-train integration implementation
-  and its regression tests.
+  The work repairs release-train integration commit subject parsing and wires
+  read-only diagnostics for superseded integrations and nonstandard PR bases
+  into the release-train driver. It also validates real calendar dates and
+  detects overlapping changed-file paths without changing release eligibility.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -32,11 +32,11 @@ scope:
   in_scope:
     - "scripts/ci/release_train_integration.py"
     - "scripts/ci/test_release_train_integration.py"
+    - "scripts/ci/release_train.py"
     - "14-ai-development/work-items/AID-2026-1017/manifest.yaml"
     - "14-ai-development/work-items/AID-2026-1017/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-1017/session-evidence.md"
   out_of_scope:
-    - "scripts/ci/release_train.py"
     - "scripts/ci/claim_issue.py"
     - "crates/**"
     - "benchmarks/**"
@@ -65,6 +65,17 @@ evidence:
       39 passing tests; restoring it returned 45 passing, confirming the
       regression tests bind the fix.
     verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      PASS: python -X utf8 -m unittest scripts.ci.test_release_train_integration
+      scripts.ci.test_release_train completed with 96 tests passing.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      PASS: python -X utf8 -m pytest -q scripts/ci/test_release_train_integration.py
+      scripts/ci/test_release_train.py completed with 96 passed and 8 subtests
+      passed.
+    verification_status: VERIFIED
 
 documentation:
   - path: "14-ai-development/work-items/AID-2026-1017/manifest.yaml"
@@ -73,6 +84,8 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2026-1017/session-evidence.md"
     relationship: evidence
+  - path: "scripts/ci/release_train.py"
+    relationship: implementation
   - path: "scripts/ci/release_train_integration.py"
     relationship: implementation
   - path: "scripts/ci/test_release_train_integration.py"
@@ -93,17 +106,18 @@ session_evidence:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Anchors the integrated-commit pull request subject parse to an end-of-subject
-    reference, caps extraction at one pull request number per commit, and adds
-    the superseded-integration and nonstandard-base diagnostics required by
-    Issue #2858. The release-train driver, claim tooling, crates, benchmarks and
-    docs were not modified.
+    Anchors integrated-commit PR subject parsing, validates real release-branch
+    calendar dates, and wires read-only superseded-integration and nonstandard-
+    base diagnostics into the release-train driver. Superseded-integration
+    diagnostics detect both shared closing Issues and normalized changed-file
+    path overlaps; missing changed-file metadata remains backward compatible.
   files_changed:
     - "scripts/ci/release_train_integration.py"
+    - "scripts/ci/release_train.py"
     - "scripts/ci/test_release_train_integration.py"
   tests:
-    - "PASS: 45/45 unittest tests in scripts.ci.test_release_train_integration."
-    - "PASS: 45 passed under pytest for scripts/ci/test_release_train_integration.py."
+    - "PASS: 96 tests across scripts.ci.test_release_train_integration and scripts.ci.test_release_train under unittest."
+    - "PASS: 96 passed and 8 subtests passed across the two release-train suites under pytest."
     - "PASS: anchored-regex mutation check (6 failed / 39 passed when reverted, 45 passed when restored)."
 
 review:
@@ -116,3 +130,4 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+

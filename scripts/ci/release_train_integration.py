@@ -2,6 +2,7 @@
 """Pure helpers for the daytime release integration branch lifecycle."""
 from __future__ import annotations
 
+import posixpath
 import re
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
@@ -166,25 +167,12 @@ def diagnose_superseded_integrations(
     open_prs: Sequence[Mapping[str, Any]],
     integrated_commits: Sequence[Mapping[str, Any]],
 ) -> Dict[str, Any]:
-    """Diagnose open PRs whose Issues are already covered by integration.
+    """Diagnose open PRs superseded by integrated Issues or overlapping files.
 
-    Expected normalized inputs:
-
-    open_prs:
-        [{"number": 2818, "issue_numbers": [2817, 2816]}]
-
-    integrated_commits:
-        [{
-            "sha": "<40-hex SHA>",
-            "pr_number": 2838,
-            "issue_numbers": [2817, 2816],
-        }]
-
-    The function performs no GitHub, network, filesystem, or Git operations.
-    All Issue references must be resolved by the caller before invocation.
-    Malformed entries make the overall report incomplete.
+    changed_files is optional for backward compatibility. When supplied, it
+    must be a sequence of repository-relative file paths; paths are normalized
+    before intersection. The function performs no I/O.
     """
-
     report: Dict[str, Any] = {
         "status": "complete",
         "matches": [],
@@ -193,50 +181,51 @@ def diagnose_superseded_integrations(
     }
 
     def valid_sequence(value: Any) -> bool:
-        return (
-            isinstance(value, Sequence)
-            and not isinstance(value, (str, bytes, bytearray))
+        return isinstance(value, Sequence) and not isinstance(
+            value, (str, bytes, bytearray)
         )
 
     def valid_issue_numbers(value: Any) -> bool:
-        return (
-            valid_sequence(value)
-            and all(
-                _is_strict_int(number) and number > 0
-                for number in value
-            )
+        return valid_sequence(value) and all(
+            _is_strict_int(number) and number > 0 for number in value
         )
+
+    def normalize_changed_files(value: Any) -> Tuple[Optional[List[str]], str]:
+        if not valid_sequence(value):
+            return None, "changed_files must be a sequence"
+        normalized: List[str] = []
+        for raw_path in value:
+            if not isinstance(raw_path, str) or not raw_path.strip():
+                return None, "changed_files must contain non-empty paths"
+            path = posixpath.normpath(raw_path.strip().replace("\\", "/"))
+            if path in ("", ".") or path.startswith("/") or path == ".." or path.startswith("../"):
+                return None, f"invalid repository-relative changed file path: {raw_path!r}"
+            normalized.append(path)
+        return sorted(set(normalized)), ""
 
     if not valid_sequence(open_prs):
         report["status"] = "incomplete"
         report["invalid_open_prs"].append({
-            "index": None,
-            "reason": "open_prs must be a sequence",
+            "index": None, "reason": "open_prs must be a sequence",
         })
         return report
-
     if not valid_sequence(integrated_commits):
         report["status"] = "incomplete"
         report["invalid_integrated_commits"].append({
-            "index": None,
-            "reason": "integrated_commits must be a sequence",
+            "index": None, "reason": "integrated_commits must be a sequence",
         })
         return report
 
-    integrations_by_issue: Dict[int, List[Dict[str, Any]]] = {}
-
+    integrations: List[Dict[str, Any]] = []
     for index, item in enumerate(integrated_commits):
         if not isinstance(item, Mapping):
             report["invalid_integrated_commits"].append({
-                "index": index,
-                "reason": "integrated commit must be a mapping",
+                "index": index, "reason": "integrated commit must be a mapping",
             })
             continue
-
         sha = item.get("sha")
         pr_number = item.get("pr_number")
         issue_numbers = item.get("issue_numbers")
-
         if not isinstance(sha, str) or not sha.strip():
             reason = "missing or invalid commit SHA"
         elif not _is_strict_int(pr_number) or pr_number <= 0:
@@ -245,84 +234,90 @@ def diagnose_superseded_integrations(
             reason = "missing or invalid issue_numbers"
         else:
             reason = ""
-
+        changed_files: Optional[List[str]] = None
+        if "changed_files" in item:
+            changed_files, files_error = normalize_changed_files(item.get("changed_files"))
+            if not reason and files_error:
+                reason = files_error
         if reason:
             report["invalid_integrated_commits"].append({
-                "index": index,
-                "reason": reason,
+                "index": index, "reason": reason,
             })
             continue
-
-        integration = {
+        integrations.append({
             "sha": sha.strip(),
             "pr_number": pr_number,
-        }
-
-        for issue_number in sorted(set(issue_numbers)):
-            integrations_by_issue.setdefault(
-                issue_number, []
-            ).append(integration)
+            "issue_numbers": sorted(set(issue_numbers)),
+            "changed_files": changed_files,
+        })
 
     for index, item in enumerate(open_prs):
         if not isinstance(item, Mapping):
             report["invalid_open_prs"].append({
-                "index": index,
-                "reason": "open PR must be a mapping",
+                "index": index, "reason": "open PR must be a mapping",
             })
             continue
-
         pr_number = item.get("number")
         issue_numbers = item.get("issue_numbers")
-
         if not _is_strict_int(pr_number) or pr_number <= 0:
             reason = "missing or invalid PR number"
         elif not valid_issue_numbers(issue_numbers):
             reason = "missing or invalid issue_numbers"
         else:
             reason = ""
-
+        changed_files: Optional[List[str]] = None
+        if "changed_files" in item:
+            changed_files, files_error = normalize_changed_files(item.get("changed_files"))
+            if not reason and files_error:
+                reason = files_error
         if reason:
             report["invalid_open_prs"].append({
-                "index": index,
-                "reason": reason,
+                "index": index, "reason": reason,
             })
             continue
 
-        covered_issues = sorted(
-            set(issue_numbers).intersection(integrations_by_issue)
-        )
-
-        if not covered_issues:
+        issue_set = set(issue_numbers)
+        open_file_set = set(changed_files or [])
+        issue_matches = [
+            integration for integration in integrations
+            if issue_set.intersection(integration["issue_numbers"])
+        ]
+        file_matches = [
+            integration for integration in integrations
+            if open_file_set and integration["changed_files"] is not None
+            and open_file_set.intersection(integration["changed_files"])
+        ]
+        matched_by_key: Dict[Tuple[str, int], Dict[str, Any]] = {}
+        for integration in issue_matches + file_matches:
+            matched_by_key[(integration["sha"], integration["pr_number"])] = integration
+        if not matched_by_key:
             continue
 
-        matched_integrations: Dict[Tuple[str, int], Dict[str, Any]] = {}
-
-        for issue_number in covered_issues:
-            for integration in integrations_by_issue[issue_number]:
-                key = (
-                    integration["sha"],
-                    integration["pr_number"],
-                )
-                matched_integrations[key] = integration
-
+        matched_integrations = [matched_by_key[key] for key in sorted(matched_by_key)]
+        overlapping_files = sorted({
+            path
+            for integration in file_matches
+            for path in open_file_set.intersection(integration["changed_files"] or [])
+        })
+        covered_issues = sorted({
+            issue
+            for integration in issue_matches
+            for issue in issue_set.intersection(integration["issue_numbers"])
+        })
         report["matches"].append({
             "status": "superseded-by-integration",
             "pr_number": pr_number,
             "issue_numbers": covered_issues,
+            "overlapping_files": overlapping_files,
             "integrated_commits": [
-                matched_integrations[key]
-                for key in sorted(matched_integrations)
+                {"sha": integration["sha"], "pr_number": integration["pr_number"]}
+                for integration in matched_integrations
             ],
         })
 
-    if (
-        report["invalid_open_prs"]
-        or report["invalid_integrated_commits"]
-    ):
+    if report["invalid_open_prs"] or report["invalid_integrated_commits"]:
         report["status"] = "incomplete"
-
     return report
-
 
 
 def _is_valid_release_branch_date(branch: str) -> bool:

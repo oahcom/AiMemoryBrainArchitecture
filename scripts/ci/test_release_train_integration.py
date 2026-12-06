@@ -895,6 +895,34 @@ class ReleaseTrainP0Issue2858Tests(unittest.TestCase):
             unverified[0]["reason"],
         )
 
+    def test_superseded_integration_detects_overlapping_normalized_file_paths(self) -> None:
+        report = diagnose_superseded_integrations(
+            [{
+                "number": 3101,
+                "issue_numbers": [],
+                "changed_files": ["./scripts\\ci\\release_train.py", "scripts/ci/release_train.py"],
+            }],
+            [{
+                "sha": "a" * 40,
+                "pr_number": 3102,
+                "issue_numbers": [],
+                "changed_files": ["scripts/ci/release_train.py", "scripts/ci/release_train_integration.py"],
+            }],
+        )
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(len(report["matches"]), 1)
+        self.assertEqual(report["matches"][0]["issue_numbers"], [])
+        self.assertEqual(report["matches"][0]["overlapping_files"], ["scripts/ci/release_train.py"])
+        self.assertEqual(report["matches"][0]["integrated_commits"][0]["pr_number"], 3102)
+
+    def test_superseded_integration_remains_backward_compatible_without_changed_files(self) -> None:
+        report = diagnose_superseded_integrations(
+            [{"number": 3201, "issue_numbers": [42]}],
+            [{"sha": "b" * 40, "pr_number": 3202, "issue_numbers": [42]}],
+        )
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(report["matches"][0]["overlapping_files"], [])
+
     def test_superseded_integration_positive_and_negative(self) -> None:
         open_prs = [
             {
@@ -1112,12 +1140,12 @@ class ReleaseTrainDiagnosticIntegrationTests(unittest.TestCase):
 
         gh = mock.Mock()
         gh.list_open_prs_for_diagnostics.return_value = [
-            {"number": 2901, "baseRefName": "feature/stacked", "closingIssuesReferences": [{"number": 2858}]},
+            {"number": 2901, "baseRefName": "feature/stacked", "closingIssuesReferences": [{"number": 2858}], "files": [{"path": "scripts/ci/release_train.py"}]},
         ]
         verified = [{
             "pr_number": 2890,
             "commit": {"sha": "a" * 40},
-            "pr_meta": {"closingIssuesReferences": [{"number": 2858}]},
+            "pr_meta": {"closingIssuesReferences": [{"number": 2858}], "files": [{"path": "scripts/ci/release_train.py"}]},
         }]
         with (
             mock.patch.object(rt, "diagnose_superseded_integrations", wraps=diagnose_superseded_integrations) as superseded,
@@ -1129,6 +1157,10 @@ class ReleaseTrainDiagnosticIntegrationTests(unittest.TestCase):
         superseded.assert_called_once()
         nonstandard.assert_called_once()
         self.assertEqual(reports["superseded_integrations"]["matches"][0]["pr_number"], 2901)
+        self.assertEqual(
+            reports["superseded_integrations"]["matches"][0]["overlapping_files"],
+            ["scripts/ci/release_train.py"],
+        )
         self.assertEqual(reports["nonstandard_pr_bases"]["diagnostics"][0]["pr_number"], 2901)
         self.assertIn('"diagnostic": "superseded_integrations"', log.getvalue())
         self.assertIn('"diagnostic": "nonstandard_pr_bases"', log.getvalue())

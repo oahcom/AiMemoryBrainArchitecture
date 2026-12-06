@@ -967,7 +967,7 @@ class GitHubCLI:
     def get_pr_metadata(self, pr_number: int) -> Dict[str, Any]:
         out = self._run([
             "gh", "pr", "view", str(pr_number), "-R", self.repo,
-            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit,closingIssuesReferences",
+            "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,state,mergedAt,mergeCommit,closingIssuesReferences,files",
         ])
         return json.loads(out)
 
@@ -975,7 +975,7 @@ class GitHubCLI:
         """Fetch read-only open-PR issue/base metadata for integration diagnostics."""
         out = self._run([
             "gh", "pr", "list", "-R", self.repo, "--state", "open",
-            "--limit", "1000", "--json", "number,baseRefName,closingIssuesReferences",
+            "--limit", "1000", "--json", "number,baseRefName,closingIssuesReferences,files",
         ])
         return json.loads(out)
 
@@ -1307,7 +1307,15 @@ def _emit_integration_diagnostics(
                     if isinstance(issue, dict) and isinstance(issue.get("number"), int)
                     and not isinstance(issue.get("number"), bool)
                 ]
-                open_prs.append({**item, "issue_numbers": issue_numbers})
+                changed_files = [
+                    entry.get("path") for entry in (item.get("files") or [])
+                    if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+                ]
+                open_prs.append({
+                    **item,
+                    "issue_numbers": issue_numbers,
+                    "changed_files": changed_files,
+                })
             else:
                 open_prs.append(item)
     except Exception as exc:
@@ -1327,6 +1335,10 @@ def _emit_integration_diagnostics(
             "sha": str(commit.get("sha") or "") if isinstance(commit, dict) else "",
             "pr_number": item.get("pr_number"),
             "issue_numbers": issue_numbers,
+            "changed_files": [
+                entry.get("path") for entry in (meta.get("files") or [])
+                if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+            ],
         })
 
     superseded = diagnose_superseded_integrations(open_prs, integrated_records)
