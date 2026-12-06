@@ -60,7 +60,7 @@ Session reference supplied by the user and present in the PR and Issue:
 Related GitHub objects:
 - PR: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2869
 - Issue: https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2868
-- Base SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
+- Historical work-item dispatch baseline SHA: `40afc35eb83761aa0f64dac893198bb064542a49` (dispatch-time snapshot; GitHub's live `main` advances independently, and the current authoritative PR base SHA is exposed in PR metadata).
 - Historical local content-validation commit: `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
 - Earlier evidence carrier commit: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`.
 - Prior frozen PR HEAD at the requirement-restoration stage: `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`.
