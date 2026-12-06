@@ -1,3 +1,36 @@
+---
+document_metadata:
+  steward: "G — Memory Context"
+  domain: memory-context
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Normative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No root-level authoritative source exists for this bilingual pair. Root 06-memory-context/** is outside this lane's writable scope, and neither language mirror is authoritative over the other."
+    en: null
+    zh-CN: "docs/zh-CN/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md"
+---
+
 # G Claim/Fact Context Visibility Addendum
 
 > Normative relationship:
@@ -10,6 +43,25 @@
 > not an independent competing protocol.
 >
 > The root §13.3 controls in case of textual drift.
+> Cross-contract consistency:
+> This addendum MUST be interpreted together with
+> `context-versioning.md` §13.3 (CV-03..CV-43) and
+> `context-version-immutability-decision.md`
+> (CVI-01..CVI-08).
+>
+> The protected visibility requirements govern whether
+> a ContextVersion may become visible. The immutability
+> decision governs the immutable identity, content,
+> and legal mutation paths of that committed version.
+>
+> A successful protected publication MUST NOT permit
+> in-place mutation of a committed ContextVersion.
+> Any correction, replacement, removal, or Forget
+> invalidation MUST follow the successor-version
+> requirements of the immutability decision.
+>
+> Neither contract supersedes the authority boundary
+> of the other.
 >
 > Lineage: Phase 3.8.27 G Claim/Fact Context
 > Visibility Addendum; AID-2026-014 R5 FLIP_TO_B.

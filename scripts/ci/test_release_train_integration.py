@@ -4,6 +4,7 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 from datetime import datetime, timezone
+import io
 import json
 import subprocess
 import tempfile
@@ -19,6 +20,7 @@ from scripts.ci.release_train_integration import (
     replay_verified_commits,
     retarget_open_prs,
     should_keep_release_branch_locked,
+    sync_release_branch_to_main,
 )
 
 
@@ -118,6 +120,161 @@ class IntegrationProtectionTests(unittest.TestCase):
 
         self.assertEqual(retarget_open_prs(FakeGitHub(), "main", "main"), [])
 
+    def test_sync_release_branch_fast_forwards_strict_ancestor(self) -> None:
+        class FakeGitHub:
+            def __init__(self):
+                self.fast_forward_calls = []
+
+            def get_branch_sha(self, branch):
+                self.target_branch = branch
+                return "main-sha"
+
+            def compare_branches(self, base, head):
+                self.compare_args = (base, head)
+                return {
+                    "status": "ahead",
+                    "ahead_by": 3,
+                    "behind_by": 0,
+                    "commits": [{"sha": "truncated-page-sha"}],
+                }
+
+            def fast_forward_branch(self, branch, sha):
+                self.fast_forward_calls.append((branch, sha))
+
+        gh = FakeGitHub()
+        result = sync_release_branch_to_main(
+            gh, "release/2026-12-05", locked=False, base_branch="main",
+        )
+        self.assertEqual(gh.target_branch, "main")
+        self.assertEqual(gh.compare_args, ("release/2026-12-05", "main-sha"))
+        self.assertEqual(gh.fast_forward_calls, [("release/2026-12-05", "main-sha")])
+        self.assertEqual(result["status"], "fast_forwarded")
+
+    def test_sync_release_branch_rejects_boolean_comparison_counts(self) -> None:
+        class FakeGitHub:
+            def __init__(self, ahead_by, behind_by):
+                self.ahead_by = ahead_by
+                self.behind_by = behind_by
+                self.fast_forward_calls = []
+
+            def get_branch_sha(self, _branch):
+                return "main-sha"
+
+            def compare_branches(self, _branch, _target_sha):
+                return {
+                    "status": "ahead",
+                    "ahead_by": self.ahead_by,
+                    "behind_by": self.behind_by,
+                }
+
+            def fast_forward_branch(self, *args):
+                self.fast_forward_calls.append(args)
+
+        for ahead_by, behind_by in ((True, 0), (3, True)):
+            with self.subTest(ahead_by=ahead_by, behind_by=behind_by):
+                gh = FakeGitHub(ahead_by, behind_by)
+                with self.assertRaises(RuntimeError):
+                    sync_release_branch_to_main(gh, "release/2026-12-05")
+                self.assertEqual(gh.fast_forward_calls, [])
+
+    def test_sync_release_branch_fast_forwards_to_exact_branch_sha_not_comparison_page(self) -> None:
+        class FakeGitHub:
+            def __init__(self, commits):
+                self.commits = commits
+                self.fast_forward_calls = []
+                self.compare_args = None
+
+            def get_branch_sha(self, branch):
+                self.asserted_branch = branch
+                return "authoritative-main-sha"
+
+            def compare_branches(self, branch, target_sha):
+                self.compare_args = (branch, target_sha)
+                return {
+                    "status": "ahead",
+                    "ahead_by": 2,
+                    "behind_by": 0,
+                    "commits": self.commits,
+                }
+
+            def fast_forward_branch(self, branch, sha):
+                self.fast_forward_calls.append((branch, sha))
+
+        for commits in ([], [{"sha": "different-page-sha"}]):
+            with self.subTest(commits=commits):
+                gh = FakeGitHub(commits)
+                sync_release_branch_to_main(gh, "release/2026-12-05")
+                self.assertEqual(gh.asserted_branch, "main")
+                self.assertEqual(
+                    gh.compare_args,
+                    ("release/2026-12-05", "authoritative-main-sha"),
+                )
+                self.assertEqual(
+                    gh.fast_forward_calls,
+                    [("release/2026-12-05", "authoritative-main-sha")],
+                )
+
+    def test_sync_release_branch_noops_when_identical_or_behind(self) -> None:
+        class FakeGitHub:
+            def __init__(self, comparison):
+                self.comparison = comparison
+                self.fast_forward_calls = []
+
+            def get_branch_sha(self, _branch):
+                return "main-sha"
+
+            def compare_branches(self, _base, _head):
+                return self.comparison
+
+            def fast_forward_branch(self, *args):
+                self.fast_forward_calls.append(args)
+
+        for comparison, expected_status in (
+            ({"status": "identical", "ahead_by": 0, "behind_by": 0}, "up_to_date"),
+            ({"status": "behind", "ahead_by": 0, "behind_by": 2}, "ahead_of_main"),
+        ):
+            with self.subTest(status=comparison["status"]):
+                gh = FakeGitHub(comparison)
+                result = sync_release_branch_to_main(
+                    gh, "release/2026-12-05", locked=False, base_branch="main",
+                )
+                self.assertEqual(result["status"], expected_status)
+                self.assertEqual(gh.fast_forward_calls, [])
+
+    def test_sync_release_branch_divergence_warns_without_mutating(self) -> None:
+        class FakeGitHub:
+            def __init__(self):
+                self.fast_forward_calls = []
+
+            def get_branch_sha(self, _branch):
+                return "main-sha"
+
+            def compare_branches(self, _base, _head):
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
+
+            def fast_forward_branch(self, *args):
+                self.fast_forward_calls.append(args)
+
+        gh = FakeGitHub()
+        result = sync_release_branch_to_main(
+            gh, "release/2026-12-05", locked=False, base_branch="main",
+        )
+        self.assertEqual(result["status"], "diverged_warning")
+        self.assertEqual(gh.fast_forward_calls, [])
+
+    def test_sync_release_branch_skips_locked_branch(self) -> None:
+        class FakeGitHub:
+            def compare_branches(self, *_args):
+                raise AssertionError("locked branches must not be compared")
+
+            def fast_forward_branch(self, *_args):
+                raise AssertionError("locked branches must not be mutated")
+
+        result = sync_release_branch_to_main(
+            FakeGitHub(), "release/2026-12-05", locked=True, base_branch="main",
+        )
+        self.assertEqual(result["status"], "skipped_locked")
+
     def test_github_cli_reconciles_release_protection_with_canonical_payload(self) -> None:
         gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
         checks = ["one", "two", "three", "four", "five", "six"]
@@ -137,6 +294,27 @@ class IntegrationProtectionTests(unittest.TestCase):
             gh.retarget_pr_base(21, "release/new")
         self.assertEqual(run.call_args.args[0][-2:], ["--base", "release/new"])
 
+    def test_github_cli_fast_forward_branch_uses_non_force_patch(self) -> None:
+        gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(rt.GitHubCLI, "_run") as run:
+            gh.fast_forward_branch("release/2026-12-05", "target-sha")
+        args = run.call_args.args[0]
+        self.assertEqual(args[:3], ["gh", "api", "-X"])
+        self.assertIn("PATCH", args)
+        self.assertIn(
+            "repos/oahcom/AiMemoryBrainArchitecture/git/refs/heads/release/2026-12-05",
+            args,
+        )
+        self.assertEqual(
+            json.loads(run.call_args.kwargs["input_text"]),
+            {"sha": "target-sha", "force": False},
+        )
+
+        dry_run = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=True)
+        with mock.patch.object(rt.GitHubCLI, "_run") as dry_run_call:
+            dry_run.fast_forward_branch("release/2026-12-05", "target-sha")
+        dry_run_call.assert_not_called()
+
     def test_branch_exists_queries_github_during_dry_run(self) -> None:
         gh = rt.GitHubCLI("oahcom/AiMemoryBrainArchitecture", dry_run=True)
         success = mock.Mock(returncode=0, stdout="{}", stderr="")
@@ -147,7 +325,7 @@ class IntegrationProtectionTests(unittest.TestCase):
                 "gh", "api",
                 "repos/oahcom/AiMemoryBrainArchitecture/git/ref/heads/release/2026-12-05",
             ],
-            text=True, capture_output=True,
+            text=True, capture_output=True, timeout=60,
         )
 
     def test_github_cli_tag_and_branch_existence_are_not_found_aware(self) -> None:
@@ -264,7 +442,10 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
 
             def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
                 rewritten = [str(bare) if str(arg).startswith("https://github.com/") else arg for arg in args]
-                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
+                return real_run(
+                    self_gh, rewritten, input_text=input_text, cwd=cwd, env=env,
+                    timeout=timeout,
+                )
 
             with (
                 mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
@@ -293,6 +474,67 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
             self.assertIn((today, True), protection_calls)
             self.assertNotIn((today, False), protection_calls)
             self.assertIn((nxt, False), protection_calls)
+
+    def test_watchdog_syncs_unlocked_branch_and_reports_divergence_without_force_push(self) -> None:
+        now = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+        today, nxt = rt.daily_release_branches(now)
+        stderr = io.StringIO()
+
+        class FakeGitHub:
+            def __init__(self, _repo, dry_run=False):
+                self.dry_run = dry_run
+                self.fast_forward_calls = []
+                self.comparisons = []
+
+            def tag_exists(self, _tag):
+                return False
+
+            def branch_exists(self, _branch):
+                return True
+
+            def reconcile_main_protection(self, _checks, locked=True):
+                pass
+
+            def reconcile_integration_release_protection(self, _branch, _checks, locked=False):
+                pass
+
+            def get_branch_sha(self, branch):
+                self.target_branches = getattr(self, "target_branches", [])
+                self.target_branches.append(branch)
+                return "main-target-sha"
+
+            def compare_branches(self, base, head):
+                self.comparisons.append((base, head))
+                if base == today:
+                    return {
+                        "status": "ahead", "ahead_by": 1, "behind_by": 0,
+                        "commits": [{"sha": "different-paginated-sha"}],
+                    }
+                return {"status": "diverged", "ahead_by": 2, "behind_by": 1}
+
+            def fast_forward_branch(self, branch, sha):
+                self.fast_forward_calls.append((branch, sha))
+
+        fake = FakeGitHub("oahcom/AiMemoryBrainArchitecture")
+        with (
+            mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
+            mock.patch.object(rt, "GitHubCLI", return_value=fake),
+            mock.patch.object(rt, "load_required_checks", return_value=("required",)),
+            mock.patch.object(rt.sys, "stderr", stderr),
+        ):
+            result = rt.ensure_branch_locks(
+                "oahcom/AiMemoryBrainArchitecture", now=now,
+            )
+
+        self.assertEqual(fake.fast_forward_calls, [(today, "main-target-sha")])
+        self.assertIn((today, "main-target-sha"), fake.comparisons)
+        self.assertIn((nxt, "main-target-sha"), fake.comparisons)
+        self.assertEqual(fake.target_branches, ["main", "main"])
+        self.assertIn("diverged from main", stderr.getvalue())
+        self.assertIn("no force-push attempted", stderr.getvalue())
+        self.assertTrue(
+            any(item.get("status") == "diverged_warning" for item in result["branch_sync"])
+        )
 
 
 class LocalGitReplayTests(unittest.TestCase):

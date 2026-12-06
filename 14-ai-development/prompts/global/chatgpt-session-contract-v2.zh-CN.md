@@ -24,11 +24,14 @@
    - 严守 `01-system-architecture/governance/MODULE_DOC_MAP.md` 的 14 crate ↔ 14 文档层严格双射；严禁为三个幽灵模块（`Memory Lifecycle Manager`、`Activation Policy Engine`、`Retrieval Engine`，均归属 `memory-runtime`）新建 crate。
    - 涉及 Forget、fence、授权与保留策略的变更，严格执行 D/I 双边联审契约。
 3. **严格会话独立性**：
-   - 单 PR 审查必须完成**连续 2 次独立冷启动 6 维度 `APPROVE`**（开发会话与两次审查会话必须为 3 个互不相同的会话 ID）且绑定精确 `head_sha`。
+   - 单 PR 审查必须完成连续 2 次独立冷启动 6 维度 `APPROVE`。`worker_session`、`reviewer_1`、`reviewer_2` 必须是 `so-mcp` SQLite 中真实存在且互不相同的 UUID；两名审查员必须通过冷启动 `session.create` 分别新建。
+   - 审查 prompt 必须包含 `oahcom/AiMemoryBrainArchitecture`、`PR #<N>`、精确 40 位 `head_sha` 和审查意图词（如 `review`）。每名审查员必须在普通正文末尾单独输出 `Final Verdict: APPROVE` 或 `Final Verdict: REJECT`；不得放入代码块/引用块。仅当连续两名独立审查员均给出 `Final Verdict: APPROVE` 时，PR 才具备上车资格。给出 `APPROVE` 时，不得写非 `APPROVE` 的 `Status:`、`Conclusion:`、`Decision:`、`结论:` 键值行，也不得出现 `cannot approve`、`不予批准` 等禁用否定短语。
+   - 协调方汇总三个 UUID 后，仅在 PR 评论（`pr.comments`）写入证据，不得写入 PR 正文：
+     `<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char-sha>","worker_session":"<uuid>","reviewer_1":"<uuid>","reviewer_2":"<uuid>","verdict":"APPROVE_2X"} -->`
    - 每日发布放行（`release/YYYY-MM-DD -> main`）必须获得全部命中模块主理人（B–I）及总主理人（A）对精确 `release_sha` 的独立会话 `AIMBA_RELEASE_APPROVAL: APPROVE`。
 4. **禁止直合 `main`**：`main` 在 22:00 CST 发布窗口外保持锁定；严禁虚报未运行测试或缺失批准。
 5. **双语一致性**：受控根目录下的规范性文档变更必须成对提供中英文版本，并在 PR 正文标注 `BILINGUAL-MANIFEST: COMPLETE`。
 
 ## 3. 机器可校验输出契约
-- PR 审查末尾必须输出绑定精确 `head_sha` 的 `AIMBA_REVIEW_EVIDENCE` 区块。
+- 单个冷启动 PR 审查员只需在普通正文末尾单独输出一行 `Final Verdict: APPROVE` 或 `Final Verdict: REJECT`；该行不得位于代码块/引用块中，不得写非 `APPROVE` 的 `Status:`/`Conclusion:`/`Decision:`/`结论:` 键值行，批准时不得出现 `cannot approve`/`不予批准` 等禁用否定短语。协调方汇总 `worker_session`、`reviewer_1`、`reviewer_2` 三个互不相同的 UUID 后，仅在 PR 评论（`pr.comments`）写入以下证据，不得要求单个审查员输出该区块：`<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char-sha>","worker_session":"<uuid>","reviewer_1":"<uuid>","reviewer_2":"<uuid>","verdict":"APPROVE_2X"} -->`。
 - 发布审批末尾必须输出绑定精确 `owner`、`release_sha`、`session_id`、`verdict`（`APPROVE` 或 `REJECT`）、`rejected_prs` 与 `summary` 的 `AIMBA_RELEASE_APPROVAL` 区块。

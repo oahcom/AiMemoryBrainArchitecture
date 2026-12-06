@@ -1,8 +1,35 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: storage-index
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    en: "docs/en/13-engineering-decisions/req02-fts5-vs-like-benchmark.md"
+    zh-CN: null
+---
+
+
+
+
 # REQ-02 证据：SQLite FTS5 与无索引 LIKE 扫描对比
 
 - 证据 ID：REQ02-LEXICAL-BENCH-001
 - 需求：REQ-02 / Issue #263
 - 状态：**候选证据——不是技术决议**
+- 决策关系：ADR-REQ02-LEXICAL-001 另行记录了首个本地共置词法通道的**已接受——限定范围的首期决策**；本基准自身仍为候选证据。
 - 基线：`main@927eadcb1a8ee94cf533491823373b5ce5f4e204`
 - 蓝图输入：TAB-001 §4.3，Blob `7b6f2d139217dbe13ab3a3af31bfbff525f20e71`
 - 可执行脚本：[ `benchmarks/req02/fts5_vs_like.py`](../../../benchmarks/req02/fts5_vs_like.py)
@@ -12,7 +39,7 @@
 
 对于首个本地词法检索路径，在同一数据集上，SQLite FTS5 与不建索引、使用 SQL `LIKE` 精确 token 扫描之间，实际查询路径性能差异是多少？
 
-这是嵌入式全文索引与最简单无索引基线之间的窄范围比较；它不是与 Tantivy 或其他外部搜索产品的比较，也不决定产品是否正式采用 FTS5。
+这是嵌入式全文索引与最简单无索引基线之间的窄范围比较；它不是与 Tantivy 或其他外部搜索产品的比较。本基准本身不作出或扩大技术决策。独立 ADR 仅为限定范围的首期本地词法通道选择 FTS5，不会因此把本基准升级为产品级检索或生产就绪证据。
 
 ## 方法
 
@@ -47,16 +74,17 @@ python3 benchmarks/req02/fts5_vs_like.py --output benchmarks/req02/results-2026-
 
 ## 解读与限制
 
-本次运行表明：对于本次精确 token 合成负载，SQLite FTS5 在返回相同结果集的同时，明显快于无索引全表扫描。该结果支持在 TAB-001 §4.3 中将 FTS5 保留为首个本地词法检索通道的优先候选。
+本次运行表明：对于本次精确 token 合成负载，SQLite FTS5 在返回相同结果集的同时，明显快于无索引全表扫描。该结果支持本文件记录的窄范围基准比较。首期通道的有限选型另行记录在 ADR-REQ02-LEXICAL-001 中；本基准的证据分类仍为 CANDIDATE。
 
 本结果**不能**证明：
+
 - Rust `memory-storage-sqlite` Adapter 或产品运行时的性能；
 - 端到端检索质量、排序相关性、Scope/Permission 执行、Forget 抑制或授权安全；
 - 写入/更新/删除吞吐、读写并发、崩溃恢复、索引重建成本、存储增长或运维维护成本；
 - 相比 Tantivy 或其他成熟搜索引擎的优势；
-- 已批准的技术选择、ADR 或 Owner 验收。
+- 本基准自身作出的技术选型、Owner 验收或生产就绪状态。
 
-LIKE 基线有意选择为无索引对照，并非另一个成熟产品。若要在 FTS5 与 Tantivy 之间作正式选择，必须提供可执行的同等比较，统一 tokenizer、查询语义、结果集正确性、语料和负载。本证据必须保持 `CANDIDATE`。
+LIKE 基线有意选择为无索引对照，并非另一个成熟产品。若要在 FTS5 与 Tantivy 之间作正式选择，必须提供可执行的同等比较，统一 tokenizer、查询语义、语料、结果集正确性和负载。本证据必须保持 `CANDIDATE`。
 
 ## 出处与验证
 
