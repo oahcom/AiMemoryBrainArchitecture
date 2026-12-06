@@ -38,10 +38,13 @@ prompt_file_blob_sha: "4223f93812bc68e61947edca96f58b61ade55d15"
 prompt_commit_trace_initial_registration: true
 prompt_provenance_tier: NOT_VERIFIED
 prompt_provenance_note: >-
-  The operator states that prompt-v1.md will be placed byte-for-byte at the
-  declared path. The SHA-256 and byte count are operator-supplied values.
-  This session has not independently read and hashed the resulting file.
-  No Git blob SHA or prompt-containing commit SHA is asserted.
+  The manifest declares Git blob SHA
+  4223f93812bc68e61947edca96f58b61ade55d15 for prompt-v1.md. This blob SHA
+  matches the prompt file at the declared path in the reviewed PR head and is
+  recorded solely as a file-integrity and content-addressing identifier.
+  It is not proof that this prompt was executed, and does not establish the
+  execution source, authorship, or timing. Prompt execution provenance remains
+  NOT_VERIFIED.
 
 scope:
   objective: >-
@@ -70,15 +73,18 @@ scope:
     - "The supplied conversation reference is recorded without claiming SMC ownership verification."
     - "The evidence ledger records 13 PROVEN and 7 PARTIAL without changing their verdicts."
     - "The INDEX row links to this manifest and preserves the existing nine-column format."
+    - "Scope authorization: the sponsor is USER-PRINCIPAL-DELEGATED. On 2026-12-06, L0 explicitly granted this PR-specific incremental authorization to modify session-evidence manifest paths under 14-ai-development/work-items/AID-*/ solely to satisfy the Session Evidence gate; all other original scope boundaries remain unchanged. The frozen prompt-v1.md snapshot is not amended."
 
 evidence:
   - type: repository_state
     description: >-
-      GitHub readback of PR #2845 confirms an open PR with base main at
-      40afc35eb83761aa0f64dac893198bb064542a49 and head branch
-      docs/issue-2620-rt-evidence-ledger at
-      e7beb2c11dcd5d38f4674d10c2b67f652ddd58e8. The PR body read back
-      declares AI-assisted work YES and Work Item ID NONE.
+      Historical snapshot (SUPERSEDED): At PR head
+      e7beb2c11dcd5d38f4674d10c2b67f652ddd58e8, the PR body declared
+      AI-assisted work YES and Work Item ID NONE. This entry records only
+      that earlier observation and is not the current PR state. It is
+      superseded by implementation.summary and implementation.tests below,
+      which record the current PR head, Work Item ID AID-2027-018, and a
+      green Session Evidence Gate.
     verification_status: VERIFIED
 
   - type: session_reference
@@ -140,11 +146,13 @@ evidence:
 
   - type: gate_execution
     description: >-
-      Operator-reported Session Evidence failure on PR #2845:
-      AI-assisted work is YES, but Work Item ID is NONE. The reported
-      validator output states that NONE is invalid for AI-assisted work YES
-      and that the declared session evidence must resolve against a Work
-      Item manifest.
+      Historical reported snapshot (SUPERSEDED): An earlier operator report
+      described a Session Evidence failure while AI-assisted work was YES
+      and Work Item ID was NONE. That report remains NOT_VERIFIED and records
+      only the earlier reported state; it is not a current failure verdict.
+      It is superseded by implementation.summary and implementation.tests
+      below, which record that the current PR head has Work Item ID
+      AID-2027-018 and a green Session Evidence Gate.
     verification_status: NOT_VERIFIED
 
 documentation:
