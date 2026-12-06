@@ -53,7 +53,7 @@ document_metadata:
 - 基线规范版本：`40afc35eb83761aa0f64dac893198bb064542a49`
 - 基线来源 Blob：`4076c72a26906f0d44395fc80103a4e519f76699`
 - 对应英文：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- 状态：E 的 CANDIDATE 契约；Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
+- 状态：E 的 CANDIDATE 契约；durable Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
 
 ## 1. 证据必须分离
 

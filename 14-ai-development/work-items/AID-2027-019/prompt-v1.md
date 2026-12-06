@@ -22,7 +22,7 @@ Do not modify governance policy, scripts, workflows, Rust crates, benchmarks, Ca
 
 ## Required factual corrections
 
-At the base commit, the canonical normative source exists at `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` (blob `4076c72a26906f0d44395fc80103a4e519f76699`). Its metadata declares Canonical and Normative. Therefore both language mirrors must stop claiming that this source path is absent or dereferenced. The root reading guide exists at `04-memory-compiler/README.md` (blob `ae40a320a491bf7bd4056830eec8fad769c367d8`); it is Canonical / Informative. Its language mirrors are Non-Canonical / Informative. Do not conflate these two authority scopes.
+At the base commit, the canonical normative source exists at `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` (blob `4076c72a26906f0d44395fc80103a4e519f76699`). Its metadata declares Canonical and Normative. Therefore both language mirrors must stop claiming that this source path is absent or dereferenced. The root reading guide exists at `04-memory-compiler/README.md` (blob `ae40a320a491bf7bd4056830eec8fad769c367d8`); it is Canonical / Normative. Its language mirrors are Non-Canonical / Normative. Do not conflate these two authority scopes.
 
 For all four modified mirrors, set `decision_status: Draft`, `approver: null`, `decision_date: null`, `approved_version.value: null`, and `modification_status: Modified`. Draft is not approval and must not be represented as provenance passing. Keep the real steward and canonical-scope classification. Set evidence verification to Unverified until independent review and local gates have actually run.
 

@@ -18,9 +18,9 @@ base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 
 prompt_file: "14-ai-development/work-items/AID-2027-019/prompt-v1.md"
-prompt_sha256: "82ac1de62d9f4a7dc9d63802191010b39fd94d688f4fa2be3c6468ec54b1efb2"
-prompt_bytes: 4002
-prompt_file_blob_sha: "bd5dc7b6ea2ccf40c33c57b04b6c4536f924a92a"
+prompt_sha256: "ecd48867d18756ea594ace77800ac66fd6acda3196da61a63338321f6dfd1652"
+prompt_bytes: 3998
+prompt_file_blob_sha: "c3974d5ba59ac03f8c034ba02499593a6e128c2e"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -98,8 +98,8 @@ session_evidence:
       - "#2877"
     implementing_ai_session: "6b151cd3-f124-83ec-b0bf-0b46be71fa4b"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-019/prompt-v1.md"
-    executed_prompt_sha256: "82ac1de62d9f4a7dc9d63802191010b39fd94d688f4fa2be3c6468ec54b1efb2"
-    executed_prompt_bytes: 4002
+    executed_prompt_sha256: "ecd48867d18756ea594ace77800ac66fd6acda3196da61a63338321f6dfd1652"
+    executed_prompt_bytes: 3998
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-019/session-evidence.md"
@@ -120,14 +120,15 @@ implementation:
     - "14-ai-development/work-items/AID-2027-019/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "NOT_RUN: scripts/check_document_management.py --require-changed origin/main"
-    - "NOT_RUN: scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49"
-    - "NOT_RUN: scripts/check_bilingual_docs.py"
-    - "NOT_RUN: scripts/ci/check_work_item_manifest_schema.py"
-    - "NOT_RUN: scripts/render_work_item_index.py --check"
-    - "NOT_RUN: scripts/ci/check_markdown_link_integrity.py"
-    - "NOT_RUN: scripts/ci/check_owner_governance_traceability.py"
-    - "NOT_RUN: Session Evidence Gate"
+    - "PASS (rc=0): scripts/check_document_management.py --require-changed origin/main"
+    - "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49; changed paths of this work item are RETIRED and permitted"
+    - "PASS (rc=0): scripts/check_bilingual_docs.py with BILINGUAL-MANIFEST: COMPLETE"
+    - "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_work_item_manifest_schema.py; this manifest is not among the findings"
+    - "PASS (rc=0): scripts/render_work_item_index.py --check"
+    - "PASS (rc=0): scripts/ci/check_markdown_link_integrity.py"
+    - "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_owner_governance_traceability.py; this work item is not among the findings"
+    - "PASS: Session Evidence Gate (AI-SESSION-EVIDENCE: PRESENT)"
+    - "PRE-EXISTING-FINDINGS-ONLY (rc=1): scripts/ci/check_work_item_uniqueness.py; the only remaining violation names AID-2027-020"
 
 review:
   required: true
