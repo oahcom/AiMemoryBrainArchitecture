@@ -333,37 +333,7 @@ Acceptance MUST demonstrate:
 
 The acceptance scope remains governed by the minimum vertical slice in §6, durable work and outbox invariants in §7, exit criteria in §12, and applicable frozen V3 requirements and gates.
 
-A successful implementation-level check is supporting evidence only. Acceptance requires review of the asserted invariants and observed durable outcomes; no command result by itself establishes architectural conformance.
-
-# Formatting and static checks
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-
-# Unit and property tests
-cargo test --workspace
-cargo test --workspace --features property-tests
-
-# Storage profile conformance (after profile implementations exist)
-cargo test -p brain-storage --features sqlite
-cargo test -p brain-storage --features postgres
-
-# Integration and fault injection
-cargo test -p brain-integration-tests
-cargo test -p brain-fault-tests -- --test-threads=1
-
-# Full local vertical slice (after binary and fixtures exist)
-cargo run -p brain-app -- demo-vertical-slice --profile sqlite
-cargo run -p brain-app -- verify-restore-fence --profile sqlite
-```
-
-Acceptance output must record:
-- exact commit and Rust toolchain;
-- selected profile, engine version and configuration;
-- test names/counts/results and skipped tests;
-- injected failure schedule and observed durable states;
-- evidence bundle refs/digests;
-- no hidden ignored/disabled critical test.
-A command exiting zero is necessary but not sufficient; independent reviewers must inspect the invariant assertions and exact logs.
+The acceptance record MUST identify the exact source commit and Rust toolchain; the approved Phase 1 SQLite configuration and engine version; test names, counts, outcomes and skipped tests; injected failure schedules and observed durable states; evidence bundle references and digests; and any ignored or disabled critical scenarios. Independent reviewers MUST inspect the invariant assertions and corresponding evidence; a successful implementation-level check alone is insufficient.
 
 ## 11. Product adoption triggers / 产品采用触发条件
 

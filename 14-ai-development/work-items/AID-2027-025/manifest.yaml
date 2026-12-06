@@ -12,7 +12,7 @@ id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
-attribution: "ChatGPT-assisted retrospective record; implementing session identity not recorded"
+attribution: "ChatGPT-assisted; implementing session reference recorded: 6b1510a8-2ae8-83ec-bb71-db0b06221b96 (session ownership not independently verified)"
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
@@ -39,9 +39,10 @@ scope:
     - "14-ai-development/work-items/AID-2027-025/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
   non_goals:
     - "No changes to 00-governance/**."
-    - "No changes to 14-ai-development/work-items/INDEX.md."
+    - "Exactly one appended row for AID-2027-025 in 14-ai-development/work-items/INDEX.md; no other INDEX.md changes."
     - "No new refs/heads/aid-claims/* claim ref."
     - "No changes to governance scripts, .github/**, crates/**, or benchmarks/**."
     - "No claim of exact-Head CI success, independent review, or Owner acceptance."
