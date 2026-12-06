@@ -146,11 +146,11 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "AI-assisted documentation authoring; repository registration and validation remain to be completed"
+  implementation_identity: "AI-assisted documentation implementation and AID-2027-027 work-item registration are present in PR #2871; the four scoped bilingual documentation files and three work-item registration files are recorded in the PR tree."
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-027/session-evidence.md"
-  blocker_reason: "Work-item registration commit SHA and final PR-tree validation results are pending."
+  blocker_reason: "Independent review evidence for the current PR head is still pending; the head is the `Head SHA` recorded in the PR body, so this line cannot go stale."
   exception_ref: null
   reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
   reviewed_head_sha: null
