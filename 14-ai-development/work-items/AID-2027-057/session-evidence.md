@@ -86,24 +86,25 @@ The Forget/final-submission serialization clause added in Wave 15 is normative d
 
 ## Independent bilingual review attestation
 
-An independent reviewer from a different account, operating in a cold-start session, reviewed the six specification-file byte sequences identified by the Git blob SHAs below. The review was performed at PR head `48cbaafbfe143e793850fc841ac6a213174ade40`; the attestation is pinned to the six reviewed blobs rather than to a moving commit. At the current evidence-correction base `73623d25c48a34f9553c7eee95399d5b8919fc8d`, all six paths resolve to the same Git blob SHAs, as shown by the reproducible command output below. The reviewer returned `PASS` for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to those six files and those five bilingual checks; it does not assert that the whole PR review is complete, that GOV-DOC-001 approval is complete, or that Owner acceptance has been granted.
+An independent reviewer from a different account, operating in a cold-start session, reviewed the six specification files at frozen PR head 6fe006f69e81df458918a5604011a0348bb95248 and returned PASS for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to bilingual parity across these six files only; it is not a Work Item-wide independent review, PR-wide review, architecture approval, or Owner acceptance.
 
-```yaml
-reviewer_identity: "conversation:6b154a0b-3210-83ec-bc86-f93d385f469c (independent reviewer session, account acct3)"
-reviewed_pr_head_at_review: "48cbaafbfe143e793850fc841ac6a213174ade40"
+The reviewer identity, reviewed head, six blob SHAs, verdict, and artifact hashes below are recorded as supplied with the independent attestation. The six Git blob SHAs were independently checked against git ls-tree at the reviewed head and matched exactly.
+
+reviewer_identity: "conversation:6b155c8a-0d18-83ee-af77-0dc090c304d1 (independent reviewer, different account, cold-start session)"
+reviewed_pr_head_at_review: "6fe006f69e81df458918a5604011a0348bb95248"
 reviewed_spec_blobs:
   - path: "07-agent-integration/applied-evidence-contract.md"
-    git_blob_sha1: "9ddf52ba388fc47893b7e023ec41baa9f262317a"
-  - path: "docs/en/07-agent-integration/applied-evidence-contract.md"
-    git_blob_sha1: "74f1e85ddffef57d254e193ab9c08422040716d2"
-  - path: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
-    git_blob_sha1: "86388def2514b78ba286e04b78b4fc32f9ca03dd"
+    git_blob_sha1: "f313c9f1c4e1cc906e659aa135664b11330ac82c"
   - path: "07-agent-integration/inference-boundary-model.md"
-    git_blob_sha1: "91099b06d94152e3a480a52a1b95919ab3177062"
+    git_blob_sha1: "a6e661684656bbb820b68591203d206914283435"
+  - path: "docs/en/07-agent-integration/applied-evidence-contract.md"
+    git_blob_sha1: "83f52b1b36639c669ef2a9a6918567a0e64ccdd2"
   - path: "docs/en/07-agent-integration/inference-boundary-model.md"
-    git_blob_sha1: "e53d6387b6bdab086035b2e3b4c71947a2d2072f"
+    git_blob_sha1: "c38aa54fff00a29eb210fd0ceef9f40d192d51a5"
+  - path: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    git_blob_sha1: "400c23cdc874ba2e43c46a3dbdd35baff67be67b"
   - path: "docs/zh-CN/07-agent-integration/inference-boundary-model.md"
-    git_blob_sha1: "8d60ec6efe388e84f1c6007ba10bcc6b84925756"
+    git_blob_sha1: "ae034ded3b2882b5f70fc53cb4a86df5d3256e51"
 verdict: PASS
 reviewed_items:
   - pairing across the six files
@@ -111,46 +112,11 @@ reviewed_items:
   - identifier parity across the six files
   - status parity across the six files
   - reciprocal-link parity across the six files
-reply_sha256: "814505ee22726995f66cbee7ebaae2e87f21fc0427189676fd8099a122612ba0"
+reply_sha256: "602be482163c850528d690018c5ddb1638af0b602074a9de778e8e77dab486fe"
 reply_sha256_status: EXTERNALLY_SUPPLIED
-prompt_sha256: "d848e86cabbbf15125c8e18979d2faa28c7f445b25b385faf45e5ff2488cee15"
+prompt_sha256: "1723c9bf6eb38b95918f55929a9e298e548b593ce9de1c40fa3a31801c199566"
 prompt_sha256_status: EXTERNALLY_SUPPLIED
-```
 
-Current-head blob verification (base HEAD `73623d25c48a34f9553c7eee95399d5b8919fc8d`; Git object format SHA-1). Reproducible command executed in the repository root:
+The two SHA-256 values above remain EXTERNALLY_SUPPLIED: the original prompt and reply byte streams were not provided in this operator workspace and have not been independently recomputed. Exact recomputation procedure: obtain the original prompt and reply exports from the originating reviewer session without editing, rewrapping, or newline-normalizing; save their exact byte streams as reviewer-prompt.bin and reviewer-reply.bin; run sha256sum reviewer-prompt.bin reviewer-reply.bin; compare the output byte-for-byte with prompt_sha256 and reply_sha256 above. Resolve any export transformation against the original byte streams before claiming a match.
 
-```sh
-for f in \
-  07-agent-integration/applied-evidence-contract.md \
-  docs/en/07-agent-integration/applied-evidence-contract.md \
-  docs/zh-CN/07-agent-integration/applied-evidence-contract.md \
-  07-agent-integration/inference-boundary-model.md \
-  docs/en/07-agent-integration/inference-boundary-model.md \
-  docs/zh-CN/07-agent-integration/inference-boundary-model.md
-do
-  printf '%s ' "$f"
-  git cat-file -p "73623d25c48a34f9553c7eee95399d5b8919fc8d:$f" | git hash-object --stdin
-done
-```
-
-Recorded output:
-
-```text
-07-agent-integration/applied-evidence-contract.md 9ddf52ba388fc47893b7e023ec41baa9f262317a
-docs/en/07-agent-integration/applied-evidence-contract.md 74f1e85ddffef57d254e193ab9c08422040716d2
-docs/zh-CN/07-agent-integration/applied-evidence-contract.md 86388def2514b78ba286e04b78b4fc32f9ca03dd
-07-agent-integration/inference-boundary-model.md 91099b06d94152e3a480a52a1b95919ab3177062
-docs/en/07-agent-integration/inference-boundary-model.md e53d6387b6bdab086035b2e3b4c71947a2d2072f
-docs/zh-CN/07-agent-integration/inference-boundary-model.md 8d60ec6efe388e84f1c6007ba10bcc6b84925756
-```
-
-The six output values exactly match `reviewed_spec_blobs`. Thus the reviewed content is unchanged at this recorded current head, even though the PR commit SHA advanced after review. The same command can be rerun against any later head to establish whether the pinned reviewed bytes remain present.
-Reviewed files:
-- `07-agent-integration/applied-evidence-contract.md`
-- `docs/en/07-agent-integration/applied-evidence-contract.md`
-- `docs/zh-CN/07-agent-integration/applied-evidence-contract.md`
-- `07-agent-integration/inference-boundary-model.md`
-- `docs/en/07-agent-integration/inference-boundary-model.md`
-- `docs/zh-CN/07-agent-integration/inference-boundary-model.md`
-
-The reviewer identity, account designation, frozen head, verdict, and artifact hashes above are recorded as supplied with the independent attestation. Both hash fields are explicitly `EXTERNALLY_SUPPLIED`: the original reviewer prompt and reply byte streams were not available in this operator workspace, so neither digest has been independently recomputed and neither is represented as verified. Reproduction procedure: obtain the original prompt and reply exports from the originating reviewer session without editing, rewrapping, or newline-normalizing them; save their exact byte streams as `reviewer-prompt.bin` and `reviewer-reply.bin`; run `sha256sum reviewer-prompt.bin reviewer-reply.bin`; compare the resulting digests byte-for-byte with `prompt_sha256` and `reply_sha256` above. Any export transformation must be resolved against the original byte streams before a match is claimed. An SMC deliverability lookup for the supplied reviewer conversation returned `SESSION_OWNERSHIP_UNKNOWN`; this operator does not claim independent SMC verification of that session's ownership. The attestation is limited to the stated six-file bilingual review and does not imply general PR approval.
+The reviewed spec blobs were verified at the reviewed head with git ls-tree 6fe006f69e81df458918a5604011a0348bb95248 -- <six paths>. The output matched all six reviewed_spec_blobs values above. This is a Git object identity check, not recomputation of the external artifact hashes.
