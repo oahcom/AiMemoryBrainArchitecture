@@ -84,6 +84,18 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-049/session-evidence.md"
     relationship: evidence
+  - path: "02-domain-model/core-entities.md"
+    relationship: implementation
+  - path: "02-domain-model/domain-model-overview.md"
+    relationship: implementation
+  - path: "02-domain-model/relationships-and-provenance.md"
+    relationship: implementation
+  - path: "02-domain-model/scope-and-permission-model.md"
+    relationship: implementation
+  - path: "02-domain-model/phase-2-domain-extension.md"
+    relationship: implementation
+  - path: "02-domain-model/phase-2-domain-extension.zh-CN.md"
+    relationship: implementation
 
 session_evidence:
   - role: architecture_authoring
