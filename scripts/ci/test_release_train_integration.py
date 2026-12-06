@@ -997,3 +997,29 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
         ok, reason = rt.parse_strict_final_verdict(reply)
         self.assertFalse(ok)
         self.assertTrue(reason)
+
+    def test_unlabelled_reviewer_rejects_in_body_is_rejected(self):
+        reply = (
+            "Final Verdict: APPROVE\n\n"
+            "The reviewer rejects this design because the security evidence is insufficient.\n"
+        )
+        ok, reason = rt.parse_strict_final_verdict(reply)
+        self.assertFalse(ok)
+        self.assertTrue(reason)
+
+    def test_conditional_approve_if_in_conclusion_is_rejected(self):
+        reply = (
+            "Conclusion: I approve this PR if the migration test is added.\n"
+            "Final Verdict: APPROVE\n"
+        )
+        ok, reason = rt.parse_strict_final_verdict(reply)
+        self.assertFalse(ok)
+        self.assertTrue(reason)
+
+    def test_technical_rejected_word_in_body_does_not_false_negative(self):
+        reply = (
+            "Verified that invalid symlinks are rejected by O_NOFOLLOW.\n"
+            "Final Verdict: APPROVE\n"
+        )
+        ok, reason = rt.parse_strict_final_verdict(reply)
+        self.assertTrue(ok, reason)
