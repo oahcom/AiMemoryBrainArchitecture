@@ -1,3 +1,36 @@
+---
+document_metadata:
+  steward: "G — Memory Context"
+  domain: memory-context
+  role: guide
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No root-level authoritative source exists for this bilingual pair. Root 06-memory-context/** is outside this lane's writable scope, and neither language mirror is authoritative over the other."
+    en: null
+    zh-CN: "docs/zh-CN/06-memory-context/memory-context-guide.md"
+---
+
 # Memory Context — Architecture Guide
 
 - Document ID: DOC-CONTEXT-001
@@ -106,3 +139,9 @@ Sufficiency is a task-relative assessment, not a guarantee of correct Agent beha
 - Heterogeneous Agent integration and offline behavior.
 
 See the [G owner branch](https://github.com/oahcom/AiMemoryBrainArchitecture/tree/session-g-memory-context/06-memory-context) for detailed Context contracts.
+
+## 12. Bilingual normative-token convention and tracked deviation
+
+In this subtree, the Chinese mirror MUST preserve the English normative tokens `MUST` and `MUST NOT` verbatim within its corresponding Chinese sentences. This lets reviewers enumerate the same obligation and prohibition set by searching either language; translated modality alone is not sufficient evidence of token parity.
+
+**Known, tracked deviation —** `docs/zh-CN/06-memory-context/context-versioning.md` does not yet comply with this convention. Its body is hash-pinned by the `approved-without-provenance` baseline. Normalising its normative tokens is therefore outside this lane's writable surface. Closing this deviation requires a governance action—an approval record or baseline repin—not a documentation edit in this lane.
