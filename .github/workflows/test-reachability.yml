@@ -25,13 +25,24 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Check test reachability
         run: python3 scripts/ci/check_test_reachability.py
+
+      - name: Self-test release-train engine drift gate
+        run: python3 -m unittest scripts.ci.test_check_release_train_drift -v
+
+      - name: Execute release-train engine drift gate self-check
+        run: python3 scripts/ci/check_release_train_drift.py --self-check --json
+
       - name: Self-test daily release train orchestrator
         run: python3 -m unittest scripts/ci/test_release_train.py -v
+
       - name: Self-test daily release train integration helpers
         run: python3 -m unittest scripts/ci/test_release_train_integration.py -v
+
       - name: Self-test atomic Issue claim CLI
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
+
       - name: Self-test A-I release approval gate
         run: python3 -m unittest scripts/ci/test_release_approval.py -v
