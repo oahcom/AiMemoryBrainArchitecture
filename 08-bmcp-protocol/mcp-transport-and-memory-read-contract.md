@@ -85,7 +85,7 @@ document_metadata:
 
 对于 Streamable HTTP 传输：
 
-- 每个 HTTP `POST` 请求体 MUST 作为该请求所承载 JSON-RPC 消息（一条或多条）的消息边界；HTTP 响应边界 MUST 独立遵守。
+- 每个 HTTP `POST` 请求体 MUST 恰好包含一条适用于所协商 MCP 协议版本的 JSON-RPC 消息；JSON-RPC batch（批量数组）MUST NOT 作为 Streamable HTTP `POST` 的合法消息集合。对于 MCP `2025-11-25`，该单条消息 MAY 为 request、notification 或 response。对于 MCP `2026-07-28` 及后续版本，客户端发出的 `POST` 请求体 MUST 恰好包含一条 request 或 notification，MUST NOT 包含 response 或 JSON-RPC batch。HTTP 响应边界 MUST 独立遵守。
 - 对于使用旧版会话机制的有状态 Streamable HTTP 会话，MUST 使用 `Mcp-Session-Id` 将连续的 HTTP 请求关联到同一逻辑会话。
 - `Mcp-Session-Id` 标识的逻辑会话 MUST NOT 等同于或依赖于一条持续开放的物理 TCP 连接。不同 HTTP 请求 MAY 使用不同底层连接，同时引用同一逻辑会话。
 - 无状态 Streamable HTTP 交互 MUST 按各自请求/响应边界处理，不得凭空增加持久连接要求。
@@ -152,7 +152,7 @@ JSON-RPC 错误分类 MUST 按以下顺序执行：
 
 JSON 解析成功与 JSON-RPC 请求有效是两个独立判定。
 
-凡 JSON 合法但消息不符合 JSON-RPC 2.0 Request Object 信封结构的情形 MUST 统一分类为 `-32600`，不得分类为 `-32700`、`-32601`、`-32602` 或 `-32000`。这包括但不限于：顶层值不是对象、缺失或错误的 `jsonrpc: "2.0"`、`method` 缺失或类型不是 String，以及 `params` 存在但不是 Object 或 Array。此分类完全独立于 `id` 是否存在、有效或可被可靠提取；即使能可靠提取有效 `id`，也 MUST 保持 `-32600`。对应 error response 的 `id` MUST 严格按 JSON-RPC 2.0 第 5 节处理：仅在能从原请求顶层对象可靠识别有效 `id` 成员时原样回显，否则 MUST 为 JSON `null`。
+凡 JSON 合法但消息不符合 JSON-RPC 2.0 Request Object 信封结构的情形 MUST 统一分类为 `-32600`，不得分类为 `-32700`、`-32601`、`-32602` 或 `-32000`。这包括但不限于：顶层值不是对象、缺失或错误的 `jsonrpc: "2.0"`、`method` 缺失或类型不是 String，以及 `params` 存在但不是 Object 或 Array。此分类完全独立于 `id` 是否存在、有效或可被可靠提取；即使能可靠提取有效 `id`，也 MUST 保持 `-32600`。响应对象的 `id` MUST 遵循第 3.2 节的唯一权威定义。
 
 错误码分类 MUST 仅依据第 3.1 节规定的判定阶段及 Request Object 信封结构决定；`id` 的存在、有效性或可提取性 MUST NOT 改变错误码分类。对任何产生 error response 的请求，`id` 回显或置为 `null` 均严格遵循第 3.2 节所述 JSON-RPC 2.0 第 5 节规则。
 
