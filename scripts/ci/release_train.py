@@ -782,18 +782,29 @@ class GitHubCLI:
         env: Optional[Dict[str, str]] = None,
         timeout: Optional[int] = None,
     ) -> str:
-        proc = subprocess.run(
-            list(args),
-            input=input_text,
-            text=True,
-            capture_output=True,
-            cwd=cwd,
-            env=env,
-            timeout=timeout,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(args)}\n{proc.stderr.strip()}")
-        return proc.stdout
+        for attempt in range(4):
+            proc = subprocess.run(
+                list(args),
+                input=input_text,
+                text=True,
+                capture_output=True,
+                cwd=cwd,
+                env=env,
+                timeout=timeout,
+            )
+            if proc.returncode == 0:
+                return proc.stdout
+            error = proc.stderr.strip()
+            if not re.search(
+                r"\b(?:502|503|504)\b|bad gateway|service unavailable",
+                error,
+                re.IGNORECASE,
+            ) or attempt == 3:
+                raise RuntimeError(
+                    f"Command failed ({proc.returncode}): {' '.join(args)}\n{error}"
+                )
+            time.sleep(2 ** (attempt + 1))
+        raise RuntimeError(f"Command failed: {' '.join(args)}")
 
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
         """Run a remote git command with GH_TOKEN injected strictly via env (zero argv /proc/cmdline or disk exposure)."""
@@ -1001,28 +1012,40 @@ class GitHubCLI:
                 "--base", base,
                 "--state", "open",
                 "--limit", "500",
-                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+                "--json", "number,title,headRefOid,createdAt,isDraft,labels,baseRefName",
             ])
             for item in json.loads(out):
                 num = int(item["number"])
                 if num in seen:
                     continue
+                labels = [lb.get("name", "") for lb in (item.get("labels") or [])]
+                if (
+                    bool(item.get("isDraft", False))
+                    or READY_LABEL not in labels
+                    or item.get("baseRefName", base) != base
+                ):
+                    continue
+                detail = json.loads(self._run([
+                    "gh", "pr", "view", str(num), "-R", self.repo,
+                    "--json",
+                    "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+                ]))
                 checks: Dict[str, str] = {}
-                for c in item.get("statusCheckRollup") or []:
+                for c in detail.get("statusCheckRollup") or []:
                     name = c.get("name") or c.get("context") or ""
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
-                comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
+                comments = [str(c.get("body") or "") for c in (detail.get("comments") or [])]
                 seen[num] = CandidatePR(
                     number=num,
-                    title=str(item.get("title") or ""),
-                    head_sha=str(item["headRefOid"]),
-                    created_at=str(item.get("createdAt") or ""),
-                    is_draft=bool(item.get("isDraft", False)),
-                    labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
+                    title=str(detail.get("title") or ""),
+                    head_sha=str(detail["headRefOid"]),
+                    created_at=str(detail.get("createdAt") or ""),
+                    is_draft=bool(detail.get("isDraft", False)),
+                    labels=[lb.get("name", "") for lb in (detail.get("labels") or [])],
                     checks=checks,
                     comments=comments,
-                    base_branch=str(item.get("baseRefName") or base),
+                    base_branch=str(detail.get("baseRefName") or base),
                 )
         return list(seen.values())
 

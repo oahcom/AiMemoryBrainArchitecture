@@ -1711,6 +1711,132 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertEqual(text, reply)
             self.assertEqual(src, "conversation_snapshot")
 
+    def test_list_ready_prs_uses_two_phase_queries_and_filters_candidates(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        lightweight = [
+            {
+                "number": 101, "title": "Ready PR", "headRefOid": "a" * 40,
+                "createdAt": "2026-12-05T00:00:00Z", "isDraft": False,
+                "labels": [{"name": READY_LABEL}], "baseRefName": "main",
+            },
+            {
+                "number": 102, "title": "Draft PR", "headRefOid": "b" * 40,
+                "isDraft": True, "labels": [{"name": READY_LABEL}],
+                "baseRefName": "main",
+            },
+            {
+                "number": 103, "title": "Unlabeled PR", "headRefOid": "c" * 40,
+                "isDraft": False, "labels": [], "baseRefName": "main",
+            },
+            {
+                "number": 104, "title": "Wrong base PR", "headRefOid": "d" * 40,
+                "isDraft": False, "labels": [{"name": READY_LABEL}],
+                "baseRefName": "release/other",
+            },
+        ]
+        detail = {
+            "number": 101,
+            "title": "Ready PR",
+            "headRefOid": "a" * 40,
+            "createdAt": "2026-12-05T00:00:00Z",
+            "isDraft": False,
+            "labels": [{"name": READY_LABEL}],
+            "baseRefName": "main",
+            "statusCheckRollup": [
+                {"name": "ci", "conclusion": "SUCCESS"},
+                {"context": "legacy-ci", "state": "PENDING"},
+            ],
+            "comments": [{"body": "Review evidence"}, {"body": None}],
+        }
+
+        def run_side_effect(args, **kwargs):
+            if args[1:3] == ["pr", "list"]:
+                return json.dumps(lightweight)
+            if args[1:3] == ["pr", "view"]:
+                self.assertEqual(args[3], "101")
+                return json.dumps(detail)
+            self.fail(f"Unexpected command: {args}")
+
+        with mock.patch.object(gh, "_run", side_effect=run_side_effect) as run:
+            candidates = gh.list_ready_prs()
+
+        self.assertEqual([p.number for p in candidates], [101])
+        self.assertEqual(candidates[0].checks, {"ci": "success", "legacy-ci": "pending"})
+        self.assertEqual(candidates[0].comments, ["Review evidence", ""])
+        self.assertEqual(candidates[0].base_branch, "main")
+
+        list_calls = [c.args[0] for c in run.call_args_list if c.args[0][1:3] == ["pr", "list"]]
+        view_calls = [c.args[0] for c in run.call_args_list if c.args[0][1:3] == ["pr", "view"]]
+        self.assertEqual(len(list_calls), 1)
+        self.assertEqual(
+            list_calls[0][list_calls[0].index("--json") + 1],
+            "number,title,headRefOid,createdAt,isDraft,labels,baseRefName",
+        )
+        self.assertNotIn("statusCheckRollup", list_calls[0])
+        self.assertNotIn("comments", list_calls[0])
+        self.assertEqual(len(view_calls), 1)
+        self.assertEqual(view_calls[0][3], "101")
+        self.assertEqual(
+            view_calls[0][view_calls[0].index("--json") + 1],
+            "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+        )
+
+    def test_github_cli_run_retries_transient_gateway_errors_with_backoff(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        failure = mock.Mock(returncode=1, stderr="HTTP 502 Bad Gateway", stdout="")
+        success = mock.Mock(returncode=0, stderr="", stdout="ok")
+        with (
+            mock.patch("scripts.ci.release_train.subprocess.run", side_effect=[failure, failure, failure, success]) as run,
+            mock.patch("scripts.ci.release_train.time.sleep") as sleep,
+        ):
+            self.assertEqual(gh._run(["gh", "api", "test"]), "ok")
+        self.assertEqual(run.call_count, 4)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [2, 4, 8])
+
+    def test_github_cli_run_exhausts_transient_retries(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        for status in ("502", "503", "504"):
+            with self.subTest(status=status):
+                failure = mock.Mock(
+                    returncode=1, stderr=f"HTTP {status} gateway error", stdout=""
+                )
+                with (
+                    mock.patch("scripts.ci.release_train.subprocess.run", return_value=failure) as run,
+                    mock.patch("scripts.ci.release_train.time.sleep") as sleep,
+                ):
+                    with self.assertRaises(RuntimeError):
+                        gh._run(["gh", "api", "test"])
+                self.assertEqual(run.call_count, 4)
+                self.assertEqual([c.args[0] for c in sleep.call_args_list], [2, 4, 8])
+
+    def test_github_cli_run_does_not_retry_non_transient_errors(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        for status in ("404", "422"):
+            with self.subTest(status=status):
+                failure = mock.Mock(
+                    returncode=1, stderr=f"HTTP {status} Not Found", stdout=""
+                )
+                with (
+                    mock.patch("scripts.ci.release_train.subprocess.run", return_value=failure) as run,
+                    mock.patch("scripts.ci.release_train.time.sleep") as sleep,
+                ):
+                    with self.assertRaises(RuntimeError):
+                        gh._run(["gh", "api", "test"])
+                self.assertEqual(run.call_count, 1)
+                sleep.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
