@@ -64,7 +64,7 @@ scope:
     - "Do not modify crates/** or benchmarks/**."
     - "Do not modify Cargo.toml or Cargo.lock."
     - "Do not modify 00-governance/** or docs/{en,zh-CN}/00-governance/**."
-    - "Do not modify 14-ai-development/** except the four narrowly defined AID-2027-042 procedural_evidence registration artifacts below; no other path in that tree is in scope."
+    - "The immutable original prompt prohibited 14-ai-development/**. A subsequent Project Owner narrow procedural-evidence waiver supersedes that prohibition only for the three AID-2027-042 evidence files (manifest.yaml, prompt-v1.md, session-evidence.md) and the single AID-2027-042 registration row in work-items/INDEX.md; every other 14-ai-development/** path remains prohibited."
     - "Do not modify scripts/** or .github/**."
     - "Do not modify the governance document trees docs/governance/** or docs/{en,zh-CN}/14-ai-development/**."
     - "Do not add, remove, or reinterpret a required context."
@@ -79,18 +79,26 @@ scope:
       - "14-ai-development/work-items/INDEX.md (the single AID-2027-042 row)"
     purpose: >-
       These four paths are the narrow repository-CI-mandated procedural_evidence
-      registration artifacts for the Session Evidence gate. They are not
-      business-scope architecture edits and do not constitute an Owner-authorized
-      exception to the immutable prompt.
+      registration artifacts for the Session Evidence and Work Item registry
+      validator gates. The immutable original prompt broadly prohibited
+      14-ai-development/**; the subsequent Project Owner narrow procedural-evidence
+      waiver expressly authorizes only these three AID-2027-042 evidence files
+      (manifest.yaml, prompt-v1.md, and session-evidence.md) plus the single
+      AID-2027-042 row in work-items/INDEX.md. This is a narrow Owner-authorized
+      procedural exception, not business-scope architecture work. It does not
+      authorize any other 14-ai-development/** path or any 00-governance/**,
+      scripts/**, .github/**, Rust, benchmark, or runtime/code path.
   change_boundary: >-
     Business-scope edits are limited to the seventeen Markdown architecture
     documents under 13-engineering-decisions/technology-research/TECH-REALITY-001-C/.
-    The four paths listed under procedural_evidence are the separate, narrow
-    repository-CI-mandated registration artifacts required by
-    .github/workflows/session-evidence.yml. No other 14-ai-development path is
-    in scope. The change does not alter executable gates, required contexts, or
-    platform protection. A document may reference another Owner's decision; it
-    may not make it.
+    The four paths listed under procedural_evidence are authorized only by the
+    subsequent Project Owner narrow procedural-evidence waiver, which supersedes
+    the original prompt prohibition solely for the three AID-2027-042 evidence
+    files and the single AID-2027-042 INDEX.md row. No other 14-ai-development/**
+    path is authorized. All 00-governance/**, scripts/**, .github/**, Rust,
+    benchmark, runtime, and other code paths remain prohibited. The waiver does
+    not alter executable gates, required contexts, or platform protection. A
+    document may reference another Owner's decision; it may not make it.
   controlling_architecture_basis:
     documents:
       zh: "13-engineering-decisions/architecture-freeze-v3-contract.md"
@@ -128,13 +136,22 @@ scope:
         external read-only materials and are not included in this repository.
 
   verification_boundary:
-    observed_pr_head_before_this_evidence_update: "673beec7c459eb95fb481b494f0a7615b9dfd0dd"
-    current_branch_head_status: NOT_VERIFIED
-    current_branch_head_note: >-
-      The observed PR head above is newer than the exact head covered by the
-      historical successful runs below. This evidence-only commit will advance
-      the branch again; neither this observed head nor the resulting commit is
-      claimed as validated by those runs.
+    historical_observation:
+      observed_pr_head:
+        sha: "673beec7c459eb95fb481b494f0a7615b9dfd0dd"
+        observed_at: "2026-12-06 (exact time not recorded)"
+        classification: HISTORICAL_ONLY
+        validation_status_at_observation: NOT_VERIFIED
+        note: >-
+          At that observation time, this PR head was newer than the exact head
+          covered by the historical successful runs below. NOT_VERIFIED describes
+          only that historical observation and is not the current validation
+          state.
+    current_exact_head_verification: DYNAMIC_GITHUB_LIVE_HEAD_CHECKRUNS
+    current_head_source: >-
+      Resolve the exact current SHA from live GitHub PR #2888 metadata
+      (head.sha), then inspect only the GitHub CheckRuns attached to that SHA.
+      Do not copy a drifting SHA or static CI conclusion into this record.
     historical_verified_head:
       sha: "971217cbe028ccc709f45ad614b2474dddc52f56"
       classification: HISTORICAL_ONLY
@@ -162,8 +179,8 @@ scope:
           run_id: "47652945224"
     invalidation_rule: >-
       Exact-HEAD verification is valid only for the SHA explicitly tested.
-      Any later commit, including this evidence update, requires fresh runs;
-      no historical result is inherited by a descendant commit.
+      Any later commit requires fresh CheckRuns on that exact SHA; no historical
+      result is inherited by a descendant commit.
 
 evidence:
   - >-
