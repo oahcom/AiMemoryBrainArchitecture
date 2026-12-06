@@ -67,6 +67,14 @@ MemoryVersion 是规范版本化对象；其聚合引用和摘要属于可披露
 | 使用 Claim 绑定过滤 | 为每个聚合引用持久化可验证的源 Claim 与目标关联；序列化前同时过滤二者 | 仅返回获准子集；不得残留隐藏引用 |
 | 返回部分投影 | 明确标记为非规范，并将其身份、Scope 和 digest 绑定到该投影；不得将其标记为规范 MemoryVersion 或规范 digest | 披露仅限显式投影；隐藏规范身份/digest |
 
+### 权威成员关系与 Scope 派生引用清单（Owner 对 #1191 的决定）
+
+对于规范 MemoryVersion，有序的 `claim_revision_refs` 集合是权威成员关系。`entity_refs`、`relation_refs`、`source_refs` 和 `provenance_refs` 是从该 ClaimRevision 成员集合确定性派生的投影。它们 MUST 从权威 ClaimRevision 集合重新计算，MUST NOT 被独立编写或独立写入。历史状态具有意义的引用 MUST 指向确切 revision，而不只是稳定 identity。提交时必须核对派生投影及其跨引用不变量；不一致的版本必须被拒绝，而不是被静默修复。
+
+partial-Scope 投影 MUST 严格依据读者经 I 验证授权后可见的 ClaimRevision 子集派生其完整引用清单。首先确定获准可见的 ClaimRevision 集合；随后从该过滤后的集合确定性地重新计算 `entity_refs`、`relation_refs`、`source_refs` 和 `provenance_refs`，并验证被引用的目标及依赖。实现 MUST NOT 复制规范引用清单、分别过滤独立编写的数组，或保留任何仅由被排除 ClaimRevision 贡献的引用。
+
+完成过滤并重新计算派生投影后，实现 MUST 针对该过滤后的成员关系及其派生投影重新计算一个独立的 Scope 专属 projection digest。规范 MemoryVersion 及其规范 digest 保持不可变，MUST NOT 被修改、复制到该投影、披露给 partial-Scope 读者，或用作 projection digest。投影只披露自身的 identity 和重新计算的 digest；不得披露规范 digest 或隐藏成员关系的信息。
+
 Owner 已选定的方向——Option B，即唯一对应收敛路径 (3)，是本 Work Item 当前采用的方向：暴露明确标记为非规范的 Scope 专属投影，并为该投影使用独立的 projection identity 和重新计算的 projection digest。收敛路径 (1) 和 (2) 均为未选定的替代路径，MUST NOT 作为本 Work Item 的实现依据，也不得被表示为满足本 Work Item 的验收标准。
 
 对于每一次 partial-Scope 读取，实现 MUST 在序列化之前计算获准可见的 Claim 集合，并过滤所有依赖 Claim 的聚合引用和元数据字段，包括 entity_refs、relation_refs、source_refs、provenance_refs、等价引用、计数、摘要和 content_digest。任何源自隐藏 Claim 或隐藏目标的标识符、计数贡献、摘要或 digest 均不得通过该投影泄露。
