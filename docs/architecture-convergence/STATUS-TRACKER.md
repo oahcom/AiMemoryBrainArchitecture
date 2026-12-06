@@ -1,3 +1,47 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-06"
+      last_verification_note: "阶段、进度与历史记录仅作非规范性跟踪，未逐项复核其当前状态或取得相关 Owner 的关闭接受。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Non-normative architecture convergence phase definitions, progress tracking, and historical work records"
+    canonical_scope_id: "architecture-convergence/status-tracker"
+    canonical_scope_keywords:
+      - "architecture-convergence"
+      - "status-tracking"
+      - "phase-definition"
+      - "progress-record"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 **阶段定义 / Phase definition**：
 - 正在进行多方案探索、设计权衡、架构收敛。/ Multiple options are being explored, design trade-offs assessed, and architecture converged.
 - **不是**功能实现阶段。/ **This is not** the feature-implementation phase.
