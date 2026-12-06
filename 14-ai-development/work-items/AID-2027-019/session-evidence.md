@@ -126,6 +126,14 @@ The English and Simplified Chinese reading-guide mirrors are now aligned with th
 
 No local tests were executed for this documentation-only correction. The local validation commands listed above remain historical results from parent PR HEAD `2482b309df17ece5b532f3253ee168e29688c899`; they are not attributed to `3fa7375078e1c22ef8a45e7b0e6032707e5554a3` or the commit containing this correction. Hosted CI for the final correction HEAD must be read against that exact SHA. Independent review remains PENDING, and no reviewed head is recorded.
 
+## Follow-up P1-01 — E-OPEN-08 missing bilingual counterpart correction
+
+At pre-change PR HEAD `54ce92eb85981f8afa33419e88437f3131a25c96`, direct repository reads confirmed that the canonical root source `04-memory-compiler/forget-fence-and-derived-registration.md` exists. Direct reads of both expected language mirrors — `docs/en/04-memory-compiler/forget-fence-and-derived-registration.md` and `docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration.md` — returned HTTP 404. The unchanged `docs/governance/translation-status.md` records E detailed specifications as **7/8 paired**, with **Forget Fence and Derived Registration** as the one remaining pair.
+
+The EN and ZH-CN `E-OPEN-08` rows now state the same facts: canonical root source present; both language mirror files absent; 7/8 detailed-spec pairing with one pair outstanding; semantic acceptance and canonical-counterpart approval remain open. The translation-status register and missing-file paths were not edited. This evidence records the pre-change observation and does not create a self-referential commit-SHA claim.
+
+No local tests were executed for this documentation correction. The local validation commands in `implementation.tests` remain historical results from parent PR HEAD `2482b309df17ece5b532f3253ee168e29688c899` only; no subsequent commit is represented as locally tested. Independent review remains PENDING, and `reviewed_head_sha` remains null.
+
 ## Session identity
 
 implementing_ai_session: 6b151cd3-f124-83ec-b0bf-0b46be71fa4b

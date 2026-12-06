@@ -129,7 +129,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 | E-OPEN-05 | 缺少编译器参考 crate 的生产集成证据。 | 建立并记录生产集成，提供证据证明集成行为满足适用的验收要求。 |
 | E-OPEN-06 | 缺少涉及 B/D/I/H/Storage 的跨 Owner Forget 消费者契约。 | 建立并批准消费者侧契约、所有权边界和验证证据；继续保持 I 对全局 Forget 完成语义的所有权，以及 E 对 producer 侧抑制的所有权。 |
 | E-OPEN-07 | 缺少 canonical 根源文件 `04-memory-compiler/compiler-stage-contract.md`。 | 创建根级 canonical 源文件，协调其英文和简体中文镜像，并更新根阅读指南，使其引用 canonical 源文件。 |
-| E-OPEN-08 | 简体中文根级对应文件已经存在，但尚未确立经过验收的双语语义等价关系及规范对应关系批准。 | 现有 translation-status 登记文件不属于本赛道范围。仅有镜像文件不能视为该事项已经关闭。 |
+| E-OPEN-08 | 规范根源文件 `04-memory-compiler/forget-fence-and-derived-registration.md` 已存在，但其英文和简体中文镜像文件均不存在（HTTP 404）；详细规范的双语配对仍为 7/8，且本文件对是唯一剩余的一对。 | 补齐英文和简体中文镜像，使其与规范根源文件一致，并完成双语语义验收及规范对应关系批准；由负责该登记的工作流更新 translation-status。 |
 | E-OPEN-09 | E 模块及其跨模块责任边界缺少人类 Owner 指派。 | 为每一条责任行取得明确的人类 Owner 指派，并将指派记录在权威所有权文档中。 |
 
 ## 责任与所有权

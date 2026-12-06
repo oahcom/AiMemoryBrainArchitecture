@@ -73,7 +73,7 @@ evidence:
       e2ae09cbc9adb05c286af5b4429a37d7cf7b2386.
     verification_status: RECORDED
   - type: local_test
-    description: "The local checks listed in implementation.tests were executed on parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899. They were not rerun locally on follow-up HEAD 9fba827f27a48a65347d6ddf1e71f002f119ea97; CI runs for that follow-up HEAD are recorded separately in session-evidence.md."
+    description: "The local checks listed in implementation.tests were executed only on parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899. They were not rerun locally on subsequent follow-up commits; hosted CI results must be read separately for each exact HEAD in session-evidence.md."
     verification_status: VERIFIED
   - type: repository_inspection
     description: >-
@@ -84,6 +84,18 @@ evidence:
       The EN and ZH mirrors were reconciled to the explicit root prose
       classification as Non-Canonical / Informative. The root metadata conflict
       remains unresolved and is not represented as fixed.
+    verification_status: VERIFIED
+
+  - type: repository_inspection
+    description: >-
+      At pre-change PR HEAD 54ce92eb85981f8afa33419e88437f3131a25c96,
+      canonical root source 04-memory-compiler/forget-fence-and-derived-registration.md
+      exists. Both docs/en/04-memory-compiler/forget-fence-and-derived-registration.md
+      and docs/zh-CN/04-memory-compiler/forget-fence-and-derived-registration.md
+      return HTTP 404. docs/governance/translation-status.md records E detailed
+      specifications as 7 of 8 paired with Forget Fence and Derived Registration
+      as the one remaining pair. The EN and ZH reading-guide E-OPEN-08 rows were
+      corrected to state these facts; translation-status.md remains unchanged.
     verification_status: VERIFIED
 
 documentation:
@@ -123,7 +135,7 @@ implementation:
     2482b309df17ece5b532f3253ee168e29688c899. They were not rerun locally on
     follow-up HEAD 9fba827f27a48a65347d6ddf1e71f002f119ea97, whose INDEX-only
     change has separate hosted CI results recorded in session-evidence.md.
-    The EN and ZH reading-guide mirrors now consistently classify the root guide as Canonical / Informative and the mirrors as Non-Canonical / Informative, following the root prose and verification note. The root frontmatter still declares normative_status: Normative; that root-level conflict is explicitly recorded and remains outside this PR scope. No local tests are claimed for follow-up commits after parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899. Independent exact-HEAD review remains pending.
+    The EN and ZH reading-guide mirrors remain Non-Canonical / Informative. Their E-OPEN-08 rows now accurately state that the canonical root source 04-memory-compiler/forget-fence-and-derived-registration.md exists, both language mirrors are absent (HTTP 404), and the detailed-spec pairing remains 7/8 with one pair outstanding, matching docs/governance/translation-status.md. The root reading-guide frontmatter/prose conflict remains recorded and outside this PR scope. Local tests remain attributed only to parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899; no local tests are claimed for subsequent follow-up commits. Independent exact-HEAD review remains pending.
   files_changed:
     - "docs/en/04-memory-compiler/README.md"
     - "docs/zh-CN/04-memory-compiler/README.md"
