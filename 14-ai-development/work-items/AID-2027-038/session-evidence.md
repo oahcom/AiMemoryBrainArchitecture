@@ -99,11 +99,12 @@ The following results were recorded for the three documentation files:
 - Out-of-bound paths: 0.
 - Relative links checked: 13; resolved: 13; broken: 0.
 - Placeholder scan (`TBD/TODO/XXX/待补`): 0 matches.
-- Diff statistics:
-  - `docs/README.md`: `+33 -64`
-  - `docs/documentation-style-guide.md`: `+101 -118`
-  - `docs/glossary/architecture-glossary.md`: `+60 -38`
-  - Total: `+194 -220`
+- Diff statistics for the three documentation-only files:
+  - `docs/README.md`: `+70 -61`
+  - `docs/documentation-style-guide.md`: `+141 -118`
+  - `docs/glossary/architecture-glossary.md`: `+100 -38`
+  - Three-document subtotal: `+311 -217`
+- Complete six-file PR diff, including the three Work Item evidence files: `+660 -217`.
 - Bilingual manifest: `BILINGUAL-MANIFEST: COMPLETE`.
 
 These are recorded implementation-side results, not a claim that an independent reviewer has accepted the work or that all final PR-head governance gates have passed.
