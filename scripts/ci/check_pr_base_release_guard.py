@@ -50,6 +50,19 @@ def parse_event(path: str) -> dict[str, Any]:
     if not isinstance(labels, list):
         raise MetadataError("Invalid pull_request.labels")
 
+    base_repo = base.get("repo")
+    if (
+        not isinstance(base_repo, dict)
+        or not isinstance(base_repo.get("full_name"), str)
+        or not base_repo["full_name"].strip()
+    ):
+        raise MetadataError("Invalid pull_request.base.repo.full_name")
+    head_repo = head.get("repo")
+    is_same_repo = (
+        isinstance(head_repo, dict)
+        and head_repo.get("full_name") == base_repo["full_name"]
+    )
+
     names = []
     for label in labels:
         if not isinstance(label, dict) or not isinstance(label.get("name"), str):
@@ -64,6 +77,7 @@ def parse_event(path: str) -> dict[str, Any]:
         "base_ref": base["ref"],
         "head_ref": head["ref"],
         "labels": names,
+        "is_same_repo": is_same_repo,
     }
 
 
@@ -147,7 +161,10 @@ def evaluate(event: dict[str, Any], active: str | None) -> tuple[int, str]:
     if "allow-main-base" in event["labels"]:
         return 0, "Allowed: explicit allow-main-base label."
 
-    if event["head_ref"].startswith("release/"):
+    if (
+        event["is_same_repo"]
+        and valid_release_branch(event["head_ref"]) is not None
+    ):
         return 0, "Allowed: release promotion PR."
 
     number = event["number"]
