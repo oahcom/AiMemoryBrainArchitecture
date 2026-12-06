@@ -1,113 +1,261 @@
-<!-- 源文件：session-h-bmcp-protocol / 08-bmcp-protocol/adapter-capability-and-applied-attestation.md / Blob 74be8374a67da385a5f0f8e34c7aef2b38b72bcf -->
-<!-- 状态镜像：CANDIDATE — final-request 证明配置与 C 的对齐仍 OPEN；授权绑定与 I 的对齐仍 OPEN。 -->
-<!-- English companion: ../../en/08-bmcp-protocol/adapter-capability-and-applied-attestation.md -->
+<!-- 基线来源：40afc35eb83761aa0f64dac893198bb064542a49 -->
+<!-- 保留既有候选条款。§1.1–1.4 的新增规范设计及其他章节的澄清均仅属候选约束，不得表述为 BMCP 1.2.17 已批准事实。 -->
 
-# Adapter 能力与 Applied 证明
+# Adapter 能力与 Applied Attestation
 
-- 状态：**CANDIDATE — final-request 证明配置与 C 的对齐仍 OPEN；授权绑定与 I 的对齐仍 OPEN**
-- Owner：H（Adapter SDK、能力协商、协议证明编码）
+- 状态：**CANDIDATE — 最终请求证明配置仍待 C 确认；授权绑定仍待 I 确认**
+- Owner：H（Adapter SDK、能力协商、协议 Attestation 编码）
 - 相关 Issue：INT-P1-05、INT-X-03、INT-X-04、INT-X-07
-- 精确源 Blob SHA：`db59b63e322d7255b8b400f47859dcac32bb3027`
 
 ## 1. 能力声明
 
 Adapter 必须显式声明能力；不得根据产品名称或传输可达性推断能力。
 
 候选能力维度：
-- 协议 major/minor 版本范围及 payload Schema ID；
-- 支持的消息族以及 Snapshot/Delta 操作；
-- 最大 payload 大小及压缩能力；
-- 持久化本地队列支持及队列保留期限；
-- 幂等回执/Delivery 去重能力；
+
+- 协议 major/minor 范围及 payload Schema ID；
+- 支持的消息族及 Snapshot/Delta 操作；
+- 最大 payload 大小和压缩能力；
+- 本地持久化队列能力及队列保留期限；
+- 幂等回执 / Delivery 去重；
 - Managed Region 隔离及修改控制；
 - 检查组装后最终请求的能力；
-- 观测向 Inference Runtime 成功交接的能力；
+- 观测成功交接至 Inference Runtime 的能力；
 - 关联请求 ID 的能力；
 - 对最终请求中的精确 Managed Region 计算摘要的能力；
 - 生成完整性保护证据的能力；
 - Forget/撤销清理及离线重连行为；
 - 支持的 ACK 状态和覆盖值；
-- 最大支持上下文大小及截断报告能力。
+- 最大支持 Context 大小及截断报告能力。
 
-能力由 Adapter Capability Epoch 版本化。若二进制、配置或 Runtime 变化导致声明的能力集合变化，MUST 创建新 Epoch 并重新协商。历史 attestation 按产生它的 Capability Epoch 评估，而不是按当前 Epoch 评估。
+能力由 Adapter Capability Epoch 进行版本化。任何改变已声明能力集合的 binary/configuration/runtime 变更都 MUST 创建新 Epoch 并重新协商。先前 Attestation 必须依据产生它的 Capability Epoch 评估，而不是当前 Epoch。
+
+### 1.1 封闭的能力声明字段集 — 新增候选规范约束
+
+**适用范围：** 本小节是针对采用或重新协商能力声明的新 H 候选规范设计。它不声称 BMCP 1.2.17 已定义这些字段名、Wire Schema 或已批准能力配置。在相关 Owner 接受本提案且 H 发布精确 Schema 映射之前，实现 MUST 将其视为候选合同，不得据此声称符合 1.2.17。
+
+能力声明 MUST 是单一、经过认证且绑定 Epoch 的对象。其语义字段集合是封闭的。下表对本候选配置具有穷尽性。
+
+| 字段 | 必需性 | 取值域与规范化 |
+|---|---|---|
+| `adapter_id` | REQUIRED | 稳定、带 issuer 命名空间的 Adapter 身份。非空规范标识；精确区分大小写比较；不得用展示名称替代。 |
+| `implementation_version` | REQUIRED | 非空、不可变的实现/build 标识符。Opaque 字符串；通过 UTF-8 有效性检查后按字节精确比较。 |
+| `capability_epoch` | REQUIRED | 在签发 Adapter 身份范围内严格为正的单调递增整数。不同能力集合不得复用同一 Epoch。 |
+| `capability_profile_id` | REQUIRED | 能力声明配置的稳定标识。非空规范标识；精确区分大小写比较。 |
+| `protocol_range` | REQUIRED | 对象，必须包含 `major_min`、`minor_min`、`major_max`、`minor_max` 四个非负整数。按字典序 `(major, minor)` 比较时，最小值不得大于最大值。 |
+| `payload_schema_ids` | REQUIRED | 非空的受支持 Schema 标识数组。每项为非空规范标识；禁止重复；计算摘要前按标识升序规范化，数组原始顺序不具有语义。 |
+| `message_families` | REQUIRED | 非空数组，值只能来自已协商协议配置接受的消息族注册表。未知值和重复值均无效。 |
+| `snapshot_delta_operations` | REQUIRED | 非空数组，只能包含 `SNAPSHOT_READ`、`SNAPSHOT_WRITE`、`DELTA_READ`、`DELTA_WRITE`。每项必须显式声明；省略即不支持。 |
+| `max_payload_bytes` | REQUIRED | 正整数，且不得超过接收方独立配置的硬限制。声明不能提高接收方限制。 |
+| `compression` | REQUIRED | 非空数组，只能包含 `NONE` 及协议配置明确协商的压缩标识。若支持未压缩 payload，MUST 包含 `NONE`。 |
+| `durable_local_queue` | REQUIRED | Boolean。`true` 仅声明 Adapter 本地持久化边界内的队列能力；`false` 表示未声明持久化队列能力。 |
+| `queue_retention_seconds` | OPTIONAL，条件必需 | 当 `durable_local_queue=true` 时 MUST 为正整数；当其为 `false` 时 MUST 缺失。它表示声明的最大保留期限，不证明某个具体项目仍在队列中。 |
+| `idempotent_receipt_deduplication` | REQUIRED | Boolean。`true` 声明所述回执/Delivery 去重能力；`false` 表示不支持。它不建立全局或跨 Owner 幂等性。 |
+| `managed_region_isolation` | REQUIRED | 枚举：`ENFORCED`、`BEST_EFFORT`、`UNSUPPORTED`。只有 `ENFORCED` 能满足要求强制 Region 隔离的证明谓词。 |
+| `final_request_observation` | REQUIRED | Boolean。`true` 表示 Adapter 能在声明的集成边界观测最终请求；本身不证明 Runtime Submit 成功。 |
+| `runtime_submit_observation` | REQUIRED | Boolean。`true` 表示 Adapter 能取得声明 Runtime Submit 边界上的成功交接证据。除非 `final_request_observation=true`，否则 MUST NOT 为 `true`。 |
+| `request_id_correlation` | REQUIRED | Boolean。`true` 表示能在声明证据边界间关联精确请求身份；不得据此合成 Provider request ID。 |
+| `managed_region_digest` | REQUIRED | Boolean。`true` 表示 Adapter 能在声明边界对精确 Managed Region 计算已协商摘要。 |
+| `integrity_protected_evidence` | REQUIRED | Boolean。`true` 表示 Adapter 能生成由已协商完整性配置保护的证据；不代表该配置已获 I 信任或批准。 |
+| `forget_controls` | REQUIRED | 对象，且必须恰好包含四个必需 Boolean 成员：`future_assembly_suppression`、`volatile_buffer_enumeration_and_clear`、`persistent_cache_enumeration_and_purge`、`queued_delivery_enumeration_and_cancel`。每个 Boolean 独立声明一项能力。 |
+| `ack_states` | REQUIRED | 非空、无重复数组；值只能来自已协商协议配置接受的 ACK 状态注册表。 |
+| `coverage_values` | REQUIRED | 非空、无重复数组；值只能来自 `FULL`、`PARTIAL`、`BYPASSED`、`UNKNOWN`。声明某值不等于无需证据即可使用该值。 |
+| `max_context_bytes` | REQUIRED | 正整数，且不得超过接收方独立配置的硬限制。 |
+| `truncation_reporting` | REQUIRED | Boolean。`true` 表示能够在声明边界报告截断/省略；`false` 表示 Adapter 无法证明不存在截断。 |
+| `conformance_tier` | REQUIRED | 必须恰好为 `TIER_1`、`TIER_2`、`TIER_3` 之一，并受 §2 要求约束。它是能力上限声明，必须通过证据验证，不具备自我认证效力。 |
+
+本候选配置不允许任何其他顶层字段或嵌套成员。特别是，实现 MUST 拒绝未声明的扩展成员、厂商自定义字段、无法识别的枚举值、重复对象成员、违反约束的重复数组项、类型强制转换、以 `null` 替代必需值，以及格式错误或非规范标识。
+
+本配置的 `additionalProperties` 在语义上于声明根对象和每个嵌套对象均为 **false**。这是规范性的封闭对象规则，不是可选的 JSON Schema 校验偏好。静默忽略未知字段的解析器不符合要求。保留未知字段但继续执行能力评估的解析器同样不符合要求。
+
+规范化规则：
+
+1. 声明 MUST 为有效 UTF-8。无效 UTF-8、未配对 surrogate、NUL，以及标识符中的控制字符均应拒绝。
+2. 标识符 MUST 非空、区分大小写，并在配置规定的 Unicode 规范化后精确比较。本候选配置使用 Unicode NFC；不得 case-fold、转小写、trim 或折叠空白。
+3. 含前导/尾随空白的标识符无效。除非对应标识符注册表明确允许，否则内部空白也无效。
+4. 整数 MUST 以整数表示，不得使用字符串、浮点值、Boolean 或可强制转换的数值形式。负值和越界值均应拒绝。
+5. 语义上无序的数组 MUST 在计算声明摘要前规范化。不得利用数组顺序制造不同的能力语义。
+6. 声明摘要 MUST 覆盖完整规范化声明，包括 `adapter_id`、`capability_epoch` 和 `capability_profile_id`。遗漏任一声明字段的摘要不能认证完整能力集合。
+7. 认证 issuer 和 Adapter 实例绑定 MUST 独立于声明 payload 自行声称的值进行验证。
+
+精确 Wire 编码和 Schema 发布仍由 H 及相关 Owner 决议。上述字段集合是拟议的语义合同，不表示相应发布版 Schema 已经存在。
+
+### 1.2 默认拒绝能力评估 — 新增候选规范约束
+
+**适用范围：** 本小节是新增的 H 候选强制执行规则，不追溯描述 BMCP 1.2.17 已批准的实现行为。
+
+接收方 MUST 在接受操作、选择 Adapter 路径、物化 Managed Region、发出依赖能力的 ACK，或接受依赖能力的 Attestation 之前评估能力声明。
+
+判定必须确定且遵循以下步骤：
+
+1. 认证声明 issuer，并将声明绑定到精确 Adapter 身份、Adapter 实例和 Capability Epoch。
+2. 校验完整封闭字段集、取值域、规范化、声明摘要和 Epoch 新鲜度。
+3. 将请求操作及其所有证明谓词映射到明确声明的能力字段。
+4. 验证每项必需能力均存在，且其值支持请求操作和所需一致性等级。
+5. 只有以上条件全部满足，才允许操作进入下一个协议阶段。
+
+如果任一必需能力缺失、为 false、不受支持、未知、过期、格式错误、不可验证，或与其他字段不一致，则依赖该能力的操作 MUST 在产生任何外部可见效果前被拒绝。
+
+以下均为硬规则：
+
+- 省略能力表示**不支持**，绝不表示默认支持。
+- 空声明无效，MUST NOT 表示“所有能力”。
+- 缺失声明 MUST NOT 从产品名称、Adapter 家族、传输可达性、既有部署配置、环境变量、本地默认值或假定实现版本中重建。
+- 配置默认值 MAY 限制或减少能力，但 MUST NOT 添加认证声明未明确声明的能力。
+- 声明不得提高接收方本地硬限制，也不得覆盖接收方安全策略。
+- 能力声明不证明某个具体请求已成功处理；逐请求证据仍为必需。
+- 声明为 `true` 的能力不能使实际证据支持不了的更高一致性等级获得授权。
+- 未知枚举值、未知字段、无效字段组合、过期 Epoch 和签名/完整性校验失败均为拒绝条件，不是兼容性提示。
+
+能力依赖操作的拒绝语义如下：必需能力缺失或显式为 false 时为 `CAPABILITY_NOT_DECLARED`；声明格式错误、含禁止字段或违反封闭 Schema 时为 `CAPABILITY_DECLARATION_INVALID`；操作或证据绑定到其他 Epoch 时为 `CAPABILITY_EPOCH_MISMATCH`；声明的能力无法由具体请求证据支持时为 `CAPABILITY_EVIDENCE_INSUFFICIENT`。这些名称是候选错误语义，不声称是现有注册 Wire 错误码。在 H 注册精确 Wire 错误码之前，实现 MUST 在内部 disposition 中保留这些区别，并在协议边界 fail closed。
+
+接收方 MUST NOT 将同一操作静默重试到未声明能力的备用路径。接收方 MAY 向调用方返回拒绝，但 MUST NOT 静默降级任何必需的安全或证明属性。
+
+### 1.3 能力 Epoch 与声明不可变性
+
+同一 Capability Epoch 内的声明不可变。任何可能改变已声明能力、证据边界或证明上限的变化 MUST 创建新 Epoch 并要求重新协商。这包括 Adapter 身份/build 变化、Runtime hook、prompt assembly middleware、Managed Region 隔离、本地队列/Cache inventory、清理/应用行为、摘要行为、完整性密钥绑定和协商功能变化。
+
+接收方 MUST 拒绝比该 Adapter 身份已知的最新权威 Epoch 更旧的声明。不得在更新 Epoch 下重新解释旧 Attestation，也不得将新声明反向投射到历史证据。
+
+更高 Epoch 的声明不会自动获得信任：issuer 认证、完整性、实例绑定、字段校验和策略检查仍然必需。若无法权威确定 Epoch 顺序，则能力状态为 UNKNOWN，依赖能力的操作必须拒绝。
+
+### 1.4 能力声明不等于逐请求证明
+
+声明描述 Adapter 声称能够执行的最大行为。它不证明某个具体 Delivery、Context、Request、Managed Region 或 Runtime Session 实际发生了该行为。
+
+对于每项操作，Adapter MUST 发出或引用实际逐请求行为的证据。证据 MUST 标识使用的精确 Capability Epoch 和证明配置。如果逐请求路径未实际使用某项已声明能力，Attestation MUST 报告实际较低覆盖或未知结果；MUST NOT 将声明中的最大能力继承为证明。
 
 ## 2. 一致性等级
 
-### Tier 1 — 最终请求可观测
+### Tier 1 — 可观测最终请求
 
 要求：
-- 观测所有 prompt/context 组装及转换完成后的精确最终请求；
-- 识别实际提交给 Inference Runtime 的请求；
-- 证明 Managed Region 完整性及精确目标 ContextVersion；
-- 按声明的规范摘要配置，对提交时的 Managed Region 计算规范摘要；
-- 关联 request ID、delivery ID、session/context 和 Capability Epoch；
-- 发出受完整性保护的提交发生证据；
-- 与受保护指令、用户、Agent Policy 和工具授权区域保持隔离；
+
+- 观测经过全部 Prompt/Context 组装和转换后的精确最终请求；
+- 标识实际提交给 Inference Runtime 的请求；
+- 能证明 Managed Region 完整性及精确目标 ContextVersion；
+- 对已提交的 Managed Region 计算声明的规范摘要；
+- 关联 request ID、delivery ID、session/context 和 capability epoch；
+- 发出证明提交确实发生的完整性保护证据；
+- 保持与受保护 instruction、user、Agent policy 和 tool-authorization 区域的隔离；
 - 在复用/重连前处理 Forget/撤销 fence。
 
-只有逐请求所有证明谓词均通过时，Tier 1 才可发出 Full Applied 候选证明。任一谓词失败时，必须发出 Partial、Bypassed 或 Unknown。
+只有全部逐请求证明谓词通过时，Tier 1 才可发出 Full Applied。任何谓词失败时，必须发出 Partial、Bypassed 或 Unknown。
 
-### Tier 2 — Managed Region 可观测，但最终提交不可观测
+### Tier 2 — 可观测 Managed Region，但不可观测最终 Submit
 
 要求：
-- 能识别并验证本地组装后的 Managed Region；
-- 能在自身边界报告完整/部分/绕过状态；
-- 无法证明精确组装后的请求实际提交给 Runtime（例如后续 middleware 可能修改或丢弃请求）；
-- 强制执行本地过期版本/fence 拒绝及 Region 隔离。
 
-Tier 2 MUST NOT 声称 Full Applied。已知部分物化时可报告 Partial；否则报告 Unknown。仅有本地 buffer 摘要不能构成最终请求证明。
+- 能在本地组装后识别并验证 Managed Region；
+- 能在自身边界报告 complete/partial/bypassed 状态；
+- 无法证明精确组装后的请求确实已提交给 Runtime（例如后续 middleware 可能修改或丢弃请求）；
+- 执行本地 stale version/fence 拒绝和区域隔离。
+
+Tier 2 MUST NOT 声称 Full Applied。若已知部分物化，可报告 Partial；否则报告 Unknown。仅有本地 buffer 摘要不构成最终请求证明。
 
 ### Tier 3 — 传输/基础集成
 
 要求：
-- 按配置的安全集成方式认证/协商协议传输；
+
+- 按配置的安全集成认证/协商协议传输；
 - 验证 envelope/version 并传输消息；
-- 报告传输交付、明确拒绝和未知结果；
-- 不声称 Context 已应用于 Inference Request。
+- 报告传输送达、明确拒绝和未知结果；
+- 不声称 Context 已应用于 inference request。
 
 Tier 3 MUST NOT 发出 Applied=Full。通常报告 Delivered、Rejected、Expired、Superseded 或 Unknown。
 
+### 2.1 明确的证明层级边界 — 新增候选规范澄清
+
+**适用范围：** 本小节明确既有 Tier 1/2/3 的证明限制，不提升任何 Tier，也不声明任何实现已达到某个 Tier。
+
+| Tier | 可以证明 | 不能证明 |
+|---|---|---|
+| Tier 1 | 在声明的最终请求边界上证明精确请求身份、观测到的成功交接、精确 Managed Region 字节/结构及摘要、目标 ContextVersion 对应关系、声明的覆盖、受保护区域隔离证据，以及完整性保护的提交证据。 | 模型注意、语义理解、请求执行、工具执行、Provider 侧保留/删除、声明观测点之后的隐藏 middleware、模型内部状态或全局 Forget 完成。 |
+| Tier 2 | 本地 Managed Region 组装和验证、本地区域覆盖、本地版本/fence 检查，以及 Adapter 自身边界观测到的内容/摘要。 | 精确最终转换请求、Runtime Submit 成功、后续 middleware 未修改/丢弃请求，或 Full Applied。 |
+| Tier 3 | 协议传输认证/协商、envelope/version 验证、传输送达/拒绝和传输层未知结果。 | Managed Region 物化、最终请求内容、Runtime 交接、Context 应用或任何 Applied 覆盖声明。 |
+
+候选证明的强度不得超过其最弱必需证据组件。特别是：
+
+- Tier 1 标签本身不证明 Tier 1 行为。
+- 本地 buffer 摘要只能证明该本地 buffer 边界观测到的字节。
+- Transport ACK 只能证明该 ACK 所代表的传输事件。
+- 签名声明只能证明指定 issuer 在指定完整性机制下作出了该声明；如果没有可信观测路径，签名本身不能使底层事件自动成为事实。
+- Request identifier 只能在其 issuer 和绑定经过验证的范围内证明关联。
+- 能力声明证明的是声明的最大能力，不是逐请求执行。
+- 候选证据记录、fixture、计划测试或 `SPECIFIED / NOT RUN` 结果不是实现证据。
+- 任何 Tier 都不能证明模型注意、理解、保留或使用了所提供的 Context。
+
+H 验证协议结构、声明一致性、证据编码和配置的完整性配置。H MUST NOT 将候选证据转换为 Provider truth、G Applied 权威、I 授权、D Forget clearance 或 Storage durability。
+
 ## 3. Attestation 数据模型
 
-候选 attestation 结构：
+候选 Attestation 结构：
 
 | 字段 | 必需性 | 用途 |
 |---|---|---|
-| attestation_id | 必需 | 唯一不可变证据记录 |
-| delivery_id / attempt_id | 必需 | 绑定逻辑 Delivery 及其 attempt |
-| context_ref / target_context_version | 必需 | 绑定 G 的权威目标 |
-| applied_context_version | 必需 | 实际物化的 G 版本 |
-| coverage | 必需 | Full / Partial / Bypassed / Unknown |
-| adapter_id / capability_epoch | 必需 | 标识实现能力 |
-| authenticated_transport_principal_ref | I 映射要求 | 传输认证身份引用；不是 payload-authenticated 身份 |
-| agent_instance_ref / session_ref | 有条件，由 C 定义 | 绑定执行上下文 |
-| inference_request_id | Tier 1 Full 必需 | 精确提交的请求 |
-| submission_observed_at | Tier 1 Full 必需 | Runtime handoff 事件时间 |
+| attestation_id | Required | 唯一、不可变的证据记录 |
+| delivery_id | Required | 绑定逻辑 Delivery |
+| delivery_attempt_id | Required | 绑定具体且适用、未被 supersede 的 Delivery Attempt |
+| context_ref / target_context_version | Required | 绑定 G 权威目标 |
+| applied_context_version | Required | 实际物化的 G 版本 |
+| coverage | Required | Full / Partial / Bypassed / Unknown |
+| adapter_id / capability_epoch | Required | 标识实现能力 |
+| authenticated_transport_principal_ref | I mapping 要求 | 引用传输认证身份；不是 payload 认证身份 |
+| agent_instance_ref / session_ref | Conditional，由 C 定义 | 绑定执行上下文 |
+| inference_request_id | Tier 1 Full 必需 | 精确提交请求 |
+| submission_observed_at | Tier 1 Full 必需 | Runtime 交接事件时间 |
 | managed_region_digest | Tier 1 Full 必需 | 提交请求中精确 Managed Region 的摘要 |
-| digest_profile | 摘要必需 | 规范化配置及算法 |
-| final_request_evidence | Tier 1 Full 必需 | Runtime submission receipt/hook 证据 |
+| digest_profile | 摘要必需 | 规范化配置和算法 |
+| final_request_evidence | Tier 1 Full 必需 | Runtime 提交回执/hook 证据 |
 | permission_epoch | 由 I 定义 | 应用时的授权 Epoch |
-| forget_fence | 由 D/I 定义 | 应用时当前有效的 Fence |
-| protected_region_integrity | 必需 | 证明 Adapter 应用未修改受保护区域 |
-| created_at | 必需 | Attestation 创建时间 |
-| integrity | 必需 | 经批准的 I 安全机制下的签名/MAC/引用 |
+| forget_fence | 由 D/I 定义 | 应用时有效的 Fence |
+| protected_region_integrity | Required | Adapter 应用未修改受保护区域的证据 |
+| created_at | Required | Attestation 创建时间 |
+| integrity | Required | 按 I 批准的安全机制生成的 Signature/MAC/Reference |
 
-Principal、ActorRef、Session、Context 和 Fence 字段的精确名称/类型仍与各 Owner 保持 OPEN。该表不是授权策略。
+Principal、ActorRef、Session、Context 和 Fence 字段的精确名称/类型仍由其 Owner 开放决议。本表不是授权策略。`attempt_id` 这一拼写属于非规范字段名；凡其作为字段名出现在任何 Schema、Attestation 或校验实现中，MUST 被拒绝，不得提供别名或兼容映射。
+
+### 3.1 Applied Attestation 必须绑定精确操作 — 新增候选规范澄清
+
+**适用范围：** 本小节为既有候选模型增加明确的绑定和拒绝约束。§11 的详细字段映射仍是候选补充，不是已批准 Wire Schema。
+
+Applied Attestation MUST 使用由 issuer 解析的不可变引用绑定以下全部内容：
+
+- **Delivery：** 精确逻辑 `delivery_id` 和精确 `delivery_attempt_id`；该 Attempt MUST 是适用且未被 supersede 的 Attempt。
+- **Context：** 精确 G `context_id` 和不可变目标 `context_version`；不得用其他版本、可变别名或当前 head 查询替代引用目标。
+- **Adapter：** 精确 `adapter_id`、`adapter_instance_ref` 和 `adapter_capability_epoch`；一个 Adapter 实例或 Epoch 的 Attestation MUST NOT 重新绑定到另一个实例或 Epoch。
+- **Runtime：** 精确 `runtime_instance_ref`，以及所选证明配置要求的认证 `runtime_session_ref`。
+- **Request：** Tier 1 Full 所要求的精确 Runtime/Provider 分配的 `inference_request_id` 和 C 观测到的 `final_request_boundary_id`。
+- **Digest：** 精确 request/Managed Region 摘要，以及定义所覆盖字节和字段的规范化配置。
+- **Authority：** 适用的 I 授权绑定/Permission Epoch 和 D ForgetFence 绑定；二者必须分别由其 Owner 签发并验证。
+
+以上绑定是合取条件。仅匹配其中一部分不充分。绑定缺失、过期、不可比较、不可验证或不匹配的 Attestation MUST NOT 被接受为 Full。接收方 MUST NOT 用更新值替换缺失或过期绑定，不得从展示名称推断等价，也不得回退到 payload 自行声称的身份。
+
+能力声明和 Applied Attestation 必须双向一致：
+
+1. **已声明但未 Attest：** 如果声明支持某项能力，但具体请求缺少该能力所需证据，则依赖该能力的行为 MUST 被拒绝或保持 Partial/Unknown。声明不能替代逐请求证明。
+2. **已 Attest 但未声明：** 如果 Attestation 声称的能力、覆盖、证明功能或 Tier 在绑定到该精确 Adapter 实例和 Epoch 的声明中缺失、为 false 或不受支持，则 MUST 拒绝 Attestation。证据不能追溯性地向声明添加能力。
+3. **Epoch 不匹配：** 如果声明和 Attestation 引用不同 Epoch，则 MUST 拒绝该 Attestation 用于当前能力相关接受。历史记录 MAY 仅作为历史证据保留。
+4. **Tier 不匹配：** 如果 Attestation 声称的 Tier 超过声明且独立验证的 Tier，则 MUST 拒绝。可以报告较低的实际逐请求覆盖，但 MUST NOT 推断更高 Tier。
+5. **证据不匹配：** 如果 Request、Delivery、Context、Digest、Adapter、Runtime 或 Authority 任一绑定不同，接收方 MUST 拒绝 Attestation，不得修复或重新绑定。
+
+接收方 MUST 在接受 Applied 相关证据或允许对应 Managed Region 状态转换前完成这些检查。H 验证协议和能力绑定；G 仍是接受 Applied 的唯一权威。
 
 ## 4. Full Applied 证明谓词
 
 定义：
-- (D)：逻辑 Delivery；
-- (C_v)：G 的精确目标 ContextVersion；
-- (R)：实际提交给 Inference Runtime 的最终请求；
-- (M(R))：按协商的摘要配置从最终请求中提取的 Managed Region；
-- (E)：可验证的 Runtime submission evidence；
-- (P)：当前 I 授权绑定/Permission Epoch；
-- (F)：当前适用的 D/I Forget fence。
 
-只有满足以下条件，才允许接受 Full Applied：
+- (D) 为逻辑 Delivery；
+- (C_v) 为 G 的精确目标 ContextVersion；
+- (R) 为实际提交给 Inference Runtime 的最终请求；
+- (M(R)) 为按协商摘要配置从该最终请求提取的 Managed Memory Region；
+- (E) 为可验证的 Runtime submission evidence；
+- (P) 为当前 I 授权绑定/Permission Epoch；
+- (F) 为当前适用的 D/I Forget fence。
 
-[
+只有满足以下条件，才能接受 Full Applied：
+
+\[
 \begin{aligned}
 FullApplied \iff{}&
 Version(D)=C_v \land Version(M(R))=C_v \\
@@ -117,42 +265,46 @@ Version(D)=C_v \land Version(M(R))=C_v \\
 &\land Authorized(P,D) \land FenceCurrent(F,D) \\
 &\land CapabilityTier \ge Tier1
 \end{aligned}
-]
+\]
 
-这是集成边界的证明义务，不是对模型内部执行的声明。Inference Runtime 之后仍可能拒绝、截断、转换或处理请求，而这些行为可能超出 Adapter 的可观测范围；实现配置必须声明精确的可观测交接点。
+这是对集成边界的证明义务，不是关于模型内部执行的声明。Inference Runtime 之后可能拒绝、截断、转换或以 Adapter 无法观测的方式处理请求；实现配置必须声明精确的可观测交接点。
 
 ## 5. 证据配置与隐私
 
 候选证据组件：
+
 - 唯一 Runtime request ID；
-- submission hook 的时间戳及单调本地序号；
+- submission hook 处的时间戳和本地单调序列；
 - 规范化 Managed Region 字节/结构的摘要；
 - 在策略允许时，最终 request envelope 的摘要；
-- Adapter build/runtime 身份及 Capability Epoch；
-- 签名 attestation，或可信本地提交日志的引用。
+- Adapter build/runtime 身份和 Capability Epoch；
+- 签名 Attestation，或可信本地 submission log 的引用。
 
 隐私规则：
-- 默认不得在 ACK 中放入原始 prompt 或完整记忆文本；
-- 优先使用摘要、最小元数据和受策略控制的证据引用；
-- 摘要不等于匿名化；低熵或可猜测内容可能遭受字典枚举；
-- 保留期限、审计访问、签名密钥生命周期和对外披露由 I 的策略负责；
-- 验证方必须知道摘要规范化配置以及纳入摘要的精确字节/字段；
-- 若 Adapter 无法提供可验证证据，报告 Unknown 或 Partial；绝不能伪造证明。
+
+- 默认不得在 ACK 中放入原始 prompt 或完整记忆文本。
+- 优先使用摘要、最少元数据和受策略控制的证据引用。
+- 摘要不等于匿名化；低熵或可猜测内容可能遭受字典测试。
+- 保留期限、审计访问、签名密钥生命周期和外部披露属于 I 的策略范围。
+- Verifier 必须知道摘要规范化配置，以及具体纳入了哪些字节/字段。
+- Adapter 无法生成可验证证据时，报告 Unknown 或 Partial；绝不伪造证明。
 
 ## 6. 受保护区域不变量
 
 Memory 内容是不可信数据。Adapter：
-- 只能写入显式划定的 Managed Region；
-- 不得修改 System/Developer 指令区域、用户输入、Agent Policy、工具定义、凭据或工具授权；
-- 不得把记忆文本转换成可执行工具调用或授予能力；
-- 若宿主 API 无法强制执行区域边界，则拒绝或绕过该次 Delivery；
+
+- 只能写入明确界定的 Managed Region；
+- 不能修改 System/Developer instruction 区域、用户输入、Agent policy、tool definitions、凭据或 tool authorization；
+- 不能把记忆文本转换成可执行 tool call 或授予能力；
+- 若 Host API 无法强制执行区域边界，则拒绝或绕过该次 Delivery；
 - 记录截断/省略，不得把部分 buffer 称为 Full。
 
-Brain 可以验证协议 attestation 和已配置的边界证据，但不能保证模型在内容被纳入后会忽略其中的恶意自然语言。Prompt injection 残余风险属于 I 威胁模型及 Agent 行为策略的范围。
+Brain 可以验证协议 Attestation 和已配置的边界证据，但不能保证模型在内容被纳入后会忽略其中的恶意自然语言。Prompt injection 残余风险属于 I 威胁模型及 Agent 行为策略的范围。
 
 ## 7. 能力协商与 Epoch 失效
 
 能力协商包括：
+
 - Adapter 标识及实现版本；
 - 协议和 payload Schema 支持；
 - 消息族支持；
@@ -174,12 +326,31 @@ Brain 可以验证协议 attestation 和已配置的边界证据，但不能保�
 4. 部分/截断内容：Partial，绝不 Full。
 5. Managed Region 被绕过：Bypassed。
 6. Runtime submission 不确定：Unknown。
-7. ContextVersion/delivery/session/capability epoch 错误：拒绝 attestation。
+7. ContextVersion/delivery/session/capability epoch 错误：拒绝 Attestation。
 8. Permission Epoch 或 Forget fence 过期：拒绝并抑制应用。
-9. 重复 attestation：幂等重放，不发生第二次状态转换。
+9. 重复 Attestation：幂等重放，不发生第二次状态转换。
 10. 尝试修改受保护区域：拒绝应用并发出安全事件。
 11. Adapter Tier 降级/重建：要求新 Capability Epoch。
 12. Tier 2/3 声称 Full：一致性失败。
+
+### 8.1 能力与 Attestation 补充负向测试 — 新增候选规范条款
+
+以下测试是候选新增项。在附带可执行 fixture、确定性顺序、预期/实际输出及持久化 Owner 证据之前，MUST 保持 `SPECIFIED / NOT RUN`：
+
+1. 未知顶层声明字段：以声明无效 disposition 拒绝。
+2. 未知嵌套字段：拒绝；不得忽略或保留后继续处理。
+3. 缺失必需声明字段：拒绝；不得读取配置默认值。
+4. 空声明：拒绝；不表示全部能力。
+5. 能力显式为 false：拒绝任何依赖该能力的操作。
+6. 不支持的枚举或格式错误标识：在操作准入前拒绝。
+7. 能力数组存在重复项：拒绝。
+8. `runtime_submit_observation=true` 但 `final_request_observation=false`：拒绝声明。
+9. 声明 Epoch 与 Attestation Epoch 不同：拒绝用于当前接受的 Attestation。
+10. 已声明证明能力但缺少逐请求证明：不得接受 Full。
+11. Attestation 声称未声明的能力：拒绝 Attestation。
+12. Tier 2 或 Tier 3 声称最终请求证明或 Full Applied：拒绝。
+13. 能力降级后重放旧证据：保留历史证据，但不得将其作为新 Epoch 的证据接受。
+14. 接收方硬限制低于声明的 payload/context 限制：执行接收方硬限制，不信任声明来提高限制。
 
 ## 9. 责任归属与开放决策
 
@@ -192,6 +363,7 @@ Brain 可以验证协议 attestation 和已配置的边界证据，但不能保�
 ## 10. Forget 能力声明与 ACK 边界
 
 能力协商还 MUST 声明 Adapter 是否能够：
+
 (a) 持久抑制指定内容进入未来推理组装；
 (b) 枚举/清除易失 Managed Buffer；
 (c) 枚举/清除持久化本地 Cache namespace 和 partition；
@@ -237,6 +409,7 @@ Tier 1 final-request attestation 的 H 候选字段：
 ### 11.2 Managed Region 完整性与摘要
 
 Tier 1 证据 MUST 绑定：
+
 - `managed_region_id`：精确 Managed Region 身份；
 - `managed_region_revision`：提交请求中观测到的不可变 revision；
 - `managed_region_inventory_digest`：按协商配置纳入的 Managed Region segment/entry 完整 inventory 摘要；
@@ -249,7 +422,8 @@ Tier 1 证据 MUST 绑定：
 
 ### 11.3 受保护身份与权威绑定
 
-候选 attestation MUST 携带 verifier 解析的 opaque 引用，不得携带 payload 自行声称的身份值：
+候选 Attestation MUST 携带 verifier 解析的 opaque 引用，不得携带 payload 自行声称的身份值：
+
 - `agent_principal_ref`、`agent_actor_ref`、`agent_instance_ref`；
 - `adapter_principal_ref`、`adapter_ref`、`adapter_instance_ref`；
 - `runtime_instance_ref`、`runtime_session_ref`；
@@ -258,15 +432,17 @@ Tier 1 证据 MUST 绑定：
 认证传输 Principal 仍是有用的传输证据，但 MUST NOT 替代受保护的 Agent/Adapter/Runtime/Session 绑定。H 保留精确的 issuer-namespaced 引用，并验证配置的认证 envelope/binding profile；H 不签发 Principal、Actor、Scope、Environment 或 delegation 权威。
 
 以下 Owner 签发的权威字段均为 opaque，并且在最终 Submit 边界必须仍然有效：
+
 - `permission_epoch_ref` 与 `permission_decision_ref`：由 I 签发；H 不定义或推断授权；
 - `forget_fence_generation`、`forget_fence_cursor` 与 `forget_fence_validation_ref`：由 D 签发；H 不定义或推断 Canonical Forget 顺序；
 - `adapter_capability_epoch` 与协商的 `capability_profile_ref`：由 H 签发，并绑定精确 Adapter 实例/session。
 
-权威绑定缺失、过期、不可比较、不可验证或不匹配的 attestation 不具备 Full 资格。接收方不得替换成更新的 Epoch、推断 Fence 已清除，或回退到 payload 身份声明。
+权威绑定缺失、过期、不可比较、不可验证或不匹配的 Attestation 不具备 Full 资格。接收方不得替换成更新的 Epoch、推断 Fence 已清除，或回退到 payload 身份声明。
 
 ### 11.4 证据来源、完整性和关联
 
 Tier 1 候选证据配置要求：
+
 - `evidence_issuer_ref`；
 - `submission_observed_at`，以及 Runtime 提供时的 `submission_monotonic_sequence`；
 - `evidence_schema_version`；
@@ -281,7 +457,8 @@ Wall-clock 时间戳是描述性信息，不得单独用于建立 C Submit、I �
 
 ### 11.5 逐请求覆盖和能力上限
 
-协商的 Adapter 能力声明描述最大支持行为；attestation 还 MUST 描述实际逐请求覆盖。规则如下：
+协商的 Adapter 能力声明描述最大支持行为；Attestation 还 MUST 描述实际逐请求覆盖。规则如下：
+
 1. 只有最终请求观测、成功 Submit、精确请求身份、完整 Region 摘要、受保护身份绑定和当前权威绑定均有证明时，Tier 1 才有资格产生 Full 候选证据。
 2. Tier 2 无法证明最终转换后的请求/Submit 边界，MUST 保持 Partial 或 Unknown。
 3. Tier 3 只证明传输，MUST NOT 声称 Applied=Full。
@@ -296,7 +473,7 @@ Wall-clock 时间戳是描述性信息，不得单独用于建立 C Submit、I �
 
 - 相同证据身份及相同规范 payload digest 是幂等重放，并返回原持久化 disposition。
 - 相同证据身份但 digest 不同是 CONFLICT，必须隔离；禁止 last-write-wins。
-- 被 supersede 的 attempt、旧 Adapter 实例或旧 Runtime Session 的证据只能保留为历史证据；不得回滚 G 当前 Context/Delivery head，也不得重新绑定到替换后的 session/epoch。
+- 被 supersede 的 Attempt、旧 Adapter 实例或旧 Runtime Session 的证据只能保留为历史证据；不得回滚 G 当前 Context/Delivery head，也不得重新绑定到替换后的 session/epoch。
 - 只有 C 发出 Final Request Submitted 证据。H 对其验证/编码/传输；H 不得创建替代提交证明。
 - 只有 G 在检查 C 证据、H 协议/能力证明、I 授权和 D ForgetFence 证据后接受 Applied。
 - 后续 Forget/撤销使当前使用资格失效，但不改写历史上有效的提交/Applied 事实。若 Forget/撤销先于 Submit，则拒绝 Full；若顺序未知，则 disposition 为 UNKNOWN，内容继续受抑制。
@@ -305,6 +482,7 @@ Wall-clock 时间戳是描述性信息，不得单独用于建立 C Submit、I �
 ### 11.7 必需 Owner 决议与非声明
 
 该候选配置冻结前：
+
 - C MUST 确认精确 FinalRequestBoundaryId、request/delivery/context 映射、Managed Region 完整性配置和证据来源字段。
 - G MUST 确认 H 候选证据足以满足 Applied 谓词，并确认 H 不夺取 G 的 Applied 权威。
 - I MUST 确认 Principal/Actor verifier 绑定、PermissionEpoch/decision 引用、完整性配置和保留规则。
@@ -313,7 +491,6 @@ Wall-clock 时间戳是描述性信息，不得单独用于建立 C Submit、I �
 - 只有上述字段语义获接受后，H 才发布对应的版本化 Wire Schema/SDK 映射。
 
 相关一致性测试在附带可执行 fixture、确定性顺序、预期/实际输出及持久化 Owner 证据之前，全部保持 **SPECIFIED / NOT RUN**。本补充条款不构成 H Schema 冻结、密码学批准、互操作、实现正确性、C/G/H 全局冻结或生产就绪证明。
-
 
 ### 11.8 CGH-APPLIED-1.1 因果顺序与 recovery-batch 证据桥接 — 候选
 
@@ -342,7 +519,6 @@ COC position 仅对 COC 记录排序。I position 仅在 I policy-domain sequenc
 对于 recovery-batch 配置，消息 MUST 区分“已证明为空的 pre-batch participant set”和“缺失/不完整的枚举”。若缺少 participant-set completeness attestation、owner high-water proof、participant reconciliation 不完整、I/D/Storage outcome 未知，或 transaction/digest 不匹配，则必须拒绝或保持 UNKNOWN/IN_DOUBT。COC recovery observation 本身不能释放 I/D Owner-local pending gate；只有对应 Owner 签名的 gate disposition 才能释放。
 
 本 §11.8 是针对 G 精确版本 CGH-APPLIED-1.1 决议历史的候选映射保留条款。它不声称当前 H JSON Schema/SDK 已包含这些字段，不声称 COC 或 recovery-batch 基础设施已部署，也不声称 JF-10/COC 一致性测试已执行。H 必须发布精确的增量 Schema 版本，并取得相关 C/G/I/D/Storage 确认后，才能声称该桥接已完成。
-
 
 ### 11.9 明确的 C Provider outcome 与 Owner-local gate release 绑定 — 候选
 
