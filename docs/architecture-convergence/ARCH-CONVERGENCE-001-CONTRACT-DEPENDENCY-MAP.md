@@ -2,7 +2,7 @@
 # ARCH-CONVERGENCE-001 — 契约依赖关系图
 
 - Status: **DRAFT / NON-NORMATIVE**
-- Baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
+- Baseline: `main@40afc35eb83761aa0f64dac893198bb064542a49`
 - Companion: `ARCH-CONVERGENCE-001-SOURCE-OF-TRUTH.md`
 
 ## 1. Purpose / 目的
@@ -27,6 +27,22 @@ This map records dependencies between existing Owner authorities. It does not mo
 | Principal, policy, revocation, PermissionEpoch, global Forget policy | I | Authenticated issuer/workload identity; D canonical fence; all registered producers/recipients | PDP product as authority, Agent permissions |
 | Canonical transaction substrate, visibility, COC/JF-10 and restore | Storage / Consistency | D row/semantic ownership; I pre-commit proof; E producer state; C/H/G evidence joins | Async outbox alone, process mutex, detached coordinator ACK |
 
+### 2.1 Authority map — Chinese mirror / 权威映射中文镜像
+
+| 权威 / 能力 | 主要 Owner | 依赖项 | 不得委托给 |
+|---|---|---|---|
+| 领域含义、身份及 Fact/Claim 语义 | B | Fact/Claim 治理决议；D/E/F/G 消费者映射 | Storage 引擎、抽取模型、搜索产品 |
+| Canonical Memory 身份、版本、提交及生命周期 | D（Storage 提供物理实现） | B 领域引用；Storage 事务；I 提交授权；E 准入/发布 | 外部 Memory 产品、工作流 ACK |
+| Evidence / Provenance 语义 | Brain Evidence 权威（B/D/E 合同拆分仍需精确归属） | E 摄取/谱系；D canonical 引用；来源完整性 | 产品 episode ID、模型置信度 |
+| 摄取接受与编译 | E | I 身份/范围/授权；D producer admission；Storage 持久化工作；B 中立候选语义 | Provider ACK、队列投递 |
+| 派生注册/发布 | E producer；D canonical admission/fence；Storage 原子可见性 | D fence/producer barrier；I policy；Storage 同一序列化域 | 搜索索引、图投影 |
+| 检索/激活及派生读取 | F | D canonical 可见性/版本；I 授权；D ForgetFence；F 索引水位 | Vector filter、cache hit、产品 RBAC |
+| Context 版本/投递/Applied 决策 | G | F 候选输入；I 授权；D Forget；C Provider Outcome；H 认证证据；Storage/COC 恢复 | H transport ACK、工作流完成、搜索命中 |
+| Agent/Provider 分发与推理边界 | C | I 授权；G 精确请求绑定；H wire/证据；D Forget 当前性 | Agent runtime、单独 Provider receipt |
+| BMCP wire 与 Adapter 证据传输 | H | C/G/I/D/Storage 精确 schema 映射及身份语义 | 用 MCP 替代 BMCP 或 Brain 授权 |
+| Principal、policy、revocation、PermissionEpoch、global Forget policy | I | 认证 issuer/workload 身份；D canonical fence；全部登记 producer/recipient | 作为权威的 PDP 产品、Agent 权限 |
+| Canonical 事务基底、可见性、COC/JF-10 与恢复 | Storage / Consistency | D 行/语义所有权；I pre-commit proof；E producer 状态；C/H/G 证据关联 | 单独 async outbox、进程 mutex、脱离协调器的 ACK |
+
 ## 3. Dependency edges / 依赖边
 
 | Edge | Contract dependency | Evidence observed | Unresolved acceptance |
@@ -41,6 +57,21 @@ This map records dependencies between existing Owner authorities. It does not mo
 | C ↔ H | Provider outcome and authenticated wire envelope require lossless identity and outcome mapping | C schema 1.0.1, H schema 1.2.15 and mapping reviews | H/C tree-currentness, exact field mapping and Owner acceptance |
 | C/H/I/D/Storage → G | Full Applied requires exact provider request, authenticated evidence, authorization, Forget and applicable COC/Storage terminal evidence | G Phase 3.8.22 draft lists all evidence joins | C/H/G/I/D/Storage exact-version acceptance and physical test |
 | Storage ↔ COC | JF-10 requires durable prepared participant and recovery evidence; COC is not silently folded into SQL | Storage branch contains JF-10 probes and COC design | Production topology and crash/failover/restore proof |
+
+### 3.1 Dependency edges — Chinese mirror / 依赖边中文镜像
+
+| 边 | 契约依赖 | 已观察证据 | 尚未解决的接受条件 |
+|---|---|---|---|
+| B → D | 领域身份和 Fact/Claim 形态约束 canonical schema | B ADR-001 与 D Canonical Store 均标记 Fact/Claim ADR-BLOCKED | 治理决议及 D 消费者接受 |
+| B → E | canonical 模型批准前，Compiler 必须输出候选中立命题 | E 使用 candidate/neutral proposal 边界 | 精确候选 envelope 和版本合同 |
+| D ↔ Storage | canonical fence/admission 与最终可见性必须共享线性化顺序机制 | Storage L1 Option A 已选；L4 引擎/部署仍 OPEN | D/Storage 行所有权、schema、事务及恢复证明 |
+| D → E | E producer 注册/发布必须由 D 准入并受 fence 约束 | D producer admission 和 E derived registration 合同存在于分支 | 当前精确 API 和原子提交证据 |
+| I → D/E/F/G/H/Storage | 授权、撤销、Forget 治理和目标清单约束所有受保护操作 | I PermissionEpoch 与 global inventory 合同 | 完整 producer/recipient 清单及消费者符合性 |
+| D/I → F | 候选检索和 cache/index 返回必须遵守当前 Forget 与权限状态 | F suppression/invalidation 合同；D/I fence/epoch 定义 | 最终读取线性化及 rebuild/restore 测试 |
+| F/I/D → G | Context 只能包含已授权且可见的 canonical 引用 | G Applied 合同要求自身 ContextVersion 和 D/I 谓词 | 读取到 Context 之间的竞态及当前使用检查 |
+| C ↔ H | Provider outcome 与认证 wire envelope 需要无损身份和结果映射 | C schema 1.0.1、H schema 1.2.15 及 mapping review | H/C tree 当前性、精确字段映射及 Owner 接受 |
+| C/H/I/D/Storage → G | Full Applied 依赖精确 Provider 请求、认证证据、授权、Forget 和适用的 COC/Storage terminal 证据 | G Phase 3.8.22 draft 列出全部证据关联 | C/H/G/I/D/Storage 精确版本接受及物理测试 |
+| Storage ↔ COC | JF-10 要求持久化 prepared participant 与恢复证据；COC 不得被静默折叠进 SQL | Storage 分支包含 JF-10 probes 和 COC 设计 | 生产拓扑及 crash/failover/restore 证明 |
 
 ## 4. End-to-end dependency chain / 端到端依赖链
 
@@ -163,6 +194,7 @@ Any state without a locatable Owner decision artifact must be marked `UNOWNED / 
 
 This map does not select the Storage physical engine, authorize production publication, prove all RT checks pass, or amend the V3 frozen contract.
 
-**BILINGUAL-MANIFEST: COMPLETE**
 
 This map does not approve any ADR, physical database, schema version, Owner contract, or implementation. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.
+
+**BILINGUAL-MANIFEST: COMPLETE**

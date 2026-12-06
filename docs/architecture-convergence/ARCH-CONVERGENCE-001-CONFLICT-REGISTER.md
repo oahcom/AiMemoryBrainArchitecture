@@ -44,8 +44,8 @@ document_metadata:
 # ARCH-CONVERGENCE-001 — Conflict Register
 # ARCH-CONVERGENCE-001 — 架构冲突登记册
 
-- Status: **OPEN REGISTER / NON-NORMATIVE — 2/16 RECONCILED (12.5%) as of §1; all 16 carry an Owner disposition in §6 (2026-11-29), which assigns DEFERRED / ACCEPTED_RISK / BLOCKED / OUT_OF_SCOPE with a machine-checkable reopen or closure condition**
-- Baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa`
+- Status: **OPEN REGISTER / NON-NORMATIVE — historical statistic: 2/16 RECONCILED (12.5%) at the historical W10 review; controlling current-round dispositions are in §7. The historical count is not a measurement at this baseline.**
+- Baseline: `main@40afc35eb83761aa0f64dac893198bb064542a49` (current control baseline); historical baseline: `main@e52594f181d2edb77448adcfed64a0fbdffaf3aa` (historical anchor only).
 - Rule: Conflicts remain visible until the authority owning the affected contract resolves them. This register does not decide Owner semantics.
 
 ## 1. Active conflicts / 当前冲突
@@ -68,6 +68,27 @@ document_metadata:
 | CF-014 | SQLite local vs PostgreSQL server profile | PRODUCT-FIRST and Storage research leave L4 open; no representative Brain workload or full restore evidence | Cannot freeze storage engine or deployment topology | Storage + D + Engineering | OPEN — workload, atomicity, HA, backup/restore and operational comparison |
 | CF-015 | Bilingual reader guides vs detailed normative contract parity | Translation status says multiple detailed Owner sources NOT STARTED; only reader guides are paired | Normative meaning may diverge or be missing in Chinese | All Owners + A | OPEN — per-contract semantic parity and Owner review |
 | CF-016 | Product research recommendation vs architecture approval | PR #74–#79 all Open/Draft/Unmerged; PR #89 is non-normative | No product may be treated as approved or as Brain authority | Product research Owners + Architecture Governance | OPEN — exact Owner ADR and measured conformance evidence |
+
+### 1.1 Active conflicts — Chinese mirror / 当前冲突中文镜像
+
+| ID | 冲突 | 证据 | 影响 | 所需 Owner | 状态 / 关闭条件 |
+|---|---|---|---|---|---|
+| CF-001 | README 路径映射与 Main 实际目录树不一致 | Main 递归树有 126 项；详细 D/E/F/G/H/I/Storage 与 testing 根目录缺失 | 规范来源难以发现，实施追溯受阻 | A 及各受影响 Owner | OPEN — 批准规范路径并发布/链接精确来源 |
+| CF-002 | PR #89 错称 `02-domain-model/` 缺失 | Main tree 与 Blob 回读确认该目录有六个文件 | #89 来源清单存在事实错误 | ARCH-CONVERGENCE integration | OPEN — 发布更正后继报告；保留 #89 为历史草案 |
+| CF-003 | H 路径名 `08-protocols/` 与 Owner 路径 `08-bmcp-protocol/` 不同 | README 与 H branch tree | 引用失效，协议根目录重复/歧义 | H + A | OPEN — H 确认规范路径；治理 portal map 更新 |
+| CF-004 | I 路径名 `10-security-and-governance/` 与实际合同目录 `09-security-governance/` 不同 | README、I branch tree；I tree 同时包含两个目录 | 来源真相歧义，可能存在重复合同副本 | I + A | OPEN — 明确规范目录及替代目录处置 |
+| CF-005 | Storage 源根目录缺失，Storage 材料位于 review 路径 | Storage branch tree 有 122 blobs，无 `09-storage-and-index/`；L1 ADR 位于 review 路径 | Storage 合同与 ADR 难以发现 | Storage + D | OPEN — 发布规范 Storage 索引并明确 L1/L4 状态 |
+| CF-006 | Fact/Claim canonical 语义冲突 | 已批准 OWNER-DECISION-FACT-CLAIM-001.md 选择 Fact attestation / Claim proposition 分离及 I1 稳定 Claim 身份 | 语义/身份冲突已解决；schema、DDL、API、wire、runtime 仍未冻结 | B + Architecture Governance；D/E/F/G/H 咨询 | 有限 RECONCILED — 仅语义/身份决议；下游接受仍未完成 |
+| CF-007 | D/Storage 逻辑拓扑与物理实现不一致 | Storage L1 ADR 选择 Option A；L4 物理引擎/部署 OPEN；D 实现 CANDIDATE | 不能声称 canonical 原子性已由物理实现保证 | D + Storage | OPEN — 明确行所有权、引擎/profile 及恢复证据 |
+| CF-008 | Forget 本地抑制与全局完成之间存在缺口 | D 区分 suppression、cleanup、physical erasure；I 清单仍 CANDIDATE；Phase 3.9 PR 仍 Draft | DELETE/ACK 不能证明全局 Forget terminality | D + I + E/F/G/H/Storage | P0 OPEN — 闭世界清单、barrier、证据关联及 restore proof |
+| CF-009 | H 分支树完整性事件的版本锚点未对齐 | PR #90/#91 引用 incident 与 restored commit；当前分支另有 live head | 无法确定当前 schema/validator/test 的唯一基线 | H + A；C 咨询 | OPEN — 精确祖先链、branch ref、tree digest 和恢复记录 |
+| CF-010 | C 树完整性事件与恢复分支 | 历史记录指向 incident；曾核验 live C branch 与 tree | 树当前性有限冲突已解决；Provider Outcome 证据仍有边界 | C + A | 有限 RECONCILED — 仅 tree currentness；不代表端到端证明 |
+| CF-011 | G Applied 草案与 C/H 精确映射及跨 Owner 接受未完成 | G Phase 3.8.22 为设计草案；C review 标记映射未接受/未验证 | 不能声称精确最终请求已应用 | G + C + H + I + D + Storage | P0 OPEN — 精确字段映射、身份、持久化和恢复接受 |
+| CF-012 | C Provider Outcome、H wire 与 Storage recovery bundle 版本不一致 | C/H schema 版本及 Storage 报告引用版本存在差异；CI trigger pending | 版本漂移可能掩盖符合性故障 | C + H + Storage | OPEN — 单一兼容 bundle manifest 和绑定 manifest 的成功 CI |
+| CF-013 | Cedar PDP 候选与 I 授权权威边界 | 研究仅建议有限 Cedar 候选，未获生产批准；错误必须 fail closed | 产品 evaluator 可能被误当作 policy authority | I + Security Governance | CANDIDATE — wrapper vectors、撤销测试及 Owner 批准 |
+| CF-014 | SQLite local 与 PostgreSQL server profile 尚未裁决 | 研究将 L4 留空；缺少代表性 workload 和完整恢复证据 | 不能冻结数据库引擎或部署拓扑 | Storage + D + Engineering | OPEN — workload、原子性、HA、备份恢复及运维比较 |
+| CF-015 | 双语读者指南与详细规范合同的语言覆盖不一致 | 翻译状态显示多个详细 Owner 来源未开始；仅读者指南成对存在 | 规范语义可能在中文中缺失或漂移 | All Owners + A | OPEN — 逐合同语义对齐及 Owner 审查 |
+| CF-016 | 产品研究建议不等于架构批准 | PR #74–#79 均 Open/Draft/Unmerged；PR #89 非规范性 | 不得将产品视为已批准或 Brain 权威 | Product research Owners + Architecture Governance | OPEN — 精确 Owner ADR 和实测符合性证据 |
 
 ## 2. Priority order / 优先级
 
@@ -226,7 +247,6 @@ The historical W10 record counted 2/16 reconciled (12.5%): CF-006 semantic/ident
 
 **AC3 disposition: PARTIAL → PARTIAL.** 本节不升级为 PASS。
 
-**BILINGUAL-MANIFEST: COMPLETE**
 
 Recorded by the coordinating session acting under delegated Owner authority (operator instruction, 2026-11-29; not a natural-person signature). This section adds a disposition per conflict; it does not change any conflict's facts, evidence, impact or accountable owner as recorded in §1.
 
@@ -285,3 +305,29 @@ Recorded by the coordinating session acting under delegated Owner authority (ope
 **AC3 裁定：PARTIAL → PARTIAL（有条件推进，不升级为 PASS）。**
 
 本表补齐了 16 条冲突的 Owner disposition、裁定依据、责任方和机械重开/关闭条件，但 14 条仍未达到 `RECONCILED`。只有相应依赖交付、证据复核和 Owner 裁定实际落盘后，才可以重新计算 AC3。
+
+### 7.7 Owner disposition principles — English mirror
+
+1. RECONCILED is assigned only where an explicit decision artifact exists and the evidence is sufficient to show that the conflict has been resolved.
+2. DEFERRED means the Owner has explicitly postponed the decision and specified a mechanically testable condition for reopening.
+3. BLOCKED means an upstream deliverable or cross-Owner acceptance dependency remains incomplete; removing the blocker does not itself resolve the conflict.
+4. ACCEPTED_RISK is not assigned because there is no evidence that an Owner accepted the risk.
+5. OUT_OF_SCOPE is not assigned because there is no evidence that the conflict is outside the repository or requirements scope.
+
+### 7.8 What this disposition does not prove — English mirror
+
+The following boundaries must remain explicit; this table is not evidence that any of these facts has been established:
+
+- It does not prove implementation completion. For CF-007, CF-008, CF-011 and CF-012, the disposition does not prove physical atomicity, global Forget, Applied final-boundary behavior, or cross-component schema compatibility.
+- It does not prove product approval. CF-013, CF-014 and CF-016 do not approve Cedar, SQLite, PostgreSQL, or another candidate product for production architecture.
+- It does not prove that all normative source files are complete. CF-001 through CF-005 remain subject to Owner publication of canonical directories, source indexes, and exact-version pins.
+- It does not prove Chinese/English normative parity. CF-015 still requires per-contract parity and Owner review.
+- It does not prove PR merge or CI passage. This register does not change the status of PRs #66/#68/#71, #74–#79, #89, #92, or #94.
+- It does not prove end-to-end system acceptance. The bounded closure of CF-006 and CF-010 cannot establish schema, runtime, Provider Outcome, or C/Brain integration acceptance.
+- It does not make the 14 unresolved conflicts ignorable. DEFERRED and BLOCKED remain explicit governance obligations and must not be counted as reconciled.
+
+AC3 disposition: PARTIAL -> PARTIAL (conditional progress; not upgraded to PASS).
+
+The table supplies an Owner disposition, rationale, accountable party, and mechanical reopen/closure condition for all 16 conflicts, but 14 have not reached RECONCILED. AC3 may be recalculated only after the relevant dependencies are delivered, evidence is rechecked, and the Owner disposition is recorded.
+
+**BILINGUAL-MANIFEST: COMPLETE**

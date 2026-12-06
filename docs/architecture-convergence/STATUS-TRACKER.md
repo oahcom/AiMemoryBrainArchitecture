@@ -1,24 +1,24 @@
-**阶段定义**：
-- 正在进行多方案探索、设计权衡、架构收敛
-- **不是**功能实现阶段
-- 重点是设计验证，而非代码交付
+**阶段定义 / Phase definition**：
+- 正在进行多方案探索、设计权衡、架构收敛。/ Multiple options are being explored, design trade-offs assessed, and architecture converged.
+- **不是**功能实现阶段。/ **This is not** the feature-implementation phase.
+- 重点是设计验证，而非代码交付。/ The focus is design validation, not code delivery.
 
 
-- [x] 移动治理文件到 docs/governance/
-- [x] 创建架构收敛目录 docs/architecture-convergence/
-- [x] 更新 docs/README.md 添加阶段标记
+- [x] 移动治理文件到 docs/governance/ / Moved governance files to `docs/governance/`.
+- [x] 创建架构收敛目录 docs/architecture-convergence/ / Created `docs/architecture-convergence/`.
+- [x] 更新 docs/README.md 添加阶段标记 / Updated `docs/README.md` with the phase marker.
 
-- [x] 确定核心架构方案
-- [x] 完成关键设计决策记录
-- [x] 架构评审与收敛
-
-
-**真实属性优先于代理指标**：
-- ❌ 错误：用"文档行数"判断完整性
-- ✅ 正确：验证操作是否成功执行（commit SHA、文件存在、内容正确）
+- [x] 确定核心架构方案 / Determined the core architecture direction.
+- [x] 完成关键设计决策记录 / Completed key engineering-decision records.
+- [x] 架构评审与收敛 / Completed architecture review and convergence.
 
 
-- 2026-11-20: 创建本追踪器
+**真实属性优先于代理指标 / Actual properties take precedence over proxy metrics**：
+- ❌ 错误：用"文档行数"判断完整性。/ **Incorrect:** use document line count to judge completeness.
+- ✅ 正确：验证操作是否成功执行（commit SHA、文件存在、内容正确）。/ **Correct:** verify that the operation succeeded (commit SHA, file existence, and correct content).
+
+
+- 2026-11-20: 创建本追踪器 / Created this tracker.
 
 <!-- Historical record: ISSUE-2730-RT-CONVERGENCE-2026-12-04 -->
 ## 历史记录（锚点待核）/ Historical records (anchors unverified)
@@ -78,12 +78,12 @@ Issue #2730 的核心架构方案、关键设计决策记录、
 
 基线 / Baseline: `40afc35eb83761aa0f64dac893198bb064542a49`
 
-- 六份目标文件统一引用指定 commit，不再使用旧审查锚点。
-- 建立 SOT-F 唯一事实编号，并区分过期观察与缺失规范。
-- 对齐 V3 的单一 `brain.sqlite`、单一 `SqliteUnitOfWork`、D Fence 权威和 cursor/epoch 命名空间边界。
-- 明确生产发布门禁为 Suppressed，不将测试注入 authority 的 Published 分支视为生产授权。
-- 统一依赖边方向、Owner 和冲突登记指针。
+- 六份目标文件统一引用指定 commit，不再使用旧审查锚点。/ All six target files use the pinned commit rather than the obsolete review anchor.
+- 建立 SOT-F 唯一事实编号，并区分过期观察与缺失规范。/ Established unique SOT-F fact IDs and separated stale observations from missing specifications.
+- 对齐 V3 的单一 `brain.sqlite`、单一 `SqliteUnitOfWork`、D Fence 权威和 cursor/epoch 命名空间边界。/ Aligned the single V3 `brain.sqlite`, single `SqliteUnitOfWork`, D Fence authority, and cursor/epoch namespace boundaries.
+- 明确生产发布门禁为 Suppressed，不将测试注入 authority 的 Published 分支视为生产授权。/ Recorded the production publication gate as Suppressed; the Published branch under an injected test authority is not production authorization.
+- 统一依赖边方向、Owner 和冲突登记指针。/ Normalized dependency-edge direction, Owners, and conflict-register references.
 
-This entry describes the proposed documentation changes only. It does not claim that the patch has been merged or that CI has passed.
+本条仅描述拟议文档变更，不声称补丁已合并或 CI 已通过。/ This entry describes proposed documentation changes only; it does not claim that the patch has been merged or CI has passed.
 
 **BILINGUAL-MANIFEST: COMPLETE**

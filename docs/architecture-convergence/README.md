@@ -17,10 +17,10 @@ This directory contains non-normative architecture convergence material. It reco
 
 ### ⚠️ 使用警告
 
-- ❌ **不要**将这些文档作为实现的直接依据
-- ❌ **不要**引用这些文档作为系统设计的权威参考
-- ✅ **可以**阅读了解架构演化思路
-- ✅ **应当**参考 `docs/zh-CN/` 下的规范性文档
+- ❌ **不要**将这些文档作为实现的直接依据 / **Do not** use these documents as direct implementation instructions.
+- ❌ **不要**引用这些文档作为系统设计的权威参考 / **Do not** cite these documents as authoritative system-design references.
+- ✅ **可以**阅读了解架构演化思路 / **You may** read them to understand architectural evolution.
+- ✅ **应当**参考 `docs/zh-CN/` 下的规范性文档 / **Use** the normative documents under `docs/zh-CN/` as the authoritative references.
 
 ---
 
@@ -55,9 +55,9 @@ The list above defines the six-file scope of this convergence round. Other candi
 
 ## V3 冻结契约的地位 / Status of the V3 frozen contract
 
-V3 冻结契约已批准，但批准仅针对精确契约版本；不等于实现完成、生产发布获准或验收通过。生产发布门禁事实见 SOT-F-04。
+V3 冻结契约的历史精确版本已获批准，但批准仅适用于该精确版本。当前仓库文件版本不自动继承该历史审批；必须单独核验当前文件版本是否被审批覆盖。批准不等于实现完成、生产发布获准或验收通过。生产发布门禁事实见 SOT-F-04。
 
-The V3 frozen contract is approved, but approval applies only to its exact contract version. It does not mean implementation is complete, production publication is authorized, or acceptance has passed. See SOT-F-04 for production publication-gate facts.
+The exact historical V3 contract version was approved, but that approval applies only to that exact version. The current repository file version does not automatically inherit the historical approval; whether the current file version is covered must be verified separately. Approval does not mean implementation is complete, production publication is authorized, or acceptance has passed. See SOT-F-04 for production publication-gate facts.
 
 ## 生命周期 / Lifecycle
 

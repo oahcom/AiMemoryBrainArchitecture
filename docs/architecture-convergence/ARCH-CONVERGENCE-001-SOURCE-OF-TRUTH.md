@@ -195,7 +195,7 @@ This section is the sole fact-definition location for this directory. Other file
 | ID | 事实 / Fact | 证据锚点 / Evidence anchor | 限制 / Limit |
 |---|---|---|---|
 | SOT-F-01 | 本轮唯一主干基线为 `40afc35eb83761aa0f64dac893198bb064542a49`。/ The sole mainline baseline for this round is the pinned commit. | Commit SHA | 不混入其他工作区或历史 HEAD。/ Excludes other workspaces and historical HEADs. |
-| SOT-F-02 | V3 冻结契约 metadata 为 Approved；approved_version 为 `f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d`。/ V3 contract metadata is Approved with the stated approved version. | `13-engineering-decisions/architecture-freeze-v3-contract.md` metadata | 批准不证明实现或验收完成。/ Approval does not prove implementation or acceptance. |
+| SOT-F-02 | 历史获批精确版本：metadata 的 `approved_version` 为 `f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d`；当前仓库文件版本：本轮读取的文件版本与该历史批准版本不是同一版本；当前版本审批适用性：metadata 明示 `approval_applicability: Not-Applicable-To-Current-Version`，故当前文件版本不受该历史审批覆盖。/ Historically approved exact version: metadata `approved_version` is `f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d`; current repository file version: the file read in this round is not that approved version; applicability to the current version: metadata explicitly states `approval_applicability: Not-Applicable-To-Current-Version`, so the current file version is not covered by that historical approval. | `13-engineering-decisions/architecture-freeze-v3-contract.md` metadata, including `approved_version` and `approval_applicability` | 历史版本获批不等于当前文件版本获批，也不证明实现或验收完成。/ Historical-version approval does not approve the current file version and does not prove implementation or acceptance. |
 | SOT-F-03 | V3 Phase 1 规定单一 `brain.sqlite` 与单一 `SqliteUnitOfWork` 协调 canonical data、D Fence、accepted events、`compile_outbox` 和 admission ledger。/ V3 Phase 1 specifies one database file and one coordinating UoW for the listed writes. | V3 §2.2、§3.1、OD-01 | 架构要求不等于每条生产路径已实现。/ Contract requirement is not proof every production path implements it. |
 | SOT-F-04 | 生产适配器 `publication_participant_admitted=false`、`protected_visibility_authorized=false`；生产路径返回 `PublicationDisposition::Suppressed`。/ The production adapter has both authorization bits false and its production path returns Suppressed. | `crates/memory-compiler/src/publication_authority.rs:152-153`; `crates/memory-compiler/src/lib.rs:608,655,664` | 仅能得出生产发布受抑制；不得称缺陷已修或可发布。/ This establishes suppression only, not a fix or publishability. |
 | SOT-F-05 | 两项测试分别验证生产适配器 gate blocked/not published，以及 validated record commit 后 gate 仍 suppress。/ Two tests verify production-adapter blocking and continued suppression after validated-record commit. | `publication_authority.rs:507` `gate_returns_blocked_not_published_for_the_production_adapter`; `:573` `a_validated_record_confirms_the_commit_and_the_gate_still_suppresses` | 测试中注入 authority 的 Published 分支不构成生产授权。/ A test-injected Published authority is not production authorization. |
@@ -229,7 +229,6 @@ The prior observations below are not current facts for `40afc35`. UNKNOWN items 
 | SOT-N-04 | 生产发布从 Suppressed 转为可发布的授权 | 两个生产授权位的权威来源、门禁验证和 Owner 批准。/ Authority for both bits, gate verification, and Owner approval. |
 | SOT-N-05 | 全部规范性 Owner 文件的双语语义等价 | 逐文件配对、条款审查和 Owner review。/ Per-file pairing, clause review, and Owner review. |
 
-**BILINGUAL-MANIFEST: COMPLETE**
 
 **A status: IN PROGRESS — baseline and initial inventory verified; Owner-level approval provenance and several live ref discrepancies remain OPEN.**
 
@@ -242,3 +241,5 @@ A may proceed immediately with source pinning, path reconciliation, bilingual st
 A 可以立即继续来源固定、路径对账、双语状态清单和冲突登记；A 无权独立批准 B Fact/Claim、D/Storage 事务语义、I 全局 Forget、H Wire Schema 或技术选型。
 
 本报告不修改任何 Owner 合同，不批准 ADR，不合并 PR，也不授权实现。
+
+**BILINGUAL-MANIFEST: COMPLETE**

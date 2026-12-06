@@ -286,9 +286,8 @@ V3 approval, partial test passage, production gate status, and end-to-end accept
 
 依据 / Authority: SOT-F-02、SOT-F-08。
 
-**BILINGUAL-MANIFEST: COMPLETE**
 
-Workstream B remains **BLOCKED for implementation-ready canonical schema** until:
+**实施就绪的 canonical schema 仍处于 BLOCKED 状态，直至满足以下条件：** / Workstream B remains **BLOCKED for implementation-ready canonical schema** until:
 1. B Fact/Claim ADR is approved by the named governance authority.
 2. B/D/E consumer mapping and typed identity contract are accepted.
 3. D/Storage publish exact row ownership, transaction anchor and operation boundaries.
@@ -297,9 +296,9 @@ Workstream B remains **BLOCKED for implementation-ready canonical schema** until
 6. Evidence/Provenance record authority and retention/Forget behavior are explicit.
 7. B-TX-01..10 have executable fixtures and actual run evidence.
 
-Until then this document is a conditional architecture proposal, not a runnable implementation specification.
+在此之前，本文件是条件性架构提案，不是可运行实现规范。/ Until then this document is a conditional architecture proposal, not a runnable implementation specification.
 
-**No ADR is approved. No Owner contract is amended. No physical engine is selected. No tests are claimed as run.**
+**没有 ADR 获批；没有 Owner 合同被修改；没有物理引擎被选定；没有测试被声称已运行。/ No ADR is approved. No Owner contract is amended. No physical engine is selected. No tests are claimed as run.**
 
 **B 工作流仍因以下条件未满足而阻塞规范 Schema 的实现冻结：**
 1. B Fact/Claim ADR 由正式治理决策机构批准；
@@ -313,3 +312,5 @@ Until then this document is a conditional architecture proposal, not a runnable 
 在此之前，本文件只是条件性架构提案，不是可运行实现规范。
 
 本文件不批准 ADR、不修改 Owner 合同、不选择物理数据库，也不声称测试已运行。
+
+**BILINGUAL-MANIFEST: COMPLETE**
