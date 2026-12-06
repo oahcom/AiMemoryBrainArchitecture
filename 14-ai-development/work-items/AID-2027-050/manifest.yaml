@@ -93,7 +93,7 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-050/session-evidence.md"
 
 implementation:
-  status: DISPATCHED
+  status: IN_PROGRESS
   summary: >-
     Set lifecycle.approval.decision_status to Under-Review on the six
     changed document copies (Approved no longer describes the changed body),
@@ -110,6 +110,13 @@ implementation:
     - "14-ai-development/work-items/AID-2027-050/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-050/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "PASS: scripts/ci/check_approved_status_provenance.py - the six PR findings are gone; only the four base-revision findings remain"
+    - "PASS: scripts/check_traceability.py --index-only"
+    - "PASS: scripts/ci/check_manifest_parse.py (412 manifests, 0 failed)"
+    - "PASS: scripts/ci/check_pr_body_path_claims.py (8/8 claims, 0 violations)"
+    - "PASS: scripts/check_bilingual_docs.py (10 changed paths, 0 new gaps)"
+    - "PENDING: fresh exact-head CI observation of Session Evidence, Repository hygiene and GOV-DOC-002"
 
 review:
   required: true
