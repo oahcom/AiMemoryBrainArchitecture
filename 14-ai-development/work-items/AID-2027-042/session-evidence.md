@@ -38,6 +38,29 @@ implementing_ai_session: 6b1511b3-7abc-83ec-88b9-58454b1a8651
 - Required conflict rule: any item that belongs to another Owner is written as a constraint statement plus a reference, and is never frozen on that Owner's behalf.
 - Returned mechanical judgements fed back to the session: the bilingual clause-set comparison, the HTML-tag scan, the forty-hex-character scan with `git cat-file -t` verification, and the table-row and section-structure comparisons.
 
+## Controlling architecture basis
+
+```yaml
+controlling_architecture_basis.document.zh: 13-engineering-decisions/architecture-freeze-v3-contract.md
+controlling_architecture_basis.document.en: 13-engineering-decisions/architecture-freeze-v3-contract.en.md
+controlling_architecture_basis.approved_version_scheme.zh: content-hash
+controlling_architecture_basis.approved_version_scheme.en: content-hash
+controlling_architecture_basis.approved_version_value.zh: f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d
+controlling_architecture_basis.approved_version_value.en: a41a29aa6ea79712fdb1db9b14ae95a9e61ec400cdd313ce498367670b592a01
+controlling_architecture_basis.approval_decision_date: 2026-12-02
+controlling_architecture_basis.approval_scope: Full-document
+controlling_architecture_basis.approval_applicability: Not-Applicable-To-Current-Version
+controlling_architecture_basis.current_content_sha256.zh: 10255af3627404fd61ce23531fd1a8b4a65cef48f09c40dbbc25e45a80860371
+controlling_architecture_basis.current_content_sha256.en: 3f1e1afc893d7a420649a9f1b5e4f189d2a896b04d294080c3cd1238f7777501
+controlling_architecture_basis.current_git_blob.zh: cee037f007882d9e2fdc55e3509c800dd5a22b37
+controlling_architecture_basis.current_git_blob.en: 3b49c190779378fbd07922de054089f1da34af9c
+controlling_architecture_basis.binding_basis: Owner approval record and the 2026-12-06 track instruction establish this as the controlling reference; approval is bound to the approved_version content hashes, and the current contents have not been re-approved.
+controlling_architecture_basis.not_proven: This work item does not claim that the current V3 contents are approved or that approval applicability has been restored.
+```
+
+- Approval is bound to the `approved_version` content hashes. The current files' SHA-256 values differ from those approved hashes; therefore `approval_applicability` is `Not-Applicable-To-Current-Version`.
+- This work item does not claim that the current V3 contents have been re-approved or that this applicability can be restored by this work item. Restoring applicability requires the approver to approve the current content again.
+
 ## AI-visible output
 
 - The step-one convergence design: all seventeen files retained, none deleted, merged, superseded, or moved; ten rewrites and seven keeps; the bilingual manifest judged by semantic equivalence rather than heading presence; historical SHAs retained as historical snapshots rather than refreshed.
