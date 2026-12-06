@@ -43,19 +43,37 @@ scope:
   non_goals:
     - "No changes to 00-governance/**."
     - "Exactly one appended row for AID-2027-025 in 14-ai-development/work-items/INDEX.md; no other INDEX.md changes."
-    - "No new refs/heads/aid-claims/* claim ref."
+    - "No mutation of the existing create-only claim ref or append-only claim events; the existing claim ref remains immutable."
     - "No changes to governance scripts, .github/**, crates/**, or benchmarks/**."
     - "No claim of exact-Head CI success, independent review, or Owner acceptance."
-    - "No claim that Work Item membership or claim gates are satisfied."
+    - "No claim that PR_BOUND event validation, independent review, or Owner acceptance is satisfied."
 
 evidence:
   - type: session_evidence
     description: >-
       Retrospective record of the AI-assisted documentation convergence
-      associated with PR #2866. The implementing session identity is not
-      independently recorded.
+      associated with PR #2866. The implementing session reference is recorded,
+      but its ownership is not independently verified.
     path: "14-ai-development/work-items/AID-2027-025/session-evidence.md"
     verification_status: RECORDED_WITH_LIMITATIONS
+  - type: aid_claim_record
+    description: >-
+      The create-only claim ref exists and points to commit
+      2b2ae6af9540b09f0fb99dbb5884049b8fb77300. Its immutable record declares
+      AID-2027-025, status CLAIMED, manifest path
+      14-ai-development/work-items/AID-2027-025/manifest.yaml, pull_request_number
+      2866, source_branch docs/pure-arch-m05-arch-conv-part2, and issue_number
+      null. No append-only PR_BOUND event ref was found for this work item;
+      this records the claim record PR reference without asserting a
+      validator-authorized PR_BOUND event.
+    path: "scripts/ci/aid-claims/records/AID-2027-025.yaml"
+    claim_ref: "refs/heads/aid-claims/AID-2027-025"
+    claim_commit: "2b2ae6af9540b09f0fb99dbb5884049b8fb77300"
+    pull_request_number: 2866
+    source_branch: "docs/pure-arch-m05-arch-conv-part2"
+    issue_number: null
+    pr_bound_event_status: NOT_PRESENT
+    verification_status: CLAIM_REF_AND_RECORD_VERIFIED
   - type: prompt_snapshot
     description: >-
       Owner-specified snapshot identity. The actual snapshot bytes were not
@@ -109,11 +127,12 @@ session_evidence:
 implementation:
   status: BLOCKED
   summary: >-
-    The seven architecture-convergence documents are present in PR #2866.
-    Work Item evidence registration remains incomplete: the exact prompt
-    snapshot has not been verified, and the Owner ruling prohibits both an
-    INDEX row and a claim ref, leaving Work Item membership and claim gates
-    unsatisfied.
+    The seven architecture-convergence documents and the AID-2027-025 INDEX
+    row are present in PR #2866. The create-only claim ref exists; its record
+    declares PR #2866 and the expected source branch, but no PR_BOUND event ref
+    is present, so a completed validator-authorized PR binding is not asserted.
+    The prompt snapshot remains NOT_VERIFIED, GOV-DOC-002 DM-14 remains red,
+    and independent review and Owner acceptance remain unassigned.
   files_changed:
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md"
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md"
@@ -125,6 +144,7 @@ implementation:
     - "14-ai-development/work-items/AID-2027-025/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-025/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
   tests:
     - >-
       Owner-reported local GOV-DOC-002 result with five metadata blocks absent:
@@ -133,7 +153,13 @@ implementation:
       Owner-reported local GOV-DOC-002 result with five metadata blocks present:
       DM-01 clean; DM-14 FAIL, five stale declared-backlog baseline paths.
     - >-
-      Exact-Head CI is not asserted. Independent review is not asserted.
+      Historical pre-consolidation pull_request workflow results for exact
+      HEAD b060cbd29f9cb2a655c99f59e9754cd82f2f8e28: 13 runs completed, 10
+      succeeded and 3 failed. The failures were Test reachability canary run
+      47650699159, Architecture document management gate run 47650699196, and
+      Repository hygiene run 47650699145. These historical results do not
+      validate the consolidated commit. No local tests or exact-HEAD CI runs
+      are claimed for the consolidated commit. Independent review is pending;
       Owner acceptance is not asserted.
 
 review:

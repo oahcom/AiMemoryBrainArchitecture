@@ -3,7 +3,7 @@
 Retrospective AI-assisted architecture-document convergence record for
 `oahcom/AiMemoryBrainArchitecture` PR #2866.
 
-The PR is based on `main`. Throughout this record, the PR revision is referred to as "the head that contains this file". No literal head SHA is pinned because every commit that updates this record necessarily changes that head.
+The PR base is `main` at `40afc35eb83761aa0f64dac893198bb064542a49`. This record intentionally does not embed the resulting consolidated HEAD SHA: the canonical current HEAD is the GitHub PR head metadata and the synchronized PR body, avoiding a metadata self-reference loop. The pre-consolidation PR HEAD inspected for this correction was `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`; historical validation observations below apply only to that SHA.
 
 The work concerns seven architecture-convergence documents under
 `docs/architecture-convergence/`.
@@ -30,7 +30,7 @@ The required architectural invariants included:
 - Restore cannot resurrect forgotten content.
 - Authorization follows commit-then-disclose.
 
-The task scope comprises the seven architecture-convergence documents, the AID-2027-025 evidence artifacts, and exactly one appended row for AID-2027-025 in `14-ai-development/work-items/INDEX.md`; no other INDEX change is permitted. The document-scope registry remains byte-identical; governance scripts, `.github/**`, `crates/**`, and `benchmarks/**` remain unchanged; no new `refs/heads/aid-claims/*` ref is created.
+The task scope comprises the seven architecture-convergence documents, the AID-2027-025 evidence artifacts, and exactly one INDEX row for AID-2027-025; no other INDEX change is permitted. The document-scope registry remains byte-identical; `00-governance/**`, `scripts/**`, `.github/**`, `crates/**`, and `benchmarks/**` remain unchanged. The existing create-only claim ref `refs/heads/aid-claims/AID-2027-025` points to `2b2ae6af9540b09f0fb99dbb5884049b8fb77300`; its record declares PR #2866 and the expected source branch, but no append-only `PR_BOUND` event ref was found. This documentation-only correction neither mutates the claim ref nor creates a claim event.
 
 The Owner supplied the intended prompt snapshot identity:
 
@@ -45,7 +45,7 @@ the specified digest and byte count have been independently confirmed.
 
 ## AI-visible output
 
-The PR head contains the following seven architecture-document changes:
+The pre-consolidation PR HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28` contained the following seven architecture-document changes:
 
 1. `ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` — distinguishes
    GAP_PRESENT, NO_GAP, and GAP_UNKNOWN; requires issuer-verifiable evidence
@@ -67,7 +67,7 @@ The PR head contains the following seven architecture-document changes:
    minimum runnable architecture with the frozen transaction and workspace
    constraints.
 
-The changed-file set for the head that contains this file consists of the seven architecture-convergence documents:
+At pre-consolidation PR HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`, the changed-file set consisted of the seven architecture-convergence documents:
 
 - `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`
 - `docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTEXT-APPLIED-RUNTIME.md`
@@ -86,18 +86,20 @@ stale `declared-backlog.baseline` memberships under DM-14. This evidence
 record preserves DM-14 as the red arm if the seven-document convergence
 is retained. No registry edit is proposed.
 
-Exact-Head CI conclusions are taken from GitHub check runs inspected for the head that contains this file. They are direct observations of those check runs, not Owner-reported assertions or inferences from the base commit. These observations apply only to the inspected head; after any subsequent head change, its check runs must be inspected again. No earlier-head run identifiers or conclusions are represented as current.
+## Historical validation — pre-consolidation HEAD only
 
-Exact-Head CI success is not asserted. Independent review is not asserted.
-Owner acceptance is not asserted.
+GitHub Actions returned 13 completed `pull_request` workflow runs for pre-consolidation HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`: 10 succeeded and 3 failed. Successful runs: Rust Phase 1 Workspace Tests `47650699430`; Session identity ratchet `47650699193`; Work item ID claim `47650699211`; BMCP conformance canary `47650699177`; Branch freshness `47650699185`; Session Evidence Gate `47650699317`; Bilingual documentation gate `47650699202`; Required context drift `47650699212`; Architecture Gates `47650699241`; Existing gates `47650699179`. Failed runs: Test reachability canary `47650699159`; Architecture document management gate `47650699196`; Repository hygiene `47650699145`.
+
+These are historical results for the pre-consolidation HEAD only. No test command or GitHub Actions result is claimed for the consolidated commit. Its exact HEAD is recorded in the PR metadata/body after publication. Independent exact-HEAD review remains pending; Owner acceptance is not asserted.
 
 ## Evidence provenance classification
 
 ### (a) Facts directly observed in this session
 
-- GitHub PR metadata and the contents of the manifest, this session-evidence file and the minimum-runnable-architecture document were inspected directly for the head that contains this file.
+- The claim ref `refs/heads/aid-claims/AID-2027-025` resolves to commit `2b2ae6af9540b09f0fb99dbb5884049b8fb77300`; that commit contains the claim record naming PR #2866 and source branch `docs/pure-arch-m05-arch-conv-part2`, with `issue_number: null`. A read-only matching-ref query returned no `aid-claim-events/AID-2027-025/` refs; therefore no PR_BOUND event is claimed.
+- GitHub PR metadata and the contents of the manifest, this session-evidence file and the minimum-runnable-architecture document were inspected directly at pre-consolidation HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`.
 - The changed-file set was checked against GitHub's base-to-head comparison. It consists of the seven architecture-convergence documents, the three AID-2027-025 files, and the single appended AID-2027-025 row in `14-ai-development/work-items/INDEX.md`.
-- GitHub check runs were inspected for the head that contains this file. Exact-Head CI conclusions in this record are observations from those check runs, not Owner assertions. They are valid only for the inspected head and must be re-observed after a head change.
+- GitHub Actions workflow runs were inspected for pre-consolidation HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28`; the run IDs and outcomes are recorded above. They do not validate the consolidated commit.
 
 ### (b) Facts reported by the Owner
 
@@ -108,4 +110,4 @@ Owner acceptance is not asserted.
 
 - The implementing session reference `6b1510a8-2ae8-83ec-bb71-db0b06221b96` is recorded in the manifest and above, but its ownership has not been independently confirmed. The session orchestration lookup returned `SESSION_OWNERSHIP_UNKNOWN`; this record does not claim that the registry verified the implementing actor.
 - The link between the recorded prompt snapshot and the exact bytes consumed by the implementing session remains `NOT_VERIFIED`. A recorded path, digest or byte count does not independently prove which prompt bytes were executed.
-- Historical observations in the 2026-11-18 addendum have not been revalidated against the head that contains this file.
+- Historical observations in the 2026-11-18 addendum have not been revalidated against pre-consolidation HEAD `b060cbd29f9cb2a655c99f59e9754cd82f2f8e28` or the consolidated HEAD.
