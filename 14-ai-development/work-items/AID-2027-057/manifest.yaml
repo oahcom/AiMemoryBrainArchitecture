@@ -1,0 +1,122 @@
+work_item_id: AID-2027-057
+title: "Register PR #2848 Applied Evidence contract review and Session Evidence"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Documentation-only work-item registration and evidence packaging for PR #2848.
+  The normative INVALID_REGION_SPAN clarification is already present in the three
+  authorized document mirrors; no runtime, Rust, or CI implementation is changed.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+tracking_issue: "#1871"
+prompt_file: "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
+prompt_sha256: "a9921438ab387fcb961be75b81adb89a6dfaeeed8e77d509c9b28c4fdacca1c4"
+prompt_bytes: 3194
+prompt_file_blob_sha: "53a24fc8b18eb6b8c23d6744585fe5245439fb0b"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Record the PR #2848 documentation correction and its genuine conversation
+    evidence under the Owner-assigned AID-2027-057, then establish the immutable
+    claim ref and its authoritative ledger projection with the repository tool.
+  in_scope:
+    - "07-agent-integration/applied-evidence-contract.md"
+    - "docs/en/07-agent-integration/applied-evidence-contract.md"
+    - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    - "14-ai-development/work-items/AID-2027-057/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-057/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "scripts/** source changes; claim tool may write only its remote claim and projection refs"
+    - ".github/**, Rust code, governance, approvals, and existing AID work items"
+  contract:
+    - "The manifest records Issue #1871 and references this prompt snapshot and session evidence file."
+    - "The session evidence records the exact conversation identifier supplied for this session."
+    - "AID-2027-057 is bound immutably to PR #2848 and projected to the work-item claims ledger."
+
+evidence:
+  - type: normative-documentation
+    description: >-
+      The canonical Applied Evidence contract and its English and Chinese mirrors
+      define INVALID_REGION_SPAN independently, including missing or malformed
+      fields, negative values, reversed or out-of-bounds intervals, arithmetic
+      overflow, length equations, and validation precedence.
+    path: "07-agent-integration/applied-evidence-contract.md"
+    verification_status: VERIFIED
+  - type: prompt-integrity
+    description: >-
+      Captured the exact Owner task prompt including its P0 tool-discovery reminder;
+      pinned its SHA-256 and Git blob identity in this manifest.
+    path: "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-057/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-057/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: reference
+  - path: "07-agent-integration/applied-evidence-contract.md"
+    relationship: normative
+  - path: "docs/en/07-agent-integration/applied-evidence-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+    relationship: reference
+
+session_evidence:
+  - role: documentation_review_and_work_item_registration
+    issue_refs:
+      - "#1871"
+    implementing_ai_session: "6b150e60-0700-83e8-8f95-9b71abed31f8"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
+    executed_prompt_sha256: "a9921438ab387fcb961be75b81adb89a6dfaeeed8e77d509c9b28c4fdacca1c4"
+    executed_prompt_bytes: 3194
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-057/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Recorded the existing bilingual INVALID_REGION_SPAN contract correction and
+    this conversation's session evidence. The claim and ledger operations are
+    executed by scripts/ci/claim_work_item.py against their dedicated remote refs;
+    no scripts files are added to the PR branch.
+  files_changed:
+    - "14-ai-development/work-items/AID-2027-057/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-057/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "07-agent-integration/applied-evidence-contract.md"
+    - "docs/en/07-agent-integration/applied-evidence-contract.md"
+    - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --workspace"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/main"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_line_endings.py"
+    - "git diff --check"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT conversation 6b150e60-0700-83e8-8f95-9b71abed31f8"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
