@@ -51,9 +51,14 @@ _NEGATIVE_TEST_RE = re.compile(
     r"\bwill\s+(?:be\s+)?(?:run|executed|tested)\b|"
     r"\b(?:are|is|was|were)\s+planned\s+to\s+(?:be\s+)?"
     r"(?:run|execute|executed|test|tested)\b|"
+    r"(?<!completed )(?<!executed )(?<!finished )(?<!ran )"
+    r"(?<!completed all )(?<!completed the )"
+    r"(?<!executed all )(?<!executed the )"
+    r"(?<!finished all )(?<!finished the )"
+    r"(?<!ran all )(?<!ran the )"
     r"\bplanned\s+(?:validation|testing|test|tests|execution)\b|"
     r"\bto\s+be\s+(?:run|executed|tested)\b|"
-    r"(?:计划(?:执行|测试|验证)|待(?:执行|测试|验证))",
+    r"(?<![按照完成])计划(?:执行|测试|验证)|待(?:执行|测试|验证)",
     re.IGNORECASE,
 )
 _UNVERIFIED_RE = re.compile(
@@ -571,9 +576,8 @@ def _question_failures(
 
     testing = response.q3_practical_testing
     positive_testing = re.search(
-        r"实测|实际执行|真实环境|运行结果|测试通过|执行结果|"
-        r"\b(?:executed|ran|run|passed|integration test|end-to-end|"
-        r"production-like|real environment)\b",
+        r"实测|实际执行|已按计划执行|已执行|运行结果|测试通过|执行结果|"
+        r"\b(?:executed|ran|passed)\b",
         testing,
         re.IGNORECASE,
     )

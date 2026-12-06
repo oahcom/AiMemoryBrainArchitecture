@@ -695,6 +695,33 @@ class BrakeGateTestCase(unittest.TestCase):
                 self.assertFalse(decision.approved)
                 self.assertIn("q3_practical_testing", decision.failed_questions)
 
+    def test_q3_completed_planned_testing_is_not_rejected(self):
+        for statement in (
+            "Completed all planned validation: executed pytest in staging (136 passed, 0 failed).",
+            "Executed all planned tests in staging environment (136 passed, 0 failed).",
+            "已按计划执行全部集成测试并在真实环境验证通过（136 passed，0 failed）。",
+            "已完成计划测试和回归验证，实测通过（136 passed，0 failed）。",
+        ):
+            with self.subTest(statement=statement):
+                answers = dict(ENGLISH)
+                answers["q3_practical_testing"] = statement
+                decision = evaluate(make_response(answers))
+                self.assertTrue(decision.approved)
+                self.assertNotIn("q3_practical_testing", decision.failed_questions)
+
+    def test_q3_environment_and_coverage_descriptions_are_not_execution_evidence(self):
+        for statement in (
+            "Integration tests can run in the staging environment after merge; this staging environment supports the required command coverage.",
+            "End-to-end coverage is documented for our production-like real environment in the staging handbook.",
+            "该方案适用于真实环境中的端到端场景，目前仅完成了架构设计与文档评审。",
+        ):
+            with self.subTest(statement=statement):
+                answers = dict(ENGLISH)
+                answers["q3_practical_testing"] = statement
+                decision = evaluate(make_response(answers))
+                self.assertFalse(decision.approved)
+                self.assertIn("q3_practical_testing", decision.failed_questions)
+
 
 if __name__ == "__main__":
     unittest.main()
