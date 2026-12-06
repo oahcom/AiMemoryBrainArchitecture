@@ -213,7 +213,7 @@ v1 的封闭 region registry 定义如下。`region_id` 是精确、区分大小
 
 Verifier 必须依据完整 inventory 和精确 request 字节应用以下规则：
 
-1. 分别验证每条逻辑 region 记录和每条 fragment 记录。每个 `region_id` 必须是 registry 中的精确成员；每个 `region_instance_id` 必须且只能标识一条逻辑 region 记录；每个 `fragment_id` 必须全局唯一。对每条存在的逻辑 region 记录，`region_start_byte`、`region_end_byte` 和 `region_byte_length` 必须全部存在，且均为非 boolean 整数和非负值；必须满足 `0 <= region_start_byte <= region_end_byte <= len(R)`、`region_byte_length = region_end_byte - region_start_byte`，以及 `region_end_byte = region_start_byte + region_byte_length`，并使用无溢出的 checked arithmetic。span 字段缺失或格式错误、offset/length 为负数、区间倒置、end 超出 `R`、算术溢出或任一长度等式不成立，均分类为 `INVALID_REGION_SPAN`。必须先验证每条逻辑 region span，再检查 region 重复、fragment span、entry span 或 span 相交。inventory/request 整体不可用仍分类为 `SNAPSHOT_UNAVAILABLE`；记录存在但逻辑 region span 格式错误则分类为 `INVALID_REGION_SPAN`。未知标识符、缺失记录、重复身份、无效 fragment/entry 整数值或越界/负数 fragment/entry span，按各自独立定义的分类 fail-closed。
+1. 分别验证每条逻辑 region 记录和每条 fragment 记录。每个 `region_id` 必须是 registry 中的精确成员；每个 `region_instance_id` 必须且只能标识一条逻辑 region 记录；每个 `fragment_id` 必须全局唯一。对每条存在的逻辑 region 记录，`region_start_byte`、`region_end_byte` 和 `region_byte_length` 必须全部存在，且均为非 boolean 整数和非负值；必须满足 `0 <= region_start_byte <= region_end_byte <= len(R)`、`region_byte_length = region_end_byte - region_start_byte`，以及 `region_end_byte = region_start_byte + region_byte_length`，并使用无溢出的 checked arithmetic。span 字段缺失或格式错误、offset/length 为负数、区间倒置、end 超出 `R`、算术溢出或任一长度等式不成立，均分类为 `INVALID_REGION_SPAN`。必须先验证每条逻辑 region span，再检查 region 重复、fragment span、entry span 或 span 相交。inventory/request 整体不可用仍分类为 `SNAPSHOT_UNAVAILABLE`；记录存在但逻辑 region span 格式错误则分类为 `INVALID_REGION_SPAN`。未知标识符、缺失记录、重复身份、fragment/entry index 缺失、类型、范围错误使用 `INDEX_FIELD_MISSING`、`INDEX_TYPE_INVALID`、`INDEX_OUT_OF_RANGE`；entry span 缺失/类型/溢出/边界/长度错误使用下文穷尽定义的专用 code。
 2. 必须恰好存在一个逻辑 `brain-managed-memory` region instance。对于有 `N` 个 entry 的 snapshot，必须恰好有 `N` 个 managed fragments，且每个 fragment 必须绑定且仅绑定一个 entry。按 `fragment_index` 排序后，index 必须精确为 `0..N-1`；在位置 `i`，必须满足 `fragment_index = entry_index = i`，且 `entry_ref` 必须等于权威 snapshot 的 `entries[i].entry_id`。第二个 managed region instance 产生 `DUPLICATE_REGION`；managed fragment 缺失或额外产生 `FRAGMENT_COUNT_MISMATCH`；fragment index 重复为 `FRAGMENT_INDEX_DUPLICATE`；index 有 gap 为 `FRAGMENT_INDEX_GAP`；index/entry 位置或引用不一致为 `FRAGMENT_ENTRY_BINDING_MISMATCH`。禁止依据到达顺序推断或修补 index。
 3. 对 index 为 `i` 的每个 fragment，令 `E = UTF8(snapshot.entries[i].rendered_content)`，`S = R[entry_start_byte:entry_end_byte]`。Verifier 必须先验证上述三个 span/length 等式并确认区间位于 `R` 内；然后必须逐字节要求 `entry_byte_length = len(E) = snapshot.entries[i].rendered_bytes` 且 `S == E`。禁止对 `S` 解码再编码、Unicode normalization、换行转换、trim、移除 delimiter 或任何其他转换。无法定位区间为 `ENTRY_BYTES_UNLOCATABLE`；区间/长度等式无效或越界为 `ENTRY_SPAN_INVALID`；字节长度不一致为 `ENTRY_BYTE_LENGTH_MISMATCH`；任一字节不相等为 `ENTRY_BYTES_MISMATCH`。
 4. 依据定义，每个 managed fragment 的完整字节 span 就是其绑定 entry 的字节 span；不存在独立的 fragment 字节 offset。按 `entry_index` 排序后，各区间必须两两不相交且连续：每个 fragment 的 `entry_start_byte` 必须等于前一个 fragment 的 `entry_end_byte`；首尾边界必须分别等于逻辑 managed region 的 start/end。因此 managed region 内不得存在未绑定、重复或被多个 entry 共同占用的字节。任何相交为 `ENTRY_SPAN_OVERLAP`；任何 gap、未覆盖 region 字节或 region 边界不匹配为 `ENTRY_SPAN_GAP`。逻辑 managed-region span 不得与任何 protected-region span 相交；此类相交或 managed entry reference 被分配到 protected region 均为 `PROTECTED_REGION_OVERLAP`。其他 region span 相交为 `REGION_SPAN_OVERLAP`。半开区间首尾相接不属于相交。零长度 entry 区间仅当其 snapshot `rendered_content` 为空且 `rendered_bytes = 0` 时有效；多个此类空 entry 区间可以共享同一 offset 而不构成重叠，但每个仍必须具有独立 fragment 和 index。
@@ -222,21 +222,23 @@ Verifier 必须依据完整 inventory 和精确 request 字节应用以下规则
 
 
 
-**Failure code 触发条件表（强制；每个缺陷只归入一个主分类）。** 按下表顺序执行；一个缺陷一旦分类，不得再将同一根因归入后续 code。彼此独立的缺陷仍可产生多个 codes。
+**Span/index 穷尽失败分类（规范性）。** 按以下顺序执行；一个根因只产生一个主 code，独立缺陷可产生额外 codes。
 
-| Failure code | 精确触发条件 | 主分类规则 |
-|---|---|---|
-| `INVALID_REGION_SPAN` | 存在的逻辑 region record 中，`region_start_byte`、`region_end_byte` 或 `region_byte_length` 缺失、不是整数、为 boolean 或为负数；`region_start_byte > region_end_byte`；`region_end_byte > len(R)`；checked 加/减法溢出；或 `region_byte_length = region_end_byte - region_start_byte`、`region_end_byte = region_start_byte + region_byte_length` 任一等式不成立。 | 仅用于逻辑 region span 的算术、类型或边界错误。inventory 可用且 region identity 已确认后检查，但必须先于 duplicate-region、fragment/entry-span 和 overlap 检查。逻辑 region span 缺陷不得分类为 `ENTRY_SPAN_INVALID`。 |
-| `ENTRY_CONTENT_MISMATCH` | 绑定 entry 的任一权威身份/内容元数据字段（`entry_id`、`memory_id`、`memory_version_id` 或 `content_hash`）与相同 `entry_index` 的 snapshot entry 不一致。 | 仅用于元数据不一致；不得用于 rendered bytes 差异。 |
-| `RENDERED_BYTE_COUNT_MISMATCH` | snapshot 级 `rendered_bytes` 总数不等于逐项核验后的 entry `rendered_bytes` 总和，或独立声明的 managed-region rendered-byte 总数不等于该核验总和。 | 仅用于聚合总数不一致；单个 entry 计数不一致使用 `ENTRY_BYTE_LENGTH_MISMATCH`。 |
-| `ENTRY_BYTE_LENGTH_MISMATCH` | 对于 span 有效且可定位的 entry，`entry_byte_length`、`len(UTF8(rendered_content))` 与该 snapshot entry 的 `rendered_bytes` 未全部相等。 | 仅用于单 entry 长度/计数不一致；在字节相等比较前判定。 |
-| `ENTRY_BYTES_MISMATCH` | span 有效且其字节长度等于预期 UTF-8 字节长度，但 `R[start:end]` 与 `UTF8(rendered_content)` 不逐字节相等。 | 仅用于精确字节内容不一致；不得用于元数据或长度不一致。 |
-| `ENTRY_SPAN_INVALID` | entry offset 为负、倒置、超出 `R`，或不满足 `end = start + declared_length`。 | 仅用于 span 算术/边界错误；对该 entry 优先于长度和内容比较。 |
-| `ENTRY_BYTES_UNLOCATABLE` | assembler 无法在冻结的最终 request 中提供唯一 entry span，或解析该 span 所需的 inventory/request identity 缺失。 | 不可定位与已提供但无效的 span 是不同情况。 |
+| Code | 精确判定条件 |
+|---|---|
+| `INVALID_REGION_SPAN` | 已存在 region 缺少必需 span 字段、值为 boolean/非整数/负数、边界倒置、end 超出 `len(R)`、checked arithmetic 溢出或任一 region 长度等式不成立。inventory/identity 可用后检查，先于重复/fragment/entry/相交检查。 |
+| `INDEX_FIELD_MISSING` | fragment 缺少 `fragment_index` 或 `entry_index`；诊断指出字段名。 |
+| `INDEX_TYPE_INVALID` | 任一 index 为 boolean 或非整数（含数字字符串/浮点数）；诊断指出字段名。 |
+| `INDEX_OUT_OF_RANGE` | 任一 index 是整数但不在 `0..2^64-1`；禁止转换/回绕；诊断指出字段名。 |
+| `ENTRY_SPAN_FIELD_MISSING` | 可定位 entry 缺少 `entry_start_byte`、`entry_end_byte`、`entry_byte_length` 任一字段。 |
+| `ENTRY_SPAN_TYPE_INVALID` | 已提供的 entry span 字段为 boolean 或非整数（含数字字符串/浮点数）。 |
+| `ENTRY_SPAN_OVERFLOW` | 验证 `end = start + length` 或 `length = end - start` 的 checked unsigned-64 加/减法溢出；禁止回绕/饱和。 |
+| `ENTRY_SPAN_INVALID` | 整数字段有效且无溢出，但 offset/length 为负数、`start > end` 或端点超出 `R`。 |
+| `ENTRY_SPAN_LENGTH_MISMATCH` | span 在范围内，但不满足 `length = end - start` 或 `end = start + length`。 |
+| `ENTRY_BYTE_LENGTH_MISMATCH` | span 有效且可定位，但声明 `entry_byte_length`、rendered content UTF-8 字节长度、snapshot `rendered_bytes` 未全部相等。 |
+| `ENTRY_BYTES_MISMATCH` | span 有效且长度相等，但 request slice 与 UTF-8 rendered content 不逐字节相等。 |
 
-单个 entry 的判定优先级为：span 不可定位；span 无效；单 entry 字节长度不一致；字节内容不一致。`ENTRY_CONTENT_MISMATCH` 独立检查 snapshot 元数据，绝不能替代上述四项。`RENDERED_BYTE_COUNT_MISMATCH` 仅在逐 entry 计数检查之后评估，且只适用于聚合总数。对同一个观测差异，禁止发出两个 codes。
-
-只有 failure-code 集合为空时，Verifier 才返回 `COMPLETE`。否则返回 `INCOMPLETE` 及全部适用 codes；若接口只能返回一个主 code，则按以下固定优先级选择第一个适用项：`SNAPSHOT_UNAVAILABLE`、`UNKNOWN_REGION`、`INVALID_REGION_SPAN`、`DUPLICATE_REGION`、`MISSING_MANAGED_REGION`、`FRAGMENT_COUNT_MISMATCH`、`FRAGMENT_INDEX_DUPLICATE`、`FRAGMENT_INDEX_GAP`、`FRAGMENT_ENTRY_BINDING_MISMATCH`、`ENTRY_BYTES_UNLOCATABLE`、`ENTRY_SPAN_INVALID`、`ENTRY_BYTE_LENGTH_MISMATCH`、`ENTRY_BYTES_MISMATCH`、`ENTRY_SPAN_OVERLAP`、`ENTRY_SPAN_GAP`、`PROTECTED_REGION_OVERLAP`、`REGION_SPAN_OVERLAP`、`DUPLICATE_ENTRY`、`MISSING_ENTRY`、`EXTRA_ENTRY`、`ENTRY_ORDER_MISMATCH`、`ENTRY_CONTENT_MISMATCH`、`RENDERED_BYTE_COUNT_MISMATCH`、`DIGEST_MISMATCH`。主 code 不得抑制记录其他已检测到的失败。任何非空 failure set 均映射为 `INCOMPLETE`/Unknown，并禁止 Full Applied。
+每个 fragment：排序/绑定前依次检查 index 缺失、类型、范围。每个 entry：依次检查 `ENTRY_BYTES_UNLOCATABLE`、span 字段缺失、span 类型、溢出、边界无效、span 长度不匹配、字节长度不匹配、字节不匹配。`ENTRY_CONTENT_MISMATCH` 是独立 snapshot 元数据分类；`RENDERED_BYTE_COUNT_MISMATCH` 仅表示逐 entry 计数完成后的聚合总数错误。missing 表示 key 不存在；type-invalid 表示存在但为 boolean/非整数；out-of-range 表示整数不在 `0..2^64-1`。boolean MUST NOT 作为整数；数字字符串 MUST NOT 解析。单 code 接口按以下顺序选主码：`SNAPSHOT_UNAVAILABLE`、`UNKNOWN_REGION`、`INVALID_REGION_SPAN`、`DUPLICATE_REGION`、`MISSING_MANAGED_REGION`、`FRAGMENT_COUNT_MISMATCH`、`INDEX_FIELD_MISSING`、`INDEX_TYPE_INVALID`、`INDEX_OUT_OF_RANGE`、`FRAGMENT_INDEX_DUPLICATE`、`FRAGMENT_INDEX_GAP`、`FRAGMENT_ENTRY_BINDING_MISMATCH`、`ENTRY_BYTES_UNLOCATABLE`、`ENTRY_SPAN_FIELD_MISSING`、`ENTRY_SPAN_TYPE_INVALID`、`ENTRY_SPAN_OVERFLOW`、`ENTRY_SPAN_INVALID`、`ENTRY_SPAN_LENGTH_MISMATCH`、`ENTRY_BYTE_LENGTH_MISMATCH`、`ENTRY_BYTES_MISMATCH`、`ENTRY_SPAN_OVERLAP`、`ENTRY_SPAN_GAP`、`PROTECTED_REGION_OVERLAP`、`REGION_SPAN_OVERLAP`、`DUPLICATE_ENTRY`、`MISSING_ENTRY`、`EXTRA_ENTRY`、`ENTRY_ORDER_MISMATCH`、`ENTRY_CONTENT_MISMATCH`、`RENDERED_BYTE_COUNT_MISMATCH`、`DIGEST_MISMATCH`。记录所有独立缺陷；仅空 set 可为 `COMPLETE`，任何非空 set 均为 `INCOMPLETE`/Unknown 并禁止 Full Applied。
 
 ### AE-02-02 — 权威 Forget 与 fail-closed 读路径抑制
 
