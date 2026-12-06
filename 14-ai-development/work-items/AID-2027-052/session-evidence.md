@@ -48,7 +48,29 @@ The session produced six append blocks and one replacement block for the six exi
 - The replacement block updates the Chinese supplement in `PRODUCT-FIRST-001-INTEGRATION-REVIEW.md` so that it corresponds to the English subsections 11.1 through 11.6, including authority, dispositions, protocol boundary, storage and retrieval restrictions, retained conclusions, and approval boundary.
 - The resulting content states that BMCP Unified `1.2.17` is the Phase 1 baseline and that Phase 1 exposes only `ProtocolDiagnostics` and authorized `MemoryRead`, including `memory.search_candidates` and `memory.read_verified`.
 - The content preserves the distinction between D Fence persistence authority and Storage's derived/read-only projections, and does not treat external products as canonical authority.
-- A six-question self-check was identified for subsequent supplementation. Its results are not recorded here as completed or passed.
+### Six-question self-check — completed
+
+1. **Scope:** Are changes limited to the six research documents and the minimum records required to classify them? **PASS.** Only the six requested research documents, this Work Item's manifest/evidence, and the six corresponding `declared-backlog.baseline` entries in `00-governance/document-scope-registry.yaml` are in scope. The registry adjustment is necessary because those six paths cease to be unclassified backlog once metadata is present.
+2. **Authority:** Do the metadata values claim an approval, verification, or canonical authority that is not evidenced? **PASS.** All six declare `decision_status: Draft`, `verification_status: Unverified`, `canonical_status: Non-Canonical`, and `normative_status: Informative`; none claims Approved or Verified.
+3. **Classification:** Are `domain`, `role`, and `steward` valid and semantically appropriate? **PASS.** Each document uses the GOV-DOC-002 closed domain enumeration, `role: research`, and the accountable Architecture Governance steward.
+4. **Architecture boundary:** Do the metadata changes alter any V3 decision, Owner contract, BMCP surface, product adoption, or implementation authorization? **PASS.** They classify the existing historical research only; no architecture recommendation or authority boundary is changed.
+5. **Traceability and gate integrity:** Does the scope registry continue to describe the exact unclassified backlog after these six documents become classified, without an exemption or waiver? **PASS.** Exactly the six newly classified paths are removed from the `declared-backlog.baseline`; no allowlist, exception, or gate relaxation is introduced.
+6. **Complexity degradation:** Does the remediation add runtime components, services, products, dependencies, code paths, protocols, or operational obligations? **PASS.** It adds only required document metadata and a six-path governance-baseline reconciliation; no executable architecture or runtime complexity is introduced.
+
+**Six-question self-check result: PASS. Complexity-degradation gate: PASS.** These are author self-check results, not independent review or Owner acceptance. Machine-gate results are recorded separately below and must be read at the exact commit on which they were run.
+
+### Machine verification
+
+- `python3 scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49`: **PASS**, exit 0. The six DM-01 findings are cleared; the declared-backlog category drops from 22 to 16 paths. The run still reports pre-existing non-blocking observations (including an unresolved BMCP scope-authority reference and the repository-wide DM-15 steward adoption census); these are not represented as repaired by this change.
+- `python3 scripts/test_check_document_management.py`: **PASS**, 427/427, 0 skipped.
+- `python3 -m unittest discover -s tests/merge_group -p 'test_*.py'`: **PASS**, 43 tests.
+- `python3 -m unittest discover -s tests/session_evidence -p 'test_*.py'`: process exit 0. Test output included fixture/API diagnostics (including a 404 fixture and transient 503 retry notices); this local result is not represented as a GitHub Actions run.
+- `BASE_SHA=40afc35eb83761aa0f64dac893198bb064542a49 HEAD_SHA=b67fb2a4c87e45930223fb50f5db0b291a7c09b6 python3 scripts/check_bilingual_docs.py`: **PASS**, exit 0; 10 changed paths inspected, 0 new bilingual gaps. This is a structural check, not semantic-parity approval. The run emitted the existing non-blocking `POLICY-INHERITANCE-DECLARATION` advisory for the governance-registry change.
+- `python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 40afc35eb83761aa0f64dac893198bb064542a49`: **PASS**, exit 0; enforced=1, grandfathered=411, violations=0.
+- `python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json`: **PASS**, exit 0; new_manifest_noncompliance=0, regressions=0. The script explicitly notes that its legacy ratchet is not repository-wide conformance.
+- `TMPDIR=/home/ubuntu/.tmp python3 scripts/ci/check_session_identity.py --preflight --base-ref 40afc35eb83761aa0f64dac893198bb064542a49`: **PASS**, exit 0; 1 changed entry, 0 violations. Setting TMPDIR outside the quota-limited `/tmp` resolved the earlier environmental INCOMPLETE result.
+
+These are local checks, not GitHub Actions results. The final amended commit is rechecked after evidence synchronization.
 
 The output is documentation content only. It does not assert that any product was adopted, any implementation was completed, or any acceptance gate passed.
 

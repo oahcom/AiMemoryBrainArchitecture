@@ -435,9 +435,10 @@ implementation:
   status: IMPLEMENTED
   summary: >-
     Produced six bilingual append blocks and one replacement block for the
-    PRODUCT-FIRST-001 reconciliation. The six-question self-check results are
-    recorded in the current review conversation; this manifest does not
-    represent independent review or Owner acceptance as completed.
+    PRODUCT-FIRST-001 reconciliation. Completed the six-question scope,
+    authority, lifecycle, architecture-boundary, traceability and complexity
+    self-check; results and the complexity-degradation verdict are recorded in
+    session-evidence.md. Independent review and Owner acceptance remain pending.
   files_changed:
     - "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
     - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-02-DURABLE-EXECUTION.md"
@@ -448,7 +449,16 @@ implementation:
     - "14-ai-development/work-items/AID-2027-052/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-052/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-052/session-evidence.md"
-  tests: []
+  tests:
+    - "PASS: scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49 (exit 0; six DM-01 findings cleared; declared-backlog baseline reconciled)."
+    - "PASS: scripts/test_check_document_management.py (427/427; 0 skipped)."
+    - "PASS: unittest discover tests/merge_group (43 tests)."
+    - "PASS: unittest discover tests/session_evidence (exit 0; local test output includes fixture/API diagnostics; not a CI result)."
+    - "PASS: BASE_SHA=40afc35eb83761aa0f64dac893198bb064542a49 HEAD_SHA=b67fb2a4c87e45930223fb50f5db0b291a7c09b6 python3 scripts/check_bilingual_docs.py (10 changed paths; 0 new gaps)."
+    - "PASS: scripts/ci/check_work_item_documentation_links.py (enforced=1; grandfathered=411; violations=0)."
+    - "PASS: scripts/ci/check_work_item_manifest_schema.py (new_manifest_noncompliance=0; regressions=0; legacy ratchet is not repository-wide conformance)."
+    - "PASS: scripts/ci/check_session_identity.py --preflight (1 changed entry; 0 violations; TMPDIR=/home/ubuntu/.tmp)."
+    - "PASS: six-question author self-check and complexity-degradation gate; details in session-evidence.md."
 
 review:
   required: true

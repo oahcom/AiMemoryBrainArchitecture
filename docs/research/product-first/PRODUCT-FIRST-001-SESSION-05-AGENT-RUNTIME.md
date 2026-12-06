@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: agent-integration
+  role: research
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+---
+
 # PRODUCT-FIRST-001 — Session 05
 # Agent Runtime & Integration Product Adoption Research
 # Agent Runtime 与集成产品采用性研究

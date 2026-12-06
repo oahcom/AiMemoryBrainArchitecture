@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: architecture
+  role: research
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+---
+
 # PRODUCT-FIRST-001 — Unified Integration & Independent Review
 # PRODUCT-FIRST-001 — 统一整合与独立审查
 

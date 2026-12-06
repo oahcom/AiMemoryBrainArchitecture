@@ -1,3 +1,21 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: security-governance
+  role: research
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+---
+
 # PRODUCT-FIRST-001 — Session 04: Security, Authorization & Governance Product Adoption
 # PRODUCT-FIRST-001 — 会话 04：安全、授权与治理产品采用性研究
 
