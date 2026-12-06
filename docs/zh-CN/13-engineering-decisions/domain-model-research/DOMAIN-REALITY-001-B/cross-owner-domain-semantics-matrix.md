@@ -10,19 +10,12 @@ document_metadata:
       verification_status: Unverified
     usage_status: Active
     modification_status: Unchanged
-    supersession:
-      supersedes: []
   authority:
-    canonical_status: Candidate
-    canonical_conflict_status: Under-Review
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
     normative_status: Informative
   bilingual_counterpart:
     source: "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
-    en: "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
-    zh-CN: "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
-    mirrors:
-      - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
-      - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
 ---
 
 # 跨 Owner 领域语义矩阵

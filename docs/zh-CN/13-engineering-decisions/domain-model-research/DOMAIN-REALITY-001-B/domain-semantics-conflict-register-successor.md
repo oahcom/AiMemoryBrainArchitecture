@@ -1,4 +1,4 @@
-<escape>---
+---
 document_metadata:
   steward: "B-DOMAIN-MODEL"
   domain: domain-model
@@ -10,23 +10,13 @@ document_metadata:
       verification_status: Unverified
     usage_status: Active
     modification_status: Unchanged
-    supersession:
-      supersedes:
-        - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register.md"
-      supersession_reason: "Successor register; the archived register stays byte-identical historical evidence."
-      effective_date: "2026-12-06"
   authority:
-    canonical_status: Candidate
-    canonical_conflict_status: Under-Review
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
     normative_status: Informative
   bilingual_counterpart:
     source: "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
-    en: "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
-    zh-CN: "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
-    mirrors:
-      - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
-      - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
----</escape>
+---
 
 # 领域语义冲突登记簿——继任版本
 

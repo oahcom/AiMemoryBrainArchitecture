@@ -1,4 +1,3 @@
-```yaml
 ---
 document_metadata:
   steward: "B-DOMAIN-MODEL"
@@ -11,24 +10,13 @@ document_metadata:
       verification_status: Unverified
     usage_status: Active
     modification_status: Unchanged
-    supersession:
-      supersedes:
-        - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md"
-      supersession_reason: "Successor decision package; the archived ADR stays byte-identical historical evidence."
-      effective_date: "2026-12-06"
   authority:
-    canonical_status: Candidate
-    canonical_conflict_status: Under-Review
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
     normative_status: Informative
   bilingual_counterpart:
     source: "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
-    en: "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
-    zh-CN: "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
-    mirrors:
-      - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
-      - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
 ---
-```
 
 # B ADR 后继文件 — Fact / Claim 身份与版本语义
 
