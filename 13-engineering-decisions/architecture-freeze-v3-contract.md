@@ -5,15 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "user-authorized operator (delegated by account owner)"
-      decision_date: "2026-12-02"
-      approved_version:
-        scheme: content-hash
-        value: "f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
@@ -39,17 +38,18 @@ document_metadata:
 
 ## Owner 批准与当前状态
 
-- **Owner 批准时间**：`2026-12-02 18:10`。
-- **当前状态**：`APPROVED`（`V3_APPROVED_EXECUTION_UNLOCKED`）。
+- **历史 Owner 批准时间**：`2026-12-02 18:10`（Issue #2180 的 Owner 评论 `7342121372`）。
+- **历史版本级批准记录**：`APR-2026-0007`，Owner `oahcom` 于 `2026-12-04 14:00 +08:00` 批准该记录所 pin 的正文版本；外部锚点为 Issue #2686 评论 `7402952042`。
+- **当前文档版本状态**：`Draft` / `Pending-Reapproval`。PR #2746 在上述批准记录之后新增 Known Debt 内容；没有针对当前正文版本的 Owner 重新批准记录。
 - **架构评审冻结令状态**：`LIFTED`。
 
 ## 文件定位与权威边界
 
 本文件是仓库内唯一可核验载体。外部来源文件及支撑记录均为只读材料，不随仓库分发。
 
-本文件记录 Owner 已批准的 V3 架构契约，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的规范性依据。
+本文件承载历史上已获 Owner 批准的 V3 架构决策，作为 `#2180`–`#2186` 后续执行及 `RT-01`–`RT-20` 验收的规范性依据。当前正文包含 PR #2746 后续增加的 Known Debt 内容，尚未获得针对该正文版本的重新批准；历史批准不应被解释为当前正文已获批准。
 
-本文件的 `Approved` 状态不代表验收门禁已经通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
+历史架构批准不代表验收门禁已经通过。所有验收门禁仍须依据实际实现和测试证据逐项验证。
 
 ---
 
@@ -91,7 +91,7 @@ document_metadata:
 
 ## 1.4 冻结与验收的区别
 
-架构决策已获得 Owner 批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。
+V3 架构决策曾获得 Owner 批准，`ARCHITECTURE_REVIEW_FREEZE` 已解除，允许推进 `#2180`–`#2186` 的执行。PR #2746 后续修改了本文正文；当前版本在重新批准前保持 `Draft` / `Pending-Reapproval`。
 
 架构决策批准不等于实现完成，也不等于任何 `RT` 门禁已通过。所有尚未获得实测证据的数值、性能指标和安全保证必须继续标记为待验证或待实测校准。
 

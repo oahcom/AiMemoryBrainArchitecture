@@ -1,3 +1,29 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: storage-index
+  role: decision-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    en: null
+    zh-CN: "docs/zh-CN/13-engineering-decisions/req02-fts5-vs-like-decision.md"
+---
+
+
+
+
 # ADR-REQ02-LEXICAL-001 — Select SQLite FTS5 for the Initial Local Lexical Channel
 
 - Decision ID: ADR-REQ02-LEXICAL-001
@@ -6,14 +32,14 @@
 - Decision date: 2026-11-20
 - Decision authority: USER-PRINCIPAL-DELEGATED, exercised under the delegation instrument recorded in Issue #305, comment 7042461592; this record does not claim a separate human signature.
 - Supersedes: none
-- Complements: TAB-001 v0.1 §4.3; DOC-TEC-001 v1.0 §4; benchmark REQ02-LEXICAL-BENCH-001.
+- Complements: TAB-001 v0.1 §4.3; DOC-TEC-001 v1.1 §4; benchmark REQ02-LEXICAL-BENCH-001.
 - Scope: the first colocated lexical full-text retrieval channel in the local-first initial release only. This is not a system-wide search, vector retrieval, database, or production deployment freeze.
 
 ## 1. Context
 
 TAB-001 §4.3 identifies SQLite FTS5 as the recommended first comparison for a colocated lexical channel and Tantivy as a candidate when indexing throughput, ranking control, tokenization, or corpus scale justify a separate Rust index. The merged executable evidence compares FTS5 with an unindexed SQL `LIKE` scan on the same deterministic synthetic corpus.
 
-The benchmark is intentionally narrow. It establishes a measurable baseline for the simplest no-index alternative; it does not compare FTS5 with Tantivy or establish product-level retrieval correctness.
+The benchmark is intentionally narrow. It establishes a measurable baseline for the simplest no-index alternative; it does not compare FTS5 with Tantivy or establish product-level retrieval correctness. The benchmark's candidate-evidence status is separate from this ADR's bounded decision status.
 
 ## 2. Decision
 

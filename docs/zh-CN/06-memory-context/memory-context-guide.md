@@ -1,3 +1,36 @@
+---
+document_metadata:
+  steward: "G — Memory Context"
+  domain: memory-context
+  role: guide
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Informative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No root-level authoritative source exists for this bilingual pair. Root 06-memory-context/** is outside this lane's writable scope, and neither language mirror is authoritative over the other."
+    en: "docs/en/06-memory-context/memory-context-guide.md"
+    zh-CN: null
+---
+
 # 记忆上下文架构指南
 
 - 文档 ID：DOC-CONTEXT-001
@@ -106,3 +139,9 @@ Context 规划必须遵守受管区域 Token Budget，并尽量保留关键覆�
 - 异构 Agent 接入和离线行为。
 
 详细 Context 契约见 [G Owner 分支](https://github.com/oahcom/AiMemoryBrainArchitecture/tree/session-g-memory-context/06-memory-context)。
+
+## 12. 双语规范性 Token 约定及已跟踪偏差
+
+在本目录树中，中文镜像 MUST 在对应的中文句子中原样保留英文规范性 Token `MUST` 和 `MUST NOT`。这样，审查者无论搜索哪种语言，都能枚举出相同的义务与禁止事项集合；仅翻译语气或义务强度，不足以证明 Token 对等。
+
+**已知且已跟踪的偏差 —** `docs/zh-CN/06-memory-context/context-versioning.md` 尚未符合此约定。其正文已由 `approved-without-provenance` 基线进行 Hash 固定。因此，规范性 Token 归一化不属于本 Lane 的可写范围。关闭此偏差需要治理操作——批准记录或重新固定基线——而不是在本 Lane 中编辑文档。

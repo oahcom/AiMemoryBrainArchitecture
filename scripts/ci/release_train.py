@@ -35,6 +35,7 @@ from release_train_integration import (
     initialize_staging_branch,
     retarget_open_prs,
     should_keep_release_branch_locked,
+    sync_release_branch_to_main,
 )
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -176,6 +177,7 @@ class CandidatePR:
 UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
 DEFAULT_SESSION_DB = "/var/lib/so-mcp/work-items.sqlite3"
+DEFAULT_LOCK_FILE = "/var/lib/aimba-release-train/release-train.lock"
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -184,21 +186,41 @@ def _strip_markdown_code(text: str) -> str:
     return ra._strip_non_authoritative_text(text)
 
 _VERDICT_KV_LINE_RE = re.compile(
-    r"^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：]\s*(.+?)\s*$",
+    r"^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|最终裁决|裁决)[*_\s]*[:：]\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
+_NARRATIVE_SUMMARY_KV_LINE_RE = re.compile(
+    r"^\s*(?:[#>*_\-\s]*)(?:decision|status|conclusion|结论)[*_\s]*[:：]\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
+_LEADING_VERDICT_TOKEN_RE = re.compile(
+    r"^(?:(?:APPROVE|REJECT|REJECTED|REQUEST_CHANGES|CHANGES_REQUESTED|ACCEPT_WITH_CHANGES|NEEDS_CHANGES|NOT_APPROVE|NO_APPROVE|BLOCK|BLOCKED|DENY|DENIED|HOLD|DISAPPROVED|FAIL|FAILED)(?=$|[\s*:：,，;；.。!！()（）【】/—–]|_+(?=$|[\s*:：,，;；.。!！()（）【】/—–]))|(?:REJECTED|BLOCKED|FAILED|DENY|DENIED|HOLD|REQUEST_CHANGES|CHANGES_REQUESTED|NOT_APPROVE|NO_APPROVE|DISAPPROVED)-|APPROVE-(?:with|but|if|pending|conditional)\b)",
+    re.IGNORECASE,
+)
+_NARRATIVE_CONFLICT_RE = re.compile(
+    r"(?:(?<![A-Za-z])(?:request(?:ing)?[\s_-]+changes|changes[\s_-]+requested|accept[\s_-]+with[\s_-]+changes|needs[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|disapprov(?:e|es|ed|ing|al)|conditional(?:ly)?[\s_-]+approv\w*|reject(?:s|ed|ing)?|(?:is|are|remains?|still|currently)\s+blocked|blocked\s+(?:by|pending|until|on|due\s+to|because)|(?:do\s+not|don't|cannot|can't)\s+merge|cannot\s+proceed|prohibited)(?=$|[^A-Za-z])|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准|暂不合入|不同意|否决|被阻塞|仍阻塞|存在阻塞|受阻)",
     re.IGNORECASE,
 )
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
-    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
+    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|(?:do\s+not|don't|cannot|can't)\s+merge|accept_with_changes|changes_requested|approval\s+(?:(?:is|was|remains|has\s+been)\s+)?(?:conditional|contingent|subject\s+to|revoked|withdrawn|rescinded)|(?:conditional|revoked|withdrawn|rescinded)\s+approval|conditionally\s+approved|not\s+an\s+unconditional\s+approval|(?:do\s+not|don't|cannot|can't|would\s+not|wouldn't|unable\s+to|not)\s+recommend(?:ing)?\s+approv\w*|recommend\s+against\s+approv\w*|approval\s+is\s+not\s+recommended|oppose\s+approv\w*)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过|暂不合入)",
     re.IGNORECASE,
 )
 _STANDALONE_VERDICT_TOKENS = frozenset({
     "APPROVE",
     "REJECT",
+    "REJECTED",
+    "REQUEST_CHANGES",
     "ACCEPT_WITH_CHANGES",
     "CHANGES_REQUESTED",
     "BLOCK",
+    "BLOCKED",
     "FAIL",
+    "FAILED",
+    "DENY",
+    "DENIED",
+    "HOLD",
+    "DISAPPROVED",
     "NOT_APPROVE",
     "NO_APPROVE",
     "NEEDS_CHANGES",
@@ -232,6 +254,16 @@ def parse_strict_final_verdict(reply_text: str) -> Tuple[bool, str]:
         kv_match = _VERDICT_KV_LINE_RE.match(plain_line)
         if kv_match:
             declarations.append(_normalize_verdict_value(kv_match.group(1)))
+            continue
+        summary_match = _NARRATIVE_SUMMARY_KV_LINE_RE.match(plain_line)
+        if summary_match:
+            norm_summary = _normalize_verdict_value(summary_match.group(1))
+            if (
+                norm_summary.upper() in _STANDALONE_VERDICT_TOKENS
+                or _LEADING_VERDICT_TOKEN_RE.match(norm_summary)
+                or _NARRATIVE_CONFLICT_RE.search(norm_summary)
+            ):
+                declarations.append(norm_summary)
             continue
         norm_line = _normalize_verdict_value(plain_line)
         if norm_line.upper() in _STANDALONE_VERDICT_TOKENS:
@@ -282,6 +314,7 @@ def _resolve_verified_raw_reply(
                 candidate = entry.get("reply")
                 if isinstance(candidate, str) and candidate:
                     if hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected_sha256:
+                        print(f"WARNING: {role} {sid} raw reply resolved via fallback=conversation_jsonl (sha256={expected_sha256[:12]})", file=sys.stderr)
                         return candidate, "conversation_jsonl"
         except (OSError, json.JSONDecodeError):
             pass
@@ -307,6 +340,7 @@ def _resolve_verified_raw_reply(
                         candidate = msg.get("content")
                         if isinstance(candidate, str) and candidate:
                             if hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected_sha256:
+                                print(f"WARNING: {role} {sid} raw reply resolved via fallback=conversation_snapshot (sha256={expected_sha256[:12]})", file=sys.stderr)
                                 return candidate, "conversation_snapshot"
         except (sqlite3.Error, json.JSONDecodeError):
             pass
@@ -315,6 +349,7 @@ def _resolve_verified_raw_reply(
     if isinstance(inline_reply, str) and inline_reply:
         if hashlib.sha256(inline_reply.encode("utf-8")).hexdigest() != expected_sha256:
             return None, f"{role} {sid} inline reply SHA256 mismatch against so-mcp receipt"
+        print(f"WARNING: {role} {sid} raw reply resolved via fallback=inline_evidence (sha256={expected_sha256[:12]})", file=sys.stderr)
         return inline_reply, "inline_evidence"
 
     return None, f"{role} {sid} missing verifiable raw reply text for reply_sha256 {expected_sha256[:12]}"
@@ -780,7 +815,7 @@ class GitHubCLI:
         input_text: Optional[str] = None,
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
-        timeout: Optional[int] = None,
+        timeout: Optional[int] = 120,
     ) -> str:
         proc = subprocess.run(
             list(args),
@@ -855,6 +890,7 @@ class GitHubCLI:
         proc = subprocess.run(
             ["gh", "api", f"repos/{self.repo}/git/ref/heads/{urllib.parse.quote(branch, safe='/')}"],
             text=True, capture_output=True,
+            timeout=60,
         )
         if proc.returncode == 0:
             return True
@@ -862,6 +898,37 @@ class GitHubCLI:
         if "404" in error or "not found" in error:
             return False
         raise RuntimeError(f"Unable to inspect branch {branch}: {error.strip()}")
+
+    def get_branch_sha(self, branch: str) -> str:
+        out = self._run([
+            "gh", "api",
+            f"repos/{self.repo}/git/ref/heads/{urllib.parse.quote(branch, safe='/')}",
+        ])
+        payload = json.loads(out)
+        sha = str((payload.get("object") or {}).get("sha") or "").strip()
+        if not sha:
+            raise RuntimeError(f"Branch {branch} has no resolvable SHA")
+        return sha
+
+    def compare_branches(self, base: str, head: str) -> Dict[str, Any]:
+        out = self._run([
+            "gh", "api",
+            f"repos/{self.repo}/compare/"
+            f"{urllib.parse.quote(base, safe='')}...{urllib.parse.quote(head, safe='')}",
+        ])
+        payload = json.loads(out)
+        if not isinstance(payload, dict):
+            raise RuntimeError("GitHub compare API returned an invalid response")
+        return payload
+
+    def fast_forward_branch(self, branch: str, sha: str) -> None:
+        if self.dry_run:
+            return
+        self._run([
+            "gh", "api", "-X", "PATCH",
+            f"repos/{self.repo}/git/refs/heads/{urllib.parse.quote(branch, safe='/')}",
+            "--input", "-",
+        ], input_text=json.dumps({"sha": sha, "force": False}))
 
     def list_open_prs_by_base(self, base: str) -> List[Dict[str, Any]]:
         out = self._run([
@@ -886,6 +953,7 @@ class GitHubCLI:
         proc = subprocess.run(
             ["gh", "api", f"repos/{self.repo}/git/ref/tags/{urllib.parse.quote(tag, safe='')}"],
             text=True, capture_output=True,
+            timeout=60,
         )
         if proc.returncode == 0:
             return True
@@ -901,6 +969,7 @@ class GitHubCLI:
             ["gh", "api", f"repos/{self.repo}/git/ref/heads/{branch}"],
             text=True,
             capture_output=True,
+            timeout=60,
         )
         if check.returncode != 0:
             self._run([
@@ -988,7 +1057,32 @@ class GitHubCLI:
                     if attempt < 2:
                         time.sleep(1.0 * (attempt + 1))
             if last_exc is not None:
-                raise last_exc
+                verify_status = "unknown"
+                restored = False
+                try:
+                    live_prot = self.get_branch_protection(branch)
+                    lb_obj = live_prot.get("lock_branch")
+                    af_obj = live_prot.get("allow_force_pushes")
+                    live_locked = lb_obj.get("enabled") if isinstance(lb_obj, dict) and "enabled" in lb_obj else "unknown"
+                    live_force = af_obj.get("enabled") if isinstance(af_obj, dict) and "enabled" in af_obj else "unknown"
+                    restored = (live_locked is True) and (not allow_force_push or live_force is False)
+                    verify_status = f"live_locked={live_locked}, live_allow_force_pushes={live_force}"
+                except Exception as get_exc:
+                    verify_status = f"independent_get_failed={type(get_exc).__name__}: {get_exc}"
+                if restored:
+                    print(
+                        f"WARNING: brief_unlock relock PUT failed on {branch} after 3 attempts "
+                        f"({type(last_exc).__name__}: {last_exc}), but independent GET confirmed "
+                        f"protection restored ({verify_status})",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(
+                        f"CRITICAL: brief_unlock failed to restore lock on {branch} after 3 attempts "
+                        f"({type(last_exc).__name__}: {last_exc}); {verify_status}",
+                        file=sys.stderr,
+                    )
+                    raise last_exc
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
         bases = ["main"]
@@ -1036,6 +1130,7 @@ class GitHubCLI:
         subprocess.run(
             ["gh", "api", "-X", "DELETE", f"repos/{self.repo}/issues/{pr_number}/labels/{READY_LABEL}"],
             capture_output=True,
+            timeout=60,
         )
         self._run(
             ["gh", "api", "-X", "POST", f"repos/{self.repo}/issues/{pr_number}/labels", "--input", "-"],
@@ -1067,6 +1162,7 @@ class GitHubCLI:
                 ["gh", "api", f"repos/{self.repo}/git/ref/tags/{final_tag}"],
                 capture_output=True,
                 text=True,
+                timeout=60,
             )
             if chk.returncode != 0:
                 break
@@ -1077,6 +1173,7 @@ class GitHubCLI:
                     ["gh", "release", "view", final_tag, "-R", self.repo],
                     capture_output=True,
                     text=True,
+                    timeout=60,
                 )
                 if rel_chk.returncode != 0:
                     self._run([
@@ -1104,13 +1201,30 @@ def wait_for_required_checks(
     required: Sequence[str] = REQUIRED_CHECKS,
     timeout_seconds: int = 2700,
     poll_interval_seconds: int = 20,
+    max_transient_timeouts: int = 5,
     sleep_fn: Callable[[float], None] = time.sleep,
     clock_fn: Callable[[], float] = time.monotonic,
 ) -> Tuple[bool, List[str]]:
     deadline = clock_fn() + timeout_seconds
     last_details: List[str] = []
+    consecutive_timeouts = 0
     while True:
-        runs = fetch_runs(sha)
+        try:
+            runs = fetch_runs(sha)
+            consecutive_timeouts = 0
+        except (TimeoutError, subprocess.TimeoutExpired) as exc:
+            consecutive_timeouts += 1
+            if consecutive_timeouts > max_transient_timeouts:
+                return False, [f"transient timeout limit exceeded ({max_transient_timeouts}) for {sha[:12]}"]
+            print(
+                f"WARNING: transient timeout ({consecutive_timeouts}/{max_transient_timeouts}) "
+                f"polling required checks for {sha[:12]}: {type(exc).__name__}",
+                file=sys.stderr,
+            )
+            if clock_fn() >= deadline:
+                return False, [f"timeout after {timeout_seconds}s during check polling for {sha[:12]}"]
+            sleep_fn(poll_interval_seconds)
+            continue
         state, details = evaluate_checks(runs, required=required)
         last_details = details
         if state == "SUCCESS":
@@ -1122,11 +1236,41 @@ def wait_for_required_checks(
         sleep_fn(poll_interval_seconds)
 
 
+def _acquire_flock_with_retry(
+    fd: int,
+    *,
+    lock_file: str,
+    timeout_seconds: float = 30.0,
+    poll_interval_seconds: float = 0.5,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    clock_fn: Callable[[], float] = time.monotonic,
+) -> None:
+    """Acquire exclusive flock with bounded retry to absorb brief watchdog overlap."""
+    deadline = clock_fn() + max(0.0, timeout_seconds)
+    first_attempt = True
+    while True:
+        if not first_attempt and clock_fn() >= deadline:
+            raise RuntimeError(
+                f"Another release train is already running ({lock_file}) after {timeout_seconds:.0f}s wait"
+            )
+        first_attempt = False
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError as exc:
+            if clock_fn() >= deadline:
+                raise RuntimeError(
+                    f"Another release train is already running ({lock_file}) after {timeout_seconds:.0f}s wait"
+                ) from exc
+            remaining = max(0.0, deadline - clock_fn())
+            sleep_fn(min(poll_interval_seconds, remaining))
+
+
 def run_release_train(
     repo: str,
     *,
     dry_run: bool = False,
-    lock_file: str = "/var/lib/aimba/release-train.lock",
+    lock_file: str = DEFAULT_LOCK_FILE,
     timeout_per_pr: int = 2700,
     batch_size: int = 4,
     require_review_evidence: bool = True,
@@ -1136,11 +1280,8 @@ def run_release_train(
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
-    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf:
-        try:
-            fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise RuntimeError(f"Another release train is already running ({lock_file})") from exc
+    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf, contextlib.ExitStack() as release_guard:
+        _acquire_flock_with_retry(lf.fileno(), lock_file=lock_file, timeout_seconds=30.0)
         _write_lock_metadata(lf.fileno())
 
         today_branch, next_branch = daily_release_branches()
@@ -1160,6 +1301,32 @@ def run_release_train(
             sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo) if (session_db and Path(session_db).is_file()) else None
         today_branch_exists = gh.branch_exists(today_branch)
         integration_sess_verifier = sess_verifier
+        promoted = False
+        promotion_started = False
+        today_branch_unlocked = False
+        active_required_for_unlock: Optional[Sequence[str]] = None
+
+        def _unlock_today_branch_if_unpromoted(*, propagate_errors: bool = False) -> None:
+            nonlocal today_branch_unlocked
+            if today_branch_unlocked or promoted or promotion_started or dry_run:
+                return
+            if _tx_checkpoint_path(lock_path).exists():
+                return
+            try:
+                if not gh.tag_exists(tag_base):
+                    unlock_required = (
+                        active_required_for_unlock
+                        if active_required_for_unlock is not None
+                        else load_required_checks()
+                    )
+                    gh.reconcile_integration_release_protection(today_branch, unlock_required, locked=False)
+                today_branch_unlocked = True
+            except Exception as unlock_exc:
+                print(f"CRITICAL: failed to unlock {today_branch} during cleanup: {unlock_exc}", file=sys.stderr)
+                if propagate_errors:
+                    today_branch_unlocked = True
+                    raise
+
         if today_branch_exists:
             if not session_db or not str(session_db).strip() or not Path(session_db).is_file():
                 raise RuntimeError(
@@ -1169,7 +1336,9 @@ def run_release_train(
             integration_sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo)
             # Freeze the daytime integration branch before inspecting its contents.
             if not dry_run:
-                gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
+                active_required_for_unlock = load_required_checks()
+                release_guard.callback(_unlock_today_branch_if_unpromoted)
+                gh.reconcile_integration_release_protection(today_branch, active_required_for_unlock, locked=True)
         prs = gh.list_ready_prs(today_branch=today_branch if today_branch_exists else None)
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
@@ -1196,6 +1365,7 @@ def run_release_train(
         # Cross-process crash recovery: if an unfinished Phase 2 checkpoint exists, resume it first!
         pending_tx = _load_tx_checkpoint(lock_path)
         if pending_tx is not None:
+            promotion_started = True
             with tempfile.TemporaryDirectory(prefix="aimba-release-recover-") as rdir:
                 repo_url = f"https://github.com/{repo}.git"
                 ref_repo = os.environ.get("AIMBA_GIT_REFERENCE_REPO", "").strip()
@@ -1249,7 +1419,7 @@ def run_release_train(
         accepted: List[int] = []
         ejected: List[Dict[str, Any]] = []
         release_tag: Optional[str] = None
-        with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir:
+        with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir, contextlib.ExitStack() as staging_guard:
             repo_url = f"https://github.com/{repo}.git"
             ref_repo = os.environ.get("AIMBA_GIT_REFERENCE_REPO", "").strip()
             clone_args = ["clone", "--no-tags", "--single-branch", "--branch", "main"]
@@ -1260,11 +1430,31 @@ def run_release_train(
             gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
 
             active_required = load_required_checks(Path(tmpdir))
+            active_required_for_unlock = active_required
             gh.reconcile_main_protection(active_required, locked=True)
 
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
             integration_base_sha = main_sha
             staging_branch = today_branch.replace("release/", "release-staging/", 1)
+            staging_pushed = False
+
+            def _push_staging_branch() -> None:
+                nonlocal staging_pushed
+                gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                staging_pushed = True
+
+            def _cleanup_staging_branch() -> None:
+                if not staging_pushed:
+                    return
+                try:
+                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
+                except Exception as exc:
+                    print(
+                        f"WARNING: failed to delete staging branch {staging_branch}: {type(exc).__name__}: {exc}",
+                        file=sys.stderr,
+                    )
+
+            staging_guard.callback(_cleanup_staging_branch)
             integrated_prs: List[CandidatePR] = []
             if today_branch_exists:
                 integration_ref = f"refs/remotes/origin/{today_branch}"
@@ -1310,7 +1500,7 @@ def run_release_train(
                 # commits are replayed; stale release_sha is never a staging base.
                 integration_base_sha, replayed_integrated, replay_ejections = initialize_staging_branch(
                     staging_branch, main_sha, verified_integrated,
-                    lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True),
+                    lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True, timeout=120),
                 )
                 ejected.extend(replay_ejections)
                 for item in replayed_integrated:
@@ -1330,7 +1520,7 @@ def run_release_train(
                         base_branch=today_branch,
                     ))
                 if replayed_integrated:
-                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    _push_staging_branch()
                     checks_ok, check_errors = wait_for_required_checks(
                         gh.get_check_runs, integration_base_sha, required=active_required,
                         timeout_seconds=timeout_per_pr,
@@ -1365,8 +1555,9 @@ def run_release_train(
                         cwd=tmpdir,
                         text=True,
                         capture_output=True,
+                        timeout=120,
                     )
-                    subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                    subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True, timeout=30)
                     gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
                     if rehearsal.returncode != 0:
                         gh.eject_pr(pr.number, f"Failed pre-merge rehearsal against {today_branch} (merge conflict)")
@@ -1391,13 +1582,14 @@ def run_release_train(
                                 cwd=tmpdir,
                                 text=True,
                                 capture_output=True,
+                                timeout=120,
                             )
                             if mproc.returncode != 0:
-                                subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                                subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True, timeout=30)
                                 gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
                                 return False, [f"merge conflict on PR #{item.number}"]
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                        gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                        _push_staging_branch()
                         last_pushed_sha = cand_sha
                         ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
                         if ok:
@@ -1417,7 +1609,7 @@ def run_release_train(
                             gh._run(["git", "reset", "--hard", cached_sha], cwd=tmpdir)
                             last_good_sha = cached_sha
                             if last_pushed_sha != cached_sha:
-                                gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                                _push_staging_branch()
                                 last_pushed_sha = cached_sha
                             surviving_prs.extend(ok_items)
                         else:
@@ -1428,7 +1620,7 @@ def run_release_train(
                                     cwd=tmpdir,
                                 )
                             combined_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                            gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                            _push_staging_branch()
                             last_pushed_sha = combined_sha
                             comb_ok, comb_bad = wait_for_required_checks(
                                 gh.get_check_runs, combined_sha, required=active_required, timeout_seconds=timeout_per_pr
@@ -1767,16 +1959,17 @@ def run_release_train(
                             cwd=tmpdir,
                             text=True,
                             capture_output=True,
+                            timeout=120,
                         )
                         if mproc.returncode != 0:
-                            subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                            subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True, timeout=30)
                             rebuild_ok = False
                             break
                     if not rebuild_ok:
                         last_good_sha = integration_base_sha
                         break
                     last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    _push_staging_branch()
                     ci_ok, _ci_bad = wait_for_required_checks(gh.get_check_runs, last_good_sha, required=active_required, timeout_seconds=timeout_per_pr)
                     if not ci_ok:
                         last_good_sha = integration_base_sha
@@ -1821,6 +2014,7 @@ def run_release_train(
                             "release_notes": full_notes,
                         },
                     )
+                    promotion_started = True
                     if live_main_sha != last_good_sha:
                         with gh.brief_unlock("main", allow_force_push=False):
                             gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/main"], cwd=tmpdir)
@@ -1835,20 +2029,16 @@ def run_release_train(
                     release_tag = gh.create_github_release(tag_base, last_good_sha, full_notes)
                     _clear_tx_checkpoint(lock_path)
             finally:
-                try:
-                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
-                except Exception:
-                    pass
+                staging_guard.close()
 
             next_base = last_good_sha if promoted else main_sha
             gh.ensure_branch(next_branch, next_base)
             gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
             if promoted:
                 retarget_open_prs(gh, today_branch, next_branch)
-            elif today_branch_exists and not gh.tag_exists(tag_base):
-                # Only an unpromoted daytime branch may be unlocked after a failed/no-op train.
-                # Once its daily tag exists, it is archived and must remain locked on reruns.
-                gh.reconcile_integration_release_protection(today_branch, active_required, locked=False)
+            elif today_branch_exists:
+                # Normal unpromoted exit: propagate unlock failure loudly; exception unwind uses release_guard.
+                _unlock_today_branch_if_unpromoted(propagate_errors=True)
 
         return {
             "mode": "execute",
@@ -1875,6 +2065,7 @@ def ensure_branch_locks(
     *,
     now: Optional[datetime] = None,
     lock_file: Optional[str] = None,
+    sync_active_branches: bool = True,
 ) -> Dict[str, Any]:
     """Declarative reconciler with shared flock mutex and Fail-Loud error reporting."""
     lf = None
@@ -1905,6 +2096,8 @@ def ensure_branch_locks(
         promoted_today = gh.tag_exists(daily_release_tag(now))
         locked: List[str] = []
         errors: List[str] = []
+        sync_results: List[Dict[str, Any]] = []
+        warnings: List[str] = []
         try:
             gh.reconcile_main_protection(required_checks, locked=True)
             locked.append("main")
@@ -1921,6 +2114,17 @@ def ensure_branch_locks(
                 gh.reconcile_integration_release_protection(br, required_checks, locked=branch_locked)
                 if branch_locked:
                     locked.append(br)
+                elif sync_active_branches and callable(
+                    getattr(type(gh), "compare_branches", None)
+                ):
+                    sync_result = sync_release_branch_to_main(
+                        gh, br, locked=branch_locked
+                    )
+                    sync_results.append(sync_result)
+                    warning = sync_result.get("warning")
+                    if warning:
+                        warnings.append(str(warning))
+                        print(str(warning), file=sys.stderr)
             except Exception as exc:
                 errors.append(f"{br}: {exc}")
         if errors:
@@ -1931,6 +2135,8 @@ def ensure_branch_locks(
             "status": "reconciled",
             "locked_branches": locked,
             "reconciled_main_checks": list(required_checks),
+            "branch_sync": sync_results,
+            "warnings": warnings,
         }
     finally:
         if lf is not None:
@@ -1945,53 +2151,59 @@ def emergency_revert_tag(
     repo: str,
     tag: str,
     *,
+    lock_file: str = DEFAULT_LOCK_FILE,
     timeout_seconds: int = 2700,
 ) -> Dict[str, Any]:
     """Forward-revert a released tag without rewriting main history."""
-    gh = GitHubCLI(repo, dry_run=False)
-    staging = f"release-staging/revert-{tag}"
-    revert_tag = f"{tag}-revert.1"
-    with tempfile.TemporaryDirectory(prefix="aimba-revert-") as tmpdir:
-        repo_url = f"https://github.com/{repo}.git"
-        gh._git_remote(["clone", "--branch", "main", repo_url, tmpdir])
-        gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
-        gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
-        active_required = load_required_checks(Path(tmpdir))
-        gh._git_remote(["fetch", "origin", "tag", tag], cwd=tmpdir)
-        main_before = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-        target_sha = gh._run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=tmpdir).strip()
-        parent_sha = gh._run(["git", "rev-parse", f"{target_sha}^1"], cwd=tmpdir).strip()
+    lock_path = Path(lock_file)
+    lock_fd = _open_lock_file(lock_path)
+    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf:
+        _acquire_flock_with_retry(lf.fileno(), lock_file=lock_file, timeout_seconds=30.0)
+        _write_lock_metadata(lf.fileno())
+        gh = GitHubCLI(repo, dry_run=False)
+        staging = f"release-staging/revert-{tag}"
+        revert_tag = f"{tag}-revert.1"
+        with tempfile.TemporaryDirectory(prefix="aimba-revert-") as tmpdir:
+            repo_url = f"https://github.com/{repo}.git"
+            gh._git_remote(["clone", "--branch", "main", repo_url, tmpdir])
+            gh._run(["git", "config", "user.name", "aimba-release-train"], cwd=tmpdir)
+            gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
+            active_required = load_required_checks(Path(tmpdir))
+            gh._git_remote(["fetch", "origin", "tag", tag], cwd=tmpdir)
+            main_before = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+            target_sha = gh._run(["git", "rev-parse", f"{tag}^{{commit}}"], cwd=tmpdir).strip()
+            parent_sha = gh._run(["git", "rev-parse", f"{target_sha}^1"], cwd=tmpdir).strip()
 
-        gh._run(["git", "checkout", "-B", staging, main_before], cwd=tmpdir)
-        gh._run(["git", "revert", "--no-edit", "-m", "1", f"{parent_sha}..{target_sha}"], cwd=tmpdir)
-        cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-        gh._git_remote(["push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
+            gh._run(["git", "checkout", "-B", staging, main_before], cwd=tmpdir)
+            gh._run(["git", "revert", "--no-edit", "-m", "1", f"{parent_sha}..{target_sha}"], cwd=tmpdir)
+            cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
+            gh._git_remote(["push", "--force", "origin", f"{staging}:refs/heads/{staging}"], cwd=tmpdir)
 
-        try:
-            ok, failed = wait_for_required_checks(
-                gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_seconds
-            )
-        finally:
             try:
-                gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, timeout=30)
-            except Exception:
-                pass
-        if not ok:
-            raise RuntimeError(f"Emergency revert checks failed for {tag}: {failed}")
+                ok, failed = wait_for_required_checks(
+                    gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_seconds
+                )
+            finally:
+                try:
+                    gh._git_remote(["push", "origin", f":refs/heads/{staging}"], cwd=tmpdir, timeout=30)
+                except Exception:
+                    pass
+            if not ok:
+                raise RuntimeError(f"Emergency revert checks failed for {tag}: {failed}")
 
-        with gh.brief_unlock("main", allow_force_push=False):
-            gh._git_remote(["push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
-        notes = f"## Emergency Forward Revert `{revert_tag}`\n\n- Reverted release tag: `{tag}` (`{target_sha[:12]}`)\n- Main: `{main_before[:12]}` -> `{cand_sha[:12]}`\n"
-        created_tag = gh.create_github_release(revert_tag, cand_sha, notes)
+            with gh.brief_unlock("main", allow_force_push=False):
+                gh._git_remote(["push", "origin", f"{cand_sha}:refs/heads/main"], cwd=tmpdir)
+            notes = f"## Emergency Forward Revert `{revert_tag}`\n\n- Reverted release tag: `{tag}` (`{target_sha[:12]}`)\n- Main: `{main_before[:12]}` -> `{cand_sha[:12]}`\n"
+            created_tag = gh.create_github_release(revert_tag, cand_sha, notes)
 
-    return {
-        "mode": "emergency_revert",
-        "repo": repo,
-        "reverted_tag": tag,
-        "revert_tag": created_tag,
-        "main_before": main_before,
-        "main_after": cand_sha,
-    }
+        return {
+            "mode": "emergency_revert",
+            "repo": repo,
+            "reverted_tag": tag,
+            "revert_tag": created_tag,
+            "main_before": main_before,
+            "main_after": cand_sha,
+        }
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -2000,7 +2212,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
     parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
-    parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
+    parser.add_argument("--lock-file", default=DEFAULT_LOCK_FILE)
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--allow-missing-review-evidence", action="store_true", help="Diagnostic/emergency opt-out from 2/2 AIMBA_REVIEW_EVIDENCE hard gate")
@@ -2013,7 +2225,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
         return 0
     if args.revert_tag:
-        print(json.dumps(emergency_revert_tag(args.repo, args.revert_tag, timeout_seconds=args.timeout_per_pr), ensure_ascii=False, indent=2))
+        print(json.dumps(emergency_revert_tag(args.repo, args.revert_tag, lock_file=args.lock_file, timeout_seconds=args.timeout_per_pr), ensure_ascii=False, indent=2))
         return 0
     summary = run_release_train(
         args.repo,
