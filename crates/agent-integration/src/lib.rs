@@ -7,19 +7,22 @@
 
 pub mod capability;
 use memory_context::{validate_snapshot, ContextError, ContextSnapshot};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
-use std::fs;
-use std::io::ErrorKind;
+use std::fs::{self, File, OpenOptions};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static TOMBSTONE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 pub mod applied_attestation;
 pub mod currentness;
 pub mod negotiation;
 pub use applied_attestation::{
-    managed_region_digest, verify_managed_region_digest, AttestationAuthority, AttestationError,
-    AttestationVerifier, BoundAppliedAttestation, BoundDeliveryRecord, BoundDeliveryState,
-    DeliveryIdentity,
+    managed_region_digest, snapshot_digest, verify_managed_region_digest, AttestationAuthority,
+    AttestationError, AttestationVerifier, BoundAppliedAttestation, BoundDeliveryRecord,
+    BoundDeliveryState, DeliveryIdentity, MANAGED_REGION_DIGEST_PROFILE, SNAPSHOT_DIGEST_PROFILE,
 };
 
 /// Capability tier demonstrated by an adapter.
@@ -87,6 +90,10 @@ pub enum AdapterError {
     SessionDisconnected {
         session_id: String,
     },
+    SessionRevoked {
+        session_id: String,
+    },
+    RevocationUnsupported,
     /// The supplied snapshot is not the exact next version for this session.
     VersionMismatch {
         expected: u64,
@@ -107,13 +114,6 @@ pub enum AdapterError {
     IllegalStateTransition {
         from: DeliveryState,
         to: DeliveryState,
-    },
-    /// `Applied` was requested without an Applied attestation.
-    AppliedRequiresAttestation,
-    /// The attestation's target version is not this delivery's target version.
-    AppliedVersionMismatch {
-        expected: u64,
-        received: u64,
     },
     EmptyIdentity {
         field: &'static str,
@@ -534,18 +534,15 @@ impl DeliveryState {
 
     /// Whether `self -> next` is a legal transition per §5/§8.
     ///
-    /// Notably `Delivered -> Applied` and `Received -> Applied` are false: an
-    /// update must be received *and* accepted before it can be applied.
+    /// This legacy state machine has no Applied edge. Applied is available only
+    /// through BoundDeliveryRecord after authenticated evidence verification.
     pub const fn can_transition_to(self, next: Self) -> bool {
-        use DeliveryState::{
-            Accepted, Applied, Delivered, Expired, Received, Rejected, Superseded,
-        };
+        use DeliveryState::{Accepted, Delivered, Expired, Received, Rejected, Superseded};
         matches!(
             (self, next),
             (Delivered, Received)
                 | (Received, Accepted)
                 | (Received, Rejected)
-                | (Accepted, Applied)
                 | (Accepted, Rejected)
                 | (Delivered, Expired)
                 | (Received, Expired)
@@ -557,40 +554,22 @@ impl DeliveryState {
     }
 }
 
-/// Applied attestation (§6): proof that the Adapter materialized the exact
-/// target version in the managed region at an inference boundary.
+/// Legacy lifecycle carrier retained for source compatibility.
 ///
-/// This is an Adapter assertion, not provider-side proof, and it does not prove
-/// model attention, comprehension, or compliance.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct AppliedAttestation {
-    pub context_id: String,
-    pub context_session_id: String,
-    pub target_context_version: u64,
-    pub adapter_id: String,
-    pub adapter_instance_id: String,
-    pub agent_instance_id: String,
-    pub boundary_id: String,
-    pub inference_request_id: Option<String>,
-    /// ISO-8601 timestamp; kept as a string because this crate has no deps.
-    pub applied_at: String,
-}
-
-/// One delivery's lifecycle record: current state plus optional attestation.
+/// This record deliberately cannot transition to Applied. Only
+/// BoundDeliveryRecord can reach Applied after full identity and digest
+/// verification by the trusted AttestationVerifier.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeliveryRecord {
     target_context_version: u64,
     state: DeliveryState,
-    attestation: Option<AppliedAttestation>,
 }
 
 impl DeliveryRecord {
-    /// A newly transported delivery starts at `Delivered` for `target_context_version`.
     pub fn new(target_context_version: u64) -> Self {
         Self {
             target_context_version,
             state: DeliveryState::Delivered,
-            attestation: None,
         }
     }
 
@@ -602,38 +581,12 @@ impl DeliveryRecord {
         self.target_context_version
     }
 
-    pub fn attestation(&self) -> Option<&AppliedAttestation> {
-        self.attestation.as_ref()
-    }
-
-    pub fn set_attestation(&mut self, attestation: AppliedAttestation) {
-        self.attestation = Some(attestation);
-    }
-
-    /// Advance the delivery state, enforcing §5.
-    ///
-    /// `Applied` additionally requires an attestation whose
-    /// `target_context_version` equals this delivery's target version: receipt,
-    /// parsing, queueing, or caching never substitutes for materialization.
     pub fn transition(&mut self, next: DeliveryState) -> Result<(), AdapterError> {
         if !self.state.can_transition_to(next) {
             return Err(AdapterError::IllegalStateTransition {
                 from: self.state,
                 to: next,
             });
-        }
-
-        if next == DeliveryState::Applied {
-            let attestation = self
-                .attestation
-                .as_ref()
-                .ok_or(AdapterError::AppliedRequiresAttestation)?;
-            if attestation.target_context_version != self.target_context_version {
-                return Err(AdapterError::AppliedVersionMismatch {
-                    expected: self.target_context_version,
-                    received: attestation.target_context_version,
-                });
-            }
         }
         self.state = next;
         Ok(())
@@ -654,6 +607,16 @@ pub trait ContextDeliveryAdapter {
     ) -> Result<ApplyOutcome, AdapterError>;
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError>;
+
+    /// Call only after the authoritative D/Storage Forget fence is committed.
+    /// This crate stores the deny tombstone but does not own fence authority.
+    fn revoke_session(
+        &mut self,
+        _session_id: &str,
+        _authoritative_fence: &currentness::FenceRef,
+    ) -> Result<(), AdapterError> {
+        Err(AdapterError::RevocationUnsupported)
+    }
 
     fn disconnect(&mut self, session_id: &str) -> Result<(), AdapterError>;
 
@@ -684,6 +647,7 @@ impl Default for SessionState {
 #[derive(Default)]
 pub struct InMemoryContextDeliveryAdapter {
     sessions: BTreeMap<String, SessionState>,
+    revoked_sessions: BTreeSet<String>,
 }
 
 impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
@@ -692,6 +656,11 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
         session_id: &str,
         snapshot: DeliveryPayload,
     ) -> Result<ApplyOutcome, AdapterError> {
+        if self.revoked_sessions.contains(session_id) {
+            return Err(AdapterError::SessionRevoked {
+                session_id: session_id.to_owned(),
+            });
+        }
         let state = self.sessions.entry(session_id.to_owned()).or_default();
         if !state.connected {
             return Err(AdapterError::SessionDisconnected {
@@ -725,8 +694,26 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
     }
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError> {
+        if self.revoked_sessions.contains(session_id) {
+            return Err(AdapterError::SessionRevoked {
+                session_id: session_id.to_owned(),
+            });
+        }
         let state = self.sessions.entry(session_id.to_owned()).or_default();
         state.applied = None;
+        Ok(())
+    }
+
+    fn revoke_session(
+        &mut self,
+        session_id: &str,
+        _authoritative_fence: &currentness::FenceRef,
+    ) -> Result<(), AdapterError> {
+        validate_session_id(session_id)?;
+        self.revoked_sessions.insert(session_id.to_owned());
+        let state = self.sessions.entry(session_id.to_owned()).or_default();
+        state.applied = None;
+        state.connected = false;
         Ok(())
     }
 
@@ -737,12 +724,20 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
     }
 
     fn reconnect(&mut self, session_id: &str) -> Result<Option<u64>, AdapterError> {
+        if self.revoked_sessions.contains(session_id) {
+            return Err(AdapterError::SessionRevoked {
+                session_id: session_id.to_owned(),
+            });
+        }
         let state = self.sessions.entry(session_id.to_owned()).or_default();
         state.connected = true;
         Ok(state.applied.as_ref().map(|snapshot| snapshot.version))
     }
 
     fn applied_snapshot(&self, session_id: &str) -> Option<&DeliveryPayload> {
+        if self.revoked_sessions.contains(session_id) {
+            return None;
+        }
         self.sessions.get(session_id)?.applied.as_ref()
     }
 }
@@ -759,6 +754,7 @@ impl ContextDeliveryAdapter for InMemoryContextDeliveryAdapter {
 pub struct FileContextDeliveryAdapter {
     root: PathBuf,
     sessions: BTreeMap<String, SessionState>,
+    revoked_sessions: BTreeSet<String>,
 }
 
 impl FileContextDeliveryAdapter {
@@ -767,9 +763,25 @@ impl FileContextDeliveryAdapter {
         let root = root.as_ref().to_path_buf();
         fs::create_dir_all(&root).map_err(persistence_error)?;
 
+        let entries = fs::read_dir(&root)
+            .map_err(persistence_error)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(persistence_error)?;
+        let mut revoked_sessions = BTreeSet::new();
+        for entry in &entries {
+            let path = entry.path();
+            if path.extension().and_then(OsStr::to_str) == Some("revoked") {
+                if let Some(session_id) = path.file_stem().and_then(OsStr::to_str) {
+                    validate_session_id(session_id)?;
+                    // Presence is a deny decision, including a truncated tombstone.
+                    revoked_sessions.insert(session_id.to_owned());
+                }
+            }
+        }
+
         let mut sessions = BTreeMap::new();
-        for entry in fs::read_dir(&root).map_err(persistence_error)? {
-            let path = entry.map_err(persistence_error)?.path();
+        for entry in entries {
+            let path = entry.path();
             if path.extension().and_then(OsStr::to_str) != Some("json") {
                 continue;
             }
@@ -777,6 +789,9 @@ impl FileContextDeliveryAdapter {
                 continue;
             };
             validate_session_id(session_id)?;
+            if revoked_sessions.contains(session_id) {
+                continue;
+            }
             let text = fs::read_to_string(&path).map_err(persistence_error)?;
             let state = decode_state(&text).ok_or_else(|| AdapterError::Persistence {
                 reason: format!("unreadable session record: {}", path.display()),
@@ -784,7 +799,21 @@ impl FileContextDeliveryAdapter {
             sessions.insert(session_id.to_owned(), state);
         }
 
-        Ok(Self { root, sessions })
+        Ok(Self {
+            root,
+            sessions,
+            revoked_sessions,
+        })
+    }
+
+    fn is_revoked(&self, session_id: &str) -> bool {
+        if self.revoked_sessions.contains(session_id) {
+            return true;
+        }
+        self.root
+            .join(format!("{session_id}.revoked"))
+            .try_exists()
+            .unwrap_or(true)
     }
 
     fn persist(&self, session_id: &str, state: &SessionState) -> Result<(), AdapterError> {
@@ -806,6 +835,11 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
         snapshot: DeliveryPayload,
     ) -> Result<ApplyOutcome, AdapterError> {
         validate_session_id(session_id)?;
+        if self.is_revoked(session_id) {
+            return Err(AdapterError::SessionRevoked {
+                session_id: session_id.to_owned(),
+            });
+        }
 
         let current_state = self.sessions.get(session_id);
         let connected = current_state.is_none_or(|state| state.connected);
@@ -853,6 +887,11 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
 
     fn clear(&mut self, session_id: &str) -> Result<(), AdapterError> {
         validate_session_id(session_id)?;
+        if self.is_revoked(session_id) {
+            return Err(AdapterError::SessionRevoked {
+                session_id: session_id.to_owned(),
+            });
+        }
 
         let current = self.sessions.get(session_id);
         let candidate = SessionState {
@@ -866,8 +905,45 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
         Ok(())
     }
 
+    fn revoke_session(
+        &mut self,
+        session_id: &str,
+        authoritative_fence: &currentness::FenceRef,
+    ) -> Result<(), AdapterError> {
+        validate_session_id(session_id)?;
+        let tombstone = self.root.join(format!("{session_id}.revoked"));
+        let persist_result =
+            persist_revocation_tombstone(&self.root, session_id, authoritative_fence);
+        if tombstone.exists() {
+            self.revoked_sessions.insert(session_id.to_owned());
+            if let Some(state) = self.sessions.get_mut(session_id) {
+                state.applied = None;
+                state.connected = false;
+            }
+        }
+        persist_result?;
+        self.revoked_sessions.insert(session_id.to_owned());
+        if let Some(state) = self.sessions.get_mut(session_id) {
+            state.applied = None;
+            state.connected = false;
+        }
+        match fs::remove_file(self.root.join(format!("{session_id}.json"))) {
+            Err(error) if error.kind() != ErrorKind::NotFound => {
+                return Err(persistence_error(error))
+            }
+            _ => {}
+        }
+        sync_directory(&self.root)?;
+        Ok(())
+    }
+
     fn disconnect(&mut self, session_id: &str) -> Result<(), AdapterError> {
         validate_session_id(session_id)?;
+        if self.is_revoked(session_id) {
+            return Err(AdapterError::SessionRevoked {
+                session_id: session_id.to_owned(),
+            });
+        }
 
         let current = self.sessions.get(session_id);
         let candidate = SessionState {
@@ -883,6 +959,11 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
 
     fn reconnect(&mut self, session_id: &str) -> Result<Option<u64>, AdapterError> {
         validate_session_id(session_id)?;
+        if self.is_revoked(session_id) {
+            return Err(AdapterError::SessionRevoked {
+                session_id: session_id.to_owned(),
+            });
+        }
 
         let current = self.sessions.get(session_id);
         let version = current
@@ -901,11 +982,75 @@ impl ContextDeliveryAdapter for FileContextDeliveryAdapter {
     }
 
     fn applied_snapshot(&self, session_id: &str) -> Option<&DeliveryPayload> {
-        if validate_session_id(session_id).is_err() {
+        if validate_session_id(session_id).is_err() || self.is_revoked(session_id) {
             return None;
         }
         self.sessions.get(session_id)?.applied.as_ref()
     }
+}
+
+/// Write a durable, deny-by-presence tombstone for an authoritative Forget fence.
+fn persist_revocation_tombstone(
+    root: &Path,
+    session_id: &str,
+    fence: &currentness::FenceRef,
+) -> Result<(), AdapterError> {
+    let destination = root.join(format!("{session_id}.revoked"));
+    if destination.exists() {
+        return Ok(());
+    }
+
+    let sequence = TOMBSTONE_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let temporary = root.join(format!(
+        ".{session_id}.{}.{}.revoked.tmp",
+        std::process::id(),
+        sequence
+    ));
+    let generation = fence.generation().get().to_string();
+    let mut record = String::from("agent-integration-forget-tombstone/v1\n");
+    for field in [
+        fence.authority_ref(),
+        fence.scope_ref(),
+        generation.as_str(),
+    ] {
+        record.push_str(&field.len().to_string());
+        record.push(':');
+        record.push_str(field);
+        record.push('\n');
+    }
+
+    let result = (|| {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)
+            .map_err(persistence_error)?;
+        file.write_all(record.as_bytes())
+            .map_err(persistence_error)?;
+        file.sync_all().map_err(persistence_error)?;
+        fs::rename(&temporary, &destination).map_err(persistence_error)?;
+        sync_directory(root)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+        if destination.exists() {
+            return Ok(());
+        }
+    }
+    result
+}
+
+#[cfg(unix)]
+fn sync_directory(path: &Path) -> Result<(), AdapterError> {
+    File::open(path)
+        .and_then(|directory| directory.sync_all())
+        .map_err(persistence_error)
+}
+
+#[cfg(not(unix))]
+fn sync_directory(_path: &Path) -> Result<(), AdapterError> {
+    // std does not expose a portable directory-handle fsync on every platform.
+    Ok(())
 }
 
 /// Reject anything that could escape `root` or produce a non-portable name.

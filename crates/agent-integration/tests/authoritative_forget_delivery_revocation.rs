@@ -1,4 +1,5 @@
 use agent_integration::{
+    currentness::{FenceGeneration, FenceRef},
     AdapterError, ApplyOutcome, ContextDeliveryAdapter, DeliveryPayload,
     FileContextDeliveryAdapter, InMemoryContextDeliveryAdapter,
 };
@@ -253,4 +254,144 @@ fn skipped_version_after_forget_is_rejected_fail_closed() {
     );
 
     assert_eq!(adapter.applied_snapshot("sess").unwrap().version(), 1);
+}
+
+fn authoritative_fence() -> FenceRef {
+    FenceRef::new(
+        "d-storage-forget-authority",
+        "scope-1",
+        FenceGeneration::new(9),
+    )
+    .expect("valid authoritative fence reference")
+}
+
+#[test]
+fn durable_forget_tombstone_blocks_reads_reconnect_and_replay_after_restart() {
+    let temp_dir = TempDir::new();
+    let old_snapshot = pre_forget_snapshot();
+    let old_payload = DeliveryPayload::from_snapshot(&old_snapshot).unwrap();
+
+    {
+        let mut adapter = FileContextDeliveryAdapter::open(temp_dir.path()).unwrap();
+        assert_eq!(
+            adapter.apply("sess", old_payload.clone()),
+            Ok(ApplyOutcome::MaterializedLocally)
+        );
+        adapter
+            .revoke_session("sess", &authoritative_fence())
+            .unwrap();
+        assert_eq!(adapter.applied_snapshot("sess"), None);
+        assert_eq!(
+            adapter.reconnect("sess"),
+            Err(AdapterError::SessionRevoked {
+                session_id: "sess".into()
+            })
+        );
+        assert_eq!(
+            adapter.apply("sess", old_payload.clone()),
+            Err(AdapterError::SessionRevoked {
+                session_id: "sess".into()
+            })
+        );
+        assert_eq!(
+            adapter.clear("sess"),
+            Err(AdapterError::SessionRevoked {
+                session_id: "sess".into()
+            })
+        );
+    }
+
+    assert!(temp_dir.path().join("sess.revoked").exists());
+    assert!(!temp_dir.path().join("sess.json").exists());
+
+    let mut reopened = FileContextDeliveryAdapter::open(temp_dir.path()).unwrap();
+    assert_eq!(reopened.applied_snapshot("sess"), None);
+    assert_eq!(
+        reopened.reconnect("sess"),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
+    assert_eq!(
+        reopened.apply("sess", old_payload),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
+}
+
+#[test]
+fn in_memory_forget_revocation_blocks_reconnect_and_replay() {
+    let old_payload = DeliveryPayload::from_snapshot(&pre_forget_snapshot()).unwrap();
+    let mut adapter = InMemoryContextDeliveryAdapter::default();
+    adapter.apply("sess", old_payload.clone()).unwrap();
+    adapter
+        .revoke_session("sess", &authoritative_fence())
+        .unwrap();
+    assert_eq!(adapter.applied_snapshot("sess"), None);
+    assert_eq!(
+        adapter.reconnect("sess"),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
+    assert_eq!(
+        adapter.apply("sess", old_payload),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
+}
+
+#[test]
+fn truncated_tombstone_presence_fails_closed_on_open() {
+    let temp_dir = TempDir::new();
+    let payload = DeliveryPayload::from_snapshot(&pre_forget_snapshot()).unwrap();
+    {
+        let mut adapter = FileContextDeliveryAdapter::open(temp_dir.path()).unwrap();
+        adapter.apply("sess", payload.clone()).unwrap();
+    }
+    fs::write(temp_dir.path().join("sess.revoked"), b"").unwrap();
+
+    let mut reopened = FileContextDeliveryAdapter::open(temp_dir.path()).unwrap();
+    assert_eq!(reopened.applied_snapshot("sess"), None);
+    assert_eq!(
+        reopened.apply("sess", payload),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
+    assert_eq!(
+        reopened.reconnect("sess"),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
+}
+
+#[test]
+fn already_open_adapter_observes_another_instance_tombstone() {
+    let temp_dir = TempDir::new();
+    let payload = DeliveryPayload::from_snapshot(&pre_forget_snapshot()).unwrap();
+    let mut writer = FileContextDeliveryAdapter::open(temp_dir.path()).unwrap();
+    let mut reader = FileContextDeliveryAdapter::open(temp_dir.path()).unwrap();
+
+    writer.apply("sess", payload.clone()).unwrap();
+    reader
+        .revoke_session("sess", &authoritative_fence())
+        .unwrap();
+
+    assert_eq!(writer.applied_snapshot("sess"), None);
+    assert_eq!(
+        writer.reconnect("sess"),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
+    assert_eq!(
+        writer.apply("sess", payload),
+        Err(AdapterError::SessionRevoked {
+            session_id: "sess".into()
+        })
+    );
 }
