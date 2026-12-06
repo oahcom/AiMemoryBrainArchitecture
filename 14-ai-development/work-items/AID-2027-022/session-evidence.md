@@ -141,8 +141,9 @@ cross-work-item schema reference has been removed.
 
 The historical content-validation commit records the Owner-state alignment
 but removed the original pre-implementation Owner-designation MUST sentence.
-This correction restores that original sentence verbatim, bringing the
-Chinese §8.1 MUST count back to its original value of 10. The designated
+This correction restores that original sentence verbatim. The entire
+Chinese Part 2 contains 10 occurrences of `必须`; §8.1 specifically
+contains 3. The designated
 Owner remains traceable through canonical contract metadata; implementation
 evidence remains OPEN. The four solution options and evidence requirements
 remain unchanged.
@@ -268,8 +269,9 @@ run with Windows PowerShell and Python 3.12:
 - The historical pre-restoration documentation checks are user-reported
   and do not validate this correction.
 - The original Chinese Part 2 §8.1 Owner-designation MUST sentence is
-  restored verbatim; the post-edit count is 10 by direct text count of
-  the fetched-and-edited file content. No local test suite was run.
+  restored verbatim; direct text counting confirms 3 occurrences of `必须`
+  within §8.1 and 10 across the entire Chinese Part 2. No local test suite
+  was run.
 
 These local checks are recorded as user-reported results, not as RMC
 executions performed in this session.
