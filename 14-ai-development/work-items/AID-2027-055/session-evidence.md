@@ -45,6 +45,8 @@ document_metadata:
 
 # Session Evidence — AID-2027-055
 
+implementing_ai_session: 6b15115d-90ac-83e8-8826-021cb6cb5d98
+
 ## Session role / use case
 
 This record captures the AI-assisted implementation-authoring session associated with Issue #265 and PR #2863 in `oahcom/AiMemoryBrainArchitecture`.
