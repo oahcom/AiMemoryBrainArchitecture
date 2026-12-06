@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-022
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2868
+  pull_request_number: 2869
+  source_branch: docs/pure-arch-m06-docs-03-10-brain-storage
+  created_at: "2026-12-06T09:25:33Z"
+  expires_at: "2026-12-20T09:25:33Z"
+  nonce: "3f6706508d9ae9f42aac9517ced4ed3e"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-022/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-022
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
