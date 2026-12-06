@@ -7,7 +7,7 @@ document_metadata:
     approval:
       decision_status: Draft
     evidence_verification:
-      verification_status: Partially Verified
+      verification_status: Unverified
     usage_status: Active
     modification_status: Modified
   authority:
@@ -98,3 +98,28 @@ Consequently:
 
 The supplied checker invocation was:
 
+## Actual AI input
+
+The implementing AI session was `6b15116c-b9c0-83ee-802d-f9ea4ba239ee`.
+
+The executed prompt is preserved as the repository snapshot:
+
+- Snapshot: `14-ai-development/work-items/AID-2027-027/prompt-v1.md`
+- SHA-256: `f14799c70f6397a2f302ea07f7eb4445d6890702b6315192e6e2cd3ce2b210cc`
+- Size: 4036 bytes
+
+The retained delivery receipt for that prompt file is:
+
+`SEND M04-09-rename.md -> 200 respLen=495990 in 46s`
+
+That snapshot is the retained exact input record. Its bytes are not
+reconstructed or paraphrased in this evidence section.
+
+## AI-visible output
+
+The AI-visible output for the final authoring turn was captured by the
+orchestration layer as `reply-6b15116c-180712.md` (6538 characters). It
+contains the four frontmatter blocks, the `verification_status` replacement,
+and the two evidence sections applied in this commit. The reply file lives
+in the orchestration workspace, not in the repository; the content applied
+by this commit is what the repository records.

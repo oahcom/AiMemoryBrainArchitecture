@@ -1,3 +1,36 @@
+---
+document_metadata:
+  steward: "G — Memory Context"
+  domain: memory-context
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    normative_status: Normative
+    canonical_conflict_status: None
+  bilingual_counterpart:
+    source: NO_AUTHORITATIVE_SOURCE
+    source_absence_reason: "No root-level authoritative source exists for this bilingual pair. Root 06-memory-context/** is outside this lane's writable scope, and neither language mirror is authoritative over the other."
+    en: null
+    zh-CN: "docs/zh-CN/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md"
+---
+
 # G Claim/Fact Context Visibility Addendum
 
 > Normative relationship:
