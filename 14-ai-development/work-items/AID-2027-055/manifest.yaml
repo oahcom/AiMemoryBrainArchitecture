@@ -16,6 +16,10 @@ repository:
   name: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+prompt_commit_trace_initial_registration: true
+prompt_file: "14-ai-development/work-items/AID-2027-055/prompt-v1.md"
+prompt_file_blob_sha: "740831e6ffcfe16c077498647f2ff323aa820efd"
+prompt_sha256: "f4ab0be1c5c264e0b0240af07da78aaaee9b7e290dd49527e3b5ee05dc2af1b5"
 
 scope:
   objective: "Align the M02 architecture convergence documentation in PR #2863 with the V3 frozen contract and the pinned main baseline, preserve bilingual semantic parity and historical evidence boundaries, and record this PR's session evidence under its dedicated Work Item."
