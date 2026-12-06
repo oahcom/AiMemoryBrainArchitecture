@@ -17,9 +17,11 @@ Allowed result states:
 - PASS — only with versioned test code/procedure, declared environment, deterministic fixture, expected and actual results, logs/artifact reference, and reproducible rerun.
 - TO_VALIDATE — candidate test design or contract awaiting review.
 
-Static document consistency is not runtime conformance. A test plan does not prove a test passed.
+Static document consistency is not runtime conformance. A test plan does not prove a test passed. A documented architecture or transaction boundary does not establish that the runtime implements that boundary.
 
-Every evidence record must include test ID/version, contract revision/commit, code/procedure revision, environment and dependency versions, deterministic fixture/seed, exact command, expected result, actual result, logs/traces/artifact reference, timestamp, reviewer, and rerun result. Secrets and forgotten payloads must be redacted.
+Every evidence record must include test ID/version, contract revision/commit, code/procedure revision, environment and dependency versions, deterministic fixture/seed, exact command, expected result, actual result, logs/traces/artifact reference, timestamp, reviewer, verification_kind where applicable, and rerun result. Secrets and forgotten payloads must be redacted.
+
+For RT-01 through RT-20, PASS requires independently reviewable execution evidence. The default executable-test evidence includes the actual test output containing `test result: ok.` and its associated command, revision, environment, and artifact reference. Where a test uses a different verification method, the evidence must satisfy its declared `verification_kind` and include the equivalent reproducible result and artifacts. A planned test, source-code inspection, document consistency check, or unverified assertion is not PASS.
 
 ## 2. Test suites and owners
 
@@ -29,7 +31,7 @@ Every evidence record must include test ID/version, contract revision/commit, co
 | TC-02 Scope/identity/permission | I | B/C/D/E/F/G/H |
 | TC-03 Event Accepted/idempotency | E | C/H/I/Storage |
 | TC-04 Canonical commit/revision/lifecycle | D | B/E/Storage |
-| TC-05 Typed cursors/watermarks | D canonical; E ingress/publication; G Context; A coordinates | D/E/F/G/Storage |
+| TC-05 Typed cursors/watermarks | D issues CanonicalCommitCursor and ForgetFence; E handles ingress/publication; G handles Context; A coordinates | D/E/F/G/Storage |
 | TC-06 Forget/anti-resurrection | I | D/E/F/G/H/Storage |
 | TC-07 Retrieval freshness/cache | F | D/E/I/G |
 | TC-08 Context CAS/reconciliation/delivery | G | D/F/H/C/I |
@@ -47,7 +49,7 @@ A suite remains BLOCKED if its required contract or implementation is absent. Th
 - Cross-Scope references are rejected without explicit sharing authorization.
 - Fact/Claim identity tests remain BLOCKED until the ADR is approved.
 - Entity merge/split preserves old references and explicit mappings.
-- Authenticated transport identity overrides no payload-supplied identity; mismatch is rejected.
+- Authenticated transport identity takes precedence over any payload-supplied identity; mismatches are rejected.
 
 ### Ingestion and compilation
 - No Accepted receipt before Event and recoverable compile intent are durable.
@@ -57,8 +59,9 @@ A suite remains BLOCKED if its required contract or implementation is absent. Th
 
 ### Cursors, Forget, and anti-resurrection
 - Typed cursors cannot be compared or coerced across namespaces.
-- Watermark advances only a contiguous accounted-for prefix.
-- Forget races with producer admission, dependency registration, and publication.
+- D is the sole issuer of CanonicalCommitCursor and ForgetFence. Other modules consume these authoritative values and do not independently issue replacements.
+- Watermark advances only a contiguous accounted-for prefix. An index watermark is derived progress and is distinct from CanonicalCommitCursor and ForgetFenceGeneration.
+- Forget Fence installation, producer admission, dependency registration, and final publication share one authoritative linearization boundary.
 - Crash at each linearization boundary does not expose a forgotten derivative.
 - Index rebuild and cache refill cannot resurrect suppressed content.
 - Backup restore applies Forget fences before restored data is queryable.
@@ -77,6 +80,10 @@ A suite remains BLOCKED if its required contract or implementation is absent. Th
 - Unknown/unsupported Forget targets are not counted as successful without an approved exception.
 - Performance results declare hardware, corpus, concurrency, and percentile method.
 
+The SQLite write contract uses one authoritative `SqliteUnitOfWork`. It acquires the write transaction with `BEGIN IMMEDIATE`, exposes the active transaction as `&mut ActiveWriteTx`, and permits commit only to the holder of that active transaction. Independent module-level transactions must not split a correctness-critical state transition across separate commit boundaries.
+
+Canonical Memory and D-issued cursor/fence state remain authoritative. Indexes and caches are derived data and cannot override canonical state or weaken Forget suppression.
+
 ## 4. Evidence standard for PASS
 
 A PASS requires:
@@ -87,13 +94,15 @@ A PASS requires:
 5. Logs/traces/artifacts with sensitive data redacted.
 6. Reviewer and repeatable rerun evidence.
 
-A design review, document diff, or green static lint is not sufficient for concurrency, crash recovery, security, or performance claims.
+For RT-01 through RT-20, the evidence record must additionally identify the applicable `verification_kind` and provide the corresponding actual execution result. For executable tests, preserve the actual `test result: ok.` output rather than reporting only an exit code or a green summary. For other verification kinds, preserve their declared equivalent evidence.
+
+A design review, document diff, or green static lint is not sufficient for concurrency, crash recovery, security, or performance claims. Matching English and Chinese documents is documentation conformance, not runtime conformance.
 
 ## 5. Execution order
 
 1. Resolve blocking domain/identity contracts.
-2. Implement durable acceptance, canonical commit, cursor and Forget linearization.
-3. Integrate indexes, caches, Context and Adapter proof.
+2. Implement the single SqliteUnitOfWork transaction boundary, durable acceptance, canonical commit, D-issued cursors and Forget fences, and shared producer/Forget linearization.
+3. Integrate indexes, caches, Context and Adapter proof while keeping indexes and caches derived.
 4. Run security and anti-resurrection fault suites.
 5. Run representative performance/resource benchmarks after correctness-critical behavior stabilizes.
 
