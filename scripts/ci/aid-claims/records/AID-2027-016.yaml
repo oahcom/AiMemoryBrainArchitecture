@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-016
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2769
+  pull_request_number: 2810
+  source_branch: feat/v65-phase1-governance-remediation
+  created_at: "2026-12-06T05:09:11Z"
+  expires_at: "2026-12-20T05:09:11Z"
+  nonce: "ea33ce502167c78d012520e9d3e27d9c"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-016/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-016
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
