@@ -30,14 +30,27 @@ def run_phase2_promotion(
 
     gh._git_remote(["fetch", "origin", "main"], cwd=cwd)
     live_main = gh._run(["git", "rev-parse", "origin/main"], cwd=cwd).strip()
-    if live_main not in (main_before, target_sha):
-        raise RuntimeError(
-            f"Phase 2 aborted: main diverged ({live_main[:12]} not in "
-            f"{main_before[:12]}, {target_sha[:12]})"
-        )
     if live_main != target_sha:
-        with gh.brief_unlock("main", allow_force_push=False):
-            gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/main"], cwd=cwd)
+        ancestor = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", target_sha, live_main],
+            cwd=cwd, capture_output=True, text=True,
+        )
+        if ancestor.returncode == 0:
+            pass  # main already contains target_sha; preserve any later commits.
+        elif ancestor.returncode == 1:
+            if live_main != main_before:
+                raise RuntimeError(
+                    f"Phase 2 aborted: main diverged ({live_main[:12]} does not "
+                    f"contain target {target_sha[:12]} and is not main_before "
+                    f"{main_before[:12]})"
+                )
+            with gh.brief_unlock("main", allow_force_push=False):
+                gh._git_remote(["push", "origin", f"{target_sha}:refs/heads/main"], cwd=cwd)
+        else:
+            raise RuntimeError(
+                "Phase 2 aborted: cannot verify target ancestry in origin/main "
+                f"(returncode={ancestor.returncode}; stderr={ancestor.stderr.strip()})"
+            )
     if "main_pushed" not in completed:
         finish("main_pushed")
 
@@ -55,12 +68,17 @@ def run_phase2_promotion(
                 gh._git_remote(
                     ["push", "origin", f"{target_sha}:refs/heads/{today_branch}"], cwd=cwd,
                 )
-        else:
+        elif ancestor.returncode == 1:
             with gh.brief_unlock(today_branch, allow_force_push=True):
                 gh._git_remote([
                     "push", f"--force-with-lease=refs/heads/{today_branch}:{live_today_sha}",
                     "origin", f"{target_sha}:refs/heads/{today_branch}",
                 ], cwd=cwd)
+        else:
+            raise RuntimeError(
+                f"Phase 2 aborted: cannot verify {today_branch} ancestry "
+                f"(returncode={ancestor.returncode}; stderr={ancestor.stderr.strip()})"
+            )
     if "today_synced" not in completed:
         finish("today_synced")
 

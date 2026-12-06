@@ -8,6 +8,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from scripts.ci.release_train_integration import eject_replay_failures, initialize_staging_branch
 from scripts.ci.release_train_phase2 import run_phase2_promotion
@@ -37,8 +38,11 @@ class FakeGitHub:
         self.protections: list[tuple[str, bool]] = []
         self.created_releases: list[str] = []
         self.branches: list[tuple[str, str]] = []
+        self.pushes: list[list[str]] = []
 
     def _git_remote(self, args, *, cwd=None, timeout=180):
+        if args and args[0] == "push":
+            self.pushes.append(list(args))
         proc = subprocess.run(["git", *args], cwd=cwd or self.cwd, text=True, capture_output=True, timeout=timeout)
         if proc.returncode:
             raise RuntimeError(proc.stderr)
@@ -231,6 +235,54 @@ class Phase2DAGTests(unittest.TestCase):
         ]
         eject_replay_failures(gh, failures, self.today)
         self.assertEqual(gh.calls, [(42, f"Failed Phase 0 replay on {self.today}: cherry_pick_conflict_after_main_hotfix")])
+
+    def test_h_today_ancestry_git_error_fails_closed_without_force_push(self):
+        target = self.git.commit("ancestry-error.txt", "target\n", "ancestry error target")
+        self.git.run("push", "origin", "main")
+        original_run = subprocess.run
+
+        def git_error(args, *positional, **kwargs):
+            if args[:3] == ["git", "merge-base", "--is-ancestor"]:
+                return subprocess.CompletedProcess(args, 128, "", "fatal: bad object injected")
+            return original_run(args, *positional, **kwargs)
+
+        with patch("scripts.ci.release_train_phase2.subprocess.run", side_effect=git_error):
+            with self.assertRaisesRegex(RuntimeError, r"returncode=128.*bad object injected"):
+                self.promote(self.tx(target))
+        self.assertNotIn((self.today, True), self.gh.unlocks)
+        self.assertFalse(any("--force-with-lease" in args for args in self.gh.pushes))
+        self.assertFalse(any(f"refs/heads/{self.today}" in args for args in self.gh.pushes))
+
+    def test_i_recovery_skips_main_push_when_target_is_ancestor_of_hotfix(self):
+        target = self.git.commit("recovery-target.txt", "target\n", "recovery target")
+        self.git.run("push", "origin", f"{target}:refs/heads/main")
+        hotfix = self.git.commit("recovery-hotfix.txt", "hotfix\n", "post-target hotfix")
+        self.git.run("push", "origin", f"{hotfix}:refs/heads/main")
+
+        self.promote(self.tx(target))
+
+        self.assertEqual(self.git.run("ls-remote", "origin", "refs/heads/main").split()[0], hotfix)
+        self.assertNotIn(("main", False), self.gh.unlocks)
+        self.assertFalse(any("refs/heads/main" in args for args in self.gh.pushes))
+        self.assertIn((self.today, False), self.gh.unlocks)
+        self.assertTrue(self.cleared)
+        self.assertEqual(
+            set(self.checkpoints[-1]["completed_stages"]),
+            {"main_pushed", "today_synced", "release_created", "next_branch_ready", "prs_retargeted"},
+        )
+
+    def test_j_main_concurrent_commit_without_target_fails_closed_without_push(self):
+        target = self.git.commit("unpublished-target.txt", "target\n", "unpublished target")
+        self.git.run("checkout", "-b", "concurrent-main", self.base)
+        self.git.commit("concurrent.txt", "concurrent\n", "concurrent main commit")
+        self.git.run("push", "origin", "HEAD:refs/heads/main")
+
+        with self.assertRaisesRegex(RuntimeError, "main diverged"):
+            self.promote(self.tx(target))
+
+        self.assertEqual(self.gh.pushes, [])
+        self.assertNotIn(("main", False), self.gh.unlocks)
+        self.assertFalse(self.cleared)
 
 
 if __name__ == "__main__":
