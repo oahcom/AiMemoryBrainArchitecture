@@ -70,23 +70,36 @@ The baseline above is the M12 work baseline. It MUST NOT be confused with any hi
 
 The M12 final HEAD is:
 
-`NOT YET MEASURED — to be filled from local git rev-parse after the final commit.`
+`719c6100e9e22edebab50e4254083d02a65a0937`
 
 The M12 PR number is:
 
-`NOT YET CREATED — to be filled from the actual GitHub PR after creation.`
+`#2888`
 
 The final changed-path digest is:
 
-`NOT YET MEASURED — to be computed from the actual committed changed-path list.`
+`86c67ff210b358e3700f86f94ab1f768b8e483bdf0d78f7bef502759a956a3b8` over the 21 sorted changed paths, each newline-terminated, SHA-256.
 
-The CI run identifiers are:
+The CI run identifiers are, read from this exact HEAD:
 
-`NOT YET AVAILABLE — to be filled from the actual GitHub Actions runs for the final PR HEAD.`
+- `BMCP conformance suite (hard gate)` SUCCESS — `actions/runs/47639488639`
+- `GOV-DOC-001 structural checks` SUCCESS — `actions/runs/47639518073`
+- `Test reachability` SUCCESS — `actions/runs/47639518102`
+- `crate-layering` SUCCESS — `actions/runs/47639488545`
+- `rt-gates` SUCCESS — `actions/runs/47639488545`
+- `rust-workspace-test` SUCCESS — `actions/runs/47639488531`
+- `Session Evidence` SUCCESS — `actions/runs/47639518118`
 
 Session Evidence is:
 
-`NOT YET VERIFIED — to be filled from the actual associated Session Evidence record.`
+`SUCCESS` on `719c6100e9e22edebab50e4254083d02a65a0937`. This verdict proves the declared evidence files exist in the Head tree and their bytes are unchanged; it does not prove their content is true.
+
+Two checks are red on this exact HEAD and are recorded rather than reclassified:
+
+- `GOV-DOC-002 metadata checks` — the gate's `Enforce work-item uniqueness against the current target base` step fails on a pre-existing claim ref for `AID-2027-020` (missing `records/` and `attestations/`), so the metadata step after it never ran. Neither the claim ref nor the work item belongs to this change.
+- `Repository hygiene (hard gate)` — `AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING`. The finding is present at the base commit too (`review_contract_base_findings=1`), and the review-contract baseline holds zero entries, so the gate counts it as a new finding and fails. The finding is not in this change's paths.
+
+If the Head moves, every value above is stale and MUST be re-measured. No value here is a prediction.
 
 No placeholder in this section may be replaced with an invented value.
 
@@ -330,7 +343,7 @@ A partial SHA MUST remain explicitly partial and MUST NOT be represented as a ve
 
 The original research package records:
 
-- Original research baseline: `b3c666e67982cb3d3374e759cfb6552c7765aacb`
+- Original research baseline: `b3c666e67982cb3d3374e759cfb6552c7765aacb`, as-of 2026-11-17 (commit timestamp of that object, read with `git show -s --format=%cI`; the record is a point-in-time observation, not a current branch tip)
 - Main observation dated 2026-11-18: `e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - Research branch: `research/tech-reality-001-c`
 
@@ -818,23 +831,36 @@ V3 架构合同在其批准范围内具有规范性。V3 获批不会自动批�
 
 M12 最终 HEAD：
 
-`NOT YET MEASURED — 提交完成后从本地 git rev-parse 获取。`
+`719c6100e9e22edebab50e4254083d02a65a0937`
 
 M12 PR 编号：
 
-`NOT YET CREATED — 创建后从实际 GitHub PR 获取。`
+`#2888`
 
 最终 changed-path digest：
 
-`NOT YET MEASURED — 根据实际已提交路径清单计算。`
+`86c67ff210b358e3700f86f94ab1f768b8e483bdf0d78f7bef502759a956a3b8`，覆盖 21 条已排序变更路径，每条以换行结尾，算法为 SHA-256。
 
-CI Run 标识：
+CI Run 标识（读取自该精确 HEAD）：
 
-`NOT YET AVAILABLE — 从最终 PR HEAD 对应的真实 GitHub Actions Run 获取。`
+- `BMCP conformance suite (hard gate)` SUCCESS — `actions/runs/47639488639`
+- `GOV-DOC-001 structural checks` SUCCESS — `actions/runs/47639518073`
+- `Test reachability` SUCCESS — `actions/runs/47639518102`
+- `crate-layering` SUCCESS — `actions/runs/47639488545`
+- `rt-gates` SUCCESS — `actions/runs/47639488545`
+- `rust-workspace-test` SUCCESS — `actions/runs/47639488531`
+- `Session Evidence` SUCCESS — `actions/runs/47639518118`
 
 Session Evidence：
 
-`NOT YET VERIFIED — 从实际关联的 Session Evidence 记录核验。`
+`719c6100e9e22edebab50e4254083d02a65a0937` 上为 `SUCCESS`。该结论只证明所声明的证据文件存在于 Head 树中且字节未变，不证明其内容为真。
+
+该精确 HEAD 上另有两项红灯，如实记录、不作重新归类：
+
+- `GOV-DOC-002 metadata checks` — 该门禁的 `Enforce work-item uniqueness against the current target base` 步骤因 `AID-2027-020` 既有 claim ref 缺少 `records/` 与 `attestations/` 而失败，其后的 metadata 步骤从未执行。该 claim ref 与工作项均不属于本次变更。
+- `Repository hygiene (hard gate)` — `AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING`。该发现在 base 提交上同样存在（`review_contract_base_findings=1`），而 review-contract baseline 条目为零，门禁因此将其计为新增发现并失败。该发现不在本次变更路径内。
+
+若 Head 变化，以上所有值即失效，必须重新实测。此处没有任何预测值。
 
 本节任何占位符 MUST NOT 被替换为编造的值。
 
@@ -1078,7 +1104,7 @@ MUST NOT 编造日期或时间戳。
 
 原始研究包记录：
 
-- 原始研究基线：`b3c666e67982cb3d3374e759cfb6552c7765aacb`
+- 原始研究基线：`b3c666e67982cb3d3374e759cfb6552c7765aacb`，as-of 2026-11-17（该对象的提交时间戳，由 `git show -s --format=%cI` 读取；此记录是时点观察，不是当前分支尖端）
 - 2026-11-18 的 Main 观察：`e52594f181d2edb77448adcfed64a0fbdffaf3aa`
 - 研究分支：`research/tech-reality-001-c`
 
