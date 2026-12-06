@@ -54,6 +54,7 @@ documentation:
   - {path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md", relationship: normative}
   - {path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md", relationship: normative}
   - {path: "14-ai-development/work-items/AID-2027-051/session-evidence.md", relationship: evidence}
+  - {path: "14-ai-development/work-items/AID-2027-051/session-evidence-2.md", relationship: evidence}
 
 session_evidence:
   - role: implementation_authoring
@@ -76,7 +77,7 @@ session_evidence:
     executed_prompt_bytes: 8113
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-051/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-051/session-evidence-2.md"
 
 implementation:
   status: IN_PROGRESS
