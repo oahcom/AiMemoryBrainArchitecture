@@ -120,3 +120,10 @@ untouched by this repair.
 6. **Verification / regression:** PASS for source read-back and exact one-path change intent; final PR CI and Session Evidence workflow results must be recorded only after GitHub reports them for the published head.
 
 **Complexity-degradation result: PASS.** No new executable behavior or abstraction. The correction is limited to the one authorized Chinese architecture document. This runtime does not expose a verifiable current conversation/session UUID; none is claimed.
+
+
+### Session identity gate schema alignment
+
+- The first post-correction Session identity preflight identified the existing Wave 22 manifest entry's `session_reference_status: NOT_AVAILABLE` as unsupported. The repository validator accepts only `RECORDED` or `NOT_RECORDED`; sentinel values such as `NOT_AVAILABLE` belong in `implementing_ai_session`, not in the status field.
+- Corrected only the AID-2027-043 manifest entry to `session_reference_status: NOT_RECORDED`, retaining `implementing_ai_session: NOT_AVAILABLE`. This records the unavailable identity honestly and does not fabricate a session UUID. Correction commit: `bde5b0c31e04ade6459e3e4d92a3499710e6bc24`.
+- The preflight failure is not represented as a pass. The corrected head must be re-evaluated by the newly triggered Session identity and Session Evidence workflows.
