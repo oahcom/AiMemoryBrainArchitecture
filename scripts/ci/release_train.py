@@ -1016,12 +1016,12 @@ class GitHubCLI:
             bases.append(today_branch)
         metadata_by_number: Dict[int, Dict[str, Any]] = {}
         for base in bases:
-            out = self._run([
+            out = self._run_with_transient_retry([
                 "gh", "pr", "list", "-R", self.repo,
                 "--base", base,
                 "--state", "open",
                 "--limit", "500",
-                "--json", "number,title,headRefName,headRefOid,baseRefName,isDraft,mergeable,labels,updatedAt,url,author,createdAt",
+                "--json", "number,title,headRefOid,baseRefName,isDraft,labels,createdAt,updatedAt",
             ])
             for item in json.loads(out):
                 if not isinstance(item, dict):
@@ -1029,9 +1029,10 @@ class GitHubCLI:
                 num = int(item["number"])
                 if num in metadata_by_number:
                     continue
-                actual_base = str(item.get("baseRefName") or base)
-                if actual_base != "main" and not re.fullmatch(r"release/\d{4}-\d{2}-\d{2}", actual_base):
+                actual_base = item.get("baseRefName") or base
+                if not isinstance(actual_base, str) or actual_base not in bases:
                     continue
+                item["_actual_base"] = actual_base
                 metadata_by_number[num] = item
 
         candidates: List[CandidatePR] = []
@@ -1057,11 +1058,17 @@ class GitHubCLI:
             if should_enrich:
                 detail_out = self._run_with_transient_retry([
                     "gh", "pr", "view", str(num), "-R", self.repo,
-                    "--json", "statusCheckRollup,comments",
+                    "--json", "headRefOid,statusCheckRollup,comments",
                 ])
                 details = json.loads(detail_out)
                 if not isinstance(details, dict):
                     raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
+                if "headRefOid" in details:
+                    detail_head_sha = details["headRefOid"]
+                    if not isinstance(detail_head_sha, str):
+                        raise ValueError(f"Malformed headRefOid for PR #{num}: expected string when present")
+                    if detail_head_sha:
+                        item["headRefOid"] = detail_head_sha
                 raw_checks = details.get("statusCheckRollup")
                 if raw_checks is None:
                     raw_checks = []
@@ -1099,7 +1106,7 @@ class GitHubCLI:
                 labels=labels,
                 checks=checks,
                 comments=comments,
-                base_branch=str(item.get("baseRefName") or "main"),
+                base_branch=str(item["_actual_base"]),
             ))
         return candidates
 
