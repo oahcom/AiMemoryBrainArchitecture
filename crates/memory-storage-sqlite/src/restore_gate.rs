@@ -1,20 +1,21 @@
+use super::anchor_crypto::{constant_time_eq, hex_decode, hex_encode, hmac_sha256};
 use memory_storage::StorageError;
 use rusqlite::{backup::Backup, Connection, OptionalExtension};
-use std::fs::OpenOptions;
-use std::io::copy;
+use std::fs::{self, File, OpenOptions};
+use std::io::{copy, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(0);
+static ANCHOR_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+const ANCHOR_ENVELOPE_VERSION: u32 = 1;
 
 fn release_exclusive_lock(connection: &Connection) -> Result<(), StorageError> {
     connection
         .execute_batch("PRAGMA locking_mode = NORMAL;")
         .map_err(|_| StorageError::TransactionUnavailable)?;
 
-    // SQLite releases the retained EXCLUSIVE lock only after a subsequent
-    // transaction completes. Finalizing this read statement completes that
-    // transaction before the connection is returned to its caller.
     connection
         .query_row("SELECT 1 FROM sqlite_master LIMIT 1", [], |row| {
             row.get::<_, i64>(0)
@@ -32,7 +33,7 @@ fn remove_staging_files(path: &Path) -> Result<(), StorageError> {
         let mut file_path = path.as_os_str().to_os_string();
         file_path.push(suffix);
 
-        match std::fs::remove_file(PathBuf::from(file_path)) {
+        match fs::remove_file(PathBuf::from(file_path)) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(_) => failed = true,
@@ -43,6 +44,40 @@ fn remove_staging_files(path: &Path) -> Result<(), StorageError> {
         Err(StorageError::TransactionUnavailable)
     } else {
         Ok(())
+    }
+}
+
+fn validate_anchor(anchor: &AntiRollbackAnchor) -> Result<(), StorageError> {
+    if anchor.anchor_id.trim().is_empty()
+        || [
+            anchor.d_fence_generation,
+            anchor.i_permission_epoch,
+            anchor.d_commit_cursor,
+        ]
+        .iter()
+        .any(|value| *value == 0 || *value > i64::MAX as u64)
+    {
+        return Err(StorageError::InvalidSchema);
+    }
+
+    Ok(())
+}
+
+/// HMAC key for authenticated external restore anchors.
+///
+/// The key bytes are intentionally private and the type does not implement
+/// Debug, avoiding accidental disclosure through diagnostic formatting.
+pub struct AnchorAuthKey {
+    bytes: [u8; 32],
+}
+
+impl AnchorAuthKey {
+    pub fn new(bytes: [u8; 32]) -> Result<Self, StorageError> {
+        if bytes.iter().all(|byte| *byte == 0) {
+            return Err(StorageError::InvalidSchema);
+        }
+
+        Ok(Self { bytes })
     }
 }
 
@@ -67,45 +102,242 @@ pub enum RestoreOutcome {
     Activated,
 }
 
-impl super::SqliteMemoryStorage {
-    pub fn write_anti_rollback_anchor(
-        path: impl AsRef<Path>,
-        anchor: &AntiRollbackAnchor,
-    ) -> Result<(), StorageError> {
-        if anchor.anchor_id.trim().is_empty()
-            || [
-                anchor.d_fence_generation,
-                anchor.i_permission_epoch,
-                anchor.d_commit_cursor,
-            ]
-            .iter()
-            .any(|value| *value == 0 || *value > i64::MAX as u64)
-        {
-            return Err(StorageError::InvalidSchema);
-        }
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+struct AuthenticatedAnchorEnvelope {
+    version: u32,
+    anchor: AntiRollbackAnchor,
+    mac: String,
+}
 
-        let encoded = serde_json::to_vec(anchor).map_err(|_| StorageError::InvalidSchema)?;
-        std::fs::write(path, encoded).map_err(|_| StorageError::TransactionUnavailable)
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BackupPurgeReceipt {
+    pub original_file_size: u64,
+    pub overwritten_bytes: u64,
+    pub primary_file_removed: bool,
+    pub wal_removed: bool,
+    pub shm_removed: bool,
+    pub journal_removed: bool,
+}
+
+/// Length-prefix every field to prevent ambiguous concatenation.
+fn authenticated_payload(
+    version: u32,
+    anchor: &AntiRollbackAnchor,
+) -> Result<Vec<u8>, StorageError> {
+    let mut output = Vec::with_capacity(128);
+
+    fn append_field(output: &mut Vec<u8>, field: &[u8]) -> Result<(), StorageError> {
+        let length = u64::try_from(field.len()).map_err(|_| StorageError::InvalidSchema)?;
+        output.extend_from_slice(&length.to_be_bytes());
+        output.extend_from_slice(field);
+        Ok(())
     }
 
-    pub fn read_anti_rollback_anchor(
-        path: impl AsRef<Path>,
-    ) -> Result<AntiRollbackAnchor, StorageError> {
-        let bytes = std::fs::read(path).map_err(|_| StorageError::InvalidSchema)?;
-        let anchor: AntiRollbackAnchor =
-            serde_json::from_slice(&bytes).map_err(|_| StorageError::InvalidSchema)?;
-        if anchor.anchor_id.trim().is_empty()
-            || [
-                anchor.d_fence_generation,
-                anchor.i_permission_epoch,
-                anchor.d_commit_cursor,
-            ]
-            .iter()
-            .any(|value| *value == 0 || *value > i64::MAX as u64)
-        {
-            return Err(StorageError::InvalidSchema);
+    append_field(&mut output, b"memory-storage-sqlite/anti-rollback-anchor")?;
+    append_field(&mut output, &version.to_be_bytes())?;
+    append_field(&mut output, anchor.anchor_id.as_bytes())?;
+    append_field(&mut output, &anchor.d_fence_generation.to_be_bytes())?;
+    append_field(&mut output, &anchor.i_permission_epoch.to_be_bytes())?;
+    append_field(&mut output, &anchor.d_commit_cursor.to_be_bytes())?;
+
+    Ok(output)
+}
+
+fn envelope_for(
+    anchor: &AntiRollbackAnchor,
+    key: &AnchorAuthKey,
+) -> Result<AuthenticatedAnchorEnvelope, StorageError> {
+    validate_anchor(anchor)?;
+
+    let payload = authenticated_payload(ANCHOR_ENVELOPE_VERSION, anchor)?;
+    let mac = hmac_sha256(&key.bytes, &payload);
+
+    Ok(AuthenticatedAnchorEnvelope {
+        version: ANCHOR_ENVELOPE_VERSION,
+        anchor: anchor.clone(),
+        mac: hex_encode(&mac),
+    })
+}
+
+fn lock_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".lock");
+    PathBuf::from(name)
+}
+
+struct AnchorFileLock {
+    path: PathBuf,
+}
+
+impl AnchorFileLock {
+    fn acquire(path: &Path) -> Result<Self, StorageError> {
+        let lock = lock_path(path);
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&lock)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        Ok(Self { path: lock })
+    }
+}
+
+impl Drop for AnchorFileLock {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
+fn sync_parent_directory(path: &Path) -> Result<(), StorageError> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+
+    #[cfg(unix)]
+    {
+        let directory = File::open(parent).map_err(|_| StorageError::TransactionUnavailable)?;
+        directory
+            .sync_all()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+    }
+
+    #[cfg(not(unix))]
+    {
+        // Preserve the previous best-effort behavior on non-Unix platforms.
+        if let Ok(directory) = File::open(parent) {
+            let _ = directory.sync_all();
         }
-        Ok(anchor)
+    }
+
+    Ok(())
+}
+
+fn write_anchor_atomically(path: &Path, bytes: &[u8]) -> Result<(), StorageError> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let file_name = path
+        .file_name()
+        .ok_or(StorageError::InvalidSchema)?
+        .to_string_lossy();
+
+    let counter = ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst);
+    let temporary = parent.join(format!(".{file_name}.tmp-{}-{counter}", std::process::id()));
+
+    let result = (|| -> Result<(), StorageError> {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+
+        file.write_all(bytes)
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        file.sync_all()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+        drop(file);
+
+        fs::rename(&temporary, path).map_err(|_| StorageError::TransactionUnavailable)?;
+
+        sync_parent_directory(path)?;
+        Ok(())
+    })();
+
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+
+    result
+}
+
+fn anchor_exists(path: &Path) -> Result<bool, StorageError> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(_) => Err(StorageError::TransactionUnavailable),
+    }
+}
+
+impl super::SqliteMemoryStorage {
+    /// Legacy unauthenticated API: disabled fail-closed.
+    pub fn write_anti_rollback_anchor(
+        _path: impl AsRef<Path>,
+        _anchor: &AntiRollbackAnchor,
+    ) -> Result<(), StorageError> {
+        Err(StorageError::PermissionDenied)
+    }
+
+    /// Legacy unauthenticated API: disabled fail-closed.
+    pub fn read_anti_rollback_anchor(
+        _path: impl AsRef<Path>,
+    ) -> Result<AntiRollbackAnchor, StorageError> {
+        Err(StorageError::PermissionDenied)
+    }
+
+    pub fn write_authenticated_anti_rollback_anchor(
+        path: impl AsRef<Path>,
+        anchor: &AntiRollbackAnchor,
+        key: &AnchorAuthKey,
+    ) -> Result<(), StorageError> {
+        let path = path.as_ref();
+        validate_anchor(anchor)?;
+
+        let _lock = AnchorFileLock::acquire(path)?;
+
+        if anchor_exists(path)? {
+            let existing = Self::read_authenticated_anti_rollback_anchor(path, key)?;
+
+            if existing.anchor_id != anchor.anchor_id {
+                return Err(StorageError::IdempotencyConflict);
+            }
+
+            if anchor.d_fence_generation < existing.d_fence_generation
+                || anchor.i_permission_epoch < existing.i_permission_epoch
+                || anchor.d_commit_cursor < existing.d_commit_cursor
+            {
+                return Err(StorageError::StaleVersion);
+            }
+        }
+
+        let envelope = envelope_for(anchor, key)?;
+        let encoded = serde_json::to_vec(&envelope).map_err(|_| StorageError::InvalidSchema)?;
+
+        write_anchor_atomically(path, &encoded)
+    }
+
+    pub fn read_authenticated_anti_rollback_anchor(
+        path: impl AsRef<Path>,
+        key: &AnchorAuthKey,
+    ) -> Result<AntiRollbackAnchor, StorageError> {
+        let path = path.as_ref();
+        let metadata = fs::symlink_metadata(path).map_err(|_| StorageError::PermissionDenied)?;
+
+        if metadata.file_type().is_symlink() || !metadata.is_file() {
+            return Err(StorageError::PermissionDenied);
+        }
+
+        let bytes = fs::read(path).map_err(|_| StorageError::PermissionDenied)?;
+        let envelope: AuthenticatedAnchorEnvelope =
+            serde_json::from_slice(&bytes).map_err(|_| StorageError::PermissionDenied)?;
+
+        if envelope.version != ANCHOR_ENVELOPE_VERSION {
+            return Err(StorageError::PermissionDenied);
+        }
+
+        validate_anchor(&envelope.anchor).map_err(|_| StorageError::PermissionDenied)?;
+
+        let payload = authenticated_payload(envelope.version, &envelope.anchor)
+            .map_err(|_| StorageError::PermissionDenied)?;
+        let expected = hmac_sha256(&key.bytes, &payload);
+        let supplied = hex_decode(&envelope.mac)?;
+
+        if !constant_time_eq(&expected, &supplied) {
+            return Err(StorageError::PermissionDenied);
+        }
+
+        Ok(envelope.anchor)
     }
 
     pub fn init_restore_anchor_schema(connection: &Connection) -> Result<(), StorageError> {
@@ -127,17 +359,7 @@ impl super::SqliteMemoryStorage {
         &mut self,
         anchor: &AntiRollbackAnchor,
     ) -> Result<AnchorBinding, StorageError> {
-        if anchor.anchor_id.trim().is_empty()
-            || [
-                anchor.d_fence_generation,
-                anchor.i_permission_epoch,
-                anchor.d_commit_cursor,
-            ]
-            .iter()
-            .any(|value| *value == 0 || *value > i64::MAX as u64)
-        {
-            return Err(StorageError::InvalidSchema);
-        }
+        validate_anchor(anchor)?;
 
         self.connection
             .execute_batch("BEGIN IMMEDIATE;")
@@ -250,18 +472,29 @@ impl super::SqliteMemoryStorage {
         }
     }
 
+    /// Legacy unauthenticated API: disabled fail-closed.
     pub fn validate_restore_candidate(
-        path: impl AsRef<Path>,
-        anchor_path: impl AsRef<Path>,
+        _path: impl AsRef<Path>,
+        _anchor_path: impl AsRef<Path>,
     ) -> Result<AnchorBinding, StorageError> {
-        Self::validate_restore_candidate_details(path, anchor_path).map(|(binding, _)| binding)
+        Err(StorageError::PermissionDenied)
     }
 
-    fn validate_restore_candidate_details(
+    pub fn validate_restore_candidate_with_key(
         path: impl AsRef<Path>,
         anchor_path: impl AsRef<Path>,
+        key: &AnchorAuthKey,
+    ) -> Result<AnchorBinding, StorageError> {
+        Self::validate_restore_candidate_details_with_key(path, anchor_path, key)
+            .map(|(binding, _)| binding)
+    }
+
+    fn validate_restore_candidate_details_with_key(
+        path: impl AsRef<Path>,
+        anchor_path: impl AsRef<Path>,
+        key: &AnchorAuthKey,
     ) -> Result<(AnchorBinding, (u64, u64, u64)), StorageError> {
-        let anchor = Self::read_anti_rollback_anchor(anchor_path)?;
+        let anchor = Self::read_authenticated_anti_rollback_anchor(anchor_path, key)?;
         let connection =
             Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
                 .map_err(|_| StorageError::InvalidSchema)?;
@@ -358,7 +591,6 @@ impl super::SqliteMemoryStorage {
 
         let max_sequence = Self::latest_committed_sequence(&connection)
             .map_err(|_| StorageError::InvalidSchema)?;
-
         let count: i64 = connection
             .query_row("SELECT COUNT(*) FROM commit_log", [], |row| row.get(0))
             .map_err(|_| StorageError::InvalidSchema)?;
@@ -411,7 +643,7 @@ impl super::SqliteMemoryStorage {
             .query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM sqlite_master
-                    WHERE type = 'table' AND name = 'restore_anchor_binding'
+                    WHERE type='table' AND name='restore_anchor_binding'
                 )",
                 [],
                 |row| row.get(0),
@@ -440,10 +672,20 @@ impl super::SqliteMemoryStorage {
         Ok(())
     }
 
+    /// Legacy unauthenticated API: disabled fail-closed.
     pub fn restore_backup_with_gate(
+        &mut self,
+        _backup: impl AsRef<Path>,
+        _anchor_path: impl AsRef<Path>,
+    ) -> Result<RestoreOutcome, StorageError> {
+        Err(StorageError::PermissionDenied)
+    }
+
+    pub fn restore_backup_with_authenticated_gate(
         &mut self,
         backup: impl AsRef<Path>,
         anchor_path: impl AsRef<Path>,
+        key: &AnchorAuthKey,
     ) -> Result<RestoreOutcome, StorageError> {
         let backup = backup.as_ref();
         let anchor_path = anchor_path.as_ref();
@@ -461,8 +703,7 @@ impl super::SqliteMemoryStorage {
         ));
 
         let mut source =
-            std::fs::File::open(backup).map_err(|_| StorageError::TransactionUnavailable)?;
-
+            fs::File::open(backup).map_err(|_| StorageError::TransactionUnavailable)?;
         let mut staging_file = OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -485,7 +726,8 @@ impl super::SqliteMemoryStorage {
             return Err(error);
         }
 
-        let validation = Self::validate_restore_candidate_details(&staging_path, anchor_path);
+        let validation =
+            Self::validate_restore_candidate_details_with_key(&staging_path, anchor_path, key);
 
         let (candidate_binding, candidate_watermarks) = match validation {
             Ok(details) => details,
@@ -495,8 +737,6 @@ impl super::SqliteMemoryStorage {
             }
         };
 
-        // Prepare the candidate connection before acquiring the live database lock.
-        // This keeps candidate setup outside the critical section.
         let staging_connection_result = (|| -> Result<Connection, StorageError> {
             let staging_connection = Connection::open(&staging_path)
                 .map_err(|_| StorageError::TransactionUnavailable)?;
@@ -528,8 +768,6 @@ impl super::SqliteMemoryStorage {
             }
         };
 
-        // First check under normal WAL locking. This permits us to observe a
-        // committed authority advance even while another connection remains open.
         if self.connection.execute_batch("BEGIN IMMEDIATE;").is_err() {
             drop(staging_connection);
             let _ = remove_staging_files(&staging_path);
@@ -551,8 +789,6 @@ impl super::SqliteMemoryStorage {
             return Err(StorageError::TransactionUnavailable);
         }
 
-        // Revalidate under an exclusive connection lock immediately before
-        // activation, closing the race between the normal-mode check and backup.
         if self
             .connection
             .execute_batch("PRAGMA locking_mode = EXCLUSIVE;")
@@ -610,7 +846,6 @@ impl super::SqliteMemoryStorage {
         })();
 
         let locking_mode_result = release_exclusive_lock(&self.connection);
-
         drop(staging_connection);
         let cleanup_result = remove_staging_files(&staging_path);
 
@@ -618,5 +853,147 @@ impl super::SqliteMemoryStorage {
         locking_mode_result?;
         cleanup_result?;
         Ok(RestoreOutcome::Activated)
+    }
+
+    /// Overwrites and removes a backup file and its SQLite sidecars.
+    ///
+    /// This reports successful application-level writes and unlink operations;
+    /// it cannot guarantee erasure of storage-device remapped or snapshot data.
+    pub fn physically_purge_backup_file(
+        path: impl AsRef<Path>,
+    ) -> Result<BackupPurgeReceipt, StorageError> {
+        let path = path.as_ref();
+        let mut receipt = BackupPurgeReceipt {
+            original_file_size: 0,
+            overwritten_bytes: 0,
+            primary_file_removed: false,
+            wal_removed: false,
+            shm_removed: false,
+            journal_removed: false,
+        };
+
+        let mut files: Vec<(PathBuf, Option<std::fs::Metadata>, usize)> = Vec::new();
+
+        // Preflight every target before mutating any of them.
+        for (suffix, index) in [("", 0usize), ("-wal", 1), ("-shm", 2), ("-journal", 3)] {
+            let mut name = path.as_os_str().to_os_string();
+            name.push(suffix);
+            let file_path = PathBuf::from(name);
+
+            let metadata = match fs::symlink_metadata(&file_path) {
+                Ok(metadata) => {
+                    if metadata.file_type().is_symlink() || !metadata.is_file() {
+                        return Err(StorageError::PermissionDenied);
+                    }
+                    Some(metadata)
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+                Err(_) => return Err(StorageError::TransactionUnavailable),
+            };
+
+            if index == 0 {
+                receipt.original_file_size = metadata.as_ref().map_or(0, std::fs::Metadata::len);
+            }
+
+            files.push((file_path, metadata, index));
+        }
+
+        for (file_path, metadata, index) in files {
+            let Some(metadata) = metadata else {
+                continue;
+            };
+
+            let length = metadata.len();
+            let mut file = OpenOptions::new()
+                .write(true)
+                .open(&file_path)
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            file.seek(SeekFrom::Start(0))
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+
+            let zeros = [0u8; 8192];
+            let mut remaining = length;
+
+            while remaining > 0 {
+                let amount = remaining.min(zeros.len() as u64) as usize;
+                file.write_all(&zeros[..amount])
+                    .map_err(|_| StorageError::TransactionUnavailable)?;
+                remaining -= amount as u64;
+
+                if index == 0 {
+                    receipt.overwritten_bytes += amount as u64;
+                }
+            }
+
+            file.sync_all()
+                .map_err(|_| StorageError::TransactionUnavailable)?;
+            drop(file);
+
+            fs::remove_file(&file_path).map_err(|_| StorageError::TransactionUnavailable)?;
+
+            match index {
+                0 => receipt.primary_file_removed = true,
+                1 => receipt.wal_removed = true,
+                2 => receipt.shm_removed = true,
+                3 => receipt.journal_removed = true,
+                _ => unreachable!(),
+            }
+        }
+
+        Ok(receipt)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_parent_directory_returns_error_when_parent_is_missing() {
+        let missing_parent = std::env::temp_dir().join(format!(
+            "restore-gate-missing-parent-{}-{}",
+            std::process::id(),
+            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+
+        assert!(!missing_parent.exists());
+
+        let path = missing_parent.join("anchor.json");
+
+        assert!(matches!(
+            sync_parent_directory(&path),
+            Err(StorageError::TransactionUnavailable)
+        ));
+    }
+
+    #[test]
+    fn sync_parent_directory_supports_relative_path_without_parent() {
+        let path = Path::new("anchor-relative.json");
+
+        assert!(sync_parent_directory(path).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn anchor_exists_fails_closed_for_non_not_found_errors() {
+        let base = std::env::temp_dir().join(format!(
+            "restore-gate-anchor-parent-{}-{}",
+            std::process::id(),
+            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+        let missing = base.with_extension("missing");
+
+        assert!(matches!(anchor_exists(&missing), Ok(false)));
+
+        fs::write(&base, b"file").unwrap();
+
+        assert!(matches!(
+            anchor_exists(&base.join("anchor.json")),
+            Err(StorageError::TransactionUnavailable)
+        ));
+
+        fs::remove_file(&base).unwrap();
     }
 }
