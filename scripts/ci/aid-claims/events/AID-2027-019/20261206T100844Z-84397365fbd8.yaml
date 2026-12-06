@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261206T100844Z-84397365fbd8
+work_item_id: AID-2027-019
+actor: oahcom
+created_at: '2026-12-06T10:09:13Z'
+reason: 'Bind AID-2027-019 to PR #2885, the pull request that introduces its work-item
+  record.'
+related_pr: 2885
+claim_ref_sha: e2ae09cbc9adb05c286af5b4429a37d7cf7b2386
+issue_number: 2877
+source_branch: docs/pure-arch-m03-docs-04-compiler
+repository: oahcom/AiMemoryBrainArchitecture
