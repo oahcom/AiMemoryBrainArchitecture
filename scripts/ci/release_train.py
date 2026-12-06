@@ -1346,15 +1346,19 @@ def run_release_train(
                 if not staging_state["pushed"]:
                     return
                 active_exception = sys.exc_info()[0] is not None
-                try:
-                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
-                    staging_state["pushed"] = False
-                except Exception as cleanup_exc:
-                    message = f"[release-train] WARNING: staging branch cleanup failed: {cleanup_exc}"
-                    if active_exception:
-                        print(message + " (preserving original exception)", file=sys.stderr)
+                last_exc: Optional[Exception] = None
+                for _attempt in range(2):
+                    try:
+                        gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
+                        staging_state["pushed"] = False
                         return
-                    print(message, file=sys.stderr)
+                    except Exception as cleanup_exc:
+                        last_exc = cleanup_exc
+                message = f"[release-train] WARNING: staging branch cleanup failed after retries: {last_exc}"
+                if active_exception:
+                    print(message + " (preserving original exception)", file=sys.stderr)
+                    return
+                print(message, file=sys.stderr)
 
             staging_cleanup.callback(_cleanup_staging_branch)
             integrated_prs: List[CandidatePR] = []
