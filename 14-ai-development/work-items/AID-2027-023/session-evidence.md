@@ -17,12 +17,16 @@ The operator has since supplied the calculated prompt pins and confirmed that
 the manifest entry passed `_validate_manifest_entry`.
 
 The operator supplied implementing AI session identifier
-`6b1510ae-a664-83ec-bc2c-6defadf22aa2`, which is recorded in the manifest; the
-session was not readable through the available session interface, and no
-durable transcript reference is asserted. Accordingly:
+`6b1510ae-a664-83ec-bc2c-6defadf22aa2`, which is recorded in the manifest. The
+identifier is recorded; the session was not readable through the available
+session interface, and no durable transcript reference is asserted. The
+machine-readable identity declaration is:
 
-- `implementing_ai_session: 6b1510ae-a664-83ec-bc2c-6defadf22aa2`
-- `session_reference_status: NOT_RECORDED`
+implementing_ai_session: 6b1510ae-a664-83ec-bc2c-6defadf22aa2
+
+Accordingly:
+
+- `session_reference_status: RECORDED`
 - `executed_prompt_provenance: NOT_VERIFIED`
 
 These values do not mean that no AI assistance occurred. They mean that the
