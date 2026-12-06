@@ -58,7 +58,12 @@ _NEGATIVE_TEST_RE = re.compile(
     r"(?<!ran all )(?<!ran the )"
     r"\bplanned\s+(?:validation|testing|test|tests|execution)\b|"
     r"\bto\s+be\s+(?:run|executed|tested)\b|"
-    r"(?<![按照完成])计划(?:执行|测试|验证)|待(?:执行|测试|验证)",
+    r"(?<![按照完成])计划(?:执行|测试|验证)|待(?:执行|测试|验证)|"
+    r"\b(?:not|never|haven't|hasn't|hadn't|didn't|without)\s+(?:yet\s+|been\s+)?(?:executed|completed|finished|ran|passed)\b|"
+    r"(?:"
+    r"(?:尚未|未(?:能)?|没有|并未|还未|还没)(?:完成|按(?:照)?)?计划(?:执行|测试|验证)|"
+    r"(?:尚未|未(?:能)?|没有|并未)(?:执行|完成|验证)(?:全部|核心)?(?:回归测试|测试|验证)"
+    r")",
     re.IGNORECASE,
 )
 _UNVERIFIED_RE = re.compile(

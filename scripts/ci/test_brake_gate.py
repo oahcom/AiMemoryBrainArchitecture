@@ -722,6 +722,23 @@ class BrakeGateTestCase(unittest.TestCase):
                 self.assertFalse(decision.approved)
                 self.assertIn("q3_practical_testing", decision.failed_questions)
 
+    def test_q3_negative_execution_and_incomplete_planned_testing_fail(self):
+        for statement in (
+            "Integration tests were not executed in staging environment due to missing runner.",
+            "Have not executed all planned tests in staging environment due to missing runner.",
+            "Executed the release checklist, but have not completed planned testing; execution evidence is unavailable.",
+            "Passed static lint checks, but have not executed all planned tests yet.",
+            "未按计划执行全部回归测试，目前仅有历史运行结果可供参考。",
+            "尚未完成计划测试，目前仅在本地查看了历史运行结果（10 passed，0 failed）。",
+            "已执行本地编译与静态检查，但未按照计划验证核心发布链路，目前仅有静态分析结论。",
+        ):
+            with self.subTest(statement=statement):
+                answers = dict(ENGLISH)
+                answers["q3_practical_testing"] = statement
+                decision = evaluate(make_response(answers))
+                self.assertFalse(decision.approved)
+                self.assertIn("q3_practical_testing", decision.failed_questions)
+
 
 if __name__ == "__main__":
     unittest.main()
