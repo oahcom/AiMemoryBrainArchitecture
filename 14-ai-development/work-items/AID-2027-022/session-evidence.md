@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-06"
-      last_verification_note: "This record distinguishes historical local content-validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328 from prior PR HEAD 7ca72b22059fd5e0c36bb5b7eadbff450683513b, before this evidence-only correction; the resulting carrier SHA is intentionally not embedded in its own evidence. SO deliverability returned UNKNOWN, so session ownership is not asserted."
+      last_verification_note: "This record distinguishes historical local content-validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328 from prior frozen PR HEAD 8fc6b1534c8146c529aabdd4a1c48fef9202a3df. The new carrier SHA is not embedded in its own evidence; the PR body's Exact tested Head SHA identifies the resulting frozen PR HEAD. No local tests or new-HEAD CI results are claimed for this correction. SO deliverability returned UNKNOWN, so session ownership is not asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -62,8 +62,8 @@ Related GitHub objects:
 - Issue: https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2868
 - Base SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
 - Historical local content-validation commit: `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
-- Prior PR HEAD before this evidence-only correction: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`
-- The PR body's `Exact tested Head SHA` field is authoritative for the resulting frozen PR HEAD and must be refreshed after this correction is pushed.
+- Prior frozen PR HEAD before this requirement-restoration correction: `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`
+- The new carrier SHA is intentionally not embedded in this file; the PR body's `Exact tested Head SHA` field is authoritative for the resulting frozen PR HEAD and is refreshed after the branch update.
 - The preceding head `511a75501f729b21d4472978abd4a1a290bc5b90` carried the session-identity and prompt-trace corrections.
 
 ## Historical validation commit and frozen PR HEAD boundary
@@ -83,14 +83,14 @@ A Git file cannot contain the SHA of the commit that contains that same
 file: the commit SHA is calculated from the commit object, which includes
 the tree containing the file. Accordingly, this record names
 `3ff255fc894e3e0f8c4007b8a774b20628a8e328` as the historical local
-content-validation commit. The prior PR HEAD before this evidence-only correction was
-`7ca72b22059fd5e0c36bb5b7eadbff450683513b`. This correction becomes the
-new evidence-of-record carrier after commit and push; its SHA is not embedded
-in its own file. The PR body's `Exact tested Head SHA` field must identify
-the resulting carrier commit. Git comparison confirms that all ten documentation files are
-unchanged between these two commits; only `manifest.yaml` and this evidence
-file changed in the carrier commit. This avoids embedding a commit SHA into
-a file in the commit it identifies as its carrier.
+content-validation commit. The prior frozen PR HEAD before this requirement-restoration correction was
+`8fc6b1534c8146c529aabdd4a1c48fef9202a3df`. The current correction restores
+one normative sentence in Chinese Part 2 §8.1 and updates `manifest.yaml`
+and this evidence file. The new carrier SHA is intentionally not embedded
+in either file; the PR body's `Exact tested Head SHA` field identifies the
+resulting frozen PR HEAD. Historical CI results below remain bound only to
+`3ff255fc894e3e0f8c4007b8a774b20628a8e328`. This avoids embedding a
+commit SHA into a file in the commit it identifies as its carrier.
 
 ## Actual AI input
 
@@ -106,13 +106,12 @@ three AID-2027-022 work-item files:
    and retain the four solution options and evidence requirements.
 4. Align both entry indexes with the corrected §8.1 heading and remove the
    stale bilingual discrepancy statement.
-5. Correct the remaining Chinese §8.1 contradiction, remove the stale
-   Chinese-only pre-implementation Owner-designation MUST so Chinese §8.1
-   mirrors the canonical English/root text (MUST count 10 to 9, designation
-   recorded as the satisfied fact), add the manifest review mapping, remove
-   the cross-work-item documentation reference, preserve parser-compatible
-   evidence metadata, and refresh the recorded historical content-validation commit
-   and CI results.
+5. Correct the remaining Chinese §8.1 Owner-state contradiction while
+   preserving normative text: restore the original pre-implementation
+   Owner-designation MUST sentence verbatim, keep the designated Owner
+   evidence and implementation OPEN status, remove the cross-work-item
+   documentation reference, preserve parser-compatible evidence metadata,
+   and distinguish historical validation results from the frozen PR HEAD.
 6. Preserve the prompt snapshot hash and byte count and retain the exact
    session identity in the manifest and evidence file.
 
@@ -134,12 +133,12 @@ with `status: PENDING` and `reviewer_identity: NOT_ASSIGNED`. Its
 files and `scripts/governance/session_evidence/validate.py`. The
 cross-work-item schema reference has been removed.
 
-The Chinese Part 2 §8.1 correction is included in this historical content-validation commit. It
-states that the Storage & Persistence Owner is designated and traceable
-through canonical contract metadata, while implementation evidence remains
-OPEN. The stale Chinese-only pre-approval Owner-designation MUST clause is
-removed, making the Chinese §8.1 MUST count 9 to match the canonical
-English/root text. The four solution options and evidence requirements
+The historical content-validation commit records the Owner-state alignment
+but removed the original pre-implementation Owner-designation MUST sentence.
+This correction restores that original sentence verbatim, bringing the
+Chinese §8.1 MUST count back to its original value of 10. The designated
+Owner remains traceable through canonical contract metadata; implementation
+evidence remains OPEN. The four solution options and evidence requirements
 remain unchanged.
 
 ## Change history
@@ -166,20 +165,21 @@ historical local content-validation commit:
 ## MCP evidence actually obtained
 
 - GitHub MCP fetched PR #2869. The PR is open and unmerged; its base is
-  `40afc35eb83761aa0f64dac893198bb064542a49`. The PR body's
-  `Exact tested Head SHA` field identified the prior PR HEAD before this
-  evidence correction: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`.
+  `40afc35eb83761aa0f64dac893198bb064542a49`. Before this correction,
+  the frozen PR HEAD was
+  `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`; the new carrier SHA is
+  recorded in the PR body after the branch update.
 - GitHub compare confirms five commits ahead and exactly 13 changed
   paths: ten bilingual documentation files and the three
   AID-2027-022 work-item files.
-- GitHub MCP fetched `manifest.yaml` and `session-evidence.md` at the prior PR
-  HEAD `7ca72b22059fd5e0c36bb5b7eadbff450683513b`; their previous evidence
-  wording incorrectly treated historical validation commit
-  `3ff255fc894e3e0f8c4007b8a774b20628a8e328` as the PR-body HEAD. The manifest has the
-  nine-key review mapping and four documentation references described
-  above. The session evidence at that head contains older
-  `511a7550`/four-commit wording; this replacement aligns the record
-  with the actual five-commit historical content-validation commit and its checks.
+- GitHub MCP fetched the three target files at prior frozen PR HEAD
+  `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`. The Chinese Part 2 §8.1
+  text had nine occurrences of `必须`; the original version at
+  `7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2` had ten and contained
+  `实施批准之前必须明确指定 Storage/Consistency Owner。`. This
+  correction restores that sentence. The manifest's old 10-to-9
+  requirement-strength-change claim and the evidence's old prior-HEAD
+  reference are corrected here.
 - GitHub Actions run `47644163286` reports `rust-workspace-test` success.
 - GitHub Actions run `47644163320` reports success for BMCP conformance
   suite (hard gate), Work Item manifest schema, Prompt-to-commit trace
@@ -259,18 +259,18 @@ run with Windows PowerShell and Python 3.12:
 - All 50 anchors in each bilingual index resolve.
 - Zero stale `DEREFERENCED` / absent-from-main wording.
 - Zero `627` and zero `normative source` occurrences in the ten documents.
-- Chinese Part 2 §8.1 aligns with the designated Storage & Persistence
-  Owner and preserves `implementation OPEN`.
-- The Chinese Part 2 §8.1 MUST count is 9, matching the canonical
-  English/root text. The count changed from 10 because the previous
-  Chinese-only pre-implementation Owner-designation MUST clause was
-  absent from the canonical English/root text. Its removal restores
-  bilingual parity; it does not weaken a shared normative requirement.
+- The historical pre-restoration documentation checks are user-reported
+  and do not validate this correction.
+- The original Chinese Part 2 §8.1 Owner-designation MUST sentence is
+  restored verbatim; the post-edit count is 10 by direct text count of
+  the fetched-and-edited file content. No local test suite was run.
 
 These local checks are recorded as user-reported results, not as RMC
 executions performed in this session.
 
 ## Review rounds
+
+Review metadata: `status: PENDING`; `reviewed_head_sha: null`; `reviewer_identity: NOT_ASSIGNED`. This correction does not record an approval.
 
 Round 1: the user reports three independent cold-start reviews with
 0 P0 / 3 P1. The corrections addressed source classification wording,
@@ -299,11 +299,12 @@ The manifest review node remains deliberately `PENDING`, with
 
 ## Verification status on historical content-validation commit
 
-The following historical GitHub Actions results are bound to local
+The following historical GitHub Actions results are bound only to local
 content-validation commit `3ff255fc894e3e0f8c4007b8a774b20628a8e328`.
-They are not represented as checks newly executed on frozen PR HEAD
-`7ca72b22059fd5e0c36bb5b7eadbff450683513b`. The ten documentation files
-are byte-identical between the two commits.
+They are not checks on prior frozen PR HEAD
+`8fc6b1534c8146c529aabdd4a1c48fef9202a3df`, nor on the new carrier
+commit created by this correction. No CI result is claimed for the new
+frozen PR HEAD; read the live checks after the branch update.
 
 Green:
 - `rust-workspace-test`
@@ -350,14 +351,16 @@ The prompt snapshot remains pinned at SHA-256
 
 - Disposition: HOLD.
 - PR #2869 is open and unmerged.
-- The historical local content-validation commit is
+- Historical local content-validation commit:
   `3ff255fc894e3e0f8c4007b8a774b20628a8e328`.
-- Prior PR HEAD before this evidence correction was
-  `7ca72b22059fd5e0c36bb5b7eadbff450683513b`. The newly committed evidence
-  becomes the carrier; the PR body's `Exact tested Head SHA` field is
-  refreshed to that resulting commit after push.
-- Review remains `PENDING`; `reviewer_identity` remains
-  `NOT_ASSIGNED`.
+- Prior frozen PR HEAD before this correction:
+  `8fc6b1534c8146c529aabdd4a1c48fef9202a3df`.
+- The new carrier SHA is intentionally not embedded in this file; the
+  PR body's `Exact tested Head SHA` field identifies the resulting
+  frozen PR HEAD.
+- Review metadata remains `status: PENDING`,
+  `reviewer_identity: NOT_ASSIGNED`, `reviewed_head_sha: null`;
+  no approval is implied.
 - The AID-2026-1013 review-node failure, AID-2027-020 and AID-2027-063
   claim failures, repository-wide GOV-DOC-002 metadata backlog, and
   release-train canary helper failure remain outside this diff.

@@ -52,7 +52,7 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 
 ### 8.1 Storage/Consistency 验收要求 — Owner 已指定；implementation OPEN
 
-Storage & Persistence Owner 已在 canonical contract metadata 中指定（`01-system-architecture/forget-fence-and-completion-contract.md`，`document_metadata.steward`；指派于 2026-12-02 获批）。该 Owner 必须选择并验证以下一种方案：
+实施批准之前必须明确指定 Storage/Consistency Owner。Storage & Persistence Owner 已在 canonical contract metadata 中指定（`01-system-architecture/forget-fence-and-completion-contract.md`，`document_metadata.steward`；指派于 2026-12-02 获批）。该 Owner 必须选择并验证以下一种方案：
 - 一个 ACID Transaction 同时覆盖 Fence State、Registration Ledger/Dependency Record 和 Artifact Visibility Marker；
 - 共享可线性化 Fence Version/Publication Decision 的 Serializable Transaction 或 Conditional Write/CAS；
 - Durable Transactional Outbox + Hidden Prepare/Commit Protocol，且 Recovery 保证 Commit 前不可见；
