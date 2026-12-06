@@ -109,7 +109,7 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "6b157b95-b668-83ec-a650-f67472ffa95c"
+    implementing_ai_session: "6b1586c9-1bd0-83ec-bea9-9340624b54fa"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-065/prompt-v1.md"
     executed_prompt_sha256: "dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d"
     executed_prompt_bytes: 2972
@@ -140,12 +140,12 @@ implementation:
   tests:
     - "PASS: git diff --check; prompt SHA-256, byte count and Git blob pin; session identity preflight (1 changed entry, 0 violations)."
     - "PASS: manifest YAML parsed; repository manifest parse gate reported 420 parsed and 0 failures."
-    - "SCHEMA/PIN BASELINE: AID-2027-065 has no schema finding; workspace scan has 122 pre-existing legacy findings among 420 manifests. Blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound, but exits 2 INCOMPLETE on an invalid SHA declaration in the unchanged scripts/ci/manifest-pin-ledger.md. GitHub CI pending."
+    - "SCHEMA/PIN BASELINE: AID-2027-065 has no schema finding; workspace scan has 122 pre-existing legacy findings among 420 manifests. Blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound, but exits 2 INCOMPLETE on an invalid SHA declaration in the unchanged scripts/ci/manifest-pin-ledger.md. GitHub Actions results are tracked per immutable PR head; this manifest does not pin mutable run state."
 
 review:
   required: true
   status: PENDING
-  implementation_identity: "ChatGPT session 6b157b95-b668-83ec-a650-f67472ffa95c (acct4); oachom-local coordinator performed mechanical packaging and verification"
+  implementation_identity: "ChatGPT session 6b1586c9-1bd0-83ec-bea9-9340624b54fa (acct1); oachom-local coordinator performed mechanical packaging and verification"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null

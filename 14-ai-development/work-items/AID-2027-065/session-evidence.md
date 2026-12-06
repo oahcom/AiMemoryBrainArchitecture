@@ -44,11 +44,11 @@ document_metadata:
 
 ## Session role / use case
 
-implementing_ai_session: 6b157b95-b668-83ec-a650-f67472ffa95c
+implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
 
 - Role: `implementation_authoring`
-- Implementing AI session: `6b157b95-b668-83ec-a650-f67472ffa95c`
-- Orchestration-side account attribution: `acct4`
+- Implementing AI session: `6b1586c9-1bd0-83ec-bea9-9340624b54fa`
+- Orchestration-side account attribution: `acct1`
 - Session reference status: `RECORDED` (UUID returned by the mounted ChatGPT session registry)
 - Related issue references: `[]`
 - Executed prompt provenance: `VERIFIED`
@@ -145,11 +145,11 @@ The following table is generated from the final committed tree relative to the e
 ## Verification record
 
 - Rebase: PASS, 7 commits replayed, zero conflicts.
-- Exact final path boundary: pending staged/committed diff verification.
+- Exact final path boundary: verified against the authorized 12-path PR scope; this remediation changes only the two evidence files.
 - `git diff --check`: PASS.
 - Manifest parse: 420 parsed, 0 failed; session identity preflight: PASS (1 changed entry, 0 violations); prompt SHA-256/bytes/blob: PASS. Workspace schema scan: 122 pre-existing legacy findings, with no finding for AID-2027-065; blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound but exited 2 INCOMPLETE on an invalid declaration in the unchanged scripts/ci/manifest-pin-ledger.md.
 - Six-question self-check and complexity-reduction gate: PASS as scoped above.
-- CI and required-check results: pending GitHub run after push; no CI pass is claimed in advance.
+- CI and required-check results are evaluated from GitHub Actions runs for the current immutable PR head; this record does not pin mutable run state.
 
 ## Acceptance boundary
 
