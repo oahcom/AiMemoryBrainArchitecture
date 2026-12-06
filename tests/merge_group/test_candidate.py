@@ -8,16 +8,16 @@ import io
 import json
 import os
 import shlex
+import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from scripts.governance.merge_group import candidate
-from tests.merge_group import fixtures as fx
-import subprocess
-from pathlib import Path
 from scripts.governance.merge_group import candidate_isolation
+from tests.merge_group import fixtures as fx
 
 
 class CandidatePrefixTests(unittest.TestCase):
@@ -520,6 +520,13 @@ class CandidatePrefixTests(unittest.TestCase):
 
 class ExecCommandTests(unittest.TestCase):
     def test_shlex_preserves_quoted_argument_cross_platform(self):
+        """A quoted command argument works with the active Python executable.
+
+        Input: sys.executable plus a quoted -c program and output path.
+        Expected error: none.
+        Expected exit: 0.
+        Assertion: shlex preserves the executable path and one code argument.
+        """
         def _fake_run_isolated(*args, **kwargs):
             cmd = kwargs["command"] if "command" in kwargs else args[0]
             source_env = kwargs.get("source_env") if "source_env" in kwargs else (args[4] if len(args) > 4 else {})
@@ -530,13 +537,6 @@ class ExecCommandTests(unittest.TestCase):
             )
 
         with mock.patch.object(candidate_isolation, "run_isolated_candidate", side_effect=_fake_run_isolated):
-            """A quoted command argument works with the active Python executable.
-
-            Input: sys.executable plus a quoted -c program and output path.
-            Expected error: none.
-            Expected exit: 0.
-            Assertion: shlex preserves the executable path and one code argument.
-            """
             with tempfile.TemporaryDirectory() as directory:
                 output_path = os.path.join(directory, "value.txt")
                 code = (
