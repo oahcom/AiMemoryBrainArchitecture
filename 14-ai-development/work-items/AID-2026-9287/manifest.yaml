@@ -24,7 +24,6 @@ prompt_commit_trace_initial_registration: true
 prompt_file: 14-ai-development/work-items/AID-2026-9287/prompt-v1.md
 prompt_file_blob_sha: "0129f5a3822e0c3debb1712f743bce5edb0827a8"
 prompt_sha256: "e08ee1f7bf618f1299f71419313d2fad6aeee9eda4b28279692a3cc7f804d167"
-executed_prompt_bytes: 7167
 
 scope:
   issue_refs: []
