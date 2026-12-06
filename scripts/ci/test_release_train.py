@@ -135,6 +135,133 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertEqual(skipped[0][0], 999)
         self.assertIn(EJECTED_LABEL, skipped[0][1])
 
+    def test_pure_architecture_path_gate_and_owner_exemption(self) -> None:
+        from scripts.ci.release_train import (
+            OWNER_RUST_IMPL_EXEMPTION_LABEL,
+            RUST_IMPL_OUT_OF_SCOPE_LABEL,
+        )
+
+        checks = {name: "success" for name in REQUIRED_CHECKS}
+        cases = [
+            (
+                CandidatePR(
+                    901, "rust path", "a" * 40, "2026-12-06T00:00:00Z",
+                    False, [], checks, [_ev_comment("a" * 40)],
+                    changed_files=["crates/example/src/lib.rs"],
+                ),
+                False,
+            ),
+            (
+                CandidatePR(
+                    902, "benchmark path", "b" * 40, "2026-12-06T00:00:00Z",
+                    False, [], checks, [_ev_comment("b" * 40)],
+                    changed_files=["benchmarks/example/Cargo.toml"],
+                ),
+                False,
+            ),
+            (
+                CandidatePR(
+                    903, "owner exemption", "c" * 40, "2026-12-06T00:00:00Z",
+                    False, [OWNER_RUST_IMPL_EXEMPTION_LABEL], checks,
+                    [_ev_comment("c" * 40)],
+                    changed_files=["crates/example/src/lib.rs"],
+                ),
+                True,
+            ),
+            (
+                CandidatePR(
+                    904, "blocked label beats exemption", "d" * 40,
+                    "2026-12-06T00:00:00Z", False,
+                    [OWNER_RUST_IMPL_EXEMPTION_LABEL, RUST_IMPL_OUT_OF_SCOPE_LABEL],
+                    checks, [_ev_comment("d" * 40)],
+                    changed_files=["crates/example/src/lib.rs"],
+                ),
+                False,
+            ),
+        ]
+        for candidate, expected_eligible in cases:
+            with self.subTest(pr=candidate.number):
+                eligible, skipped = select_eligible_prs(
+                    [candidate], required=REQUIRED_CHECKS,
+                    require_review_evidence=True,
+                )
+                self.assertEqual(bool(eligible), expected_eligible)
+                if not expected_eligible:
+                    self.assertTrue(skipped)
+
+    def test_pr_path_normalization_rejects_traversal_and_keeps_leading_dot_names(self) -> None:
+        checks = {name: "success" for name in REQUIRED_CHECKS}
+
+        def candidate(number: int, files: list[str]) -> CandidatePR:
+            return CandidatePR(
+                number=number, title=f"case {number}", head_sha=str(number) * 40,
+                created_at="2026-12-06T00:00:00Z", is_draft=False, labels=[],
+                checks=checks, comments=[_ev_comment(str(number) * 40)],
+                changed_files=files,
+            )
+
+        expected = [
+            (900, ["crates/example/src/lib.rs"], "pure-architecture path violation"),
+            (901, ["./crates/example/src/lib.rs"], "pure-architecture path violation"),
+            (902, ["crates\\example\\src\\lib.rs"], "pure-architecture path violation"),
+            (903, [".crates/example/src/lib.rs"], "missing label"),
+            (904, ["../crates/example/src/lib.rs"], "unusable changed-file metadata"),
+            (905, ["/crates/example/src/lib.rs"], "unusable changed-file metadata"),
+            (906, ["C:/crates/example/src/lib.rs"], "unusable changed-file metadata"),
+        ]
+        for number, files, reason_prefix in expected:
+            with self.subTest(files=files):
+                eligible, skipped = select_eligible_prs(
+                    [candidate(number, files)], required=[], require_review_evidence=False,
+                    require_ready_label=True,
+                )
+                self.assertEqual(eligible, [])
+                self.assertEqual(len(skipped), 1)
+                self.assertTrue(
+                    skipped[0][1].startswith(reason_prefix),
+                    f"{files}: {skipped[0][1]!r} does not start with {reason_prefix!r}",
+                )
+
+    def test_list_ready_prs_fails_closed_on_missing_or_failed_changed_files(self) -> None:
+        from scripts.ci.release_train import GitHubCLI
+
+        listing = json.dumps([{
+            "number": 1, "title": "t", "headRefOid": "a" * 40,
+            "createdAt": "2026-12-06T00:00:00Z", "isDraft": False,
+            "labels": [], "statusCheckRollup": [], "comments": [],
+            "baseRefName": "main",
+        }])
+
+        class Stub(GitHubCLI):
+            def __init__(self, files: object, error: Exception | None = None) -> None:
+                super().__init__("oahcom/AiMemoryBrainArchitecture", dry_run=True)
+                self._files = files
+                self._error = error
+
+            def _run(self, args, input_text=None):
+                del input_text
+                if args[:2] == ["gh", "pr"]:
+                    return listing
+                if "files" in " ".join(args):
+                    if self._error is not None:
+                        raise self._error
+                    return self._files
+                raise AssertionError(args)
+
+        with self.assertRaisesRegex(RuntimeError, "no changed-file metadata"):
+            Stub("").list_ready_prs(today_branch="release/2026-12-06")
+
+        with self.assertRaises(OSError):
+            Stub("", error=OSError("gh api unavailable")).list_ready_prs(
+                today_branch="release/2026-12-06"
+            )
+
+        prs = Stub("crates/example/src/lib.rs\n").list_ready_prs(
+            today_branch="release/2026-12-06"
+        )
+        self.assertEqual(len(prs), 1)
+        self.assertEqual(prs[0].changed_files, ["crates/example/src/lib.rs"])
+
     def test_wait_for_required_checks_accepts_custom_required_and_git_remote_uses_env(self) -> None:
         from unittest import mock
         from scripts.ci.release_train import GitHubCLI, wait_for_required_checks
