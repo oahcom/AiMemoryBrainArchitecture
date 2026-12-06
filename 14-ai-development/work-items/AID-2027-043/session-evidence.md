@@ -42,6 +42,11 @@ document_metadata:
 
 # AID-2027-043 Session Evidence — docs/07-agent-integration bilingual convergence
 
+## Session identity
+
+implementing_ai_session: 6b15113e-e2c8-83e8-b481-867149e019a4
+session_reference_status: RECORDED
+
 ## Session role / use case
 
 Normative content production for the pure-architecture M11 track: converge the
