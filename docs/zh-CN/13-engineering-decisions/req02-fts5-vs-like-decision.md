@@ -1,3 +1,29 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: storage-index
+  role: decision-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    en: "docs/en/13-engineering-decisions/req02-fts5-vs-like-decision.md"
+    zh-CN: null
+---
+
+
+
+
 # ADR-REQ02-LEXICAL-001 — 首期本地词法检索通道选择 SQLite FTS5
 
 - 决策 ID：ADR-REQ02-LEXICAL-001
@@ -6,14 +32,14 @@
 - 决策日期：2026-11-20
 - 决策权限：依据 Issue #305 评论 7042461592 所记录的授权书，由 USER-PRINCIPAL-DELEGATED 在本会话行使；本文不声称存在另一位人类签署者。
 - 取代：无
-- 补充关系：TAB-001 v0.1 §4.3、DOC-TEC-001 v1.0 §4、基准证据 REQ02-LEXICAL-BENCH-001。
+- 补充关系：TAB-001 v0.1 §4.3、DOC-TEC-001 v1.1 §4、基准证据 REQ02-LEXICAL-BENCH-001。
 - 范围：仅限 local-first 首期的第一个本地共置全文词法检索通道。不构成全系统搜索、向量检索、数据库或生产部署冻结。
 
 ## 1. 背景
 
 TAB-001 §4.3 将 SQLite FTS5 列为本地共置词法通道的首个比较对象，并将 Tantivy 列为在索引吞吐、排序控制、分词或语料规模提出需求时可考虑的候选。已合并的可执行证据，在同一确定性合成语料上比较 FTS5 与无索引 SQL `LIKE` 扫描。
 
-该基准范围有限：它为最简单的无索引方案建立可测量基线；没有比较 FTS5 与 Tantivy，也没有证明产品级检索正确性。
+该基准范围有限：它为最简单的无索引方案建立可测量基线；没有比较 FTS5 与 Tantivy，也没有证明产品级检索正确性。基准的候选证据状态与本 ADR 的有限范围决策状态相互独立。
 
 ## 2. 决策
 

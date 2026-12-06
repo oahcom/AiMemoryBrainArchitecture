@@ -978,6 +978,50 @@ pub unsafe fn memory_context::orthogonal::cache_policy::CachePolicy::clone_to_un
 impl<T> core::convert::From<T> for memory_context::orthogonal::cache_policy::CachePolicy
 pub fn memory_context::orthogonal::cache_policy::CachePolicy::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_context::orthogonal::cache_policy::CachePolicy where T: for<'de> serde_core::de::Deserialize<'de>
+pub enum memory_context::orthogonal::cache_policy::ConversationLayoutAction
+pub memory_context::orthogonal::cache_policy::ConversationLayoutAction::FullContextWindow
+pub memory_context::orthogonal::cache_policy::ConversationLayoutAction::PrefixPreservingWindow
+pub memory_context::orthogonal::cache_policy::ConversationLayoutAction::TailRotationOnly
+impl core::clone::Clone for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::clone(&self) -> Self
+impl core::cmp::Eq for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::cmp::PartialEq for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::eq(&self, &Self) -> bool
+impl core::fmt::Debug for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::StructuralPartialEq for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::Forget for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::Freeze for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::Move for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::Send for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::Sync for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::Unpin for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::cache_policy::ConversationLayoutAction where U: core::convert::From<T>
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::cache_policy::ConversationLayoutAction where U: core::convert::Into<T>
+pub type memory_context::orthogonal::cache_policy::ConversationLayoutAction::Error = never
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::cache_policy::ConversationLayoutAction where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::cache_policy::ConversationLayoutAction::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for memory_context::orthogonal::cache_policy::ConversationLayoutAction where T: core::clone::Clone
+pub type memory_context::orthogonal::cache_policy::ConversationLayoutAction::Owned = T
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::clone_into(&self, &mut T)
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::to_owned(&self) -> T
+impl<T> core::any::Any for memory_context::orthogonal::cache_policy::ConversationLayoutAction where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::cache_policy::ConversationLayoutAction where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::cache_policy::ConversationLayoutAction where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for memory_context::orthogonal::cache_policy::ConversationLayoutAction where T: core::clone::Clone
+pub unsafe fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for memory_context::orthogonal::cache_policy::ConversationLayoutAction
+pub fn memory_context::orthogonal::cache_policy::ConversationLayoutAction::from(T) -> T
 pub enum memory_context::orthogonal::cache_policy::ReorderAllowance
 pub memory_context::orthogonal::cache_policy::ReorderAllowance::Finite
 pub memory_context::orthogonal::cache_policy::ReorderAllowance::None
@@ -1178,6 +1222,70 @@ pub unsafe fn memory_context::orthogonal::cache_policy::CacheLayout::clone_to_un
 impl<T> core::convert::From<T> for memory_context::orthogonal::cache_policy::CacheLayout
 pub fn memory_context::orthogonal::cache_policy::CacheLayout::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_context::orthogonal::cache_policy::CacheLayout where T: for<'de> serde_core::de::Deserialize<'de>
+pub struct memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+pub memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::layout: memory_context::orthogonal::cache_policy::CacheLayout
+pub memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::policy: memory_context::orthogonal::cache_policy::CachePolicy
+pub memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::selection: memory_context::SelectionOutcome
+impl core::fmt::Debug for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::marker::Freeze for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::marker::Move for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::marker::Send for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::marker::Sync for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::marker::Unpin for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome where U: core::convert::From<T>
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome where U: core::convert::Into<T>
+pub type memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::Error = never
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome
+pub fn memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome::from(T) -> T
+pub struct memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+pub memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::action: memory_context::orthogonal::cache_policy::ConversationLayoutAction
+pub memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::dropped: alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>
+pub memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::kept: alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>
+pub memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::layout: memory_context::orthogonal::cache_policy::CacheLayout
+pub memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::policy: memory_context::orthogonal::cache_policy::CachePolicy
+impl core::fmt::Debug for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::marker::Freeze for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::marker::Move for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::marker::Send for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::marker::Sync for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::marker::Unpin for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::marker::UnsafeUnpin for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl core::panic::unwind_safe::UnwindSafe for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+impl<T, U> core::convert::Into<U> for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome where U: core::convert::From<T>
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome where U: core::convert::Into<T>
+pub type memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::Error = never
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome where U: core::convert::TryFrom<T>
+pub type memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome where T: 'static + ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome where T: ?core::marker::Sized
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
+pub fn memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome::from(T) -> T
 pub struct memory_context::orthogonal::cache_policy::OrthogonalConfig
 pub memory_context::orthogonal::cache_policy::OrthogonalConfig::cache_policy: memory_context::orthogonal::cache_policy::CachePolicy
 pub memory_context::orthogonal::cache_policy::OrthogonalConfig::cooldown_steps: u32
@@ -1230,6 +1338,8 @@ pub unsafe fn memory_context::orthogonal::cache_policy::OrthogonalConfig::clone_
 impl<T> core::convert::From<T> for memory_context::orthogonal::cache_policy::OrthogonalConfig
 pub fn memory_context::orthogonal::cache_policy::OrthogonalConfig::from(T) -> T
 impl<T> serde_core::de::DeserializeOwned for memory_context::orthogonal::cache_policy::OrthogonalConfig where T: for<'de> serde_core::de::Deserialize<'de>
+pub fn memory_context::orthogonal::cache_policy::apply_cache_policy_selection(memory_context::orthogonal::cache_policy::CachePolicy, &memory_context::ContextIdentity, &memory_context::ContextBudget, alloc::vec::Vec<memory_context::ContextCandidate>) -> core::result::Result<memory_context::orthogonal::cache_policy::CachePolicySelectionOutcome, memory_context::ContextError>
+pub fn memory_context::orthogonal::cache_policy::apply_cache_policy_turns(memory_context::orthogonal::cache_policy::CachePolicy, alloc::vec::Vec<memory_domain::conversation::turn::ConversationTurn>, &memory_context::conversation::rotation::RotationLimits) -> memory_context::orthogonal::cache_policy::CachePolicyTurnOutcome
 pub mod memory_context::orthogonal::forget_currentness
 pub enum memory_context::orthogonal::forget_currentness::AuthorizationState
 pub memory_context::orthogonal::forget_currentness::AuthorizationState::Granted

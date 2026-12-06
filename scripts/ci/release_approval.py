@@ -21,10 +21,11 @@ import json
 import os
 import re
 import subprocess
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
 
@@ -630,26 +631,102 @@ def dispatch_chatgpt_owner_eval_with_session(
     *,
     timeout_seconds: int | None = None,
     require_session_id: bool = True,
+    max_outcome_unknown_retries: int | None = None,
+    retry_delay_seconds: float = 5.0,
+    sleep_fn: Callable[[float], None] = time.sleep,
 ) -> tuple[str, str]:
     """Invoke stateless ChatGPT/so-mcp eval command and require verified_conversation_id on stderr (Fail-Closed)."""
     resolved_timeout = _resolve_owner_eval_timeout(timeout_seconds)
-    try:
-        proc = subprocess.run(
-            list(eval_cmd),
-            input=prompt,
-            capture_output=True,
-            text=True,
-            timeout=resolved_timeout,
-            check=True,
-        )
-    except subprocess.CalledProcessError as exc:
-        detail = (exc.stderr or exc.stdout or "").strip()[:800]
-        raise RuntimeError(f"Dispatcher exited with status {exc.returncode}: {detail}") from exc
+    retries = _resolve_outcome_unknown_retries(max_outcome_unknown_retries)
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            proc = subprocess.run(
+                list(eval_cmd),
+                input=prompt,
+                capture_output=True,
+                text=True,
+                timeout=resolved_timeout,
+                check=True,
+            )
+            break
+        except subprocess.CalledProcessError as exc:
+            stderr = str(exc.stderr or "")
+            detail = "\n".join(
+                part.strip()
+                for part in (exc.stderr, exc.stdout)
+                if part and part.strip()
+            )[:800]
+            if _is_transient_outcome_unknown(stderr):
+                if attempt <= retries:
+                    if retry_delay_seconds > 0:
+                        sleep_fn(retry_delay_seconds * attempt)
+                    continue
+                raise RuntimeError(
+                    f"Dispatcher OUTCOME_UNKNOWN after {attempt} attempts: {detail}"
+                ) from exc
+            raise RuntimeError(
+                f"Dispatcher exited with status {exc.returncode}: {detail}"
+            ) from exc
+
     m = _DISPATCH_SESSION_RE.search(proc.stderr or "")
     sid = m.group(1) if m else ""
     if require_session_id and not sid:
         raise RuntimeError("Dispatcher did not emit verified_conversation_id on stderr (Fail-Closed)")
     return proc.stdout, sid
+
+
+def _resolve_outcome_unknown_retries(explicit_retries: int | None) -> int:
+    """Resolve the bounded transient dispatcher retry count (0..5)."""
+    if explicit_retries is not None:
+        if (
+            isinstance(explicit_retries, bool)
+            or not isinstance(explicit_retries, int)
+            or not 0 <= explicit_retries <= 5
+        ):
+            raise ValueError("OUTCOME_UNKNOWN retries must be an integer in 0..5")
+        return explicit_retries
+
+    raw = os.environ.get("AIMBA_OWNER_EVAL_OUTCOME_UNKNOWN_RETRIES")
+    if raw is None:
+        return 2
+    try:
+        retries = int(raw.strip())
+    except (AttributeError, ValueError) as exc:
+        raise ValueError(
+            "AIMBA_OWNER_EVAL_OUTCOME_UNKNOWN_RETRIES must be an integer in 0..5"
+        ) from exc
+    if not 0 <= retries <= 5:
+        raise ValueError(
+            "AIMBA_OWNER_EVAL_OUTCOME_UNKNOWN_RETRIES must be an integer in 0..5"
+        )
+    return retries
+
+
+def _is_transient_outcome_unknown(stderr: str) -> bool:
+    text = stderr or ""
+    lowered = text.lower()
+    fatal_markers = (
+        "authentication",
+        "unauthorized",
+        "forbidden",
+        "permission denied",
+        "permissionerror",
+        "operation not permitted",
+        "invalid_token",
+        "http 401",
+        "http 403",
+        "syntaxerror",
+        "syntax error",
+        "invalid syntax",
+        "importerror",
+        "filenotfounderror",
+        "valueerror",
+    )
+    if any(marker in lowered for marker in fatal_markers):
+        return False
+    return re.search(r"\boutcome_unknown\b", text, re.IGNORECASE) is not None
 
 
 def dispatch_chatgpt_owner_eval(
