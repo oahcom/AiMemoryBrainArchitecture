@@ -260,6 +260,32 @@ The local `check_work_item_claims.py` TLS failure and the GitHub claim-ledger fi
 8. The roadmap verification state remains `Unverified`. No implementation or production verification is claimed.
 9. The current evidence does not claim that all CI gates pass or that the PR is ready to merge.
 
+## Actual AI input
+
+The executed prompt snapshot for this Work Item is `14-ai-development/work-items/AID-2027-046/prompt-v1.md` (SHA-256 `395cca7e3f1547cb5a60db761b0ebabc2635a42fc294c996a04b4715069b5809`, 6791 bytes, Git blob `575546ea7109b4887f7d6efa239c49be60f64f51`). Its opening is quoted verbatim:
+
+```text
+# AID-2027-046 prompt v1 — M01 architecture roadmap and evidence correction
+
+## Objective
+
+Resolve the two P1 findings raised by the independent R1 review of PR #2855:
+```
+
+Only the opening is quoted here; the pinned SHA-256, byte count, and Git blob in `manifest.yaml` remain authoritative for the full input. The prompt snapshot is not claimed to be proven as the exact bytes consumed during execution (`executed_prompt_provenance: NOT_VERIFIED`).
+
+## AI-visible output
+
+The implementing session `6b151123-6eb8-83ee-b093-185b1b5e8ce9` returned visible reply text whose opening is quoted verbatim:
+
+```text
+# reply for 6b151123 (prompt m01_fix3_zh.md)
+
+已确认三组 MCP 均实际挂载并已调用：GitHub 89 个工具、RMC 11 个工具、SO 21 个工具。已读取冻结 HEAD `28d62748555564208fa6e861913781e022d3bfa0` 的 `ARCHITECTURE_ROADMAP.md` 全文和 GOV-DOC-001。
+```
+
+The reply's deliverable blocks are the source of the same-file Chinese counterpart and the AID-2027-046 artifacts committed on this branch. This section records the visible output only; it does not assert that the reply's claims were independently verified.
+
 ## Boundary
 
 This Work Item is documentation and evidence registration only. It does not amend normative architecture contracts, alter governance exemptions, grant implementation authorization, record an approval, or establish implementation or production readiness.
