@@ -99,3 +99,24 @@ untouched by this repair.
 - Merge commit created: `9d64821008961355aa349b0c309be28cbff44c78`, with parents `25c9d8a51594b78287b6d3d6a006d6cf80d3153b` and `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`.
 - Exact three-dot diff initially contained 14 paths, all within the authorized documentation directories, AID-2027-043 package, and INDEX row. The evidence repair then added the owner authorization snapshot and the separate Wave 22 evidence file, both under AID-2027-043/**.
 - `git diff --check` passed for the merge result. The final exact allowlist and test results are recorded after the final commit.
+
+
+## P1-01 bilingual ownership correction — 2026-12-06
+
+- Target PR: #2878; branch: `docs/pure-arch-m11-docs-07-agent-integration`.
+- Pre-change PR head: `edc876030376a79d4761ba3bacbc50662d59e197`.
+- Documentation correction commit: `780d4e51be745e5228c3ed50d1a58e2315ae58c0`.
+- Changed path: `docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md` only.
+- Re-read the English and Chinese §2.2/§2.3 source ranges from the PR branch. The Chinese BMCP Purpose cell now names telemetry, event-ingress references, Context snapshots/deltas, delivery lifecycle, ACK, capability negotiation, Forget/revocation, and administrative governance. It does not assign Recall to BMCP. The Context Synchronization Engine and Agent Adapter are restored as two separate ownership bullets, aligned with English.
+- Manifest and prior evidence package were inspected before this correction. The immutable `prompt-v1.md` was not modified; no historical session identity was inferred or fabricated.
+
+### Six-question self-check and complexity-degradation gate for P1-01
+
+1. **Correctness / semantic coverage:** PASS — compared the English and Chinese §2.2/§2.3 wording; all eight named BMCP message-family categories are represented, and Recall is not listed as BMCP purpose.
+2. **Ownership / boundary integrity:** PASS — Context Synchronization Engine and Agent Adapter are separate bullets; synchronization does not create Context versions/semantic ChangeSets, and the adapter does not redefine Brain memory policy or H wire encoding.
+3. **Security / authority:** PASS — no authority ownership changed; the existing I, D, G, H and C boundaries remain intact.
+4. **Concurrency / source of truth:** PASS — based on the observed PR head `edc876030376a79d4761ba3bacbc50662d59e197`; GitHub contents API updated the existing target branch file using its observed blob SHA. No force update or unrelated local checkout was used.
+5. **Complexity degradation:** PASS — documentation-only wording correction; no code, dependency, script, workflow, schema, abstraction, or runtime behavior added.
+6. **Verification / regression:** PASS for source read-back and exact one-path change intent; final PR CI and Session Evidence workflow results must be recorded only after GitHub reports them for the published head.
+
+**Complexity-degradation result: PASS.** No new executable behavior or abstraction. The correction is limited to the one authorized Chinese architecture document. This runtime does not expose a verifiable current conversation/session UUID; none is claimed.
