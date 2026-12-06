@@ -57,7 +57,8 @@ documentation:
 
 session_evidence:
   - role: implementation_authoring
-    issue_refs: ["#1869"]
+    issue_refs:
+      - "#1869"
     implementing_ai_session: "6b152995-d17c-83ee-b41d-b0de52c3f176"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-051/prompt-v1.md"
     executed_prompt_sha256: "4f84ac137f436922f019d8d9b6c5b59e018ba39aafecbf036755e9677b9e149c"
@@ -66,7 +67,8 @@ session_evidence:
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-051/session-evidence.md"
   - role: design_review
-    issue_refs: ["#1869"]
+    issue_refs:
+      - "#1869"
     implementing_ai_session: "6b152ceb-4898-83ec-9bc6-591bb6e95740"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-051/prompt-v2.md"
     prompt_file_blob_sha: "6e689ea96d73b7c57264af2eb5d518b6c76968b2"
