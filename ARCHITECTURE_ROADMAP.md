@@ -32,18 +32,19 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Non-Canonical
-    canonical_scope: "Informative staged architecture roadmap and module navigation. Normative contract authority remains with the applicable approved architecture specifications and decision records."
+    canonical_status: Canonical
+    canonical_scope: "Authoritative architecture roadmap and strategic direction"
     canonical_scope_id: "system-architecture/architecture-roadmap"
     canonical_scope_keywords:
       - "architecture-roadmap"
-      - "architecture-milestones"
-      - "module-navigation"
-      - "contract-authority-separation"
-      - "architecture-status"
+      - "crate-topology"
+      - "implementation-order"
+      - "vertical-slice"
+      - "storage-consistency"
+      - "owner-rulings"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: null
     en: null
@@ -56,7 +57,7 @@ document_metadata:
 
 ## 1. Purpose and Architecture-First Principle
 
-This document is an informative roadmap for the architecture-design and specification-convergence work of AI Memory Brain.
+This document is the authoritative architecture roadmap for the architecture-design and specification-convergence work of AI Memory Brain, establishing strategic direction, architecture milestones, specification-convergence priorities, and logical module navigation within its declared scope.
 
 AI Memory Brain is an architecture-first project. Product-level runtime implementation, integrated product delivery, and production validation are outside the completion claims of this roadmap.
 
@@ -291,20 +292,20 @@ A milestone does not declare a BMCP canonical current version, publish a protoco
 
 ## 4. Architecture Authority and Evidence Boundaries
 
-The following hierarchy prevents a roadmap statement, implementation detail, or evidence summary from being mistaken for a normative decision.
+The following hierarchy distinguishes this roadmap's authoritative strategic direction and milestone guidance from contract-level requirements, implementation details, and evidence summaries governed by their respective authority records.
 
 | Information category | Authority and permitted use |
 |---|---|
 | Approved normative architecture contracts | Establish binding requirements within their approved scope |
 | Formal architecture and Owner decision records | Establish the decisions and limitations explicitly recorded in those records |
-| This architecture roadmap | Provides informative milestone sequencing and module navigation |
+| This architecture roadmap | Establishes the authoritative architecture roadmap, strategic direction, milestone sequencing, and logical module navigation within its declared scope; it does not independently amend approved contract requirements |
 | Implementation mappings | Describe implementation-specific realization of approved contracts |
 | RT evidence ledger | Records validation evidence and gaps; does not replace the normative V3 contract |
 | README | Provides an informative bilingual project overview and navigation entry point |
 
 ### 4.1 Contract Precedence
 
-Where an informative roadmap statement conflicts with an applicable normative contract, the normative contract governs.
+Where a roadmap statement conflicts with an applicable approved normative contract, the applicable normative contract governs within its approved scope.
 
 Where a decision record explicitly limits its scope or lists exclusions, those exclusions remain effective.
 
@@ -385,7 +386,7 @@ Changes to this roadmap may update:
 - Specification convergence priorities.
 - Logical module navigation.
 - References to applicable normative contracts and decision records.
-- Informative descriptions of architecture maturity.
+- Architecture-maturity descriptions and status vocabulary.
 
 Such changes must not independently:
 
@@ -420,7 +421,7 @@ References are navigation aids. Their presence does not change the approval stat
 
 ---
 
-**Document status:** Informative architecture roadmap.
+**Document status:** Canonical / Normative architecture roadmap.
 
 **Implementation status:** Not established by this document.
 
@@ -434,7 +435,7 @@ References are navigation aids. Their presence does not change the approval stat
 
 ## 1. 目的与架构优先原则
 
-本文档是 AI Memory Brain 架构设计与规范收敛工作的说明性路线图。
+本文档是 AI Memory Brain 架构设计与规范收敛工作的权威架构路线图，在其声明的范围内确立战略方向、架构里程碑、规范收敛优先级和逻辑模块导航。
 
 AI Memory Brain 是一个架构优先项目。产品级 Runtime 实现、集成产品交付和生产验证均不属于本路线图所声称的完成范围。
 
@@ -669,20 +670,20 @@ V3 Architecture Freeze Contract（V3 架构冻结契约）在其明确规定的�
 
 ## 4. 架构权威与证据边界
 
-以下层级用于防止路线图陈述、实现细节或证据摘要被误认为规范性决策。
+以下层级用于区分本路线图所确立的权威战略方向与里程碑指导，以及分别由其权威记录管理的契约级要求、实现细节和证据摘要。
 
 | 信息类别 | 权威性和允许用途 |
 |---|---|
 | 已批准的规范性架构契约 | 在获批范围内确立具有约束力的要求 |
 | 正式架构和 Owner 决策记录 | 确立这些记录中明确记载的决策和限制 |
-| 本架构路线图 | 提供说明性的里程碑排序和模块导航 |
+| 本架构路线图 | 在其声明的范围内确立权威架构路线图、战略方向、里程碑排序和逻辑模块导航；但不会独立修改已批准的契约要求 |
 | 实现映射 | 描述已批准契约的特定实现方式 |
 | RT 证据台账 | 记录验证证据和缺口；不取代规范性 V3 契约 |
 | README | 提供说明性的双语项目概览和导航入口 |
 
 ### 4.1 契约优先级
 
-如果说明性路线图陈述与适用的规范性契约冲突，以规范性契约为准。
+如果路线图陈述与适用的已批准规范性契约冲突，则在该契约的获批范围内以相应规范性契约为准。
 
 如果决策记录明确限制了自身范围或列出了排除项，这些排除项仍然有效。
 
@@ -763,7 +764,7 @@ Phase 2 提案必须始终与适用的 Phase 1 决策明确区分。
 - 规范收敛优先级。
 - 逻辑模块导航。
 - 对适用规范性契约和决策记录的引用。
-- 关于架构成熟度的说明性描述。
+- 架构成熟度描述和状态词汇。
 
 此类变更不得独立执行以下事项：
 
@@ -798,7 +799,7 @@ README 仍然是说明性项目入口。其五阶段路线图必须保留与本�
 
 ---
 
-**文档状态：** 说明性架构路线图。
+**文档状态：** Canonical / Normative（规范性）架构路线图。
 
 **实现状态：** 本文档不确立实现状态。
 

@@ -64,7 +64,10 @@ Resolve the two documentation and evidence-registration findings raised by the i
 - Allowed paths: `ARCHITECTURE_ROADMAP.md`, `README.md`, and `14-ai-development/work-items/AID-2027-020/`.
 - Do not create `ARCHITECTURE_ROADMAP.zh-CN.md` or any other new root-level counterpart.
 - Do not modify `scripts/**`, `.github/**`, `00-governance/**`, `crates/**`, `benchmarks/**`, or files belonging to other work items or tracks.
-- Do not change architecture contracts, normative authority, approval metadata, implementation behavior, CI rules, or test logic.
+- You may adjust only `lifecycle.approval.approval_applicability` and `lifecycle.modification_status` when explicitly permitted by Rule L1 and supported by the applicable change context.
+- Do not change `authority.canonical_status`, `authority.normative_status`, or `lifecycle.approval.approved_version`.
+- Do not alter historical approval records, including the recorded approver, decision date, approval scope, evidence references, or revocation history.
+- Do not change architecture contracts, implementation behavior, CI rules, or test logic.
 - Do not invent a bilingual counterpart path, approval, exception, hash, byte count, CI result, or test result.
 - Do not claim that a documentation gate or Session Evidence Gate passed unless its actual output is available after the changes and required mechanical fields are filled.
 
