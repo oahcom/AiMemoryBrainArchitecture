@@ -6,6 +6,7 @@
 - Work Item ID: AID-2026-2856
 - Related Issue: #2856
 - Conversation UUID: 6b151998-150c-83ee-aa19-84423fa8b9a3
+- implementing_ai_session: 6b151998-150c-83ee-aa19-84423fa8b9a3
 - Role: Implementing session / Author
 - Work type: AI-assisted implementation
 
@@ -22,9 +23,9 @@ execution prompt delivered as the first prompt in:
 
 conversation:6b151998-150c-83ee-aa19-84423fa8b9a3
 
-Original local source:
-
-D:\code\chatgpt-session-ops\prompts\zz-2856-drift-engine.md
+Original delivery: the same bytes were transmitted as the first prompt of
+the recorded conversation and archived as an immutable prompt file in the
+operator workspace; the repository copy is the pinned snapshot above.
 
 Prompt ID: zz-2856-drift-engine
 Prompt version: 1
