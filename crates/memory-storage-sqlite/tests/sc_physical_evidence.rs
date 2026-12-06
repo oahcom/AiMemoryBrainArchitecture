@@ -921,7 +921,6 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     let backup = temp_db_path("sc18-backup");
     let restored_path = temp_db_path("sc18-restored");
     let anchor_path = temp_db_path("sc18-anchor");
-    let staging = PathBuf::from(format!("{}-restore-staging-0", backup.display()));
 
     remove_db_files(&path);
     remove_db_files(&backup);
@@ -1073,7 +1072,9 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     assert_eq!(changes.records[0].commit_sequence, CommitSequence(1));
     assert_eq!(changes.records[1].commit_sequence, CommitSequence(3));
 
-    let connection = Connection::open(&staging).expect("open restored raw");
+    // The restore is activated at restored_path; inspect that live file,
+    // not the temporary staging file used during activation.
+    let connection = Connection::open(&restored_path).expect("open restored live database");
     let density: (i64, i64) = connection
         .query_row(
             "SELECT COUNT(*), COALESCE(MAX(commit_sequence), 0) FROM commit_log",
@@ -1091,5 +1092,4 @@ fn sc_18_backup_restore_roundtrip_preserves_data_and_sequence() {
     remove_db_files(&backup);
     remove_db_files(&restored_path);
     remove_db_files(&anchor_path);
-    remove_db_files(&staging);
 }

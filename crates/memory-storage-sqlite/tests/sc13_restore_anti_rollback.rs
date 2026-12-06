@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
+const CANARY: &[u8] = b"SC13-LIVE-ONLY-CANARY-9f6a3b21";
+
 fn id(value: &str) -> OpaqueId {
     OpaqueId::new(value).unwrap()
 }
@@ -139,6 +141,75 @@ fn apply_fence(db: &Path) {
     .unwrap();
 }
 
+fn setup_current_database(db: &Path) {
+    let mut store = open_store(db);
+    commit_one(&mut store);
+    store.bind_restore_anchor(&initial_anchor()).unwrap();
+    apply_fence(db);
+    store.bind_restore_anchor(&current_anchor()).unwrap();
+}
+
+fn assert_no_restore_artifacts(db: &Path) {
+    let file_name = db.file_name().unwrap().to_string_lossy().to_string();
+    let prefix = format!("{file_name}-restore-");
+
+    for entry in std::fs::read_dir(db.parent().unwrap()).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().to_string_lossy().to_string();
+        assert!(
+            !name.starts_with(&prefix),
+            "restore artifact remains: {name}"
+        );
+    }
+}
+
+fn plant_live_canary(db: &Path) {
+    let connection = Connection::open(db).unwrap();
+    connection
+        .execute_batch("CREATE TABLE sc13_live_only_canary (value BLOB NOT NULL);")
+        .unwrap();
+    connection
+        .execute(
+            "INSERT INTO sc13_live_only_canary(value) VALUES (?1)",
+            [CANARY],
+        )
+        .unwrap();
+}
+
+fn raise_live_authority(db: &Path, dimension: &str, value: i64) {
+    let connection = Connection::open(db).unwrap();
+    match dimension {
+        "d_generation" => {
+            connection
+                .execute(
+                    "UPDATE canonical_authority_watermarks
+                     SET max_d_fence_generation=?1 WHERE singleton=1",
+                    [value],
+                )
+                .unwrap();
+        }
+        "d_cursor" => {
+            connection
+                .execute(
+                    "UPDATE canonical_commit_authority
+                     SET max_d_commit_cursor=?1 WHERE singleton=1",
+                    [value],
+                )
+                .unwrap();
+        }
+        "i_epoch" => {
+            connection
+                .execute(
+                    "UPDATE canonical_authority_watermarks
+                     SET max_i_permission_epoch=?1 WHERE singleton=1",
+                    [value],
+                )
+                .unwrap();
+        }
+        _ => panic!("unknown authority dimension"),
+    }
+}
+
 #[test]
 fn pre_fence_backup_cannot_resurrect_forgotten_data() {
     let db = path("live");
@@ -236,14 +307,7 @@ fn restore_of_matching_backup_activates_and_preserves_watermarks() {
     let backup = path("backup-current");
     let anchor_path = anchor_file("matching");
 
-    {
-        let mut store = open_store(&db);
-        commit_one(&mut store);
-        store.bind_restore_anchor(&initial_anchor()).unwrap();
-        apply_fence(&db);
-        store.bind_restore_anchor(&current_anchor()).unwrap();
-    }
-
+    setup_current_database(&db);
     copy_closed(&db, &backup);
     SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
 
@@ -307,6 +371,282 @@ fn rejected_restore_leaves_live_database_unchanged() {
 
     drop(live);
     cleanup(&db);
+    cleanup(&backup);
+    cleanup(&anchor_path);
+}
+
+#[test]
+fn same_anchor_id_with_stale_d_commit_cursor_is_rejected() {
+    let db = path("stale-anchor-cursor-live");
+    let candidate = path("stale-anchor-cursor-candidate");
+    let backup = path("stale-anchor-cursor-backup");
+    let anchor_path = anchor_file("stale-anchor-cursor");
+
+    setup_current_database(&candidate);
+    copy_closed(&candidate, &backup);
+    setup_current_database(&db);
+
+    let anchor = AntiRollbackAnchor {
+        d_commit_cursor: 2,
+        ..current_anchor()
+    };
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &anchor).unwrap();
+
+    let before = std::fs::read(&db).unwrap();
+    let mut live = open_store(&db);
+
+    assert_eq!(
+        live.restore_backup_with_gate(&backup, &anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(std::fs::read(&db).unwrap(), before);
+
+    drop(live);
+    cleanup(&db);
+    cleanup(&candidate);
+    cleanup(&backup);
+    cleanup(&anchor_path);
+}
+
+#[test]
+fn d_fence_generation_regression_is_rejected() {
+    let db = path("generation-regression-live");
+    let candidate = path("generation-regression-candidate");
+    let backup = path("generation-regression-backup");
+    let anchor_path = anchor_file("generation-regression");
+
+    setup_current_database(&candidate);
+    copy_closed(&candidate, &backup);
+    setup_current_database(&db);
+    raise_live_authority(&db, "d_generation", 2);
+
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
+    let mut live = open_store(&db);
+
+    assert_eq!(
+        live.restore_backup_with_gate(&backup, &anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(
+        live.canonical_authority_watermarks()
+            .unwrap()
+            .max_d_fence_generation,
+        2
+    );
+
+    drop(live);
+    cleanup(&db);
+    cleanup(&candidate);
+    cleanup(&backup);
+    cleanup(&anchor_path);
+}
+
+#[test]
+fn d_commit_cursor_regression_is_rejected() {
+    let db = path("cursor-regression-live");
+    let candidate = path("cursor-regression-candidate");
+    let backup = path("cursor-regression-backup");
+    let anchor_path = anchor_file("cursor-regression");
+
+    setup_current_database(&candidate);
+    copy_closed(&candidate, &backup);
+    setup_current_database(&db);
+    raise_live_authority(&db, "d_cursor", 2);
+
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
+    let mut live = open_store(&db);
+
+    assert_eq!(
+        live.restore_backup_with_gate(&backup, &anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(live.canonical_commit_cursor().unwrap(), 2);
+
+    drop(live);
+    cleanup(&db);
+    cleanup(&candidate);
+    cleanup(&backup);
+    cleanup(&anchor_path);
+}
+
+#[test]
+fn i_permission_epoch_regression_is_rejected() {
+    let db = path("epoch-regression-live");
+    let candidate = path("epoch-regression-candidate");
+    let backup = path("epoch-regression-backup");
+    let anchor_path = anchor_file("epoch-regression");
+
+    setup_current_database(&candidate);
+    copy_closed(&candidate, &backup);
+    setup_current_database(&db);
+    raise_live_authority(&db, "i_epoch", 2);
+
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
+    let mut live = open_store(&db);
+
+    assert_eq!(
+        live.restore_backup_with_gate(&backup, &anchor_path),
+        Err(StorageError::StaleVersion)
+    );
+    assert_eq!(
+        live.canonical_authority_watermarks()
+            .unwrap()
+            .max_i_permission_epoch,
+        2
+    );
+
+    drop(live);
+    cleanup(&db);
+    cleanup(&candidate);
+    cleanup(&backup);
+    cleanup(&anchor_path);
+}
+
+#[test]
+fn restore_activation_replaces_live_file_and_clears_stale_sidecars() {
+    let db = path("activation-file-live");
+    let candidate = path("activation-file-candidate");
+    let backup = path("activation-file-backup");
+    let anchor_path = anchor_file("activation-file");
+
+    setup_current_database(&candidate);
+    copy_closed(&candidate, &backup);
+    setup_current_database(&db);
+    plant_live_canary(&db);
+
+    let mut live = open_store(&db);
+    assert!(live.canary_hits(CANARY).unwrap() > 0);
+
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
+
+    assert_eq!(
+        live.restore_backup_with_gate(&backup, &anchor_path),
+        Ok(RestoreOutcome::Activated)
+    );
+
+    assert_eq!(live.canary_hits(CANARY).unwrap(), 0);
+    assert!(live.read_current(&id("m1"), &[scope()]).unwrap().is_none());
+
+    for suffix in ["-wal", "-shm"] {
+        let sidecar = PathBuf::from(format!("{}{}", db.display(), suffix));
+        if sidecar.exists() {
+            let bytes = std::fs::read(sidecar).unwrap();
+            assert!(
+                !bytes.windows(CANARY.len()).any(|window| window == CANARY),
+                "stale sidecar still contains the old live canary"
+            );
+        }
+    }
+
+    drop(live);
+    assert_no_restore_artifacts(&db);
+
+    cleanup(&db);
+    cleanup(&candidate);
+    cleanup(&backup);
+    cleanup(&anchor_path);
+}
+
+#[test]
+fn restore_activation_keeps_path_metadata_and_survives_reopen() {
+    let db = path("activation-reopen-live");
+    let candidate = path("activation-reopen-candidate");
+    let backup = path("activation-reopen-backup");
+    let anchor_path = anchor_file("activation-reopen");
+
+    setup_current_database(&candidate);
+    copy_closed(&candidate, &backup);
+    setup_current_database(&db);
+    plant_live_canary(&db);
+
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &current_anchor()).unwrap();
+
+    {
+        let mut live = open_store(&db);
+        assert!(live.canary_hits(CANARY).unwrap() > 0);
+        assert_eq!(
+            live.restore_backup_with_gate(&backup, &anchor_path),
+            Ok(RestoreOutcome::Activated)
+        );
+        assert_eq!(live.canary_hits(CANARY).unwrap(), 0);
+    }
+
+    // Opening the configured live path simulates a process restart. The
+    // restored database must be reachable through that path, not a stage file.
+    let restarted = open_store(&db);
+    assert_eq!(restarted.canary_hits(CANARY).unwrap(), 0);
+    assert!(restarted
+        .read_current(&id("m1"), &[scope()])
+        .unwrap()
+        .is_none());
+    assert_eq!(
+        restarted
+            .restore_anchor_binding()
+            .unwrap()
+            .unwrap()
+            .anchor_id,
+        "anchor-1"
+    );
+
+    drop(restarted);
+    assert_no_restore_artifacts(&db);
+
+    cleanup(&db);
+    cleanup(&candidate);
+    cleanup(&backup);
+    cleanup(&anchor_path);
+}
+
+#[test]
+fn activation_failure_preserves_original_live_database() {
+    let db = path("activation-failure-live");
+    let candidate = path("activation-failure-candidate");
+    let backup = path("activation-failure-backup");
+    let anchor_path = anchor_file("activation-failure");
+
+    setup_current_database(&candidate);
+    copy_closed(&candidate, &backup);
+    setup_current_database(&db);
+    plant_live_canary(&db);
+
+    let foreign_anchor = AntiRollbackAnchor {
+        anchor_id: "foreign-anchor".into(),
+        ..current_anchor()
+    };
+    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_path, &foreign_anchor).unwrap();
+
+    let mut live = open_store(&db);
+    let bytes_before = std::fs::read(&db).unwrap();
+    let watermarks_before = live.canonical_authority_watermarks().unwrap();
+    let binding_before = live.restore_anchor_binding().unwrap();
+    let visible_before = live.read_current(&id("m1"), &[scope()]).unwrap();
+    let canary_before = live.canary_hits(CANARY).unwrap();
+    assert!(canary_before > 0);
+
+    // Deterministic failure injection: staging copy and fsync succeed, then
+    // candidate validation rejects the foreign anchor before live activation.
+    assert_eq!(
+        live.restore_backup_with_gate(&backup, &anchor_path),
+        Err(StorageError::InvalidSchema)
+    );
+
+    assert_eq!(std::fs::read(&db).unwrap(), bytes_before);
+    assert_eq!(
+        live.canonical_authority_watermarks().unwrap(),
+        watermarks_before
+    );
+    assert_eq!(live.restore_anchor_binding().unwrap(), binding_before);
+    assert_eq!(
+        live.read_current(&id("m1"), &[scope()]).unwrap(),
+        visible_before
+    );
+    assert_eq!(live.canary_hits(CANARY).unwrap(), canary_before);
+
+    drop(live);
+    assert_no_restore_artifacts(&db);
+
+    cleanup(&db);
+    cleanup(&candidate);
     cleanup(&backup);
     cleanup(&anchor_path);
 }
