@@ -198,7 +198,7 @@ Reprocessing Source Heads：D da8e5882d0b238d765d00b2225b79eea45a483b1；E c2f14
 
 **状态：DECIDED (Phase 1, scope-limited)。** 业主裁决仅将以下条款确定为 Phase 1 的 `DECIDED`：BMCP `1.2.17` 是 Phase 1 唯一协议基线；`crates/memory-domain` 和 `crates/memory-authorization` 中已合入的强类型 `ActorRef`、`ScopeRef` 和单调 `Epoch`，是权威的身份、Scope 和 Epoch 基线；撤销后 MUST NOT 静默恢复。任何允许的恢复 MUST 表示为携带新 provenance 的新 append-only Revision/Claim。这些决定仅限于所述基线及安全/身份语义；它们不表示任何实现、集成或测试已经完成。
 
-**剩余状态：CANDIDATE (Phase-2)。** 超出 BMCP `1.2.17` 范围的特性，包括 BMCP `1.3.0` 新增内容，以及跨 Owner 联邦细节，仍为 `CANDIDATE (Phase-2)`，且不是 Phase 1 冻结或集成的前置条件。外部联邦和密钥轮换细节同样推迟至 Phase 2。本次范围限定的决定不会提升这些剩余提案的状态，不表示其 Schema 或操作流程已获接受，也不会改变本文件 frontmatter：`decision_status: Draft`、`verification_status: Unverified` 和 `normative_status: Informative`。本段不声称任何实现或测试已经完成。
+**剩余状态：CANDIDATE (Phase-2)。** 超出 BMCP `1.2.17` 范围的特性，包括 BMCP `1.3.0` 新增内容，以及跨 Owner 联邦细节，仍为 `CANDIDATE (Phase-2)`，且不是 Phase 1 冻结或集成的前置条件。外部联邦和密钥轮换细节同样推迟至 Phase 2。本次范围限定的决定不会提升这些剩余提案的状态，也不表示其 Schema 或操作流程已获接受。本文件实际 front matter 记录的是 `decision_status: Approved`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`、`verification_status: Unverified` 和 `normative_status: Normative`。因此，历史批准不适用于当前版本。本段不声称任何实现或测试已经完成。
 
 ### Runtime 合同与所有权
 
@@ -306,9 +306,9 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 | Recall 请求准入与不可变请求状态（§5、§19） | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
 | 通道路由与调度（§6、§7） | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
 | 多通道融合、去重与排序（§7） | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
-| 每通道及每候选的完整性/新鲜度向量（§10） | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| 每通道及每候选的完整性/新鲜度向量（§10） | memory-runtime | `VerifiedReadContext::verify_with_partitions`、`DerivedIndexWatermark`，位于 `crates/memory-runtime/src/verified_read.rs` | PARTIAL |
 | Working Set 与 Runtime 缓存语义（§5、§11） | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
-| 激活建议与取消（§4、§12） | UNMAPPED | UNMAPPED | NOT IMPLEMENTED |
+| 激活建议与取消（§4、§12） | memory-runtime | `ActivationPolicyEngine::evaluate_candidate`，位于 `crates/memory-runtime/src/activation_policy.rs`；`decide_activation`，位于 `crates/memory-runtime/src/forget_fence_activation.rs`；取消路径尚未映射 | PARTIAL |
 | 授权请求与决策类型（§9） | memory-authorization | `AuthorizationAuthority`、`AuthorizationRequest`、`AuthorizationDecision`、`VerifiedAuthorization`，位于 `crates/memory-authorization/src/lib.rs` | PARTIAL |
 | 规范记忆访问与修订写入（§7、§8） | memory-store | `MemoryStore<S: MemoryStorage>`、`RevisionWrite`，位于 `crates/memory-store/src/lib.rs` | PARTIAL |
 | 存储提交与变更馈送原语（§7、§10） | memory-storage | `MemoryStorage`、`CommitRequest`、`CommitReceipt`、`ChangeRecord`、`ChangePage`，位于 `crates/memory-storage/src/lib.rs` | PARTIAL |
@@ -320,27 +320,27 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 
 | 规范陈述 | 观察到的实现 | 偏差等级（NONE / PARTIAL / DIVERGENT） | 依据 |
 |---|---|---|---|
-| §1：Recall 默认采用确定性行为，且不会同步调用大型 LLM。 | 不存在可用于强制执行或验证该行为的 Runtime/Recall 实现。 | PARTIAL | NOT VERIFIED |
-| §4：Recall 返回 RetrievalResult、CandidateMemory 和 ActivationRecommendation，但不生成 ContextVersion。 | 不存在对应的 Runtime 结果类型；相邻的上下文构建功能独立实现。 | PARTIAL | `crates/memory-context/src/lib.rs` |
-| §5：Runtime 维护 RuntimeSession、不可变 RecallRequest 和 WorkingSetEntry。 | 不存在 Runtime crate 或对应类型。 | PARTIAL | NOT VERIFIED |
-| §7：Agent-to-Runtime-to-I/D/E 请求序列完成授权、规范检查、通道检索、融合及返回。 | 授权与规范存储原语已经存在，但 Runtime 编排与通道请求序列尚不存在。 | PARTIAL | `crates/memory-authorization/src/lib.rs`；`crates/memory-store/src/lib.rs` |
-| §8：Scope-before-Candidate 以及对边、目标和证据的独立授权均为强制要求。 | 授权原语已经存在，但没有经过验证的 Runtime 候选准入执行点来确立这些不变量。 | PARTIAL | `crates/memory-authorization/src/lib.rs` |
-| §9：Scope 和 Permission 均为必需条件；授权失败时必须 fail-closed。 | 能力验证和不可用授权机构类型已经存在；端到端 Recall 强制执行尚未实现。 | PARTIAL | `crates/memory-authorization/src/lib.rs`；`crates/memory-compiler/tests/authorization_authority.rs` |
-| §10–§11：必须具备精确版本/代次新鲜度以及包含授权信息的缓存键。 | 存储修订与上下文预算原语已经存在；每通道新鲜度向量和 Runtime 缓存验证尚不存在。 | PARTIAL | `crates/memory-store/src/lib.rs`；`crates/memory-context/src/budget.rs` |
+| §1：Recall 默认采用确定性行为，且不会同步调用大型 LLM。 | 尚未映射完整 Recall 编排来强制执行或证明默认路径；现有 Runtime 原语不能证明端到端 Recall 行为。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；NOT VERIFIED |
+| §4：Recall 返回 RetrievalResult、CandidateMemory 和 ActivationRecommendation，但不生成 ContextVersion。 | 已存在部分 CandidateRecord 和 ActivationDecision 类型，但完整 RetrievalResult/CandidateMemory/ActivationRecommendation 结果信封尚未映射；相邻的上下文构建功能独立实现。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/activation_policy.rs`；`crates/memory-context/src/lib.rs` |
+| §5：Runtime 维护 RuntimeSession、不可变 RecallRequest 和 WorkingSetEntry。 | memory-runtime crate 和部分 Runtime-local 类型已经存在；在已检查的源码中尚未映射 RuntimeSession 生命周期、不可变 RecallRequest 和 WorkingSetEntry。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/worker_isolation.rs`；NOT VERIFIED |
+| §7：Agent-to-Runtime-to-I/D/E 请求序列完成授权、规范检查、通道检索、融合及返回。 | verified-read 和 suppression 原语已经存在，但完整多通道编排、融合和端到端请求序列尚未确立。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-runtime/src/lib.rs` |
+| §8：Scope-before-Candidate 以及对边、目标和证据的独立授权均为强制要求。 | 已实现路径存在 verified-read 候选准入和 Scope 候选生成；尚未确立对所有 Backend、Graph Edge/Target 和 Evidence Dereference 的授权覆盖。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-runtime/src/lib.rs`；`crates/memory-authorization/src/lib.rs` |
+| §9：Scope 和 Permission 均为必需条件；授权失败时必须 fail-closed。 | verified-read 准入和 suppression 门禁对其检查的维度执行 fail-closed；端到端 Recall 强制执行仍未确立。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-runtime/src/lib.rs`；`crates/memory-authorization/src/lib.rs` |
+| §10–§11：必须具备精确版本/代次新鲜度以及包含授权信息的缓存键。 | verified-read 路径已验证 FTS5/Vector Partition Watermark；完整的每通道/每候选新鲜度向量及 Runtime Cache 验证尚未映射。 | PARTIAL | `crates/memory-runtime/src/verified_read.rs`；`crates/memory-store/src/lib.rs`；`crates/memory-context/src/budget.rs` |
 | §12–§14：必须具备故障处理、经过标定的性能预算以及保护隐私的可观测性。 | 上下文预算和交付生命周期报告已经存在，但 Runtime 回退、数值标定以及 Runtime 跟踪覆盖尚未得到验证。 | PARTIAL | `crates/memory-context/src/observability.rs` |
-| §19：准入、精确命中规范复验、最终序列化和 G handoff 均要求重复执行授权与 Forget-fence 检查。 | 相邻的授权、Forget 排除和上下文交付测试已经存在；完整的 Runtime 检查点序列尚未实现。 | PARTIAL | `crates/memory-context/tests/forget_excludes_from_context.rs`；`crates/agent-integration/tests/context_snapshot_delivery.rs` |
+| §19：准入、精确命中规范复验、最终序列化和 G handoff 均要求重复执行授权与 Forget-fence 检查。 | Runtime verified-read、suppression 和最终结果输出检查点已有部分实现及测试覆盖；包含 G handoff 的完整端到端序列尚未确立。 | PARTIAL | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/tests/retrieval_suppression.rs`；`crates/memory-context/tests/forget_excludes_from_context.rs`；`crates/agent-integration/tests/context_snapshot_delivery.rs` |
 
 ## 未实现项
 
 | 项目 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
 |---|---|---|---|
-| Runtime crate 与会话生命周期 | 在现有 13 个 crate 中，不存在 `memory-runtime` crate 或 Runtime 会话实现。 | CRATES/Runtime | MO-1 |
-| RecallRequest 和 RetrievalResult 类型 | Runtime 请求、候选、结果及激活契约尚无已实现的类型。 | CRATES/Runtime | MO-1 |
-| Scope-before-Candidate 执行点 | 授权原语已经存在，但没有 Runtime 执行点在候选检索之前强制执行 Scope 准入。 | CRATES/Runtime | MO-2 |
-| 每通道 watermark 与新鲜度向量 | 不存在 Runtime 实现来跟踪通道级完整性、新鲜度以及 stale/partial 结果。 | CRATES/Runtime | MO-2 |
+| Runtime 会话生命周期 | `memory-runtime` crate 已存在，但在已检查源码中尚未映射 RuntimeSession 生命周期实现。 | CRATES/Runtime | MO-1 |
+| RecallRequest 和 RetrievalResult 类型 | CandidateRecord 和 ActivationDecision 类型已存在，但完整 RecallRequest 和 RetrievalResult 信封尚未映射。 | CRATES/Runtime | MO-1 |
+| 完整 Scope-before-Candidate 覆盖 | 已存在 Scope 候选生成和 verified-read 路径；尚未确立对所有 Retrieval Backend/Channel 的执行覆盖。 | CRATES/Runtime | MO-2 |
+| 完整的每通道 watermark 与新鲜度向量 | FTS5/Vector Partition Watermark 验证已存在；完整的 Channel/Candidate Completeness 与 Freshness 报告尚未映射。 | CRATES/Runtime | MO-2 |
 | Runtime 缓存与 Working Set | 不存在具备授权感知能力的 Recall 缓存或 Runtime Working Set 实现。 | CRATES/Runtime | MO-2 |
 | Recall 取消 | 尚未实现 Runtime 取消生命周期或取消检查点。 | CRATES/Runtime | MO-2 |
-| ActivationRecommendation | 不存在 Runtime 激活建议生成或返回路径。 | CRATES/Runtime | MO-2 |
+| 完整 ActivationRecommendation 信封 | ActivationPolicyEngine 和 fail-closed Fence 门禁已产生 ActivationDecision；完整 ActivationRecommendation 信封及返回路径尚未映射。 | CRATES/Runtime | MO-2 |
 | §16 负向一致性矩阵 | 跨用户、Agent、instance、task 和 environment 的隔离；撤权竞态；并发 Forget；watermark 滞后；以及惰性 prompt-injection 场景，均缺少经过验证的 Runtime 负向测试矩阵。 | CRATES/Runtime | MO-3 |
 | §13 数值性能预算标定 | 数值阈值仍为 TO_VALIDATE；尚未建立 P95/P99 性能承诺。 | Architecture Owner | MO-3 |
 | §15 接口冻结 | D/E/I-to-F 接口仍为 provisional，尚未形成经过验证的冻结实现契约。 | Architecture Owner | MO-4 |

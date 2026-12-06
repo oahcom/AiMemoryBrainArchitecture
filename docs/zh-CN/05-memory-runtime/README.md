@@ -47,7 +47,7 @@ document_metadata:
       - "governance"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: "05-memory-runtime/README.md"
     en: "docs/en/05-memory-runtime/README.md"
@@ -62,15 +62,15 @@ document_metadata:
 
 ## 本目录现有文档
 
-以下五份源文档均为 Draft / Candidate / Informative。其源 blob 固定于 F Owner 分支，且存在双语镜像。逐版本语义审查及 F Owner 验收仍待完成。
+以下五份设计文档的 front matter 均记录 `decision_status: Approved`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。其中 Runtime Overview 的已记录批准不适用于当前版本，且 `modification_status` 为 `Pending-Reapproval`；其余四份记录的批准适用于当前版本，且 `modification_status` 为 `Unchanged`。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
 
 | 文档 | 状态与待审事项 | 源 blob |
 |---|---|---|
-| [Runtime Overview](runtime-overview.md) | Candidate；语义一致性审查及 F Owner 验收待完成 | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
-| [Activation Policy Engine](activation-policy-engine.md) | Candidate；F Owner 验收及 watermark 证明待完成 | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| [Retrieval Engine](retrieval-engine.md) | Candidate；逐版本语义审查及 F Owner 验收待完成 | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
-| [Runtime Scheduling](runtime-scheduling.md) | Candidate；逐版本语义审查及 F Owner 验收待完成 | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
-| [Working Set and Cache](working-set-and-cache.md) | Candidate；逐版本语义审查及 F Owner 验收待完成 | `a934491950c876701e8ac592a0e6aaea983b44e3` |
+| [Runtime Overview](runtime-overview.md) | 已记录批准不适用于当前版本；Pending-Reapproval；Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
+| [Activation Policy Engine](activation-policy-engine.md) | 已记录批准适用于当前版本；Unverified；F Owner 验收及 watermark 证据待完成 | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
+| [Retrieval Engine](retrieval-engine.md) | 已记录批准适用于当前版本；Unverified；逐版本语义审查及 F Owner 验收待完成 | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
+| [Runtime Scheduling](runtime-scheduling.md) | 已记录批准适用于当前版本；Unverified；逐版本语义审查及 F Owner 验收待完成 | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
+| [Working Set and Cache](working-set-and-cache.md) | 已记录批准适用于当前版本；Unverified；逐版本语义审查及 F Owner 验收待完成 | `a934491950c876701e8ac592a0e6aaea983b44e3` |
 
 ## 治理说明
 
@@ -93,10 +93,10 @@ document_metadata:
 | Runtime 职责 | 来源 / 实现 | 证据 | 状态 |
 |---|---|---|---|
 | Runtime 目录索引 | `05-memory-runtime/README.md` | 目录清单 | DOCUMENTED |
-| Fence-aware 激活与检索 | `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` | Pillar A commit `8b85ab6de2` | DOCUMENTED |
-| Runtime 激活实现 | UNKNOWN | 需要源代码映射与测试 | UNKNOWN |
-| 检索实现 | UNKNOWN | 需要源代码映射与测试 | UNKNOWN |
-| Forget Fence 消费 | UNKNOWN | 需要 Currentness 与 Anti-rollback 测试 | UNKNOWN |
+| Fence-aware 激活与检索 | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) — 仅设计；§1.3 闭合条件与实现仍未验证 | Pillar A 设计提交 `8b85ab6de2` | DOCUMENTED（仅设计，不构成实现证据） |
+| Runtime 激活实现 | `crates/memory-runtime/src/activation_policy.rs`；`crates/memory-runtime/src/forget_fence_activation.rs` | 确定性策略评估器和初始 fail-closed Fence 门禁已存在；完整 Runtime 编排/符合性尚未确立 | PARTIAL |
+| 检索实现 | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/verified_read.rs` | Scope 候选过滤、抑制检查点和 verified-read 准入已存在；完整多通道检索/融合尚未确立 | PARTIAL |
+| Forget Fence 消费 | `crates/memory-runtime/src/forget_fence_activation.rs`；`crates/memory-runtime/src/verified_read.rs` | Owner-issued Fence Binding/Currentness 门禁及 Read/抑制检查已存在；完整 BMCP 1.2.17 proof/currentness 闭合尚未确立 | PARTIAL |
 | Runtime/Compiler 接口 | UNKNOWN | 需要接口与集成证据 | UNKNOWN |
 
 ## 偏差登记
