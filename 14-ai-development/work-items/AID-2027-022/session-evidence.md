@@ -1,4 +1,3 @@
-```markdown
 ---
 document_metadata:
   domain: ai-development
@@ -130,4 +129,3 @@ session. The anchor set has not been revalidated against edited files.
 The manifest and evidence document have not been submitted to the repository
 validators as committed head-tree blobs. No CI result or merge result is
 claimed. The SO lookup did not establish session ownership.
-```
