@@ -57,7 +57,7 @@ document_metadata:
 | CF-003 | H path name `08-protocols/` vs Owner path `08-bmcp-protocol/` | README vs H branch tree | Broken references and duplicate/ambiguous protocol root | H + A | OPEN — H confirms canonical path; update portal map under governance |
 | CF-004 | I path name `10-security-and-governance/` vs actual Owner contracts under `09-security-governance/` | README, I branch tree; I tree contains both directory names | Ambiguous source of truth and potential duplicate contract copies | I + A | OPEN — identify canonical directory and disposition of alternate path |
 | CF-005 | Storage source root absent; Storage artifacts in review namespace | Storage branch tree has 122 blobs but no `09-storage-and-index/`; L1 ADR is under `reviews/storage-consistency/` | Storage contract and ADR authority are hard to discover | Storage + D | OPEN — publish a canonical Storage source index and exact L1/L4 status |
-| CF-006 | Fact/Claim canonical semantics conflict | Approved OWNER-DECISION-FACT-CLAIM-001.md (blob 2225dcb469db37dbebe8d8bab202f3ea4f8b600b; approved version 003fa0063e1e359bc91de8c2950366f757bd1210) selects separate Fact attestation / Claim proposition and I1 stable Claim identity with immutable revisions | Semantic/identity conflict is resolved; schema, DDL, API, wire and runtime implementation remain explicitly unfrozen | B + Architecture Governance; D/E/F/G/H consulted | RECONCILED — SEMANTIC/IDENTITY DECISION ONLY; downstream schema/consumer acceptance remains outside this bounded closure |
+| CF-006 | Fact/Claim semantic and identity decision; current-version applicability is pending | `14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md` at `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`, blob `c4e82c37484ac514e56f95ced5335e98989787b9`; current metadata: `decision_status: Approved`, `approved_version: 82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`, `approval_applicability: Not-Applicable-To-Current-Version`, `modification_status: Pending-Reapproval`. The decision body is byte-identical to historical blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`; metadata differs. | Historical decision body selects separate Fact attestation / Claim proposition and I1 stable Claim identity with immutable revisions. Current metadata does not make that approval applicable to the current file version; downstream Schema/DDL/API/Wire/Runtime contracts remain unfrozen and unaccepted. | B + Architecture Governance; D/E/F/G/H consulted | RECONCILED — HISTORICAL SEMANTIC/IDENTITY DECISION ONLY; CURRENT FILE VERSION PENDING-REAPPROVAL; downstream contract acceptance remains open |
 | CF-007 | D/Storage logical topology vs physical realization | Storage L1 ADR selects Option A; L4 physical engine/deployment OPEN; D record/transaction implementation CANDIDATE | Canonical atomicity cannot be claimed physically | D + Storage | OPEN — exact row ownership, engine/profile, crash/failover/restore evidence |
 | CF-008 | Forget local suppression vs global completion | D separates suppression, cleanup and physical erasure; I inventory contract CANDIDATE; D/I/Storage Phase 3.9 PRs #66/#68/#71 remain Draft | A DELETE/ACK cannot prove global Forget terminality | D + I + E/F/G/H/Storage | P0 OPEN — closed-world inventory, barriers, evidence joins and restore proof |
 | CF-009 | H branch tree-integrity incident pins do not reconcile | PR #90/#91 cite H `0277a8b...` (7-path incident) and restored `4e65a2...`; fetched live H branch is `6608cde...` (216 blobs) | Cannot infer which H schema/validator/test set is exact current baseline | H + A; C consulted | OPEN — exact commit ancestry, branch ref, tree digest and restoration record |
@@ -78,7 +78,7 @@ document_metadata:
 | CF-003 | H 路径名 `08-protocols/` 与 Owner 路径 `08-bmcp-protocol/` 不同 | README 与 H branch tree | 引用失效，协议根目录重复/歧义 | H + A | OPEN — H 确认规范路径；治理 portal map 更新 |
 | CF-004 | I 路径名 `10-security-and-governance/` 与实际合同目录 `09-security-governance/` 不同 | README、I branch tree；I tree 同时包含两个目录 | 来源真相歧义，可能存在重复合同副本 | I + A | OPEN — 明确规范目录及替代目录处置 |
 | CF-005 | Storage 源根目录缺失，Storage 材料位于 review 路径 | Storage branch tree 有 122 blobs，无 `09-storage-and-index/`；L1 ADR 位于 review 路径 | Storage 合同与 ADR 难以发现 | Storage + D | OPEN — 发布规范 Storage 索引并明确 L1/L4 状态 |
-| CF-006 | Fact/Claim canonical 语义冲突 | 已批准 OWNER-DECISION-FACT-CLAIM-001.md 选择 Fact attestation / Claim proposition 分离及 I1 稳定 Claim 身份 | 语义/身份冲突已解决；schema、DDL、API、wire、runtime 仍未冻结 | B + Architecture Governance；D/E/F/G/H 咨询 | 有限 RECONCILED — 仅语义/身份决议；下游接受仍未完成 |
+| CF-006 | Fact/Claim 语义与身份决议；当前版本适用性待重新批准 | `14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md` 位于 `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`，blob `c4e82c37484ac514e56f95ced5335e98989787b9`；当前 metadata：`decision_status: Approved`、`approved_version: 82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`。决议正文与历史 blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b` 字节一致；metadata 不同。 | 历史决议正文选择 Fact attestation / Claim proposition 分离及 I1 稳定 Claim 身份与不可变修订。当前 metadata 不表示批准适用于当前文件版本；下游 Schema/DDL/API/Wire/Runtime 合同仍未冻结且未获接受。 | B + Architecture Governance；咨询 D/E/F/G/H | 有限 RECONCILED — 仅历史语义/身份决议；当前文件版本 PENDING-REAPPROVAL；下游合同接受仍未完成 |
 | CF-007 | D/Storage 逻辑拓扑与物理实现不一致 | Storage L1 ADR 选择 Option A；L4 物理引擎/部署 OPEN；D 实现 CANDIDATE | 不能声称 canonical 原子性已由物理实现保证 | D + Storage | OPEN — 明确行所有权、引擎/profile 及恢复证据 |
 | CF-008 | Forget 本地抑制与全局完成之间存在缺口 | D 区分 suppression、cleanup、physical erasure；I 清单仍 CANDIDATE；Phase 3.9 PR 仍 Draft | DELETE/ACK 不能证明全局 Forget terminality | D + I + E/F/G/H/Storage | P0 OPEN — 闭世界清单、barrier、证据关联及 restore proof |
 | CF-009 | H 分支树完整性事件的版本锚点未对齐 | PR #90/#91 引用 incident 与 restored commit；当前分支另有 live head | 无法确定当前 schema/validator/test 的唯一基线 | H + A；C 咨询 | OPEN — 精确祖先链、branch ref、tree digest 和恢复记录 |
@@ -125,7 +125,7 @@ For every conflict:
 
 ## 4. Explicit non-resolutions / 明确不作出的决定
 
-- No Fact/Claim model is selected.
+- The historical Owner decision body selects Fact/Claim Option A + I1 semantics and identity; the current decision-file metadata is `Pending-Reapproval` and not applicable to the current version. Downstream schema, DDL, API, wire and runtime contracts remain unfrozen and unaccepted.
 - No physical database engine or deployment profile is selected.
 - No new global Forget state machine is approved.
 - No Cedar/OPA/OpenFGA production selection is made.
@@ -133,7 +133,7 @@ For every conflict:
 - No external memory product is granted Canonical Truth, Evidence, Authorization, Forget, Lifecycle or Applied authority.
 - No implementation or production activation is authorized.
 
-- 不选择任何 Fact/Claim 模型。
+- 历史 Owner 决议正文已选择 Fact/Claim Option A + I1 语义与身份；当前决议文件 metadata 为 `Pending-Reapproval`，且批准不适用于当前版本。下游 schema、DDL、API、wire 和 runtime 合同仍未冻结且未获接受。
 - 不选择任何物理数据库引擎或部署配置。
 - 不批准新的全局 Forget 状态机。
 - 不作出 Cedar/OPA/OpenFGA 的生产选型。
@@ -141,15 +141,15 @@ For every conflict:
 - 不授予任何外部 Memory 产品 Canonical Truth、Evidence、Authorization、Forget、Lifecycle 或 Applied 权威。
 - 不授权任何实现或生产激活。
 
-All conflicts remain OPEN unless the closure evidence above is supplied by the accountable Owner and governance process.
+Except for the explicitly bounded RECONCILED scopes recorded for CF-006 and CF-010, the remaining conflicts retain their per-row OPEN, BLOCKED, DEFERRED or CANDIDATE status; this register has no blanket status that overrides §1 or §6.
 
-除非责任 Owner 和治理流程提供上述关闭证据，否则所有冲突均保持 OPEN。
+除 CF-006 和 CF-010 在本登记册中明确限定的 RECONCILED 范围外，其余冲突继续保持各自行内的 OPEN、BLOCKED、DEFERRED 或 CANDIDATE 状态；本登记册不存在覆盖 §1 或 §6 的一概 OPEN 状态。
 
 ## 5. W10 closure review — 2026-11-27 (AID-2026-253)
 
-This review applies each row's existing closure condition literally. It does not substitute evidence of discussion, product maturity, or a candidate recommendation for the accountable Owner's required decision and acceptance evidence. The register remains DRAFT and NON-NORMATIVE.
+This W10 table is a historical snapshot from 2026-11-27; its historical blob/metadata pins are not the current main-file version. The current path, blob and metadata are established by the direct readback in §6.2. This review applies each row's existing closure condition literally. It does not substitute evidence of discussion, product maturity, or a candidate recommendation for the accountable Owner's required decision and acceptance evidence. The register remains DRAFT and NON-NORMATIVE.
 
-本次审查逐字适用每一行既有的关闭条件。讨论记录、产品成熟度或候选方案建议，均不能替代责任 Owner 必须作出的决定及其验收证据。本登记册仍为 DRAFT 且 NON-NORMATIVE。
+本节 W10 表格是 2026-11-27 的历史快照；其中历史 blob/metadata pins 不代表当前 main 文件版本。当前路径、blob 和 metadata 以 §6.2 的直接回读为准。本次审查逐字适用每一行既有的关闭条件。讨论记录、产品成熟度或候选方案建议，均不能替代责任 Owner 必须作出的决定及其验收证据。本登记册仍为 DRAFT 且 NON-NORMATIVE。
 
 | ID | Prior status | W10 status | Missing closure evidence / accountable completion |
 |---|---|---|---|
@@ -191,27 +191,31 @@ This review applies each row's existing closure condition literally. It does not
 
 ### W10 reconciliation accounting / W10 对账
 
-- RECONCILED: 2/16 (12.5%): CF-006 semantic/identity decision only; CF-010 tree currentness only.
+- RECONCILED: 2/16 (12.5%) bounded historical dispositions: CF-006 historical semantic/identity decision body only (the current file version remains Pending-Reapproval); CF-010 tree currentness only.
 - Unresolved: 14/16. The accountable Owners and missing evidence are listed above.
-- CF-006 meets its own bounded closure condition because an approved Owner-delegated semantic/identity decision is present on main. Its downstream schema/consumer implementation remains explicitly unfrozen and is not included in this reconciliation.
+- CF-006's historical decision body resolves the semantic/identity question only. The current file metadata is not applicable to the current version and remains Pending-Reapproval; downstream schema/consumer implementation remains explicitly unfrozen and unaccepted.
 - The pre-existing CF-010 evidence is retained as recorded in §1. This review does not claim a fresh shell command/output for it; no unexecuted command is represented as measured output.
 
-- RECONCILED：2/16（12.5%）：CF-006 仅语义/身份决议；CF-010 仅 tree currentness。
+- RECONCILED：2/16（12.5%）有限历史处置：CF-006 仅历史语义/身份决议正文（当前文件版本仍为 Pending-Reapproval）；CF-010 仅 tree currentness。
 - 未解决：14/16。责任 Owner 和缺失证据已在上文列明。
-- CF-006 满足其自身有限关闭条件，因为 main 上存在经 Owner 授权的已批准语义/身份决议。其下游 schema/consumer 实现仍明确未冻结，不包含在本次对账中。
+- CF-006 的历史决议正文仅解决语义/身份问题。当前文件 metadata 不适用于当前版本且仍为 Pending-Reapproval；下游 schema/consumer 实现仍未冻结且未获接受。
 - 保留 §1 中既有的 CF-010 证据。本次审查不声称为其执行了新的 shell 命令/输出；任何未执行的命令都不会被表述为实测输出。
 
 ### CF-006 reproducible evidence anchor / CF-006 可复现证据锚点
 
 - GitHub API: GET /repos/oahcom/AiMemoryBrainArchitecture/contents/14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md?ref=main
-- Observed blob SHA: 2225dcb469db37dbebe8d8bab202f3ea4f8b600b
-- Metadata: decision_status=Approved; approved_version=003fa0063e1e359bc91de8c2950366f757bd1210
+- Current baseline path: `14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md` at `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
+- Current observed blob SHA: `c4e82c37484ac514e56f95ced5335e98989787b9`
+- Current metadata: `decision_status=Approved`; `approved_version=82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`; `approval_applicability=Not-Applicable-To-Current-Version`; `modification_status=Pending-Reapproval`
+- Historical semantic-decision blob: `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`; its decision body is byte-identical to the current body, but its metadata differs.
 - Authority evidence: GET /repos/oahcom/AiMemoryBrainArchitecture/issues/comments/7042461592; comment authored by repository Owner (OWNER association), establishing the delegation instrument.
 - Bounded result: Fact/Claim semantic and identity decision reconciled. Schema, DDL, public API, BMCP wire and runtime implementation remain outside this closure.
 
 - GitHub API：GET /repos/oahcom/AiMemoryBrainArchitecture/contents/14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md?ref=main
-- 观察到的 blob SHA：2225dcb469db37dbebe8d8bab202f3ea4f8b600b
-- Metadata：decision_status=Approved；approved_version=003fa0063e1e359bc91de8c2950366f757bd1210
+- 当前基线路径：`14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md`，位于 `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
+- 当前观察到的 blob SHA：`c4e82c37484ac514e56f95ced5335e98989787b9`
+- 当前 metadata：`decision_status=Approved`；`approved_version=82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`；`approval_applicability=Not-Applicable-To-Current-Version`；`modification_status=Pending-Reapproval`
+- 历史语义决议 blob：`2225dcb469db37dbebe8d8bab202f3ea4f8b600b`；其决议正文与当前正文逐字节一致，但 metadata 不同。
 - 权威证据：GET /repos/oahcom/AiMemoryBrainArchitecture/issues/comments/7042461592；该评论由仓库 Owner（OWNER association）发布，构成授权委托依据。
 - 有限结论：Fact/Claim 语义与身份冲突已解决。Schema、DDL、public API、BMCP wire 和 runtime 实现仍不属于本次关闭范围。
 
@@ -251,7 +255,7 @@ This section is the controlling supplement for conflict status in this round. Pr
 
 | ID | 本轮状态 / Round status | 裁决来源或替代指针 / Decision source or supersession pointer | 范围限制 / Scope limit |
 |---|---|---|---|
-| CF-006 | RECONCILED — SEMANTIC/IDENTITY ONLY | `OWNER-DECISION-FACT-CLAIM-001.md`; historical blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`; approved version `003fa0063e1e359bc91de8c2950366f757bd1210`; Issue #305 comment `7042461592` | 仅 Fact/Claim 语义与身份；schema、DDL、API、wire、runtime 均不包含在裁决范围。该精确文件/blob 在 40afc35 上的存在性 UNKNOWN，需读取路径、blob 和 metadata。/ Semantics and identity only; downstream implementation remains open. Presence at 40afc35 is UNKNOWN pending readback. |
+| CF-006 | RECONCILED — HISTORICAL SEMANTIC/IDENTITY ONLY; CURRENT VERSION PENDING-REAPPROVAL | Current path `14-ai-development/adr/OWNER-DECISION-FACT-CLAIM-001.md` at `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`; current blob `c4e82c37484ac514e56f95ced5335e98989787b9`; current metadata `Approved` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval`; historical body blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b` (body byte-identical, metadata differs); approved_version `82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`; Issue #305 comment `7042461592` | 仅历史 Fact/Claim 语义与身份决议；当前文件版本尚待重新批准。schema、DDL、API、wire、runtime 均未冻结且未获下游接受。当前路径和 blob 已在 main 基线上直接读取，不是 UNKNOWN。/ Historical semantic and identity decision only; current file version awaits reapproval. Downstream contracts remain unfrozen and unaccepted. Current path and blob were directly read from the main baseline and are not UNKNOWN. |
 | CF-010 | RECONCILED — TREE CURRENTNESS ONLY (HISTORICAL) | Historical branch `session-c-agent-integration-2026-11-16`; head `3e7640cbe8a3d5c1dc95b6a0b887a1c41f62916c`; tree `db46a6d75cad94040cd5d5be236ce0c68e0964b8`; 160 entries / 138 blobs / truncated=false; compare ahead=11, behind=0, merge-base=incident | 仅保留旧 tree-currentness 裁决；在 40afc35 重新核验 branch ref 前，不声明当前仍成立。Provider Outcome、tested-commit pinning 和 C/Brain E2E 不在范围内。/ Historical tree-currentness only; current validity is UNKNOWN until ref verification. |
 
 ### 6.3 Current disposition table / 当前处置表
@@ -267,7 +271,7 @@ The table retains the disposition and accountable owner for all 16 conflicts. Hi
 | CF-003 | DEFERRED | H；A 负责索引 | H Owner 的 canonical path 决定和引用检查。/ H canonical-path decision and reference scan. |
 | CF-004 | DEFERRED | I；A 负责索引 | I Owner 的 canonical directory 决定及 alternate files 处置。/ I directory decision and alternate-file disposition. |
 | CF-005 | BLOCKED | Storage + D | 精确 source index、L4 决策和可复核证据。/ Exact source index, L4 decision, and evidence. |
-| CF-006 | RECONCILED — 有限范围 / bounded | B + Architecture Governance | 保留 §6.2 决策指针；下游实现不属于关闭范围。/ Retain §6.2 pointer; downstream implementation remains open. |
+| CF-006 | RECONCILED — 历史语义/身份范围；当前文件版本 PENDING-REAPPROVAL | B + Architecture Governance | 保留 §6.2 当前与历史 blob/metadata 双重指针；下游 schema、DDL、API、wire、runtime 映射仍未获接受。/ Retain current and historical blob/metadata pins in §6.2; downstream mappings remain unaccepted. |
 | CF-007 | BLOCKED | D + Storage | row ownership、physical profile、crash/failover/restore 证据。/ Row ownership, physical profile, and recovery evidence. |
 | CF-008 | BLOCKED | D + I + Storage | 完整资源清单、barrier、evidence joins 和 restore proof。/ Complete inventory, barriers, evidence joins, and restore proof. |
 | CF-009 | BLOCKED | H；A 负责治理记录 | incident/restoration/live ancestry 和 tree digest；旧 commit 链当前状态 UNKNOWN。/ Ancestry and tree digests; current status of historical commits UNKNOWN. |
@@ -281,15 +285,15 @@ The table retains the disposition and accountable owner for all 16 conflicts. Hi
 
 ### 6.4 W10 reconciliation accounting / W10 对账
 
-历史 W10 记录为 RECONCILED 2/16（12.5%）：CF-006 仅语义/身份，CF-010 仅 tree currentness；14/16 未解决。该统计是历史记录，不是本轮在 40afc35 上重新执行的测量。
+历史 W10 记录为有限范围 RECONCILED 2/16（12.5%）：CF-006 仅历史语义/身份决议（不代表当前文件版本已重新批准），CF-010 仅 tree currentness；14/16 未解决。该统计是历史记录，不是本轮在 40afc35 上重新执行的测量。
 
-The historical W10 record counted 2/16 reconciled (12.5%): CF-006 semantic/identity only and CF-010 tree currentness only; 14/16 remained unresolved. This is a historical record, not a new measurement at 40afc35.
+The historical W10 record counted 2/16 bounded reconciliations (12.5%): CF-006's historical semantic/identity decision only (not reapproval of the current file version) and CF-010 tree currentness only; 14/16 remained unresolved. This is a historical record, not a new measurement at 40afc35.
 
 ### 6.5 Disposition accounting / 处置计数
 
 | 状态 / Disposition | 数量 / Count | 冲突 / Conflicts |
 |---|---:|---|
-| RECONCILED（有限范围 / bounded） | 2 | CF-006、CF-010 |
+| RECONCILED（有限范围 / bounded） | 2 | CF-006（历史语义/身份；当前版本待重新批准）、CF-010（tree currentness） |
 | DEFERRED | 5 | CF-001、CF-003、CF-004、CF-014、CF-015 |
 | BLOCKED | 9 | CF-002、CF-005、CF-007、CF-008、CF-009、CF-011、CF-012、CF-013、CF-016 |
 | 合计 / Total | 16 | — |
@@ -318,7 +322,7 @@ Recorded by the coordinating session acting under delegated Owner authority (ope
 | CF-003 | DEFERRED | README 使用 `08-protocols/`，H branch tree 使用 `08-bmcp-protocol/`。现有证据证明命名不一致，但不能证明 H 已批准其中一个为 canonical path。不能由 A 单方面推定 H 的 Owner 语义。 | H Owner（路径裁定）；A（portal map） | **重开条件：** H 提交明确 canonical path 决定；A 将 portal map 修改为该路径；main 中不存在指向旧路径的未处置规范引用。通过决定文件、README/portal diff 和路径扫描判定。 | H Owner 尚未提交的 canonical path 决定；`README.md` 现有路径映射。 |
 | CF-004 | DEFERRED | README 与 I branch tree 显示 `10-security-and-governance/` 与 `09-security-governance/` 并存。I tree 同时包含两个目录，不能仅凭目录存在性推断哪个具有规范效力，也不能推断另一个目录可以删除。 | I Owner（目录裁定）；A（portal map） | **重开条件：** I 发布明确 canonical directory 决定；对 alternate directory 中每个文件给出保留、迁移或删除处置；main 中完成对应变更，并通过两目录文件清单及 blob 比对。 | I Owner 尚未发布的目录裁定；I branch tree 中两个目录的现存文件。 |
 | CF-005 | BLOCKED | Storage branch tree 有 122 blobs，但不存在 `09-storage-and-index/`；L1 ADR 位于 `reviews/storage-consistency/`。现有证据只能证明 Storage 源文件与 ADR 的位置分散，不能证明规范源索引已建立，也不能将 L4 状态推定为已确定。 | Storage Owner；D Owner（相关逻辑契约） | **关闭条件：** Storage 发布并合并 canonical source index；索引逐项列出规范文件路径、blob SHA、L1/L4 状态；L1 ADR 与 L4 决策均有精确版本引用；索引中的路径和 SHA 检查全部通过。 | `reviews/storage-consistency/` 下的 L1 ADR；缺失的 Storage canonical source index；尚未确定的 L4 决策。 |
-| CF-006 | RECONCILED | 已有批准的 `OWNER-DECISION-FACT-CLAIM-001.md`，main blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`，批准版本 `003fa0063e1e359bc91de8c2950366f757bd1210`。该决定选择 Fact attestation / Claim proposition 分离，以及 I1 stable Claim identity 与 immutable revisions。Owner delegation instrument 为 Issue #305 comment `7042461592`。因此语义与身份冲突已经有明确裁定载体。此关闭严格限于 SEMANTIC/IDENTITY DECISION ONLY。 | B；Architecture Governance | **已关闭范围：** 决定文件仍存在于 main，blob SHA 与批准版本保持一致。**不得扩大关闭范围：** schema、DDL、API、wire、runtime implementation 必须分别通过下游 Owner 验收。若批准决定被撤销或 blob 发生未经批准的改变，则重新打开。 | 无（语义与身份裁定已完成）；下游 schema、DDL、API、wire、runtime 实现不属于本条关闭范围。 |
+| CF-006 | RECONCILED — 历史语义/身份范围；当前版本 PENDING-REAPPROVAL | 当前 main 基线 `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 上的 `OWNER-DECISION-FACT-CLAIM-001.md` blob 为 `c4e82c37484ac514e56f95ced5335e98989787b9`；metadata：`decision_status: Approved`、`approved_version: 82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`。历史 blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b` 的决议正文与当前正文字节一致，但 metadata 不同；历史正文选择 Fact attestation / Claim proposition 分离及 I1 stable Claim identity / immutable revisions。Owner delegation instrument 为 Issue #305 comment `7042461592`。 | B；Architecture Governance | **历史关闭范围：** 语义/身份决议正文存在且内容与历史 blob 一致。**当前状态：** 文件版本待重新批准；schema、DDL、API、wire、runtime implementation 仍未冻结且未获下游 Owner 接受。若当前 blob 或 metadata 变化，须重新读取并对账。 | 无（仅历史语义/身份决议正文已记录）；当前版本重新批准及下游 schema、DDL、API、wire、runtime 接受仍待完成。 |
 | CF-007 | BLOCKED | Storage L1 ADR 已选择 Option A，但 L4 physical engine/deployment 仍为 OPEN，D record/transaction implementation 仍为 CANDIDATE。逻辑拓扑决定不等于物理实现已经具备原子性保证。缺少 crash/failover/restore 证据，因此不能宣称物理原子性已成立。 | D Owner；Storage Owner | **关闭条件：** D 与 Storage 对 row ownership、engine/profile、transaction boundary 签署一致决定；对应实现有精确 commit pin；crash、failover、restore 测试均有可复现记录且全部通过。 | `reviews/storage-consistency/` 下的 L1 ADR；尚未完成的 L4 physical profile 决策；D record/transaction implementation CANDIDATE。 |
 | CF-008 | BLOCKED | D 已区分 suppression、cleanup、physical erasure；I inventory contract 仍为 CANDIDATE；D/I/Storage Phase 3.9 PR #66/#68/#71 均为 Draft。现有证据不足以证明闭世界 inventory、跨组件 barriers、evidence joins 和 restore proof 已成立。DELETE/ACK 不能作为 global Forget terminality 的证据。 | D、I、Storage；E/F/G/H 为参与验收 Owner | **关闭条件：** inventory 有完整且可机器读取的 Owner/resource 清单；所有清理阶段具备可验证 barrier；evidence joins 覆盖全部登记资源；restore 测试证明已删除数据不能被重新恢复；相关测试全部通过，PR #66/#68/#71 不再处于 Draft。 | PR #66、#68、#71；I inventory contract CANDIDATE；D/I/Storage Phase 3.9。 |
 | CF-009 | BLOCKED | PR #90/#91 引用 H `0277a8b...`（7-path incident）及恢复版本 `4e65a2...`，但实际抓取的 H live branch 为 `6608cde...`（216 blobs）。现有证据存在三个不同版本锚点，不能据此确认 incident、restoration 与 live baseline 的完整祖先关系。 | H Owner；A（治理记录）；C（咨询） | **关闭条件：** 提交 incident commit、restoration commit、live branch ref 的完整 ancestry 记录；提供三个 commit 的 tree digest；通过 Git ancestry、tree digest 和 branch ref 检查证明恢复链连续且 live baseline 唯一。 | PR #90、PR #91；H branch 当前 `6608cde...`；尚未提供的 restoration record。 |
@@ -336,7 +340,7 @@ Recorded by the coordinating session acting under delegated Owner authority (ope
 
 | Disposition | 数量 | 占比 | 冲突 ID |
 |---|---:|---:|---|
-| RECONCILED | 2 | 12.5% | CF-006、CF-010 |
+| RECONCILED（bounded historical / 有限历史范围） | 2 | 12.5% | CF-006（历史语义/身份；当前版本待重新批准）、CF-010（tree currentness） |
 | DEFERRED | 5 | 31.25% | CF-001、CF-003、CF-004、CF-014、CF-015 |
 | ACCEPTED_RISK | 0 | 0% | — |
 | BLOCKED | 9 | 56.25% | CF-002、CF-005、CF-007、CF-008、CF-009、CF-011、CF-012、CF-013、CF-016 |

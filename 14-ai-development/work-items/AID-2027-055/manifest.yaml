@@ -7,7 +7,7 @@ risk_rationale: "This work changes six non-normative architecture convergence do
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: USER-PRINCIPAL-DELEGATED
+accountable_owner: PENDING
 acceptance_authority: NOT_ASSIGNED
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
