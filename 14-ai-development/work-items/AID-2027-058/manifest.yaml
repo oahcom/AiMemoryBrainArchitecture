@@ -49,7 +49,7 @@ evidence:
     description: "Issue #2857 latest body edit: 2026-12-06T09:57:06Z. Replacement PR #2895 created at 2026-12-06T10:36:16Z and its first cross-reference event occurred at 2026-12-06T10:36:17Z, after the Issue edit."
     verification_status: VERIFIED
   - type: claim_allocation
-    description: "The official claim_work_item.py command was invoked for PR #2895 but exited 2 before allocation because neither GITHUB_TOKEN nor GH_TOKEN is configured on the remote node. No A ref or B projection was created; allocation remains blocked pending an authorized token."
+    description: "The official claim writer (scripts/ci/claim_work_item.py) allocated AID-2027-058 for PR #2895: the create-only A ref refs/heads/aid-claims/AID-2027-058 resolved to a8684154016fc9bb07ad2a58aaa89a59351c8a98 and the B ledger row for the same id records status CLAIMED, pull_request 2895, and that exact reservation SHA."
     verification_status: NOT_VERIFIED
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
@@ -88,7 +88,7 @@ implementation:
   tests:
     - "Prompt SHA-256, byte count, and Git blob SHA computed from exact prompt bytes: verified."
     - "Session Evidence temporal check: replacement PR #2895 first cross-reference at 2026-12-06T10:36:17Z, after Issue latest edit at 09:57:06Z."
-    - "Official AID claim writer: exit 2, blocked by missing GITHUB_TOKEN/GH_TOKEN; A/B allocation not completed."
+    - "Official AID claim writer: exit 0; A ref a8684154016fc9bb07ad2a58aaa89a59351c8a98 created and B ledger row bound to PR #2895."
     - "Manifest schema and targeted pytest: pending final verification."
 review:
   required: true

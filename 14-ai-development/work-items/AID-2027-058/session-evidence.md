@@ -70,7 +70,7 @@ Issue #2857 was created at 2026-12-06T07:56:52Z and its latest body edit is 2026
 
 ## AI-visible output
 
-AID-2027-048 through AID-2027-057 were already reserved by authoritative A refs. AID-2027-058 had no A ref, no B ledger row, no manifest in the release base or replacement branch tree, and no matching open PR or Issue declaration in the exact search. Therefore AID-2027-058 was selected as the first verified free identifier. The official claim writer was invoked after PR creation but exited 2 before allocation because neither GITHUB_TOKEN nor GH_TOKEN was configured on the remote node. A post-attempt remote check confirmed no AID-2027-058 A ref and no B ledger row; no manual ref or ledger writes were made. Allocation remains blocked pending an authorized token.
+AID-2027-048 through AID-2027-057 were already reserved by authoritative A refs. AID-2027-058 had no A ref, no B ledger row, no manifest in the release base or replacement branch tree, and no matching open PR or Issue declaration in the exact search. Therefore AID-2027-058 was selected as the first verified free identifier. The official claim writer allocated the identifier after PR creation: refs/heads/aid-claims/AID-2027-058 resolved to a8684154016fc9bb07ad2a58aaa89a59351c8a98, and the authoritative work-item-claims ledger row records status CLAIMED with pull_request 2895 and the same reservation SHA.
 
 ## Validation status
 
