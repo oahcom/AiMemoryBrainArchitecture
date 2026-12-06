@@ -1030,8 +1030,10 @@ class GitHubCLI:
                 verify_status = "unknown"
                 try:
                     live_prot = self.get_branch_protection(branch)
-                    live_locked = bool((live_prot.get("lock_branch") or {}).get("enabled", False))
-                    live_force = bool((live_prot.get("allow_force_pushes") or {}).get("enabled", False))
+                    lb_obj = live_prot.get("lock_branch")
+                    af_obj = live_prot.get("allow_force_pushes")
+                    live_locked = lb_obj.get("enabled") if isinstance(lb_obj, dict) and "enabled" in lb_obj else "unknown"
+                    live_force = af_obj.get("enabled") if isinstance(af_obj, dict) and "enabled" in af_obj else "unknown"
                     verify_status = f"live_locked={live_locked}, live_allow_force_pushes={live_force}"
                 except Exception as get_exc:
                     verify_status = f"independent_get_failed={type(get_exc).__name__}: {get_exc}"
@@ -1172,13 +1174,13 @@ def wait_for_required_checks(
             consecutive_timeouts = 0
         except (TimeoutError, subprocess.TimeoutExpired) as exc:
             consecutive_timeouts += 1
+            if consecutive_timeouts > max_transient_timeouts:
+                return False, [f"transient timeout limit exceeded ({max_transient_timeouts}) for {sha[:12]}"]
             print(
                 f"WARNING: transient timeout ({consecutive_timeouts}/{max_transient_timeouts}) "
                 f"polling required checks for {sha[:12]}: {type(exc).__name__}",
                 file=sys.stderr,
             )
-            if consecutive_timeouts > max_transient_timeouts:
-                return False, [f"transient timeout limit exceeded ({consecutive_timeouts}/{max_transient_timeouts}) for {sha[:12]}"]
             if clock_fn() >= deadline:
                 return False, [f"timeout after {timeout_seconds}s during check polling for {sha[:12]}"]
             sleep_fn(poll_interval_seconds)
@@ -1205,7 +1207,13 @@ def _acquire_flock_with_retry(
 ) -> None:
     """Acquire exclusive flock with bounded retry to absorb brief watchdog overlap."""
     deadline = clock_fn() + max(0.0, timeout_seconds)
+    first_attempt = True
     while True:
+        if not first_attempt and clock_fn() >= deadline:
+            raise RuntimeError(
+                f"Another release train is already running ({lock_file}) after {timeout_seconds:.0f}s wait"
+            )
+        first_attempt = False
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return
