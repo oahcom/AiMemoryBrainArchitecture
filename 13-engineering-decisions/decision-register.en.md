@@ -143,11 +143,11 @@ No Fact/Claim schema freeze is authorized by this register. The Fact/Claim ident
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
 | C-DEC-001 | `DECIDED` | C | Agent Runtime is outside the Brain authority boundary. | `INDEX_ONLY` |
-| C-DEC-002 | `DECIDED (boundary principle); OPEN (exact pipeline)` | C | The boundary principle is decided; the exact processing pipeline remains unresolved. | `INDEX_ONLY` |
-| C-DEC-003 | `CANDIDATE` | C | Model output is to be treated as untrusted input; the record remains a candidate. | `INDEX_ONLY` |
-| C-DEC-004 | `CANDIDATE` | C | The five-state handoff model remains a candidate. | `INDEX_ONLY` |
-| C-DEC-005 | `CANDIDATE` | C | The layered capability registry remains a candidate. | `INDEX_ONLY` |
-| C-DEC-006 | `CANDIDATE` | C | The decision topic remains a candidate and has not completed final review or approval. | `INDEX_ONLY` |
+| C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | Model output is untrusted candidate data. Generation does not establish truth, verification, or canonical status; validation/provenance and D/E rules remain mandatory, while the exact pipeline remains open. | `INDEX_ONLY` |
+| C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | Preserve the C Provider Handoff Outcome algebra: `HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`; exact joint adoption remains open. | `INDEX_ONLY` |
+| C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry remains a candidate and is not an approved implementation contract. | `INDEX_ONLY` |
+| C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer, not distributed services; A topology approval remains outstanding. | `INDEX_ONLY` |
+| C-DEC-006 | `CANDIDATE` | C | Use OTel trace context for causal observability; trace context does not confer audit authority or transfer I's audit or authorization authority. | `INDEX_ONLY` |
 
 ### 5.1 Phase 1 Owner rulings (2026-12-01)
 
@@ -196,6 +196,8 @@ The following remain open in the source record:
 
 Section 15 of `technology-architecture-blueprint.md` requires the following ADRs to be created after Owner review. This register records only the identifiers, topics, initial recommendations, and blueprint statuses. These ADRs do not currently exist, have no ADR bodies, and have not undergone Owner review.
 
+The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the initial-recommendation table at lines 643–660, and the Fact/Claim restriction at line 91. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text.
+
 For each row, `NOT_CREATED` means only that the corresponding ADR record has not yet been created. It does not mean that the ADR has been approved, that a decision has been made or frozen, or that any initial recommendation listed below has become a formal architecture decision. Initial recommendations and statuses are recorded only as stated in the blueprint's lines 643–660; no recommendation is inferred where the blueprint does not provide one.
 
 | ID | Status | Partition | Topic and qualification (blueprint initial recommendation and status) | Disposition |
@@ -204,10 +206,10 @@ For each row, `NOT_CREATED` means only that the corresponding ADR record has not
 | ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout. Corresponding initial recommendations: content-addressed local filesystem plus metadata, status `RECOMMENDED`; versioned SQL migrations and compatibility checks, status `RECOMMENDED`; transactional outbox plus durable DB-backed workers initially, status `CANDIDATE`. | `INDEX_ONLY` |
 | ADR-TEC-003 | `NOT_CREATED` | `13-engineering-decisions/` | Lexical search engine selection. Corresponding initial recommendation: FTS5 first; Tantivy comparison, status `DECIDED / FROZEN`. This status qualification is limited to the blueprint table entry and does not mean this register has created an ADR body. | `INDEX_ONLY` |
 | ADR-TEC-004 | `NOT_CREATED` | `13-engineering-decisions/` | Vector index and hybrid retrieval architecture. Corresponding initial recommendation: embedded ANN (e.g. usearch) versus sqlite-vec, status `OPEN`. | `INDEX_ONLY` |
-| ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend. Corresponding initial recommendation: ONNX Runtime where compatible artifacts exist, status `CANDIDATE`. | `INDEX_ONLY` |
+| ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend. The blueprint's initial-recommendation table provides a recommendation only for the Embedding inference item: ONNX Runtime where compatible artifacts exist, status `CANDIDATE`. The blueprint provides no separate initial recommendation for the reranker inference backend; this register does not add or infer one. | `INDEX_ONLY` |
 | ADR-TEC-006 | `NOT_CREATED` | `13-engineering-decisions/` | Local generative inference backend and GPU scheduling. Corresponding initial recommendation: llama.cpp-compatible backend, status `CANDIDATE`. | `INDEX_ONLY` |
 | ADR-TEC-007 | `NOT_CREATED` | `13-engineering-decisions/` | BMCP encoding, transport, and schema compatibility. Corresponding initial recommendations: JSON initial candidate; binary alternative retained, status `OPEN / H-owned`; HTTP/local IPC adapter abstraction, status `OPEN / H-owned`. | `INDEX_ONLY` |
-| ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack. Corresponding initial recommendation: tracing + metrics facade; OpenTelemetry/Prometheus exporters, status `RECOMMENDED`. | `INDEX_ONLY` |
+| ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack. The blueprint's initial-recommendation table provides a recommendation only for the Observability item: tracing + metrics facade; OpenTelemetry/Prometheus exporters, status `RECOMMENDED`. The blueprint provides no separate initial recommendation for audit or diagnostics; this register does not add or infer one. | `INDEX_ONLY` |
 | ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model. Corresponding initial recommendation: local modular monolith + optional inference worker, status `CANDIDATE`. | `INDEX_ONLY` |
 | ADR-TEC-010 | `NOT_CREATED` | `13-engineering-decisions/` | Backup, restore, encryption, and key management. The blueprint's initial-recommendation table includes a related secrets/crypto item: OS key store where available; vetted crypto libraries, status `OPEN / I-owned`. This initial recommendation covers only the secrets/crypto content expressly listed by the blueprint; the table provides no separate backup/restore initial recommendation, which this register does not invent or infer. | `INDEX_ONLY` |
 

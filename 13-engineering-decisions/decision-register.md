@@ -143,11 +143,11 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
 | C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 权限边界之外。 | `INDEX_ONLY` |
-| C-DEC-002 | `DECIDED (boundary principle); OPEN (exact pipeline)` | C | 边界原则已经决定；精确处理流水线仍未解决。 | `INDEX_ONLY` |
-| C-DEC-003 | `CANDIDATE` | C | 模型输出应被视为不可信输入；该记录仍处于候选状态。 | `INDEX_ONLY` |
-| C-DEC-004 | `CANDIDATE` | C | 五状态交接模型仍处于候选阶段。 | `INDEX_ONLY` |
-| C-DEC-005 | `CANDIDATE` | C | 分层能力注册表仍处于候选阶段。 | `INDEX_ONLY` |
-| C-DEC-006 | `CANDIDATE` | C | 相关决策主题仍处于候选阶段，尚未完成最终评审或批准。 | `INDEX_ONLY` |
+| C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | 模型输出是不可信的候选数据。生成本身不建立真实性、验证结果或规范性状态；验证/来源信息及 D/E 规则仍为强制要求，精确处理流水线仍未解决。 | `INDEX_ONLY` |
+| C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | 保留 C Provider Handoff Outcome 五态代数：`HANDOFF_ACCEPTED`、`HANDOFF_REJECTED`、`NOT_INVOKED`、`UNKNOWN`、`IN_DOUBT`；精确联合采纳仍未解决。 | `INDEX_ONLY` |
+| C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry（分层 Provider Capability Registry）仍为候选方案，尚非已批准的实现契约。 | `INDEX_ONLY` |
+| C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer，而非分布式服务；A 的拓扑批准仍未完成。 | `INDEX_ONLY` |
+| C-DEC-006 | `CANDIDATE` | C | 使用 OTel trace context 进行因果可观测性追踪；该追踪上下文不构成审计权威，也不转移 I 的审计或授权权威。 | `INDEX_ONLY` |
 
 ### 5.1 业主 Phase 1 裁决记录（2026-12-01）
 
@@ -194,6 +194,8 @@ C-DEC-006 提出使用 W3C trace context 进行因果可观测性追踪；这不
 
 蓝图 `technology-architecture-blueprint.md` 第 15 节要求在业主评审后创建以下 ADR。当前登记仅记录这些 ADR 的标识、蓝图所列主题、初始建议及蓝图状态；这些 ADR 当前尚不存在、尚无正文、未经业主评审。
 
+本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、初始建议表第 643–660 行，以及 Fact/Claim 限制第 91 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。
+
 本节每行的 `NOT_CREATED` 只表示相应 ADR 记录尚未创建。它不表示该 ADR 已经批准、已形成决策、已冻结，或其中列出的初始建议已经成为正式架构要求。初始建议和状态仅按蓝图第 643–660 行所列内容登记；未提供对应初始建议的主题不作推断。
 
 | 标识 | 状态 | 分区 | 主题与限定（蓝图初始建议及状态） | 处置 |
@@ -202,10 +204,10 @@ C-DEC-006 提出使用 W3C trace context 进行因果可观测性追踪；这不
 | ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout。初始建议对应项：content-addressed local filesystem plus metadata，状态 `RECOMMENDED`；versioned SQL migrations and compatibility checks，状态 `RECOMMENDED`；transactional outbox plus durable DB-backed workers initially，状态 `CANDIDATE`。 | `INDEX_ONLY` |
 | ADR-TEC-003 | `NOT_CREATED` | `13-engineering-decisions/` | Lexical search engine selection。初始建议对应项：FTS5 first; Tantivy comparison，状态 `DECIDED / FROZEN`。该状态限定为蓝图表中该项的状态，不表示本登记表创建了 ADR 正文。 | `INDEX_ONLY` |
 | ADR-TEC-004 | `NOT_CREATED` | `13-engineering-decisions/` | Vector index and hybrid retrieval architecture。初始建议对应项：embedded ANN（例如 usearch）versus sqlite-vec，状态 `OPEN`。 | `INDEX_ONLY` |
-| ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend。初始建议对应项：ONNX Runtime where compatible artifacts exist，状态 `CANDIDATE`。 | `INDEX_ONLY` |
+| ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend。蓝图初始建议表仅为 Embedding inference 单项提供建议：ONNX Runtime where compatible artifacts exist，状态 `CANDIDATE`。蓝图未为 reranker inference backend 提供独立初始建议，本登记不补写或推断。 | `INDEX_ONLY` |
 | ADR-TEC-006 | `NOT_CREATED` | `13-engineering-decisions/` | Local generative inference backend and GPU scheduling。初始建议对应项：llama.cpp-compatible backend，状态 `CANDIDATE`。 | `INDEX_ONLY` |
 | ADR-TEC-007 | `NOT_CREATED` | `13-engineering-decisions/` | BMCP encoding, transport, and schema compatibility。初始建议对应项：JSON initial candidate; binary alternative retained，状态 `OPEN / H-owned`；HTTP/local IPC adapter abstraction，状态 `OPEN / H-owned`。 | `INDEX_ONLY` |
-| ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack。初始建议对应项：tracing + metrics facade; OpenTelemetry/Prometheus exporters，状态 `RECOMMENDED`。 | `INDEX_ONLY` |
+| ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack。蓝图初始建议表仅为 Observability 单项提供建议：tracing + metrics facade; OpenTelemetry/Prometheus exporters，状态 `RECOMMENDED`。蓝图未为 audit 或 diagnostics 提供独立初始建议，本登记不补写或推断。 | `INDEX_ONLY` |
 | ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model。初始建议对应项：local modular monolith + optional inference worker，状态 `CANDIDATE`。 | `INDEX_ONLY` |
 | ADR-TEC-010 | `NOT_CREATED` | `13-engineering-decisions/` | Backup, restore, encryption, and key management。蓝图初始建议表提供了相关 secrets/crypto 项：OS key store where available; vetted crypto libraries，状态 `OPEN / I-owned`。该初始建议仅覆盖蓝图明确列出的 secrets/crypto 内容；该表未提供独立的 backup/restore 初始建议，本登记不补写或推断。 | `INDEX_ONLY` |
 
