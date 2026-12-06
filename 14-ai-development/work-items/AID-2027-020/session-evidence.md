@@ -1,0 +1,140 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-06"
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# AID-2027-020 Session Evidence — docs/07-agent-integration bilingual convergence
+
+## Session role / use case
+
+Normative content production for the pure-architecture M11 track: converge the
+`docs/en/07-agent-integration` / `docs/zh-CN/07-agent-integration` mirror set and
+put three candidate contract pairs under document management.
+
+- Producing session: ChatGPT `6b15113e-e2c8-83e8-b481-867149e019a4` (account
+  `acct1`), reached through `chatgpt-send`. Every normative sentence, status
+  value, family table row and front-matter value in the delivered files was
+  produced there.
+- Executing session: OpenCode / 9Router Hermes local coordinator. It created the
+  worktree, dispatched ten prompt turns, verified each `SEARCH`/`REPLACE` block
+  against the frozen tree, applied it, ran the repository gates and recorded the
+  results. It wrote no normative text of its own; where the two roles diverged
+  the coordinator stopped and asked.
+- Baseline: `40afc35eb83761aa0f64dac893198bb064542a49`.
+
+## Actual AI input
+
+Ten turns were dispatched. Each began with the mandatory tool-self-check line
+`P0 Mandatory Reminder …` and then one bounded task. Turn 1 is the snapshot in
+`prompt-v1.md`. The remaining nine are recorded here by their verbatim task
+lines, because they are what actually drove the deliverable:
+
+1. `# 任务：AIMB 纯架构 M11 赛道（docs/07-agent-integration 双语镜像收敛）` —
+   establish the frozen baseline, the eighteen writable paths, the prohibited
+   paths, and the four content themes (inference boundary, applied evidence
+   contract, causal order, telemetry model).
+2. `# 批次 1（只做这一对文件）` — accept the split, fix
+   `agent-integration-architecture-completion.md`, withdraw the unattested
+   `Approved` claim, translate the missing 4.3 in full.
+3. `# 批次 1 / 第 2 轮：做完整逐节审计并交付两份完整文件` — define what
+   "equivalent" means (same normative statement set, same values, same strength)
+   and require a per-section verdict.
+4. `# 批次 1 / 第 3 轮：只输出 SEARCH/REPLACE 块，不要再评审计表` — replace the
+   unachievable whole-file format with anchored blocks, after two turns had
+   returned audit tables instead of files.
+5. `# 已落地 + 批次 2：三个无元数据文件对，只做 front matter` — report the
+   batch-1 gate readings, then add `document_metadata` to the six files that
+   carried none, under a schema-bounded field set.
+6. `# 批次 2 续：基线澄清 + 已改好的锚点` — correct the producing session's
+   belief that a remote VM checkout was the baseline, and supply the exact first
+   lines of all six files.
+7. `# 批次 2 收口：六个块全部命中，但触发 DM-12，需要改成 source-less 组` — feed
+   back the DM-12 error and the fact that the root-level contracts do not exist,
+   and require `source: NO_AUTHORITATIVE_SOURCE` with a shared
+   `source_absence_reason`.
+8. `# 批次 3A：telemetry-model 与 inference-boundary-model 两对` — per-section
+   equivalence verdicts.
+9. `# 批次 3B：guide / overview / applied-evidence 三对` — per-section
+   equivalence verdicts.
+10. `# 批次 3C：guide 的单侧改动被双语门禁拒了，需要成对修改` — feed back
+    `requires all counterparts changed in this PR` and let the producing session
+    choose between widening the English sentence or reverting the Chinese one.
+
+## AI-visible output
+
+The producing session returned anchored `SEARCH`/`REPLACE` blocks, one
+equivalence verdict per pair, and the reason for each change. Verbatim samples:
+
+- Missing section, turn 3: *"英文源文件确实包含独立的 4.3「Logical BMCP families
+  and delivery truth」，中文镜像缺少该节；因此中文原 4.3 必须顺延为 4.4。"*
+- Refusal to fabricate, turn 3: *"我不能把目前这份答复标记为已完成的两份完整覆盖
+  文件 … 因此这里不伪造「完整文件」代码块。"*
+- Wrong baseline, turn 5: *"GitHub 默认分支中的文件内容与远程 VM
+  `/home/ubuntu/AiMemoryBrainArchitecture` 的检出内容一致，但 VM HEAD 是
+  `112b3aaf…`，不是你报告的本地提交 `b09cf8fed2`"* — the coordinator had to state
+  that the VM working tree is not a source of truth.
+- Correct catch, turn 5: *"其中两份英文文件的实际开头是两行 HTML 注释、空行，然后
+  才是 `#` 标题"* — verified true, and it changed the anchor for two pairs.
+- Equivalence verdicts, turns 8 and 9: `telemetry-model`, `inference-boundary-model`,
+  `agent-integration-overview`, `applied-evidence-contract` each returned
+  `EQUIVALENT` with the sections walked; `agent-integration-guide` returned one
+  narrowing (below).
+- The narrowest finding, turn 9: *"英文 §10 要求 `Stale/unknown authority fails
+  closed`，涵盖权威过期或未知；中文写成「权限过期或状态未知」，把 `authority`
+  收窄为「权限」"*.
+
+## Measured local results
+
+| Command | Result |
+|---|---|
+| `check_document_management.py --root .` | `INCOMPLETE: no rule violations in 1531 classified documents, but 124 governed documents are still unclassified` (exit 2; pre-existing backlog, zero errors in this PR's paths) |
+| `check_bilingual_docs.py` (BASE_SHA `40afc35e`, head = branch) | `PASS (10 changed paths inspected)` |
+| `check_bilingual_docs_full.py` | 74 violations, identical to the 74-entry frozen baseline; none in this PR |
+| `check_approved_status_provenance.py --root .` | four edited files `RETIRED` (allowed); the `NEW`/`CHANGED` rows are the pre-existing `TYPE_OWNERSHIP` / `architecture-freeze-v3` debt |
+| heading parity per pair | 31/31, 14/14, 43/43, 7/7, 17/17, 26/26 and the three phase pairs unchanged |
+| §12 source inventory parity | 29 entries on each side, no duplicates |
+
+## Boundary
+
+This record covers documentation and front-matter changes only. It makes no
+claim about runtime behaviour, BMCP conformance, Owner approval or production
+activation. The `Approved` / `approver: "Architecture Governance"` values that
+were withdrawn on four files were applied by the #1993 labelling script; no
+signature existed for them and none is claimed here.
