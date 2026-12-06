@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "The prompt snapshot SHA-256 and UTF-8 byte count were measured from the committed prompt-v1.md bytes; source provenance remains NOT_VERIFIED and the implementing session reference remains NOT_RECORDED."
+      last_verification_note: "The prompt snapshot SHA-256 and UTF-8 byte count were measured from the committed prompt-v1.md bytes; source provenance remains NOT_VERIFIED. The active convergence-authoring session is recorded below; the earlier initial-drafting session identifier was not captured and remains NOT_RECORDED."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -51,7 +51,8 @@ document_metadata:
 - Role: CORRECTOR
 - Date: 2026-12-06
 - Attribution: user-authorized operator (delegated by account owner)
-- Implementing AI session identifier: NOT_RECORDED (the original platform session identifier was not captured in the evidence record and cannot be independently recovered from the operator-supplied reference)
+- Implementing AI session identifier (active convergence-authoring session): `6b15a721-2e40-83ee-8844-46d1390ca17c` (RECORDED from the live session orchestration record)
+- Earlier initial-drafting AI session identifier: NOT_RECORDED (it was not captured; no historical UUID is inferred or fabricated)
 - Executed prompt source: `D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
 - Snapshot repository path: `14-ai-development/work-items/AID-2027-061/prompt-v1.md`
 - Snapshot SHA-256: `7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00`
@@ -96,8 +97,9 @@ The committed snapshot SHA-256 and byte count were measured from the local file 
    - M08 owns the Principal/Actor/Authorization axis.
    - PR #2865 excludes Principal files and does not claim to close #1136.
 
-4. Historical evidence limits remain explicit.
-   - The original implementing AI session identifier was not captured and remains `NOT_RECORDED`.
+4. Session history and evidence limits remain explicit.
+   - The active convergence-authoring session is `6b15a721-2e40-83ee-8844-46d1390ca17c` and is recorded from the live session orchestration record.
+   - The earlier initial-drafting session identifier was not captured and remains `NOT_RECORDED`; no historical UUID is inferred.
    - The Round 1 reviewer reference was operator-supplied; direct session readback was not established by the original evidence.
    - No session identifier, Owner approval or external prompt-source provenance is inferred.
 
@@ -122,11 +124,11 @@ The complete response from the original implementing session was not captured as
 
 ## AI-visible output limitations
 
-- The five in-scope files in this corrective update are committed through GitHub MCP directly to the PR branch; no local `git push` is used.
-- No PR body is changed.
+- The three in-scope files in this corrective update are committed through GitHub MCP directly to the PR branch; no local `git push` is used.
+- The PR description is updated to remove the stale historical HEAD SHA and avoid duplicating a drifting live HEAD value.
 - No CI workflow is rerun by this session; exact-head CI results remain pending until observed on the live PR head.
 - The immutable prompt snapshot is preserved; its external source provenance remains `NOT_VERIFIED`.
-- The implementing AI session identifier remains `NOT_RECORDED`; `review.status` remains `PENDING`.
+- The earlier initial-drafting AI session identifier remains `NOT_RECORDED`; the active convergence-authoring session is recorded above. `review.status` remains `PENDING`.
 - No Owner approval, domain-owner acceptance, runtime implementation/conformance, physical erasure or Global Forget Completion is claimed.
 - The Round 1 reviewer result remains operator-supplied; direct session readback is not newly established here.
 
