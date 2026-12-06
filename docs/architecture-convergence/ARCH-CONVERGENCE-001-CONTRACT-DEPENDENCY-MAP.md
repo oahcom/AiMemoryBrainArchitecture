@@ -58,6 +58,10 @@ This map records dependencies between existing Owner authorities. It does not mo
 
 ## 2. Authority map / 权威映射
 
+For this authority map, the “Depends on” column uses the same direction as the dependency-edge register: the authority/capability in the left column is the consumer, and each listed dependency is its prerequisite. Do not restate the same dependency edge in the reverse direction.
+
+本权威映射中的 “Depends on / 依赖项” 列与依赖边登记表采用相同方向：左侧权威/能力是消费者，列出的每项依赖均为其前置条件。不得反向重述同一条依赖边。
+
 | Authority / capability | Primary owner indicated by inspected sources | Depends on | Must not be delegated to |
 |---|---|---|---|
 | Domain meaning, identity, Fact/Claim semantics | B | Governance decision for Fact/Claim; D/E/F/G consumer mappings | Storage engine, extraction model, search product |
@@ -299,6 +303,10 @@ This section is the sole normalized index of dependency edges. The sole directio
 
 Each edge has one decision owner. A contributing acceptance participant does not become a second decision owner. If another document states a different direction or owner, register a conflict rather than duplicating the edge.
 
+该边登记表中指定的唯一决策 Owner 负责裁决该边的准入；消费者自身的 Owner 负责消费者侧的一致性与符合性。参与验收的贡献方可以提供验收证据，但不得成为第二个决策 Owner。若决策 Owner 未分配，或无法从权威记录中定位，则必须将该边记录为 `UNOWNED / UNKNOWN`；不得推断或转移其所有权。
+
+The sole decision Owner named for an edge is responsible for deciding admission on that edge; the consumer's Owner is responsible for consumer-side consistency and conformance. A contributing acceptance party may supply acceptance evidence but must not become a second decision Owner. If the decision Owner is unassigned or cannot be located in an authoritative record, the edge must be recorded as `UNOWNED / UNKNOWN`; ownership must not be inferred or transferred.
+
 ## 9. End-to-end dependency order / 端到端依赖顺序
 
 领域身份契约 → Canonical/Fence authority → 共享事务基底 → Compiler admission gate → Context/Protocol delivery evidence → 外部 Applied 证明。
@@ -322,5 +330,7 @@ Any state without a locatable Owner decision artifact must be marked `UNOWNED / 
 This map does not select the Storage physical engine, authorize production publication, prove all RT checks pass, or amend the V3 frozen contract.
 
 This map does not approve any ADR, physical database, schema version, Owner contract, or implementation. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.
+
+本图不批准任何 ADR、物理数据库、schema 版本、Owner 合同或实现。逻辑依赖并不意味着需要单独的进程、服务、crate、数据库、broker 或协调器。
 
 **BILINGUAL-MANIFEST: COMPLETE**
