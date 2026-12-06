@@ -99,11 +99,11 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-057/session-evidence.md"
 
 implementation:
-  status: OPEN / NOT_IMPLEMENTED
+  status: NOT_STARTED
   summary: >-
-    This work item records documentation and evidence only; the Forget/submission
-    serialization requirement is normative design, not an implemented runtime
-    mechanism. Production implementation and verification remain open.
+    Implementation remains OPEN / NOT_IMPLEMENTED. This work item records
+    documentation and evidence only; the Forget/submission serialization
+    requirement is normative design, not an implemented runtime mechanism.
   files_changed:
     - "14-ai-development/work-items/AID-2027-057/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-057/prompt-v1.md"
