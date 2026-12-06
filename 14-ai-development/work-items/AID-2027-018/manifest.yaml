@@ -54,12 +54,12 @@ scope:
   in_scope:
     - "13-engineering-decisions/rt-evidence-ledger.md"
     - "13-engineering-decisions/rt-evidence-ledger.en.md"
+  gate_mandated_registration_artifacts:
     - "14-ai-development/work-items/AID-2027-018/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-018/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-018/evidence.md"
     - "14-ai-development/work-items/AID-2027-018/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
-    - "AID claim creation and its B-ledger projection, using repository scripts"
   out_of_scope:
     - "Changing architecture-freeze-v3-contract.md or any V3 normative requirement."
     - "Changing scripts/ci/rt_contract.json or scripts/ci/rt_gates.json."
@@ -73,7 +73,10 @@ scope:
     - "The supplied conversation reference is recorded without claiming SMC ownership verification."
     - "The evidence ledger records 13 PROVEN and 7 PARTIAL without changing their verdicts."
     - "The INDEX row links to this manifest and preserves the existing nine-column format."
-    - "Scope classification: (a) PROMPT-AUTHORIZED SCOPE: exactly 13-engineering-decisions/rt-evidence-ledger.md and 13-engineering-decisions/rt-evidence-ledger.en.md, per frozen prompt-v1.md §1; the frozen prompt snapshot remains unchanged byte-for-byte. (b) GATE-MANDATED REGISTRATION ARTIFACTS — NOT AUTHORIZED BY THE FROZEN PROMPT: 14-ai-development/work-items/AID-2027-018/manifest.yaml, 14-ai-development/work-items/AID-2027-018/prompt-v1.md, 14-ai-development/work-items/AID-2027-018/evidence.md, 14-ai-development/work-items/AID-2027-018/session-evidence.md, and 14-ai-development/work-items/INDEX.md. These five paths are present solely to retain the Work Item registration and traceability artifacts required for the repository Session Evidence gate; that gate requires an AI-assisted PR to declare its Work Item ID and have the corresponding Work Item manifest and session-evidence record present at PR head. Their presence is not an expansion of prompt-authorized scope and is not supported by any claimed Owner authorization record or independently verified authorization provenance. Registration carries no approval of technical content, RT verdicts, or PR acceptance. The frozen prompt-v1.md snapshot has not been edited, regenerated, or reinterpreted."
+    - "PROMPT-AUTHORIZED BUSINESS SCOPE: exactly 13-engineering-decisions/rt-evidence-ledger.md and 13-engineering-decisions/rt-evidence-ledger.en.md, per frozen prompt-v1.md §1. These are the only business-content paths authorized by the frozen prompt."
+    - "SESSION EVIDENCE CARVE-OUT: the five paths listed under scope.gate_mandated_registration_artifacts are explicitly permitted by the user-issued Session Evidence Carve-Out for retention as gate-mandated Work Item registration and traceability artifacts. They are managed separately from prompt-authorized business modifications and do not expand or amend the frozen prompt's two-path authorization."
+    - "The repository Session Evidence gate requires an AI-assisted PR to declare its Work Item ID and have the corresponding Work Item manifest and session-evidence record present at PR head. The remaining registration-package files preserve the prompt snapshot, evidence record, and Work Item index linkage."
+    - "The frozen prompt-v1.md snapshot remains unchanged byte-for-byte. The carve-out authorizes retention of registration artifacts; it does not constitute Owner acceptance, technical-content approval, RT verdict approval, independent review, or PR acceptance."
 
 evidence:
   - type: repository_state
@@ -203,9 +206,10 @@ review:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    The two RT evidence-ledger documents and the five Work Item registration
-    artifacts (manifest, prompt snapshot, evidence, session evidence, and
-    INDEX row) are present in PR #2845. The current PR body declares
+    The two RT evidence-ledger documents are the only prompt-authorized
+    business changes. Five Work Item registration artifacts (manifest,
+    prompt snapshot, evidence, session evidence, and INDEX row) are retained
+    separately under the explicit Session Evidence carve-out. The current PR body declares
     Work Item ID AID-2027-018 while AI-assisted work remains YES, and the
     current Session Evidence Gate is green. The prompt snapshot byte count
     and SHA-256 have been independently verified. The Work Item claim status
