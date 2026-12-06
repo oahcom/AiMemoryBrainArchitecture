@@ -167,6 +167,44 @@ G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/
 
 任何缺失、额外、重复、重叠、乱序、截断、无法验证或不匹配的项目，都会使 coverage 成为 `INCOMPLETE`/Unknown，并禁止 Full Applied。生产者不得把部分 region、仅 entry-count 相等但 entry 不完全相等，或未与权威 snapshot/coverage 比较的匹配 digest 转换为 `COMPLETE`。`COMPLETE` 是对精确预期与实际有序 entry 序列的谓词，不是 Adapter 可自由声明的文本值。
 
+### AE-02-01C — profile 兼容性、旧 digest 拒绝与迁移
+
+Profile 是精确的一对值：`algorithm_profile = agent-integration/managed-region/v1+sha-256`，以及按 AE-02-01A 计算的 digest。Verifier 必须要求同一 AppliedAttestation 中同时存在 profile 标识符和 digest，按逐字节精确相等验证标识符，重建 AE-02-01A canonical bytes、重新计算 SHA-256，并验证经过认证的 attestation 将 profile 标识符和 digest 绑定到同一 delivery attempt 与 snapshot。缺少 profile 的 digest、缺少 digest 的 profile、位于认证 attestation 之外的 profile/digest，或任何 profile 不匹配，均必须拒绝。`UnknownProfile` 是针对该证据的终止性 fail-closed 验证结果；不得猜测 profile、降级或回退到旧算法。
+
+未版本化旧 digest 指任何没有显式 `algorithm_profile` 的 digest 记录/API 值，不论其十六进制长度或哈希函数为何。它包括当前物化指纹（FNV-1a、16 位小写十六进制字符），以及任何对调用方提供的原始字节计算的未版本化 SHA-256 值。即使数值偶然与 v1 digest 相同，两者也都不是 v1 证据。旧值仅可由明确声明独立旧契约的 legacy consumer 读取；绝不得将其重新标记、升级、比较为等价，或接受为 `agent-integration/managed-region/v1+sha-256` 证据。
+
+二者用途不同。`materialize_managed_region` / `calculate_region_digest` 当前生成的是对分隔符拼接元数据计算的内部 FNV-1a 物化指纹；它只是本地变更/指纹辅助值，不是 Applied digest、跨 authority 证明，也不能替代 AE-02-01A。`applied_attestation.rs` 中的 `managed_region_digest(bytes)` 和 `verify_managed_region_digest` 当前仅对调用方传入的确切字节计算/验证 SHA-256；它们不会构造或验证 AE-02-01A canonical bytes，也不接受或强制 profile 标识符。当前 attestation authentication payload 也没有绑定 algorithm-profile 字段。因此，当前 crate 实现对于 v1 canonicalizer、profile-aware verification 和经过认证的 profile binding 均为 **OPEN / NOT_IMPLEMENTED**。这是实现缺口，不是放宽或推迟规范性 v1 契约；不得将任何当前 API 调用或现有 digest 值描述为符合 v1。
+
+证据分类的迁移是显式且单向的：只有 producer/verifier 双方均实现 AE-02-01A–AE-02-01D、要求精确 profile+digest 配对并对该配对进行认证后，才可产生或接受 v1 证据。在此之前，实现状态保持 `NOT_IMPLEMENTED`，不得使用此 profile 成立 Full Applied。现有未版本化记录继续作为 legacy/历史记录，不得回填或重新解释为 v1。若 canonical bytes、registry 标识符、coverage 语义或认证 profile binding 发生任何变化，必须使用新的 profile 版本；实现必须拒绝未知版本，不得静默互操作。
+
+### AE-02-01D — 封闭 region inventory 与确定性 coverage 结果
+
+Coverage 必须依据权威 inference-request assembler 在 request 冻结后、调用 provider 前生成的完整 region inventory 判定。Inventory 必须描述组装后 request 中的每个 region；不得通过扫描文本 marker 重建，也不得从 Adapter 自报的 managed-region 声明推断。每条 inventory 记录包含 `region_id`、唯一的 `region_instance_id`、精确 UTF-8 序列化 request 中的半开字节区间 `[start_byte, end_byte)`、有序 `entry_refs`（受保护 region 为空），以及 fragment 适用时的 `fragment_index`。Offset 是 UTF-8 字节偏移，必须满足 `0 <= start_byte <= end_byte <= request_byte_length`。Verifier 必须能取得 inventory、冻结的 request identity 和权威 Context snapshot；任何一项不可用或不完整，coverage 都不能为 COMPLETE。
+
+v1 的封闭 region registry 定义如下。`region_id` 是精确、区分大小写的 UTF-8 标识符；禁止别名、大小写折叠、前缀匹配、marker 解析或将未知项默认归为 managed：
+
+| 精确 `region_id` | 分类 | Entry coverage |
+|---|---|---|
+| `system-instructions` | PROTECTED | 绝不计入 managed-memory coverage |
+| `developer-instructions` | PROTECTED | 绝不计入 managed-memory coverage |
+| `user-input` | PROTECTED | 绝不计入 managed-memory coverage |
+| `agent-safety-policy` | PROTECTED | 绝不计入 managed-memory coverage |
+| `tool-schemas-and-authorization` | PROTECTED | 绝不计入 managed-memory coverage |
+| `agent-working-state` | PROTECTED | 绝不计入 managed-memory coverage |
+| `brain-managed-memory` | MANAGED | 唯一可用于 AE-02-01A coverage 的 region |
+
+这是封闭 registry，不表示当前 Rust marker 检查已经实现该 inventory。其受保护条目对应六个受保护的 `ContextRegion` variant；managed 条目对应 `BrainManagedMemory`。未来新增、删除、重命名 region 或改变其分类，均要求新 profile 版本。本文 registry 是规范性分类来源；assembler 的 typed region enum 与序列化 inventory 必须与其一一映射。没有 registry 映射的 enum 值、不在本表中的 inventory 标识符，或缺失 registry/version identity，均产生 `UNKNOWN_REGION` 并 fail-closed。
+
+Verifier 必须对完整 inventory 应用以下规则：
+
+1. 每条记录必须具有已注册的精确 `region_id`、唯一 `region_instance_id` 和有效的边界内 span。无效或未注册记录必须失败；禁止静默丢弃。
+2. 必须恰好存在一个逻辑 `brain-managed-memory` region。仅当多个物理 fragment 共享该逻辑 region instance 且具有唯一的从零开始 `fragment_index` 时，才允许拆分；其拼接后的 index 序列必须精确为 `0..entry_count-1`。第二个逻辑 managed-region instance 产生 `DUPLICATE_REGION`；存在 gap、重复 index、index 与到达顺序不一致或 fragment 缺失，均属于 fragment 失败。Fragment span 不得重叠。
+3. 任一 managed-region 字节 span 均不得与任何 protected-region 字节 span 相交（按半开区间相交定义）；任一 managed `entry_ref` 也不得出现在 protected region 中。任何此类相交或跨区成员关系均为 `PROTECTED_REGION_OVERLAP`。其他 region span 之间的重叠为 `REGION_SPAN_OVERLAP`。相邻 span 和零长度 span 不相交；零长度 managed coverage 仅在 AE-02-01B 明确规定的空 snapshot 情形下有效。
+4. 按已验证的 index 顺序拼接 managed fragments。所得有序 `entry_refs` 必须与权威 snapshot 的有序 entry IDs 完全相等。引用重复为 `DUPLICATE_ENTRY`；缺少预期 ID 为 `MISSING_ENTRY`；snapshot 中不存在的 ID 为 `EXTRA_ENTRY`；ID 正确但顺序不同为 `ENTRY_ORDER_MISMATCH`。随后按 AE-02-01B 检查每个 entry 的身份/内容相等性及字节总数。
+5. 仅在 inventory 和有序 entry 集合通过后，才重新计算 canonical bytes 和 digest。声明的 digest 不匹配为 `DIGEST_MISMATCH`；权威 snapshot/inventory 缺失或不可用为 `SNAPSHOT_UNAVAILABLE`。Producer 提供的 `coverage` 值不能覆盖上述检查。
+
+只有 failure-code 集合为空时，Verifier 才返回 `COMPLETE`。否则返回 `INCOMPLETE` 及全部适用 codes；若接口只能返回一个主 code，则按以下固定优先级选择第一个适用项：`SNAPSHOT_UNAVAILABLE`、`UNKNOWN_REGION`、`INVALID_REGION_SPAN`、`DUPLICATE_REGION`、`MISSING_MANAGED_REGION`、`PROTECTED_REGION_OVERLAP`、`REGION_SPAN_OVERLAP`、`FRAGMENT_INDEX_GAP`、`FRAGMENT_INDEX_DUPLICATE`、`FRAGMENT_ORDER_MISMATCH`、`DUPLICATE_ENTRY`、`MISSING_ENTRY`、`EXTRA_ENTRY`、`ENTRY_ORDER_MISMATCH`、`ENTRY_CONTENT_MISMATCH`、`RENDERED_BYTE_COUNT_MISMATCH`、`DIGEST_MISMATCH`。主 code 不得抑制记录其他已检测到的失败。任何非空 failure set 均映射为 `INCOMPLETE`/Unknown，并禁止 Full Applied。
+
 ### AE-02-02 — 权威 Forget 与 fail-closed 读路径抑制
 
 当源 Memory 已被权威 Forget 后，所有由该 Memory 派生且已持久化的投递，必须在每条读/恢复路径上受到抑制，包括重连、进程重启、存储恢复/还原以及旧 payload 重放。抑制意味着不得披露、重新物化、重新应用该过期 payload，也不得将其作为成功的重放结果返回。若无法确认权威的当前 Forget 状态，读路径必须 fail-closed 并抑制该投递。

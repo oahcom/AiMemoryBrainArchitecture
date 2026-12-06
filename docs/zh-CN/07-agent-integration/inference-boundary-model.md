@@ -146,7 +146,7 @@ Adapter MUST NOT 仅因为收到、解析、排队、缓存、追加到未使用
 | coverage | 是否覆盖完整 managed region |
 | capability_epoch | 执行应用时所依据的 capability declaration |
 
-Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256` canonical byte stream 和 SHA-256 digest，并满足 `applied-evidence-contract.md` 中 APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01B 定义的 `coverage = COMPLETE`。该 profile 固定字段顺序、UTF-8 编码、64 位 big-endian 长度前缀、entry 顺序敏感性、空 region 处理及 fail-closed 精确集合 coverage；实现必须遵循该定义，不得自行发明规范化规则。Applied 仍是外部 Adapter attestation，而不是 provider-side proof。
+Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256` canonical byte stream 和 SHA-256 digest，并满足 `applied-evidence-contract.md` 中 APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01D 定义的 `coverage = COMPLETE`。该 profile 固定字段顺序、UTF-8 编码、64 位 big-endian 长度前缀、entry 顺序敏感性、空 region 处理、封闭 region inventory、profile/legacy 拒绝、认证 profile binding 及 fail-closed 精确集合 coverage；实现必须遵循该定义，不得自行发明规范化规则。当前 crate 对 v1 canonicalizer 和 profile-aware verification 的状态为 OPEN / NOT_IMPLEMENTED；现有 FNV-1a 物化指纹和未版本化 raw-byte SHA-256 值均不是 v1 证据。Applied 仍是外部 Adapter attestation，而不是 provider-side proof。
 
 **SUPERSEDED — §6 旧版可选规则：**可选的 inference-request correlation 或可选 managed-region digest 均不足以支持 Full Applied。APPLIED-EVIDENCE-02 / AE-02-01 要求精确 inference-request 身份及精确 managed-region digest 与完整投递身份绑定。外部 provider mapping 和生产可见性证据仍为 OPEN / UNKNOWN。
 
