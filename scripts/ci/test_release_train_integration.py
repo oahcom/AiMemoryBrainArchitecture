@@ -44,9 +44,37 @@ class IntegrationProtectionTests(unittest.TestCase):
     def test_extract_pr_numbers_preserves_commit_order(self) -> None:
         self.assertEqual(
             extract_pr_numbers_from_commits([
-                "fix one (#12)", "docs (#34) and cherry-pick (#35)", "no PR reference",
+                "fix one (#12)",
+                "docs (#34) and cherry-pick (#35)",
+                "no PR reference",
+                "fix: resolve bug (#2816) (#2820)",
+                "fix trailing whitespace (#48) ",
+                "fix trailing tab (#49)\t",
             ]),
-            [12, 34, 35],
+            [12, 35, 2820, 48, 49],
+        )
+
+    def test_extract_pr_numbers_rejects_non_terminal_references(self) -> None:
+        self.assertEqual(
+            extract_pr_numbers_from_commits([
+                "fix (#2816) unrelated text",
+                "fix (#2816) and more text (#2820) trailing",
+                "fix without PR reference",
+                "fix (#0)",
+                "fix (#-12)",
+                "fix (#12x)",
+            ]),
+            [],
+        )
+
+    def test_extract_pr_numbers_accepts_only_terminal_pr_reference(self) -> None:
+        self.assertEqual(
+            extract_pr_numbers_from_commits([
+                "fix: resolve bug (#2816) (#2820)  ",
+                "fix: resolve bug (#2816)",
+                "fix: resolve bug (#2816) trailing text",
+            ]),
+            [2820, 2816],
         )
 
     def test_audit_integrated_commits_is_fail_closed_and_preserves_order(self) -> None:
@@ -262,9 +290,9 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
 
             real_run = rt.GitHubCLI._run
 
-            def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None):
+            def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
                 rewritten = [str(bare) if str(arg).startswith("https://github.com/") else arg for arg in args]
-                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env)
+                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
 
             with (
                 mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
@@ -293,6 +321,283 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
             self.assertIn((today, True), protection_calls)
             self.assertNotIn((today, False), protection_calls)
             self.assertIn((nxt, False), protection_calls)
+
+
+class StrictVerdictRegressionTests(unittest.TestCase):
+    def test_accepts_realistic_approve_with_natural_language_conclusion(self) -> None:
+        reply = (
+            '<badge color="success">APPROVE</badge>\n\n'
+            "**Conclusion: No confirmed P0 or P1 blocking findings remain "
+            "in the requested restore-gate implementation at the exact target commit.**\n\n"
+            "Final Verdict: APPROVE\n"
+        )
+        self.assertEqual(rt.parse_strict_final_verdict(reply), (True, "ok"))
+
+    def test_rejects_conclusion_reject(self) -> None:
+        self.assertFalse(rt.parse_strict_final_verdict("Conclusion: REJECT\nFinal Verdict: APPROVE")[0])
+
+    def test_rejects_conclusion_reject_with_details(self) -> None:
+        self.assertFalse(
+            rt.parse_strict_final_verdict("Conclusion: REJECT - missing tests\nFinal Verdict: APPROVE")[0]
+        )
+
+    def test_rejects_status_reject_and_block_with_details(self) -> None:
+        self.assertFalse(rt.parse_strict_final_verdict("Status: REJECT\nFinal Verdict: APPROVE")[0])
+        self.assertFalse(rt.parse_strict_final_verdict("Status: BLOCK: security issue\nFinal Verdict: APPROVE")[0])
+
+    def test_rejects_decision_changes_requested(self) -> None:
+        self.assertFalse(rt.parse_strict_final_verdict("Decision: CHANGES_REQUESTED\nFinal Verdict: APPROVE")[0])
+
+    def test_rejects_conflicting_final_verdict(self) -> None:
+        self.assertFalse(rt.parse_strict_final_verdict("Status: APPROVE\n\n**Final Verdict**: REJECT")[0])
+
+    def test_rejects_natural_language_without_explicit_verdict(self) -> None:
+        self.assertFalse(
+            rt.parse_strict_final_verdict("The implementation looks good and has no blocking findings.")[0]
+        )
+
+    def test_rejects_standalone_negative_token(self) -> None:
+        self.assertFalse(rt.parse_strict_final_verdict("APPROVE\nREJECT\nFinal Verdict: APPROVE")[0])
+
+    def test_rejects_global_conditional_conflict(self) -> None:
+        self.assertFalse(
+            rt.parse_strict_final_verdict("Final Verdict: APPROVE\nThere are changes_requested issues.")[0]
+        )
+
+
+class ReleaseTrainLockLifecycleRegressionTests(unittest.TestCase):
+    """Regression tests for frozen today-branch and staging cleanup."""
+
+    TODAY = "release/2026-12-05"
+    NEXT = "release/2026-12-06"
+    TAG = "v2026.12.05"
+    REPO = "oahcom/AiMemoryBrainArchitecture"
+
+    def _git(self, cwd: Path, *args: str) -> str:
+        proc = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+        if proc.returncode:
+            raise AssertionError(f"git {' '.join(args)} failed: {proc.stderr}")
+        return proc.stdout.strip()
+
+    def _repository(self, root: Path, *, integrated: bool = True):
+        bare = root / "origin.git"
+        work = root / "work"
+        work.mkdir()
+
+        self._git(root, "init", "--bare", str(bare))
+        self._git(work, "init", "-b", "main")
+        self._git(work, "config", "user.name", "Test")
+        self._git(work, "config", "user.email", "test@example.invalid")
+
+        (work / "base.txt").write_text("base\n")
+        self._git(work, "add", ".")
+        self._git(work, "commit", "-m", "base")
+        self._git(work, "remote", "add", "origin", str(bare))
+        self._git(work, "push", "origin", "main")
+
+        self._git(work, "checkout", "-b", self.TODAY)
+        commit_sha = None
+        if integrated:
+            (work / "integrated.txt").write_text("integrated payload\n")
+            self._git(work, "add", ".")
+            self._git(work, "commit", "-m", "integrated change (#101)")
+            commit_sha = self._git(work, "rev-parse", "HEAD")
+        self._git(work, "push", "origin", self.TODAY)
+        return bare, work, commit_sha
+
+    def _run_train(
+        self,
+        root: Path,
+        bare: Path,
+        *,
+        list_ready_prs_side_effect=None,
+        audit_side_effect=None,
+        ci_side_effect=None,
+        tag_exists=False,
+        protection_side_effect=None,
+        protection_calls=None,
+        remote_calls=None,
+    ):
+        db = root / "session.sqlite3"
+        db.touch()
+        if protection_calls is None:
+            protection_calls = []
+        remote_calls = remote_calls if remote_calls is not None else []
+        real_run = rt.GitHubCLI._run
+
+        def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
+            rewritten = [str(bare) if str(arg).startswith("https://github.com/") else arg for arg in args]
+            return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
+
+        real_git_remote = rt.GitHubCLI._git_remote
+
+        def record_git_remote(self_gh, args, *, cwd=None, timeout=None):
+            remote_calls.append(list(args))
+            return real_git_remote(self_gh, args, cwd=cwd, timeout=timeout)
+
+        def record_protection(branch, checks, *, locked=False):
+            protection_calls.append((branch, locked))
+            if protection_side_effect is not None:
+                return protection_side_effect(branch, checks, locked=locked)
+            return None
+
+        patches = [
+            mock.patch.object(rt, "daily_release_branches", return_value=(self.TODAY, self.NEXT)),
+            mock.patch.object(rt, "daily_release_tag", return_value=self.TAG),
+            mock.patch.object(rt, "make_sqlite_session_verifier", return_value=mock.Mock()),
+            mock.patch.object(rt, "load_required_checks", return_value=("required-check",)),
+            mock.patch.object(rt.GitHubCLI, "_run", new=local_remote_run),
+            mock.patch.object(rt.GitHubCLI, "_git_remote", new=record_git_remote),
+            mock.patch.object(rt.GitHubCLI, "branch_exists", return_value=True),
+            mock.patch.object(rt.GitHubCLI, "tag_exists", return_value=tag_exists),
+            mock.patch.object(rt.GitHubCLI, "reconcile_integration_release_protection", side_effect=record_protection),
+            mock.patch.object(rt.GitHubCLI, "reconcile_main_protection", return_value=None),
+            mock.patch.object(rt.GitHubCLI, "set_branch_lock", return_value=None),
+            mock.patch.object(rt.GitHubCLI, "ensure_branch", return_value=None),
+        ]
+        if list_ready_prs_side_effect is not None:
+            patches.append(mock.patch.object(rt.GitHubCLI, "list_ready_prs", side_effect=list_ready_prs_side_effect))
+        else:
+            patches.append(mock.patch.object(rt.GitHubCLI, "list_ready_prs", return_value=[]))
+        if audit_side_effect is not None:
+            patches.append(mock.patch.object(rt, "audit_integrated_commits", side_effect=audit_side_effect))
+        if ci_side_effect is not None:
+            patches.append(mock.patch.object(rt, "wait_for_required_checks", side_effect=ci_side_effect))
+
+        try:
+            for patcher in patches:
+                patcher.start()
+            result = rt.run_release_train(
+                self.REPO,
+                dry_run=False,
+                lock_file=str(root / "release-train.lock"),
+                require_review_evidence=False,
+                session_db=str(db),
+            )
+            return result, protection_calls, remote_calls
+        finally:
+            for patcher in reversed(patches):
+                patcher.stop()
+
+    def test_audit_failure_unlocks_today_branch_without_deleting_unpushed_staging(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-audit-cleanup-") as tmp:
+            root = Path(tmp)
+            bare, _work, _commit_sha = self._repository(root, integrated=True)
+
+            def failed_audit(*_args, **_kwargs):
+                return [], [{"pr_number": 101, "reason": "2/2 evidence missing"}]
+
+            protection_calls = []
+            remote_calls = []
+            with self.assertRaisesRegex(RuntimeError, "integration-branch evidence audit failed"):
+                self._run_train(
+                    root,
+                    bare,
+                    audit_side_effect=failed_audit,
+                    protection_calls=protection_calls,
+                    remote_calls=remote_calls,
+                )
+
+            self.assertIn((self.TODAY, True), protection_calls)
+            self.assertIn((self.TODAY, False), protection_calls)
+            deletions = [
+                args for args in remote_calls
+                if len(args) >= 3
+                and args[0:2] == ["push", "origin"]
+                and str(args[-1]).startswith(":refs/heads/release-staging/")
+            ]
+            self.assertEqual(deletions, [])
+
+    def test_replay_ci_failure_unlocks_today_branch_and_deletes_pushed_staging(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-replay-cleanup-") as tmp:
+            root = Path(tmp)
+            bare, _work, commit_sha = self._repository(root, integrated=True)
+            self.assertIsNotNone(commit_sha)
+            verified_item = {
+                "commit": {"sha": commit_sha, "subject": "integrated change (#101)"},
+                "pr_number": 101,
+                "pr_meta": {
+                    "number": 101,
+                    "title": "Integrated change",
+                    "headRefOid": "a" * 40,
+                    "createdAt": "2026-12-05T00:00:00Z",
+                    "mergedAt": "2026-12-05T00:00:00Z",
+                    "labels": [],
+                    "statusCheckRollup": [],
+                    "comments": [],
+                },
+            }
+            protection_calls = []
+            remote_calls = []
+            with self.assertRaisesRegex(RuntimeError, "failed required checks"):
+                self._run_train(
+                    root,
+                    bare,
+                    audit_side_effect=lambda *_a, **_kw: ([verified_item], []),
+                    ci_side_effect=lambda *_a, **_kw: (False, ["ci-failed"]),
+                    protection_calls=protection_calls,
+                    remote_calls=remote_calls,
+                )
+
+            self.assertIn((self.TODAY, True), protection_calls)
+            self.assertIn((self.TODAY, False), protection_calls)
+            staging_ref = "refs/heads/release-staging/2026-12-05"
+            proc = subprocess.run(["git", "show-ref", "--verify", staging_ref], cwd=bare, text=True, capture_output=True)
+            self.assertNotEqual(proc.returncode, 0, "remote staging branch must be deleted after replay CI failure")
+            deletions = [
+                args for args in remote_calls
+                if len(args) >= 3 and args[0:2] == ["push", "origin"] and args[-1] == f":{staging_ref}"
+            ]
+            self.assertTrue(deletions, "staging deletion must be pushed to the local bare origin")
+
+    def test_list_ready_prs_failure_unlocks_today_branch(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-list-prs-failure-") as tmp:
+            root = Path(tmp)
+            bare, _work, _commit_sha = self._repository(root, integrated=False)
+            protection_calls = []
+            with self.assertRaisesRegex(RuntimeError, "gh down"):
+                self._run_train(
+                    root,
+                    bare,
+                    list_ready_prs_side_effect=RuntimeError("gh down"),
+                    protection_calls=protection_calls,
+                )
+            self.assertIn((self.TODAY, True), protection_calls)
+            self.assertIn((self.TODAY, False), protection_calls)
+
+    def test_cleanup_failure_does_not_mask_original_exception(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-cleanup-exception-") as tmp:
+            root = Path(tmp)
+            bare, _work, _commit_sha = self._repository(root, integrated=False)
+
+            def protection_failure(branch, checks, *, locked=False):
+                if branch == self.TODAY and not locked:
+                    raise RuntimeError("cleanup boom")
+                return None
+
+            with self.assertRaisesRegex(RuntimeError, "^primary boom$"):
+                self._run_train(
+                    root,
+                    bare,
+                    list_ready_prs_side_effect=RuntimeError("primary boom"),
+                    protection_side_effect=protection_failure,
+                )
+
+    def test_promoted_release_keeps_today_branch_locked(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="release-archived-branch-") as tmp:
+            root = Path(tmp)
+            bare, _work, _commit_sha = self._repository(root, integrated=False)
+            protection_calls = []
+            with self.assertRaisesRegex(RuntimeError, "gh down"):
+                self._run_train(
+                    root,
+                    bare,
+                    list_ready_prs_side_effect=RuntimeError("gh down"),
+                    tag_exists=True,
+                    protection_calls=protection_calls,
+                )
+            self.assertIn((self.TODAY, True), protection_calls)
+            self.assertNotIn((self.TODAY, False), protection_calls)
 
 
 class LocalGitReplayTests(unittest.TestCase):

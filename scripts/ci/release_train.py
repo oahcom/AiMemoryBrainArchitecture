@@ -184,9 +184,10 @@ def _strip_markdown_code(text: str) -> str:
     return ra._strip_non_authoritative_text(text)
 
 _VERDICT_KV_LINE_RE = re.compile(
-    r"^\s*(?:[#>*_\-\s]*)(?:final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：]\s*(.+?)\s*$",
+    r"^\s*(?:[#>*_\-\s]*)(final[\s_-]+verdict|verdict|decision|status|conclusion|最终裁决|裁决|结论)[*_\s]*[:：]\s*(.+?)\s*$",
     re.IGNORECASE,
 )
+_AUTHORITATIVE_VERDICT_KEYS = frozenset({"final verdict", "verdict", "最终裁决", "裁决"})
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
     r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
@@ -203,6 +204,15 @@ _STANDALONE_VERDICT_TOKENS = frozenset({
     "NO_APPROVE",
     "NEEDS_CHANGES",
 })
+_NEGATIVE_VERDICT_PREFIX_RE = re.compile(
+    r"^(?:"
+    + "|".join(
+        re.escape(token)
+        for token in sorted(_STANDALONE_VERDICT_TOKENS - {"APPROVE"}, key=len, reverse=True)
+    )
+    + r")(?:$|[^A-Za-z0-9_])",
+    re.IGNORECASE,
+)
 
 
 def _normalize_verdict_value(raw: str) -> str:
@@ -231,7 +241,14 @@ def parse_strict_final_verdict(reply_text: str) -> Tuple[bool, str]:
             continue
         kv_match = _VERDICT_KV_LINE_RE.match(plain_line)
         if kv_match:
-            declarations.append(_normalize_verdict_value(kv_match.group(1)))
+            key = re.sub(r"[\s_-]+", " ", kv_match.group(1)).strip().lower()
+            value = _normalize_verdict_value(kv_match.group(2))
+            if key in _AUTHORITATIVE_VERDICT_KEYS:
+                declarations.append(value)
+            elif value.upper() in _STANDALONE_VERDICT_TOKENS:
+                declarations.append(value.upper())
+            elif _NEGATIVE_VERDICT_PREFIX_RE.match(value):
+                declarations.append(value)
             continue
         norm_line = _normalize_verdict_value(plain_line)
         if norm_line.upper() in _STANDALONE_VERDICT_TOKENS:
@@ -1136,7 +1153,15 @@ def run_release_train(
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
-    with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf:
+    lifecycle: Dict[str, Any] = {
+        "today_frozen": False,
+        "promoted": False,
+        "active_required": None,
+    }
+    with (
+        os.fdopen(lock_fd, "r+", encoding="utf-8") as lf,
+        contextlib.ExitStack() as release_cleanup,
+    ):
         try:
             fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
@@ -1170,6 +1195,29 @@ def run_release_train(
             # Freeze the daytime integration branch before inspecting its contents.
             if not dry_run:
                 gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
+                lifecycle["today_frozen"] = True
+
+                def _unlock_unpromoted_today_branch() -> None:
+                    if not lifecycle["today_frozen"] or lifecycle["promoted"] or dry_run:
+                        return
+                    active_exception = sys.exc_info()[0] is not None
+                    try:
+                        if not gh.tag_exists(tag_base):
+                            gh.reconcile_integration_release_protection(
+                                today_branch,
+                                lifecycle["active_required"] or load_required_checks(),
+                                locked=False,
+                            )
+                    except Exception as cleanup_exc:
+                        if active_exception:
+                            print(
+                                f"[release-train] WARNING: today-branch cleanup failed while preserving original exception: {cleanup_exc}",
+                                file=sys.stderr,
+                            )
+                            return
+                        raise
+
+                release_cleanup.callback(_unlock_unpromoted_today_branch)
         prs = gh.list_ready_prs(today_branch=today_branch if today_branch_exists else None)
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
@@ -1232,6 +1280,7 @@ def run_release_train(
                 gh.reconcile_integration_release_protection(rec_next, load_required_checks(), locked=False)
                 retarget_open_prs(gh, rec_today, rec_next)
                 _clear_tx_checkpoint(lock_path)
+                lifecycle["promoted"] = True
                 return {
                     "mode": "recovered_phase2",
                     "repo": repo,
@@ -1249,7 +1298,10 @@ def run_release_train(
         accepted: List[int] = []
         ejected: List[Dict[str, Any]] = []
         release_tag: Optional[str] = None
-        with tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir:
+        with (
+            tempfile.TemporaryDirectory(prefix="aimba-release-train-") as tmpdir,
+            contextlib.ExitStack() as staging_cleanup,
+        ):
             repo_url = f"https://github.com/{repo}.git"
             ref_repo = os.environ.get("AIMBA_GIT_REFERENCE_REPO", "").strip()
             clone_args = ["clone", "--no-tags", "--single-branch", "--branch", "main"]
@@ -1260,11 +1312,29 @@ def run_release_train(
             gh._run(["git", "config", "user.email", "release-train@aimba.local"], cwd=tmpdir)
 
             active_required = load_required_checks(Path(tmpdir))
+            lifecycle["active_required"] = active_required
             gh.reconcile_main_protection(active_required, locked=True)
 
             main_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
             integration_base_sha = main_sha
             staging_branch = today_branch.replace("release/", "release-staging/", 1)
+            staging_state = {"pushed": False}
+
+            def _cleanup_staging_branch() -> None:
+                if not staging_state["pushed"]:
+                    return
+                staging_state["pushed"] = False
+                active_exception = sys.exc_info()[0] is not None
+                try:
+                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
+                except Exception as cleanup_exc:
+                    message = f"[release-train] WARNING: staging branch cleanup failed: {cleanup_exc}"
+                    if active_exception:
+                        print(message + " (preserving original exception)", file=sys.stderr)
+                        return
+                    print(message, file=sys.stderr)
+
+            staging_cleanup.callback(_cleanup_staging_branch)
             integrated_prs: List[CandidatePR] = []
             if today_branch_exists:
                 integration_ref = f"refs/remotes/origin/{today_branch}"
@@ -1331,6 +1401,7 @@ def run_release_train(
                     ))
                 if replayed_integrated:
                     gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    staging_state["pushed"] = True
                     checks_ok, check_errors = wait_for_required_checks(
                         gh.get_check_runs, integration_base_sha, required=active_required,
                         timeout_seconds=timeout_per_pr,
@@ -1398,6 +1469,7 @@ def run_release_train(
                                 return False, [f"merge conflict on PR #{item.number}"]
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                         gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                        staging_state["pushed"] = True
                         last_pushed_sha = cand_sha
                         ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
                         if ok:
@@ -1418,6 +1490,7 @@ def run_release_train(
                             last_good_sha = cached_sha
                             if last_pushed_sha != cached_sha:
                                 gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                                staging_state["pushed"] = True
                                 last_pushed_sha = cached_sha
                             surviving_prs.extend(ok_items)
                         else:
@@ -1429,6 +1502,7 @@ def run_release_train(
                                 )
                             combined_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                             gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                            staging_state["pushed"] = True
                             last_pushed_sha = combined_sha
                             comb_ok, comb_bad = wait_for_required_checks(
                                 gh.get_check_runs, combined_sha, required=active_required, timeout_seconds=timeout_per_pr
@@ -1777,6 +1851,7 @@ def run_release_train(
                         break
                     last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
                     gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
+                    staging_state["pushed"] = True
                     ci_ok, _ci_bad = wait_for_required_checks(gh.get_check_runs, last_good_sha, required=active_required, timeout_seconds=timeout_per_pr)
                     if not ci_ok:
                         last_good_sha = integration_base_sha
@@ -1832,23 +1907,17 @@ def run_release_train(
                         with gh.brief_unlock(today_branch, allow_force_push=False):
                             gh._git_remote(["push", "origin", f"{last_good_sha}:refs/heads/{today_branch}"], cwd=tmpdir)
                     promoted = True
+                    lifecycle["promoted"] = True
                     release_tag = gh.create_github_release(tag_base, last_good_sha, full_notes)
                     _clear_tx_checkpoint(lock_path)
             finally:
-                try:
-                    gh._git_remote(["push", "origin", f":refs/heads/{staging_branch}"], cwd=tmpdir, timeout=30)
-                except Exception:
-                    pass
+                _cleanup_staging_branch()
 
             next_base = last_good_sha if promoted else main_sha
             gh.ensure_branch(next_branch, next_base)
             gh.reconcile_integration_release_protection(next_branch, active_required, locked=False)
             if promoted:
                 retarget_open_prs(gh, today_branch, next_branch)
-            elif today_branch_exists and not gh.tag_exists(tag_base):
-                # Only an unpromoted daytime branch may be unlocked after a failed/no-op train.
-                # Once its daily tag exists, it is archived and must remain locked on reruns.
-                gh.reconcile_integration_release_protection(today_branch, active_required, locked=False)
 
         return {
             "mode": "execute",

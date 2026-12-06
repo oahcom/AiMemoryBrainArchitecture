@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
 
-_PR_SUBJECT_RE = re.compile(r"\(#([1-9][0-9]*)\)")
+_PR_SUBJECT_RE = re.compile(r"\(#([1-9][0-9]*)\)\s*$")
 
 
 def build_integration_protection_payload(
@@ -33,7 +33,9 @@ def extract_pr_numbers_from_commits(subjects: Sequence[str]) -> List[int]:
     """Extract squash-merge PR numbers from commit subjects, preserving order."""
     numbers: List[int] = []
     for subject in subjects:
-        numbers.extend(int(match.group(1)) for match in _PR_SUBJECT_RE.finditer(str(subject or "")))
+        match = _PR_SUBJECT_RE.search(str(subject or ""))
+        if match:
+            numbers.append(int(match.group(1)))
     return numbers
 
 
