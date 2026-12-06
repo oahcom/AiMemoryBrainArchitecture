@@ -37,20 +37,10 @@ You are an independent cold-start ChatGPT session assigned to one explicit role:
 All 11 fields are required. Replace every placeholder with actual values; preserve exact raw reviewer replies and their SHA-256 digests.
 
 ```json
-<!-- AIMBA_REVIEW_EVIDENCE: {
-  "head_sha": "<exact-40-char-PR-HEAD-SHA>",
-  "worker_session": "<worker-UUID>",
-  "reviewer_1": "<reviewer-1-UUID>",
-  "reviewer_2": "<reviewer-2-UUID>",
-  "verdict": "APPROVE_2X",
-  "reviewer_1_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_2_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply_sha256": "<64-char-SHA256>",
-  "reviewer_2_reply_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply": "<exact-reviewer-1-reply>",
-  "reviewer_2_reply": "<exact-reviewer-2-reply>"
-} -->
+<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<exact-40-char-PR-HEAD-SHA>","worker_session":"<worker-UUID>","reviewer_1":"<reviewer-1-UUID>","reviewer_2":"<reviewer-2-UUID>","verdict":"APPROVE_2X","reviewer_1_prompt_sha256":"<64-char-SHA256>","reviewer_2_prompt_sha256":"<64-char-SHA256>","reviewer_1_reply_sha256":"<64-char-SHA256>","reviewer_2_reply_sha256":"<64-char-SHA256>","reviewer_1_reply":"<exact-reviewer-1-reply>","reviewer_2_reply":"<exact-reviewer-2-reply>"} -->
 ```
+
+Keep the JSON on one compact line with no raw newlines. Encode reply newlines as `\n` and escape any `-->` occurring inside reply values. The five parser-required fields are `head_sha`, `worker_session`, `reviewer_1`, `reviewer_2`, and `verdict`; the six production provenance/fallback fields are `reviewer_1_prompt_sha256`, `reviewer_2_prompt_sha256`, `reviewer_1_reply_sha256`, `reviewer_2_reply_sha256`, `reviewer_1_reply`, and `reviewer_2_reply`.
 
 The parser accepts a matching HEAD SHA of at least 12 hexadecimal characters; operational evidence should use the exact 40-character PR HEAD. The production verifier additionally checks UUIDs, reviewer cold-start creation, prompt binding, durable reply receipts, reply digests and strict final `APPROVE` verdicts. Do not fabricate or omit fields.
 

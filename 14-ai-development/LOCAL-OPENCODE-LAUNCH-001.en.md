@@ -35,7 +35,7 @@ The three session UUIDs must be distinct: `worker_session`, `reviewer_1`, and `r
 
 **Post the complete `AIMBA_REVIEW_EVIDENCE` HTML comment as a PR Conversation comment.** `scripts/ci/release_train.py` scans only `pr.comments`; PR body evidence is not accepted.
 
-The 11 fields are: `head_sha`, `worker_session`, `reviewer_1`, `reviewer_2`, `verdict`, `reviewer_1_prompt_sha256`, `reviewer_2_prompt_sha256`, `reviewer_1_reply_sha256`, `reviewer_2_reply_sha256`, `reviewer_1_reply`, and `reviewer_2_reply`. See `OPENCODE-AGENT-GUARDRAILS-001` for the exact JSON template. Digests must match actual prompts and replies. Any HEAD change requires a fresh review.
+Keep `AIMBA_REVIEW_EVIDENCE` as one compact JSON line with no raw newlines; encode reply newlines as `\n` and escape `-->` inside reply values. The five parser-required fields are `head_sha`, `worker_session`, `reviewer_1`, `reviewer_2`, and `verdict`; the six production provenance/fallback fields are `reviewer_1_prompt_sha256`, `reviewer_2_prompt_sha256`, `reviewer_1_reply_sha256`, `reviewer_2_reply_sha256`, `reviewer_1_reply`, and `reviewer_2_reply`. See `OPENCODE-AGENT-GUARDRAILS-001` for the exact JSON template; digests must match actual prompts and replies. Any HEAD change requires a fresh review.
 
 ## 4. Daily 22:00 CST Release Train
 

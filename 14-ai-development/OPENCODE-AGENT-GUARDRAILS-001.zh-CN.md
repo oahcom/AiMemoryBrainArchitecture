@@ -29,20 +29,10 @@
 `release_train.py` **只扫描 `pr.comments`，不扫描 PR body**。以下 11 个字段必须全部存在：
 
 ```json
-<!-- AIMBA_REVIEW_EVIDENCE: {
-  "head_sha": "<exact-40-char-PR-HEAD-SHA>",
-  "worker_session": "<worker-UUID>",
-  "reviewer_1": "<reviewer-1-UUID>",
-  "reviewer_2": "<reviewer-2-UUID>",
-  "verdict": "APPROVE_2X",
-  "reviewer_1_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_2_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply_sha256": "<64-char-SHA256>",
-  "reviewer_2_reply_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply": "<exact-reviewer-1-reply>",
-  "reviewer_2_reply": "<exact-reviewer-2-reply>"
-} -->
+<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<exact-40-char-PR-HEAD-SHA>","worker_session":"<worker-UUID>","reviewer_1":"<reviewer-1-UUID>","reviewer_2":"<reviewer-2-UUID>","verdict":"APPROVE_2X","reviewer_1_prompt_sha256":"<64-char-SHA256>","reviewer_2_prompt_sha256":"<64-char-SHA256>","reviewer_1_reply_sha256":"<64-char-SHA256>","reviewer_2_reply_sha256":"<64-char-SHA256>","reviewer_1_reply":"<exact-reviewer-1-reply>","reviewer_2_reply":"<exact-reviewer-2-reply>"} -->
 ```
+
+JSON 必须保持为单行紧凑格式，不得包含原始换行；回复中的换行须编码为 `\n`，回复值内部出现的 `-->` 必须转义。解析器要求的五个字段是 `head_sha`、`worker_session`、`reviewer_1`、`reviewer_2` 和 `verdict`；生产环境来源与回退验证所需的六个字段是 `reviewer_1_prompt_sha256`、`reviewer_2_prompt_sha256`、`reviewer_1_reply_sha256`、`reviewer_2_reply_sha256`、`reviewer_1_reply` 和 `reviewer_2_reply`。
 
 摘要必须对应真实提示词和原始回复；不得使用示例值冒充实际证据。每次 HEAD 变化后重新审查并更新证据。
 

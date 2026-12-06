@@ -37,20 +37,10 @@
 必须包含全部 11 个字段。所有占位符均须替换为真实值；reviewer 原始回复及其 SHA-256 必须保持精确一致。
 
 ```json
-<!-- AIMBA_REVIEW_EVIDENCE: {
-  "head_sha": "<exact-40-char-PR-HEAD-SHA>",
-  "worker_session": "<worker-UUID>",
-  "reviewer_1": "<reviewer-1-UUID>",
-  "reviewer_2": "<reviewer-2-UUID>",
-  "verdict": "APPROVE_2X",
-  "reviewer_1_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_2_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply_sha256": "<64-char-SHA256>",
-  "reviewer_2_reply_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply": "<exact-reviewer-1-reply>",
-  "reviewer_2_reply": "<exact-reviewer-2-reply>"
-} -->
+<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<exact-40-char-PR-HEAD-SHA>","worker_session":"<worker-UUID>","reviewer_1":"<reviewer-1-UUID>","reviewer_2":"<reviewer-2-UUID>","verdict":"APPROVE_2X","reviewer_1_prompt_sha256":"<64-char-SHA256>","reviewer_2_prompt_sha256":"<64-char-SHA256>","reviewer_1_reply_sha256":"<64-char-SHA256>","reviewer_2_reply_sha256":"<64-char-SHA256>","reviewer_1_reply":"<exact-reviewer-1-reply>","reviewer_2_reply":"<exact-reviewer-2-reply>"} -->
 ```
+
+JSON 必须保持为单行紧凑格式，不得包含原始换行；回复中的换行须编码为 `\n`，回复值内部出现的 `-->` 必须转义。解析器要求的五个字段是 `head_sha`、`worker_session`、`reviewer_1`、`reviewer_2` 和 `verdict`；生产环境来源与回退验证所需的六个字段是 `reviewer_1_prompt_sha256`、`reviewer_2_prompt_sha256`、`reviewer_1_reply_sha256`、`reviewer_2_reply_sha256`、`reviewer_1_reply` 和 `reviewer_2_reply`。
 
 解析器接受至少 12 位十六进制且与 PR HEAD 匹配的 SHA 前缀；实际操作必须填写精确 40 位 HEAD。生产验证器还会检查 UUID、reviewer 冷启动记录、提示词绑定、持久化回复收据、回复摘要及严格最终 `APPROVE`。不得伪造或省略字段。
 

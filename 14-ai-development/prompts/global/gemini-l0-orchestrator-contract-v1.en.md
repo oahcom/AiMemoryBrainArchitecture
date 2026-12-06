@@ -31,20 +31,10 @@ Gemini L0 is strictly an orchestrator, verifier and gate coordinator. **Never ha
 Post the complete HTML comment below as a PR Conversation comment. `scripts/ci/release_train.py` scans only `pr.comments`, never the PR body:
 
 ```json
-<!-- AIMBA_REVIEW_EVIDENCE: {
-  "head_sha": "<exact-40-char-PR-HEAD-SHA>",
-  "worker_session": "<worker-UUID>",
-  "reviewer_1": "<reviewer-1-UUID>",
-  "reviewer_2": "<reviewer-2-UUID>",
-  "verdict": "APPROVE_2X",
-  "reviewer_1_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_2_prompt_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply_sha256": "<64-char-SHA256>",
-  "reviewer_2_reply_sha256": "<64-char-SHA256>",
-  "reviewer_1_reply": "<exact-reviewer-1-reply>",
-  "reviewer_2_reply": "<exact-reviewer-2-reply>"
-} -->
+<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<exact-40-char-PR-HEAD-SHA>","worker_session":"<worker-UUID>","reviewer_1":"<reviewer-1-UUID>","reviewer_2":"<reviewer-2-UUID>","verdict":"APPROVE_2X","reviewer_1_prompt_sha256":"<64-char-SHA256>","reviewer_2_prompt_sha256":"<64-char-SHA256>","reviewer_1_reply_sha256":"<64-char-SHA256>","reviewer_2_reply_sha256":"<64-char-SHA256>","reviewer_1_reply":"<exact-reviewer-1-reply>","reviewer_2_reply":"<exact-reviewer-2-reply>"} -->
 ```
+
+Keep the JSON on one compact line with no raw newlines. Encode reply newlines as `\n` and escape any `-->` occurring inside reply values. The five parser-required fields are `head_sha`, `worker_session`, `reviewer_1`, `reviewer_2`, and `verdict`; the six production provenance/fallback fields are `reviewer_1_prompt_sha256`, `reviewer_2_prompt_sha256`, `reviewer_1_reply_sha256`, `reviewer_2_reply_sha256`, `reviewer_1_reply`, and `reviewer_2_reply`.
 
 All 11 fields must exist and match real session evidence. Apply `ready-for-release` only after all checks, reviews and release-train prerequisites are satisfied.
 

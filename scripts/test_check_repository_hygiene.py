@@ -300,6 +300,17 @@ class RepositoryHygieneTests(unittest.TestCase):
 
         self.assert_admission_passes(base, head)
 
+    def test_root_opencode_json_is_admitted(self):
+        base = self.seed_base()
+        head = self.commit({"opencode.json": "{}\n"})
+
+        self.assert_admission_passes(base, head)
+
+        nested_head = self.commit({"subdir/opencode.json": "{}\n"})
+        self.assert_admission_fails(
+            base, nested_head, "subdir/opencode.json"
+        )
+
     def test_conf_suffix_alone_is_not_admitted(self):
         base = self.seed_base()
         head = self.commit({
