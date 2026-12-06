@@ -502,7 +502,7 @@ BILINGUAL-MANIFEST: COMPLETE
 
 ## PR documentation diff
 
-The ten documentation paths associated with PR #2883 are:
+The ten BMCP documentation paths associated with PR #2883 are:
 
 1. `docs/en/08-bmcp-protocol/adapter-capability-and-applied-attestation.md`
 2. `docs/en/08-bmcp-protocol/bmcp-guide.md`
@@ -514,6 +514,8 @@ The ten documentation paths associated with PR #2883 are:
 8. `docs/zh-CN/08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`
 9. `docs/zh-CN/08-bmcp-protocol/owner-snapshot-namespace-and-fence-currentness-contract.md`
 10. `docs/zh-CN/08-bmcp-protocol/protocol-index.md`
+
+The generated work-item registry sidecar `14-ai-development/work-items/INDEX.md` is also part of the PR diff and manifest scope; it is not one of the ten BMCP documentation paths.
 
 ## Explicit limitations
 

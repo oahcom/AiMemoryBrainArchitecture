@@ -61,6 +61,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-053/prompt-v7.md"
     - "14-ai-development/work-items/AID-2027-053/prompt-v8.md"
     - "14-ai-development/work-items/AID-2027-053/prompt-v9.md"
+    - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - "Changing Rust source, runtime behavior, public APIs, or production contracts."
     - "Changing CI workflows, CI configuration, governance scripts, or evidence validators."
@@ -199,10 +200,11 @@ implementation:
     - "14-ai-development/work-items/AID-2027-053/prompt-v7.md"
     - "14-ai-development/work-items/AID-2027-053/prompt-v8.md"
     - "14-ai-development/work-items/AID-2027-053/prompt-v9.md"
+    - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "RUN: Session Evidence Gate for PR #2883 head 86d8f647be0a4761a83f47473d72e3717f5c0e01 — PASS (run 47638450142; job 146047011739)."
-    - "NOT_RUN: work-item manifest schema validation for AID-2027-053; no execution evidence recorded."
-    - "RUN: repository-wide claim uniqueness and PR-binding validation — FAIL (run 47638450143; job 146048491792): pre-existing AID-2027-020 claim has neither records/ nor attestations/ (record=False, attestation=False); introduced=1, duplicate_declarations=0. This is an existing repository-level violation, not an AID-2027-053 completion or defect claim."
+    - "RUN: Session Evidence Gate for PR #2883 head 0dafd53b86611137a3ae948ffdbeb8c05259e027 — PASS (run 47646591405; job 146072850673)."
+    - "RUN: Work Item manifest schema validation — PASS (run 47646591357; job 146072918241; includes manifest schema and legacy ratchet checks)."
+    - "RUN: repository-wide claim uniqueness and PR-binding validation — FAIL (run 47646591380; job 146073144517): existing claim refs AID-2027-020 and AID-2027-063 lack both records/ and attestations/; this is a repository claim-ledger violation, not evidence that AID-2027-053 itself is invalid. Other non-green checks on this head: Repository hygiene FAIL (run 47646591286; job 146072852573) due to the pre-existing AID-2026-1013 REVIEW_NODE_NOT_MAPPING finding; GOV-DOC-002 FAIL (run 47646591380; job 146073144322) at target-base work-item uniqueness; Test reachability canary FAIL (run 47646591334; job 146072853122) due to a release-train integration helper TypeError. These failures are not AID-2027-053 completion evidence."
 
 review:
   required: true
