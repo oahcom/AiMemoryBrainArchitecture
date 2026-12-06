@@ -1,0 +1,202 @@
+work_item_id: AID-2027-018
+title: "Register the Issue #2620 RT-01–RT-20 evidence-ledger refresh for PR #2845"
+
+class: DOC
+risk: R1
+risk_rationale: >-
+  Documentation and evidence registration for the V3 RT-01–RT-20 audit.
+  The PR updates the Chinese and English evidence ledgers and records the
+  measured results of the contract and gate runners. No Rust runtime,
+  storage implementation, API, schema, or CI gate behavior is changed.
+
+status: DISPATCHED
+id_status: PROVISIONAL
+
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Registration facts and prompt snapshot identity supplied by the repository
+  operator. The supplied conversation reference is recorded, but SMC session
+  ownership is NOT_VERIFIED. Prompt execution provenance is NOT_VERIFIED.
+
+date: "2026-12-05"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+
+tracking_issue: "#2620"
+related_prs:
+  - 2845
+
+prompt_id: AID-2027-018-PROMPT
+prompt_version: v1
+prompt_file: "14-ai-development/work-items/AID-2027-018/prompt-v1.md"
+prompt_sha256: "f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093"
+prompt_bytes: 63001
+prompt_provenance_tier: NOT_VERIFIED
+prompt_provenance_note: >-
+  The operator states that prompt-v1.md will be placed byte-for-byte at the
+  declared path. The SHA-256 and byte count are operator-supplied values.
+  This session has not independently read and hashed the resulting file.
+  No Git blob SHA or prompt-containing commit SHA is asserted.
+
+scope:
+  objective: >-
+    Register the AI-assisted Issue #2620 evidence-ledger work carried by PR
+    #2845, so the PR's Session Evidence declaration resolves to a real Work
+    Item manifest and its session evidence record.
+  in_scope:
+    - "13-engineering-decisions/rt-evidence-ledger.md"
+    - "13-engineering-decisions/rt-evidence-ledger.en.md"
+    - "14-ai-development/work-items/AID-2027-018/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-018/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-018/evidence.md"
+    - "14-ai-development/work-items/AID-2027-018/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "AID claim creation and its B-ledger projection, using repository scripts"
+  out_of_scope:
+    - "Changing architecture-freeze-v3-contract.md or any V3 normative requirement."
+    - "Changing scripts/ci/rt_contract.json or scripts/ci/rt_gates.json."
+    - "Changing Rust runtime, storage, API, schema, or wire behavior."
+    - "Reclassifying pre-existing base-branch gate failures as PR-introduced."
+    - "Claiming session ownership or prompt execution provenance that has not been verified."
+    - "Claiming Owner acceptance, independent review, or PR merge."
+  contract:
+    - "The PR declares Work Item ID AID-2027-018 while AI-assisted work remains YES."
+    - "The manifest records the supplied base SHA, issue, PR, prompt snapshot path, SHA-256, and byte count."
+    - "The supplied conversation reference is recorded without claiming SMC ownership verification."
+    - "The evidence ledger records 13 PROVEN and 7 PARTIAL without changing their verdicts."
+    - "The INDEX row links to this manifest and preserves the existing nine-column format."
+
+evidence:
+  - type: repository_state
+    description: >-
+      GitHub readback of PR #2845 confirms an open PR with base main at
+      40afc35eb83761aa0f64dac893198bb064542a49 and head branch
+      docs/issue-2620-rt-evidence-ledger at
+      e7beb2c11dcd5d38f4674d10c2b67f652ddd58e8. The PR body read back
+      declares AI-assisted work YES and Work Item ID NONE.
+    verification_status: VERIFIED
+
+  - type: session_reference
+    description: >-
+      The PR body supplies conversation:6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63.
+      SMC session deliverability returned status unknown,
+      SESSION_OWNERSHIP_UNKNOWN, with no Work Item association. The reference
+      is recorded, but its ownership is not verified.
+    verification_status: VERIFIED
+
+  - type: prompt_snapshot
+    description: >-
+      Operator-supplied prompt-v1.md identity:
+      63001 bytes and SHA-256
+      f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093.
+      The operator will place the original bytes at the declared path.
+      The resulting file has not been independently hashed in this session.
+    verification_status: NOT_VERIFIED
+
+  - type: gate_execution
+    description: >-
+      Operator-reported command:
+      python -X utf8 scripts/ci/check_rt_contract.py --jobs 2 --timeout 1800.
+      Result: RT CONTRACT SUMMARY: pass=3 fail=0 unverified=17; exit code 2.
+    verification_status: NOT_VERIFIED
+
+  - type: gate_execution
+    description: >-
+      Operator-reported command:
+      python scripts/ci/check_rt_gates.py --run --report
+      /var/tmp/rt2620-gates-report-final.json.
+      Result: RT SUMMARY: passed=20 failed=0 not_runnable=0 path_missing=0
+      registered_pending=0; 20/20 recorded runs; exit code 0.
+    verification_status: NOT_VERIFIED
+
+  - type: audit_verdict
+    description: >-
+      The evidence ledger records 13 PROVEN and 7 PARTIAL across RT-01
+      through RT-20. The seven PARTIAL gates are RT-01, RT-02, RT-06,
+      RT-07, RT-10, RT-18, and RT-20. The Gap Register contains 13 open gaps.
+    verification_status: NOT_VERIFIED
+
+  - type: gate_execution
+    description: >-
+      The PR body records check_bilingual_docs.py as PASS with 74 frozen
+      documents and 0 new gaps, and GOV-DOC-001 as PASS for the two changed
+      paths. It also records the whole-tree GOV-DOC-002/document-management
+      result as exit code 2 on both base and PR Head, with no new DM-12
+      finding on base and no new DM-12 or DM-01 finding on the PR Head.
+    verification_status: VERIFIED
+
+  - type: gate_execution
+    description: >-
+      Operator-reported base check-runs show Repository hygiene (hard gate),
+      GOV-DOC-002, and Test reachability (canary) already red at
+      40afc35eb83761aa0f64dac893198bb064542a49. These are baseline failures,
+      not regressions introduced by PR #2845.
+    verification_status: NOT_VERIFIED
+
+  - type: gate_execution
+    description: >-
+      Operator-reported Session Evidence failure on PR #2845:
+      AI-assisted work is YES, but Work Item ID is NONE. The reported
+      validator output states that NONE is invalid for AI-assisted work YES
+      and that the declared session evidence must resolve against a Work
+      Item manifest.
+    verification_status: NOT_VERIFIED
+
+documentation:
+  - path: "13-engineering-decisions/rt-evidence-ledger.md"
+    relationship: evidence
+  - path: "13-engineering-decisions/rt-evidence-ledger.en.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-018/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-018/evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-018/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2620"
+    implementing_ai_session: "6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63"
+    session_reference: "conversation:6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63"
+    session_reference_status: RECORDED
+    session_ownership_verification: NOT_VERIFIED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-018/prompt-v1.md"
+    executed_prompt_sha256: "f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093"
+    executed_prompt_bytes: 63001
+    executed_prompt_provenance: NOT_VERIFIED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-018/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    The two RT evidence-ledger documents are present in PR #2845. This Work
+    Item packages the evidence and prompt snapshot identity and supplies the
+    missing PR traceability registration. The prompt file placement, session
+    evidence file, INDEX row, immutable A claim, and B claim projection must
+    be completed before this registration is considered fully closed.
+  files_changed:
+    - "13-engineering-decisions/rt-evidence-ledger.md"
+    - "13-engineering-decisions/rt-evidence-ledger.en.md"
+    - "14-ai-development/work-items/AID-2027-018/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-018/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-018/evidence.md"
+    - "14-ai-development/work-items/AID-2027-018/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - >-
+      REPORTED: check_rt_contract.py returned pass=3 fail=0 unverified=17,
+      exit code 2.
+    - >-
+      REPORTED: check_rt_gates.py recorded 20/20 Passed,
+      exit code 0.
+    - >-
+      VERIFIED FROM PR BODY: check_bilingual_docs.py PASS;
+      74 frozen documents and 0 new gaps.
+    - >-
+      NOT RUN: full cargo test, cargo clippy, and cargo fmt checks for this
+      documentation-only PR because no Rust files changed.
