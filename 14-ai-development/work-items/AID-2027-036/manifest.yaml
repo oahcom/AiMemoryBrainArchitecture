@@ -120,7 +120,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "ChatGPT authoring session; session identifier to be supplied by the operator"
+  implementation_identity: "6b15124a-4204-83ec-b899-1566fa339d3e"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
   blocker_reason: null
