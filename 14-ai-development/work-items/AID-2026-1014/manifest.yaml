@@ -1,0 +1,109 @@
+work_item_id: AID-2026-1014
+title: "Reconcile PRODUCT-FIRST-001 research documents with the approved V3 architecture contract"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Documentation-only reconciliation of six existing PRODUCT-FIRST-001 research
+  documents with the Owner-approved V3 architecture freeze contract. The work
+  preserves historical research, adds bilingual reconciliation content, and
+  does not modify normative governance, implementation, benchmark, or CI files.
+status: IMPLEMENTED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+
+scope:
+  objective: >-
+    Reconcile the six existing PRODUCT-FIRST-001 research documents changed by
+    PR #2851 with the Owner-approved V3 architecture freeze contract dated
+    2026-12-02, preserving historical research while making the superseding
+    V3 Phase 1 boundaries explicit and bilingual.
+  in_scope:
+    - "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-02-DURABLE-EXECUTION.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-03-STORAGE-SEARCH.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-04-SECURITY-GOVERNANCE.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-05-AGENT-RUNTIME.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md"
+    - "14-ai-development/work-items/AID-2026-1014/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+  out_of_scope:
+    - "00-governance/**"
+    - "scripts/**"
+    - ".github/**"
+    - "crates/**"
+    - "benchmarks/**"
+    - "14-ai-development/** except 14-ai-development/work-items/AID-2026-1014/**"
+    - "14-ai-development/work-items/INDEX.md"
+  contract:
+    - "The approved V3 architecture contract takes precedence over conflicting historical product recommendations."
+    - "Historical research remains non-normative and does not authorize product adoption or implementation."
+    - "No gate exemption, allowlist, baseline relaxation, acceptance waiver, or additional Phase 1 capability is introduced."
+    - "No implementation gate or RT-01 through RT-20 verification obligation is represented as passed by this documentation work."
+
+documentation:
+  - path: "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
+    relationship: reference
+  - path: "docs/research/product-first/PRODUCT-FIRST-001-SESSION-02-DURABLE-EXECUTION.md"
+    relationship: reference
+  - path: "docs/research/product-first/PRODUCT-FIRST-001-SESSION-03-STORAGE-SEARCH.md"
+    relationship: reference
+  - path: "docs/research/product-first/PRODUCT-FIRST-001-SESSION-04-SECURITY-GOVERNANCE.md"
+    relationship: reference
+  - path: "docs/research/product-first/PRODUCT-FIRST-001-SESSION-05-AGENT-RUNTIME.md"
+    relationship: reference
+  - path: "docs/research/product-first/PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-1014/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b1511af-4ad8-83ec-92ca-087d274fb0fc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
+    executed_prompt_sha256: "4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878"
+    executed_prompt_bytes: 7055
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Produced six bilingual append blocks and one replacement block for the
+    PRODUCT-FIRST-001 reconciliation. The six-question self-check results are
+    to be supplemented separately; this record does not represent them as
+    completed. Independent review and Owner acceptance remain outstanding.
+  files_changed:
+    - "docs/research/product-first/PRODUCT-FIRST-001-INTEGRATION-REVIEW.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-02-DURABLE-EXECUTION.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-03-STORAGE-SEARCH.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-04-SECURITY-GOVERNANCE.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-05-AGENT-RUNTIME.md"
+    - "docs/research/product-first/PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md"
+    - "14-ai-development/work-items/AID-2026-1014/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1014/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1014/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted documentation authoring; implementing session 6b1511af-4ad8-83ec-92ca-087d274fb0fc"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Independent review and Owner acceptance have not been completed."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
