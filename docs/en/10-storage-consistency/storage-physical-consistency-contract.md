@@ -449,3 +449,49 @@ Ownership follows Owner Ruling 2026-12-01; implementation evidence identifies ve
 | Producer admission and publication gate | CRATES/Pillar A | Owner Ruling 2026-12-01 |
 | FTS5 validation and acceptance | Architecture Owner | Owner Ruling 2026-12-01 |
 | Contract text and candidate status | ARCH_DOC | Owner Ruling 2026-12-01 |
+
+ 
+## Architecture convergence addendum — Single-UoW and SC-13 Restore Forget Authority Alignment (2026-12-05)
+
+**Status:** normative requirements proposed; D Owner, I Owner and Storage Owner acceptance and implementation evidence remain OPEN. This document remains Candidate. No backend, crash/power-loss, restore or production durability conformance is asserted. No implementation or default is promoted.
+
+### Single-UoW physical boundary
+
+The Single-UoW is the sole permitted write unit for a canonical operation. Its commit boundary MUST cover, as applicable: exact operation/request identity and digest; actor and authorized Scope binding; durable ProducerWork registration and barrier increment before compile-outbox visibility; current D-issued ForgetFence/Cursor proof; current independent I-issued PermissionEpoch proof; all canonical revisions and aggregate-head changes; lifecycle records; commit receipt/cursor; and durable outbox intent. Logical participants are Producer Admission, D, I, Canonical Memory Store and the Storage transaction/recovery coordinator. D alone issues logical ForgetFence/Cursor; I alone issues PermissionEpoch; Storage persists and coordinates but issues neither. Outbox delivery and projections are downstream effects.
+
+Required read–check–write order: (1) bind actor, operation, digest and Scope; (2) durably register ProducerWork and increment its barrier before any matching compile-outbox visibility; (3) independently read D and I authoritative anchors; (4) enter the serialization boundary and revalidate both authorities plus Scope, target set, digest, expected heads and domain invariants at the linearization point; (5) atomically commit canonical writes, head changes, required lifecycle records, producer/barrier accounting, commit receipt and outbox intent; (6) expose canonical state/outbox intent only after durable commit. Any D/I change racing with the write must serialize before it or reject the operation. If this cannot be proven, fail closed.
+
+A recoverable prepare/commit design is equivalent only if no partial canonical version, commit cursor, accepted event or outbox item can become visible before the durable commit decision, and restart recovery deterministically resolves every prepared operation to committed or aborted. Independent writes without a proven recovery protocol are not Single-UoW.
+
+Before commit, any failure MUST roll back canonical writes, head movement, cursor allocation, event acceptance and outbox visibility. ProducerWork/barrier accounting must roll back with the unit or be durably resolved as rejected/aborted. A rolled-back operation consumes no CanonicalCommitCursor. After commit, retries with the same idempotency identity and request digest return the same receipt; a digest mismatch is rejected. An event is canonically accepted only when immutable payload identity/digest is bound to the committed operation and durable outbox intent. Delivery/ACK is not canonical acceptance and does not prove downstream application or Forget completion.
+
+### D/I admission and visibility criteria
+
+| Requirement | PASS criterion | FAIL criterion | Required consequence |
+|---|---|---|---|
+| #1130 ProducerWork admission | Every visible compile-outbox event has durable ProducerWork registration and matching barrier increment established before visibility in the same UoW | Event visible without registration/count, or barrier passes while work is unaccounted | Reject publication; no canonical visibility |
+| #1132 publish_prepared | Every successful publication is bound to current D/I proofs, exact operation digest and Single-UoW commit receipt | Direct/alternate call exposes prepared content without commit gate | Deny publication; prepared state grants no authority |
+| #1133 write_revision | Every canonical revision is written only within authorized Single-UoW and atomically linked to current D/I proofs, head transition and receipt | Revision persists or becomes visible without commit authorization | Treat as non-canonical; do not expose as committed MemoryVersion |
+| #1139 canonical identity vs Scope filtering | Canonical identity returns the complete immutable version only when authorized; filtered output has a distinct non-canonical view identity | Scope-filtered, redacted or partial content is returned under canonical MemoryVersion identity/digest | Reject response; do not cache/index/publish as canonical |
+
+A prior proof, prepared state, local sequence, successful transport delivery or Storage-local fence row is not a substitute for commit-time D/I revalidation. Proof must bind the exact operation, payload digest, actor, Scope and target set. The Storage serialization point must prevent a stale proof racing with an authority update.
+
+### SC-13 — Restore Forget Authority Alignment
+
+**Authority split.** Restore MUST preserve authority ordering that existed outside the backup. D is the sole issuer of logical ForgetOperation identity/state and ForgetFence generation/cursor. I independently issues authorization/revocation policy and PermissionEpoch. Storage-local fence tables, restore manifests and backup metadata are read-only projections/evidence; none can issue, advance or prove D or I authority. A locally self-consistent fence database is insufficient to establish freshness.
+
+**Independent monotonic anchors.** Before restore activation, obtain independently verifiable current monotonic anchors from D and I, each bound to the relevant Brain/tenant/namespace and authority lineage. D covers authoritative ForgetFence generation/target-set lineage; I covers PermissionEpoch/revocation lineage. They MUST remain independent and cannot be derived from each other, a Storage sequence or the backup being restored. The backup carries last-known D/I anchor references and the identity/digest of its projection solely as comparison evidence.
+
+**Reject stale or conflicting backups.** Compare backup D and I references independently with current authoritative anchors before activation. If either reference is behind, missing, unverifiable, from another lineage/namespace, or inconsistent with the backup projection, reject activation. If either backup claims an anchor ahead of or conflicting with current authority, reject and require authoritative reconciliation; a larger number is not proof. If either authority is unavailable or cannot prove monotonicity/lineage, remain inactive and fail closed. A stale local projection MUST NOT be repaired by trusting its own maximum sequence or replaying only its own rows.
+
+**Projection, activation and path integrity.** Before activation, Storage MUST validate that backup identity, manifest, content digest, D/I anchor references, fence projection, tenant/namespace, schema/format generation, restore target and resolved storage path all refer to the same exact artifact and generation. Any mismatch, substitution, ambiguous path resolution or metadata/content disagreement rejects activation. Activation is one gated state transition: validated artifact and path metadata become active together, or neither does. A path/metadata update cannot activate an unvalidated backup; an activation record cannot point to an artifact other than the one whose digest and anchors were checked.
+
+**Pre- and post-activation suppression gate.** Before activation, the restore target is unavailable for canonical reads or publication. After activation, the restored local fence projection remains non-authoritative until reconciled against both current anchors and proven to cover D ForgetFence lineage and I PermissionEpoch/revocation lineage through their respective authoritative high-water marks. Until then, all affected operations MUST remain fenced: the first read, retrieval/search exposure, compile/publication, index or projection materialization, and Context assembly/delivery. This applies immediately after activation and **before any manual re-projection, rebuild, cache warm-up or operator-triggered reconciliation**. Later manual projection cannot retroactively make earlier exposure safe.
+
+**Deterministic outcomes.** SC-13 PASS requires both independent current anchors; matching lineage/namespace; no stale or conflicting backup reference; matching artifact/path/metadata identity; atomic activation with validated path metadata; and blocked exposure until projection coverage is proven for both authorities. SC-13 FAIL includes a missing/unverifiable anchor, stale/conflicting reference, local-only self-validation, artifact/path mismatch, partial activation, or exposure before dual-authority alignment. FAIL means reject/quarantine restore, keep reads/publication disabled, and require D Owner and I Owner authoritative reconciliation plus Storage Owner recovery evidence. No fallback to a locally generated sequence is permitted.
+
+**Acceptance and evidence remain OPEN.**
+- **D Owner:** confirm D anchor identity, scope/lineage semantics, ForgetFence high-water proof and reconciliation criteria.
+- **I Owner:** confirm independent PermissionEpoch/revocation anchor, scope/lineage semantics and reconciliation criteria.
+- **Storage Owner:** demonstrate atomic activation/path metadata binding, stale/conflict rejection, crash/power-loss recovery, backup/restore behavior and fail-closed gating with reproducible evidence.
+- **Architecture Governance:** resolve cross-owner conflicts, record acceptance and authorize any status promotion. Until all required owners accept and evidence is independently reviewed, SC-13 remains OPEN; no production durability or restore-safety claim is authorized.
