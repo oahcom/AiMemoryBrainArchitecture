@@ -90,6 +90,50 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertEqual(prs[0].checks, {})
         self.assertEqual(prs[1].checks, {})
 
+    def test_list_ready_prs_fails_closed_on_malformed_labels_and_never_returns_candidate(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        malformed_label_values = (["BLOCKED"], "BLOCKED", [{"id": 1}], [None])
+        for malformed_labels in malformed_label_values:
+            with self.subTest(labels=malformed_labels):
+                gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+                metadata = [{
+                    "number": 987, "title": "malformed label", "headRefOid": "e" * 40,
+                    "baseRefName": "main", "isDraft": False, "labels": malformed_labels,
+                }]
+                with mock.patch.object(gh, "_run", return_value=json.dumps(metadata)) as run:
+                    with self.assertRaisesRegex(ValueError, "Malformed labels|Malformed label"):
+                        gh.list_ready_prs()
+                self.assertEqual(run.call_count, 1)
+
+    def test_list_ready_prs_fails_closed_on_malformed_enrichment_collections(self) -> None:
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        metadata = [{
+            "number": 988, "title": "candidate", "headRefOid": "f" * 40,
+            "baseRefName": "main", "isDraft": False, "labels": [],
+        }]
+        malformed_details = (
+            {"statusCheckRollup": "success", "comments": []},
+            {"statusCheckRollup": ["success"], "comments": []},
+            {"statusCheckRollup": [], "comments": "looks fine"},
+            {"statusCheckRollup": [], "comments": ["not an object"]},
+        )
+        for details in malformed_details:
+            with self.subTest(details=details):
+                gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+
+                def fake_run(args, **kwargs):
+                    if args[1:3] == ["pr", "list"]:
+                        return json.dumps(metadata)
+                    return json.dumps(details)
+
+                with mock.patch.object(gh, "_run", side_effect=fake_run):
+                    with self.assertRaisesRegex(ValueError, "Malformed"):
+                        gh.list_ready_prs()
+
     def test_list_ready_prs_retries_transient_gateway_errors_with_bounded_backoff(self) -> None:
         from unittest import mock
         from scripts.ci.release_train import GitHubCLI

@@ -1024,6 +1024,8 @@ class GitHubCLI:
                 "--json", "number,title,headRefName,headRefOid,baseRefName,isDraft,mergeable,labels,updatedAt,url,author,createdAt",
             ])
             for item in json.loads(out):
+                if not isinstance(item, dict):
+                    raise ValueError(f"Malformed PR metadata entry for base {base}: expected object")
                 num = int(item["number"])
                 if num in metadata_by_number:
                     continue
@@ -1034,7 +1036,18 @@ class GitHubCLI:
 
         candidates: List[CandidatePR] = []
         for num, item in metadata_by_number.items():
-            labels = [str(lb.get("name") or "") for lb in (item.get("labels") or []) if isinstance(lb, dict)]
+            raw_labels = item.get("labels")
+            if raw_labels is None:
+                raw_labels = []
+            if not isinstance(raw_labels, list):
+                raise ValueError(f"Malformed labels for PR #{num}: expected list or null")
+            labels: List[str] = []
+            for index, label in enumerate(raw_labels):
+                if not isinstance(label, dict) or not isinstance(label.get("name"), str):
+                    raise ValueError(
+                        f"Malformed label at index {index} for PR #{num}: expected object with string name"
+                    )
+                labels.append(label["name"])
             is_draft = bool(item.get("isDraft", False))
             # Keep draft/blocked entries in the CandidatePR result so the existing
             # selector reports its established skip reason, but do not enrich them.
@@ -1047,11 +1060,36 @@ class GitHubCLI:
                     "--json", "statusCheckRollup,comments",
                 ])
                 details = json.loads(detail_out)
-                for c in details.get("statusCheckRollup") or []:
+                if not isinstance(details, dict):
+                    raise ValueError(f"Malformed enrichment payload for PR #{num}: expected object")
+                raw_checks = details.get("statusCheckRollup")
+                if raw_checks is None:
+                    raw_checks = []
+                if not isinstance(raw_checks, list):
+                    raise ValueError(f"Malformed statusCheckRollup for PR #{num}: expected list or null")
+                for index, c in enumerate(raw_checks):
+                    if not isinstance(c, dict):
+                        raise ValueError(
+                            f"Malformed statusCheckRollup entry at index {index} for PR #{num}: expected object"
+                        )
                     name = c.get("name") or c.get("context") or ""
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
-                comments = [str(c.get("body") or "") for c in (details.get("comments") or [])]
+                raw_comments = details.get("comments")
+                if raw_comments is None:
+                    raw_comments = []
+                if not isinstance(raw_comments, list):
+                    raise ValueError(f"Malformed comments for PR #{num}: expected list or null")
+                for index, comment in enumerate(raw_comments):
+                    if not isinstance(comment, dict):
+                        raise ValueError(
+                            f"Malformed comment entry at index {index} for PR #{num}: expected object"
+                        )
+                    if comment.get("body") is not None and not isinstance(comment.get("body"), str):
+                        raise ValueError(
+                            f"Malformed comment body at index {index} for PR #{num}: expected string or null"
+                        )
+                comments = [c.get("body") or "" for c in raw_comments]
             candidates.append(CandidatePR(
                 number=num,
                 title=str(item.get("title") or ""),
