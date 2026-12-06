@@ -53,13 +53,13 @@ This record captures the AI-assisted implementation-authoring session associated
 
 The authorized implementing AI session is `6b15115d-90ac-83e8-8826-021cb6cb5d98`. This Work Item is specific to the M02 architecture convergence documentation work represented by PR #2863. It replaces the use of the earlier Work Item AID-2026-253 as the session-evidence record for this PR; it does not rewrite or retroactively alter that earlier Work Item.
 
-The declared repository baseline is `main` at `40afc35eb83761aa0f64dac893198bb064542a49`. At the evidence freeze, the PR head was `d28dc5d1c4eef59d7652fb06bde71331357ef911`. The Wave-16 corrective commit changes only the manifest scope and validation statements, the dependency-map direction and ownership wording, and this record; the head after that correction is recorded in the PR conversation evidence comment rather than here.
+The declared repository baseline is `main` at `40afc35eb83761aa0f64dac893198bb064542a49`. The pre-correction PR head for this consolidated correction is `05097347ccc7a29eaaf491bc215ec6d995555d03`; older snapshots such as `d28dc5d1c4eef59d7652fb06bde71331357ef911` are historical only. The new consolidated PR HEAD is the commit containing this record; its exact 40-character SHA is recorded in the PR body, not duplicated here, avoiding a self-reference loop.
 
 ## Actual AI input
 
 The coordinating party instructed the AI session to align the first six documents under `docs/architecture-convergence/` with the V3 frozen contract and the pinned `main@40afc35eb83761aa0f64dac893198bb064542a49` baseline.
 
-The instructions required Chinese and English content to be semantically equivalent, required the documents to declare `BILINGUAL-MANIFEST: COMPLETE`, prohibited invented commit SHAs or unsupported evidence claims, and limited the architecture-document change scope to these six files:
+The instructions required Chinese and English content to be semantically equivalent, required the documents to declare `BILINGUAL-MANIFEST: COMPLETE`, prohibited invented commit SHAs or unsupported evidence claims, and limited the architecture-document change scope to these six files. The frozen prompt snapshot itself also prohibits `14-ai-development/**`; it has not been edited to rewrite that historical instruction. Separately, repository-mandated CI gates require a narrow Session Evidence / Work-Item Registry carve-out: exactly the three files under `14-ai-development/work-items/AID-2027-055/**` (`manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`) and exactly this Work Item's single row in `14-ai-development/work-items/INDEX.md`. This carve-out is explicitly documented in the manifest and PR body. It does not authorize any other `14-ai-development/**` edit.
 
 1. `docs/architecture-convergence/README.md`
 2. `docs/architecture-convergence/STATUS-TRACKER.md`
@@ -70,7 +70,7 @@ The instructions required Chinese and English content to be semantically equival
 
 Following the three-party cold-start review conclusions, the instructions further required completion of Chinese mirrors, explicit historical-baseline labeling, consistent dependency-edge direction, and SOT-F evidence anchors. The session was also instructed to add `document_metadata` front matter to five designated documents and to keep unverified facts explicitly marked rather than treating them as established. Five architecture convergence documents received new `document_metadata` front matter; `ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md` already contained `document_metadata` at the declared base, so all six changed architecture convergence documents carry it at the frozen head.
 
-The prompt snapshot is recorded at `14-ai-development/work-items/AID-2027-055/prompt-v1.md`. Its supplied byte count and SHA-256 are recorded in the manifest. Prompt provenance remains `NOT_VERIFIED`; the recorded digest and byte count are not represented as independently verified by this session.
+The prompt snapshot is recorded at `14-ai-development/work-items/AID-2027-055/prompt-v1.md` and is frozen byte-for-byte. Its Git blob SHA remains `740831e6ffcfe16c077498647f2ff323aa820efd`; its recorded SHA-256 remains `f4ab0be1c5c264e0b0240af07da78aaaee9b7e290dd49527e3b5ee05dc2af1b5` and its recorded byte count remains 8201. Prompt provenance remains `NOT_VERIFIED`; preserving the snapshot does not independently verify its provenance.
 
 ## AI-visible output
 
@@ -92,11 +92,17 @@ The prompt snapshot is recorded at `14-ai-development/work-items/AID-2027-055/pr
    - `scripts/ci/check_prompt_commit_trace.py`: exit 0, with `AID-2027-055` at `PINNED_OK` and `initial_registration_eligible: true`.
    - `git diff --check`: exit status 0.
 
-   These are recorded as local results supplied for this Work Item. They are not a claim that this session independently reran every command against the final PR head.
+   These are historical local results supplied for this Work Item, tied to their original recorded validation snapshots/arguments (including the explicitly recorded BASE_SHA/HEAD_SHA where present). They predate the new consolidated correction commit. No local test or validation command is claimed as executed against the new frozen PR HEAD.
 
    The generated `--pin` delta to `00-governance/document-scope-registry.yaml` was reverted before the frozen head. No `00-governance/**` path is included in this PR's diff, and the DM-14 backlog re-pin belongs to the governance track rather than to this pure-architecture change.
 
-6. Prepared this PR-specific Work Item manifest and session-evidence record, binding the authorized implementing session, Issue #265, the supplied prompt snapshot digest and byte count, and the six architecture convergence reference documents.
+6. Prepared this PR-specific Work Item manifest and session-evidence record, binding the authorized implementing session, Issue #265, the frozen prompt snapshot digest and byte count, and the six architecture convergence reference documents.
+
+7. For the consolidated correction, updated the dependency-edge register's English and Chinese sections so each reciprocal relationship is expressed as distinct directed `consumer → prerequisite` edges. No bidirectional arrow remains in sections 3 or 3.1.
+
+8. Recorded the repository-mandated CI-gate Session Evidence / Work-Item Registry carve-out: exactly the three AID-2027-055 files and exactly one INDEX row. The frozen prompt was not edited. No other `14-ai-development/**` path was changed.
+
+9. The historical validation outcomes above were not rerun on the new consolidated PR HEAD; no test result is claimed for that commit.
 
 ## Evidence boundary
 
