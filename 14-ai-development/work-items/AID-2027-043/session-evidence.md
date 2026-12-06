@@ -101,6 +101,34 @@ lines, because they are what actually drove the deliverable:
 10. `# 批次 3C：guide 的单侧改动被双语门禁拒了，需要成对修改` — feed back
     `requires all counterparts changed in this PR` and let the producing session
     choose between widening the English sentence or reverting the Chinese one.
+11. `# 追加授权：把 AID-2027-043 的证据记录与登记行纳入本 PR` — the coordinating
+    Owner directive of 2026-12-06 scoped this PR to the M11 files **plus** the
+    `14-ai-development/work-items/AID-2027-043/` evidence package and this work
+    item's single row in `14-ai-development/work-items/INDEX.md`, because Session
+    Evidence, the work-item claim check and index membership are required gate
+    inputs. That is additional authorization granted after the executed prompt was
+    issued; it is not a rewrite of `prompt-v1.md`.
+12. `# 恢复 prompt-v1.md 的原始快照` — the Owner directive of 2026-12-06 held that
+    an executed prompt must not be edited in place, required restoration of its
+    originally registered bytes, and required later corrections to live outside the
+    prompt snapshot.
+13. `# 基线数量复核：三对无元数据文件，不是四个` — measured on the frozen baseline
+    `40afc35e`, `docs/en/07-agent-integration` and `docs/zh-CN/07-agent-integration`
+    each hold three `.md` files without `document_metadata`: three pairs, six files.
+    The original prompt's count of four does not match the measurement; the measured
+    result is recorded here and the prompt snapshot is not rewritten.
+
+## Scope authorization
+
+The writable scope actually used in this PR is the two documentation directories the
+executed prompt authorized, plus the work item's evidence package and its single
+INDEX registration row under the additional authorization recorded above. That
+extension is not part of the prompt's historical wording and is not claimed as such.
+
+`prompt-v1.md` has not been rewritten: its bytes remain those of the first registered
+snapshot, blob `c306a2cce35d06782d9efaa83b0f9a029a4022ba`, 4391 bytes. Facts that
+surfaced after the prompt was issued are recorded in this session evidence, never
+written back into the prompt snapshot.
 
 ## AI-visible output
 
