@@ -2,7 +2,7 @@ work_item_id: AID-2027-055
 title: "M02 PR #2863 architecture convergence documentation alignment and session evidence"
 class: "DOC/GOVERNANCE + ARCHITECTURE-CONVERGENCE"
 risk: R1
-risk_rationale: "This work changes only six non-normative architecture convergence documents and the PR-scoped AID-2027-055 work-item records; five architecture convergence documents receive new document_metadata front matter. It does not modify governance registry metadata, Rust code, scripts, or workflows. A failure can only leave a documentation gate red; it cannot create a false green by changing implementation or gate behavior."
+risk_rationale: "This work changes six non-normative architecture convergence documents and only the repository-mandated Session Evidence / Work-Item Registry carve-out: the three AID-2027-055 records and this Work Item’s single INDEX row. The frozen prompt snapshot is preserved byte-for-byte. No other 14-ai-development/** path, governance path, Rust code, script, benchmark, or workflow is changed."
 
 status: DISPATCHED
 id_status: PROVISIONAL
@@ -32,12 +32,14 @@ scope:
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md"
     - "Add document_metadata front matter to the five designated architecture convergence documents."
     - "Record PR-specific AI session evidence and the executed prompt snapshot binding for AID-2027-055."
+    - "Repository-mandated CI-gate carve-out only: maintain exactly the three files under 14-ai-development/work-items/AID-2027-055/** (manifest.yaml, prompt-v1.md, session-evidence.md) and exactly this Work Item’s single row in 14-ai-development/work-items/INDEX.md. The frozen prompt-v1.md is preserved byte-for-byte; these are Session Evidence / Work-Item Registry records, not unauthorized architecture-track edits."
   out_of_scope:
     - "Rust source code, runtime behavior, database schema, and production implementation."
     - "Scripts, CI workflows, and gate implementation."
     - "Changes to Issue #265 body or state."
     - "PR merge, production release authorization, and acceptance authority assignment."
     - "Any claim that documentation approval establishes implementation completion or production readiness."
+    - "Every other path under 14-ai-development/**, including any other Work Item, registry row, or track document."
   contract:
     - "Use main@40afc35eb83761aa0f64dac893198bb064542a49 as the declared base."
     - "Keep all six architecture convergence documents non-normative."
@@ -57,13 +59,22 @@ evidence:
   - type: "local_validation"
     description: "The local check_line_endings.py run reported 0 violations."
     verification_status: "PASS_REPORTED_BY_OPERATOR_NOT_INDEPENDENTLY_RERUN"
+  - type: "scope_boundary"
+    description: "The only 14-ai-development/** carve-out is the repository-mandated Session Evidence / Work-Item Registry exception: exactly manifest.yaml, prompt-v1.md, and session-evidence.md under AID-2027-055, plus exactly one AID-2027-055 row in work-items/INDEX.md. The frozen prompt snapshot remains byte-for-byte unchanged (Git blob 740831e6ffcfe16c077498647f2ff323aa820efd; SHA-256 f4ab0be1c5c264e0b0240af07da78aaaee9b7e290dd49527e3b5ee05dc2af1b5). No other 14-ai-development/** path is changed."
+    verification_status: "SCOPE_CARVEOUT_EXPLICITLY_RECORDED; FROZEN_PROMPT_BLOB_PRESERVED"
   - type: "local_validation"
-    description: "The local git diff --check command exited with status 0."
+    description: "The local git diff --check command exited with status 0; this is a historical result and was not rerun against the new consolidated PR head."
     verification_status: "PASS_REPORTED_BY_OPERATOR_NOT_INDEPENDENTLY_RERUN"
 
 documentation:
+  - path: "14-ai-development/work-items/AID-2027-055/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-055/prompt-v1.md"
+    relationship: frozen_prompt_snapshot
   - path: "14-ai-development/work-items/AID-2027-055/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/INDEX.md"
+    relationship: registry
   - path: "docs/architecture-convergence/README.md"
     relationship: reference
   - path: "docs/architecture-convergence/STATUS-TRACKER.md"
@@ -91,7 +102,7 @@ session_evidence:
 
 implementation:
   status: IN_PROGRESS
-  summary: "Authored the six-file M02 architecture convergence documentation change, including bilingual alignment, historical baseline and evidence-boundary corrections, dependency-edge direction normalization, SOT-F evidence anchors, and document metadata work. Local gate outcomes are recorded as operator-reported results; this manifest does not claim PR merge, production release authorization, or complete CI passage."
+  summary: "Authored the six-file M02 architecture convergence documentation change and maintained only the repository-mandated Session Evidence / Work-Item Registry carve-out: the three AID-2027-055 files and its single INDEX row. The prompt-v1.md snapshot is frozen and unchanged. Historical validation outcomes remain tied to their original snapshots; no tests are claimed against the new consolidated PR HEAD. No unauthorized 14-ai-development/** edits were made."
   files_changed:
     - "docs/architecture-convergence/README.md"
     - "docs/architecture-convergence/STATUS-TRACKER.md"
@@ -99,6 +110,10 @@ implementation:
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CANONICAL-TRANSACTION.md"
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONTRACT-DEPENDENCY-MAP.md"
     - "docs/architecture-convergence/ARCH-CONVERGENCE-001-CONFLICT-REGISTER.md"
+    - "14-ai-development/work-items/AID-2027-055/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-055/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-055/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
   tests: []
 
 review:

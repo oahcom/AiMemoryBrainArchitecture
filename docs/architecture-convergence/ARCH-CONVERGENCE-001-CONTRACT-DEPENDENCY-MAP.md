@@ -98,14 +98,17 @@ For this authority map, the “Depends on” column uses the same direction as t
 |---|---|---|---|
 | D → B | Canonical schema depends on B domain identities and the Fact/Claim shape | B ADR-001 and D Canonical Store both mark Fact/Claim ADR-BLOCKED | Governance decision and D consumer acceptance |
 | E → B | Compiler output depends on B's candidate-neutral proposition semantics until the canonical model is approved | E uses candidate/neutral proposal boundary | Exact candidate envelope and version contract |
-| D ↔ Storage | Canonical fence/admission and final visibility must share a linearizable ordering mechanism | Storage L1 Option A selected; L4 engine/deployment OPEN | Exact D/Storage row ownership, schema, transaction and recovery proof |
+| D → Storage | D canonical fence/admission and final visibility depend on Storage's shared linearizable transaction substrate | Storage L1 Option A selected; L4 engine/deployment OPEN | D semantic ownership and exact Storage transaction/recovery proof |
+| Storage → D | Storage fence projection and canonical visibility records depend on D-issued fence authority and semantic ownership | D Fence authority is recorded as the semantic owner | Exact D/Storage row ownership, schema and recovery proof |
 | E → D | E producer registration/publication depends on D admission and fencing | D producer admission and E derived registration contracts exist on branches | Current exact APIs and atomic commit evidence |
 | D/E/F/G/H/Storage → I | Protected operations depend on I authorization, revocation, Forget governance and target inventory | I PermissionEpoch and global inventory contracts | Complete producer/recipient inventory and consumer conformance |
 | F → D/I | Candidate retrieval and cache/index return depend on current D Forget and I permission state | F suppression/invalidation contracts; D/I fence/epoch definitions | Exact final-read linearization and rebuild/restore tests |
 | G → F/I/D | Context assembly depends on authorized, visible canonical references supplied through F and validated against I/D authority | G Applied contract requires own ContextVersion and D/I predicates | Exact read-to-context race and current-use checks |
-| C ↔ H | Provider outcome and authenticated wire envelope require lossless identity and outcome mapping | C schema 1.0.1, H schema 1.2.15 and mapping reviews | H/C tree-currentness, exact field mapping and Owner acceptance |
+| C → H | C provider-outcome processing depends on H's authenticated wire/evidence envelope | C schema 1.0.1, H schema 1.2.15 and mapping reviews | H/C tree-currentness, exact field mapping and Owner acceptance |
+| H → C | H evidence transport depends on C's provider request/outcome identity mapping | C schema 1.0.1, H schema 1.2.15 and mapping reviews | Exact field mapping and both Owners' acceptance |
 | G → C/H/I/D/Storage | Full Applied depends on exact provider request, authenticated evidence, authorization, Forget and applicable COC/Storage terminal evidence | G Phase 3.8.22 draft lists all evidence joins | C/H/G/I/D/Storage exact-version acceptance and physical test |
-| Storage ↔ COC | JF-10 requires durable prepared participant and recovery evidence; COC is not silently folded into SQL | Storage branch contains JF-10 probes and COC design | Production topology and crash/failover/restore proof |
+| Storage → COC | Storage recovery depends on COC prepared-participant and terminal recovery evidence required by JF-10 | Storage branch contains JF-10 probes and COC design | Production topology and crash/failover/restore proof |
+| COC → Storage | COC coordination depends on Storage's durable participant state and visibility/outcome evidence | Storage branch contains JF-10 probes and COC design | Production topology and crash/failover/restore proof |
 
 ### 3.1 Dependency edges — Chinese mirror / 依赖边中文镜像
 
@@ -113,14 +116,17 @@ For this authority map, the “Depends on” column uses the same direction as t
 |---|---|---|---|
 | D → B | Canonical Schema 依赖 B 的领域身份和 Fact/Claim 形态 | B ADR-001 与 D Canonical Store 均标记 Fact/Claim ADR-BLOCKED | 治理决议及 D 消费者接受 |
 | E → B | Canonical 模型获批前，Compiler 输出依赖 B 的候选中立命题语义 | E 使用 candidate/neutral proposal 边界 | 精确候选 envelope 和版本合同 |
-| D ↔ Storage | Canonical fence/admission 与最终可见性必须共享线性化顺序机制 | Storage L1 Option A 已选；L4 引擎/部署仍 OPEN | D/Storage 行所有权、schema、事务及恢复证明 |
+| D → Storage | D 规范 fence/准入及最终可见性依赖 Storage 的共享线性化事务底座 | Storage L1 Option A 已选；L4 引擎/部署仍 OPEN | D 语义所有权及精确 Storage 事务/恢复证明 |
+| Storage → D | Storage fence 投影和规范可见性记录依赖 D 签发的 fence 权威及语义所有权 | D Fence 权威登记为语义 Owner | 精确 D/Storage 行所有权、schema 及恢复证明 |
 | E → D | E producer 注册/发布依赖 D 准入并受 D fence 约束 | D producer admission 和 E derived registration 合同存在于分支 | 当前精确 API 和原子提交证据 |
 | D/E/F/G/H/Storage → I | 受保护操作依赖 I 的授权、撤销、Forget 治理和目标清单 | I PermissionEpoch 与 global inventory 合同 | 完整 producer/recipient 清单及消费者符合性 |
 | F → D/I | 候选检索和 cache/index 返回依赖当前 D Forget 与 I 权限状态 | F suppression/invalidation 合同；D/I fence/epoch 定义 | 最终读取线性化及 rebuild/restore 测试 |
 | G → F/I/D | Context 组装依赖经 F 提供、并由 I/D 权威验证的已授权且可见的 canonical 引用 | G Applied 合同要求自身 ContextVersion 和 D/I 谓词 | 读取到 Context 之间的竞态及当前使用检查 |
-| C ↔ H | Provider outcome 与认证 wire envelope 需要无损身份和结果映射 | C schema 1.0.1、H schema 1.2.15 及 mapping review | H/C tree 当前性、精确字段映射及 Owner 接受 |
+| C → H | C Provider outcome 处理依赖 H 的认证 wire/evidence envelope | C schema 1.0.1、H schema 1.2.15 及 mapping review | H/C tree 当前性、精确字段映射及 Owner 接受 |
+| H → C | H 证据传输依赖 C 的 Provider request/outcome 身份映射 | C schema 1.0.1、H schema 1.2.15 及 mapping review | 精确字段映射及双方 Owner 接受 |
 | G → C/H/I/D/Storage | Full Applied 依赖精确 Provider 请求、认证证据、授权、Forget 和适用的 COC/Storage terminal 证据 | G Phase 3.8.22 draft 列出全部证据关联 | C/H/G/I/D/Storage 精确版本接受及物理测试 |
-| Storage ↔ COC | JF-10 要求持久化 prepared participant 与恢复证据；COC 不得被静默折叠进 SQL | Storage 分支包含 JF-10 probes 和 COC 设计 | 生产拓扑及 crash/failover/restore 证明 |
+| Storage → COC | Storage 恢复依赖 JF-10 要求的 COC prepared-participant 与终态恢复证据 | Storage 分支包含 JF-10 probes 和 COC 设计 | 生产拓扑及 crash/failover/restore 证明 |
+| COC → Storage | COC 协调依赖 Storage 的持久 participant 状态及可见性/结果证据 | Storage 分支包含 JF-10 probes 和 COC 设计 | 生产拓扑及 crash/failover/restore 证明 |
 
 ## 4. End-to-end dependency chain / 端到端依赖链
 
