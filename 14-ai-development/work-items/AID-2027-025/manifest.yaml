@@ -93,14 +93,14 @@ documentation:
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "NOT_RECORDED"
+    implementing_ai_session: "6b1510a8-2ae8-83ec-bb71-db0b06221b96"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-025/prompt-v1.md"
     executed_prompt_sha256: "897d179e9a35498490845c82a367da5c68b488d731227e8b7e0dfc8cd93ccd3b"
     executed_prompt_bytes: 27814
+    prompt_file_blob_sha: "d324274a47289c92327fc7c9b1a32f54968265c2"
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-025/session-evidence.md"
-
 implementation:
   status: BLOCKED
   summary: >-
@@ -134,13 +134,10 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_RECORDED
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
-  blocker_reason: >-
-    Prompt snapshot provenance is not independently verified; Work Item
-    membership and claim gates cannot be satisfied under the current Owner
-    restrictions.
+  blocker_reason: "Independent exact-Head review has not been assigned; Owner acceptance remains unassigned."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
