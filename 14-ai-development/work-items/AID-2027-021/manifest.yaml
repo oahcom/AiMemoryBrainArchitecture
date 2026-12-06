@@ -17,6 +17,11 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 
+prompt_sha256: "a5110bb1f85889869c05cddcd236fcbddc7dc01046a2a9529771540402ee6c39"
+prompt_file: "14-ai-development/work-items/AID-2027-021/prompt-v1.md"
+prompt_file_blob_sha: "cdff5d11d9bad354ca8e4affe129138744bf3451"
+prompt_commit_trace_initial_registration: true
+
 scope:
   objective: >-
     Make the cross-module conformance guide and the three docs/13 engineering-decision
