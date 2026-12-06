@@ -27,11 +27,9 @@
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-canonical-semantics-matrix.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-complexity-assessment.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md
-13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/evidence/README.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/evidence/official-reference-validation.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/existing-domain-model-baseline.md
-13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/latest-cross-owner-source-reconciliation.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/mature-domain-model-research.md
 13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/post-merge-currentness-and-governance-reconciliation.md
