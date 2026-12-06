@@ -29,8 +29,9 @@
 1. 必须由 worker 和两名独立冷启动 reviewer 组成三方审查，三个 UUID 互不相同：`worker_session`、`reviewer_1`、`reviewer_2`。两名 reviewer 均须在 `so-mcp` 留下 `session.create` 记录。
 2. 审查必须覆盖六个维度：正确性与契约、架构与兼容性、安全与信任边界、并发与隔离、持久性与恢复、测试与治理。
 3. 必须取得连续两轮零缺陷 `APPROVE`。任何缺陷均重置连续轮次计数。两名 reviewer 必须针对同一精确 HEAD 审查；HEAD 每次变化后重新审查。
-4. 每名 reviewer 的提示词必须明确包含仓库 `oahcom/AiMemoryBrainArchitecture`、PR 编号 `#<N>`、精确 40 字符 `head_sha`，以及明确的 review/audit 意图（例如独立冷启动 PR 审查和对抗式安全审计）。
-5. 必须将证据 HTML 注释放入 PR Conversation comment。`scripts/ci/release_train.py` **只读取 `pr.comments`，不读取 PR body**。
+4. 每名 reviewer 的提示词必须明确包含仓库 `oahcom/AiMemoryBrainArchitecture`、PR 编号 `#<N>`、精确 40 字符 `head_sha`，以及明确的 review/audit 意图（例如独立冷启动 PR 审查和对抗式安全审计）。每名 reviewer 必须审查该精确 HEAD。
+5. 单名冷启动 PR reviewer 只需在普通正文末尾单独输出且仅输出以下一行之一：`Final Verdict: APPROVE` 或 `Final Verdict: REJECT`。该行不得位于代码块或引用块中。给出 `APPROVE` 时，不得添加任何非 `APPROVE` 的 `Status:`、`Conclusion:`、`Decision:` 或 `结论:` 键值行，也不得出现 `cannot approve`、`不予批准` 等禁用否定短语。
+6. 不要求单名 reviewer 自行生成 `AIMBA_REVIEW_EVIDENCE` 区块。协调方负责汇总证据，包括全部五个解析器必需字段和六个生产环境来源与回退验证字段，并仅将完整区块作为 HTML 注释放入 PR Conversation comment。`scripts/ci/release_train.py` **只读取 `pr.comments`，不读取 PR body**。
 
 ## 4. 精确机器审查证据
 

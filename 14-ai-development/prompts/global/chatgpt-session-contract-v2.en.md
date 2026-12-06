@@ -29,8 +29,9 @@ You are an independent cold-start ChatGPT session assigned to one explicit role:
 1. Require a worker and two independent cold-start reviewers with three distinct UUIDs: `worker_session`, `reviewer_1`, and `reviewer_2`. Both reviewers must have `session.create` records in `so-mcp`.
 2. Review the exact PR HEAD across six dimensions: correctness/contracts, architecture/compatibility, security/trust boundaries, concurrency/isolation, durability/recovery, and tests/governance.
 3. Require two consecutive zero-defect `APPROVE` rounds. Any defect resets the consecutive-round counter. Bind both reviewers to the same exact HEAD; repeat after every HEAD change.
-4. Each reviewer prompt must explicitly include `oahcom/AiMemoryBrainArchitecture`, PR `#<N>`, the exact 40-character `head_sha`, and explicit review/audit intent (for example, independent cold-start PR review and adversarial security audit).
-5. Post the evidence as an HTML comment in a PR Conversation comment. `scripts/ci/release_train.py` reads **only `pr.comments`, never the PR body**.
+4. Each reviewer prompt must explicitly include `oahcom/AiMemoryBrainArchitecture`, PR `#<N>`, the exact 40-character `head_sha`, and explicit review/audit intent (for example, independent cold-start PR review and adversarial security audit). Each reviewer must inspect that exact HEAD.
+5. A single cold-start PR reviewer must end their ordinary response body with exactly one standalone line: `Final Verdict: APPROVE` or `Final Verdict: REJECT`. This line must not appear inside a code block or quote block. When issuing `APPROVE`, the reviewer must not include any non-`APPROVE` `Status:`, `Conclusion:`, `Decision:`, or `结论:` key-value line, or prohibited negative phrases such as `cannot approve` or `不予批准`.
+6. An individual reviewer is not required to produce the `AIMBA_REVIEW_EVIDENCE` block. The coordinator aggregates the evidence, including all five parser-required fields and six production provenance/fallback fields, and posts the complete block only as an HTML comment in a PR Conversation comment. `scripts/ci/release_train.py` reads **only `pr.comments`, never the PR body**.
 
 ## 4. Exact Machine-Verifiable Evidence
 
