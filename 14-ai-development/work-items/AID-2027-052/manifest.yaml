@@ -55,114 +55,213 @@ scope:
 evidence:
   - type: ci_check
     description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69,
+      base 40afc35eb83761aa0f64dac893198bb064542a49:
       all six required contexts reported SUCCESS:
-      rust-workspace-test, BMCP conformance suite (hard gate),
-      GOV-DOC-001 structural checks, rt-gates, crate-layering,
-      and Test reachability.
+      rust-workspace-test (run 47640266387),
+      BMCP conformance suite (hard gate) (run 47640266237),
+      GOV-DOC-001 structural checks (run 47640266280),
+      rt-gates and crate-layering (run 47640266304),
+      and Test reachability (run 47640266232).
     verification_status: VERIFIED
+
   - type: ci_check
     description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      Session Evidence workflow SUCCESS, run 47633668401.
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Session Evidence workflow SUCCESS, run 47640266211.
+      Both Session Evidence self-test (head) and self-test (base)
+      jobs reported SUCCESS.
     verification_status: VERIFIED
+
   - type: ci_check
     description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      Work Item manifest schema (read-only baseline) workflow SUCCESS,
-      job in run 47633013322.
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Session identity preflight and Session identity ratchet both
+      reported SUCCESS, run 47640266344.
     verification_status: VERIFIED
-  - type: ci_check
-    description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      Bilingual docs coverage (ratchet) SUCCESS, run 47633668425.
-    verification_status: VERIFIED
-  - type: ci_check
-    description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      Work item ID claim workflow SUCCESS, run 47633012913, after the official
-      claim operation returned "CLAIMED AID-2027-052; A authority;
-      B projection updated" with exit code 0.
-    verification_status: VERIFIED
+
   - type: local_test
     description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      scripts/ci/check_work_item_claims.py --pull-request 2851 reported
-      PASS with claim_refs=368, checked=1, historical=0, quarantined=0,
-      violations=0, exit code 0.
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      scripts/ci/check_session_identity.py --preflight
+      --base-ref 40afc35eb83761aa0f64dac893198bb064542a49
+      reported SESSION IDENTITY PREFLIGHT: 1 changed entries,
+      0 violations; RESULT: PASS; exit code 0.
     verification_status: VERIFIED
+
   - type: prompt_commit_trace
     description: >-
-      Initial-registration prompt evidence for this new Work Item: prompt_file,
-      prompt_sha256 and prompt_file_blob_sha pin the immutable prompt blob;
-      prompt_commit_trace_initial_registration is true, and no implementation
-      commit is claimed for this documentation-only change.
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      prompt_file is pinned to
+      14-ai-development/work-items/AID-2027-052/prompt-v1.md.
+      Its Git blob SHA is c046991017cb3ac6a7e46c8ef7ecd9752bd0273b;
+      the blob contains 7055 bytes and SHA-256
+      4759abedcd337409003720cd09cb395688e8595831fc9d0690ce6d23348b9878.
+      prompt_commit_trace_initial_registration is true.
+      The local prompt-to-commit trace checker exited 0 with
+      ratchet_violations: []. The AID-2027-052 row is
+      primary_status NO_TRACE, findings [commit_absent],
+      prompt_dimension PINNED_OK, commit_dimension ABSENT,
+      initial_registration_eligible true. This is the accepted
+      initial-registration case: the immutable prompt blob is pinned,
+      while no implementation commit is claimed for this
+      documentation-only change. Prompt-to-commit trace (ratchet)
+      CI reported SUCCESS in run 47640266237.
     verification_status: VERIFIED
+
   - type: ci_check
     description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      GOV-DOC-002 metadata checks FAILURE with six DM-01 findings
-      for the modified research documents. This remains unresolved
-      and is not represented as passed or waived. Adding metadata
-      would make the declared-backlog baseline stale and require a
-      governance re-pin outside this work item's authorized scope.
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Work item ID claim workflow SUCCESS, run 47640266283.
+      The official claim operation returned
+      CLAIMED AID-2027-052; A authority; B projection updated,
+      exit code 0. The A claim ref is
+      refs/heads/aid-claims/AID-2027-052 at
+      00d8529814b68e6c0f8b174c9ec173c8ed49e3c2.
+    verification_status: VERIFIED
+
+  - type: local_test
+    description: >-
+      HISTORICAL HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
+      scripts/ci/check_work_item_claims.py --pull-request 2851
+      reported PASS with claim_refs=368, checked=1, historical=0,
+      quarantined=0, violations=0, exit code 0. This local result
+      is retained as historical evidence; the current measured-head
+      Work item ID claim CI result is recorded separately above.
+    verification_status: VERIFIED
+
+  - type: ci_check
+    description: >-
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Work Item manifest schema (read-only baseline),
+      Work Item registry validator (hard gate), and
+      Schema non-empty audit (hard gate) all reported SUCCESS
+      in run 47640266237. The manifest schema job completed
+      its validation and test steps successfully.
+    verification_status: VERIFIED
+
+  - type: local_test
+    description: >-
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      scripts/ci/check_work_item_manifest_schema.py
+      --tree HEAD --baseline ... exited 0 and reported
+      new_manifest_noncompliance: 0 and regressions: 0.
+    verification_status: VERIFIED
+
+  - type: ci_check
+    description: >-
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Bilingual docs coverage (ratchet) SUCCESS,
+      run 47640266237. Module documentation map (hard gate)
+      and public-api-snapshot also reported SUCCESS in that run.
+    verification_status: VERIFIED
+
+  - type: ci_check
+    description: >-
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Branch freshness vs base SUCCESS, run 47640266251;
+      Required context drift SUCCESS, run 47640266445;
+      Fence/Cursor single-issuer gate (advisory) SUCCESS,
+      run 47640266237.
+    verification_status: VERIFIED
+
+  - type: ci_check
+    description: >-
+      CURRENT HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      GOV-DOC-002 metadata checks FAILURE, run 47640266288.
+      The CI job first failed in step 9, "Enforce work-item uniqueness
+      against the current target base" (defined at
+      .github/workflows/document-management.yml line 83).
+      Its uniqueness checker reported the unrelated external claim
+      violation AID-2027-020: exactly one of records/ or attestations/
+      must exist, but neither exists. Because this step failed, the
+      subsequent "Validate document metadata (changed files must be
+      classified)" step was SKIPPED; the six DM-01 findings below
+      are not output from that skipped CI step.
+
+      Independently, on the local worktree at this head,
+      `python scripts/check_document_management.py --require-changed
+      40afc35eb83761aa0f64dac893198bb064542a49` returned
+      `FAIL: 6 error(s)`, exit code 1: DM-01 missing document_metadata
+      blocks in each of the six research documents modified by this PR:
+      PRODUCT-FIRST-001-INTEGRATION-REVIEW.md and
+      PRODUCT-FIRST-001-SESSION-02-DURABLE-EXECUTION.md through
+      PRODUCT-FIRST-001-SESSION-06-SIMPLIFICATION.md.
+      These six findings arise because these six files are changed
+      relative to the supplied base. They are not reproduced by running
+      the same changed-files command on the unchanged base; that would
+      be an empty increment (exit code 3).
+
+      Adding document_metadata would trigger DM-14 because the declared
+      backlog baseline would become stale and require a governance
+      re-pin under 00-governance/**, which is outside this PR's
+      authorized scope. The metadata check remains FAILED; no metadata
+      exception, re-pin, or waiver is claimed.
     verification_status: FAILED
+
   - type: ci_check
     description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      Repository hygiene FAILURE. The reported condition is also
-      present on main and is recorded as existing repository debt;
-      the local finding is
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Work-item claim uniqueness job FAILURE,
+      run 47640266288. The CI log reports
+      CLAIM_INVALID AID-2027-020:
+      exactly one of records/ or attestations/ must exist,
+      with record=False and attestation=False.
+      The supplied same-checker reproduction on
+      base=origin/main and head=origin/main reports the same
+      AID-2027-020 condition and an analogous AID-2027-063
+      condition. The current CI violation does not identify
+      AID-2027-052; the separate Work item ID claim workflow
+      for AID-2027-052 is SUCCESS. This uniqueness job remains
+      FAILED and is not represented as passed.
+    verification_status: FAILED
+
+  - type: ci_check
+    description: >-
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Repository hygiene (hard gate) FAILURE,
+      run 47640266232. The reported finding is
       14-ai-development/work-items/AID-2026-1013/manifest.yaml:
-      REVIEW_NODE_NOT_MAPPING, a file outside this change. This
-      evidence does not claim the check passed.
+      REVIEW_NODE_NOT_MAPPING. This path is outside the PR diff.
+      The supplied same-parameter base reproduction reports the
+      same finding on base. The workflow log records
+      review_contract_base_findings=1,
+      review_contract_head_findings=1, and
+      review_contract_new_findings=1; therefore this workflow
+      remains explicitly FAILED rather than being described as
+      a successful or clean baseline check.
     verification_status: FAILED
+
   - type: ci_check
     description: >-
-      CURRENT HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
-      Test reachability canary FAILURE while the required
-      Test reachability context reported SUCCESS.
+      MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69:
+      Test reachability (canary) FAILURE, run 47640266393.
+      The required Test reachability job in run 47640266232
+      reported SUCCESS. The canary failure is in the daily
+      release-train integration helper self-test:
+      test_noop_rerun_keeps_already_released_today_branch_locked
+      raised TypeError because local_remote_run() received
+      an unexpected keyword argument 'timeout'. The canary
+      remains FAILED and is not conflated with the required
+      Test reachability result.
     verification_status: FAILED
+
   - type: ci_check
     description: >-
-      HISTORICAL HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7 before this
-      record: Session identity preflight reported FAILURE with
-      SESSION_EVIDENCE_ID_MISSING because this evidence file did not contain
-      the exact implementing_ai_session line. Prompt-to-commit trace (ratchet)
-      reported NEW_FINDINGS:AID-2027-052:NO_TRACE because no immutable prompt
-      pin was declared. Both records were corrected in the commit that
-      contains this evidence entry; their status is re-established by CI at
-      that new head and is not asserted here.
-    verification_status: FAILED
-  - type: ci_check
-    description: >-
-      HISTORICAL BASELINE ONLY — PR head cadf0c847fcef1a2e440037d307d810b5d6a1f63:
-      all six required contexts were reported green. This result is retained
-      only as historical evidence and does not establish the status of
-      current head 170fe9c0f2554acb4c0ea5d7e440651917717ee7.
-    verification_status: VERIFIED
-  - type: ci_check
-    description: >-
-      HISTORICAL BASELINE ONLY — PR head cadf0c847fcef1a2e440037d307d810b5d6a1f63:
-      Session Evidence workflow SUCCESS, run 47629099028.
-      This result does not replace the current-head Session Evidence result.
-    verification_status: VERIFIED
-  - type: local_test
-    description: >-
-      HISTORICAL BASELINE ONLY — scripts/check_bilingual_docs.py was run with
-      BASE_SHA 40afc35eb83761aa0f64dac893198bb064542a49 and
-      HEAD_SHA cadf0c847fcef1a2e440037d307d810b5d6a1f63.
-      Output: "Bilingual documentation and prompt-library gate: PASS
-      (6 changed paths inspected)"; exit code 0.
-    verification_status: VERIFIED
-  - type: local_test
-    description: >-
-      HISTORICAL BASELINE ONLY — scripts/test_check_work_item_manifest_schema.py
-      completed with 42 tests passing; pytest scripts/test_build_legacy_ledger.py
-      completed with 7 tests passing; test_autofill_work_item_manifests.py
-      completed with 12 tests passing; test_apply_manifest_proposals.py
-      completed with 60 tests passing. These results are not represented as
-      tests run against current head 170fe9c0f2554acb4c0ea5d7e440651917717ee7.
+      HISTORICAL HEAD 170fe9c0f2554acb4c0ea5d7e440651917717ee7:
+      Session identity preflight failed with
+      SESSION_EVIDENCE_ID_MISSING because session-evidence.md
+      lacked the exact implementing_ai_session declaration.
+      Prompt-to-commit trace (ratchet) reported
+      NEW_FINDINGS:AID-2027-052:NO_TRACE because the immutable
+      prompt pin had not yet been declared. Both conditions
+      were corrected in the subsequent changes included in
+      measured head 945fe8795dee3b3895762b1cfb635683d06b3d69.
+      On that measured head, session identity preflight and
+      ratchet are SUCCESS, and prompt-to-commit trace (ratchet)
+      is SUCCESS. This record describes the earlier failures
+      and their verified resolution; it does not claim any
+      status after the measured head.
     verification_status: VERIFIED
 
 documentation:
