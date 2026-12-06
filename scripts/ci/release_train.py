@@ -1278,12 +1278,15 @@ def run_release_train(
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
     session_db: Optional[str] = DEFAULT_SESSION_DB,
+    status_file: Optional[str] = None,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
     with (
         os.fdopen(lock_fd, "r+", encoding="utf-8") as lf,
-        release_train_status.train_status_scope(lock_file, dry_run=dry_run) as _train_status,
+        release_train_status.train_status_scope(
+            lock_file, dry_run=dry_run, status_file=status_file
+        ) as _train_status,
         contextlib.ExitStack() as release_guard,
     ):
         _acquire_flock_with_retry(
@@ -2245,12 +2248,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--session-db", default=DEFAULT_SESSION_DB, help="Read-only path to so-mcp work-items.sqlite3 (mandatory in strict mode)")
     args = parser.parse_args(argv)
     if args.preflight:
-        result = release_train_status.run_preflight(
-            args.repo, pr_number=args.pr,
-            lock_file=args.lock_file, status_file=args.status_file,
-        )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return int(args.pr is not None and not result.get("eligible", False))
+        try:
+            result = release_train_status.run_preflight(
+                args.repo, pr_number=args.pr,
+                lock_file=args.lock_file, status_file=args.status_file,
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return int(args.pr is not None and not result.get("eligible", False))
+        except Exception as exc:
+            print(json.dumps(
+                {"error": release_train_status._safe_error(str(exc))},
+                ensure_ascii=False,
+                indent=2,
+            ))
+            return 1
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
         return 0
@@ -2267,6 +2278,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         chatgpt_eval_cmd=args.chatgpt_eval_cmd,
         approval_issue=args.approval_issue,
         session_db=args.session_db,
+        status_file=args.status_file,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

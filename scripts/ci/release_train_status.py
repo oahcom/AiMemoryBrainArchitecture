@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import errno
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 DEFAULT_STATUS_FILE = "/var/lib/aimba-release-train/status.json"
+MAX_LOCK_HOLD_SECONDS = 5400
 
 
 def status_path_for_lock(lock_file: str) -> Path:
@@ -79,7 +81,7 @@ def write_train_status(
             try:
                 ejected.append({
                     "number": int(item["number"]),
-                    "reason": str(item.get("reason") or "")[:200],
+                    "reason": _safe_error(item.get("reason") or "")[:200],
                 })
             except (KeyError, TypeError, ValueError):
                 continue
@@ -136,8 +138,17 @@ def read_train_status(status_path: Any) -> Optional[Dict[str, Any]]:
 
 
 class _TrainStatusScope:
-    def __init__(self, lock_file: str, dry_run: bool):
-        self.path = status_path_for_lock(lock_file)
+    def __init__(
+        self,
+        lock_file: str,
+        dry_run: bool,
+        status_file: Optional[str] = None,
+    ):
+        self.path = (
+            Path(status_file)
+            if status_file
+            else status_path_for_lock(lock_file)
+        )
         self.dry_run = dry_run
         self.running = False
         self.finished = False
@@ -228,8 +239,9 @@ def train_status_scope(
     lock_file: str,
     *,
     dry_run: bool = False,
+    status_file: Optional[str] = None,
 ) -> _TrainStatusScope:
-    return _TrainStatusScope(lock_file, dry_run)
+    return _TrainStatusScope(lock_file, dry_run, status_file=status_file)
 
 
 def classify_train_state(
@@ -240,11 +252,57 @@ def classify_train_state(
     today_branch_locked: bool,
     staging_branch_active: bool,
     local_status: Optional[Dict[str, Any]] = None,
+    now: Optional[dt.datetime] = None,
 ) -> Dict[str, Any]:
-    running = staging_branch_active or (
+    local_running = (
         isinstance(local_status, dict)
         and local_status.get("state") == "running"
     )
+
+    if local_running:
+        pid = local_status.get("pid")
+        if pid is not None:
+            try:
+                pid = int(pid)
+                if pid <= 0:
+                    local_running = False
+                else:
+                    try:
+                        os.kill(pid, 0)
+                    except ProcessLookupError:
+                        local_running = False
+                    except PermissionError:
+                        pass
+                    except OSError as exc:
+                        if exc.errno == errno.ESRCH:
+                            local_running = False
+                        elif exc.errno == errno.EPERM:
+                            pass
+            except (TypeError, ValueError, OverflowError):
+                local_running = False
+
+    if local_running:
+        updated_at = local_status.get("updated_at")
+        if isinstance(updated_at, str) and updated_at.strip():
+            try:
+                updated_dt = dt.datetime.fromisoformat(
+                    updated_at.strip().replace("Z", "+00:00")
+                )
+                if updated_dt.tzinfo is None:
+                    updated_dt = updated_dt.replace(tzinfo=dt.timezone.utc)
+
+                ref_now = now or dt.datetime.now(dt.timezone.utc)
+                if ref_now.tzinfo is None:
+                    ref_now = ref_now.replace(tzinfo=dt.timezone.utc)
+
+                local_running = (
+                    (ref_now - updated_dt).total_seconds()
+                    <= MAX_LOCK_HOLD_SECONDS
+                )
+            except (TypeError, ValueError, OverflowError):
+                local_running = False
+
+    running = staging_branch_active or local_running
 
     if running:
         state = "TRAIN_RUNNING"
@@ -292,6 +350,7 @@ def evaluate_pr_boarding(
     train_state: Dict[str, Any],
     required_checks: Sequence[str],
     repo: str = "oahcom/AiMemoryBrainArchitecture",
+    require_ready_label: bool = False,
 ) -> Dict[str, Any]:
     import release_train as rt
 
@@ -321,7 +380,7 @@ def evaluate_pr_boarding(
     allowed_bases = (
         {"main", expected} if expected else {"main"}
     )
-    if base not in allowed_bases:
+    if expected is not None and base not in allowed_bases:
         reasons.append(
             f"Base branch mismatch: expected {expected!r}, found {base!r}."
         )
@@ -330,7 +389,7 @@ def evaluate_pr_boarding(
     if blocked:
         reasons.append("Blocking labels: " + ", ".join(blocked))
 
-    if rt.READY_LABEL not in labels:
+    if require_ready_label and rt.READY_LABEL not in labels:
         reasons.append(f"Missing required label {rt.READY_LABEL}.")
 
     checks_status, checks_detail = rt.evaluate_checks(
@@ -406,12 +465,10 @@ def evaluate_pr_boarding(
         next_action = f"Reopen PR #{number}, then rerun preflight."
     elif draft:
         next_action = f"Mark PR #{number} ready for review, then rerun preflight."
-    elif base not in allowed_bases:
+    elif expected is not None and base not in allowed_bases:
         next_action = (
             f"Run: gh api -X PATCH repos/{repo}/pulls/{number} "
             f"-f base={expected}"
-            if expected else
-            "Wait until an active integration branch is available, then rerun preflight."
         )
     elif blocked:
         next_action = (
@@ -429,7 +486,7 @@ def evaluate_pr_boarding(
             "and ensure both reviewer replies have strict APPROVE verdicts, "
             "then rerun preflight."
         )
-    elif rt.READY_LABEL not in labels:
+    elif require_ready_label and rt.READY_LABEL not in labels:
         next_action = (
             f"Add the {rt.READY_LABEL} label to PR #{number}, then rerun preflight."
         )
@@ -457,15 +514,21 @@ def evaluate_pr_boarding(
         "checks_detail": checks_detail,
         "review_evidence_ok": evidence_ok,
         "review_evidence_reason": evidence_reason,
+        "provenance_verified": False,
         "verdict_checks": verdict_checks,
         "blocking_reasons": reasons,
         "next_action": next_action,
     }
 
 
-def _gh_api(path: str) -> Any:
+def _gh_api(path: str, *, paginate: bool = False) -> Any:
+    command = ["gh", "api"]
+    if paginate:
+        command.extend(["--paginate", "--slurp"])
+    command.append(path)
+
     proc = subprocess.run(
-        ["gh", "api", path],
+        command,
         text=True,
         capture_output=True,
         check=False,
@@ -527,7 +590,14 @@ def run_preflight(
         f"repos/{repo}/git/matching-refs/heads/release-staging/"
     )
 
-    staging_active = bool(refs)
+    expected_staging_refs = {
+        f"refs/heads/{today.replace('release/', 'release-staging/', 1)}",
+        f"refs/heads/{nxt.replace('release/', 'release-staging/', 1)}",
+    }
+    staging_active = any(
+        isinstance(ref, dict) and ref.get("ref") in expected_staging_refs
+        for ref in (refs or [])
+    )
 
     # GitHub returns lock_branch as {"enabled": bool}, not necessarily bool.
     lb = protection.get("lock_branch") if isinstance(protection, dict) else None
@@ -544,6 +614,7 @@ def run_preflight(
         today_branch_locked=locked,
         staging_branch_active=staging_active,
         local_status=local,
+        now=now,
     )
 
     result: Dict[str, Any] = {
@@ -557,12 +628,34 @@ def run_preflight(
     if pr_number is not None:
         pr = _gh_api(f"repos/{repo}/pulls/{int(pr_number)}")
         comments = _gh_api(
-            f"repos/{repo}/issues/{int(pr_number)}/comments?per_page=100"
+            f"repos/{repo}/issues/{int(pr_number)}/comments?per_page=100",
+            paginate=True,
         )
         sha = str(pr.get("head", {}).get("sha") or "")
         checks = _gh_api(
-            f"repos/{repo}/commits/{sha}/check-runs?per_page=100"
+            f"repos/{repo}/commits/{sha}/check-runs?per_page=100",
+            paginate=True,
         )
+
+        comment_pages = (
+            comments
+            if isinstance(comments, list)
+            else []
+        )
+        flattened_comments = []
+        for page in comment_pages:
+            if isinstance(page, list):
+                flattened_comments.extend(page)
+            else:
+                flattened_comments.append(page)
+
+        check_pages = checks if isinstance(checks, list) else [checks]
+        merged_check_runs = []
+        for page in check_pages:
+            if isinstance(page, dict):
+                runs = page.get("check_runs") or []
+                if isinstance(runs, list):
+                    merged_check_runs.extend(runs)
 
         pr_data = {
             "number": pr.get("number"),
@@ -571,8 +664,8 @@ def run_preflight(
             "state": pr.get("state"),
             "is_draft": pr.get("draft"),
             "labels": pr.get("labels") or [],
-            "comments": comments if isinstance(comments, list) else [],
-            "check_runs": checks.get("check_runs", []),
+            "comments": flattened_comments,
+            "check_runs": merged_check_runs,
         }
 
         result["boarding"] = evaluate_pr_boarding(

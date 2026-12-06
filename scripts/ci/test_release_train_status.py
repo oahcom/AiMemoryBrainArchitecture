@@ -2,6 +2,8 @@
 """Unit tests for public release-train status and PR boarding preflight."""
 from __future__ import annotations
 
+import datetime as dt
+import errno
 import json
 import os
 import stat
@@ -103,6 +105,7 @@ class WriteReadTests(unittest.TestCase):
                     accepted_prs=["42", "invalid", 43],
                     ejected_prs=[
                         {"number": "44", "reason": "x" * 300},
+                        {"number": "46", "reason": "GH_TOKEN=ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"},
                         45,
                         {"number": "bad", "reason": "ignored"},
                     ],
@@ -123,6 +126,7 @@ class WriteReadTests(unittest.TestCase):
             self.assertEqual(data["accepted_prs"], [42, 43])
             self.assertEqual(data["ejected_prs"], [
                 {"number": 44, "reason": "x" * 200},
+                {"number": 46, "reason": "[REDACTED]"},
                 45,
             ])
             self.assertEqual(
@@ -231,6 +235,78 @@ class ClassificationTests(unittest.TestCase):
         result = self.classify(local_status={"state": "running"})
         self.assertEqual(result["train_status"], "TRAIN_RUNNING")
 
+    def test_esrch_running_pid_is_dead(self):
+        with mock.patch.object(
+            status.os, "kill", side_effect=ProcessLookupError(errno.ESRCH, "dead")
+        ):
+            result = self.classify(
+                local_status={"state": "running", "pid": 123}
+            )
+        self.assertNotEqual(result["train_status"], "TRAIN_RUNNING")
+
+    def test_eperm_running_pid_is_alive(self):
+        with mock.patch.object(
+            status.os, "kill", side_effect=PermissionError(errno.EPERM, "denied")
+        ):
+            result = self.classify(
+                local_status={"state": "running", "pid": 123}
+            )
+        self.assertEqual(result["train_status"], "TRAIN_RUNNING")
+
+    def test_oserror_esrch_running_pid_is_dead(self):
+        with mock.patch.object(
+            status.os, "kill",
+            side_effect=OSError(errno.ESRCH, "no such process"),
+        ):
+            result = self.classify(
+                local_status={"state": "running", "pid": 123}
+            )
+        self.assertNotEqual(result["train_status"], "TRAIN_RUNNING")
+
+    def test_oserror_eperm_running_pid_is_alive(self):
+        with mock.patch.object(
+            status.os, "kill",
+            side_effect=OSError(errno.EPERM, "permission denied"),
+        ):
+            result = self.classify(
+                local_status={"state": "running", "pid": 123}
+            )
+        self.assertEqual(result["train_status"], "TRAIN_RUNNING")
+
+    def test_invalid_running_pid_is_dead(self):
+        for pid in (0, -1, "invalid"):
+            with self.subTest(pid=pid):
+                result = self.classify(
+                    local_status={"state": "running", "pid": pid}
+                )
+                self.assertNotEqual(
+                    result["train_status"], "TRAIN_RUNNING"
+                )
+
+    def test_running_snapshot_older_than_max_hold_is_stale(self):
+        now = dt.datetime(2026, 12, 5, 20, 0, tzinfo=dt.timezone.utc)
+        result = self.classify(
+            local_status={
+                "state": "running",
+                "updated_at": "2026-12-05T18:29:59Z",
+            },
+            now=now,
+        )
+        self.assertNotEqual(result["train_status"], "TRAIN_RUNNING")
+
+    def test_running_snapshot_invalid_timestamp_is_stale(self):
+        result = self.classify(
+            local_status={
+                "state": "running",
+                "updated_at": "not-a-timestamp",
+            }
+        )
+        self.assertNotEqual(result["train_status"], "TRAIN_RUNNING")
+
+    def test_running_snapshot_without_metadata_remains_compatible(self):
+        result = self.classify(local_status={"state": "running"})
+        self.assertEqual(result["train_status"], "TRAIN_RUNNING")
+
     def test_running_after_promotion_targets_next(self):
         result = self.classify(
             promoted_today=True,
@@ -242,12 +318,19 @@ class ClassificationTests(unittest.TestCase):
 
 class BoardingTests(unittest.TestCase):
 
-    def evaluate(self, pr=None, train=None, repo="oahcom/AiMemoryBrainArchitecture"):
+    def evaluate(
+        self,
+        pr=None,
+        train=None,
+        repo="oahcom/AiMemoryBrainArchitecture",
+        require_ready_label=False,
+    ):
         return status.evaluate_pr_boarding(
             pr or good_pr(),
             train_state=train or good_train(),
             required_checks=REQUIRED,
             repo=repo,
+            require_ready_label=require_ready_label,
         )
 
     def test_valid_two_of_two_evidence_and_six_green_checks(self):
@@ -368,6 +451,10 @@ class BoardingTests(unittest.TestCase):
             for reason in result["blocking_reasons"]
         ))
         self.assertIn("Wait for the release train", result["next_action"])
+        self.assertFalse(any(
+            "Base branch mismatch" in reason
+            for reason in result["blocking_reasons"]
+        ))
 
     def test_unexpected_lock_blocks_boarding(self):
         result = self.evaluate(
@@ -378,6 +465,10 @@ class BoardingTests(unittest.TestCase):
         )
         self.assertFalse(result["eligible"])
         self.assertIn("unexpected branch lock", result["next_action"])
+        self.assertFalse(any(
+            "Base branch mismatch" in reason
+            for reason in result["blocking_reasons"]
+        ))
 
     def test_blocking_label_rejected(self):
         result = self.evaluate(
@@ -396,14 +487,25 @@ class BoardingTests(unittest.TestCase):
 
     def test_missing_ready_label_rejected(self):
         result = self.evaluate(pr=good_pr(labels=[]))
-        self.assertFalse(result["eligible"])
-        self.assertTrue(any(
+        self.assertTrue(result["eligible"], result["blocking_reasons"])
+        self.assertFalse(result["provenance_verified"])
+        self.assertFalse(any(
             release_train.READY_LABEL in reason
             for reason in result["blocking_reasons"]
         ))
+
+        strict_result = self.evaluate(
+            pr=good_pr(labels=[]),
+            require_ready_label=True,
+        )
+        self.assertFalse(strict_result["eligible"])
+        self.assertTrue(any(
+            release_train.READY_LABEL in reason
+            for reason in strict_result["blocking_reasons"]
+        ))
         self.assertIn(
             f"Add the {release_train.READY_LABEL} label",
-            result["next_action"],
+            strict_result["next_action"],
         )
 
     def test_closed_and_draft_rejected(self):
@@ -469,6 +571,24 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(result["state"], "promoted")
             self.assertEqual(result["target_sha"], HEAD)
             self.assertEqual(result["accepted_prs"], [42])
+
+    def test_explicit_status_file_overrides_lock_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            lock = str(Path(td) / "train.lock")
+            explicit = Path(td) / "public" / "status.json"
+
+            with status.train_status_scope(
+                lock, status_file=str(explicit)
+            ) as scope:
+                scope.mark_running("today", "next")
+
+            self.assertEqual(
+                status.read_train_status(explicit)["state"],
+                "running",
+            )
+            self.assertFalse(
+                status.status_path_for_lock(lock).exists()
+            )
 
     def test_running_to_idle(self):
         with tempfile.TemporaryDirectory() as td:
@@ -688,6 +808,73 @@ class RunPreflightLockTests(unittest.TestCase):
         self.assertEqual(result["status_file"], str(lock_path))
 
 
+    def test_historical_staging_ref_does_not_trigger_running(self):
+        with (
+            mock.patch.object(
+                release_train,
+                "daily_release_branches",
+                return_value=("release/2026-12-05", "release/2026-12-06"),
+            ),
+            mock.patch.object(
+                release_train,
+                "daily_release_tag",
+                return_value="v2026.12.05",
+            ),
+            mock.patch.object(
+                status,
+                "_gh_optional",
+                side_effect=[None, {"lock_branch": {"enabled": False}}],
+            ),
+            mock.patch.object(
+                status,
+                "_gh_api",
+                return_value=[
+                    {"ref": "refs/heads/release-staging/2026-11-01"}
+                ],
+            ),
+        ):
+            result = status.run_preflight(
+                "oahcom/AiMemoryBrainArchitecture",
+                status_file="/nonexistent/status.json",
+            )
+
+        self.assertNotEqual(result["train_status"], "TRAIN_RUNNING")
+
+    def test_today_and_next_staging_refs_trigger_running(self):
+        for branch in ("2026-12-05", "2026-12-06"):
+            with self.subTest(branch=branch):
+                with (
+                    mock.patch.object(
+                        release_train,
+                        "daily_release_branches",
+                        return_value=("release/2026-12-05", "release/2026-12-06"),
+                    ),
+                    mock.patch.object(
+                        release_train,
+                        "daily_release_tag",
+                        return_value="v2026.12.05",
+                    ),
+                    mock.patch.object(
+                        status,
+                        "_gh_optional",
+                        side_effect=[None, {"lock_branch": {"enabled": False}}],
+                    ),
+                    mock.patch.object(
+                        status,
+                        "_gh_api",
+                        return_value=[
+                            {"ref": f"refs/heads/release-staging/{branch}"}
+                        ],
+                    ),
+                ):
+                    result = status.run_preflight(
+                        "oahcom/AiMemoryBrainArchitecture",
+                        status_file="/nonexistent/status.json",
+                    )
+
+                self.assertEqual(result["train_status"], "TRAIN_RUNNING")
+
+
 class MainPreflightTests(unittest.TestCase):
 
     def invoke(self, result, argv):
@@ -708,6 +895,63 @@ class MainPreflightTests(unittest.TestCase):
 
         return code, output
 
+    def test_paginated_comments_and_check_runs_are_merged(self):
+        checks = green_checks()
+        pages = [
+            [{"body": "older comment"}],
+            [{"body": good_evidence()}],
+        ]
+        check_pages = [
+            {"check_runs": checks[:3]},
+            {"check_runs": checks[3:]},
+        ]
+
+        with (
+            mock.patch.object(
+                release_train,
+                "daily_release_branches",
+                return_value=("release/2026-12-05", "release/2026-12-06"),
+            ),
+            mock.patch.object(
+                release_train,
+                "daily_release_tag",
+                return_value="v2026.12.05",
+            ),
+            mock.patch.object(
+                status,
+                "_gh_optional",
+                side_effect=[None, {"lock_branch": {"enabled": False}}],
+            ),
+            mock.patch.object(
+                status,
+                "_gh_api",
+                side_effect=[
+                    [],
+                    {
+                        "number": 42,
+                        "head": {"sha": HEAD},
+                        "base": {"ref": "release/2026-12-05"},
+                        "state": "open",
+                        "draft": False,
+                        "labels": [],
+                    },
+                    pages,
+                    check_pages,
+                ],
+            ) as api,
+        ):
+            result = status.run_preflight(
+                "oahcom/AiMemoryBrainArchitecture",
+                pr_number=42,
+                status_file="/nonexistent/status.json",
+            )
+
+        self.assertTrue(result["eligible"], result["boarding"])
+        self.assertEqual(result["boarding"]["checks_status"], "SUCCESS")
+        self.assertEqual(api.call_args_list[2][1], {"paginate": True})
+        self.assertEqual(api.call_args_list[3][1], {"paginate": True})
+
+
     def test_preflight_without_pr_returns_zero(self):
         code, output = self.invoke(
             {"train_status": "OPEN_FOR_INTEGRATION"},
@@ -722,6 +966,30 @@ class MainPreflightTests(unittest.TestCase):
         self.assertEqual(
             json.loads(output[0])["train_status"],
             "OPEN_FOR_INTEGRATION",
+        )
+
+    def test_preflight_exception_returns_redacted_json_and_one(self):
+        output = []
+        with (
+            mock.patch.object(
+                status,
+                "run_preflight",
+                side_effect=RuntimeError(
+                    "request failed GH_TOKEN=ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+                ),
+            ),
+            mock.patch(
+                "builtins.print",
+                side_effect=lambda value: output.append(value),
+            ),
+        ):
+            code = release_train.main(["--preflight"])
+
+        self.assertEqual(code, 1)
+        self.assertEqual(len(output), 1)
+        self.assertEqual(
+            json.loads(output[0]),
+            {"error": "request failed [REDACTED]"},
         )
 
     def test_preflight_eligible_pr_returns_zero(self):
@@ -758,6 +1026,50 @@ class MainPreflightTests(unittest.TestCase):
             "oahcom/AiMemoryBrainArchitecture",
             pr_number=None,
             lock_file="/tmp/custom/train.lock",
+            status_file="/tmp/custom/public.json",
+        )
+
+
+class ReleaseTrainStatusFileForwardingTests(unittest.TestCase):
+
+    def test_run_release_train_forwards_status_file_to_scope(self):
+        fd_context = mock.MagicMock()
+        fd_context.__enter__.return_value = mock.MagicMock()
+        scope_context = mock.MagicMock()
+
+        with (
+            mock.patch.object(
+                release_train,
+                "_open_lock_file",
+                return_value=123,
+            ),
+            mock.patch.object(
+                release_train.os,
+                "fdopen",
+                return_value=fd_context,
+            ),
+            mock.patch.object(
+                release_train_status,
+                "train_status_scope",
+                return_value=scope_context,
+            ) as scope,
+            mock.patch.object(
+                release_train.fcntl,
+                "flock",
+                side_effect=BlockingIOError,
+            ),
+        ):
+            with self.assertRaisesRegex(
+                RuntimeError, "Another release train is already running"
+            ):
+                release_train.run_release_train(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    status_file="/tmp/custom/public.json",
+                )
+
+        scope.assert_called_once_with(
+            "/var/lib/aimba/release-train.lock",
+            dry_run=False,
             status_file="/tmp/custom/public.json",
         )
 
