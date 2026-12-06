@@ -196,9 +196,9 @@ _GLOBAL_CONFLICT_RE = re.compile(
     r"|request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|needs?[\s_-]+changes"
     r"|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)"
     r"|approv(?:e|ed|es|ing|al)[\s_-]+(?:with[\s_-]+(?:changes|conditions|caveats)|(?:(?:is|was|remains|has[\s_-]+been)[\s_-]+)?(?:conditional|contingent|subject[\s_-]+to|revoked|withdrawn|rescinded))"
-    r"|approv(?:e|ed|es|ing)\b[^.\n]{0,80}\b(?:only[\s_-]+if|provided[\s_-]+that|assuming[\s_-]+that|contingent[\s_-]+(?:on|upon)|subject[\s_-]+to|if|unless)\b"
+    r"|approv(?:e|ed|es|ing)\b[^.\n]{0,80}\b(?:with[\s_-]+(?:changes|conditions|caveats)|only[\s_-]+if|provided[\s_-]+that|assuming[\s_-]+that|contingent[\s_-]+(?:on|upon)|subject[\s_-]+to|if|unless)\b"
     r"|(?:conditional|revoked|withdrawn|rescinded)[\s_-]+approval|conditional(?:ly)?[\s_-]+approv\w*|not[\s_-]+an[\s_-]+unconditional[\s_-]+approval"
-    r"|(?:i|we|this[\s_-]+review|the[\s_-]+reviewer)[\s_-]+reject(?:s|ed|ing)?\b"
+    r"|(?:i|we|this[\s_-]+review|(?:(?:the|a|an)[\s_-]+)?reviewers?(?:[\s_-]+#?\d+)?)(?:[\s_-]+(?:has|have|is|are|was|were|must|should|would|will))?[\s_-]+reject(?:s|ed|ing)?\b"
     r"|blocked[\s_-]+by\b|do[\s_-]+not[\s_-]+merge|must[\s_-]+not[\s_-]+merge|cannot[\s_-]+merge|not[\s_-]+ready[\s_-]+to[\s_-]+merge"
     r")\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过|暂不批准|暂缓合入|打回|退回修改|需修改|需要修改)",
     re.IGNORECASE,
@@ -1937,7 +1937,7 @@ def run_release_train(
                     release_tag = gh.create_github_release(tag_base, last_good_sha, full_notes)
                     _clear_tx_checkpoint(lock_path)
             finally:
-                _cleanup_staging_branch()
+                staging_cleanup.close()
 
             next_base = last_good_sha if promoted else main_sha
             gh.ensure_branch(next_branch, next_base)

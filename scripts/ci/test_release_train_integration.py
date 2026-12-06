@@ -1052,5 +1052,55 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
                 self.assertFalse(ok)
                 self.assertTrue(reason)
 
+    def test_f1a_approve_with_intervening_words_and_conditions(self):
+        try:
+            from scripts.ci.release_train import _GLOBAL_CONFLICT_RE
+        except ImportError:
+            from release_train import _GLOBAL_CONFLICT_RE
+
+        for sample in (
+            "I approve this PR with conditions.",
+            "We approved the release with changes.",
+            "Approving this candidate with caveats pending follow-up.",
+        ):
+            self.assertIsNotNone(
+                _GLOBAL_CONFLICT_RE.search(sample),
+                f"expected F1a conflict match for: {sample!r}",
+            )
+
+        self.assertIsNone(
+            _GLOBAL_CONFLICT_RE.search("I approve this PR. Tested with conditions in staging."),
+            "sentence boundary should prevent cross-sentence false positive",
+        )
+
+    def test_f1b_reviewer_rejection_variants_and_technical_prose_no_fp(self):
+        try:
+            from scripts.ci.release_train import _GLOBAL_CONFLICT_RE
+        except ImportError:
+            from release_train import _GLOBAL_CONFLICT_RE
+
+        for sample in (
+            "The reviewer has rejected this PR due to missing tests.",
+            "Reviewers reject this proposal until gates pass.",
+            "A reviewer rejects this release.",
+            "Reviewer 2 rejected the change.",
+            "Reviewer #2 has rejected this PR.",
+            "We must reject this release candidate.",
+        ):
+            self.assertIsNotNone(
+                _GLOBAL_CONFLICT_RE.search(sample),
+                f"expected F1b conflict match for: {sample!r}",
+            )
+
+        for benign in (
+            "Conclusion: Verified that invalid symlinks are rejected by O_NOFOLLOW.",
+            "Verified that invalid symlinks are rejected by O_NOFOLLOW.",
+            "Reviewers verified that invalid symlinks are rejected by O_NOFOLLOW.",
+        ):
+            self.assertIsNone(
+                _GLOBAL_CONFLICT_RE.search(benign),
+                f"unexpected false positive on technical prose: {benign!r}",
+            )
+
 if __name__ == "__main__":
     unittest.main()
