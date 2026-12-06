@@ -1,145 +1,175 @@
 work_item_id: AID-2027-043
-title: "Converge the docs/07-agent-integration bilingual mirror set and register three unmanaged candidate contracts"
+title: Converge the docs/07-agent-integration bilingual mirror set and register three unmanaged candidate contracts
 class: DOC
 risk: R1
-risk_rationale: >-
-  Touches governed architecture documentation and its Chinese mirrors only:
-  adds one missing section, restores dropped normative statements, and adds
-  GOV-DOC-002 metadata to six files that carried none. Modifies no Rust crate,
-  no runtime contract, no CI script, no workflow and no scope registry. The
-  failure mode is an inaccurate or unbalanced mirror, not a behaviour change.
+risk_rationale: 'Touches governed architecture documentation and its Chinese mirrors only: adds one missing section, restores dropped normative statements, and adds GOV-DOC-002 metadata
+  to six files that carried none. Modifies no Rust crate, no runtime contract, no CI script, no workflow and no scope registry. The failure mode is an inaccurate or unbalanced mirror,
+  not a behaviour change.'
 status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
-attribution: "user-authorized operator (delegated by account owner)"
-date: "2026-12-06"
+attribution: user-authorized operator (delegated by account owner)
+date: '2026-12-06'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
-base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
-prompt_file: "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
-prompt_sha256: "091c45ca29efd724b058f1a02250bdda282b1a7526a2b05af01fb0eef5f3dabf"
+base_commit_sha: 40afc35eb83761aa0f64dac893198bb064542a49
+prompt_file: 14-ai-development/work-items/AID-2027-043/prompt-v1.md
+prompt_sha256: 091c45ca29efd724b058f1a02250bdda282b1a7526a2b05af01fb0eef5f3dabf
 prompt_bytes: 4391
-prompt_file_blob_sha: "c306a2cce35d06782d9efaa83b0f9a029a4022ba"
+prompt_file_blob_sha: c306a2cce35d06782d9efaa83b0f9a029a4022ba
 prompt_commit_trace_initial_registration: true
-
 scope:
-  objective: >-
-    Make each docs/en/07-agent-integration document and its docs/zh-CN mirror
-    state the same normative content, and bring the three candidate contract
-    pairs that had no front matter under document management.
+  objective: Make each docs/en/07-agent-integration document and its docs/zh-CN mirror state the same normative content, and bring the three candidate contract pairs that had no front
+    matter under document management.
   in_scope:
-    - "docs/en/07-agent-integration/**"
-    - "docs/zh-CN/07-agent-integration/**"
-    - "14-ai-development/work-items/AID-2027-043/"
-    - "14-ai-development/work-items/INDEX.md"
+    - docs/en/07-agent-integration/**
+    - docs/zh-CN/07-agent-integration/**
+    - 14-ai-development/work-items/AID-2027-043/**
+    - 14-ai-development/work-items/INDEX.md (AID-2027-043 row only)
   out_of_scope:
-    - "crates/**, benchmarks/**, Cargo.toml, Cargo.lock"
-    - "00-governance/**, 14-ai-development/** outside this work item, scripts/**, .github/**"
-    - "docs/{en,zh-CN}/00-governance/**, docs/{en,zh-CN}/14-ai-development/**, docs/governance/**"
-    - "07-agent-integration/** at the repository root: another track's exclusive area"
+    - 14-ai-development/** except 14-ai-development/work-items/AID-2027-043/** and the AID-2027-043 row in 14-ai-development/work-items/INDEX.md
+    - 00-governance/**
+    - scripts/**
+    - .github/**
+    - all Rust code and crates/**
+    - benchmarks/**, Cargo.toml, Cargo.lock
+    - 09-security-governance/**
+    - docs/{en,zh-CN}/00-governance/**, docs/{en,zh-CN}/14-ai-development/**, docs/governance/**
+    - 07-agent-integration/** at the repository root
   contract:
-    - "Each edited pair states the same normative set: same MUST/MUST NOT strength, same status and field values, same ordering constraints."
-    - "Heading structure corresponds one-for-one and in order; table-row counts match."
-    - "A document whose body changed no longer claims Approved; approved_version keeps its old value rather than inventing a new one."
-    - "No approval record is created: 09-security-governance/** is outside the writable set."
-
+    - 'Each edited pair states the same normative set: same MUST/MUST NOT strength, same status and field values, same ordering constraints.'
+    - Heading structure corresponds one-for-one and in order; table-row counts match.
+    - A document whose body changed no longer claims Approved; approved_version keeps its old value rather than inventing a new one.
+    - 'No approval record is created: 09-security-governance/** is outside the writable set.'
+  owner_authorization:
+    authority: Owner formal written narrow exemption
+    date: '2026-12-06'
+    wave: '22'
+    authorization_file: 14-ai-development/work-items/AID-2027-043/owner-authorization-2026-12-06.md
+    authorization_sha256: 95c8a2c5a1310e7f89c725344a201a14923c23ef470bb8ebcf4acc99584d4956
+    authorization_bytes: 1979
+    authorization_blob_sha: 16d11d2710aca771ca50a759fce382e01e3db741
+    effect: Supersedes the original prompt prohibition only for AID-2027-043/** and the single AID-2027-043 INDEX row; all other prohibited paths remain prohibited.
 evidence:
   - type: local_test
-    description: "check_document_management.py --root . reported zero rule violations in 1531 classified documents (exit 2 only for the pre-existing 124-document unclassified backlog); no error names a path in this change."
+    description: check_document_management.py --root . reported zero rule violations in 1531 classified documents (exit 2 only for the pre-existing 124-document unclassified backlog);
+      no error names a path in this change.
     verification_status: VERIFIED
   - type: local_test
-    description: "check_bilingual_docs.py with BASE_SHA 40afc35e and the branch head printed PASS (10 changed paths inspected)."
+    description: check_bilingual_docs.py with BASE_SHA 40afc35e and the branch head printed PASS (10 changed paths inspected).
     verification_status: VERIFIED
   - type: local_test
-    description: "check_bilingual_docs_full.py reported 74 violations, identical to the 74-entry frozen baseline, with none of this change's files in the list."
+    description: check_bilingual_docs_full.py reported 74 violations, identical to the 74-entry frozen baseline, with none of this change's files in the list.
     verification_status: VERIFIED
   - type: local_test
-    description: "check_approved_status_provenance.py put the four edited documents in RETIRED (allowed); the NEW/CHANGED rows are the pre-existing TYPE_OWNERSHIP and architecture-freeze-v3 debt."
+    description: check_approved_status_provenance.py put the four edited documents in RETIRED (allowed); the NEW/CHANGED rows are the pre-existing TYPE_OWNERSHIP and architecture-freeze-v3
+      debt.
     verification_status: VERIFIED
   - type: local_test
-    description: "Heading parity 31/31 and §12 inventory parity 29/29 for agent-integration-architecture-completion.md; heading counts unchanged for the other pairs."
+    description: Heading parity 31/31 and §12 inventory parity 29/29 for agent-integration-architecture-completion.md; heading counts unchanged for the other pairs.
     verification_status: VERIFIED
-
 documentation:
-  - path: "14-ai-development/work-items/AID-2027-043/manifest.yaml"
+  - path: 14-ai-development/work-items/AID-2027-043/manifest.yaml
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
+  - path: 14-ai-development/work-items/AID-2027-043/prompt-v1.md
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-043/session-evidence.md"
+  - path: 14-ai-development/work-items/AID-2027-043/session-evidence.md
     relationship: evidence
-  - path: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
+  - path: 14-ai-development/work-items/AID-2027-043/owner-authorization-2026-12-06.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-043/session-evidence-owner-wave22.md
+    relationship: evidence
+  - path: docs/en/07-agent-integration/agent-integration-architecture-completion.md
     relationship: implementation
-  - path: "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
+  - path: docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md
     relationship: implementation
-  - path: "docs/en/07-agent-integration/agent-integration-guide.md"
+  - path: docs/en/07-agent-integration/agent-integration-guide.md
     relationship: implementation
-  - path: "docs/zh-CN/07-agent-integration/agent-integration-guide.md"
+  - path: docs/zh-CN/07-agent-integration/agent-integration-guide.md
     relationship: implementation
-  - path: "docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md"
+  - path: docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md
     relationship: implementation
-  - path: "docs/zh-CN/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md"
+  - path: docs/zh-CN/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md
     relationship: implementation
-  - path: "docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md"
+  - path: docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md
     relationship: implementation
-  - path: "docs/zh-CN/07-agent-integration/phase-3.6-final-request-evidence-contract.md"
+  - path: docs/zh-CN/07-agent-integration/phase-3.6-final-request-evidence-contract.md
     relationship: implementation
-  - path: "docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
+  - path: docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
     relationship: implementation
-  - path: "docs/zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
+  - path: docs/zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
     relationship: implementation
-
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
-    implementing_ai_session: "6b15113e-e2c8-83e8-b481-867149e019a4"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
-    executed_prompt_sha256: "091c45ca29efd724b058f1a02250bdda282b1a7526a2b05af01fb0eef5f3dabf"
+    implementing_ai_session: 6b15113e-e2c8-83e8-b481-867149e019a4
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-043/prompt-v1.md
+    executed_prompt_sha256: 091c45ca29efd724b058f1a02250bdda282b1a7526a2b05af01fb0eef5f3dabf
     executed_prompt_bytes: 4391
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-043/session-evidence.md"
-
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-043/session-evidence.md
+  - role: owner_authorized_session_evidence_repair
+    issue_refs: []
+    implementing_ai_session: chatgpt-conversation-6b157671-d3b4-83ee-820b-9f054904717f
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-043/owner-authorization-2026-12-06.md
+    executed_prompt_sha256: 95c8a2c5a1310e7f89c725344a201a14923c23ef470bb8ebcf4acc99584d4956
+    executed_prompt_bytes: 1979
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-043/session-evidence-owner-wave22.md
 implementation:
   status: IMPLEMENTED
-  summary: >-
-    The Chinese mirror of agent-integration-architecture-completion.md was
-    missing an entire section (4.3) and two dependency rows, and had dropped
-    normative statements in 2.1, 2.2, 7.1, 7.2, 7.4, 7.5 and most of the §12
-    inventory; all are restored and the old 4.3 is renumbered to 4.4. The guide
-    pair now states the fail-closed rule over authority rather than permission,
-    at MUST strength on both sides. Six phase-3.6/3.8.19 files gained
-    document_metadata and a source-less bilingual declaration. Four edited
-    documents withdraw their unattested Approved claim.
+  summary: The Chinese mirror of agent-integration-architecture-completion.md was missing an entire section (4.3) and two dependency rows, and had dropped normative statements in 2.1,
+    2.2, 7.1, 7.2, 7.4, 7.5 and most of the §12 inventory; all are restored and the old 4.3 is renumbered to 4.4. The guide pair now states the fail-closed rule over authority rather
+    than permission, at MUST strength on both sides. Six phase-3.6/3.8.19 files gained document_metadata and a source-less bilingual declaration. Four edited documents withdraw their
+    unattested Approved claim. The Owner Wave 22 repair preserves the original prompt-v1 snapshot, records the later narrow exemption as a separate immutable prompt snapshot, and updates
+    only the AID-2027-043 evidence package plus its single INDEX row; no other governance, script, workflow, or Rust paths are changed.
   files_changed:
-    - "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
-    - "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
-    - "docs/en/07-agent-integration/agent-integration-guide.md"
-    - "docs/zh-CN/07-agent-integration/agent-integration-guide.md"
-    - "docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md"
-    - "docs/zh-CN/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md"
-    - "docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md"
-    - "docs/zh-CN/07-agent-integration/phase-3.6-final-request-evidence-contract.md"
-    - "docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
-    - "docs/zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md"
-    - "14-ai-development/work-items/AID-2027-043/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-043/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-043/session-evidence.md"
-    - "14-ai-development/work-items/INDEX.md"
+    - docs/en/07-agent-integration/agent-integration-architecture-completion.md
+    - docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md
+    - docs/en/07-agent-integration/agent-integration-guide.md
+    - docs/zh-CN/07-agent-integration/agent-integration-guide.md
+    - docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md
+    - docs/zh-CN/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md
+    - docs/en/07-agent-integration/phase-3.6-final-request-evidence-contract.md
+    - docs/zh-CN/07-agent-integration/phase-3.6-final-request-evidence-contract.md
+    - docs/en/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
+    - docs/zh-CN/07-agent-integration/phase-3.8.19-c-exact-review-h-fullpath-38-test-current-head.md
+    - 14-ai-development/work-items/AID-2027-043/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-043/owner-authorization-2026-12-06.md
+    - 14-ai-development/work-items/AID-2027-043/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-043/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-043/session-evidence-owner-wave22.md
+    - 14-ai-development/work-items/INDEX.md
   tests:
-    - "PASS: check_document_management.py --root . (zero rule violations)"
-    - "PASS: check_bilingual_docs.py (10 changed paths inspected)"
-    - "PASS: check_bilingual_docs_full.py (74 violations, identical to baseline)"
-    - "PASS: check_approved_status_provenance.py (edited files RETIRED, allowed)"
-
+    - 'PASS: check_document_management.py --root . (zero rule violations)'
+    - 'PASS: check_bilingual_docs.py (10 changed paths inspected)'
+    - 'PASS: check_bilingual_docs_full.py (74 violations, identical to baseline)'
+    - 'PASS: check_approved_status_provenance.py (edited files RETIRED, allowed)'
+    - 'PASS: check_work_item_manifest_schema.py legacy ratchet (exit 0; AC4 violations 0; new manifest noncompliance 0; regressions 0; repository-wide legacy findings remain pre-existing).'
+    - 'PASS: check_traceability.py --index-only (exit 0; AID-2027-043 INDEX/manifest membership valid; existing warnings are unchanged).'
+    - 'PASS: test_check_work_item_manifest_schema.py (42 tests).'
+    - 'PASS: Session Evidence manifest-entry parser, evidence-document structure, and both prompt snapshot SHA-256/byte-count checks.'
+    - 'PASS: git diff --check and exact changed-path allowlist inspection.'
+    - 'PASS: check_work_item_claims.py (one introduced AID-2027-043 claim valid; zero violations).'
+    - 'PASS: check_work_item_uniqueness.py (412 candidate IDs, 411 target IDs, one introduced, zero duplicate declarations).'
+    - 'PASS: check_traceability.py --index-only (zero errors; 411 work items; 249 existing warnings).'
+    - 'BLOCKED: repository-wide review-contract ratchet retains one pre-existing base-tree finding at 14-ai-development/work-items/AID-2026-1013/manifest.yaml (REVIEW_NODE_NOT_MAPPING);
+      AID-2027-043 review mapping has zero findings. The unrelated path is outside the Owner authorization and was not changed.'
 review:
   required: true
   status: PENDING
-  implementation_identity: "ChatGPT session 6b15113e-e2c8-83e8-b481-867149e019a4; local coordinator applied blocks mechanically and wrote no normative text"
+  implementation_identity: ChatGPT-conversation-6b157671-d3b4-83ee-820b-9f054904717f
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
-  blocker_reason: null
-  exception_ref: null
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-043/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-043/owner-authorization-2026-12-06.md
+    - 14-ai-development/work-items/AID-2027-043/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-043/session-evidence-owner-wave22.md
+  blocker_reason: Independent exact-HEAD review has not been performed; no Owner acceptance is claimed.
+  exception_ref: 14-ai-development/work-items/AID-2027-043/owner-authorization-2026-12-06.md
   reviewed_base_sha: null
   reviewed_head_sha: null

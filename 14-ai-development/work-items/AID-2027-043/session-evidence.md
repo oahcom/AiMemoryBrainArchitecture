@@ -120,15 +120,43 @@ lines, because they are what actually drove the deliverable:
 
 ## Scope authorization
 
-The writable scope actually used in this PR is the two documentation directories the
-executed prompt authorized, plus the work item's evidence package and its single
-INDEX registration row under the additional authorization recorded above. That
-extension is not part of the prompt's historical wording and is not claimed as such.
+The writable scope actually used in the original M11 documentation work is the two
+documentation directories the executed prompt authorized, plus the work item's
+evidence package and its single INDEX registration row under the earlier Owner
+authorization recorded in turns 11-13. This evidence repair is additionally governed
+by the Owner's formal 2026-12-06 Wave 22 narrow exemption, preserved verbatim in
+`owner-authorization-2026-12-06.md`. The exact paths permitted for this repair are:
+
+- `14-ai-development/work-items/AID-2027-043/**`
+- `14-ai-development/work-items/INDEX.md`, limited to the AID-2027-043 row
+
+Every other `14-ai-development/**` path remains prohibited. `00-governance/**`,
+`scripts/**`, `.github/**`, and all Rust code remain prohibited. The later Owner grant
+supersedes only the contradictory prohibition in the immutable `prompt-v1.md`; it
+does not amend or rewrite that historical prompt snapshot.
 
 `prompt-v1.md` has not been rewritten: its bytes remain those of the first registered
 snapshot, blob `c306a2cce35d06782d9efaa83b0f9a029a4022ba`, 4391 bytes. Facts that
 surfaced after the prompt was issued are recorded in this session evidence, never
 written back into the prompt snapshot.
+
+## Owner authorization — controlling narrow exemption (2026-12-06 Wave 22)
+
+The Owner's formal written authorization is preserved verbatim in
+`owner-authorization-2026-12-06.md` and is the controlling authorization for
+this evidence repair. The exact permitted paths are:
+
+- `14-ai-development/work-items/AID-2027-043/**`
+- `14-ai-development/work-items/INDEX.md`, limited to the AID-2027-043 row
+
+No other `14-ai-development/**` path is authorized. `00-governance/**`,
+`scripts/**`, `.github/**`, and all Rust code remain prohibited. This later
+Owner grant supersedes only the contradictory prohibition in the immutable
+original `prompt-v1.md`; the original prompt is not rewritten or represented as
+having contained the waiver. The exact current task and Owner authorization
+prompt snapshot is `owner-authorization-2026-12-06.md` (SHA-256
+`95c8a2c5a1310e7f89c725344a201a14923c23ef470bb8ebcf4acc99584d4956`, 1979 bytes,
+Git blob `16d11d2710aca771ca50a759fce382e01e3db741`).
 
 ## AI-visible output
 
@@ -176,8 +204,10 @@ directory, the INDEX row and the pull-request declaration use `AID-2027-043`.
 
 ## Boundary
 
-This record covers documentation and front-matter changes only. It makes no
-claim about runtime behaviour, BMCP conformance, Owner approval or production
-activation. The `Approved` / `approver: "Architecture Governance"` values that
-were withdrawn on four files were applied by the #1993 labelling script; no
+The original M11 deliverable covers documentation and front-matter changes only.
+This later evidence repair is separately authorized by the Owner Wave 22 narrow
+exemption and is limited to AID-2027-043/** plus its single INDEX row. Neither
+workstream changes runtime behaviour or claims BMCP conformance, Owner approval,
+or production activation. The `Approved` / `approver: "Architecture Governance"`
+values withdrawn on four files were applied by the #1993 labelling script; no
 signature existed for them and none is claimed here.
