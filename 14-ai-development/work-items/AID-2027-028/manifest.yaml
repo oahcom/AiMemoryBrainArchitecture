@@ -1,0 +1,139 @@
+work_item_id: AID-2027-028
+title: "DOMAIN-REALITY-001-B successor decision package for PR #2860"
+class: DOCS
+risk: R1
+risk_rationale: >-
+  The change adds three documentation successors and six bilingual mirrors only;
+  the PR diff contains no executable code, schema, DDL, or frozen-archive edits.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+
+scope:
+  objective: >-
+    Register and evidence the documentation-only DOMAIN-REALITY-001-B successor
+    decision package delivered by PR #2860, including its three canonical
+    documents, six bilingual mirrors, and session evidence.
+  in_scope:
+    - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
+    - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
+    - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
+    - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    - "14-ai-development/work-items/AID-2027-028/"
+  out_of_scope:
+    - "不改冻结档案。"
+    - "不改 scripts/、.github/、00-governance/、crates/。"
+    - "不修改 executable code、schema、DDL、migration、tests 或 CI workflows。"
+    - "不手工编辑 14-ai-development/work-items/INDEX.md；该索引由 scripts/render_work_item_index.py 生成。"
+  contract: >-
+    The work item records the PR's documentation delivery and evidence only.
+    It does not approve the proposed Fact/Claim ADR, resolve pending domain
+    conflicts, authorize frozen-archive edits, or claim release-train acceptance.
+
+evidence:
+  - type: ci
+    description: >-
+      PR head f7d18e47496910606488c77a8ce773b1beab6cf8: the six named required
+      CI results reported successful are BMCP hard gate/conformance, GOV-DOC-001,
+      Test reachability (latest job), crate-layering, rt-gates, and
+      rust-workspace-test. This records those named CI results only; it does
+      not assert that the separate canary, Session Evidence, GOV-DOC-002,
+      repository-hygiene, or release-train gate passed.
+    verification_status: VERIFIED
+  - type: author_report
+    description: >-
+      PR author reported PASS for
+      `python scripts/check_bilingual_docs.py` (9 changed paths, 74 frozen,
+      0 new gaps);
+      `python scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49`
+      (incremental check); and
+      `python scripts/ci/check_line_endings.py` (0 violations).
+      These are recorded as author-reported results, not as independent
+      reproduction on the exact PR head by this reviewer.
+    verification_status: NOT_VERIFIED
+  - type: review_limitation
+    description: >-
+      Exact-head local reproduction was NOT RUN: the available remote checkout
+      was not established as a clean checkout at
+      f7d18e47496910606488c77a8ce773b1beab6cf8. The supplied implementing
+      session ID could not be ownership-verified through Session Ops in this
+      review context.
+    verification_status: VERIFIED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-028/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-028/prompt-v1.md"
+    relationship: prompt_snapshot
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "6b1511d7-c9fc-83ec-ae34-7b3338bd1b32"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-028/prompt-v1.md"
+    executed_prompt_sha256: "779c2d35098ce0d3cf353d62491ae41b292179a4fa4947afc39734e1e7903425"
+    executed_prompt_bytes: 3061
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-028/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    PR #2860 adds three DOMAIN-REALITY-001-B successor documents and six
+    corresponding English and Chinese mirrors. The package maps nine owners,
+    records successor conflict semantics, and proposes Fact/Claim identity
+    criteria. It does not change executable code, schema, DDL, or frozen files.
+  files_changed:
+    - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
+    - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    - "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
+    - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    - "docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md"
+    - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
+    - "docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md"
+    - "14-ai-development/work-items/AID-2027-028/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-028/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-028/prompt-v1.md"
+  tests:
+    - "PASS (CI): BMCP hard gate/conformance."
+    - "PASS (CI): GOV-DOC-001."
+    - "PASS (CI): Test reachability (latest job; distinct from the failed canary run)."
+    - "PASS (CI): crate-layering."
+    - "PASS (CI): rt-gates."
+    - "PASS (CI): rust-workspace-test."
+    - "AUTHOR-REPORTED PASS, not independently reproduced: scripts/check_bilingual_docs.py."
+    - "AUTHOR-REPORTED PASS, not independently reproduced: scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49."
+    - "AUTHOR-REPORTED PASS, not independently reproduced: scripts/ci/check_line_endings.py."
+    - "NOT RUN: exact-head local reproduction in a clean checkout."
+    - "NOT CLAIMED: release-train gate acceptance."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted documentation authoring; operator-coordinated delivery"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "PR #2860 at f7d18e47496910606488c77a8ce773b1beab6cf8"
+    - "14-ai-development/work-items/AID-2027-028/session-evidence.md"
+  blocker_reason: >-
+    Independent review and exact-head local reproduction remain pending.
+    The supplied session ID and exact original first-dispatch prompt have not
+    been independently authenticated in this review context.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
