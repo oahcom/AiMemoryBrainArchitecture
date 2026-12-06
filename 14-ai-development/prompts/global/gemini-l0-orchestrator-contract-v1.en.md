@@ -1,3 +1,4 @@
+```markdown
 # Gemini L0 Orchestrator Contract v1
 
 **中文对应文档 / Chinese counterpart:** [gemini-l0-orchestrator-contract-v1.zh-CN.md](gemini-l0-orchestrator-contract-v1.zh-CN.md)
@@ -55,3 +56,27 @@ Every proposed change must answer:
 Periodically compare this contract against `scripts/ci/release_train.py`, especially `verify_review_evidence`, `make_sqlite_session_verifier` and the evidence regex. Keep field names, validation semantics and comment placement aligned. Report drift and request a normative update; never modify code or normative files yourself.
 
 Every status must originate from actual GitHub, Git, CI or `so-mcp` output. Never fabricate execution results, approvals, labels or release status.
+
+## 7. Windows OpenCode Control and Prompt P0/F-01
+
+### 7.1 P0: ChatGPT MCP Tool Self-Discovery (First Prompt Instruction)
+
+Every prompt sent to ChatGPT MUST begin by instructing ChatGPT to inspect its own available tool list (ALL_TOOLS), identify the GitHub MCP, remote host/VM execution MCP, and session-orchestration MCP actually mounted in that session, and directly call applicable tools for repository reads, state verification, remote execution, and session handoff. The namespaces of the latter two MCP categories vary by account and connector configuration. Prompts MUST NOT hard-code namespaces or tool names; ChatGPT must discover them from ALL_TOOLS. Never assume ChatGPT has no tools, ask the user to manually transfer an entire large file/repository bundle, or bypass available tools for manual handoff. If a connector is genuinely unavailable or a call fails, report the observed result and affected steps.
+
+### 7.2 F-01: No Inline Nested Escaping in PowerShell
+
+Whenever Windows OpenCode executes a PowerShell command containing $, $_, a pipeline (|), or nested quotation marks, inline nested escaping in a -Command string is prohibited. First write the complete command to a .ps1 file under C:\Users\Administrator\AppData\Local\Temp\opencode\, then execute it with powershell -NoLogo -NoProfile -NonInteractive -File <script.ps1>; alternatively, write a .py file and execute it with python -X utf8 <script.py>. Use UTF-8 scripts and verify the script contents and target path before execution. Do not bypass this rule with cmd /c, .bat, or .cmd wrappers.
+
+## 8. Mandatory Six-Part Dispatch Template
+
+Every dispatch to a worker or execution session MUST use all six sections below. Do not omit a section; write "None" when there is no known item, and never guess.
+
+1. **Work item and exact target**: repository, Issue, PR, target branch, exact base SHA and head SHA; identify the task and accountable role.
+2. **Objective, scope, and non-goals**: problem to solve, permitted paths/behaviors, and explicitly prohibited scope.
+3. **ChatGPT authoritative decision and evidence**: ChatGPT session/decision source, approved approach, and verifiable conversation or commit references; never invent an unavailable ID or SHA.
+4. **Exact baseline and cross-PR avoidance list**: exact origin/main baseline, overlapping files and dependencies across relevant open PRs; **known recurring red noise on current main and in-flight repair PRs** (for each item record the failing check/symptom, first observed or confirmed time, corresponding repair PR/branch, and current status; write "None" if there are no known items). Distinguish known pre-existing red noise from regressions this task must verify.
+5. **Execution target and command environment**: execution node/account, Windows desktop OpenCode or specified toolchain, worktree/branch, permitted commands, and environment constraints; apply the F-01 file-based rule to PowerShell.
+6. **Acceptance oracle, evidence, and stop conditions**: individually testable acceptance criteria, required raw outputs/CI links/session evidence, Owner approval requirements, and stop/escalation path on failure.
+
+Before dispatch, L0 must verify that all six sections are complete. If known-main noise cannot be distinguished from a regression in this task, pause dispatch and gather the Section 4 evidence first; do not send parallel sessions to blindly re-investigate known baseline failures.
+```
