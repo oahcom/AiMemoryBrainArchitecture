@@ -48,10 +48,17 @@ evidence:
   - type: normative-documentation
     description: >-
       The canonical Applied Evidence contract and its English and Chinese mirrors
-      define INVALID_REGION_SPAN independently, including missing or malformed
-      fields, negative values, reversed or out-of-bounds intervals, arithmetic
-      overflow, length equations, and validation precedence.
+      define independent region, fragment-index, entry-span, unlocatable-byte,
+      length-equation, byte-length, and byte-equality failure classes with
+      disjoint predicates and explicit precedence.
     path: "07-agent-integration/applied-evidence-contract.md"
+    verification_status: VERIFIED
+  - type: claim-registration
+    description: >-
+      Verified immutable AID-2027-057 claim ref and CLAIMED projection to the
+      authoritative work-item-claims ledger, bound to PR #2848. Exact ref SHAs
+      and the ledger row are recorded in the referenced session-evidence file.
+    path: "14-ai-development/work-items/AID-2027-057/session-evidence.md"
     verification_status: VERIFIED
   - type: prompt-integrity
     description: >-
@@ -116,7 +123,7 @@ review:
   implementation_identity: "ChatGPT conversation 6b150e60-0700-83e8-8f95-9b71abed31f8"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
-  blocker_reason: null
+  blocker_reason: "Independent bilingual reviewer not assigned/verified; implementing-session self-review only. review.evidence_refs remains empty because claim registration is not review evidence."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
