@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import unicodedata
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -367,11 +368,14 @@ def _load_required_status_checks(
     if not isinstance(inventories, list):
         raise ValueError("Required-context inventories must be a list")
 
+    if any(not isinstance(item, dict) for item in inventories):
+        raise ValueError(
+            "Required-context inventories must contain only objects"
+        )
+
     active = [
-        item
-        for item in inventories
-        if isinstance(item, dict)
-        and item.get("effective_until") is None
+        item for item in inventories
+        if item.get("effective_until") is None
     ]
 
     if not active:
@@ -379,19 +383,33 @@ def _load_required_status_checks(
             "No active required-context inventory (effective_until is null)"
         )
 
+    def _parse_effective_from(item: Mapping[str, Any]) -> datetime:
+        value = item.get("effective_from")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                "Ambiguous active required-context inventories: each "
+                "active entry requires a valid effective_from timestamp"
+            )
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(
+                "Ambiguous active required-context inventories: each "
+                "active entry requires a valid effective_from timestamp"
+            ) from exc
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+
     if len(active) == 1:
         selected = active[0]
-    elif all(
-        isinstance(item.get("effective_from"), str)
-        and item["effective_from"].strip()
-        for item in active
-    ):
-        selected = max(active, key=lambda item: item["effective_from"])
+        if "effective_from" in selected:
+            _parse_effective_from(selected)
     else:
-        raise ValueError(
-            "Ambiguous active required-context inventories: multiple active "
-            "entries require non-empty effective_from timestamps"
-        )
+        dated_active = [
+            (_parse_effective_from(item), item) for item in active
+        ]
+        selected = max(dated_active, key=lambda entry: entry[0])[1]
     contexts = selected.get("contexts")
 
     if (
@@ -525,6 +543,19 @@ def build_owner_review_prompt(
         if candidate_prs is None
         else _normalize_pr_numbers(candidate_prs)
     )
+
+    included_set = set(included_numbers)
+    for classification_name, classified_numbers in (
+        ("integrated_prs", integrated_numbers),
+        ("candidate_prs", candidate_numbers),
+    ):
+        if classified_numbers is not None:
+            outside = set(classified_numbers) - included_set
+            if outside:
+                raise ValueError(
+                    f"{classification_name} contains PRs absent from pr_numbers: "
+                    + ", ".join(f"#{number}" for number in sorted(outside))
+                )
 
     if integrated_numbers is not None and candidate_numbers is not None:
         overlap = set(integrated_numbers) & set(candidate_numbers)

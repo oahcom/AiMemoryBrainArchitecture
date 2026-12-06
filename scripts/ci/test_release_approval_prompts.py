@@ -68,6 +68,7 @@ class ReleaseApprovalPromptRegressionTests(unittest.TestCase):
         )
 
         integrated_prompt = self._build_prompt(
+            pr_numbers=[2819, 2820, 2821],
             integrated_prs=[2819, "#2819", 2820],
             candidate_prs=[2821, "2821"],
         )
@@ -347,3 +348,101 @@ class TestAmbiguousRequiredContextInventory(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "Ambiguous active required-context inventories"):
                 ra._load_required_status_checks(root)
+
+
+class TestStrictRequiredContextInventoryAndPrClassification(unittest.TestCase):
+    def _write_inventory(self, root: Path, inventories: list[object]) -> None:
+        path = root / ra.REQUIRED_CONTEXTS_REPO_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps({"schema_version": "1", "inventories": inventories}),
+            encoding="utf-8",
+        )
+
+    def test_non_dict_inventory_member_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write_inventory(
+                root,
+                [
+                    {
+                        "effective_until": None,
+                        "contexts": ["required-check"],
+                    },
+                    "malformed inventory entry",
+                ],
+            )
+            with self.assertRaisesRegex(ValueError, "only objects"):
+                ra._load_required_status_checks(root)
+
+    def test_invalid_effective_from_timestamp_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write_inventory(
+                root,
+                [
+                    {
+                        "effective_from": "not-an-iso-timestamp",
+                        "effective_until": None,
+                        "contexts": ["required-check"],
+                    }
+                ],
+            )
+            with self.assertRaisesRegex(ValueError, "effective_from"):
+                ra._load_required_status_checks(root)
+
+    def test_active_inventories_use_parsed_utc_timestamp_order(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write_inventory(
+                root,
+                [
+                    {
+                        # Lexically later, but actually 22:00 UTC.
+                        "effective_from": "2026-12-01T00:00:00+02:00",
+                        "effective_until": None,
+                        "contexts": ["older-by-instant"],
+                    },
+                    {
+                        # Lexically earlier, but actually 23:30 UTC.
+                        "effective_from": "2026-11-30T23:30:00Z",
+                        "effective_until": None,
+                        "contexts": ["newer-by-instant"],
+                    },
+                ],
+            )
+            self.assertEqual(
+                ra._load_required_status_checks(root),
+                ("newer-by-instant",),
+            )
+
+    def test_classification_prs_must_belong_to_pr_numbers(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            config = {
+                "owners": {
+                    "D": {
+                        "prompt_path": "owner.md",
+                        "role": "Module Owner",
+                    }
+                },
+                "chief_owner": "A",
+            }
+            (root / "owner.md").write_text("Owner baseline", encoding="utf-8")
+            common = {
+                "release_branch": "release/2026-12-06",
+                "release_sha": "a" * 40,
+                "pr_numbers": [2819, 2820],
+                "changed_files": ["scripts/ci/example.py"],
+                "diff_summary": "test",
+                "required_status_checks": ["required-check"],
+            }
+            for override in (
+                {"integrated_prs": [2821]},
+                {"candidate_prs": ["#2821"]},
+            ):
+                with self.subTest(override=override):
+                    with self.assertRaisesRegex(ValueError, "absent from pr_numbers"):
+                        ra.build_owner_review_prompt(
+                            root, "D", config, **common, **override
+                        )
