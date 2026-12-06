@@ -555,9 +555,14 @@ def sync_release_branch_to_main(
         ahead_by > 0
         and behind_by > 0
     ):
+        # compare_branches(branch, target_sha) compares branch...main.
+        # GitHub's ahead_by counts main-ahead commits, opposite to
+        # the branch-relative wording used in this warning.
+        branch_ahead_by = behind_by
+        branch_behind_by = ahead_by
         warning = (
             f"{branch} diverged from {base_branch} "
-            f"(ahead_by={ahead_by}, behind_by={behind_by}); "
+            f"(ahead_by={branch_ahead_by}, behind_by={branch_behind_by}); "
             "manual/train reconciliation is required; no force-push attempted"
         )
         return {
