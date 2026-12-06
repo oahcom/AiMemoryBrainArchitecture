@@ -33,3 +33,8 @@ AID-2026-961 a8add9322f1c6bc1dd143e50876590c4fce7f211
 # The exact ref is immutable and has no work-item-claims ledger row; pin only
 # this observed tip so it cannot be mistaken for a valid allocation.
 AID-2027-020 efafff2f6cd35cf0343b7fd4f37140f98ecd9643
+
+# orphan: AID-2027-063 claim ref contains no valid records/ or attestations/
+# carrier and the work-item-claims ledger holds no row for it; the tip is
+# immutable, so pin exactly this observed SHA instead of rewriting it.
+AID-2027-063 508f60f274e9a7e12dcb4dfa0a560c18c64220cc
