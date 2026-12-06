@@ -1,0 +1,75 @@
+work_item_id: AID-2026-2856
+title: "Release Train Bootstrap Drift Preflight and Break-Glass Governance"
+class: GOVERNANCE/CI
+risk: NOT_ASSESSED
+risk_rationale: "Formal risk assessment has not been recorded."
+status: PROPOSED
+id_status: PROVISIONAL
+sponsor: NOT_ASSIGNED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted implementation; no independent review or acceptance is claimed."
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-06
+base_commit_sha: 2eb02d619de1c697ce58781d0fc88f802c9b85bb
+
+scope:
+  objective: "Resolve Issue #2856 by adding a read-only release-train engine drift preflight and a narrowly scoped Engine Bootstrap Break-Glass operating procedure."
+  in_scope:
+    - "Read-only release-train engine drift detection"
+    - "Real-Git regression tests"
+    - "English and Chinese normative runbooks"
+    - "Test reachability workflow integration"
+  out_of_scope:
+    - "Production service or timer modification"
+    - "Release engine implementation modification"
+    - "Production Break-Glass execution"
+
+evidence:
+  session_evidence_ref: "14-ai-development/work-items/AID-2026-2856/session-evidence-01.md"
+  session_uuid: "6b151998-150c-83ee-aa19-84423fa8b9a3"
+  issue: "#2856"
+  verification_boundary: "Six required CI contexts reported passing at the original PR head. Session Evidence Gate must be rerun after this manifest and evidence record are committed."
+
+documentation:
+  - path: scripts/ci/check_release_train_drift.py
+    relationship: code
+
+  - path: scripts/ci/test_check_release_train_drift.py
+    relationship: code
+
+  - path: 00-governance/release-train-bootstrap-runbook.md
+    relationship: normative
+
+  - path: 00-governance/release-train-bootstrap-runbook.zh-CN.md
+    relationship: normative
+
+  - path: .github/workflows/test-reachability.yml
+    relationship: implementation
+
+session_evidence:
+  - role: IMPLEMENTING_SESSION / AUTHOR
+    issue_refs:
+      - "#2856"
+    implementing_ai_session: "6b151998-150c-83ee-aa19-84423fa8b9a3"
+    executed_prompt_snapshot_file: NOT_AVAILABLE
+    executed_prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    executed_prompt_bytes: 0
+    executed_prompt_provenance: NOT_AVAILABLE
+    session_reference_status: NOT_AVAILABLE
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-2856/session-evidence-01.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: "Implemented read-only drift preflight, real-Git regression tests, bilingual runbooks, and reachability workflow integration."
+  files_changed:
+    - scripts/ci/check_release_train_drift.py
+    - scripts/ci/test_check_release_train_drift.py
+    - 00-governance/release-train-bootstrap-runbook.md
+    - 00-governance/release-train-bootstrap-runbook.zh-CN.md
+    - .github/workflows/test-reachability.yml
+  tests:
+    - "Six required CI contexts reported passing at head b6d9e3e209221c117cdc321fa1363e3dc6fdf07d."
+    - "Session Evidence Gate failed at that head because the PR Work Item ID declaration was invalid."
+    - "Session Evidence Gate must be rerun after the work-item evidence commit."
