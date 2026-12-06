@@ -8,6 +8,8 @@ onto one V3 fact set, then classify all eight files under GOV-DOC-002. The imple
 `6b15107a-2878-83e8-84bd-9dc8f73dd7c4` (ChatGPT, account acct3), driven by a local Windows OpenCode
 orchestrator that only applied returned bytes, committed, ran the repository gates and pushed.
 
+implementing_ai_session: 6b15107a-2878-83e8-84bd-9dc8f73dd7c4
+
 ## Actual AI input
 
 Three prompts were executed in one session; their byte-exact snapshots are committed next to this
