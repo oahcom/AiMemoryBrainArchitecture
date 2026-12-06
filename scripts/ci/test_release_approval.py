@@ -1090,5 +1090,49 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertEqual(p6.rejected_prs, ())
 
 
+    def test_reject_verdict_requires_strict_positive_pr_numbers(self) -> None:
+        sid = "66666666-6666-4666-8666-666666666666"
+        for bad_rejected in ("none", "[]", "abc", "not-a-pr", "PR#0", "0", "PR#12x", "#2710, bad"):
+            with self.subTest(bad_rejected=bad_rejected):
+                text = (
+                    f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+                    f"session_id: {sid}\nverdict: REJECT\n"
+                    f"rejected_prs: {bad_rejected}\nsummary: concrete blocker found\n"
+                )
+                parsed, reason = ra.parse_owner_approval(
+                    text,
+                    expected_owner="D",
+                    expected_sha=SHA,
+                    expected_session_id=sid,
+                    require_expected_session_id=True,
+                )
+                self.assertIsNone(parsed, f"Expected failure for {bad_rejected!r}, got {parsed!r}")
+                self.assertIn("Fail-Closed", reason)
+
+        for good_rejected, expected in (
+            ("#2710, #2712", (2710, 2712)),
+            ("[#2710, #2712]", (2710, 2712)),
+            ("PR#2715", (2715,)),
+            ("2720", (2720,)),
+        ):
+            with self.subTest(good_rejected=good_rejected):
+                text = (
+                    f"AIMBA_RELEASE_APPROVAL:\nowner: D\nrelease_sha: {SHA}\n"
+                    f"session_id: {sid}\nverdict: REJECT\n"
+                    f"rejected_prs: {good_rejected}\nsummary: concrete blocker found\n"
+                )
+                parsed, reason = ra.parse_owner_approval(
+                    text,
+                    expected_owner="D",
+                    expected_sha=SHA,
+                    expected_session_id=sid,
+                    require_expected_session_id=True,
+                )
+                self.assertIsNotNone(parsed, reason)
+                assert parsed is not None
+                self.assertEqual(parsed.verdict, "REJECT")
+                self.assertEqual(parsed.rejected_prs, expected)
+
+
 if __name__ == "__main__":
     unittest.main()

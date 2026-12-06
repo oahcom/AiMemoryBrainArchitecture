@@ -485,7 +485,28 @@ def _parse_single_approval_block(
     if not raw_rejected:
         return None, f"Owner {expected_owner}: empty rejected_prs in AIMBA_RELEASE_APPROVAL block (Fail-Closed)"
     rejected_prs: list[int] = []
-    if raw_rejected.lower() not in ("none", "[]"):
+    if verdict == "REJECT":
+        if raw_rejected.lower() in ("none", "[]"):
+            return None, (
+                f"Owner {expected_owner}: REJECT verdict requires a non-empty list of positive PR numbers, "
+                f"got {raw_rejected!r} (Fail-Closed)"
+            )
+        inner = raw_rejected[1:-1].strip() if raw_rejected.startswith("[") and raw_rejected.endswith("]") else raw_rejected
+        tokens = [tok for tok in re.split(r"[,\s]+", inner) if tok]
+        if not tokens:
+            return None, (
+                f"Owner {expected_owner}: REJECT verdict requires a non-empty list of positive PR numbers, "
+                f"got {raw_rejected!r} (Fail-Closed)"
+            )
+        for tok in tokens:
+            m_pr = re.fullmatch(r"(?:PR#?|#)?([1-9]\d*)", tok)
+            if not m_pr:
+                return None, (
+                    f"Owner {expected_owner}: invalid PR token {tok!r} in REJECT rejected_prs "
+                    f"{raw_rejected!r} (Fail-Closed)"
+                )
+            rejected_prs.append(int(m_pr.group(1)))
+    elif raw_rejected.lower() not in ("none", "[]"):
         for token in PR_NUM_RE.findall(raw_rejected):
             rejected_prs.append(int(token))
     if verdict == "APPROVE" and extra_lines and _OWNER_BODY_CONFLICT_RE.search("\n".join(extra_lines)):
