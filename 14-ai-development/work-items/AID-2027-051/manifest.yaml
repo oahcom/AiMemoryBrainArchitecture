@@ -51,10 +51,14 @@ evidence:
   - {type: local_test, description: "check_line_endings.py -> 0 violations, exit 0; git diff --check -> exit 0.", verification_status: VERIFIED}
 
 documentation:
-  - {path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md", relationship: normative}
-  - {path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md", relationship: normative}
-  - {path: "14-ai-development/work-items/AID-2027-051/session-evidence.md", relationship: evidence}
-  - {path: "14-ai-development/work-items/AID-2027-051/session-evidence-2.md", relationship: evidence}
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md"
+    relationship: normative
+  - path: "05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2027-051/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-051/session-evidence-2.md"
+    relationship: evidence
 
 session_evidence:
   - role: implementation_authoring
