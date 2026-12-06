@@ -60,7 +60,7 @@ Bytes: `1600`
 
 Prompt provenance: `NOT_VERIFIED`
 
-Session reference status: `NOT_RECORDED` until the operator supplies and verifies the actual session UUID.
+Session reference status: `RECORDED`. The implementing session identifier is the ChatGPT conversation id recorded in the manifest; it is parseable as a session identifier and is not a sentinel.
 
 ## AI-visible output
 

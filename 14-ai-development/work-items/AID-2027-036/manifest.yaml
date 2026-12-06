@@ -92,7 +92,7 @@ session_evidence:
     executed_prompt_sha256: "789521b4c30b35414a0f34113f0da249d1f1e557b568f957695b9e1f4747113b"
     executed_prompt_bytes: 1600
     executed_prompt_provenance: NOT_VERIFIED
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-036/session-evidence.md"
 
 implementation:
