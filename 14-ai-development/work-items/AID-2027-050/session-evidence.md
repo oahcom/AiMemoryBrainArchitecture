@@ -62,6 +62,25 @@ It does not establish:
 - that any failing check passes after the change; every verdict must come from
   fresh CI observations at the final head.
 
+## Revisions after independent cold-start review
+
+Round 1 independent review returned REJECT with one P1 and one P2 finding.
+Both were corrected in this work item and re-verified locally:
+
+- F-01 (P1, PR-introduced): the manifest declared no document outside
+  `work-items/`, failing `C3_DOC_EXTERNAL_TO_WORK_ITEMS` at the exact head.
+  The six changed document copies are now declared with `relationship:
+  normative`; `check_work_item_documentation_links.py --baseline
+  40afc35eb83761aa0f64dac893198bb064542a49` reports `enforced=1
+  grandfathered=411 violations=0`.
+- F-02 (P2, contract gap): the SC-13 pre/post-activation suppression gate now
+  explicitly prohibits canonical mutations (revision writes, aggregate-head
+  changes, lifecycle transitions, deletion, ProducerWork/outbox emission,
+  administrative writes) on an activated but unreconciled restore target, in
+  all three language copies; the bilingual gate still passes.
+
 ## Review status
 
-Independent exact-head review of PR #2847 remains PENDING.
+Independent cold-start review of PR #2847: round 1 = REJECT (0 P0 / 1 P1 /
+1 P2). Round 1 findings were corrected and reviewed again at the new head;
+the verdict for this head must come from fresh exact-head reviews.

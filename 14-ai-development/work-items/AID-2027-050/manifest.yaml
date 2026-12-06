@@ -130,7 +130,8 @@ implementation:
     - "PASS: scripts/ci/check_manifest_parse.py (412 manifests, 0 failed)"
     - "PASS: scripts/ci/check_pr_body_path_claims.py (8/8 claims, 0 violations)"
     - "PASS: scripts/check_bilingual_docs.py (10 changed paths, 0 new gaps)"
-    - "PENDING: fresh exact-head CI observation of Session Evidence, Repository hygiene and GOV-DOC-002"
+    - "PASS: scripts/ci/check_work_item_documentation_links.py --baseline 40afc35e (enforced=1, violations=0)"
+    - "PENDING: fresh exact-head CI observation at the head that carries these revisions"
 
 review:
   required: true
