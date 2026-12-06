@@ -6,6 +6,7 @@ authoritative release-owners configuration and the complete change inventory.
 """
 from __future__ import annotations
 
+import posixpath
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -23,18 +24,19 @@ class PromptBudgetExceededError(ValueError):
 
 
 def normalize_repo_path(raw_path: str) -> str:
-    """Normalize a repository-relative path without changing its case."""
+    """Normalize a repository-relative path; reject paths escaping the repo."""
     if not isinstance(raw_path, str):
         raise TypeError("repository paths must be strings")
-    path = raw_path.strip()
-    while True:
-        if path.startswith("./"):
-            path = path[2:]
-        elif path.startswith("/"):
-            path = path[1:]
-        else:
-            break
-    return path.strip()
+    path = raw_path.strip().replace("\\", "/").lstrip("/")
+    normalized = posixpath.normpath(path)
+    if (
+        not normalized
+        or normalized == "."
+        or normalized == ".."
+        or normalized.startswith("../")
+    ):
+        return ""
+    return normalized
 
 
 def path_matches_owner(path: str, owner_spec: Mapping[str, Any]) -> bool:

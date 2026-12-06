@@ -28,6 +28,126 @@ class ReleaseGitHubResilienceTests(unittest.TestCase):
     def setUp(self):
         self.cli = release_train.GitHubCLI("oahcom/AiMemoryBrainArchitecture")
 
+    def test_write_gh_commands_never_retry_transient_http_failures(self):
+        write_commands = [
+            ["gh", "api", "-X", "POST", "repos/example/repo/issues"],
+            ["gh", "api", "-X", "PATCH", "repos/example/repo"],
+            ["gh", "api", "--method", "DELETE", "repos/example/repo"],
+            ["gh", "api", "repos/example/repo", "--input", "-"],
+            ["gh", "api", "repos/example/repo", "-f", "body=hi"],
+            ["gh", "api", "repos/example/repo", "--raw-field", "k=v"],
+            ["gh", "pr", "edit", "123", "--title", "updated"],
+            ["gh", "issue", "comment", "123", "--body", "comment"],
+            ["gh", "release", "create", "v1.0.0"],
+        ]
+        failures = [
+            (502, "Bad Gateway"),
+            (503, "Service Unavailable"),
+            (429, "Too Many Requests"),
+            (403, "Secondary Rate Limit exceeded"),
+        ]
+
+        for command in write_commands:
+            for status, detail in failures:
+                with self.subTest(command=command, status=status):
+                    calls = []
+                    sleeps = []
+
+                    def runner(args, **kwargs):
+                        calls.append(list(args))
+                        return completed(
+                            args,
+                            1,
+                            stderr=f"HTTP {status}: {detail}",
+                        )
+
+                    with self.assertRaises(RuntimeError):
+                        run_command_with_retries(
+                            command,
+                            runner=runner,
+                            sleep=sleeps.append,
+                        )
+
+                    self.assertEqual(len(calls), 1)
+                    self.assertEqual(sleeps, [])
+
+    def test_read_only_gh_commands_still_retry(self):
+        commands = [
+            ["gh", "pr", "view", "123"],
+            ["gh", "pr", "list"],
+            ["gh", "api", "-X", "GET", "repos/example/repo"],
+        ]
+        for command in commands:
+            for status in (503, 429):
+                with self.subTest(command=command, status=status):
+                    calls = []
+                    sleeps = []
+
+                    def runner(args, **kwargs):
+                        calls.append(list(args))
+                        if len(calls) == 1:
+                            return completed(
+                                args, 1,
+                                stderr=f"HTTP {status}: transient",
+                            )
+                        return completed(args, stdout="ok")
+
+                    result = run_command_with_retries(
+                        command,
+                        runner=runner,
+                        sleep=sleeps.append,
+                    )
+                    self.assertEqual(result, "ok")
+                    self.assertEqual(len(calls), 2)
+                    self.assertEqual(len(sleeps), 1)
+
+    def test_allow_retry_explicitly_overrides_command_policy(self):
+        command = ["gh", "pr", "comment", "123", "--body", "once"]
+
+        calls = []
+        sleeps = []
+
+        def retry_runner(args, **kwargs):
+            calls.append(list(args))
+            if len(calls) == 1:
+                return completed(args, 1, stderr="HTTP 503: transient")
+            return completed(args, stdout="ok")
+
+        result = run_command_with_retries(
+            command,
+            runner=retry_runner,
+            sleep=sleeps.append,
+            allow_retry=True,
+        )
+        self.assertEqual(result, "ok")
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(sleeps), 1)
+
+        calls.clear()
+        sleeps.clear()
+
+        def no_retry_runner(args, **kwargs):
+            calls.append(list(args))
+            return completed(args, 1, stderr="HTTP 503: transient")
+
+        with self.assertRaises(RuntimeError):
+            run_command_with_retries(
+                ["gh", "api", "-X", "GET", "repos/example/repo"],
+                runner=no_retry_runner,
+                sleep=sleeps.append,
+                allow_retry=False,
+            )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(sleeps, [])
+
+    def test_allow_retry_rejects_non_boolean_values(self):
+        with self.assertRaises(TypeError):
+            run_command_with_retries(
+                ["gh", "api"],
+                runner=lambda args, **kwargs: completed(args),
+                allow_retry=1,
+            )
+
     def test_check_runs_merge_250_items_across_three_pages(self):
         pages = [
             {"check_runs": [{"id": n} for n in range(1, 101)]},

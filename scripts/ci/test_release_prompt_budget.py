@@ -86,6 +86,75 @@ class ReleasePromptBudgetTests(unittest.TestCase):
     def setUp(self):
         self.config = make_config()
 
+    def test_normalize_repo_path_handles_separators_and_rejects_escape(self):
+        cases = {
+            r"crates\memory-domain\src\lib.rs":
+                "crates/memory-domain/src/lib.rs",
+            "crates//memory-domain///src/lib.rs":
+                "crates/memory-domain/src/lib.rs",
+            "./crates/memory-domain/./src/lib.rs":
+                "crates/memory-domain/src/lib.rs",
+            "crates/memory-domain/a/../b.rs":
+                "crates/memory-domain/b.rs",
+            "../escape": "",
+            "a/../../escape": "",
+            ".": "",
+            "   ./   ": "",
+        }
+        for raw, expected in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(normalize_repo_path(raw), expected)
+
+    def test_empty_side_rename_paths_expand_and_filter_by_owner(self):
+        summary = "\n".join([
+            " crates/memory-domain/{old => }/lib.rs | 2 +-",
+            " crates/memory-compiler/{ => new}/lib.rs | 3 ++-",
+            " 2 files changed, 3 insertions(+), 2 deletions(-)",
+        ])
+
+        owner_b = filter_diff_summary(
+            summary,
+            "B",
+            self.config,
+            ["crates/memory-domain/old/lib.rs"],
+        )
+        owner_e = filter_diff_summary(
+            summary,
+            "E",
+            self.config,
+            ["crates/memory-compiler/new/lib.rs"],
+        )
+        owner_a = filter_diff_summary(
+            summary, "A", self.config, [],
+        )
+
+        self.assertIn("memory-domain", owner_b)
+        self.assertNotIn("memory-compiler", owner_b)
+        self.assertIn("memory-compiler", owner_e)
+        self.assertNotIn("memory-domain", owner_e)
+        self.assertEqual(owner_a, "")
+
+    def test_long_diff_stat_path_is_retained_for_module_owner(self):
+        long_path = (
+            "crates/memory-compiler/"
+            + ("long_component_" * 8)
+            + "module.rs"
+        )
+        self.assertGreater(len(long_path), 100)
+        summary = (
+            f" {long_path} | 2 ++\n"
+            " 1 file changed, 2 insertions(+)\n"
+        )
+
+        owner_e = filter_diff_summary(
+            summary, "E", self.config, [long_path],
+        )
+        owner_a = filter_diff_summary(
+            summary, "A", self.config, [],
+        )
+        self.assertIn(long_path, owner_e)
+        self.assertEqual(owner_a, "")
+
     def test_normalization_and_shared_owner_matcher(self):
         self.assertEqual(
             normalize_repo_path("  ././crates/memory-domain/lib.rs  "),

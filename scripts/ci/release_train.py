@@ -793,6 +793,7 @@ class GitHubCLI:
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
         timeout: Optional[int] = None,
+        allow_retry: Optional[bool] = None,
     ) -> str:
         return run_command_with_retries(
             args,
@@ -802,6 +803,7 @@ class GitHubCLI:
             env=env,
             timeout=timeout,
             sleep=time.sleep,
+            allow_retry=allow_retry,
         )
 
     def _git_remote(self, subargs: Sequence[str], *, cwd: Optional[str] = None, timeout: Optional[int] = 180) -> str:
@@ -1482,12 +1484,20 @@ def run_release_train(
                     approval_prs = [*integrated_prs, *surviving_prs]
                     accepted = [p.number for p in approval_prs]
                     raw_changed = gh._run(
-                        ["git", "-c", "core.quotePath=false", "diff", "--name-only", "-z", f"{main_sha}..{last_good_sha}"],
+                        [
+                            "git", "-c", "core.quotePath=false", "diff",
+                            "--no-renames", "--name-only", "-z",
+                            f"{main_sha}..{last_good_sha}",
+                        ],
                         cwd=tmpdir,
                     )
                     changed_files = [p for p in raw_changed.split("\x00") if p]
                     diff_summary = gh._run(
-                        ["git", "-c", "core.quotePath=false", "diff", "--stat", f"{main_sha}..{last_good_sha}"],
+                        [
+                            "git", "-c", "core.quotePath=false", "diff",
+                            "--stat=1000,1000",
+                            f"{main_sha}..{last_good_sha}",
+                        ],
                         cwd=tmpdir,
                     )
                     impacted_module_owners, chief_owner = ra.resolve_impacted_owners(changed_files, owners_cfg)
