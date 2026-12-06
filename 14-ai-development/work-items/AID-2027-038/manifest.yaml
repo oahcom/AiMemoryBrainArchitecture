@@ -53,7 +53,7 @@ evidence:
       Recorded mechanical checks for the three documentation files: exclusive
       documentation boundary, changed-path inventory, untracked/deleted path
       counts, documentation-only diff statistics (README +70/-61, style guide
-      +141/-118, glossary +106/-38; three-document subtotal +317/-217),
+      +141/-118, glossary +106/-38; three-document subtotal +317/-218),
       relative Markdown link resolution, placeholder scan, and bilingual
       manifest status. Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone ForgetFenceGeneration row. This is a coverage refinement, not six newly introduced terms. Work Item evidence files are newly added
       in this PR, so their own line counts are included in the PR aggregate;
@@ -113,14 +113,14 @@ implementation:
     - "RECORDED: untracked=0; deleted=0; out-of-bound paths=0."
     - "RECORDED: relative Markdown links 13/13 resolved; broken links=0."
     - "RECORDED: placeholder scan (TBD/TODO/XXX/待补) returned 0 matches."
-    - "RECORDED: documentation-only diff statistics: docs/README.md +70/-61; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +106/-38; three-document subtotal +317/-217. Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone ForgetFenceGeneration row. This is a coverage refinement, not six newly introduced terms."
+    - "RECORDED: documentation-only diff statistics: docs/README.md +70/-62; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +106/-38; three-document subtotal +317/-218. Glossary coverage: five of the six contract-referenced entries were already present in the base glossary; this revision expands those entries and adds a standalone ForgetFenceGeneration row. This is a coverage refinement, not six newly introduced terms."
     - "RECORDED: Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion."
     - "RECORDED: BILINGUAL-MANIFEST: COMPLETE."
     - >-
       REPRODUCTION: changed-path inventory and numstat:
       `git -C <WT> diff --numstat 40afc35eb83761aa0f64dac893198bb064542a49`;
       expected exactly 6 rows, with documentation rows 70/61, 141/118,
-      106/38 and subtotal +317/-217.
+      106/38 and subtotal +317/-218.
     - >-
       REPRODUCTION: path boundary:
       `git -C <WT> diff --name-only 40afc35eb83761aa0f64dac893198bb064542a49`;
