@@ -47,7 +47,7 @@ document_metadata:
       - "governance"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "05-memory-runtime/README.md"
     en: null
