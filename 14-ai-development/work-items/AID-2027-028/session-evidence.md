@@ -1,50 +1,72 @@
-```markdown
 # Session Evidence — AID-2027-028
 
-## Work item and target
+# Session role / use case
 
-- Work item: `AID-2027-028`
-- Repository: `oahcom/AiMemoryBrainArchitecture`
-- PR: `#2860`
-- Base branch: `main`
-- Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
-- PR head: `f7d18e47496910606488c77a8ce773b1beab6cf8`
-- Scope: `DOMAIN-REALITY-001-B` successor decision package; three canonical
-  documents and six bilingual mirrors.
+Role: `implementation_authoring`
 
-## Session reference
+Use case: AI-assisted authoring of the `DOMAIN-REALITY-001-B` successor
+decision package for `oahcom/AiMemoryBrainArchitecture` PR #2860, followed by
+bilingual delivery, architecture review, and work-item evidence registration.
 
-- Supplied implementing session ID:
-  `6b1511d7-c9fc-83ec-ae34-7b3338bd1b32`
-- Account: `NOT_VERIFIED` in this review context.
-- Session reference: recorded from the task input.
-- Verification limitation: Session Ops returned
-  `SESSION_OWNERSHIP_UNKNOWN` for this session ID. The session could not be
-  read or tied to an account from the current review context. No account
-  identity is inferred from other sessions.
-- Attribution: `user-authorized operator (delegated by account owner)`.
+implementing_ai_session: 6b1511d7-c9fc-83ec-ae34-7b3338bd1b32
 
-## Dispatch history
+- Account: `acct5` (as declared in the PR description).
+- Repository: `oahcom/AiMemoryBrainArchitecture`.
+- Base branch: `main`.
+- Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`.
+- Original authoring target head: `f7d18e47496910606488c77a8ce773b1beab6cf8`.
+- Current PR head observed during this evidence update:
+  `f88d97b42f59d3d9133e0149b44c6e8a733a9ed2`.
 
-The task history supplied for this work item identifies five dispatches:
+## Actual AI input
+
+The AI task was to produce a documentation-only successor decision package
+for `DOMAIN-REALITY-001-B`, with three canonical documents and six bilingual
+mirrors.
+
+The requested subject matter and constraints were:
+
+1. Define cross-owner domain semantics for owners B, D, E, F, G, H, I,
+   Storage, and A.
+2. Produce a successor conflict register while preserving historical
+   identifiers and dispositions; do not invent missing conflict entries or
+   mark unresolved conflicts as resolved.
+3. Produce a Fact/Claim identity ADR successor with candidate identity
+   criteria, while keeping its decision status explicitly OPEN.
+4. Preserve the DM-14 frozen archive; add successor documents instead of
+   editing frozen records.
+5. Keep English and Simplified Chinese mirrors and their metadata links
+   coherent.
+6. Do not modify executable code, schemas, DDL, migrations, tests, CI
+   workflows, scripts, `.github`, governance policy, or crates.
+7. Inspect repository state, PR changes, CI evidence, and relevant
+   governance constraints using the available GitHub, remote-node, and
+   session-orchestration tools.
+8. Record verification results and limitations without inventing approvals,
+   provenance, test outcomes, or release acceptance.
+
+The five dispatches recorded for this task were:
 
 1. Specification authoring for the `DOMAIN-REALITY-001-B` successor package.
 2. English (`en`) mirror authoring.
 3. Simplified Chinese (`zh-CN`) mirror authoring.
 4. Delivery-shape adjudication and the six-question / complexity-degradation
    review.
-5. This work-item and session-evidence registration task.
+5. Work-item registration and Session Evidence repair.
 
-This is a task-history summary, not an independently retrieved transcript of
-all five dispatches.
+This dispatch history is the task's recorded sequence; it is not represented
+as a verbatim transcript independently recovered from the session service.
 
-## Delivered documentation
+## AI-visible output
 
-The PR head contains nine added documentation paths:
+The authoring task produced the following three canonical documents:
 
 - `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md`
 - `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md`
 - `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md`
+
+And their six language mirrors:
+
 - `docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/cross-owner-domain-semantics-matrix.md`
 - `docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md`
 - `docs/en/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md`
@@ -52,27 +74,34 @@ The PR head contains nine added documentation paths:
 - `docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md`
 - `docs/zh-CN/13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md`
 
-The PR diff was reported as nine additions and zero deletions. No frozen
-archive path was included in the changed-file list.
+The package records nine owner domains, successor conflict semantics, and
+candidate Fact/Claim identity criteria. The Fact/Claim ADR remains OPEN; this
+delivery does not constitute approval or closure of pending domain conflicts.
 
-## Local verification record
+The prompt snapshot is:
 
-The following results were reported by the PR author. They are not represented
-here as independently reproduced by this reviewer on the exact PR head:
+- File: `14-ai-development/work-items/AID-2027-028/prompt-v1.md`
+- Git blob SHA: `86df9ed21484fe98409958af6fc3e0660368213c`
+- Bytes: `3061`
+- SHA-256: `779c2d35098ce0d3cf353d62491ae41b292179a4fa4947afc39734e1e7903425`
 
-| Command | Reported result | Evidence qualification |
-|---|---|---|
-| `python scripts/check_bilingual_docs.py` | PASS; 9 changed paths, 74 frozen, 0 new gaps | Author-reported |
-| `python scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49` | PASS; incremental document-management check | Author-reported |
-| `python scripts/ci/check_line_endings.py` | PASS; 0 violations | Author-reported |
+## Coordinator verification
 
-Exact-head local reproduction was not run in this review context. The
-available remote checkout was not established as a clean checkout at
-`f7d18e47496910606488c77a8ce773b1beab6cf8`.
+### Local verification reported by the PR author
 
-## CI verification record
+| Command | Reported result |
+|---|---|
+| `python scripts/check_bilingual_docs.py` | PASS — 9 package paths inspected, 74 frozen, 0 new gaps |
+| `python scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49` | PASS — incremental document-management check |
+| `python scripts/ci/check_line_endings.py` | PASS — 0 violations |
 
-The six named CI results reported successful for the PR head were:
+These are the PR author's reported local results. They are not claimed as
+independently rerun by the coordinator on a clean checkout of the exact
+authoring head.
+
+### Required CI results recorded for the authoring head
+
+The following six named CI results were reported successful:
 
 - BMCP hard gate/conformance — PASS
 - GOV-DOC-001 — PASS
@@ -81,36 +110,40 @@ The six named CI results reported successful for the PR head were:
 - rt-gates — PASS
 - rust-workspace-test — PASS
 
-These results are limited to the named checks above. They do not imply that
-every workflow or gate passed.
+These six results do not imply that every workflow or gate passed.
 
-Other observed outcomes and limitations:
+### Baseline red lights and non-passing checks
 
-- A separate Test reachability canary run failed in its helper invocation
-  (`local_remote_run(timeout)` received an unexpected keyword argument).
-  This is distinct from the latest named Test reachability job reported PASS.
-- GOV-DOC-002 reported `APPROVED_WITHOUT_PROVENANCE` on existing governance
-  files outside the nine PR paths.
-- Session Evidence previously reported a missing per-Issue mapping table;
-  the PR description mapping was subsequently reported fixed. The
-  `Work Item ID` requirement is the reason this work item is being registered.
-- Repository-hygiene reported a missing `prompt-v1.md` target under
-  `AID-2026-1013`; this is not a changed path in PR #2860.
-- No release-train gate acceptance is claimed by this evidence record.
+The PR description identifies GOV-DOC-002 metadata checks and the separate
+Test reachability canary as red on the shared `main` baseline for open
+pure-architecture PRs. The GOV-DOC-002 provenance findings concern existing
+governance files outside this PR's original nine package paths.
 
-## Not done / not claimed
+The separate canary failure was reported as a helper-signature mismatch:
+`local_remote_run(timeout)` received an unexpected keyword argument. This is
+distinct from the latest Test reachability job listed above as PASS.
 
-- No repository files were modified by the reviewer while preparing this
-  evidence text.
-- The generated work-item index was not edited by hand.
-- No clean exact-head local test run was performed in this review context.
-- No release-train (RT) gate pass or release acceptance is asserted.
-- No independent account ownership proof for the supplied session ID was
-  obtained.
-- The exact original first-dispatch prompt was not recovered from the session
-  transcript. `prompt-v1.md` is a reconstructed, reproducible prompt snapshot,
-  not an authenticated verbatim copy of the historical first dispatch.
-- The Fact/Claim identity ADR remains a proposal/open decision; this work item
-  does not approve it or close outstanding domain conflicts.
-- Review status remains `PENDING`; no owner acceptance is asserted.
-```
+The Session Evidence and repository-hygiene failures addressed by this
+work-item registration are not represented as successful before their
+corresponding fixes are validated by CI.
+
+No RT gate pass or release-train acceptance is claimed.
+
+## Not verified
+
+- Session ID and account attribution are recorded from the PR/task evidence.
+  The session service did not provide independent ownership confirmation in
+  this review context; no stronger identity claim is made.
+- The five-dispatch sequence is recorded from the task history, not from an
+  independently recovered full session transcript.
+- Local verification commands above are author-reported; exact-head local
+  reproduction by the coordinator was not performed.
+- GOV-DOC-002 and the canary are recorded as shared-baseline issues as
+  described by the PR; this evidence does not claim they were repaired here.
+- No RT gate pass, release acceptance, governance approval, or merge approval
+  is asserted.
+- The work-item index is generated and must be refreshed by its generator;
+  it is not hand-edited by this evidence update.
+- The Fact/Claim identity ADR remains OPEN, and outstanding domain conflicts
+  remain subject to their respective owner and governance decisions.
+- Review status remains PENDING.
