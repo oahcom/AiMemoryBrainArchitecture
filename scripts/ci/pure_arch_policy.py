@@ -85,8 +85,10 @@ def exemption_diff_is_baseline_restoration(
             return False
         if any(not isinstance(path, str) or not path for path in paths):
             return False
-        new_path = paths[-1]
         try:
+            for changed_path in paths:
+                is_forbidden_path(changed_path)
+            new_path = paths[-1]
             new_forbidden = is_forbidden_path(new_path)
         except ValueError:
             return False

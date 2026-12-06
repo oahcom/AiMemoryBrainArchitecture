@@ -201,6 +201,9 @@ class ReleaseTrainTests(unittest.TestCase):
             [{"status": "R", "paths": [path, f"docs/restored.rs"]}], {}, {}
         ))
         self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "R", "paths": [f"../{root}/escape.rs", "docs/restored.rs"]}], {}, {}
+        ))
+        self.assertFalse(pap.exemption_diff_is_baseline_restoration(
             [{"status": "M", "paths": [path]}], {}, {path: blob}
         ))
 
