@@ -1,8 +1,35 @@
+---
+document_metadata:
+  steward: "A — Principal Integration / Architecture Governance"
+  domain: storage-index
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+    evidence_verification:
+      verification_status: Unverified
+    usage_status: Active
+    modification_status: Modified
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Informative
+  bilingual_counterpart:
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
+    en: null
+    zh-CN: "docs/zh-CN/13-engineering-decisions/req02-fts5-vs-like-benchmark.md"
+---
+
+
+
+
 # REQ-02 Evidence: SQLite FTS5 vs unindexed LIKE scan
 
 - Evidence ID: REQ02-LEXICAL-BENCH-001
 - Requirement: REQ-02 / Issue #263
 - Status: **CANDIDATE EVIDENCE — NOT A TECHNOLOGY DECISION**
+- Decision relationship: ADR-REQ02-LEXICAL-001 separately records an **ACCEPTED — BOUNDED INITIAL-RELEASE DECISION** for the first colocated local lexical channel; this benchmark itself remains candidate evidence.
 - Baseline: `main@927eadcb1a8ee94cf533491823373b5ce5f4e204`
 - Blueprint input: TAB-001 §4.3, Blob `7b6f2d139217dbe13ab3a3af31bfbff525f20e71`
 - Executable: [`benchmarks/req02/fts5_vs_like.py`](../../../benchmarks/req02/fts5_vs_like.py)
@@ -12,7 +39,7 @@
 
 For the first local lexical-retrieval path, what is the measured query-path difference between SQLite FTS5 and a no-index exact-token scan using SQL `LIKE` over the same corpus?
 
-This is a narrow comparison of an embedded full-text index against the simplest no-index baseline. It is not a comparison against Tantivy or another external search product, and it does not decide whether FTS5 is accepted for the product.
+This is a narrow comparison of an embedded full-text index against the simplest no-index baseline. It is not a comparison against Tantivy or another external search product. This benchmark does not itself make or expand a technology decision. The separate ADR selects FTS5 only for the bounded initial local lexical channel and does not turn this benchmark into product-level retrieval or production-readiness evidence.
 
 ## Method
 
@@ -47,16 +74,17 @@ The captured values are one actual run, not a statistical claim about production
 
 ## Interpretation and limits
 
-This run is evidence that, for this exact-token synthetic workload, SQLite FTS5 materially outperforms a no-index table scan while returning the same result sets. It supports keeping FTS5 as a leading candidate for the initial colocated lexical channel in TAB-001 §4.3.
+This run is evidence that, for this exact-token synthetic workload, SQLite FTS5 materially outperforms a no-index table scan while returning the same result sets. It supports the narrow benchmark comparison recorded here. The bounded initial-channel selection is recorded separately in ADR-REQ02-LEXICAL-001; the benchmark's evidence classification remains CANDIDATE.
 
 It does **not** establish:
+
 - performance of the Rust `memory-storage-sqlite` adapter or a product runtime;
 - end-to-end retrieval quality, ranking relevance, scope/permission enforcement, Forget suppression, or authorization safety;
 - write/update/delete throughput, concurrent-reader/writer behavior, crash recovery, index rebuild cost, storage growth, or operational maintenance;
 - superiority over Tantivy or any other mature search engine;
-- an approved technology choice, ADR, or Owner acceptance.
+- an approved technology choice by this benchmark, an Owner acceptance, or production readiness.
 
-The LIKE baseline is intentionally a no-index comparison, not a separate mature product. A decision between FTS5 and Tantivy requires a comparable executable benchmark with equivalent tokenization, query semantics, result-set correctness, corpus, and workload. The present evidence must remain `CANDIDATE`.
+The LIKE baseline is intentionally a no-index comparison, not a separate mature product. A decision between FTS5 and Tantivy requires a comparable executable benchmark with equivalent tokenization, query semantics, corpus, result correctness, and workload. The present evidence must remain `CANDIDATE`.
 
 ## Provenance and verification
 
