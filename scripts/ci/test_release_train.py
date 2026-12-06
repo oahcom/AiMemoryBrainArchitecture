@@ -1138,11 +1138,11 @@ class ReleaseTrainTests(unittest.TestCase):
 
             # Scenario 4: Cross-comment/cross-session conflict (Owner B REJECT + Owner B APPROVE) -> MUST Fail-Closed
             def setup_conflict(db: Path, sha: str):
-                _insert_owner(db, ob_rej_sid, "B", sha, _mk_block("B", sha, ob_rej_sid, "REJECT", "none"), "s4_b_rej.md")
+                _insert_owner(db, ob_rej_sid, "B", sha, _mk_block("B", sha, ob_rej_sid, "REJECT", "101"), "s4_b_rej.md")
                 _insert_owner(db, ob_sid, "B", sha, _mk_block("B", sha, ob_sid, "APPROVE"), "s4_b_ok.md")
                 _insert_owner(db, oa_sid, "A", sha, _mk_block("A", sha, oa_sid, "APPROVE"), "s4_a.md")
                 return [
-                    {"body": _mk_block("B", sha, ob_rej_sid, "REJECT", "none")},
+                    {"body": _mk_block("B", sha, ob_rej_sid, "REJECT", "101")},
                     {"body": _mk_block("B", sha, ob_sid, "APPROVE")},
                     {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
                 ]

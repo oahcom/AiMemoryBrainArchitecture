@@ -329,9 +329,14 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertIsInstance(red_lines, dict)
         self.assertEqual(red_lines["ghost_modules_owner_crate"], "memory-runtime")
         self.assertEqual(
+            self.document["scope_repository"],
+            "oahcom/AiMemoryBrainArchitecture",
+        )
+        self.assertEqual(
             self.document["active_prompts"]["global_contract"],
             "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md",
         )
+        self.assertIn("ai-memory-adapter", self.document["repo_boundaries"])
         self.assertIn("vm43-ops", self.document["repo_boundaries"])
         self.assertEqual(
             red_lines["forbidden_new_crates"],
@@ -382,6 +387,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         self.assertIn("owner_map", prompts)
         self.assertNotIn("v1_owners", prompts)
         self.assertNotIn("v2_owners", prompts)
+        self.assertNotIn("v3_owners", prompts)
 
     def test_cli_warning_threshold_and_output_integrity(self) -> None:
         for size, should_warn in ((2047, False), (2048, True)):
