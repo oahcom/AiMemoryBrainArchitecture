@@ -104,11 +104,11 @@ Landing this amendment as a repository change requires all of the following inde
    - `unknown_currentness_fails_closed`;
    - `numeric_generation_order_does_not_establish_currentness`;
    - `restore_reconciles_fence_before_working_set_repopulation`.
-4. `05-memory-runtime/README.md` MUST receive an index row for this amendment, and its inventory count and descriptive text MUST be updated consistently.
+4. The index row, inventory count, and descriptive-text correction for `05-memory-runtime/README.md`, together with the corresponding external bilingual mirrors, MUST be handled in a separate paired follow-up PR; they are not required changes within this PR.
 5. The repository's applicable schema and documentation validation gates MUST pass. At minimum, `git diff --check` MUST exit successfully. Any repository-configured schema, documentation, formatting, and test gates applicable to the changed files MUST also exit successfully.
 6. The landing record MUST identify the exact tested commit and the actual command results. Missing artefacts, missing command results, or unrun checks MUST be recorded as `NOT_SUPPLIED` or `NOT RUN`, not represented as passing.
 
-These closure conditions describe what must be supplied to establish repository landing readiness. They do not assert that any listed artefact, test, README change, or gate result currently exists.
+These closure conditions describe what must be supplied to establish repository landing readiness. The separate paired correction to `05-memory-runtime/README.md` and its external bilingual mirrors is follow-up work outside this PR; this statement does not assert that it has already been completed.
 
 ## 2. Scope
 

@@ -104,11 +104,11 @@ document_metadata:
    - `unknown_currentness_fails_closed`；
    - `numeric_generation_order_does_not_establish_currentness`；
    - `restore_reconciles_fence_before_working_set_repopulation`。
-4. `05-memory-runtime/README.md` MUST 为本修订添加索引行，并一致地更新清单计数和描述性文本。
+4. `05-memory-runtime/README.md` 的索引行、清单计数和描述性文本修正，以及相应的外部双语镜像，MUST 通过单独的配对后续 PR 处理；这些不是本 PR 内要求修改的内容。
 5. 仓库适用的 schema 与文档验证门禁 MUST 全部通过。至少，`git diff --check` MUST 成功退出。适用于已变更文件的任何仓库配置 schema、文档、格式化和测试门禁也 MUST 成功退出。
 6. 落地记录 MUST 标明经过测试的确切 commit 以及实际命令结果。缺失的工件、缺失的命令结果或未运行的检查 MUST 记录为 `NOT_SUPPLIED` 或 `NOT RUN`，不得将其表述为通过。
 
-这些闭合条件说明了需要提供哪些内容才能证明仓库已具备落地条件。它们并不声称当前已经存在任何所列工件、测试、README 变更或门禁结果。
+这些闭合条件说明了需要提供哪些内容才能证明仓库已具备落地条件。对 `05-memory-runtime/README.md` 及其外部双语镜像的单独配对修正属于本 PR 之外的后续工作；此处并不声称该修正已经完成。
 
 ## 2. 范围
 
