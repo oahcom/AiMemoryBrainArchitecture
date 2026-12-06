@@ -325,7 +325,7 @@ class IntegrationProtectionTests(unittest.TestCase):
                 "gh", "api",
                 "repos/oahcom/AiMemoryBrainArchitecture/git/ref/heads/release/2026-12-05",
             ],
-            text=True, capture_output=True,
+            text=True, capture_output=True, timeout=60,
         )
 
     def test_github_cli_tag_and_branch_existence_are_not_found_aware(self) -> None:
