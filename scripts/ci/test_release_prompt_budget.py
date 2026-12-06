@@ -14,6 +14,7 @@ from scripts.ci.release_prompt_budget import (
     filter_diff_summary,
     matching_module_owners,
     normalize_repo_path,
+    path_matches_owner,
     partition_changed_files,
     prepare_owner_review_inputs,
     validate_prompt_budget,
@@ -475,6 +476,44 @@ class ReleasePromptBudgetTests(unittest.TestCase):
 
     def test_default_hard_budget_is_32768(self):
         self.assertEqual(MAX_PROMPT_CHARS, 32768)
+
+    def test_path_prefix_matching_requires_path_segment_boundary(self):
+        adjacent_paths = [
+            "crates/memory-domain-extra/src/lib.rs",
+            "crates/memory-domainx/lib.rs",
+            "scripts-legacy/foo.py",
+        ]
+        owner_b = self.config["owners"]["B"]
+        owner_a = self.config["owners"]["A"]
+
+        for path in adjacent_paths:
+            with self.subTest(path=path):
+                self.assertFalse(path_matches_owner(path, owner_b))
+                self.assertFalse(path_matches_owner(path, owner_a))
+
+        self.assertTrue(
+            path_matches_owner(
+                "crates/memory-domain/src/lib.rs",
+                owner_b,
+            )
+        )
+        exact_file = "crates/memory-domain/src/lib.rs"
+        self.assertTrue(
+            path_matches_owner(
+                exact_file,
+                {"path_prefixes": [exact_file]},
+            )
+        )
+
+        slices, counts = partition_changed_files(
+            adjacent_paths,
+            self.config,
+        )
+        self.assertEqual(slices["A"], adjacent_paths)
+        self.assertEqual(counts["UNCLAIMED_BY_BI"], len(adjacent_paths))
+        for owner_id in "BCDEFGHI":
+            for path in adjacent_paths:
+                self.assertNotIn(path, slices[owner_id])
 
 
 if __name__ == "__main__":

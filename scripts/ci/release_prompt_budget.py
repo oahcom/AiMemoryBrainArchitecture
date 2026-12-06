@@ -48,7 +48,9 @@ def path_matches_owner(path: str, owner_spec: Mapping[str, Any]) -> bool:
     prefixes = owner_spec.get("path_prefixes") or ()
     for raw_prefix in prefixes:
         prefix = normalize_repo_path(str(raw_prefix))
-        if prefix and normalized.startswith(prefix):
+        if prefix and (
+            normalized == prefix or normalized.startswith(prefix + "/")
+        ):
             return True
 
     lowered = normalized.lower()
