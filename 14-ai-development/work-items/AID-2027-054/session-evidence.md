@@ -21,6 +21,7 @@ technologies, or assert Owner review.
 
 The authoring and finalization work is attributed to:
 
+- implementing_ai_session: 6b0ff1b8-0f0c-83ee-aed4-5b7871e1e33a
 - Session UUID: `6b0ff1b8-0f0c-83ee-aed4-5b7871e1e33a`
 
 The session produced the decision-register content and the subsequent
@@ -49,7 +50,6 @@ finalization corrections.
 
 The prompt snapshot hashes and byte counts are file-level provenance
 attributes. They do not establish review approval or Owner acceptance.
-
 ## Independent cold-start review sessions
 
 Three independent first-round cold-start review sessions were recorded:
