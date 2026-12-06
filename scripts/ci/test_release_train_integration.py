@@ -959,3 +959,23 @@ class LocalGitReplayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
+    def test_mid_sentence_conditional_approval_in_conclusion_is_rejected(self):
+        reply = (
+            "Conclusion: This PR is conditionally approved pending follow-up.\n"
+            "Final Verdict: APPROVE\n"
+        )
+        ok, reason = rt.parse_strict_final_verdict(reply)
+        self.assertFalse(ok)
+        self.assertTrue(reason)
+
+    def test_mid_sentence_blocked_by_in_status_is_rejected(self):
+        reply = (
+            "Status: currently blocked by missing migration test.\n"
+            "Final Verdict: APPROVE\n"
+        )
+        ok, reason = rt.parse_strict_final_verdict(reply)
+        self.assertFalse(ok)
+        self.assertTrue(reason)

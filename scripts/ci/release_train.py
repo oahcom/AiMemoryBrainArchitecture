@@ -190,7 +190,11 @@ _VERDICT_KV_LINE_RE = re.compile(
 _AUTHORITATIVE_VERDICT_KEYS = frozenset({"final verdict", "verdict", "最终裁决", "裁决"})
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
-    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布)",
+    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|accept_with_changes|changes_requested|approval\s+(?:(?:is|was|remains|has\s+been)\s+)?(?:conditional|contingent|subject\s+to|revoked|withdrawn|rescinded)|(?:conditional|revoked|withdrawn|rescinded)\s+approval|conditionally\s+approved|not\s+an\s+unconditional\s+approval)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过)",
+    re.IGNORECASE,
+)
+_NARRATIVE_CONFLICT_RE = re.compile(
+    r"(?:(?<![A-Za-z\-])(?:request[\s_-]+changes|changes[\s_-]+requested|accept[\s_-]+with[\s_-]+changes|needs[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|conditional(?:ly)?[\s_-]+approv\w*|reject(?:ed)?|blocked\s+by)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准)",
     re.IGNORECASE,
 )
 _STANDALONE_VERDICT_TOKENS = frozenset({
@@ -256,7 +260,7 @@ def parse_strict_final_verdict(reply_text: str) -> Tuple[bool, str]:
                 declarations.append(value)
             elif value.upper() in _STANDALONE_VERDICT_TOKENS:
                 declarations.append(value.upper())
-            elif _NEGATIVE_VERDICT_PREFIX_RE.match(value):
+            elif _NEGATIVE_VERDICT_PREFIX_RE.match(value) or _NARRATIVE_CONFLICT_RE.search(value):
                 declarations.append(value)
             continue
         norm_line = _normalize_verdict_value(plain_line)
@@ -1203,14 +1207,13 @@ def run_release_train(
             integration_sess_verifier = make_sqlite_session_verifier(Path(session_db), repo=repo)
             # Freeze the daytime integration branch before inspecting its contents.
             if not dry_run:
-                gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
-                lifecycle["today_frozen"] = True
-
                 def _unlock_unpromoted_today_branch() -> None:
                     if not lifecycle["today_frozen"] or lifecycle["promoted"] or dry_run:
                         return
                     active_exception = sys.exc_info()[0] is not None
                     try:
+                        if _tx_checkpoint_path(lock_path).exists():
+                            return
                         ckpt = _load_tx_checkpoint(lock_path)
                         if ckpt and str(ckpt.get("today_branch") or "") == today_branch:
                             return
@@ -1229,7 +1232,9 @@ def run_release_train(
                             return
                         raise
 
+                lifecycle["today_frozen"] = True
                 release_cleanup.callback(_unlock_unpromoted_today_branch)
+                gh.reconcile_integration_release_protection(today_branch, load_required_checks(), locked=True)
         prs = gh.list_ready_prs(today_branch=today_branch if today_branch_exists else None)
         eligible, skipped = select_eligible_prs(prs, require_review_evidence=require_review_evidence, session_verifier=sess_verifier)
 
@@ -1413,8 +1418,8 @@ def run_release_train(
                         base_branch=today_branch,
                     ))
                 if replayed_integrated:
-                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     staging_state["pushed"] = True
+                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     checks_ok, check_errors = wait_for_required_checks(
                         gh.get_check_runs, integration_base_sha, required=active_required,
                         timeout_seconds=timeout_per_pr,
@@ -1481,8 +1486,8 @@ def run_release_train(
                                 gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
                                 return False, [f"merge conflict on PR #{item.number}"]
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                        gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                         staging_state["pushed"] = True
+                        gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                         last_pushed_sha = cand_sha
                         ok, failed = wait_for_required_checks(gh.get_check_runs, cand_sha, required=active_required, timeout_seconds=timeout_per_pr)
                         if ok:
@@ -1502,8 +1507,8 @@ def run_release_train(
                             gh._run(["git", "reset", "--hard", cached_sha], cwd=tmpdir)
                             last_good_sha = cached_sha
                             if last_pushed_sha != cached_sha:
-                                gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                                 staging_state["pushed"] = True
+                                gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                                 last_pushed_sha = cached_sha
                             surviving_prs.extend(ok_items)
                         else:
@@ -1514,8 +1519,8 @@ def run_release_train(
                                     cwd=tmpdir,
                                 )
                             combined_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                            gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                             staging_state["pushed"] = True
+                            gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                             last_pushed_sha = combined_sha
                             comb_ok, comb_bad = wait_for_required_checks(
                                 gh.get_check_runs, combined_sha, required=active_required, timeout_seconds=timeout_per_pr
@@ -1863,8 +1868,8 @@ def run_release_train(
                         last_good_sha = integration_base_sha
                         break
                     last_good_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
-                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     staging_state["pushed"] = True
+                    gh._git_remote(["push", "--force", "origin", f"{staging_branch}:refs/heads/{staging_branch}"], cwd=tmpdir)
                     ci_ok, _ci_bad = wait_for_required_checks(gh.get_check_runs, last_good_sha, required=active_required, timeout_seconds=timeout_per_pr)
                     if not ci_ok:
                         last_good_sha = integration_base_sha
