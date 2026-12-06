@@ -56,6 +56,7 @@ document_metadata:
 - 本文记录 D 侧规范决定及其约束，不构成实现完成证明。
 - 本文非 Owner 真人签署，非契约冻结，不得作为生产就绪证据。
 - 本文中的规范决定不得被解释为现有 schema、validator 或 runtime 已经实现相应行为。
+- 本文中明确标记为 **NEW DESIGN PROPOSAL — NOT A BMCP 1.2.17 APPROVED FACT** 的附加要求，是在其所述范围内新提出的规范设计约束，不得冒充 BMCP 1.2.17 已批准事实，不改变历史审批记录，也不证明相关实现或部署已经完成。
 
 **2. 适用范围与不适用范围**
 
@@ -63,6 +64,7 @@ document_metadata:
 
 1. ProducerWork Registration Ledger 命名空间的身份、绑定、规范化及 currentness。
 2. ForgetFence Currentness Proof 的构成、验证、双高水位比较、版本控制及撤销。
+3. 第 2.1、3.1、6.1 节明确标记为新设计提案的 Owner Snapshot 捕获与命名空间隔离约束。
 
 不适用范围：
 
@@ -70,6 +72,44 @@ document_metadata:
 2. 密钥注册表 schema、密钥存储及密钥分发实现。
 3. Storage 物理映射、物理存储布局及底层数据迁移。
 4. 未经本契约定义的 H、I 侧实现细节。
+5. 声称新的 Owner Snapshot 捕获提案已经实现、测试，或已经属于 BMCP 1.2.17 已批准基线。
+
+**2.1. Owner Snapshot 捕获边界——新设计提案，非 BMCP 1.2.17 已批准事实**
+
+本小节是新增的规范性设计提案，规定 Owner Snapshot 捕获与发布必须具备的可观测原子性；不声称现有 BMCP 1.2.17 基线已经规定或实现该捕获协议。
+
+对于同一代 Owner Snapshot，以下操作必须属于同一个逻辑原子捕获与发布窗口：
+
+1. **Participant enumeration（参与者枚举）**：从同一个权威源版本或等价的一致性读取边界，取得完整参与者集合。
+2. **Manifest assembly（清单组装）**：仅使用同一捕获边界内观察到的参与者集合及权威值，组装完整 manifest。
+3. **Digest 计算**：针对精确组装后的 manifest 字节，或契约规定的 canonical manifest 表示计算 digest。digest 不得描述另一份参与者集合或另一 manifest 版本。
+4. **签名生成与绑定**：对将要发布的精确 digest 和 snapshot identity 生成或验证签名。签名不得脱离该 manifest，也不得重新绑定到随后发生变化的 manifest。
+5. **Installed 高水位推进**：将 Owner Snapshot installed high-water 的条件推进与不可变 snapshot 发布记录持久化，作为同一次原子提交的一部分。
+
+以上五项属于同一个逻辑原子窗口。任何中间参与者集合、manifest、digest、signature 或 high-water 值都不得被暴露为已安装、可使用的 Owner Snapshot。
+
+**线性化点：**线性化点是成功的、持久化的原子提交；该提交必须同时发布完整不可变 snapshot 记录及其关联的 installed high-water 推进。Owner Snapshot 这一代成为 current 且可使用的时刻，是成功提交本身，而不是枚举开始、hash 完成、签名生成或内存赋值的时刻。
+
+实现必须提供具备以下可观测属性的原子性机制：
+
+- Participant enumeration 必须绑定到权威源版本、读取时间戳、事务快照或等价的一致性捕获令牌。
+- Manifest assembly 与 digest 计算只能使用属于该捕获边界的值。
+- Signature 必须绑定到提交将要发布的精确 manifest digest 与 snapshot identity。
+- Installed high-water 推进必须以捕获源版本及预期的先前 installed high-water 在提交时仍然 current 为条件。
+- 不可变 manifest、digest、signature、capture identity 及结果 installed high-water 必须在线性化点一起可见。
+- 读取方不得观察或接受这些字段的部分提交组合。
+
+只有当密码学操作仍处于同一个逻辑捕获窗口内时，才允许在物理提交之前乐观计算签名：实现必须保留原捕获边界，在提交时验证源版本与预期 installed high-water 均未变化；若验证失败，必须丢弃候选签名并重新执行完整捕获。此类乐观计算不得移动线性化点，也不得在提交前令候选 snapshot 对外可用。
+
+**窗口期间及窗口外变更的处理：**
+
+1. 如果 participant 在达到线性化点之前发生增加、删除、替换，或其他会影响捕获 manifest 的变化，捕获必须使源版本校验或等价并发检查失败。实现必须中止并重试完整捕获，不得只修补候选 snapshot 的某一个阶段。
+2. 如果任一权威 manifest 输入在枚举与提交之间发生变化，候选 snapshot 不得发布。禁止将旧 participant 列表与新 manifest 值拼接，也禁止将新 participant 列表与旧 manifest 值拼接。
+3. 如果 installed high-water 并发变化，条件推进必须失败。实现不得覆盖更新后的值，也不得基于过期的预期值发布 snapshot。
+4. 在线性化点之后提交的变更属于后续捕获代次，不得修改已经发布的不可变 snapshot。当前 snapshot 必须保持为精确提交的那一代，直到后续完整捕获成功发布。
+5. 如果实现无法确定某项变更发生在线性化点之前还是之后，必须将候选 snapshot 拒绝为非 current，不得将其暴露为可用状态。
+
+“半新半旧”snapshot 永远不是有效的中间状态或回退状态。任何消费者只有在完整 manifest、digest、signature、capture boundary 和 installed high-water 相互一致，且由同一次成功原子提交发布时，才可以接受该 snapshot。
 
 **3. 命名空间定义（NS-PR-01..05）**
 
@@ -132,6 +172,33 @@ Ledger 生命周期状态不得映射为 `STALE`。以下映射为规范性要�
 3. 组合路径中的 `producer_domain_inventory_epoch_ref` 不得未经明确契约映射就视为 `inventory_epoch_ref`。
 4. ProducerWork Registration Ledger Namespace 不可替代 canonical commit cursor。
 5. ProducerWork Registration Ledger Namespace 不可替代通用 `admission_high_water`。
+
+**3.1. 三个独立命名空间及其判定点——新设计提案，非 BMCP 1.2.17 已批准事实**
+
+本小节是新增的规范性设计提案。它不重新定义既有 NS-PR-01..05 ProducerWork Registration Ledger Namespace，也不声称 BMCP 1.2.17 以前已经批准额外的 Owner Snapshot 或 H 命名空间绑定。
+
+以下是三个不同的逻辑命名空间。它们在身份构造、权威查询、生命周期及授权判定中必须保持分离：
+
+1. **Owner Snapshot Namespace：**标识 Owner Snapshot 域，以及 manifest、digest、signature、capture boundary 和 installed snapshot generation 所属的精确权威 Owner snapshot identity。
+2. **H Idempotency Namespace：**标识 H 请求去重身份，用于预留和解析幂等协议操作。该命名空间由 H 在权威幂等预留/查询边界判定。
+3. **D ProducerWork Registration Ledger Namespace：**标识 D 管理的 ProducerWork 注册记录域。该命名空间由 D 在选择和验证权威 ProducerWork Registration Ledger 时判定。
+
+Owner Snapshot Namespace 必须在 Owner Snapshot 捕获/发布边界解析并验证；消费者解析其准备使用的 snapshot 时也必须重新验证。它必须将 snapshot 绑定到权威 Owner/Authority 范围及 snapshot domain。不得仅因为 H 幂等 key 或 D ledger identifier 恰好匹配，就选择某个 snapshot。
+
+H Idempotency Namespace 必须由 H 使用 H 幂等契约的完整身份 tuple，在 H 权威预留/查询边界解析。不得使用 Owner Snapshot identifier、snapshot digest、snapshot generation 或 D ProducerWork Registration Ledger Namespace 替代任何 H 幂等身份组成部分。
+
+D ProducerWork Registration Ledger Namespace 必须继续依照 NS-PR-01..05 及第 4 节 canonicalization 规则确定。不得使用 H 幂等 key、H request identity、Owner Snapshot identifier、snapshot digest 或 snapshot generation 构造或选择 D ProducerWork Registration Ledger Namespace。
+
+硬性禁止事项：
+
+- 不得仅因三个命名空间的值都以字符串表示，就让它们共用同一个标识符字段。
+- 不得从另一命名空间的 identifier、digest、key、generation、high-water 或查询结果推导任何命名空间。
+- 不同命名空间之间的值相等，不得据此认定身份、等价性、授权或 currentness。
+- 一个命名空间的成功查询或验证，不得满足另一个命名空间的查询或验证义务。
+- 命名空间不匹配必须在其所属命名空间的判定边界处理，不得通过静默替换另一命名空间的值进行修复。
+- 如果无法权威确定所属命名空间，必须依据第 6 节及新增第 6.1 节提案 fail-closed。
+
+这些命名空间隔离要求属于新增设计提案。它们不改变现有 D 四段命名空间结构，也不声称 H 幂等命名空间属于 D 所有的本契约。
 
 **4. Canonicalization 算法**
 
@@ -243,6 +310,35 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 5. 当前性丧失、证明失效或降级为 `STALE`、`INVALID`、`UNKNOWN`，不得导致任何已执行的 fade 或 forget 操作被自动回滚、反向执行或重新执行。已执行 fade/forget 的效力独立于证明状态持续存在。
 6. 已执行 fade/forget 操作的恢复、补偿与重放机制不属于本契约已定义内容，按第 9 节仍为未决项；未定义不得被解释为授权自动反向执行。
 
+**6.1. 必须具备权威状态，否则拒绝——新设计提案，非 BMCP 1.2.17 已批准事实**
+
+本小节新增显式 fail-closed 拒绝条件。不放宽、替换或重新解释第 6 节及第 8 节判定表中既有的 `STALE`、`INVALID` 或 `UNKNOWN` 语义。
+
+凡依赖 Owner Snapshot 或 ForgetFence proof 的操作，只要用于确立身份、安装状态、currentness 或授权的权威状态缺失、不可用、不完整、相互矛盾或无法验证，该消费者就必须拒绝该操作。
+
+以下情况必须拒绝：
+
+1. 无法明确解析权威 Owner/Authority identity 或 Owner Snapshot Namespace。
+2. 无法取得权威 participant set 或其 capture revision。
+3. 无法证明完整 manifest、digest、signature、capture boundary 与 installed high-water 属于同一次成功原子发布。
+4. 无法读取权威 installed Owner Snapshot high-water，或无法证明该读取对应正在评估的 snapshot。
+5. 无法取得 D 权威 ForgetFence state version、撤销/替换状态或所需签发者授权状态。
+6. 无法权威确定操作所需的 D ProducerWork Registration Ledger identity 或生命周期状态。
+7. 状态读取不完整、内部矛盾、相对于所需判定边界已过期，或缺少必要的权威来源证据。
+8. 验证方无法确定所需状态转换发生在相关线性化点之前还是之后。
+
+拒绝语义必须保留既有三态分类：
+
+- `INVALID`：权威证据明确证明身份格式错误、存在显式绑定冲突、高水位无效、明确撤销，或满足其他既有 INVALID 条件时使用。
+- `STALE`：权威证据证明某个曾经有效的身份、proof 或 generation，依照既有规则已不再 current 时使用。
+- `UNKNOWN`：所需权威状态或证据不可用、不完整、相互矛盾或不足以判定有效性时使用。
+
+`UNKNOWN` 是拒绝结果，不是继续执行许可。实现可以暴露更具体的诊断错误码，但必须保留底层 `UNKNOWN` 判定，不得仅为允许处理而将其映射为 `VALID`、`STALE` 或 `INVALID`。
+
+不得使用 timeout、本地缓存、last-known-good 值、进程内存、副本猜测、调用方断言或 fallback watermark，将不可用的权威状态转换为接受决定。可以尝试重试，但在新的权威评估确立所需状态之前，操作始终处于拒绝状态。重试不得复用先前操作缓存的 `VALID` verdict。
+
+本提案不存在降级接受模式。无法建立权威状态时，依赖该状态的操作不得继续，不得发布新的可用 snapshot，不得将 Fence proof 接受为 current，也不得执行依赖该缺失判定的副作用。
+
 **7. 签发主体与密钥**
 
 签发主体身份采用 Authority 与 Key 分离的结构：
@@ -296,6 +392,15 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 | 签发 Authority 授权已撤销 | INVALID | 按范围拒绝 |
 | 旧 Key 正常轮换退役且证明仍 current | VALID | 继续接受 |
 | 旧 Key 明确被追溯撤销 | INVALID | 拒绝 |
+| Owner Snapshot participant set 在原子发布前发生变化 | STALE 或 UNKNOWN，依据权威证据判定 | 中止完整捕获；不得发布 |
+| Owner Snapshot manifest、digest、signature 或 installed high-water 不属于同一次原子发布 | INVALID | 拒绝候选 snapshot |
+| 无法确定 Owner Snapshot 原子提交结果 | UNKNOWN | 拒绝；不得暴露候选 snapshot |
+| 无法权威解析 Owner Snapshot Namespace | UNKNOWN | 拒绝；不得降级接受 |
+| 使用 H Idempotency Namespace 代替 Owner Snapshot Namespace | INVALID | 拒绝命名空间替代 |
+| 使用 D ProducerWork Registration Ledger Namespace 代替 Owner Snapshot Namespace | INVALID | 拒绝命名空间替代 |
+| 使用 Owner Snapshot Namespace 代替 H Idempotency Namespace | INVALID | 拒绝命名空间替代 |
+| 使用 Owner Snapshot Namespace 代替 D ProducerWork Registration Ledger Namespace | INVALID | 拒绝命名空间替代 |
+| 所需权威状态不可用或不完整 | UNKNOWN | 拒绝；不得降级接受 |
 
 **9. 未决项（NOT_DECIDED）**
 
@@ -311,8 +416,12 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 8. 状态版本读取失败后的重试、缓存及恢复协议。
 9. Fade/forget 已执行操作的审计保留、重放及补偿机制。
 10. D、H 之间权威状态查询接口及其传输协议。
+11. 用于实现新增 Owner Snapshot 原子捕获窗口的具体存储事务技术、锁策略或等价机制。
+12. Owner Snapshot Namespace 的具体序列化及字段编码，但前提是继续满足第 3.1 节的独立命名空间与权威绑定要求。
 
 百分号编码字符集合（第 4 节）、高水位前导零策略（第 5 节）、Fence 替换的判定边界（第 6 节）及 Authority 级撤销范围（第 7 节）属于本版本已经确定的内容，不得被列为未决项，也不得交由实现方自行裁量。
+
+第 2.1、3.1、6.1 节的新设计提案，仅在各自明确规定的范围内构成规范性要求。其实现机制仍可按上述内容保持未决；但机制未决不得被解释为允许削弱这些提案规定的可观测原子性、命名空间隔离或 fail-closed 要求。
 
 未决项不得由实现自行推定为已经获得 D 契约授权。
 
@@ -327,3 +436,5 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 本版本仅记录规范决定，不证明代码实现、组合 runtime 验证、CI 验证或生产环境一致性。
 
 任何实现方在宣称符合本契约前，必须完成相应实现、精确版本验证及完整 conformance vectors 执行，并提供可核验的证据。
+
+---
