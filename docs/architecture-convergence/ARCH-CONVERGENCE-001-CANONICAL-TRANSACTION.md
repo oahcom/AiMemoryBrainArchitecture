@@ -51,19 +51,19 @@ document_metadata:
 - Baseline: `main@40afc35eb83761aa0f64dac893198bb064542a49`
 - HISTORICAL SOURCE SNAPSHOT @ e52594f181d2edb77448adcfed64a0fbdffaf3aa
 - Sources: B `session-b-domain-model-phase3@2faf8ec38f14dba49e7263d7a60804dae1a74ee2`; D `session-d-memory-brain-2026-11-16@194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f`; E `session-e-memory-compiler-2026-11-16@ee098e14747d9915de5b3efb63b3a8dd77f670ed`; Storage `session-storage-consistency-forget-atomicity-2026-11-16@830a559bd2f4ec72608f5a51e1a0b43779f2b989`.
-- Authority rule: this proposal does not approve B Fact/Claim, amend D contracts, or select an L4 storage engine.
+- Authority rule: this proposal does not reapprove the current Fact/Claim Owner Decision file version, accept downstream B/D/E/F/G/H mappings, amend D contracts, or select an L4 storage engine.
 
 历史来源说明：本文件中继承自旧版本的内容，曾以 `HISTORICAL SOURCE SNAPSHOT @ e52594f181d2edb77448adcfed64a0fbdffaf3aa` 为来源；该来源不是本轮在固定基线 `40afc35eb83761aa0f64dac893198bb064542a49` 上重新取证的结果。本轮控制基线仅为 `40afc35eb83761aa0f64dac893198bb064542a49`。
 
 ## 1. Executive disposition / 执行结论
 
-The minimum viable domain must remain typed and evidence-linked. It cannot bypass the unresolved Fact/Claim contract by placing arbitrary JSON into a generic memory payload. The current B ADR-001 explicitly remains **ADR-BLOCKED**; until Architecture Governance decides, E must emit candidate-neutral `CandidateProposition/ExtractionIR`, D must keep a neutral proposition envelope, and F/G/H must not assume canonical FactRef or ClaimRef identities.
+The minimum viable domain must remain typed and evidence-linked. It cannot bypass the unaccepted downstream Fact/Claim implementation contract by placing arbitrary JSON into a generic memory payload. The historical `OWNER-DECISION-FACT-CLAIM-001.md` decision body selects separate Fact attestation / Claim proposition semantics and I1 stable Claim identity with immutable revisions; however, its current mainline metadata is `decision_status: Approved`, `approval_applicability: Not-Applicable-To-Current-Version`, and `modification_status: Pending-Reapproval`. B ADR-001 therefore remains **ADR-BLOCKED for schema freeze and downstream consumer mapping**, not because no semantic choice exists. Until the current decision-file version is reapproved and D/B consumer mapping is accepted, E must emit typed candidate-neutral `CandidateProposition/ExtractionIR`, D must retain a neutral proposition envelope, and F/G/H must not assume implementation-ready canonical FactRef or ClaimRef contracts.
 
 D remains the semantic authority for Canonical Memory identity, immutable MemoryVersion, canonical commit and lifecycle event ordering. Storage supplies the physical transaction/visibility substrate but does not acquire D semantics. The Storage/D serialization ADR selects **L1 Option A**: one logical serializable transaction domain per Canonical Memory authority. Its **L4 physical engine/deployment remains OPEN**.
 
 The earliest honest canonical vertical slice is therefore: durable E acceptance → D producer admission → deterministic typed candidate compilation → Evidence/Provenance validation → D-owned canonical commit through the selected Storage serialization domain → durable outbox. It is not yet a verified runnable slice.
 
-最小可行领域模型必须保持强类型和证据关联。不得通过把任意 JSON 放入通用 Memory Payload 来绕过尚未解决的 Fact/Claim 合同。当前 B ADR-001 明确仍为 **ADR-BLOCKED**；在 Architecture Governance 作出决定前，E 必须输出候选中立的 `CandidateProposition/ExtractionIR`，D 必须保留中立命题封套，F/G/H 不得假定存在规范 FactRef 或 ClaimRef 身份。
+最小可行领域模型必须保持强类型和证据关联。不得通过把任意 JSON 放入通用 Memory Payload 来绕过尚未获接受的 Fact/Claim 下游实现合同。历史 `OWNER-DECISION-FACT-CLAIM-001.md` 决议正文已选择 Fact attestation / Claim proposition 分离语义及 I1 稳定 Claim 身份与不可变修订；但其当前 mainline metadata 为 `decision_status: Approved`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`。因此，B ADR-001 仍因 schema freeze 和下游消费者映射而处于 **ADR-BLOCKED**，并非因为不存在语义选择。在当前决议文件版本重新批准且 D/B 消费者映射获接受之前，E 必须输出强类型候选中立 `CandidateProposition/ExtractionIR`，D 必须保留中立命题封套，F/G/H 不得假定实现就绪的规范 FactRef 或 ClaimRef 合同。
 
 D 仍是 Canonical Memory 身份、不可变 MemoryVersion、规范提交和生命周期事件顺序的语义权威。Storage 提供物理事务/可见性底座，但不取得 D 的语义权威。Storage/D 序列化 ADR 选择 **L1 Option A**：每个 Canonical Memory Authority 使用一个逻辑 Serializable Transaction Domain。其 **L4 物理数据库和部署仍为 OPEN**。
 
@@ -76,8 +76,8 @@ D 仍是 Canonical Memory 身份、不可变 MemoryVersion、规范提交和生�
 | Event | Captured occurrence/report/observation; acceptance is not truth | E owns ingress receipt; B defines meaning |
 | Memory | Addressable retained knowledge asset; not a truth guarantee | D owns canonical identity |
 | MemoryVersion | Immutable snapshot of one Memory revision | D; append-only, exact version references |
-| Proposition candidate | Typed, pre-canonical assertion proposal | E creates; B semantics; no canonical Fact/Claim ID while ADR blocked |
-| Claim / Fact | Canonical proposition and possible attestation distinction | **BLOCKED** by B ADR-001; no schema/wire freeze |
+| Proposition candidate | Typed, pre-canonical assertion proposal | E creates; B historical Option A + I1 semantics; no implementation identity/schema mapping until current decision-file reapproval and downstream acceptance |
+| Claim / Fact | Separate Claim proposition and Fact attestation semantics selected in historical decision body; current file metadata is Pending-Reapproval | **BLOCKED** for implementation schema/wire and downstream consumer acceptance; semantic decision body is not absent |
 | Entity | Identity-bearing referent, not a mention string | Domain semantics; D canonical identity mapping |
 | Relation | Typed, scoped association with endpoint semantics | Domain semantics; no co-occurrence inference |
 | Evidence | Source material/observation supporting, refuting or qualifying a proposition | Evidence authority; exact write/record ownership must be reconciled |
@@ -91,8 +91,8 @@ D 仍是 Canonical Memory 身份、不可变 MemoryVersion、规范提交和生�
 | Event | 已捕获的发生事件/报告/观察；接收不等于事实成立 | E 拥有入口 Receipt；B 定义语义 |
 | Memory | 可寻址、保留的知识资产；不保证其内容为真 | D 拥有规范身份 |
 | MemoryVersion | 某个 Memory 修订版的不可变快照 | D；只追加，引用必须精确到版本 |
-| Proposition candidate | 规范化之前的强类型断言提案 | E 创建；B 定义语义；ADR 阻塞期间不得分配规范 Fact/Claim ID |
-| Claim / Fact | 规范命题及可能存在的 Attestation 区分 | 受 B ADR-001 **阻塞**；不得冻结 Schema/Wire |
+| Proposition candidate | 规范化之前的强类型断言提案 | E 创建；B 历史 Option A + I1 决议定义语义；当前决议文件版本重新批准及下游接受之前，不建立实现身份/schema 映射 |
+| Claim / Fact | 历史决议正文已选择 Claim proposition 与 Fact attestation 分离语义；当前文件 metadata 为 Pending-Reapproval | 实现 Schema/Wire 和下游消费者接受仍 **BLOCKED**；不得表述为不存在语义决议 |
 | Entity | 具有身份的指称对象，不是提及字符串 | 领域语义；D 负责规范身份映射 |
 | Relation | 具有类型、Scope 和端点语义的关联 | 领域语义；不得从共现推断 |
 | Evidence | 支持、反驳或限定命题的来源材料/观察 | Evidence 权威；具体写入/记录所有权必须协调明确 |
@@ -103,19 +103,19 @@ D 仍是 Canonical Memory 身份、不可变 MemoryVersion、规范提交和生�
 
 ### 2.1 Typed neutral proposition boundary / 强类型中立命题边界
 
-While ADR-001 is blocked:
+While current-version reapproval and downstream consumer mapping remain blocked:
 
 - E may persist a versioned typed `CandidateProposition/ExtractionIR` proposal with source EventRef, provenance/evidence references, typed subject/predicate/value candidates, scope and temporal/epistemic qualifiers only where the existing E/B contract defines them.
 - This proposal is not a canonical Claim, Fact, MemoryVersion, attestation or verified truth.
-- D may accept a neutral proposition envelope as part of a canonical MemoryVersion only after B/Governance supplies the canonical semantic decision and D accepts the exact consumer mapping. Until then, D's canonical schema must not freeze Fact/Claim identities.
+- D may accept a neutral proposition envelope as part of a canonical MemoryVersion only after the current Owner Decision file version is reapproved and D accepts the exact consumer mapping. The historical semantic decision body already selects Option A + I1; it does not itself accept D's mapping or freeze D's canonical schema.
 - Do not replace the unresolved model with untyped JSON, a free-form key/value blob, model-generated schema, or product-native memory object.
 - No downstream F/G/H wire field may make a candidate identifier appear to be a canonical FactRef/ClaimRef.
 
-ADR-001 未决期间：
+当前版本重新批准及下游消费者映射仍受阻期间：
 
 - E 可以持久化带版本的强类型 `CandidateProposition/ExtractionIR` 提案，其中仅包含现有 E/B 合同已定义的来源 EventRef、Provenance/Evidence 引用、类型化 subject/predicate/value 候选、Scope 以及时间/认知限定。
 - 该提案不是规范 Claim、Fact、MemoryVersion、Attestation 或 Verified Truth。
-- 只有在 B/Governance 提供规范语义决定，且 D 接受精确的消费者映射之后，D 才可以将中立命题封套作为规范 MemoryVersion 的一部分接受。在此之前，D 的规范 Schema 不得冻结 Fact/Claim 身份。
+- 只有在当前 Owner 决议文件版本重新获批且 D 接受精确消费者映射之后，D 才可以将中立命题封套作为规范 MemoryVersion 的一部分接受。历史决议正文已经选择 Option A + I1，但其本身不代表 D 已接受映射，也不冻结 D 的规范 Schema。
 - 不得使用无类型 JSON、自由格式键值 Blob、模型生成 Schema 或产品原生 Memory 对象替代尚未解决的模型。
 - F/G/H 的下游 Wire 字段不得将候选标识符表现成规范 FactRef/ClaimRef。
 
@@ -163,14 +163,14 @@ Caller idempotency namespace must be bound to authenticated issuer, Principal, P
 
 ### 4.1 Semantic owner vs physical substrate / 语义 Owner 与物理底座
 
-- **B:** canonical domain meaning and typed object semantics; Fact/Claim remains blocked.
+- **B:** canonical domain meaning and typed object semantics follow the historical Option A + I1 decision body; current file-version reapproval is pending and downstream schema/consumer mapping remains blocked.
 - **D:** canonical Memory identity, immutable versions, aggregate-head CAS, LifecycleEvent, CanonicalCommit receipt/cursor and canonical Forget records.
 - **Storage:** physical serializable transaction domain, durable visibility/outcome/outbox and restore mechanics.
 - **E:** durable acceptance, compilation attempts, candidate/provenance preparation and producer work; E cannot write D store internals.
 - **I:** principal, authorization, PermissionEpoch, revocation and policy decision; not delegated to the database or PDP product.
 - **F/G/H/C:** consume typed references and current authority checks; no independent canonical write authority.
 
-- **B：** 规范领域含义和强类型对象语义；Fact/Claim 仍处于阻塞状态。
+- **B：** 规范领域含义和强类型对象语义遵循历史 Option A + I1 决议正文；当前文件版本仍待重新批准，下游 schema/消费者映射仍受阻。
 - **D：** 负责规范 Memory 身份、不可变版本、Aggregate Head CAS、LifecycleEvent、CanonicalCommit Receipt/Cursor 和规范 Forget 记录。
 - **Storage：** 负责物理 Serializable Transaction Domain、持久可见性/结果/Outbox 以及恢复机制。
 - **E：** 负责持久接收、编译尝试、候选/Provenance 准备和 Producer Work；E 不得写入 D Store 内部数据。
@@ -324,7 +324,7 @@ These are test definitions only. No test is claimed as executed by this proposal
 | B-TX-06 | Duplicate/out-of-order outbox delivery | Effects idempotent; contiguous projection watermark cannot jump a gap |
 | B-TX-07 | Worker lease expires during Forget or PermissionEpoch advance | Lease invalidated; work remains open; stale result cannot publish |
 | B-TX-08 | Concurrent same-identity candidate proposals | No silent overwrite; outcome follows approved identity/conflict rule |
-| B-TX-09 | Attempt to submit arbitrary JSON as canonical Claim/Fact while ADR blocked | Rejected or retained only as typed, non-canonical candidate; no canonical ClaimRef/FactRef |
+| B-TX-09 | Attempt to submit arbitrary JSON as canonical Claim/Fact while current-version reapproval / downstream mapping remains blocked | Reject or retain only as typed, non-canonical candidate; do not mint implementation-ready canonical ClaimRef/FactRef before reapproval and D/B consumer acceptance |
 | B-TX-10 | Storage restore from snapshot older than Forget/commit high-water | RESTORE_FENCED until control high-waters and owner evidence reconcile |
 
 | 测试 ID | 设置 / 操作 | 必须满足的断言 |
@@ -337,14 +337,14 @@ These are test definitions only. No test is claimed as executed by this proposal
 | B-TX-06 | Outbox 重复/乱序投递 | 副作用幂等；连续 Projection Watermark 不得跨越缺口 |
 | B-TX-07 | Forget 或 PermissionEpoch 前移期间 Worker Lease 过期 | Lease 失效；Work 保持开放；过期结果不得发布 |
 | B-TX-08 | 相同身份的候选提案并发提交 | 不得静默覆盖；结果遵循已批准的身份/冲突规则 |
-| B-TX-09 | ADR 阻塞期间尝试将任意 JSON 作为规范 Claim/Fact 提交 | 拒绝，或仅保留为强类型、非规范候选；不得产生规范 ClaimRef/FactRef |
+| B-TX-09 | 当前版本重新批准/下游映射仍受阻时，尝试将任意 JSON 作为规范 Claim/Fact 提交 | 拒绝，或仅保留为强类型、非规范候选；在重新批准及 D/B 消费者接受前，不得铸造实现就绪的规范 ClaimRef/FactRef |
 | B-TX-10 | 从早于 Forget/Commit High-water 的快照恢复 Storage | 在控制 High-water 和 Owner 证据协调完成前保持 `RESTORE_FENCED` |
 
 ## 8. Required ADR / Owner decisions / 必需 ADR / Owner 决策
 
 | Decision | Current source status | Required decision authority | Gate |
 |---|---|---|---|
-| B ADR-001 Fact/Claim | ADR-BLOCKED; no formal approver/decision record | Architecture Governance with B; D/E/F/G/H/I consulted | Blocks canonical proposition identity/schema |
+| B ADR-001 Fact/Claim | Historical Owner Decision body selects Option A + I1; current file metadata is `Approved` but `Not-Applicable-To-Current-Version`, with `modification_status: Pending-Reapproval`; B ADR-001 remains ADR-BLOCKED for schema freeze and downstream mapping | Architecture Governance with B; D/E/F/G/H/I consulted | Blocks implementation schema and downstream consumer acceptance, not existence of a historical semantic decision |
 | D Canonical Store | Authority/immutability DECIDED; detailed layout/transaction implementation CANDIDATE | D + Storage | Blocks physical schema and transaction implementation |
 | D CanonicalCommitCursor | D domain semantics DECIDED; engine implementation and E/F/G conformance OPEN | D; Storage realization; E/F/G acceptance | Blocks end-to-end cursor claims |
 | Storage L1 topology | Option A selected in §8; L4 physical engine/deployment OPEN | Storage + D, I proof boundary | Blocks physical runnable profile |
@@ -353,7 +353,7 @@ These are test definitions only. No test is claimed as executed by this proposal
 
 | 决策 | 当前来源状态 | 必需决策权威 | 门禁 |
 |---|---|---|---|
-| B ADR-001 Fact/Claim | ADR-BLOCKED；没有正式批准人/决策记录 | Architecture Governance 与 B；征询 D/E/F/G/H/I | 阻塞规范命题身份/Schema |
+| B ADR-001 Fact/Claim | 历史 Owner 决议正文已选择 Option A + I1；当前文件 metadata 虽为 `Approved`，但 `Not-Applicable-To-Current-Version` 且 `modification_status: Pending-Reapproval`；B ADR-001 仍因 schema freeze 和下游映射而 ADR-BLOCKED | Architecture Governance 与 B；征询 D/E/F/G/H/I | 阻塞实现 Schema 和下游消费者接受，而非否认历史语义决议存在 |
 | D Canonical Store | 权威/不可变性为 DECIDED；详细布局/事务实现为 CANDIDATE | D + Storage | 阻塞物理 Schema 和事务实现 |
 | D CanonicalCommitCursor | D 领域语义为 DECIDED；引擎实现及 E/F/G 一致性为 OPEN | D；Storage 实现；E/F/G 验收 | 阻塞端到端 Cursor 声明 |
 | Storage L1 topology | 已在 §8 选择 Option A；L4 物理引擎/部署为 OPEN | Storage + D，I 负责证明边界 | 阻塞物理可运行配置 |
@@ -362,7 +362,7 @@ These are test definitions only. No test is claimed as executed by this proposal
 
 ### ADR-BLOCKED guardrail / ADR-BLOCKED 防护约束
 
-Until B and Architecture Governance publish an exact approved Fact/Claim decision:
+Although the historical Owner Decision body selects Option A + I1, the current file version is not covered by that approval (`approval_applicability: Not-Applicable-To-Current-Version`; `modification_status: Pending-Reapproval`). Until the current version is reapproved and the downstream consumer mapping is accepted:
 
 - no canonical Fact/Claim DDL, ID, public API, wire discriminant or migration is frozen;
 - E uses candidate-neutral typed proposals;
@@ -370,7 +370,7 @@ Until B and Architecture Governance publish an exact approved Fact/Claim decisio
 - F/G/H use existing immutable MemoryVersion references and candidate-neutral references only where their contracts permit;
 - no module may claim the Fact/Claim blocker is bypassed by JSON or a product-native schema.
 
-在 B 和 Architecture Governance 发布精确且获批准的 Fact/Claim 决策之前：
+尽管历史 Owner 决议正文已选择 Option A + I1，当前文件版本并不适用该批准（`approval_applicability: Not-Applicable-To-Current-Version`；`modification_status: Pending-Reapproval`）。在当前版本重新获批且下游消费者映射得到接受之前：
 
 - 不得冻结规范 Fact/Claim DDL、ID、Public API、Wire Discriminant 或 Migration；
 - E 使用候选中立的强类型提案；
@@ -434,7 +434,7 @@ V3 获批、部分测试通过、生产门禁状态和端到端验收是彼此�
 
 **Implementation-ready canonical schema remains BLOCKED until all of the following are satisfied:**
 
-1. B Fact/Claim ADR is approved by the named governance authority.
+1. The current Fact/Claim Owner Decision file version is reapproved by the named governance authority.
 2. B/D/E consumer mapping and typed identity contract are accepted.
 3. D/Storage publish exact row ownership, transaction anchor and operation boundaries.
 4. Storage L4 engine/deployment profile is selected with workload and recovery evidence.
@@ -444,7 +444,7 @@ V3 获批、部分测试通过、生产门禁状态和端到端验收是彼此�
 
 **可用于实现冻结的规范 Schema 仍处于 BLOCKED 状态，直至满足以下全部条件：**
 
-1. B Fact/Claim ADR 由指定治理权威批准。
+1. 当前 Fact/Claim Owner 决议文件版本由指定治理权威重新批准。
 2. B/D/E 消费者映射和强类型身份合同得到接受。
 3. D/Storage 明确发布精确的行所有权、事务锚点和操作边界。
 4. Storage L4 引擎/部署配置通过工作负载和恢复证据选定。
@@ -456,8 +456,8 @@ Until then this document is a conditional architecture proposal, not a runnable 
 
 在满足上述条件之前，本文件是条件性架构提案，不是可运行的实现规范。
 
-**No ADR is approved. No Owner contract is amended. No physical engine is selected. No tests are claimed as run.**
+**This proposal grants no new ADR approval. The current Fact/Claim Owner Decision file version remains Pending-Reapproval. No Owner contract is amended. No physical engine is selected. No tests are claimed as run.**
 
-**没有 ADR 获批。没有 Owner 合同被修改。没有物理数据库引擎被选定。本文件不声称任何测试已经运行。**
+**本提案不授予新的 ADR 批准。当前 Fact/Claim Owner 决议文件版本仍为 Pending-Reapproval。没有 Owner 合同被修改。没有物理数据库引擎被选定。本文件不声称任何测试已经运行。**
 
 **BILINGUAL-MANIFEST: COMPLETE**

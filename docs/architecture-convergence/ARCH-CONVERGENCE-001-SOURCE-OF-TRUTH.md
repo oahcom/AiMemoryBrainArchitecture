@@ -335,7 +335,7 @@ The following register separates missing or unresolved source material from hist
 | SRC-01 | D/E/F/G/H/I detailed specifications not established as complete Main sources | Main cannot be treated as a complete implementation baseline without exact Owner sources and approval provenance | Publish or formally link exact Owner snapshots with approval records |
 | SRC-02 | Storage canonical specification location and index | Storage L1/L4 decision provenance and row ownership are difficult to discover | Storage Owner establishes a canonical source location and index |
 | SRC-03 | README path map and H/I path naming | Traceability may be broken and canonical paths may be ambiguous | A and affected Owners approve a path-map decision |
-| SRC-04 | B Fact/Claim ADR disposition | Stable canonical proposition identity is not established by the unresolved ADR record | B and Architecture Governance record an exact-version decision |
+| SRC-04 | B Fact/Claim ADR disposition | The historical Owner Decision body selects separate Fact/Claim Option A + I1 semantics and identity. At `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`, the current file blob is `c4e82c37484ac514e56f95ced5335e98989787b9`; metadata is `decision_status: Approved`, `approved_version: 82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`, `approval_applicability: Not-Applicable-To-Current-Version`, and `modification_status: Pending-Reapproval`. The body matches historical blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b`, but metadata differs. | Reconfirm/reapprove the current decision-file version and obtain explicit downstream B/D/E/F/G/H consumer-contract acceptance; the historical semantic choice alone does not freeze schema, DDL, API, wire or runtime. |
 | SRC-05 | H/C integrity incident pins and later refs | Exact currentness cannot be inferred from incident reports alone | H/C Owners reconcile branch refs, ancestry, and tree digests |
 | SRC-06 | Bilingual detailed Owner contract parity | Normative semantics may diverge across languages | Establish a per-contract bilingual parity matrix and Owner review |
 | SRC-07 | Storage L4 engine/deployment decision | Physical transaction and recovery guarantees cannot be frozen from an unresolved L4 decision | Storage/D provide workload, crash, restore evidence and an exact-version decision |
@@ -346,7 +346,7 @@ The following register separates missing or unresolved source material from hist
 | SRC-01 | D/E/F/G/H/I 详细规范尚未确立为完整 Main 来源 | 若没有精确 Owner 来源和审批来源记录，Main 不能被视为完整实现基线 | 发布或正式链接带有审批记录的精确 Owner 快照 |
 | SRC-02 | Storage 规范来源的规范位置和索引 | Storage L1/L4 决策来源及行所有权难以发现 | Storage Owner 建立规范来源位置和索引 |
 | SRC-03 | README 路径映射及 H/I 路径命名 | 可追溯性可能中断，规范路径可能存在歧义 | A 与受影响 Owner 批准路径映射决定 |
-| SRC-04 | B Fact/Claim ADR 处置 | 未决 ADR 记录尚未确立稳定的 canonical proposition identity | B 与 Architecture Governance 记录精确版本决定 |
+| SRC-04 | B Fact/Claim ADR 处置 | 历史 Owner 决议正文已选择 Fact/Claim Option A + I1 语义与身份。在 `main@6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` 上，当前文件 blob 为 `c4e82c37484ac514e56f95ced5335e98989787b9`；metadata 为 `decision_status: Approved`、`approved_version: 82b7020dbc2159dde50107bb9f7b58d01cdaa5e9c8a3fad991fe969d2a4b428b`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`。正文与历史 blob `2225dcb469db37dbebe8d8bab202f3ea4f8b600b` 一致，但 metadata 不同。 | 对当前决议文件版本重新确认/批准，并取得 B/D/E/F/G/H 下游消费者合同的明确接受；历史语义选择本身不冻结 schema、DDL、API、wire 或 runtime。 |
 | SRC-05 | H/C 完整性事件 pins 与后续 refs | 不能仅凭事件报告推断精确当前性 | H/C Owner 对账分支 refs、ancestry 和 tree digest |
 | SRC-06 | Owner 详细契约的双语一致性 | 规范语义可能在不同语言间发生偏移 | 建立逐契约双语一致性矩阵并由 Owner 审查 |
 | SRC-07 | Storage L4 引擎/部署决定 | 未决 L4 决定无法冻结物理事务和恢复保证 | Storage/D 提供 workload、crash、restore 证据及精确版本决定 |
@@ -393,7 +393,7 @@ Storage JF-10 / COC 持久化协议连接 D + E + I + C/H/G 恢复证据。
 1. Freeze each Owner branch head and recursive tree digest at the time of review; record the exact ref and retrieval time.
 2. For every normative contract, record its path, Blob SHA, Owner, status, language pair, exact approval evidence, consumer acceptance, and supersession relation.
 3. Reconcile H/C tree-integrity history against the refs and recursive tree digests actually read for the review.
-4. Ask B and Architecture Governance to resolve the Fact/Claim ADR; until an exact-version decision is recorded, use candidate-neutral proposition references.
+4. Ask B and Architecture Governance to complete reapproval of the current Owner Decision file version and obtain exact downstream consumer-mapping acceptance; until then, keep implementation/schema mapping fail-closed and use typed candidate-neutral proposals where required.
 5. Ask D/Storage to publish the exact L1/L4 serialization decision, row ownership, database profile, and recovery contract at a discoverable canonical path.
 6. Ask I/D/E/F/G/H/Storage to close the Forget producer/recipient inventory, fence, publication, cleanup, backup/restore, and terminal evidence joins.
 7. Correct README and documentation-portal path maps only after the affected Owners agree on canonical paths; preserve old paths as redirects or history where required.
@@ -404,7 +404,7 @@ Storage JF-10 / COC 持久化协议连接 D + E + I + C/H/G 恢复证据。
 1. 在审查时固定每个 Owner 分支 HEAD 和递归 tree digest，并记录精确 ref 与读取时间。
 2. 对每份规范性契约记录其路径、Blob SHA、Owner、状态、语言配对、精确审批证据、消费者接受情况和 supersession 关系。
 3. 根据审查时实际读取的 refs 和递归 tree digest，对账 H/C 树完整性历史。
-4. 请 B 与 Architecture Governance 解决 Fact/Claim ADR；在记录精确版本决定之前，使用不预设候选方案的 proposition 引用。
+4. 请 B 与 Architecture Governance 完成当前 Owner 决议文件版本的重新批准，并取得精确的下游消费者映射接受；在此之前，实施/schema 映射必须 fail-closed，并在需要时使用强类型候选中立提案。
 5. 请 D/Storage 在可发现的规范路径发布精确 L1/L4 序列化决定、行所有权、数据库配置和恢复契约。
 6. 请 I/D/E/F/G/H/Storage 完成 Forget producer/recipient 清单、fence、publication、cleanup、backup/restore 和 terminal evidence joins。
 7. 只有在相关 Owner 同意规范路径后，才修正 README 和文档门户的路径映射；必要时将旧路径保留为重定向或历史记录。
