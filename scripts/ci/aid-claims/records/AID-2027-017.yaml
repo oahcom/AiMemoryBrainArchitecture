@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-017
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 2621
+  pull_request_number: 2832
+  source_branch: docs/issue-2621-v3-appendix-d-convergence
+  created_at: "2026-12-06T07:08:32Z"
+  expires_at: "2026-12-20T07:08:32Z"
+  nonce: "3ebb9cef68ff765307fe538e4a1f97fd"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-017/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-017
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
