@@ -137,20 +137,10 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: >-
-    ChatGPT authoring and finalization session
-    6b0ff1b8-0f0c-83ee-aed4-5b7871e1e33a
-  reviewer_identity: >-
-    Reviewer A: 6b151be2-2134-83ec-9c12-8dc97abf1e3e;
-    Reviewer B: 6b152122-bb3c-83ee-80b0-cd5cd243c711;
-    Reviewer C: 6b15217a-1088-83ee-98d3-dddd82f72727
-  evidence_refs:
-    - "14-ai-development/work-items/AID-2027-054/session-evidence.md"
-  blocker_reason: >-
-    The first cold-start review round returned REJECT with 0 P0 / 4 P1 from
-    Reviewer A, 0 P0 / 4 P1 from Reviewer B, and 0 P0 / 2 P1 from Reviewer C.
-    Finalization corrections have been prepared; the second independent
-    cold-start review round is pending.
+  implementation_identity: "ChatGPT authoring and finalization session 6b0ff1b8-0f0c-83ee-aed4-5b7871e1e33a"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: ["https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2862"]
+  blocker_reason: "The first cold-start review round returned REJECT: Reviewer A 0 P0 / 4 P1, Reviewer B 0 P0 / 4 P1, Reviewer C 0 P0 / 2 P1. Finalization corrections are recorded; the second independent cold-start review round has not started and remains pending."
   exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+  reviewed_head_sha: "4c30aa8a94ec2bddabe32c9a6eb2fa264e44ee46"
