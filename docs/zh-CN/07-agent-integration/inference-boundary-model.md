@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,15 +13,15 @@ document_metadata:
         value: "afcfdeaf89c262c88185c11300c49556971abcf8404f1cdaa988ac652c2ff096"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "登记为非规范信息性文档；本文只记录语义边界，不主张 Runtime 实现或审批。"
+      last_verification_note: "APPLIED-EVIDENCE-02 使旧版 §6 字段与权威证据契约保持一致；历史 content-hash pin 不代表对修改后正文的批准。Provider mapping 与生产可见性仍为 Unverified。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -139,16 +139,16 @@ Adapter MUST NOT 仅因为收到、解析、排队、缓存、追加到未使用
 | adapter_id / adapter_instance_id | 经认证、执行应用的 Adapter |
 | agent_instance_id | Agent instance |
 | boundary_id | Inference assembly hook identity |
-| inference_request_id | 可用时的 request correlation |
+| inference_request_id | 精确 inference request 身份；Full Applied 必须提供 |
 | applied_at | Adapter application time |
-| applied_region_digest | 已物化区域的 optional digest |
+| applied_region_digest | 精确有效 managed-region 内容的必需 digest |
 | application_mode | Snapshot、delta materialization 等 |
 | coverage | 是否覆盖完整 managed region |
 | capability_epoch | 执行应用时所依据的 capability declaration |
 
-Digest 是 optional 的，且不得暴露敏感内容；canonicalization 必须有版本。Applied 是 Adapter attestation，不是 provider-side proof。
+Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256` canonical byte stream 和 SHA-256 digest，并满足 `applied-evidence-contract.md` 中 APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01D 定义的 `coverage = COMPLETE`。该 profile 固定字段顺序、UTF-8 编码、64 位 big-endian 长度前缀、entry 顺序敏感性、空 region 处理、封闭 region inventory、profile/legacy 拒绝、认证 profile binding 及 fail-closed 精确集合 coverage；实现必须遵循该定义，不得自行发明规范化规则。当前 crate 对 v1 canonicalizer 和 profile-aware verification 的状态为 OPEN / NOT_IMPLEMENTED；现有 FNV-1a 物化指纹和未版本化 raw-byte SHA-256 值均不是 v1 证据。Applied 仍是外部 Adapter attestation，而不是 provider-side proof。
 
-**OPEN：**inference_request_id 是否必须提供。**CANDIDATE：**若可获得则要求提供；否则要求唯一的 boundary invocation ID。
+**SUPERSEDED — §6 旧版可选规则：**可选的 inference-request correlation 或可选 managed-region digest 均不足以支持 Full Applied。APPLIED-EVIDENCE-02 / AE-02-01 要求精确 inference-request 身份及精确 managed-region digest 与完整投递身份绑定。外部 provider mapping 和生产可见性证据仍为 OPEN / UNKNOWN。
 
 ## 7. Version 和 base 规则
 
@@ -216,6 +216,14 @@ Timeout 既不是 Applied，也不是 Rejected。记录 pending/unknown transpor
 5. In-flight request 绝不能被重新标记为使用更新的 context version。
 6. Brain 对并发 context changes 进行序列化；Adapter reject unknown-base deltas。
 7. Request retries 记录它们是复用相同 context version，还是组装了更新的 version。
+
+### 10.1 提交时的权威 Forget 序列化
+
+提交决策时的权威来源是 D 排序后的 ForgetFence 记录，由 Storage/Consistency 持久保存。Request assembler/Adapter MUST 在最终 submission boundary 重新读取该 canonical 记录，并在针对 Forget commits 的同一原子临界区/事务中序列化该读取与 submission commit。顺序由该序列化点决定，而不是 staging 时间。
+
+如果 Forget 先完成 commit，或无法一致地读取/序列化权威记录，则拒绝或抑制 submission，不发出 Applied attestation，并且只持久记录一个确定性的 adjudication outcome：前一种情况为 `FORGET_COMMITTED_BEFORE_SUBMISSION`，后一种情况为 `FORGET_STATE_UNAVAILABLE`。如果 submission 先完成序列化，则其顺序早于之后的 Forget；后续 Forget 仍须在所有后续读/恢复路径上抑制受影响的持久化 delivery。不得 rollback 或重新标记已经提交的请求。本地 tombstone/cache 不是事实来源。
+
+这只是规范性设计要求；implementation 仍为 OPEN / NOT_IMPLEMENTED，verification 仍为 Unverified。它保留 I-07、I-10、I-12 和 I-18，且不会把本地持久化或协议 ACK 等同于 Applied。
 
 ## 11. Offline、reconnect、restart、mismatch
 

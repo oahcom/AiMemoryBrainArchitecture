@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -13,15 +13,15 @@ document_metadata:
         value: "67b6b7285db532e6fcdd562f1602066183af5361827020327486d2c5e539dcac"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Classified as Non-Canonical Informative; the document records semantic boundaries and asserts no Runtime implementation or approval."
+      last_verification_note: "APPLIED-EVIDENCE-02 aligns legacy §6 fields with the canonical evidence contract; the historical content-hash pin is not an approval of this modified text. Provider mapping and production visibility remain Unverified."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -140,16 +140,16 @@ Logical Applied record fields:
 | adapter_id / adapter_instance_id | Authenticated applying Adapter |
 | agent_instance_id | Agent instance |
 | boundary_id | Inference assembly hook identity |
-| inference_request_id | Request correlation when available |
+| inference_request_id | Exact inference request identity; required for Full Applied |
 | applied_at | Adapter application time |
-| applied_region_digest | Optional digest of materialized region |
+| applied_region_digest | Required digest of the exact effective managed-region contents |
 | application_mode | Snapshot, delta materialization, etc. |
 | coverage | Whether complete managed region is covered |
 | capability_epoch | Capability declaration under which applied |
 
-Digest is optional and must not expose sensitive content; canonicalization must be versioned. Applied is an Adapter attestation, not provider-side proof.
+Full Applied requires the exact `agent-integration/managed-region/v1+sha-256` canonical byte stream and SHA-256 digest, plus `coverage = COMPLETE` under APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01D in `applied-evidence-contract.md`. The profile fixes field order, UTF-8 encoding, 64-bit big-endian length prefixes, entry-order sensitivity, empty-region treatment, closed region inventory, profile/legacy rejection, authenticated profile binding, and fail-closed exact-set coverage; implementations MUST use that definition rather than invent normalization. The current crate is OPEN / NOT_IMPLEMENTED for the v1 canonicalizer and profile-aware verification; existing FNV-1a materialization fingerprints and unversioned raw-byte SHA-256 values are not v1 evidence. Applied remains an external Adapter attestation, not provider-side proof.
 
-**OPEN:** Whether inference_request_id is mandatory. **CANDIDATE:** Require it when exposed; otherwise require a unique boundary invocation ID.
+**SUPERSEDED — §6 legacy optionality:** an optional inference-request correlation or optional managed-region digest cannot support Full Applied. APPLIED-EVIDENCE-02 / AE-02-01 requires the exact inference-request identity and exact managed-region digest bound to the complete delivery identity. The external provider mapping and production visibility evidence remain OPEN / UNKNOWN.
 
 ## 7. Version and base rules
 
@@ -217,6 +217,14 @@ If an operation cannot be applied, default to rejecting the delivery. Partial ap
 5. An in-flight request is never relabeled with a newer context version.
 6. Brain serializes concurrent context changes; Adapter rejects unknown-base deltas.
 7. Request retries record whether they reuse the same context version or assemble a newer one.
+
+### 10.1 Authoritative Forget serialization at submission
+
+The authoritative source at the submission decision is D's ordered ForgetFence record as durably preserved by Storage/Consistency. The request assembler/Adapter MUST re-read that canonical record at the final submission boundary and serialize the read plus the submission commit in one atomic critical section/transaction against Forget commits. The serialization point, not staging time, determines the order.
+
+If Forget commits first, or the authoritative record cannot be read/serialized consistently, reject or suppress submission, emit no Applied attestation, and persist exactly one deterministic adjudication outcome: `FORGET_COMMITTED_BEFORE_SUBMISSION` for the first case or `FORGET_STATE_UNAVAILABLE` for the second. If submission serializes first, it precedes the later Forget; the later Forget still suppresses the affected persisted delivery on every subsequent read/recovery path. Do not rollback or relabel an already committed request. A local tombstone/cache is not the source of truth.
+
+This is a normative design requirement only; implementation remains OPEN / NOT_IMPLEMENTED and verification remains Unverified. It preserves I-07, I-10, I-12 and I-18, and does not make local persistence or protocol ACK equivalent to Applied.
 
 ## 11. Offline, reconnect, restart, mismatch
 
