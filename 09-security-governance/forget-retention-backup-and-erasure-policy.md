@@ -428,3 +428,23 @@ For avoidance of doubt:
 - Physical erasure remains a separate result requiring media/key-scope evidence under the applicable retention and jurisdiction policy.
 
 All policy decisions remain subject to the OPEN register. This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.
+
+## Phase 3.6 鈥?D Fence authority, target granularity and Storage projection
+
+This addendum makes D's Forget namespace fence and Storage target fence one authoritative contract. The logical Forget authority is D; Storage-local rows, tombstones, indexes, watermarks and suppression markers are rebuildable projections and MUST NOT independently establish, weaken, advance or clear the logical fence.
+
+The fence covers the target namespace, each `Memory`, each `MemoryVersion`, and all transitive lineage derived from or capable of disclosing those targets. Reads, writes, cursor continuation, derived publication, cleanup, backup and restore MUST consult the same authoritative fence semantics.
+
+| Concern | Normative contract | Failure / required outcome |
+|---|---|---|
+| Namespace target | D MUST establish a namespace-level fence before target enumeration or cleanup can be treated as authoritative; the fence binds the namespace identity and Forget operation. | Missing, ambiguous or unavailable namespace fence blocks protected reads and publication in that namespace. |
+| Memory target | Every `Memory` target is evaluated against the authoritative D fence and its current generation; Storage rows are only local projections. | A stale or missing local row MUST NOT make a fenced Memory readable; uncertainty fails closed. |
+| MemoryVersion target | Every `MemoryVersion` is covered explicitly, including prior versions and version-specific references; a current-version pointer does not narrow the fence. | No version may be served, indexed, exported or used to derive content when covered by the fence. |
+| Transitive lineage | The fence propagates to all descendants, derivatives, references, aggregates, evidence and provenance that can reproduce or disclose forgotten content. | Incomplete lineage inventory or unresolved descendant coverage remains Pending/Unknown; it is not treated as clean. |
+| Fence and cursor snapshot | D is the sole logical authority for fence generation and cursor/snapshot continuity. A cursor is bound to the exact namespace, fence generation, snapshot and ordering position. | A stale, cross-namespace, incomplete or unverifiable cursor/snapshot is rejected; the consumer must obtain a current authoritative snapshot. |
+| Storage projection | Storage may persist local suppression rows, tombstones, indexes and watermarks only as derived, rebuildable projections of D's authoritative state. | Local projection disagreement, loss or corruption triggers reconciliation from D; Storage state cannot override D or prove fence completion. |
+| Cross-owner execution | Owners execute the ordered protocol: establish/verify D fence first, then propagate suppression and reconcile each owner-specific target under current authorization and the same fence reference. | A downstream action MUST NOT precede the authoritative fence; partial execution remains blocked and auditable, never reported complete. |
+| Restore and replay | Restore/replay MUST enter quarantine, load the current D Forget authority and reconcile namespace, Memory, MemoryVersion and transitive lineage before any content becomes readable or publishable. | Forgotten content MUST NOT be resurrected by an old backup, stale projection, replayed event, cursor or restored index. |
+
+The D fence is the single logical source of truth. Storage-local state is an implementation projection only: it may accelerate enforcement but MUST be reconstructible from D and MUST fail closed when freshness, completeness or consistency cannot be established. No Storage-local tombstone, row absence, index watermark or cleanup receipt can independently authorize access or prove that the D fence has advanced.
+

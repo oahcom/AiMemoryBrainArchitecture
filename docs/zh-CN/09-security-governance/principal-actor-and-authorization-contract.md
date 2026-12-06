@@ -13,7 +13,7 @@ document_metadata:
         value: "14a65279f0221f4f65fd43ad6d48c615a9cfb7ada2b78a7b09b4393dd286b160"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 03765efac4bb1153f303ce0030f9e277d602e81d on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -342,3 +342,23 @@ Normative clarification: each protected operation is independently authorized at
 The end-to-end trust-chain sequence, Issuer Trust Registry requirements, Producer/Agent/Adapter/Runtime Session binding rules, complete authorization tuple, PermissionEpoch contract, revocation race matrix, Governance Decision Register and I36-T01..T20 test specifications were historically specified in `phase-3.6-principal-trust-chain-authorization-revocation.md` (unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md)).
 
 This addendum does not redefine B's ActorRef/ScopeRef types or H's transport/wire schema. It consumes the currently available B/C/D/E/H branch artifacts as provisional evidence. A's Phase 3.5 closure review still records INT-P0-02 OPEN and no formal cross-owner approval. Separate Phase 3.6 B/H/C owner artifacts were not present in the inspected branch trees; therefore the Phase 3.6 mapping remains **CANDIDATE / GOVERNANCE-BLOCKED**, and no Contract Freeze or implementation conformance is claimed.
+
+## 第 3.7 阶段——I 签发的读取授权与 PermissionEpoch 精确相等契约
+
+本节是所有受保护披露路径必须遵循的读取侧契约。I 是签发授权决策或能力的唯一权威；调用方提供的 ScopeRef、Scope 列表、tenant、Principal 或 ActorRef 只是待认证和绑定的请求数据，绝不是授权证明。
+
+读取能力 MUST 受到完整性保护，并绑定已认证 Principal 与 ActorRef、issuer、action、精确资源或查询类别、完整解析后的 Scope 集合、audience、purpose、decision ID、policy domain 和 PermissionEpoch。能力必须在入口处依据 I 的权威策略状态验证，并在最终披露线性化点再次验证。针对某一资源、Scope、audience 或 purpose 的决策不得挪用于其他对象。
+
+| 读取路径或条件 | 必需权威 / 比较 | 规范结果 |
+|---|---|---|
+| 按 ID 读取、按版本读取、元数据或聚合读取 | 消费绑定精确 action、resource、audience、purpose 和已认证主体的有效 I 签发能力或 ALLOW 决策 | 仅在所有绑定和义务均验证通过后继续；否则 DENY |
+| 调用方提供 ScopeRef、Scope 列表或 tenant | 仅将其视为不可信请求约束；独立解析已认证身份与 Scope 绑定，并取得 I 的决策 | 调用方 Scope MUST NOT 授予、扩大或替代 I 授权 |
+| Change feed、列表、搜索或订阅 | 按同一 I 决策契约授权 feed 操作及每个披露条目；游标状态绑定已授权主体、Scope 和 policy domain | 披露前过滤；未绑定或过期游标 MUST 被拒绝 |
+| Context 物化或交付 | 对每次受保护源数据解引用及最终物化披露，使用当前 I 权威重新授权 | 既有 Context、缓存命中、租约或入口 ALLOW 均不可复用为授权 |
+| Restore、备份重放或事件重放 | 在任何恢复/重放对象被服务或解引用前，取得当前 I 授权并独立应用当前 D Forget 状态 | 先隔离；任一权威不可用或结果不确定时禁止服务 |
+| Capability PermissionEpoch 低于 I 的权威 high-watermark | 针对 capability 相同的 policy domain 和 issuer，将 epoch 与 I 的权威 high-watermark 比较 | FAIL-CLOSED；即使签名和 TTL 仍有效，过期 capability 仍为 DENY |
+| Capability PermissionEpoch 高于 I 的权威 high-watermark，或 watermark 不可用/有歧义 | 必须精确相等；不得接受未来 epoch，也不得从副本/缓存推断授权 | FAIL-CLOSED；禁止受保护读取或游标推进 |
+
+PermissionEpoch 比较采用相等判断，而不只是单调不回退：`capability.permission_epoch == I.authoritative_high_watermark(policy_domain, issuer)`。落后值和超前值均无效。high-watermark MUST 由权威提供，并与 capability 使用相同的 policy domain 和 issuer，且在操作线性化点足够新鲜。缺失、分区、过期、冲突或不可用的 high-watermark 证据均属于 INDETERMINATE，因此必须 DENY。
+
+同一规则适用于普通读取、元数据与聚合读取、change feed 和游标续读、Context 物化/交付、备份恢复及重放。实现不得为内部调用方、服务主体、后台任务或重放 worker 设置较弱路径。有效 I 决策不能替代 D Forget Fence 检查；两个相互独立的权威都必须通过。

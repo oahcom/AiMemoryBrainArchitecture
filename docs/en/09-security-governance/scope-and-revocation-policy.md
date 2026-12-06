@@ -13,7 +13,7 @@ document_metadata:
         value: "eaf9aeaa6e3c7f02f2f55369cf3a1ee69f0408a4310c42325b01280038f2b7a5"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "English mirror body is copied from the canonical source; semantic translation is not applicable to this English counterpart."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -284,3 +284,22 @@ Revocation MUST propagate through three independent paths: (1) Adapter capabilit
 Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
+
+## Phase 3.6 鈥?MemoryVersion aggregate disclosure for partial-Scope readers
+
+A MemoryVersion is a canonical versioned object; its aggregate references and summaries are disclosure-bearing data, not harmless structural metadata. Filtering visible Claims MUST NOT leave hidden-scope references or a digest that reveals information about excluded content.
+
+The rule applies to `entity_refs`, `relation_refs`, `source_refs`, `provenance_refs`, equivalent aggregate references, counts, summaries and `content_digest`, whether returned by direct reads, metadata APIs, retrieval, change feeds, Context construction or downstream projections.
+
+| Condition | Required handling | Normative result |
+|---|---|---|
+| Reader is authorized for every Claim and every referenced target in the MemoryVersion | Validate each Claim and target under the reader's current I authorization and applicable Scope | Full canonical aggregate may be disclosed |
+| Reader is authorized for only a subset of Claims | Compute the visible Claim set before constructing aggregate references or summaries | Only references derived from visible Claims may be disclosed |
+| Entity, relation, source or provenance reference cannot be bound to an independently authorized Claim and target | Do not return the reference, its identifier, label, count contribution or dereferenceable handle | Suppress the reference; inability to prove binding is DENY |
+| Aggregate summary, count or content digest depends on hidden Claims or hidden targets | Do not return the canonical aggregate value to the partial-Scope reader | Suppress it or recompute a separately identified Scope-specific projection |
+| Write-time policy prevents cross-Scope aggregation | Reject or partition the write so a canonical MemoryVersion never mixes references across incompatible disclosure scopes | Mixed-Scope canonical aggregate MUST NOT be created |
+| Claim-bound filtering is used | Persist a verifiable association from each aggregate reference to its source Claim and target; filter both before serialization | Return only the authorized subset; no hidden reference may survive |
+| A partial projection is returned | Mark it explicitly non-canonical and bind its identity, Scope and digest to the projection; never label it as the canonical MemoryVersion or canonical digest | Disclosure is limited to the explicit projection; canonical identity/digest remains hidden |
+
+Exactly three convergence paths are permitted: (1) bind each aggregate reference to its Claim and independently filter Claim and target; (2) prohibit mixed-Scope aggregation at write time; or (3) expose an explicitly non-normative, Scope-specific projection with separate identity and digest. A design MUST select and document at least one path for every aggregate field. Mixing paths is allowed only when each field's provenance and disclosure behavior remain unambiguous.
+

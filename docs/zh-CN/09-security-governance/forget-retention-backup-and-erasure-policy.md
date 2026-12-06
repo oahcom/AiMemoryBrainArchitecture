@@ -436,3 +436,24 @@ For avoidance of doubt:
 - Physical erasure remains a separate result requiring media/key-scope evidence under the applicable retention and jurisdiction policy.
 
 All policy decisions remain subject to the OPEN register. This document does not claim that any target has actually been cleared, any backup expired, or any content physically erased.
+
+## 第 3.6 阶段——D Fence 权威、目标粒度与 Storage 投影契约
+
+D 是 Forget Fence 状态、generation 以及 cursor/snapshot 语义的唯一逻辑权威。Storage 本地行、索引、tombstone、水位或抑制标记仅是 D 权威状态的可重建派生投影。它们 MUST NOT 成为独立权威，不得在无法查询 D 时允许读取，也不得覆盖更新的 D 决策。
+
+目标模型区分 namespace、规范 Memory、规范 MemoryVersion 及传递派生 lineage。目标标识符 MUST 具有类型和作用域；较宽目标覆盖其受治理后代，而较窄目标不得被静默扩大。
+
+| 目标或条件 | 必需解释 / 协议 | 规范结果 |
+|---|---|---|
+| Namespace 目标 | 标识精确 namespace 及其受治理 Memory、版本和派生后代 | Fence 适用于该 namespace 中所有受治理对象；namespace 内 Storage 标记不具有权威性 |
+| Memory 目标 | 在所属 namespace 中标识一个规范 Memory，包括其所有规范版本和受治理派生物 | 覆盖该 Memory 的所有版本及传递派生物 |
+| MemoryVersion 目标 | 在规范 Memory 身份下标识一个规范 MemoryVersion | 覆盖选定版本及其全部派生物；不得隐式选中兄弟版本 |
+| 传递 lineage 目标 | 从选定 namespace、Memory 或 Version 沿所有受治理派生边追踪依赖工件、引用、索引、缓存和物化副本 | lineage 不完整、成环、有歧义或不可用时，完成/读取资格必须 FAIL-CLOSED |
+| D Fence 状态、generation 或 cursor/snapshot | 读取当前 D 权威状态，并将决策/游标绑定到其 namespace、目标、generation 和 snapshot 位置 | 只有 D 决定逻辑抑制与游标资格；Storage 投影可重建、可丢弃 |
+| D snapshot 不可用、过期、损坏、不完整或与请求目标不一致 | 不得从本地 Storage 行、缓存、副本或旧 snapshot 推断当前状态 | DENY 受保护读取和游标推进；从 D 刷新/协调后方可恢复 |
+| 跨 owner 执行 | 先持久化建立 D fence；向每个 owner 传播目标/generation；各 owner 在确认前抑制读取并使受治理派生物失效；协调缺口和迟到目标 | 协议顺序必须先建立 fence；缺失、过期或矛盾的 owner 证据阻止完成 |
+| Restore 或 replay 遇到先前已 Forget 内容 | 隔离恢复数据；加载当前独立 D Forget ledger 和当前授权/撤销状态；在服务、索引、交付或推理前重新应用抑制并协调所有派生目标 | Restore MUST NOT 复活或披露已 Forget 内容；存在不确定性时数据持续隔离 |
+
+Storage 投影只有从 D 的权威、当前且可验证状态重建，才符合可重建要求。重建 MUST 保留 D 目标身份、generation、namespace 和 lineage 覆盖范围。投影丢失或损坏可以降低可用性，但 MUST NOT 削弱抑制；除非 D 证明旧 snapshot 仍为当前状态，否则禁止从旧 snapshot 重建。
+
+跨 owner 顺序是安全协议，不是尽力而为的通知序列：先持久化建立 D fence，再执行 owner 清理；每个 owner 必须先应用抑制再确认；确认必须绑定精确目标和 generation；缺口、重试及新发现的后代均触发协调，不得视为完成。Restore/replay 遵循相同顺序，并 MUST 在任何读取或发布路径恢复可用前应用当前 Forget ledger。
