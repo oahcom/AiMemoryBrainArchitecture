@@ -979,3 +979,21 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
         ok, reason = rt.parse_strict_final_verdict(reply)
         self.assertFalse(ok)
         self.assertTrue(reason)
+
+    def test_mid_sentence_rejects_verb_in_conclusion_is_rejected(self):
+        reply = (
+            "Final Verdict: APPROVE\n\n"
+            "Conclusion: The reviewer rejects this design because the security evidence is insufficient.\n"
+        )
+        ok, reason = rt.parse_strict_final_verdict(reply)
+        self.assertFalse(ok)
+        self.assertTrue(reason)
+
+    def test_approve_with_conditions_in_conclusion_is_rejected(self):
+        reply = (
+            "Conclusion: Approved with conditions — must fix migration first.\n"
+            "Final Verdict: APPROVE\n"
+        )
+        ok, reason = rt.parse_strict_final_verdict(reply)
+        self.assertFalse(ok)
+        self.assertTrue(reason)
