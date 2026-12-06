@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-06"
-      last_verification_note: "This record binds the GitHub verification results to content/verification head 3ff255fc894e3e0f8c4007b8a774b20628a8e328; the evidence-of-record commit follows that head. SO deliverability returned UNKNOWN, so session ownership is not asserted."
+      last_verification_note: "This record distinguishes historical local content-validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328 from prior PR HEAD 7ca72b22059fd5e0c36bb5b7eadbff450683513b, before this evidence-only correction; the resulting carrier SHA is intentionally not embedded in its own evidence. SO deliverability returned UNKNOWN, so session ownership is not asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -61,31 +61,36 @@ Related GitHub objects:
 - PR: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2869
 - Issue: https://github.com/oahcom/AiMemoryBrainArchitecture/issues/2868
 - Base SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
-- Content/verification head: `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
-- The PR body's `Exact tested Head SHA` field identifies the content/verification head recorded here.
+- Historical local content-validation commit: `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
+- Prior PR HEAD before this evidence-only correction: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`
+- The PR body's `Exact tested Head SHA` field is authoritative for the resulting frozen PR HEAD and must be refreshed after this correction is pushed.
 - The preceding head `511a75501f729b21d4472978abd4a1a290bc5b90` carried the session-identity and prompt-trace corrections.
 
-## Content/verification head and evidence-of-record boundary
+## Historical validation commit and frozen PR HEAD boundary
 
 GitHub compare confirms that base
-`40afc35eb83761aa0f64dac893198bb064542a49` to content/verification head
+`40afc35eb83761aa0f64dac893198bb064542a49` to historical local content-validation commit
 `3ff255fc894e3e0f8c4007b8a774b20628a8e328` is five commits ahead and
 contains exactly 13 changed paths.
 
-The content/verification head `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
+The historical local content-validation commit `3ff255fc894e3e0f8c4007b8a774b20628a8e328`
 contains the round-2 corrections and refreshed verification evidence. The
 preceding `511a75501f729b21d4472978abd4a1a290bc5b90` head is historical: it
 contains the session-identity and prompt-trace corrections, but it is not
-the content/verification head recorded by this evidence.
+the historical content-validation commit recorded by this evidence.
 
 A Git file cannot contain the SHA of the commit that contains that same
 file: the commit SHA is calculated from the commit object, which includes
 the tree containing the file. Accordingly, this record names
-`3ff255fc894e3e0f8c4007b8a774b20628a8e328` as its content/verification
-head. The evidence-of-record commit that carries this record follows that
-head; its SHA is intentionally not embedded in this file. The PR body's
-`Exact tested Head SHA` field is the reference for the content/verification
-head, not a self-referential carrier-commit claim.
+`3ff255fc894e3e0f8c4007b8a774b20628a8e328` as the historical local
+content-validation commit. The prior PR HEAD before this evidence-only correction was
+`7ca72b22059fd5e0c36bb5b7eadbff450683513b`. This correction becomes the
+new evidence-of-record carrier after commit and push; its SHA is not embedded
+in its own file. The PR body's `Exact tested Head SHA` field must identify
+the resulting carrier commit. Git comparison confirms that all ten documentation files are
+unchanged between these two commits; only `manifest.yaml` and this evidence
+file changed in the carrier commit. This avoids embedding a commit SHA into
+a file in the commit it identifies as its carrier.
 
 ## Actual AI input
 
@@ -106,7 +111,7 @@ three AID-2027-022 work-item files:
    mirrors the canonical English/root text (MUST count 10 to 9, designation
    recorded as the satisfied fact), add the manifest review mapping, remove
    the cross-work-item documentation reference, preserve parser-compatible
-   evidence metadata, and refresh the recorded content/verification head
+   evidence metadata, and refresh the recorded historical content-validation commit
    and CI results.
 6. Preserve the prompt snapshot hash and byte count and retain the exact
    session identity in the manifest and evidence file.
@@ -116,7 +121,7 @@ The user explicitly withheld authorization to modify
 
 ## AI-visible output
 
-The M06 PR diff at content/verification head
+The M06 PR diff at historical content-validation commit
 `3ff255fc894e3e0f8c4007b8a774b20628a8e328` contains exactly 13 changed
 paths:
 - Ten documentation files: five English and five Chinese.
@@ -129,7 +134,7 @@ with `status: PENDING` and `reviewer_identity: NOT_ASSIGNED`. Its
 files and `scripts/governance/session_evidence/validate.py`. The
 cross-work-item schema reference has been removed.
 
-The Chinese Part 2 §8.1 correction is included in this content head. It
+The Chinese Part 2 §8.1 correction is included in this historical content-validation commit. It
 states that the Storage & Persistence Owner is designated and traceable
 through canonical contract metadata, while implementation evidence remains
 OPEN. The stale Chinese-only pre-approval Owner-designation MUST clause is
@@ -140,7 +145,7 @@ remain unchanged.
 ## Change history
 
 GitHub compare confirms five commits between the base and the
-content/verification head:
+historical local content-validation commit:
 
 1. `7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2` — initial root-source
    provenance correction, split-reading-copy wording, and bilingual
@@ -162,17 +167,19 @@ content/verification head:
 
 - GitHub MCP fetched PR #2869. The PR is open and unmerged; its base is
   `40afc35eb83761aa0f64dac893198bb064542a49`. The PR body's
-  `Exact tested Head SHA` field is
-  `3ff255fc894e3e0f8c4007b8a774b20628a8e328`.
+  `Exact tested Head SHA` field identified the prior PR HEAD before this
+  evidence correction: `7ca72b22059fd5e0c36bb5b7eadbff450683513b`.
 - GitHub compare confirms five commits ahead and exactly 13 changed
   paths: ten bilingual documentation files and the three
   AID-2027-022 work-item files.
-- GitHub MCP fetched `manifest.yaml` and `session-evidence.md` at
-  `3ff255fc894e3e0f8c4007b8a774b20628a8e328`. The manifest has the
+- GitHub MCP fetched `manifest.yaml` and `session-evidence.md` at the prior PR
+  HEAD `7ca72b22059fd5e0c36bb5b7eadbff450683513b`; their previous evidence
+  wording incorrectly treated historical validation commit
+  `3ff255fc894e3e0f8c4007b8a774b20628a8e328` as the PR-body HEAD. The manifest has the
   nine-key review mapping and four documentation references described
   above. The session evidence at that head contains older
   `511a7550`/four-commit wording; this replacement aligns the record
-  with the actual five-commit content/verification head and its checks.
+  with the actual five-commit historical content-validation commit and its checks.
 - GitHub Actions run `47644163286` reports `rust-workspace-test` success.
 - GitHub Actions run `47644163320` reports success for BMCP conformance
   suite (hard gate), Work Item manifest schema, Prompt-to-commit trace
@@ -193,7 +200,7 @@ content/verification head:
   `14-ai-development/work-items/AID-2026-1013/manifest.yaml` with
   `REVIEW_NODE_NOT_MAPPING`. The log does not report
   `REVIEW_NODE_MISSING` for AID-2027-022; the required review mapping
-  is present in the content/verification head.
+  is present in the historical content-validation commit.
 - `Work-item claim uniqueness` and `GOV-DOC-002 metadata checks` fail
   in run `47644163285`. The logs identify
   `CLAIM_INVALID AID-2027-020` and `CLAIM_INVALID AID-2027-063`;
@@ -275,7 +282,7 @@ Round 2: the user reports three independent cold-start reviews, all
 the Chinese §8.1 contradiction, the stale Chinese-only MUST clause,
 the missing manifest review mapping, the cross-work-item documentation
 reference, stale evidence head and CI state, and frontmatter parser
-compatibility. The content/verification head
+compatibility. The historical local content-validation commit
 `3ff255fc894e3e0f8c4007b8a774b20628a8e328` includes the corresponding
 corrections.
 
@@ -283,18 +290,20 @@ Round 3: the user reports three independent cold-start sessions. D1-D5
 all passed; the only unanimous P1 concerned stale manifest and
 session-evidence head, commit-count, and verification-state wording.
 This evidence record binds those facts to the five-commit,
-13-file content/verification head and its actual CI results. The
+13-file historical content-validation commit and its actual CI results. The
 reported review outcome is not represented as a submitted GitHub
 approval.
 
 The manifest review node remains deliberately `PENDING`, with
 `reviewer_identity: NOT_ASSIGNED`; no reviewer approval is implied.
 
-## Verification status on content/verification head
+## Verification status on historical content-validation commit
 
-The following results are bound to
-`3ff255fc894e3e0f8c4007b8a774b20628a8e328`, as identified by the PR
-body's `Exact tested Head SHA` field.
+The following historical GitHub Actions results are bound to local
+content-validation commit `3ff255fc894e3e0f8c4007b8a774b20628a8e328`.
+They are not represented as checks newly executed on frozen PR HEAD
+`7ca72b22059fd5e0c36bb5b7eadbff450683513b`. The ten documentation files
+are byte-identical between the two commits.
 
 Green:
 - `rust-workspace-test`
@@ -341,11 +350,12 @@ The prompt snapshot remains pinned at SHA-256
 
 - Disposition: HOLD.
 - PR #2869 is open and unmerged.
-- The content/verification head recorded here is
-  `3ff255fc894e3e0f8c4007b8a774b20628a8e328`; the PR body's
-  `Exact tested Head SHA` field is the reference for that value.
-- The subsequent evidence-of-record commit carries this record. This
-  file does not attempt to embed the SHA of its own carrier commit.
+- The historical local content-validation commit is
+  `3ff255fc894e3e0f8c4007b8a774b20628a8e328`.
+- Prior PR HEAD before this evidence correction was
+  `7ca72b22059fd5e0c36bb5b7eadbff450683513b`. The newly committed evidence
+  becomes the carrier; the PR body's `Exact tested Head SHA` field is
+  refreshed to that resulting commit after push.
 - Review remains `PENDING`; `reviewer_identity` remains
   `NOT_ASSIGNED`.
 - The AID-2026-1013 review-node failure, AID-2027-020 and AID-2027-063
