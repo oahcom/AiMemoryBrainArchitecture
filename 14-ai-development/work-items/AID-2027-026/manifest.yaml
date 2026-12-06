@@ -6,11 +6,10 @@ risk: R1
 risk_rationale: >-
   Pure architecture research documentation consolidation. No Rust source code,
   CI scripts, governance-rule changes, schema changes, migrations, runtime
-  behavior or dependency changes. The current PR Head was fetched and verified
-  as 72860e0dbb0f4569dddf2868f10375642990e0e2. The prompt snapshot is supplied
-  by the coordinator for this repair but is not yet present in that frozen
-  Head tree; it must be added byte-exactly before the initial-registration
-  exception can pass.
+  behavior or dependency changes. The frozen PR Head for this verification is
+  58747f1c32ad1a84da0058386b0f139d389b306f. The prompt snapshot is present in
+  that Head and its byte count, SHA-256 and Git blob SHA-1 match the manifest
+  pins.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -90,19 +89,19 @@ session_evidence:
     executed_prompt_sha256: "674b98048056329bd702465080fbe014db57c77c141519985fc01a7190a6601b"
     executed_prompt_bytes: 32995
     prompt_file_blob_sha: "e15da376366d69f1c184a40d08080928c7b4b64f"
-    executed_prompt_provenance: NOT_VERIFIED
+    executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-026/session-evidence.md"
 implementation:
   status: IMPLEMENTED
   summary: >-
-    The bilingual research documentation and associated Work Item artifacts
-    are integrated in the current PR. This repair adds the byte-pinned
-    prompt-v1.md snapshot required for the narrowly scoped initial-registration
-    trace exception. The frozen Head currently has 17 changed paths and does
-    not yet contain prompt-v1.md; after adding the snapshot, the expected
-    changed-path set is 18 paths. implementation_commit_sha and merge_commit_sha
-    are intentionally absent for this initial-registration state.
+    All 18 changed paths are integrated in the frozen PR Head
+    58747f1c32ad1a84da0058386b0f139d389b306f. The prompt-v1.md snapshot exists
+    in that Head with 32995 bytes, SHA-256
+    674b98048056329bd702465080fbe014db57c77c141519985fc01a7190a6601b and Git
+    blob SHA-1 e15da376366d69f1c184a40d08080928c7b4b64f, matching the manifest
+    pins. implementation_commit_sha and merge_commit_sha remain intentionally
+    unpopulated for the initial-registration state.
   files_changed:
     - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/README.md"
     - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/architecture-complexity-audit.md"
@@ -123,10 +122,12 @@ implementation:
     - "14-ai-development/work-items/AID-2027-026/prompt-v1.md"
     - "14-ai-development/work-items/INDEX.md"
   tests:
-    - "COORDINATOR_REPORTED_PASS: scripts/check_bilingual_docs.py — 74 frozen, 0 new gaps; pre-Round-9 exact-Head rerun not established."
-    - "COORDINATOR_REPORTED_PASS: scripts/render_work_item_index.py --check — 411 directories; pre-Round-9 exact-Head rerun not established."
-    - "NOT_RUN: exact-Head CI rerun after the Round-9 corrections."
-    - "NOT_RUN: Session Evidence Gate after the single-path PR-body correction."
+    - "PASS: scripts/ci/check_session_identity.py --preflight."
+    - "PASS: scripts/render_work_item_index.py --check — 411 directories."
+    - "PASS: scripts/check_bilingual_docs.py — 74 frozen, 0 new gaps; bilingual exception declaration recognized."
+    - "PASS: scripts/ci/check_prompt_commit_trace.py — emit-baseline and ratchet."
+    - "BASELINE_ONLY_FINDING: scripts/ci/check_repository_hygiene.py — only AID-2026-1013 has the existing REVIEW_NODE_NOT_MAPPING finding; that work-item file is not changed by this PR."
+    - "CI_NOT_GREEN: four reported failures remain — Repository hygiene (hard gate), GOV-DOC-002 metadata checks, Work-item claim uniqueness and Test reachability (canary). They are reported as Base-existing or attributable to unchanged files/other AID claims; this does not count as a passing result for the PR diff."
 review:
   required: true
   status: PENDING
@@ -134,7 +135,7 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-026/session-evidence.md"
-  blocker_reason: "Exact-Head CI rerun, independent review and Owner acceptance remain pending."
+  blocker_reason: "Exact-Head review disposition, independent review and Owner acceptance remain pending."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
