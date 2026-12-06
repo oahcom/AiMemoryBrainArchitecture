@@ -205,7 +205,88 @@ Until B and Architecture Governance publish an exact approved Fact/Claim decisio
 
 A first modular-monolith implementation may colocate B domain validation, E compiler, D canonical services, Storage adapter and SQL outbox in one process/crate workspace, but logical authority remains separate in APIs, types, transaction ownership and tests. This does not authorize a particular crate layout or engine. The Storage L1 anchor and D/I semantic gates must be enforced in the actual transaction boundary, not only in application code.
 
-## 10. Open issues and exit criteria / 未决项与退出条件
+
+## 11. Pinned V3 transaction boundary / 固定 V3 事务边界
+
+本节为本文件在指定基线上的控制性补充。事实定义以 SOT 为唯一来源；本节引用编号，不另行建立事实登记。
+
+This section is the controlling supplement for this document at the pinned baseline. SOT remains the sole fact register; this section references its IDs without creating another fact register.
+
+### 11.1 Single physical database and UoW / 单一物理数据库与 UoW
+
+Phase 1 使用单一物理 SQLite 文件 `brain.sqlite`，由单一 `SqliteUnitOfWork` 协调 canonical data、D Fence、accepted events、`compile_outbox` 和 admission ledger。共享基础设施不转移语义 Owner，也不分散 D Fence 权威。
+
+Phase 1 uses one physical SQLite file, `brain.sqlite`, coordinated by one `SqliteUnitOfWork` for canonical data, D Fence, accepted events, `compile_outbox`, and admission ledger. Shared infrastructure does not transfer semantic ownership or distribute D Fence authority.
+
+依据 / Authority: SOT-F-03、SOT-F-06；V3 §2.2、§3.1、OD-01。
+
+### 11.2 Atomic canonical commit set / 原子规范提交集合
+
+Forget/Fence 更新、Storage Fence projection、Canonical mutation、Index invalidation 及契约要求的 outbox/ledger 写入，必须按 V3 的单一活动写事务边界协调。不得以第二连接、嵌套事务或跨文件提交拼接原子性。具体写入集合以 V3 精确条款为准。
+
+Forget/Fence updates, Storage Fence projection, Canonical mutation, Index invalidation, and contract-required outbox/ledger writes must be coordinated within the single active write transaction defined by V3. Atomicity must not be assembled through a second connection, nested transaction, or cross-file commit. The exact write set is governed by the V3 clauses.
+
+### 11.3 L1 anchor and D Fence authority / L1 锚点与 D Fence 权威
+
+L1 是逻辑事务/一致性边界，不是 L4 介质不可恢复性证明。明文 SQLite 的物理保证最高为 L3；L4 需要经过验证的加密与密钥销毁机制。
+
+L1 is a logical transaction/consistency boundary, not proof of L4 media-level irrecoverability. Plaintext SQLite is limited to L3 physical assurance; L4 requires verified encryption and key destruction.
+
+D Fence 持久化权威唯一归属于 `memory-event-store-sqlite`。V3 仍登记 S1/S2 本地铸造债务；在 V3 §3.2 全部退役条件满足之前，不得宣称本地铸造债务已消除或生产路径已完全由 D 签发。
+
+D Fence persistence authority belongs uniquely to `memory-event-store-sqlite`. V3 still records S1/S2 local-minting debt. Until all V3 §3.2 retirement conditions are met, do not claim the debt has been eliminated or that the production path exclusively uses D-issued values.
+
+依据 / Authority: SOT-F-06；V3 §3.1–3.2。
+
+### 11.4 Cursor and Epoch namespaces / Cursor 与 Epoch 命名空间
+
+`PermissionEpoch`、`ForgetFenceCursor`、`CanonicalCommitCursor` 和 `LifecycleEventCursor` 是四个独立域。不得跨域比较、转换、取 max/min 或合成默认值。Index `generation` 不得替代 `CanonicalCommitCursor`。
+
+`PermissionEpoch`, `ForgetFenceCursor`, `CanonicalCommitCursor`, and `LifecycleEventCursor` are four independent domains. They must not be compared, converted, max/min merged, or synthesized through defaults. Index `generation` must not replace `CanonicalCommitCursor`.
+
+依据 / Authority: SOT-F-07；V3 NT-01。
+
+### 11.5 ACK is not external Applied / ACK 不等于外部 Applied
+
+G 侧 ACK 只表达其协议定义的确认，不证明外部系统已应用。外部 `AppliedAttestation` 必须由相应外部边界的可验证证据支持。ACK、outbox 发送成功或本地持久化均不能替代外部 Applied 证明。
+
+A G-side ACK expresses only the acknowledgement defined by its protocol; it does not prove that an external system applied the operation. External `AppliedAttestation` requires verifiable evidence from the relevant external boundary. An ACK, successful outbox send, or local persistence cannot substitute for external Applied proof.
+
+依据 / Authority: SOT-F-09。
+
+### 11.6 Production publication gate / 生产发布门禁
+
+指定基线上的生产适配器两个授权位分别为：
+
+- `publication_participant_admitted = false`
+- `protected_visibility_authorized = false`
+
+生产路径 `run<A: PublicationAuthority>` 在门禁分支返回 `PublicationDisposition::Suppressed`。因此生产适配器的发布态为 Suppressed；不得描述为缺陷已修、生产发布已授权或生产适配器已可发布。
+
+At the pinned baseline, the production adapter has both authorization bits set to false. The production `run<A: PublicationAuthority>` path returns `PublicationDisposition::Suppressed` at the gate. Production publication is therefore Suppressed; this must not be described as fixed, authorized, or publishable.
+
+证据 / Evidence:
+
+- `crates/memory-compiler/src/publication_authority.rs:152-153`
+- `crates/memory-compiler/src/lib.rs:608,655,664`
+- `crates/memory-compiler/src/publication_authority.rs:507` — `gate_returns_blocked_not_published_for_the_production_adapter`
+- `crates/memory-compiler/src/publication_authority.rs:573` — `a_validated_record_confirms_the_commit_and_the_gate_still_suppresses`
+
+测试中注入 authority 的 Published 分支只证明该测试输入下的行为，不证明生产适配器获得授权。
+
+The Published branch using an injected test authority proves behavior only for that test input; it does not authorize the production adapter.
+
+依据 / Authority: SOT-F-04、SOT-F-05。
+
+### 11.7 Acceptance boundary / 验收边界
+
+V3 批准、局部测试通过、生产门禁状态和端到端验收必须分别记录。RT Ledger 的部分证据不得推导为全部 RT 或生产路径验收通过。
+
+V3 approval, partial test passage, production gate status, and end-to-end acceptance must be recorded separately. Partial RT Ledger evidence must not be generalized into full RT or production-path acceptance.
+
+依据 / Authority: SOT-F-02、SOT-F-08。
+
+**BILINGUAL-MANIFEST: COMPLETE**
 
 Workstream B remains **BLOCKED for implementation-ready canonical schema** until:
 1. B Fact/Claim ADR is approved by the named governance authority.

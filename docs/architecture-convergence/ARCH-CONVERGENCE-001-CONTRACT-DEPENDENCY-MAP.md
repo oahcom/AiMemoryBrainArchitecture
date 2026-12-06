@@ -119,6 +119,50 @@ A consumer must invoke the issuing authority's validation operation. Numeric equ
 - E — choose minimum topology and implementation sequence after transaction, security and Applied contracts are stable.
 - Final — cross-review all dependencies, adversarial scenarios and unresolved Owner approvals.
 
-## 8. Non-decision / 非决议
+
+## 9. Pinned dependency-edge register / 固定基线依赖边登记
+
+本节为依赖边的唯一规范化索引。统一方向为 `consumer → prerequisite`：左侧消费者依赖右侧前置契约。禁止在其他章节反向重述同一条边。
+
+This section is the sole normalized index of dependency edges. The sole direction is `consumer → prerequisite`: the consumer on the left depends on the prerequisite on the right. The same edge must not be restated in reverse elsewhere.
+
+| Edge ID | Consumer → prerequisite | 唯一 Owner / Sole owner | 证据编号 / Evidence IDs | 边界 / Boundary |
+|---|---|---|---|---|
+| DEP-01 | E Compiler admission → D Canonical/Fence authority | E | SOT-F-04, SOT-F-06 | E 消费 D 权威，不铸造 D Fence。/ E consumes D authority and does not mint D Fence. |
+| DEP-02 | D Canonical writes → Storage shared UoW | D | SOT-F-03, SOT-F-06 | D 语义写入依赖共享物理事务基底；共享基底不转移 D 权威。/ D semantic writes depend on the shared substrate; the substrate does not transfer D authority. |
+| DEP-03 | Storage Fence projection → D Fence authority | Storage | SOT-F-06 | Storage 投影消费 D 签发值，不成为 Fence 权威。/ Storage projection consumes D-issued values and is not Fence authority. |
+| DEP-04 | G external Applied record → H protocol evidence | G | SOT-F-09 | G 的外部 Applied 记录依赖协议证据绑定；ACK 不等于 Applied。/ G external Applied records depend on protocol evidence; ACK is not Applied. |
+| DEP-05 | G delivery authorization → I PermissionEpoch | G | SOT-F-07, SOT-F-09 | G 消费 I 权限域，不跨域比较 Epoch/Cursor。/ G consumes I's permission domain without cross-domain comparison. |
+| DEP-06 | F protected read → D Fence + I PermissionEpoch | F | SOT-F-06, SOT-F-07 | 受保护读取消费两种独立 authority namespace。/ Protected reads consume two independent authority namespaces. |
+| DEP-07 | A architecture publication index → approved Owner contract versions | A | SOT-F-02 | 索引指向精确批准版本，不提升候选材料。/ The index points to exact approved versions and does not promote candidates. |
+| DEP-08 | Production publication → E production authorization gate | E | SOT-F-04, SOT-F-05 | 生产发布受两个授权位和 Suppressed 门禁约束。/ Production publication is constrained by both authorization bits and the Suppressed gate. |
+
+每条边只有一个决策 Owner。协作验收者不因此成为第二决策 Owner。若其他文件出现不同方向或 Owner，应登记为冲突，不得复制为另一条边。
+
+Each edge has one decision owner. A contributing acceptance participant does not become a second decision owner. If another document states a different direction or owner, register a conflict rather than duplicating the edge.
+
+## 10. End-to-end dependency order / 端到端依赖顺序
+
+领域身份契约 → Canonical/Fence authority → 共享事务基底 → Compiler admission gate → Context/Protocol delivery evidence → 外部 Applied 证明。
+
+Domain identity contract → Canonical/Fence authority → shared transaction substrate → Compiler admission gate → Context/Protocol delivery evidence → external Applied proof.
+
+该顺序表达依赖，不表示所有阶段均已实现或验收。
+
+This order expresses dependencies; it does not assert that every stage is implemented or accepted.
+
+## 11. Unowned state / 未归属状态
+
+没有可定位 Owner 决策载体的状态必须标记 `UNOWNED / UNKNOWN`。不得根据相邻模块推断 Owner。冲突登记簿必须记录所需裁决人和证据。
+
+Any state without a locatable Owner decision artifact must be marked `UNOWNED / UNKNOWN`. Do not infer an owner from an adjacent module. The conflict register must identify the required decision-maker and evidence.
+
+## 12. Non-decision / 非决策
+
+本图不决定 Storage 物理引擎，不授权生产发布，不证明 RT 全部通过，也不改变 V3 冻结契约。
+
+This map does not select the Storage physical engine, authorize production publication, prove all RT checks pass, or amend the V3 frozen contract.
+
+**BILINGUAL-MANIFEST: COMPLETE**
 
 This map does not approve any ADR, physical database, schema version, Owner contract, or implementation. A logical dependency does not imply a separate process, service, crate, database, broker or coordinator.
