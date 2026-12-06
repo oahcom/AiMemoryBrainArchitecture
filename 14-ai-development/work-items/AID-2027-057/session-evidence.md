@@ -80,7 +80,7 @@ Claim registration is separate from independent review. Claim ref: `refs/heads/a
 
 ## Independent bilingual review attestation
 
-An independent reviewer from a different account, operating in a cold-start session, reviewed the six specification-file byte sequences identified by the Git blob SHAs below. The review was performed at PR head `48cbaafbfe143e793850fc841ac6a213174ade40`; the attestation is pinned to the six reviewed blobs rather than to a moving commit. At the current evidence-correction base `ccbb498d2880ddaf01367abb7f22698e86b67723`, all six paths resolve to the same Git blob SHAs, as shown by the reproducible command output below. The reviewer returned `PASS` for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to those six files and those five bilingual checks; it does not assert that the whole PR review is complete, that GOV-DOC-001 approval is complete, or that Owner acceptance has been granted.
+An independent reviewer from a different account, operating in a cold-start session, reviewed the six specification-file byte sequences identified by the Git blob SHAs below. The review was performed at PR head `48cbaafbfe143e793850fc841ac6a213174ade40`; the attestation is pinned to the six reviewed blobs rather than to a moving commit. At the current evidence-correction base `73623d25c48a34f9553c7eee95399d5b8919fc8d`, all six paths resolve to the same Git blob SHAs, as shown by the reproducible command output below. The reviewer returned `PASS` for pairing, semantic parity, identifier parity, status parity, and reciprocal-link parity. This attestation is limited to those six files and those five bilingual checks; it does not assert that the whole PR review is complete, that GOV-DOC-001 approval is complete, or that Owner acceptance has been granted.
 
 ```yaml
 reviewer_identity: "conversation:6b154a0b-3210-83ec-bc86-f93d385f469c (independent reviewer session, account acct3)"
@@ -111,7 +111,7 @@ prompt_sha256: "d848e86cabbbf15125c8e18979d2faa28c7f445b25b385faf45e5ff2488cee15
 prompt_sha256_status: EXTERNALLY_SUPPLIED
 ```
 
-Current-head blob verification (base HEAD `ccbb498d2880ddaf01367abb7f22698e86b67723`; Git object format SHA-1). Reproducible command executed in the repository root:
+Current-head blob verification (base HEAD `73623d25c48a34f9553c7eee95399d5b8919fc8d`; Git object format SHA-1). Reproducible command executed in the repository root:
 
 ```sh
 for f in \
@@ -123,7 +123,7 @@ for f in \
   docs/zh-CN/07-agent-integration/inference-boundary-model.md
 do
   printf '%s ' "$f"
-  git cat-file -p "ccbb498d2880ddaf01367abb7f22698e86b67723:$f" | git hash-object --stdin
+  git cat-file -p "73623d25c48a34f9553c7eee95399d5b8919fc8d:$f" | git hash-object --stdin
 done
 ```
 
