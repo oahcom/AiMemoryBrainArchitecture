@@ -155,6 +155,7 @@ ALLOWED_CONFIG_PATHS = frozenset({
     "Dockerfile",
     "Makefile",
     "scripts/ci/config/main-required-contexts.json",
+    "opencode.json",
     "package.json",
     "pyproject.toml",
     "pytest.ini",
