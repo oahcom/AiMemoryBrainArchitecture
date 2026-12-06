@@ -73,10 +73,10 @@ scope:
     - "The supplied conversation reference is recorded without claiming SMC ownership verification."
     - "The evidence ledger records 13 PROVEN and 7 PARTIAL without changing their verdicts."
     - "The INDEX row links to this manifest and preserves the existing nine-column format."
-    - "PROMPT-AUTHORIZED BUSINESS SCOPE: exactly 13-engineering-decisions/rt-evidence-ledger.md and 13-engineering-decisions/rt-evidence-ledger.en.md, per frozen prompt-v1.md §1. These are the only business-content paths authorized by the frozen prompt."
-    - "SESSION EVIDENCE CARVE-OUT: the five paths listed under scope.gate_mandated_registration_artifacts are explicitly permitted by the user-issued Session Evidence Carve-Out for retention as gate-mandated Work Item registration and traceability artifacts. They are managed separately from prompt-authorized business modifications and do not expand or amend the frozen prompt's two-path authorization."
-    - "The repository Session Evidence gate requires an AI-assisted PR to declare its Work Item ID and have the corresponding Work Item manifest and session-evidence record present at PR head. The remaining registration-package files preserve the prompt snapshot, evidence record, and Work Item index linkage."
-    - "The frozen prompt-v1.md snapshot remains unchanged byte-for-byte. The carve-out authorizes retention of registration artifacts; it does not constitute Owner acceptance, technical-content approval, RT verdict approval, independent review, or PR acceptance."
+    - "PROMPT-AUTHORIZED BUSINESS SCOPE: exactly 13-engineering-decisions/rt-evidence-ledger.md and 13-engineering-decisions/rt-evidence-ledger.en.md, per frozen prompt-v1.md section 1. No other business-content path is authorized by that prompt."
+    - "The five paths listed under scope.gate_mandated_registration_artifacts are present as Work Item registration and traceability files. Recording their presence does not establish that their modification or retention was separately authorized."
+    - "The Session Evidence gate requires an AI-assisted PR to declare its Work Item ID and have the corresponding manifest and session-evidence record present at PR head. This repository gate requirement is not a user authorization or Owner authorization."
+    - "No user-issued carve-out, Owner ruling, Owner authorization, or other authorization artifact is asserted for the five registration paths. They are outside the frozen prompt's two-path business scope."
 
 evidence:
   - type: repository_state
@@ -206,17 +206,23 @@ review:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    The two RT evidence-ledger documents are the only prompt-authorized
-    business changes. Five Work Item registration artifacts (manifest,
-    prompt snapshot, evidence, session evidence, and INDEX row) are retained
-    separately under the explicit Session Evidence carve-out. The current PR body declares
-    Work Item ID AID-2027-018 while AI-assisted work remains YES, and the
-    current Session Evidence Gate is green. The prompt snapshot byte count
-    and SHA-256 have been independently verified. The Work Item claim status
-    remains PROVISIONAL; no B-ledger registry projection is asserted as
-    independently verified by this evidence. Session ownership and prompt
-    execution provenance remain NOT_VERIFIED. No runtime, schema, or CI
-    behavior is changed by this documentation Work Item.
+    The two RT evidence-ledger documents are the only business-content paths
+    authorized by frozen prompt-v1.md section 1. The five Work Item
+    registration and traceability files are present in the PR; their presence
+    does not establish separate user authorization. No user-issued carve-out,
+    Owner ruling, or Owner authorization is asserted. CI results are
+    head-specific: reviewers must read the checks for the current PR head.
+    Workflow job IDs, run IDs, and generated merge-ref SHAs are intentionally
+    excluded from this repository file; exact IDs must be recorded in the PR
+    conversation for each reviewed head. The System A claim ref
+    7cae6cdc4f7a48e351426a0a21a46b045116ed84 resolves to a claim record with
+    status CLAIMED and binds AID-2027-018 to Issue #2620 and PR #2845.
+    Protocol R12.1 permits the no-new-System-B-ref determination only after
+    R2 is satisfied and the R7 evaluator and required-check migration are
+    complete. Those conditions are not established here. No B-ledger closure
+    or Owner authorization is asserted; manifest id_status remains
+    PROVISIONAL. Session ownership and prompt execution provenance remain
+    NOT_VERIFIED.
   files_changed:
     - "13-engineering-decisions/rt-evidence-ledger.md"
     - "13-engineering-decisions/rt-evidence-ledger.en.md"
@@ -249,15 +255,18 @@ implementation:
       REPORTED: check_rt_gates.py recorded 20/20 Passed,
       exit code 0.
     - >-
-      NOT RUN LOCALLY: the authoring session did not independently rerun
-      cargo test, cargo clippy, or cargo fmt --check.
-      CI EXECUTED: the PR-associated rust-workspace-test job
-      146057580978 completed successfully on PR head
-      4a6169b4d8a6aef6ebfa5a99c3237c0b42450da0, using the
-      GitHub-generated PR merge ref
-      78a4af120752bfaf967daf8a7c7e2e8ef7f999f1.
-      The job successfully executed cargo fmt --all -- --check,
-      cargo clippy --workspace --all-targets -- -D warnings,
-      cargo test --workspace --all-targets --no-fail-fast,
-      and cargo test --workspace --doc --no-fail-fast.
-      CI success does not imply an independent local rerun.
+      CI status is head-specific and must be read from the PR checks for the
+      head under review. At the reviewed head 88070be602e1c8cdb5d771bf1cf312799ae81232,
+      successful contexts included rust-workspace-test, GOV-DOC-001 structural
+      checks, Session Evidence, Work item ID claim, Required context drift,
+      rt-gates, crate-layering, public-api-snapshot, Prompt-to-commit trace,
+      Work Item manifest schema, Module documentation map, BMCP conformance,
+      Bilingual docs coverage, Work Item registry validator, and Schema
+      non-empty audit. Repository hygiene (hard gate) and Architecture
+      document management gate failed; Test reachability canary also failed.
+      The successful Test reachability job is distinct from that canary.
+      These are observed results for that reviewed head, not a prediction
+      about later heads. Do not store workflow job IDs, run IDs, or generated
+      merge-ref SHAs in this manifest. For each subsequent head, refresh the
+      PR checks and record that head's exact run/job IDs in the PR
+      conversation. No such PR comment is asserted to exist by this entry.

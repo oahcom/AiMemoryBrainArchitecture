@@ -23,7 +23,7 @@ The seven changed paths in this PR are:
 - `14-ai-development/work-items/AID-2027-018/session-evidence.md`
 - `14-ai-development/work-items/INDEX.md`
 
-Scope is classified in two separate categories: the two RT evidence-ledger documents above are the only frozen-prompt-authorized business changes; the five Work Item paths are retained separately under the explicit user-issued Session Evidence Carve-Out as gate-mandated registration and traceability artifacts. The carve-out does not expand the frozen prompt's business-content authorization.
+Scope is classified in two categories: the two RT evidence-ledger documents above are the only business-content paths authorized by frozen prompt-v1.md section 1; the five Work Item paths are gate-mandated registration and traceability artifacts whose separate authorization is not established. No user-issued carve-out or Owner authorization is asserted for them.
 
 The current PR body declares:
 

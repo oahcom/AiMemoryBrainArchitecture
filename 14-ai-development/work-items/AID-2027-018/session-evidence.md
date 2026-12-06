@@ -146,32 +146,34 @@ Gap Register 记录的 13 个缺口为：
 The prompt identity above is operator-supplied. The file is to be placed
 byte-for-byte by the operator; this session has not independently hashed
 the resulting file.
-## Scope classification (frozen prompt authorization and Session Evidence carve-out)
+## Scope classification (frozen prompt authorization and registration requirements)
 
 ### Prompt-authorized business scope
 
 Section 1 of the frozen prompt snapshot at `14-ai-development/work-items/AID-2027-018/prompt-v1.md` authorizes exactly these two business-content paths:
+
 - `13-engineering-decisions/rt-evidence-ledger.md`
 - `13-engineering-decisions/rt-evidence-ledger.en.md`
 
 No other business-content path is authorized by the frozen prompt.
 
-### Gate-mandated registration artifacts — separate carve-out
+### Work Item registration artifacts (authorization not established)
 
-The following five paths are retained under the explicit user-issued Session Evidence Carve-Out. They form the Work Item registration and traceability package and are managed separately from the two prompt-authorized business modifications:
+The following files are present in the PR's Work Item registration and traceability package:
+
 - `14-ai-development/work-items/AID-2027-018/manifest.yaml`
 - `14-ai-development/work-items/AID-2027-018/prompt-v1.md`
 - `14-ai-development/work-items/AID-2027-018/evidence.md`
 - `14-ai-development/work-items/AID-2027-018/session-evidence.md`
 - `14-ai-development/work-items/INDEX.md`
 
-The repository Session Evidence gate requires an AI-assisted PR to declare its Work Item ID and have the corresponding Work Item manifest and session-evidence record present at PR head. The prompt snapshot, evidence record, and INDEX row complete the registration and traceability package. Their retention is explicitly permitted by the carve-out; it does not amend the frozen prompt or add business-content paths to its authorization.
+The repository Session Evidence gate requires an AI-assisted PR to declare its Work Item ID and have the corresponding Work Item manifest and session-evidence record present at PR head. This is a repository gate requirement, not a grant of user authorization. The presence of the other package files records their registration and traceability role; it does not establish separate authorization for them.
 
-This carve-out authorizes retention of these registration artifacts only. It does not constitute Owner acceptance, technical-content approval, RT verdict approval, independent review, or PR acceptance.
+No user-issued Session Evidence carve-out, Owner ruling, Owner authorization, or other authorization artifact is asserted. The five registration paths above are not included in the frozen prompt's two-path business authorization. Their presence must not be represented as authorized by an unverified exception.
 
-Session ownership and prompt execution provenance remain `NOT_VERIFIED`.
-The recorded prompt snapshot remains 63001 bytes with SHA-256 `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`; this section does not modify, regenerate, or reinterpret the frozen snapshot.
+This classification does not assert Owner acceptance, technical-content approval, RT verdict approval, independent review, or PR acceptance.
 
+Session ownership and prompt execution provenance remain `NOT_VERIFIED`. The recorded prompt snapshot remains 63001 bytes with SHA-256 `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`; this section does not modify or reinterpret the frozen snapshot.
 
 ## Evidence
 
