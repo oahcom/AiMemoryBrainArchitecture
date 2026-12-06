@@ -75,6 +75,16 @@ evidence:
   - type: local_test
     description: "The local checks listed in implementation.tests were executed on parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899. They were not rerun locally on follow-up HEAD 9fba827f27a48a65347d6ddf1e71f002f119ea97; CI runs for that follow-up HEAD are recorded separately in session-evidence.md."
     verification_status: VERIFIED
+  - type: repository_inspection
+    description: >-
+      At pre-change PR HEAD 3fa7375078e1c22ef8a45e7b0e6032707e5554a3,
+      the root reading guide was not a PR changed path and remained out of
+      scope. Its prose and verification note classify it as Canonical /
+      Informative, while its structured normative_status field says Normative.
+      The EN and ZH mirrors were reconciled to the explicit root prose
+      classification as Non-Canonical / Informative. The root metadata conflict
+      remains unresolved and is not represented as fixed.
+    verification_status: VERIFIED
 
 documentation:
   - path: "docs/en/04-memory-compiler/README.md"
@@ -113,7 +123,7 @@ implementation:
     2482b309df17ece5b532f3253ee168e29688c899. They were not rerun locally on
     follow-up HEAD 9fba827f27a48a65347d6ddf1e71f002f119ea97, whose INDEX-only
     change has separate hosted CI results recorded in session-evidence.md.
-    Independent exact-HEAD review remains pending.
+    The EN and ZH reading-guide mirrors now consistently classify the root guide as Canonical / Informative and the mirrors as Non-Canonical / Informative, following the root prose and verification note. The root frontmatter still declares normative_status: Normative; that root-level conflict is explicitly recorded and remains outside this PR scope. No local tests are claimed for follow-up commits after parent PR HEAD 2482b309df17ece5b532f3253ee168e29688c899. Independent exact-HEAD review remains pending.
   files_changed:
     - "docs/en/04-memory-compiler/README.md"
     - "docs/zh-CN/04-memory-compiler/README.md"

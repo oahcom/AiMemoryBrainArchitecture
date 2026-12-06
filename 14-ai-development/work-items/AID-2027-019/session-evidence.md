@@ -118,6 +118,14 @@ SHA has been established by this evidence.
 Draft does not establish provenance PASS, owner acceptance, or semantic
 review completion.
 
+## P1-01 — Reading-guide classification reconciliation
+
+Inspection at pre-change PR HEAD `3fa7375078e1c22ef8a45e7b0e6032707e5554a3` confirmed that the root `04-memory-compiler/README.md` is not among this PR's changed paths and is explicitly excluded by the work item's scope. The root verification note and prose classify it as **Canonical / Informative**, while its structured frontmatter still contains `normative_status: Normative`. That root-level metadata/prose conflict cannot be repaired within this PR's authorized file boundary and remains an explicit unresolved source inconsistency.
+
+The English and Simplified Chinese reading-guide mirrors are now aligned with the root's explicit prose classification: **Non-Canonical / Informative**. Their frontmatter, verification notes, source pointers, source/mirror status paragraphs and implementation-mapping rows use the same classification in both languages. This resolves the mirror-to-root-prose mismatch without changing the out-of-scope root file or claiming its internal metadata conflict is fixed.
+
+No local tests were executed for this documentation-only correction. The local validation commands listed above remain historical results from parent PR HEAD `2482b309df17ece5b532f3253ee168e29688c899`; they are not attributed to `3fa7375078e1c22ef8a45e7b0e6032707e5554a3` or the commit containing this correction. Hosted CI for the final correction HEAD must be read against that exact SHA. Independent review remains PENDING, and no reviewed head is recorded.
+
 ## Session identity
 
 implementing_ai_session: 6b151cd3-f124-83ec-b0bf-0b46be71fa4b

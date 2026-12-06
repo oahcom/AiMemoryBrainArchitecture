@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Normative, while this file is a Non-Canonical / Normative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
+      last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The root README frontmatter still says normative_status: Normative, conflicting with its explicit Informative verification note and prose; the root is outside this PR scope and remains unchanged. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -34,7 +34,7 @@ document_metadata:
       - bilingual-documentation
       - architecture-reading-order
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "04-memory-compiler/README.md"
     en: "docs/en/04-memory-compiler/README.md"
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：E-READING-GUIDE-001
 - 版本：1.2
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`1ce0146bfd4acfccc7c2747a5b1eaf6440002725`。
-- Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`ae40a320a491bf7bd4056830eec8fad769c367d8`；本文为其 Non-Canonical 简体中文镜像。
+- Canonical（Informative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`ae40a320a491bf7bd4056830eec8fad769c367d8`；本文为其 Non-Canonical 简体中文镜像。
 
 ## 已完成双语配对的源规范
 
@@ -69,15 +69,15 @@ E 拥有来源接收/编译编排、Candidate 生成、Stage Lineage、Retry/Rep
 
 CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/ExtractionIR；不得签发 ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef，也不得根据 Confidence 推断 Fact。D 拥有 Canonical Identity/Revision/Currentness/Lifecycle 和 D ForgetFence；I 拥有 Authorization/PermissionEpoch、Attestor Authorization、Retention 和 Global Forget Policy/Completion。精确 B/D/I/H/Storage Consumer Contract、Transaction 和 Compatibility Evidence 仍为 OPEN。未授权 Schema、DDL、Public API、Wire 或 Runtime Freeze。
 
-**源文件/镜像状态：**本文是根目录 Canonical / Normative 阅读指南 `04-memory-compiler/README.md` 的 Non-Canonical 简体中文镜像；英文文件是其 Non-Canonical 配对语言镜像。R53 已针对阅读指南范围 supersede Issue #564 comment 7074302216 中相反的分类；该历史评论保持不变。规范规格各自拥有独立的根目录规范源文件。
+**源文件/镜像状态：**本文是根目录 Canonical / Informative 阅读指南 `04-memory-compiler/README.md` 的 Non-Canonical / Informative 简体中文镜像；英文文件是其 Non-Canonical / Informative 配对语言镜像。根文件 frontmatter 目前仍标记 `normative_status: Normative`，与其明确的 Informative 验证说明和正文冲突；该根级不一致位于本 PR 变更范围之外，本文不将其默认为已解决。R53 已针对阅读指南范围 supersede Issue #564 comment 7074302216 中相反的分类；该历史评论保持不变。规范规格各自拥有独立的根目录规范源文件。
 
 ## 实现映射
 
 | 实现位置 | 证据 | 状态 |
 |---|---|---|
-| `04-memory-compiler/README.md` | E — Memory Compiler 模块的 Canonical / Normative 阅读指南。 | ASSET PRESENT |
-| `docs/en/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical 英文语言镜像。 | ASSET PRESENT |
-| `docs/zh-CN/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical 简体中文语言镜像。 | ASSET PRESENT |
+| `04-memory-compiler/README.md` | E — Memory Compiler 模块的 Canonical / Informative 阅读指南。 | ASSET PRESENT |
+| `docs/en/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical / Informative 英文语言镜像。 | ASSET PRESENT |
+| `docs/zh-CN/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical / Informative 简体中文语言镜像。 | ASSET PRESENT |
 | `crates/memory-compiler/src/lib.rs` | 定义编译器核心类型与契约，包括 `StageName`、`StageExecution`、`IngestedEvent`、`ExtractionIR`、`NormalizedIR`、`StagingInput`、`StagedDerivative`、`PublishedDerivative`、`PublicationDisposition`、`WorkerLease`、`PublicationProof`、`PublicationGate`、`MemoryCompiler`、`Provenance` 和 `Identity`；同时提供 `canonical_subject_digest` 和 `accepted_event_from`。 | ASSET PRESENT |
 | `crates/memory-compiler/src/admission.rs` | 实现 WorkItem / Attempt / Lease 准入状态机以及 Retry / Replay 决策。 | ASSET PRESENT |
 | `crates/memory-compiler/src/pipeline.rs` | 实现 `deduplicate`、`invalidate_superseded`、`trim_to_budget` 和 `run_minimal_pipeline` 等参考流水线操作。 | ASSET PRESENT |
