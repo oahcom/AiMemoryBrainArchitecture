@@ -177,6 +177,7 @@ class CandidatePR:
 UUID_SESSION_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 HEX_SHA_RE = re.compile(r"^[0-9a-f]{12,40}$", re.IGNORECASE)
 DEFAULT_SESSION_DB = "/var/lib/so-mcp/work-items.sqlite3"
+DEFAULT_LOCK_FILE = "/var/lib/aimba-release-train/release-train.lock"
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -283,6 +284,7 @@ def _resolve_verified_raw_reply(
                 candidate = entry.get("reply")
                 if isinstance(candidate, str) and candidate:
                     if hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected_sha256:
+                        print(f"WARNING: {role} {sid} raw reply resolved via fallback=conversation_jsonl (sha256={expected_sha256[:12]})", file=sys.stderr)
                         return candidate, "conversation_jsonl"
         except (OSError, json.JSONDecodeError):
             pass
@@ -308,6 +310,7 @@ def _resolve_verified_raw_reply(
                         candidate = msg.get("content")
                         if isinstance(candidate, str) and candidate:
                             if hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected_sha256:
+                                print(f"WARNING: {role} {sid} raw reply resolved via fallback=conversation_snapshot (sha256={expected_sha256[:12]})", file=sys.stderr)
                                 return candidate, "conversation_snapshot"
         except (sqlite3.Error, json.JSONDecodeError):
             pass
@@ -316,6 +319,7 @@ def _resolve_verified_raw_reply(
     if isinstance(inline_reply, str) and inline_reply:
         if hashlib.sha256(inline_reply.encode("utf-8")).hexdigest() != expected_sha256:
             return None, f"{role} {sid} inline reply SHA256 mismatch against so-mcp receipt"
+        print(f"WARNING: {role} {sid} raw reply resolved via fallback=inline_evidence (sha256={expected_sha256[:12]})", file=sys.stderr)
         return inline_reply, "inline_evidence"
 
     return None, f"{role} {sid} missing verifiable raw reply text for reply_sha256 {expected_sha256[:12]}"
@@ -781,7 +785,7 @@ class GitHubCLI:
         input_text: Optional[str] = None,
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
-        timeout: Optional[int] = None,
+        timeout: Optional[int] = 120,
     ) -> str:
         proc = subprocess.run(
             list(args),
@@ -856,6 +860,7 @@ class GitHubCLI:
         proc = subprocess.run(
             ["gh", "api", f"repos/{self.repo}/git/ref/heads/{urllib.parse.quote(branch, safe='/')}"],
             text=True, capture_output=True,
+            timeout=60,
         )
         if proc.returncode == 0:
             return True
@@ -918,6 +923,7 @@ class GitHubCLI:
         proc = subprocess.run(
             ["gh", "api", f"repos/{self.repo}/git/ref/tags/{urllib.parse.quote(tag, safe='')}"],
             text=True, capture_output=True,
+            timeout=60,
         )
         if proc.returncode == 0:
             return True
@@ -933,6 +939,7 @@ class GitHubCLI:
             ["gh", "api", f"repos/{self.repo}/git/ref/heads/{branch}"],
             text=True,
             capture_output=True,
+            timeout=60,
         )
         if check.returncode != 0:
             self._run([
@@ -1020,6 +1027,19 @@ class GitHubCLI:
                     if attempt < 2:
                         time.sleep(1.0 * (attempt + 1))
             if last_exc is not None:
+                verify_status = "unknown"
+                try:
+                    live_prot = self.get_branch_protection(branch)
+                    live_locked = bool((live_prot.get("lock_branch") or {}).get("enabled", False))
+                    live_force = bool((live_prot.get("allow_force_pushes") or {}).get("enabled", False))
+                    verify_status = f"live_locked={live_locked}, live_allow_force_pushes={live_force}"
+                except Exception as get_exc:
+                    verify_status = f"independent_get_failed={type(get_exc).__name__}: {get_exc}"
+                print(
+                    f"CRITICAL: brief_unlock failed to restore lock on {branch} after 3 attempts "
+                    f"({type(last_exc).__name__}: {last_exc}); {verify_status}",
+                    file=sys.stderr,
+                )
                 raise last_exc
 
     def list_ready_prs(self, *, today_branch: Optional[str] = None) -> List[CandidatePR]:
@@ -1068,6 +1088,7 @@ class GitHubCLI:
         subprocess.run(
             ["gh", "api", "-X", "DELETE", f"repos/{self.repo}/issues/{pr_number}/labels/{READY_LABEL}"],
             capture_output=True,
+            timeout=60,
         )
         self._run(
             ["gh", "api", "-X", "POST", f"repos/{self.repo}/issues/{pr_number}/labels", "--input", "-"],
@@ -1099,6 +1120,7 @@ class GitHubCLI:
                 ["gh", "api", f"repos/{self.repo}/git/ref/tags/{final_tag}"],
                 capture_output=True,
                 text=True,
+                timeout=60,
             )
             if chk.returncode != 0:
                 break
@@ -1109,6 +1131,7 @@ class GitHubCLI:
                     ["gh", "release", "view", final_tag, "-R", self.repo],
                     capture_output=True,
                     text=True,
+                    timeout=60,
                 )
                 if rel_chk.returncode != 0:
                     self._run([
@@ -1136,13 +1159,30 @@ def wait_for_required_checks(
     required: Sequence[str] = REQUIRED_CHECKS,
     timeout_seconds: int = 2700,
     poll_interval_seconds: int = 20,
+    max_transient_timeouts: int = 5,
     sleep_fn: Callable[[float], None] = time.sleep,
     clock_fn: Callable[[], float] = time.monotonic,
 ) -> Tuple[bool, List[str]]:
     deadline = clock_fn() + timeout_seconds
     last_details: List[str] = []
+    consecutive_timeouts = 0
     while True:
-        runs = fetch_runs(sha)
+        try:
+            runs = fetch_runs(sha)
+            consecutive_timeouts = 0
+        except (TimeoutError, subprocess.TimeoutExpired) as exc:
+            consecutive_timeouts += 1
+            print(
+                f"WARNING: transient timeout ({consecutive_timeouts}/{max_transient_timeouts}) "
+                f"polling required checks for {sha[:12]}: {type(exc).__name__}",
+                file=sys.stderr,
+            )
+            if consecutive_timeouts > max_transient_timeouts:
+                return False, [f"transient timeout limit exceeded ({consecutive_timeouts}/{max_transient_timeouts}) for {sha[:12]}"]
+            if clock_fn() >= deadline:
+                return False, [f"timeout after {timeout_seconds}s during check polling for {sha[:12]}"]
+            sleep_fn(poll_interval_seconds)
+            continue
         state, details = evaluate_checks(runs, required=required)
         last_details = details
         if state == "SUCCESS":
@@ -1154,11 +1194,35 @@ def wait_for_required_checks(
         sleep_fn(poll_interval_seconds)
 
 
+def _acquire_flock_with_retry(
+    fd: int,
+    *,
+    lock_file: str,
+    timeout_seconds: float = 30.0,
+    poll_interval_seconds: float = 0.5,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    clock_fn: Callable[[], float] = time.monotonic,
+) -> None:
+    """Acquire exclusive flock with bounded retry to absorb brief watchdog overlap."""
+    deadline = clock_fn() + max(0.0, timeout_seconds)
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError as exc:
+            if clock_fn() >= deadline:
+                raise RuntimeError(
+                    f"Another release train is already running ({lock_file}) after {timeout_seconds:.0f}s wait"
+                ) from exc
+            remaining = max(0.0, deadline - clock_fn())
+            sleep_fn(min(poll_interval_seconds, remaining))
+
+
 def run_release_train(
     repo: str,
     *,
     dry_run: bool = False,
-    lock_file: str = "/var/lib/aimba/release-train.lock",
+    lock_file: str = DEFAULT_LOCK_FILE,
     timeout_per_pr: int = 2700,
     batch_size: int = 4,
     require_review_evidence: bool = True,
@@ -1169,10 +1233,7 @@ def run_release_train(
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
     with os.fdopen(lock_fd, "r+", encoding="utf-8") as lf:
-        try:
-            fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise RuntimeError(f"Another release train is already running ({lock_file})") from exc
+        _acquire_flock_with_retry(lf.fileno(), lock_file=lock_file, timeout_seconds=30.0)
         _write_lock_metadata(lf.fileno())
 
         today_branch, next_branch = daily_release_branches()
@@ -1342,7 +1403,7 @@ def run_release_train(
                 # commits are replayed; stale release_sha is never a staging base.
                 integration_base_sha, replayed_integrated, replay_ejections = initialize_staging_branch(
                     staging_branch, main_sha, verified_integrated,
-                    lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True),
+                    lambda args: subprocess.run(["git", *args], cwd=tmpdir, capture_output=True, text=True, timeout=120),
                 )
                 ejected.extend(replay_ejections)
                 for item in replayed_integrated:
@@ -1397,8 +1458,9 @@ def run_release_train(
                         cwd=tmpdir,
                         text=True,
                         capture_output=True,
+                        timeout=120,
                     )
-                    subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                    subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True, timeout=30)
                     gh._run(["git", "reset", "--hard", last_good_sha], cwd=tmpdir)
                     if rehearsal.returncode != 0:
                         gh.eject_pr(pr.number, f"Failed pre-merge rehearsal against {today_branch} (merge conflict)")
@@ -1423,9 +1485,10 @@ def run_release_train(
                                 cwd=tmpdir,
                                 text=True,
                                 capture_output=True,
+                                timeout=120,
                             )
                             if mproc.returncode != 0:
-                                subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                                subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True, timeout=30)
                                 gh._run(["git", "reset", "--hard", batch_base], cwd=tmpdir)
                                 return False, [f"merge conflict on PR #{item.number}"]
                         cand_sha = gh._run(["git", "rev-parse", "HEAD"], cwd=tmpdir).strip()
@@ -1799,9 +1862,10 @@ def run_release_train(
                             cwd=tmpdir,
                             text=True,
                             capture_output=True,
+                            timeout=120,
                         )
                         if mproc.returncode != 0:
-                            subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True)
+                            subprocess.run(["git", "merge", "--abort"], cwd=tmpdir, capture_output=True, timeout=30)
                             rebuild_ok = False
                             break
                     if not rebuild_ok:
@@ -2048,7 +2112,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--ensure-locks", action="store_true", help="Watchdog mode: enforce lock_branch=true on main and release/*")
     parser.add_argument("--revert-tag", default=None, help="Emergency forward-revert a released tag (e.g. v2026.12.04) without rewriting main")
-    parser.add_argument("--lock-file", default="/var/lib/aimba/release-train.lock")
+    parser.add_argument("--lock-file", default=DEFAULT_LOCK_FILE)
     parser.add_argument("--timeout-per-pr", type=int, default=2700)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--allow-missing-review-evidence", action="store_true", help="Diagnostic/emergency opt-out from 2/2 AIMBA_REVIEW_EVIDENCE hard gate")
