@@ -107,6 +107,56 @@ The following results were recorded for the three documentation files:
 
 These are recorded implementation-side results, not a claim that an independent reviewer has accepted the work or that all final PR-head governance gates have passed.
 
+## Reproduction commands
+
+The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree root `D:\code\wt-old-M18`. Expected results are stated for the recorded candidate snapshot and its post-commit state.
+
+1. Changed-path inventory and diff statistics
+
+   Command: `git -C <WT> diff --numstat 40afc35eb83761aa0f64dac893198bb064542a49`
+
+   Expected output: Exactly 6 rows; the three documentation rows are `70 61 docs/README.md`, `141 118 docs/documentation-style-guide.md`, and `100 38 docs/glossary/architecture-glossary.md`; documentation subtotal `+311 -217`.
+
+2. Path boundary and out-of-bound check
+
+   Command: `git -C <WT> diff --name-only 40afc35eb83761aa0f64dac893198bb064542a49`
+
+   Expected output: Exactly 6 paths; no path begins with `00-governance/`, `crates/`, `scripts/`, or `.github/`.
+
+3. Untracked and deleted working-tree state
+
+   Command: `git -C <WT> status --porcelain`
+
+   Expected output: Empty output after commit; no untracked or modified working-tree paths.
+
+4. Relative Markdown links and placeholder scan
+
+   Command: `python -X utf8 -c "import pathlib,re; r=pathlib.Path(r'<WT>'); fs=[r/'docs/README.md',r/'docs/documentation-style-guide.md',r/'docs/glossary/architecture-glossary.md']; links=[(p,m.group(1).split('#',1)[0]) for p in fs for m in re.finditer(r'(?<!!)\[[^\]]*\]\(([^)]+)\)',p.read_text(encoding='utf-8')) if not m.group(1).startswith(('http://','https://','mailto:','#'))]; bad=[(str(p),u) for p,u in links if u and not (p.parent/u).resolve().exists()]; hits=[(str(p),x) for p in fs for x in re.findall(r'TBD|TODO|XXX|待补',p.read_text(encoding='utf-8'))]; print(f'links={len(links)} resolved={len(links)-len(bad)} broken={len(bad)} placeholders={len(hits)}'); assert len(links)==13 and not bad and not hits"`
+
+   Expected output: `links=13 resolved=13 broken=0 placeholders=0`. The dedicated `scripts/check_markdown_link_integrity.py` path is absent at the pinned repository head, so this equivalent standard-library Python check is used instead.
+
+5. Prompt SHA-256, Git blob SHA, and byte count
+
+   Command: `python -X utf8 -c "import hashlib;print(hashlib.sha256(open(r'<WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md','rb').read()).hexdigest())"`
+
+   Expected output: `edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08`
+
+   Command: `git -C <WT> hash-object <WT>\14-ai-development\work-items\AID-2027-038\prompt-v1.md`
+
+   Expected output: `4bb6a5f1d8b759267c9152a71d9bb02b9b4222ec`; byte count: `7032`.
+
+6. Session identity preflight
+
+   Command: `python -X utf8 <WT>\scripts\ci\check_session_identity.py --preflight --base-ref 40afc35eb83761aa0f64dac893198bb064542a49`
+
+   Expected output: `SESSION IDENTITY PREFLIGHT RESULT: PASS`.
+
+7. Work Item manifest schema
+
+   Command: `python -X utf8 <WT>\scripts\ci\check_work_item_manifest_schema.py --workspace`
+
+   Expected output: 0 schema violations for `AID-2027-038`.
+
 ## Review status
 
 - Review required: `true`
