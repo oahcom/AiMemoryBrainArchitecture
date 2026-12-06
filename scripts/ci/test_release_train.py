@@ -1725,6 +1725,7 @@ class ReleaseTrainTests(unittest.TestCase):
             "Conclusion: Fail_Closed snake_case invariant is verified.\n"
             "Status: Block-level checksums and Approve-path tests all passed (0 failures).\n"
             "Decision: Ready to proceed to nightly release train.\n"
+            "Status: No longer blocked; previously blocked checks now pass.\n"
             "结论：未发现阻塞性缺陷，所有六维度检查通过。\n\n"
             "Final Verdict: APPROVE\n"
         )

@@ -196,7 +196,7 @@ _LEADING_VERDICT_TOKEN_RE = re.compile(
     re.IGNORECASE,
 )
 _NARRATIVE_CONFLICT_RE = re.compile(
-    r"(?:(?<![A-Za-z\-])(?:request[\s_-]+changes|changes[\s_-]+requested|accept[\s_-]+with[\s_-]+changes|needs[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|conditional(?:ly)?[\s_-]+approv\w*|reject(?:ed)?|blocked|cannot\s+proceed|prohibited)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准)",
+    r"(?:(?<![A-Za-z\-])(?:request[\s_-]+changes|changes[\s_-]+requested|accept[\s_-]+with[\s_-]+changes|needs[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|conditional(?:ly)?[\s_-]+approv\w*|reject(?:ed)?|(?:is|are|remains?)\s+blocked|blocked\s+(?:by|pending|until|on)|cannot\s+proceed|prohibited)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准)",
     re.IGNORECASE,
 )
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
