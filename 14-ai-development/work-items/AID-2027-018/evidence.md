@@ -43,20 +43,20 @@ Its declared identity is:
 
 - Prompt ID: `AID-2027-018-PROMPT`
 - Version: `v1`
-- Bytes: `63001`
-- SHA-256: `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`
+- Bytes: `62998`
+- SHA-256: `48bdb99751c1a1537971c6e7109317a61cecc36d7377f63462df123919f1f894`
 
 Independent verification on the exact current PR head produced:
 
 ```text
 $ wc -c 14-ai-development/work-items/AID-2027-018/prompt-v1.md
-63001 14-ai-development/work-items/AID-2027-018/prompt-v1.md
+62998 14-ai-development/work-items/AID-2027-018/prompt-v1.md
 
 $ sha256sum 14-ai-development/work-items/AID-2027-018/prompt-v1.md
-f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093  14-ai-development/work-items/AID-2027-018/prompt-v1.md
+48bdb99751c1a1537971c6e7109317a61cecc36d7377f63462df123919f1f894  14-ai-development/work-items/AID-2027-018/prompt-v1.md
 ```
 
-Prompt file integrity is VERIFIED.
+Prompt file integrity is VERIFIED. The repository copy was whitespace-normalized by removing two trailing-space bytes and one extra terminal blank-line byte; prompt text was not changed. The operator-supplied executed-prompt identity remains separately recorded in session-evidence.md and execution provenance remains NOT_VERIFIED.
 
 Prompt execution provenance remains `NOT_VERIFIED`. A matching file hash proves the stored snapshot bytes, not that the referenced session executed those exact bytes.
 

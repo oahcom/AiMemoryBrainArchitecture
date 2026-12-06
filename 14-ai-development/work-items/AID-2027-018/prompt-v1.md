@@ -703,7 +703,7 @@ Parity CI 必须检查：
   - rt02_stale_when_cursor_advances_without_generation_change
     asserts: {'expect(': 17, 'assert_eq!': 5, 'panic!': 1}
 - FILE crates/memory-storage-sqlite/tests/rt_01_single_uow.rs (730 lines)
-  header: ! RT-01 (`#2180`, `#2181`, `#2182`): D Fence + Storage Projection + the seven | ! Ports inside one unit of work. | ! | ! The gate's own statement of the contract: | ! | ! > One coordinator creates `SqliteUnitOfWork` and opens a single | ! > `BEGIN IMMEDIATE` producing `&mut ActiveWriteTx`; adapters 
+  header: ! RT-01 (`#2180`, `#2181`, `#2182`): D Fence + Storage Projection + the seven | ! Ports inside one unit of work. | ! | ! The gate's own statement of the contract: | ! | ! > One coordinator creates `SqliteUnitOfWork` and opens a single | ! > `BEGIN IMMEDIATE` producing `&mut ActiveWriteTx`; adapters
   - five_steps_land_in_one_commit_cursor // 1. Validate: the target exists and the scope is allowed. // 2. Write/Advance D Fence: mint the D commit cursor, then record the //    fence against it. The caller supplies no numbers. // 3. Sync Storage Fence Projection: project exactly what D returned. // 4. Apply the fenced Canonical mutation. // 5. Record Index invalidation on the same transaction. // 6. The single COMMIT. // All four states are now visible on an independent connection, and all // four agree on one commit cursor. // The fence is the only authority record: nothing was written to the // retired legacy projection table. /// (b) A second `SqliteUnitOfWork::begin` while the first is open returns an /// explicit lock error. It never blocks and never reuses the open transaction.
   - second_begin_inside_the_uow_returns_explicit_error /// (c) A failure at step 5 rolls every table back to its pre-transaction /// contents. The D cursor that step 2 minted is gone too: this is a rollback, /// not "the write never ran".
   - failure_at_index_invalidation_rolls_every_table_back // Step 5 is rejected by the index's own validation: no partition. // No commit: dropping the guard rolls back. /// (d) While the unit of work is open, an independent connection cannot write: /// SQLite refuses it as busy. There is no second writing connection.
@@ -768,7 +768,7 @@ Parity CI 必须检查：
 
 ### RT-05
 - FILE crates/memory-domain/tests/rt_05_cursor_epoch_isolation.rs (274 lines)
-  header: ! RT-05 (type-identity half): the four L0 cursor/epoch domains are pairwise | ! incomparable, unaddable and unconvertible, and none of them is `Default`. | ! | ! The negative cases are real compilations: each snippet is handed to `rustc` | ! against the just-built `memory_domain` rlib, and the test 
+  header: ! RT-05 (type-identity half): the four L0 cursor/epoch domains are pairwise | ! incomparable, unaddable and unconvertible, and none of them is `Default`. | ! | ! The negative cases are real compilations: each snippet is handed to `rustc` | ! against the just-built `memory_domain` rlib, and the test
   - harness_rejects_a_broken_snippet_and_accepts_a_valid_one // Guards the harness itself: a green suite must not mean "rustc never ran".
   - four_domains_are_pairwise_incomparable_unaddable_and_unconvertible
   - same_domain_operations_remain_available
@@ -956,4 +956,3 @@ Parity CI 必须检查：
   - test_concurrent_metadata_resolution_matches_the_serial_baseline
   - test_concurrent_graph_derivation_is_deterministic_and_acyclic
   - test_dense_synthetic_graph_stays_acyclic_and_stable_under_stress
-
