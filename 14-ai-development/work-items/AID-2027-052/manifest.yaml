@@ -55,6 +55,142 @@ scope:
 evidence:
   - type: ci_check
     description: >-
+      FROZEN REVIEW HEAD 6468020e428050e87deeae6820274fdc071cbd10,
+      compared with base 40afc35eb83761aa0f64dac893198bb064542a49.
+      All six required contexts reported SUCCESS:
+      rust-workspace-test (run 47645258400);
+      BMCP conformance suite (hard gate) (run 47645258483);
+      GOV-DOC-001 structural checks (run 47645285959);
+      rt-gates (run 47645258354);
+      crate-layering (run 47645258354);
+      Test reachability (run 47645285943).
+      Additional successful checks:
+      Session Evidence (run 47645258407), including successful base
+      and head self-tests; the subsequent body-triggered Session Evidence
+      run 47645285844 also reported SUCCESS;
+      Session identity preflight and Session identity ratchet
+      (run 47645258451);
+      Prompt-to-commit trace (ratchet) (run 47645258483);
+      Work item ID claim (run 47645258412);
+      Work Item manifest schema (read-only baseline),
+      Work Item registry validator (hard gate), and
+      Schema non-empty audit (hard gate) (run 47645258483);
+      Bilingual docs coverage (ratchet) (run 47645258483);
+      Branch freshness vs base (run 47645258393);
+      Module documentation map (hard gate) (run 47645258483);
+      Required context drift (run 47645258425);
+      public-api-snapshot (run 47645258354);
+      Fence/Cursor single-issuer gate (advisory) (run 47645258483).
+      These results are bound to frozen review head
+      6468020e428050e87deeae6820274fdc071cbd10 only.
+      The final planned content-only commit after this frozen-head
+      snapshot is restricted to
+      14-ai-development/work-items/AID-2027-052/session-evidence.md
+      and 14-ai-development/work-items/AID-2027-052/manifest.yaml.
+      No CI result or verification status after that subsequent commit
+      is asserted by this record. The earlier 945fe8795d records below
+      are historical evidence, not validation of a later head.
+    verification_status: VERIFIED
+
+  - type: local_test
+    description: >-
+      FROZEN REVIEW HEAD 6468020e428050e87deeae6820274fdc071cbd10:
+      repository-side Work Item claim evidence was independently inspected.
+      The authoritative ref
+      refs/heads/aid-claims/AID-2027-052 resolves to
+      00d8529814b68e6c0f8b174c9ec173c8ed49e3c2.
+      That claim commit has parent
+      40afc35eb83761aa0f64dac893198bb064542a49 and adds
+      scripts/ci/aid-claims/records/AID-2027-052.yaml.
+      The record binds AID-2027-052 to pull_request_number 2851,
+      source_branch docs/pure-arch-m19-research-product-first,
+      and target manifest
+      14-ai-development/work-items/AID-2027-052/manifest.yaml.
+      At the frozen head, full-tree git grep for AID-2026-1014
+      returned zero matches. git ls-tree lists exactly three files
+      in the AID-2027-052 directory:
+      manifest.yaml, prompt-v1.md, and session-evidence.md.
+      The repository record independently verifies ID allocation
+      and PR binding; the subsequent authorization instruction itself
+      was delivered in this conversation and is not stored as a
+      repository-local authorization artifact.
+    verification_status: VERIFIED
+
+  - type: ci_check
+    description: >-
+      FROZEN REVIEW HEAD 6468020e428050e87deeae6820274fdc071cbd10:
+      GOV-DOC-002 metadata checks FAILURE, run 47645258479.
+      The job failed first in "Enforce work-item uniqueness against
+      the current target base", defined at
+      .github/workflows/document-management.yml line 83.
+      The log reports external claim defects AID-2027-020 and
+      AID-2027-063: neither records/ nor attestations/ exists.
+      The later "Validate document metadata (changed files must be
+      classified)" step was SKIPPED, so the six DM-01 findings below
+      are not output from that skipped CI step.
+      Separately, the local command
+      `python scripts/check_document_management.py --require-changed
+      40afc35eb83761aa0f64dac893198bb064542a49`
+      returned FAIL: 6 error(s), exit code 1. The six DM-01
+      missing-document_metadata findings apply to the six research
+      documents modified by this PR. They arise from this PR's
+      changed-file increment; running the same changed-files command
+      against the unchanged base is an empty increment, not six
+      reproduced DM-01 findings.
+      The CI job's earlier uniqueness-step failure is independently
+      reproducible against the base due to the external claim defects.
+      Adding metadata would trigger DM-14 because the declared-backlog
+      baseline would become stale and require a governance re-pin
+      under 00-governance/**, outside this Work Item's authorized scope.
+      This check remains FAILED; no exception or waiver is claimed.
+    verification_status: FAILED
+
+  - type: ci_check
+    description: >-
+      FROZEN REVIEW HEAD 6468020e428050e87deeae6820274fdc071cbd10:
+      Work-item claim uniqueness FAILURE, run 47645258479.
+      The CI log reports CLAIM_INVALID for AID-2027-020 and
+      AID-2027-063 because each claim ref has neither a records/
+      nor an attestations/ entry. The same external defects are
+      reproducible against the base. The CI log contains no
+      AID-2027-052 violation. Separately, Work item ID claim
+      for AID-2027-052 is SUCCESS, run 47645258412.
+      That independent claim result does not change the uniqueness
+      job's FAILURE status.
+    verification_status: FAILED
+
+  - type: ci_check
+    description: >-
+      FROZEN REVIEW HEAD 6468020e428050e87deeae6820274fdc071cbd10:
+      Repository hygiene (hard gate) FAILURE, run 47645285943.
+      The finding is
+      14-ai-development/work-items/AID-2026-1013/manifest.yaml:
+      REVIEW_NODE_NOT_MAPPING. This file is outside the PR diff.
+      The local reproduction reports this as its sole finding.
+      The CI log records review_contract_base_findings=1,
+      review_contract_head_findings=1, and
+      review_contract_new_findings=1. The base contains the reported
+      finding, but the workflow also reports one new finding;
+      this result is therefore retained as FAILURE and is not
+      characterized as a clean or fully grandfathered check.
+    verification_status: FAILED
+
+  - type: ci_check
+    description: >-
+      FROZEN REVIEW HEAD 6468020e428050e87deeae6820274fdc071cbd10:
+      Test reachability (canary) FAILURE, run 47645258464.
+      The failure occurs in
+      test_noop_rerun_keeps_already_released_today_branch_locked:
+      TypeError: local_remote_run() got an unexpected keyword
+      argument 'timeout'. The canary failure is reproducible on
+      the base according to the local base comparison. The required
+      Test reachability context is separately SUCCESS, run
+      47645285943. The canary remains FAILED and is not conflated
+      with the required context.
+    verification_status: FAILED
+
+  - type: ci_check
+    description: >-
       MEASURED PR HEAD 945fe8795dee3b3895762b1cfb635683d06b3d69,
       base 40afc35eb83761aa0f64dac893198bb064542a49:
       all six required contexts reported SUCCESS:

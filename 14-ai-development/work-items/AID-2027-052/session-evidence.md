@@ -23,11 +23,22 @@ The executed prompt snapshot is recorded at `14-ai-development/work-items/AID-20
 
 The original dispatch prompt explicitly prohibited modifying `14-ai-development/**`, including creating or changing Work Item files in that tree.
 
-After that prompt was issued, a subsequent explicit instruction from the Owner authorized creation of the PR-specific Work Item directory under `14-ai-development/work-items/AID-*/`. The three files in `14-ai-development/work-items/AID-2027-052/` were created under that later, narrower authorization. The authorization did not expand the research-document scope or permit changes to other `14-ai-development/**` paths.
+A subsequent explicit instruction from the Owner authorized creation of the PR-specific Work Item directory under `14-ai-development/work-items/AID-*/`. The three files in `14-ai-development/work-items/AID-2027-052/` were created under that later, narrower authorization. The authorization did not expand the research-document scope or permit changes to other `14-ai-development/**` paths.
 
-Authorization source reference: `NOT_AVAILABLE`.
+The authorization instruction itself was delivered in this ChatGPT conversation and is not archived as a repository-local artifact. The repository evidence below independently verifies the PR-specific Work Item ID allocation and registration; it does not purport to reproduce or independently prove the contents of that off-repository instruction.
 
-Reason: the authorization was received as a subsequent instruction in this ChatGPT conversation. No repository-local authorization artifact or stable, independently verifiable authorization reference is available in the evidence recorded here. This record therefore identifies the source category and limitation without inventing a repository path, quotation, or session identifier.
+The official Work Item claim operation for PR #2851 returned `CLAIMED AID-2027-052; A authority; B projection updated` with exit code 0. The authoritative claim ref is `refs/heads/aid-claims/AID-2027-052`, and `git ls-remote origin` resolves it to commit `00d8529814b68e6c0f8b174c9ec173c8ed49e3c2`. That commit has parent `40afc35eb83761aa0f64dac893198bb064542a49` and adds `scripts/ci/aid-claims/records/AID-2027-052.yaml`.
+
+The claim record identifies `work_item_id: AID-2027-052`, `status: CLAIMED`, `pull_request_number: 2851`, and `source_branch: docs/pure-arch-m19-research-product-first`. It also binds the claim to `14-ai-development/work-items/AID-2027-052/manifest.yaml` and identifies `refs/heads/aid-claims/AID-2027-052` as its live claim reference. The claim commit, ref target, record contents, PR number, source branch, and target manifest path are independently inspectable in the repository.
+
+At frozen review head `6468020e428050e87deeae6820274fdc071cbd10`, a full-tree `git grep -n "AID-2026-1014" HEAD -- .` returned zero matches. The Work Item directory contains exactly these three files:
+
+- `14-ai-development/work-items/AID-2027-052/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-052/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-052/session-evidence.md`
+
+This establishes the repository-side allocation, PR binding, and old-ID migration evidence without treating the claim record as a substitute for the off-repository authorization instruction.
+
 
 ## AI-visible output
 
