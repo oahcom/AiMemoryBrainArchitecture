@@ -13,7 +13,7 @@ document_metadata:
         value: "4f198a43db7305d822f548bd5d701ecc9002a71f0e8f676cd8c683ce3e781bef"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Restored byte-for-byte from Owner source branch; Owner acceptance remains pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -517,3 +517,117 @@ No D, Storage, F, I or A path is modified by this change set.
 ### 5. Verification boundary
 
 The documentation defines E's producer protocol, private staging, final publish gate, receipt semantics, retry/recovery rules and F handoff. It does not establish executable APIs, transaction isolation, atomic dependency registration, lease fencing, visibility enforcement, restore safety or runtime behavior. E36-01..20 are NOT RUN. Final commit/readback evidence is recorded in the delivery response after the E branch refetch.
+
+## 2026-12-05 — Umbrella #1868 compiler convergence disposition
+
+This entry records the architecture disposition of consolidated
+compiler issues #637, #974, #1122, #1123 and #1183.
+
+Closing a fragment issue because its tracking scope was consolidated
+into Umbrella #1868 is NOT evidence that its acceptance criteria
+were implemented or verified.
+
+The fragment issue's CLOSED state MUST NOT be interpreted as
+implementation acceptance, runtime conformance, or authorization
+to bypass an unresolved Owner boundary.
+
+### 1. #637 — exact staged payload binding
+
+The canonical commit digest MUST bind the exact immutable staged
+derivative subject, including its decision-relevant payload bytes.
+
+A provenance-only digest is insufficient. The subject encoding,
+field coverage, self-reference normalization and deterministic
+issuance/validation requirements are recorded in the Phase 3.8
+supporting contract.
+
+Implementation and regression evidence remain unverified.
+
+### 2. #1122 — staged output as canonical construction input
+
+Compiler staged values are not merely advisory metadata.
+
+For an authorized canonical Claim/MemoryVersion publication path,
+the exact staged output MUST be the construction input or be
+cryptographically bound to the canonical payload.
+
+A caller-supplied preconstructed canonical payload MUST NOT silently
+substitute for, or disagree with, the compiler staged result.
+
+B retains canonical domain identity/schema authority.
+D retains canonical commit authority.
+E retains compiler-stage output authority.
+
+Where the required B mapping or Owner contract is not approved,
+the candidate remains blocked; E MUST NOT invent a canonical mapping.
+
+### 3. #1123 — admission before canonical commit and Context delivery
+
+For Event-derived compiler candidates, compiler admission/publication
+MUST precede the first canonical Memory commit.
+
+A direct write_revision path MUST NOT create a canonical version
+before the applicable admission gate.
+
+Context construction and delivery MUST consume only canonical
+versions whose required admission, authorization, commit and
+Forget-fence conditions have succeeded.
+
+A separate direct-Claim ingress path requires its own explicit
+authorized producer class and admission contract. It cannot be
+inferred from the existence of a MemoryStore API.
+
+### 4. #974 — compile --store replay and append semantics
+
+The recorded Owner-proxy direction is:
+
+- B: same idempotency key and same complete request → replay,
+  without another write.
+- A: a new authorized revision intent for an existing memory →
+  explicit append with successor version and parent linkage.
+- C: same key with a different request digest → explicit conflict,
+  not a misleading InvalidReference diagnostic.
+
+These outcomes are distinct. Replay is not append, and conflict
+is not successful replay.
+
+However, subsequent measurement identified that the current
+request_digest derivation omits target identity and that the CLI
+does not reach the existing resolve_idempotency path.
+
+Therefore this ruling is not implementation evidence.
+
+Content-level arbitration across different memory identities,
+including byte-identical rendered content, remains unresolved.
+No global content-deduplication rule is inferred.
+
+### 5. #1183 — normative source restoration
+
+Source restoration and document availability do not prove that
+all dependent Owner contracts, executable recovery guarantees,
+or production integrations have been accepted.
+
+The restored source contracts remain subject to their explicit
+Owner boundaries and verification requirements.
+
+### 6. Current umbrella status
+
+#1868 remains OPEN.
+
+The consolidated fragments remain CLOSED as tracking items.
+Their semantic and implementation acceptance criteria remain
+tracked by #1868.
+
+The following are NOT claimed by this entry:
+
+- production Compiler conformance;
+- D canonical commit implementation;
+- I authorization integration;
+- Storage atomic visibility;
+- compiler output to canonical Claim mapping approval;
+- successful end-to-end Context delivery gating;
+- successful compile --store replay/append implementation.
+
+This entry is a normative clarification of the current E architecture
+boundary, not implementation evidence and not a substitute for
+cross-Owner approval.

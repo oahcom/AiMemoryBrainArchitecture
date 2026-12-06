@@ -13,7 +13,7 @@ document_metadata:
         value: "1c11b0b19371d6e5e345257ad1d209a64df811637b547e00f79a1045a1b5338f"
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
       revocation: null
     evidence_verification:
@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "从 Owner 源分支逐字节恢复；Owner 接受仍待定。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -517,3 +517,110 @@ E 消费 D 的语义操作，不发明传输 schema：RegisterProducerClass、Re
 ### 5. 验证边界
 
 文档定义了 E 的生产者协议、私有暂存、最终发布门、回执语义、重试/恢复规则与 F 交接。它不确立可执行 API、事务隔离、原子依赖登记、租约栅栏、可见性执行约束、恢复安全或运行时行为。E36-01..20 为 NOT RUN。最终提交/回读证据将在 E 分支重新抓取后的交付响应中记录。
+
+## 2026-12-05 —— Umbrella #1868 编译器规范收敛裁决
+
+本条记录已合并追踪的编译器问题
+#637、#974、#1122、#1123 和 #1183 的架构处置。
+
+Fragment Issue 因追踪范围合并至 Umbrella #1868 而关闭，
+不构成其验收条件已经实现或验证的证据。
+
+Fragment Issue 的 CLOSED 状态不得被解释为：
+实现验收、运行时一致性通过，或允许绕过尚未解决的 Owner 权限边界。
+
+### 1. #637 —— 精确暂存载荷绑定
+
+规范提交摘要 MUST 绑定精确的、不可变的 staged derivative subject，
+包括所有与决策有关的实际载荷字节。
+
+仅对 provenance 计算摘要是不充分的。
+subject 编码、字段覆盖、自引用规范化，以及签发和验证
+必须使用确定性相同编码器的要求，记录在 Phase 3.8 支撑契约中。
+
+实现及回归测试证据仍未核实。
+
+### 2. #1122 —— 将 staged 输出作为规范构造输入
+
+Compiler staged values 不只是供参考的元数据。
+
+对于经过授权的规范 Claim/MemoryVersion 发布路径，
+精确 staged output MUST 作为规范对象的构造输入，
+或者必须与规范载荷建立密码学绑定。
+
+调用方预先构造的规范载荷 MUST NOT 静默替代编译器暂存结果，
+也不得与编译器暂存结果不一致。
+
+B 保留规范领域身份/schema 权威。
+D 保留规范提交权威。
+E 保留编译阶段输出权威。
+
+如果所需 B 映射或 Owner 契约尚未批准，
+候选必须保持阻塞；E 不得自行发明规范映射。
+
+### 3. #1123 —— 规范提交和 Context 交付之前的准入
+
+对于由 Event 派生的 Compiler 候选，
+Compiler admission/publication MUST 先于首次规范 Memory 提交。
+
+适用准入门通过之前，
+直接 write_revision 路径 MUST NOT 创建规范版本。
+
+Context 构建和交付只能消费已经满足所需准入、
+授权、提交和 Forget-fence 条件的规范版本。
+
+独立的 direct-Claim 入站路径需要单独明确批准的
+producer class 和 admission contract。
+不能从 MemoryStore API 存在这一事实推断其已获授权。
+
+### 4. #974 —— compile --store 重放和追加语义
+
+已记录的 Owner-proxy 方向是：
+
+- B：相同幂等键且完整请求相同 → replay，
+  不再执行一次写入。
+- A：针对现有 memory 的新授权修订意图 →
+  显式 append，并满足后继版本及 parent linkage。
+- C：相同键但请求摘要不同 → 明确报告冲突，
+  不得返回误导性的 InvalidReference 诊断。
+
+这些结局彼此不同。Replay 不等于 Append，
+Conflict 也不等于成功 Replay。
+
+然而，后续实测发现当前 request_digest 派生方式遗漏目标身份，
+而 CLI 尚未调用现有 resolve_idempotency 路径。
+
+因此，该裁决不能作为实现证据。
+
+不同 Memory 身份之间的内容级仲裁，
+包括 rendered content 字节完全相同的情况，
+仍未解决。不得自行推断全局内容去重规则。
+
+### 5. #1183 —— 规范源恢复
+
+规范源文件恢复和文档可访问，
+不能证明所有依赖 Owner 契约、可执行恢复保证
+或生产集成都已经获得接受。
+
+已恢复的规范源仍受其明确 Owner 边界
+及验证要求约束。
+
+### 6. 当前 Umbrella 状态
+
+#1868 仍为 OPEN。
+
+已合并追踪的 Fragment Issues 仍为 CLOSED。
+其语义和实现验收条件继续由 #1868 追踪。
+
+本条不声称以下事项已经完成：
+
+- 生产级 Compiler 一致性；
+- D 规范提交实现；
+- I 授权集成；
+- Storage 原子可见性；
+- Compiler 输出到规范 Claim 的映射批准；
+- 端到端 Context 交付门禁通过；
+- compile --store replay/append 实现通过。
+
+本条是对 E 当前架构边界的规范澄清，
+不是实现证据，也不替代跨 Owner 批准。
