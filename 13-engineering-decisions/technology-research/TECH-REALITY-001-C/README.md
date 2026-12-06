@@ -68,7 +68,9 @@ The initial HEAD equals the declared base commit. No M12 commit had been created
 
 The baseline above is the M12 work baseline. It MUST NOT be confused with any historical research baseline, Owner branch snapshot, historical PR HEAD, or historical CI commit.
 
-The M12 final HEAD is:
+The M12 exact-Head snapshot in this section is `HISTORICAL_ONLY`, as-of 2026-12-06. It records the Head at which the values below were measured; it is not a claim about the current pull-request Head. The current Head and its own conclusions are recorded in the pull-request review-evidence comment, and this file does not chase a moving Head.
+
+The Head measured for this snapshot is:
 
 `719c6100e9e22edebab50e4254083d02a65a0937`
 
@@ -80,7 +82,7 @@ The final changed-path digest is:
 
 `86c67ff210b358e3700f86f94ab1f768b8e483bdf0d78f7bef502759a956a3b8` over the 21 sorted changed paths, each newline-terminated, SHA-256.
 
-The CI run identifiers are, read from this exact HEAD:
+The CI run identifiers are, read from that Head:
 
 - `BMCP conformance suite (hard gate)` SUCCESS — `actions/runs/47639488639`
 - `GOV-DOC-001 structural checks` SUCCESS — `actions/runs/47639518073`
@@ -99,7 +101,7 @@ Two checks are red on this exact HEAD and are recorded rather than reclassified:
 - `GOV-DOC-002 metadata checks` — the gate's `Enforce work-item uniqueness against the current target base` step fails on a pre-existing claim ref for `AID-2027-020` (missing `records/` and `attestations/`), so the metadata step after it never ran. Neither the claim ref nor the work item belongs to this change.
 - `Repository hygiene (hard gate)` — `AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING`. The finding is present at the base commit too (`review_contract_base_findings=1`), and the review-contract baseline holds zero entries, so the gate counts it as a new finding and fails. The finding is not in this change's paths.
 
-If the Head moves, every value above is stale and MUST be re-measured. No value here is a prediction.
+Every value above is a point-in-time observation of the Head named above, not of a later Head. If the Head moves, these values are stale for that later Head and MUST be re-measured there; the authoritative per-Head conclusions live in the pull request's review-evidence comment. No value here is a prediction.
 
 No placeholder in this section may be replaced with an invented value.
 
@@ -829,7 +831,9 @@ V3 架构合同在其批准范围内具有规范性。V3 获批不会自动批�
 
 上述基线是 M12 工作基线，不得与历史研究基线、Owner 分支快照、历史 PR HEAD 或历史 CI Commit 混淆。
 
-M12 最终 HEAD：
+本节是 `HISTORICAL_ONLY` 的精确 Head 快照，as-of 2026-12-06。它记录下方各值被测量时的那个 Head，不主张它就是当前 Pull Request 的 Head。当前 Head 及其对应结论记录在 Pull Request 的 review-evidence 评论中，本文件不追一个会移动的 Head。
+
+本快照所测量的 Head 为：
 
 `719c6100e9e22edebab50e4254083d02a65a0937`
 
@@ -841,7 +845,7 @@ M12 PR 编号：
 
 `86c67ff210b358e3700f86f94ab1f768b8e483bdf0d78f7bef502759a956a3b8`，覆盖 21 条已排序变更路径，每条以换行结尾，算法为 SHA-256。
 
-CI Run 标识（读取自该精确 HEAD）：
+CI Run 标识（读取自该 HEAD）：
 
 - `BMCP conformance suite (hard gate)` SUCCESS — `actions/runs/47639488639`
 - `GOV-DOC-001 structural checks` SUCCESS — `actions/runs/47639518073`
@@ -860,7 +864,7 @@ Session Evidence：
 - `GOV-DOC-002 metadata checks` — 该门禁的 `Enforce work-item uniqueness against the current target base` 步骤因 `AID-2027-020` 既有 claim ref 缺少 `records/` 与 `attestations/` 而失败，其后的 metadata 步骤从未执行。该 claim ref 与工作项均不属于本次变更。
 - `Repository hygiene (hard gate)` — `AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING`。该发现在 base 提交上同样存在（`review_contract_base_findings=1`），而 review-contract baseline 条目为零，门禁因此将其计为新增发现并失败。该发现不在本次变更路径内。
 
-若 Head 变化，以上所有值即失效，必须重新实测。此处没有任何预测值。
+以上所有值都是对上方所命名 Head 的时点观察，不是对更晚 Head 的观察。若 Head 变化，这些值对更晚 Head 即失效，必须在那个 Head 上重新实测；每个 Head 的权威结论以 Pull Request 的 review-evidence 评论为准。此处没有任何预测值。
 
 本节任何占位符 MUST NOT 被替换为编造的值。
 
