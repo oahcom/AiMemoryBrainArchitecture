@@ -250,6 +250,20 @@ def claim_issue(
             baseline_summary = _extract_baseline_summary(sync_baseline_path)
 
     issue = client.get_issue(repo, issue_number)
+    raw_labels = issue.get("labels")
+    if not isinstance(raw_labels, list) or any(
+        not isinstance(label, Mapping) or not isinstance(label.get("name"), str)
+        for label in raw_labels
+    ):
+        raise ClaimError(f"Issue #{issue_number} has missing or malformed labels; refusing claim")
+    blocking_labels = {"rust-impl-out-of-scope", "do-not-merge"}
+    present_blockers = sorted(
+        {str(label["name"]).casefold() for label in raw_labels} & blocking_labels
+    )
+    if present_blockers:
+        raise ClaimError(
+            f"Issue #{issue_number} is blocked by policy label(s): {', '.join(present_blockers)}"
+        )
     if issue.get("state") != "open":
         raise ClaimError(
             f"Issue #{issue_number} is not open (state={issue.get('state')!r})"

@@ -1,0 +1,154 @@
+name: Pure Architecture Guard
+
+on:
+  pull_request:
+    branches: ["release/*"]
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+concurrency:
+  group: pure-arch-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pure-arch-guard:
+    name: pure-arch-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Verify pure architecture boundary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import urllib.error
+          import urllib.request
+
+          def fail(message):
+              raise SystemExit(f"FAIL-CLOSED: {message}")
+
+          def run(*args):
+              proc = subprocess.run(args, text=True, capture_output=True, check=False)
+              if proc.returncode:
+                  fail(f"command failed ({proc.returncode}): {' '.join(args)}: {proc.stderr.strip()}")
+              return proc.stdout
+
+          def forbidden(path):
+              if not path or "\x00" in path:
+                  fail("empty or NUL-containing Git path")
+              path = path.replace("\\", "/")
+              if path.startswith("/") or re.match(r"^[A-Za-z]:", path):
+                  fail(f"absolute Git path: {path!r}")
+              parts = path.split("/")
+              if any(part in ("", ".", "..") for part in parts):
+                  fail(f"non-canonical Git path: {path!r}")
+              path = "/".join(parts).casefold()
+              return path == "crates" or path.startswith("crates/") or path == "benchmarks" or path.startswith("benchmarks/")
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as stream:
+              event = json.load(stream)
+          pr = event.get("pull_request")
+          if not isinstance(pr, dict):
+              fail("pull_request payload missing")
+          base = ((pr.get("base") or {}).get("sha") or "").strip()
+          head = ((pr.get("head") or {}).get("sha") or "").strip()
+          if not re.fullmatch(r"[0-9a-f]{40}", base) or not re.fullmatch(r"[0-9a-f]{40}", head):
+              fail("missing or malformed exact base/head SHA")
+          run("git", "fetch", "--no-tags", "origin", base)
+          run("git", "cat-file", "-e", f"{base}^{{commit}}")
+          run("git", "cat-file", "-e", f"{head}^{{commit}}")
+          actual = run("git", "rev-parse", "HEAD").strip()
+          if actual != head:
+              fail(f"checkout HEAD {actual} does not equal PR head {head}")
+
+          # Actual changed paths come from `git diff --name-status -z` (not PR text).
+          raw = subprocess.run(
+              ["git", "diff", "--name-status", "-z", "--find-renames", base, head],
+              capture_output=True, check=False,
+          )
+          if raw.returncode:
+              fail(f"git diff failed: {raw.stderr.decode('utf-8', 'replace')}")
+          fields = raw.stdout.split(b"\x00")
+          if fields and fields[-1] == b"":
+              fields.pop()
+          paths = []
+          i = 0
+          try:
+              while i < len(fields):
+                  status = fields[i].decode("ascii", "strict")
+                  i += 1
+                  if not re.fullmatch(r"(?:A|M|D|T|U|X|B|R[0-9]{1,3}|C[0-9]{1,3})", status):
+                      fail(f"unknown Git diff status: {status!r}")
+                  count = 2 if status.startswith(("R", "C")) else 1
+                  if i + count > len(fields):
+                      fail("truncated NUL-delimited Git diff record")
+                  for field in fields[i:i + count]:
+                      paths.append(field.decode("utf-8", "strict"))
+                  i += count
+          except (UnicodeDecodeError, IndexError) as exc:
+              fail(f"malformed Git diff record: {exc}")
+
+          labels = [item.get("name", "") for item in (pr.get("labels") or []) if isinstance(item, dict)]
+          if len(labels) != len(pr.get("labels") or []):
+              fail("malformed PR labels")
+          if any(label.casefold() in {"rust-impl-out-of-scope", "do-not-merge"} for label in labels):
+              fail("absolute blocking policy label present")
+
+          bad = [path for path in paths if forbidden(path)]
+          if bad:
+              if "owner-exempt-pure-arch" not in {label.casefold() for label in labels}:
+                  fail("forbidden paths: " + ", ".join(bad[:20]))
+              repository = os.environ["GITHUB_REPOSITORY"]
+              token = os.environ.get("GH_TOKEN", "")
+              if not token:
+                  fail("GH_TOKEN unavailable for Owner exemption verification")
+              url = f"https://api.github.com/repos/{repository}/pulls/{pr['number']}/reviews?per_page=100"
+              reviews = []
+              while url:
+                  request = urllib.request.Request(url, headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {token}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  })
+                  try:
+                      with urllib.request.urlopen(request, timeout=20) as response:
+                          page = json.loads(response.read().decode("utf-8"))
+                          link = response.headers.get("Link", "")
+                  except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError) as exc:
+                      fail(f"Owner exemption review API failed: {exc}")
+                  if not isinstance(page, list):
+                      fail("Owner exemption review API returned malformed page")
+                  reviews.extend(page)
+                  match = re.search(r'<([^>]+)>;\s*rel="next"', link)
+                  url = match.group(1) if match else None
+              owner_reviews = [review for review in reviews
+                               if str(((review.get("user") or {}).get("login")) or "").casefold() == "oahcom"
+                               and review.get("commit_id") == head]
+              latest = max(owner_reviews, key=lambda review: str(review.get("submitted_at") or "")) if owner_reviews else {}
+              body = str(latest.get("body") or "")
+              approved = bool(
+                  latest.get("state") == "APPROVED"
+                  and "<!-- PURE_ARCH_EXEMPTION" in body
+                  and re.search(r"(?im)^\s*head_sha:\s*" + re.escape(head) + r"\s*$", body)
+                  and re.search(r"(?im)^\s*reason:\s*\S.*$", body)
+              )
+              if not approved:
+                  fail("Owner exemption label lacks matching Owner approval for exact head SHA")
+          print(f"PASS: inspected {len(paths)} changed path entries at {head}")
+          PY

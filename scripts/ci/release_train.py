@@ -50,7 +50,8 @@ REQUIRED_CHECKS: Tuple[str, ...] = (
 
 READY_LABEL = "ready-for-release"
 EJECTED_LABEL = "release-ejected"
-BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "do-not-merge", "needs-owner-triage")
+BLOCKING_LABELS = (EJECTED_LABEL, "release-train-ejected", "do-not-merge", "needs-owner-triage", "rust-impl-out-of-scope")
+PURE_ARCH_EXEMPTION_LABEL = "owner-exempt-pure-arch"
 REQUIRED_CHECKS_APP_ID = 15368
 MAX_LOCK_HOLD_SECONDS = 5400
 
@@ -170,6 +171,9 @@ class CandidatePR:
     checks: Dict[str, str] = field(default_factory=dict)
     comments: List[str] = field(default_factory=list)
     base_branch: str = "main"
+    changed_paths: List[str] = field(default_factory=list)
+    path_evidence_complete: bool = True
+    path_exemption_verified: bool = False
 
 
 
@@ -691,6 +695,42 @@ def evaluate_checks(check_runs: Sequence[Dict[str, Any]], required: Sequence[str
     return "SUCCESS", []
 
 
+def is_forbidden_architecture_path(path: str) -> bool:
+    """Return whether a Git path crosses the pure-architecture implementation boundary."""
+    if not isinstance(path, str) or not path or "\x00" in path:
+        raise ValueError("invalid changed path")
+    normalized = path.replace("\\", "/")
+    if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized):
+        raise ValueError(f"absolute changed path: {path!r}")
+    parts = normalized.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError(f"non-canonical changed path: {path!r}")
+    normalized = "/".join(parts).casefold()
+    return normalized == "crates" or normalized.startswith("crates/") or normalized == "benchmarks" or normalized.startswith("benchmarks/")
+
+
+def verify_pure_arch_owner_exemption(labels: Sequence[str], reviews: Sequence[Dict[str, Any]], head_sha: str) -> bool:
+    """Require the latest Owner review for this exact head to carry the exemption marker."""
+    if PURE_ARCH_EXEMPTION_LABEL not in {str(label).casefold() for label in labels}:
+        return False
+    owner_reviews = [
+        review for review in reviews
+        if isinstance(review, dict)
+        and str((review.get("user") or {}).get("login") or "").casefold() == "oahcom"
+        and review.get("commit_id") == head_sha
+    ]
+    if not owner_reviews:
+        return False
+    latest = max(owner_reviews, key=lambda review: str(review.get("submitted_at") or ""))
+    body = str(latest.get("body") or "")
+    return bool(
+        latest.get("state") == "APPROVED"
+        and "<!-- PURE_ARCH_EXEMPTION" in body
+        and re.search(r"(?im)^\s*head_sha:\s*" + re.escape(head_sha) + r"\s*$", body)
+        and re.search(r"(?im)^\s*reason:\s*\S.*$", body)
+    )
+
+
 def select_eligible_prs(
     prs: Sequence[CandidatePR],
     required: Sequence[str] = REQUIRED_CHECKS,
@@ -705,9 +745,21 @@ def select_eligible_prs(
         if pr.is_draft:
             skipped.append((pr.number, "draft"))
             continue
-        blocked = [lb for lb in pr.labels if lb in BLOCKING_LABELS]
+        normalized_labels = {str(lb).casefold() for lb in pr.labels}
+        blocked = [lb for lb in BLOCKING_LABELS if lb.casefold() in normalized_labels]
         if blocked:
             skipped.append((pr.number, "blocked by label: " + ", ".join(blocked)))
+            continue
+        if not pr.path_evidence_complete:
+            skipped.append((pr.number, "changed-file evidence incomplete or exceeds 300-file API limit"))
+            continue
+        try:
+            forbidden_paths = [path for path in pr.changed_paths if is_forbidden_architecture_path(path)]
+        except (TypeError, ValueError) as exc:
+            skipped.append((pr.number, f"invalid changed-file evidence: {exc}"))
+            continue
+        if forbidden_paths and not pr.path_exemption_verified:
+            skipped.append((pr.number, "pure-architecture path violation: " + ", ".join(forbidden_paths[:10])))
             continue
         if require_ready_label and READY_LABEL not in pr.labels:
             skipped.append((pr.number, f"missing label {READY_LABEL}"))
@@ -1095,7 +1147,7 @@ class GitHubCLI:
                 "--base", base,
                 "--state", "open",
                 "--limit", "500",
-                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName",
+                "--json", "number,title,headRefOid,createdAt,isDraft,labels,statusCheckRollup,comments,baseRefName,changedFiles",
             ])
             for item in json.loads(out):
                 num = int(item["number"])
@@ -1107,16 +1159,56 @@ class GitHubCLI:
                     if name:
                         checks[name] = (c.get("conclusion") or c.get("state") or "").lower()
                 comments = [str(c.get("body") or "") for c in (item.get("comments") or [])]
+                labels = [str(lb.get("name") or "") for lb in (item.get("labels") or [])]
+                head_sha = str(item.get("headRefOid") or "")
+                declared_count = item.get("changedFiles")
+                if not head_sha or not isinstance(declared_count, int) or declared_count < 0:
+                    raise RuntimeError(f"PR #{num} lacks trustworthy head SHA/changedFiles metadata")
+                changed_paths: List[str] = []
+                path_complete = declared_count <= 300
+                if path_complete:
+                    raw_paths = self._run([
+                        "gh", "api", "--paginate", "--slurp",
+                        f"repos/{self.repo}/pulls/{num}/files?per_page=100",
+                    ])
+                    pages = json.loads(raw_paths)
+                    if not isinstance(pages, list) or any(not isinstance(page, list) for page in pages):
+                        raise RuntimeError(f"PR #{num} changed-file pagination returned malformed data")
+                    records = [record for page in pages for record in page]
+                    if len(records) != declared_count or any(not isinstance(record, dict) or not isinstance(record.get("filename"), str) for record in records):
+                        path_complete = False
+                    else:
+                        for record in records:
+                            changed_paths.append(record["filename"])
+                            if record.get("previous_filename") is not None:
+                                if not isinstance(record["previous_filename"], str):
+                                    path_complete = False
+                                    break
+                                changed_paths.append(record["previous_filename"])
+                exemption_verified = False
+                if PURE_ARCH_EXEMPTION_LABEL in {label.casefold() for label in labels}:
+                    raw_reviews = self._run([
+                        "gh", "api", "--paginate", "--slurp",
+                        f"repos/{self.repo}/pulls/{num}/reviews?per_page=100",
+                    ])
+                    review_pages = json.loads(raw_reviews)
+                    if not isinstance(review_pages, list) or any(not isinstance(page, list) for page in review_pages):
+                        raise RuntimeError(f"PR #{num} Owner exemption review pagination is malformed")
+                    reviews = [review for page in review_pages for review in page]
+                    exemption_verified = verify_pure_arch_owner_exemption(labels, reviews, head_sha)
                 seen[num] = CandidatePR(
                     number=num,
                     title=str(item.get("title") or ""),
-                    head_sha=str(item["headRefOid"]),
+                    head_sha=head_sha,
                     created_at=str(item.get("createdAt") or ""),
                     is_draft=bool(item.get("isDraft", False)),
-                    labels=[lb.get("name", "") for lb in (item.get("labels") or [])],
+                    labels=labels,
                     checks=checks,
                     comments=comments,
                     base_branch=str(item.get("baseRefName") or base),
+                    changed_paths=changed_paths,
+                    path_evidence_complete=path_complete,
+                    path_exemption_verified=exemption_verified,
                 )
         return list(seen.values())
 
@@ -1518,6 +1610,7 @@ def run_release_train(
                         checks=checks,
                         comments=[str(c.get("body") or "") for c in (meta.get("comments") or [])],
                         base_branch=today_branch,
+                        path_evidence_complete=False,
                     ))
                 if replayed_integrated:
                     _push_staging_branch()

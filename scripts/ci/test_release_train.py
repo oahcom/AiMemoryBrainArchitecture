@@ -16,6 +16,8 @@ from scripts.ci.release_train import (
     evaluate_checks,
     format_release_notes,
     select_eligible_prs,
+    is_forbidden_architecture_path,
+    verify_pure_arch_owner_exemption,
     verify_review_evidence,
     wait_for_required_checks,
 )
@@ -27,6 +29,112 @@ def _ev_comment(sha: str, w: str = "s-worker", r1: str = "s-rev1", r2: str = "s-
 
 
 class ReleaseTrainTests(unittest.TestCase):
+
+    def test_pure_arch_blocking_label_and_changed_paths_fail_closed(self) -> None:
+        from scripts.ci.release_train import BLOCKING_LABELS
+        self.assertIn("rust-impl-out-of-scope", BLOCKING_LABELS)
+        checks = {name: "success" for name in REQUIRED_CHECKS}
+        base = dict(
+            number=2857, title="candidate", head_sha="a" * 40,
+            created_at="2026-12-06T00:00:00Z", is_draft=False,
+            checks=checks, comments=[_ev_comment("a" * 40)],
+        )
+        for label in ("rust-impl-out-of-scope", "RUST-IMPL-OUT-OF-SCOPE", "do-not-merge"):
+            pr = CandidatePR(**base, labels=[label])
+            eligible, skipped = select_eligible_prs([pr])
+            self.assertEqual(eligible, [])
+            self.assertIn("blocked by label", skipped[0][1])
+        for path in ("crates/lib.rs", "CrAtEs/lib.rs", "benchmarks/run.py", "BENCHMARKS"):
+            pr = CandidatePR(**base, labels=[], changed_paths=[path])
+            eligible, skipped = select_eligible_prs([pr])
+            self.assertEqual(eligible, [])
+            self.assertIn("path violation", skipped[0][1])
+        for path in ("crates", "crates/lib.rs", "benchmarks/x"):
+            self.assertTrue(is_forbidden_architecture_path(path))
+        self.assertFalse(is_forbidden_architecture_path("docs/crates.md"))
+        exempt = CandidatePR(**base, labels=[], changed_paths=["crates/exception.rs"], path_exemption_verified=True)
+        eligible, skipped = select_eligible_prs([exempt])
+        self.assertEqual([item.number for item in eligible], [2857])
+        self.assertEqual(skipped, [])
+
+    def test_list_ready_prs_paginates_changed_files_and_fails_closed_on_incomplete_evidence(self) -> None:
+        import json
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        item = {
+            "number": 2859, "title": "docs", "headRefOid": "a" * 40,
+            "createdAt": "2026-12-06T00:00:00Z", "isDraft": False,
+            "labels": [], "statusCheckRollup": [], "comments": [],
+            "baseRefName": "main", "changedFiles": 101,
+        }
+        files = [{"filename": f"docs/file-{index}.md"} for index in range(100)]
+        files.append({"filename": "docs/final.md"})
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(gh, "_run", side_effect=[json.dumps([item]), json.dumps([files[:100], files[100:]])]) as run:
+            pr = gh.list_ready_prs()[0]
+        self.assertTrue(pr.path_evidence_complete)
+        self.assertEqual(len(pr.changed_paths), 101)
+        self.assertEqual(run.call_count, 2)
+
+        mismatch = dict(item, changedFiles=102)
+        with mock.patch.object(gh, "_run", side_effect=[json.dumps([mismatch]), json.dumps([files[:100], files[100:]])]):
+            pr_bad = gh.list_ready_prs()[0]
+        self.assertFalse(pr_bad.path_evidence_complete)
+
+        oversized = dict(item, changedFiles=301)
+        with mock.patch.object(gh, "_run", return_value=json.dumps([oversized])) as run:
+            pr_large = gh.list_ready_prs()[0]
+        self.assertFalse(pr_large.path_evidence_complete)
+        self.assertEqual(run.call_count, 1)
+
+    def test_pure_arch_rename_delete_submodule_and_malformed_paths(self) -> None:
+        for path in ("crates/deleted.rs", "benchmarks/submodule", "CRATES/renamed.rs"):
+            self.assertTrue(is_forbidden_architecture_path(path))
+        for path in ("../crates/escape.rs", "/crates/absolute.rs", "C:/crates/x.rs", "crates//bad.rs"):
+            with self.assertRaises(ValueError):
+                is_forbidden_architecture_path(path)
+
+    def test_pure_arch_owner_exemption_requires_label_owner_sha_and_reason(self) -> None:
+        head = "a" * 40
+        review = {
+            "state": "APPROVED", "commit_id": head,
+            "user": {"login": "oahcom"},
+            "body": f"<!-- PURE_ARCH_EXEMPTION\nhead_sha: {head}\nreason: documented exception\n-->",
+        }
+        self.assertTrue(verify_pure_arch_owner_exemption(["owner-exempt-pure-arch"], [review], head))
+        self.assertFalse(verify_pure_arch_owner_exemption([], [review], head))
+        self.assertFalse(verify_pure_arch_owner_exemption(["owner-exempt-pure-arch"], [review], "b" * 40))
+        bad = dict(review, user={"login": "someone-else"})
+        self.assertFalse(verify_pure_arch_owner_exemption(["owner-exempt-pure-arch"], [bad], head))
+        denied = dict(review, state="CHANGES_REQUESTED", submitted_at="2026-12-06T01:00:00Z")
+        approved = dict(review, submitted_at="2026-12-06T00:00:00Z")
+        self.assertFalse(verify_pure_arch_owner_exemption(
+            ["owner-exempt-pure-arch"], [approved, denied], head
+        ))
+
+    def test_pure_arch_incomplete_changed_file_evidence_is_rejected(self) -> None:
+        pr = CandidatePR(
+            2858, "candidate", "a" * 40, "2026-12-06T00:00:00Z", False,
+            [], {name: "success" for name in REQUIRED_CHECKS}, [_ev_comment("a" * 40)],
+            path_evidence_complete=False,
+        )
+        eligible, skipped = select_eligible_prs([pr])
+        self.assertEqual(eligible, [])
+        self.assertIn("incomplete", skipped[0][1])
+
+    def test_pure_arch_workflow_has_fail_closed_trigger_and_minimum_permissions(self) -> None:
+        from pathlib import Path
+        workflow = Path(__file__).resolve().parents[2] / ".github/workflows/pure-arch-guard.yml"
+        content = workflow.read_text(encoding="utf-8")
+        for required in (
+            "pull_request:", "opened", "synchronize", "reopened", "labeled",
+            "unlabeled", "edited", "contents: read", "pull-requests: read",
+            "cancel-in-progress: true", "timeout-minutes: 5", "fetch-depth: 0",
+            "git diff --name-status -z",
+        ):
+            self.assertIn(required, content)
+
     def test_daily_release_branches_and_tag_cst_year_rollover(self) -> None:
         dt = datetime(2026, 12, 31, 14, 0, 0, tzinfo=timezone.utc)
         today, nxt = daily_release_branches(dt)
