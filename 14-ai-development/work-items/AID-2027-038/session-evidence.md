@@ -162,7 +162,7 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 
 1. **Problem / necessity:** the AID-2027-038 claim existed only on the immutable A-side ref, so the canonical B projection was missing and allocation could not be READY; the glossary evidence also overstated novelty relative to the base tree. Both are directly tied to the two reported P1s.
 2. **Smallest sufficient change:** add exactly one B projection for the existing A claim; correct the bilingual glossary's historical coverage note and established Chinese equivalents; correct the matching manifest/session-evidence/PR claims. No unrelated documentation or architecture changes.
-3. **Reuse before adding:** use the repository's existing `claim_work_item.py --repair-projection` path first. Its five CAS push attempts did not succeed, so the same canonical ledger path was updated through GitHub's file API with the current blob SHA; no new allocator, script, or schema was introduced.
+3. **Reuse before adding:** use the repository's existing `claim_work_item.py --repair-projection` path first. Its five CAS push attempts did not succeed, so the same canonical ledger path was updated through GitHub's file API with the current blob SHA. An idempotent rerun then returned exit 0 (`CLAIMED AID-2027-038; existing A authority; B projection updated`), confirming the exact A/B projection without allocating or changing A; no new allocator, script, or schema was introduced.
 4. **Complexity / abstraction:** no new abstraction, dependency, runtime behavior, workflow, checker, or configuration. One append-only ledger row and narrowly scoped documentation/evidence corrections only.
 5. **Safety / side effects:** the A-side create-only claim was not changed; projection binds to the exact A ref object SHA `35bdc386901b3a4c0ec22076d6222950f4c4eb29`, PR #2864, and owner AID-2027-038. The ledger was read back from `work-item-claims`; no conflicting row existed before projection.
 6. **Verification / residuals:** base comparison confirms five entries already existed and only the standalone ForgetFenceGeneration row was new; 13 relative links resolve, placeholder count is zero, and AC4 manifest violations are zero. Workspace-wide schema check still reports 117 legacy violations; session-identity preflight was incomplete due VM disk-quota error; bilingual checker requires CI BASE_SHA/HEAD_SHA and is rerun with those inputs separately.
@@ -171,7 +171,7 @@ The commands below use Windows PowerShell syntax. `<WT>` denotes the worktree ro
 
 ### Current-head mechanical recheck
 
-- Exact head: `f3803d7493dcfb46fe59ae13dd7c334f1a111b07`.
+- Exact head: this verification record is committed at the new current branch head; see the PR's frozen Head SHA.
 - `git diff --check`: PASS.
 - `scripts/check_bilingual_docs.py` with `BASE_SHA`, `HEAD_SHA`, and current `PR_BODY`: PASS; 6 changed paths inspected, 74 frozen bilingual baseline entries, 0 new gaps.
 - `check_work_item_manifest_schema.py --workspace`: AC4 violations 0; workspace-wide legacy schema violations 117, pre-existing and outside this work item.
