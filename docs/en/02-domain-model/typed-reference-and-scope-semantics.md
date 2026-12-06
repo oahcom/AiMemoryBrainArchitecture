@@ -121,7 +121,7 @@ H owns encoding. The above is semantic content, not a prescribed JSON/protobuf e
 ### 3.9 EventRef
 
 - **Target:** one immutable accepted source Event identity.
-- **Uniqueness:** `(BrainAuthority, event_id)); producer-local IDs are namespaced by authenticated producer/source identity and mapped to the Brain-issued EventRef.
+- **Uniqueness:** `(BrainAuthority, event_id)`; producer-local IDs are namespaced by authenticated producer/source identity and mapped to the Brain-issued EventRef.
 - **Version:** Event payload is immutable for a given digest/version. Corrections are new EventRefs or explicit correction events linked to the original; no in-place mutation.
 - **Scope:** Scope and Environment Scope are captured from trusted ingress metadata; source text cannot self-assign them.
 - **Lifecycle:** accepted, processing, processed, quarantined, expired or forgotten are separate ingestion/retention states; these are not Claim epistemic statuses. EventRef remains an audit identity even if payload dereference becomes unavailable.

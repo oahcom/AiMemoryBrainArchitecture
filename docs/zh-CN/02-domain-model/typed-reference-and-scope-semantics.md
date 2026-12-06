@@ -2,6 +2,7 @@
 **Owner：** Memory Domain Model（B）  
 **关联 Issue：** INT-P0-01、INT-P0-02、INT-P1-02、INT-P1-03、INT-P1-06、DM-005、DM-006  
 **源分支：** `session-b-domain-model-phase3`  
+**基线：** `main@8e57f38e1f81a26280f0d56d6a40d6b98c5c6ac2`  
 **精确源 Blob SHA：** `e9a6bd21e06bc02a5208619f5a949217860b1c00`  
 **对应文件状态：** 双语阅读对应文件；不改变源决策状态。  
 **English companion:** [English](../../en/02-domain-model/typed-reference-and-scope-semantics.md)
