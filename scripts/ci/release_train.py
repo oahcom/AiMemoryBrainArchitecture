@@ -190,11 +190,17 @@ _VERDICT_KV_LINE_RE = re.compile(
 _AUTHORITATIVE_VERDICT_KEYS = frozenset({"final verdict", "verdict", "最终裁决", "裁决"})
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
-    r"(?:\b(?:cannot\s+approve|do\s+not\s+approve|don't\s+approve|not\s+approved|unable\s+to\s+approve|withhold(?:s|ing)?\s+approval|accept_with_changes|changes_requested|approv(?:e|ed|es|ing|al)\s+(?:with\s+(?:changes|conditions|caveats)|(?:(?:is|was|remains|has\s+been)\s+)?(?:conditional|contingent|subject\s+to|revoked|withdrawn|rescinded))|approv(?:e|ed|es|ing)\b[^.\n]{0,60}\b(?:only\s+if|provided\s+that|assuming\s+that|contingent\s+(?:on|upon)|if\s+(?:the|a|an|this|these|those|it|you|we|all)\b)|(?:i|we|this\s+review|the\s+reviewer)\s+reject(?:s|ed|ing)?\b|(?:conditional|revoked|withdrawn|rescinded)\s+approval|conditionally\s+approved|not\s+an\s+unconditional\s+approval|do\s+not\s+merge|must\s+not\s+merge|cannot\s+merge|not\s+ready\s+to\s+merge)\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过|暂不批准|暂缓合入)",
-    re.IGNORECASE,
-)
-_NARRATIVE_CONFLICT_RE = re.compile(
-    r"(?:(?<![A-Za-z\-])(?:request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)|approv(?:e|ed|es|ing|al)[\s_-]+with[\s_-]+(?:changes|conditions|caveats)|approv(?:e|ed|es|ing)\b[^.\n]{0,60}\b(?:only\s+if|provided\s+that|assuming\s+that|contingent\s+(?:on|upon)|if\b|unless\b)|needs?[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|withhold(?:s|ing)?[\s_-]+approval|conditional(?:ly)?[\s_-]+approv\w*|subject[\s_-]+to\b|contingent[\s_-]+(?:on|upon)\b|(?:i|we|this[\s_-]+review|the[\s_-]+reviewer)[\s_-]+reject(?:s|ed|ing)?|blocked[\s_-]+by|do[\s_-]+not[\s_-]+merge|cannot[\s_-]+merge|not[\s_-]+ready[\s_-]+to[\s_-]+merge)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准|暂不批准|暂缓合入)",
+    r"(?:(?<![A-Za-z\-])(?:"
+    r"cannot[\s_-]+approve|do[\s_-]+not[\s_-]+approve|don't[\s_-]+approve|not[\s_-]+approved?|no[\s_-]+approve|unable[\s_-]+to[\s_-]+approve"
+    r"|withhold(?:s|ing)?[\s_-]+approval"
+    r"|request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|needs?[\s_-]+changes"
+    r"|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)"
+    r"|approv(?:e|ed|es|ing|al)[\s_-]+(?:with[\s_-]+(?:changes|conditions|caveats)|(?:(?:is|was|remains|has[\s_-]+been)[\s_-]+)?(?:conditional|contingent|subject[\s_-]+to|revoked|withdrawn|rescinded))"
+    r"|approv(?:e|ed|es|ing)\b[^.\n]{0,80}\b(?:only[\s_-]+if|provided[\s_-]+that|assuming[\s_-]+that|contingent[\s_-]+(?:on|upon)|subject[\s_-]+to|if|unless)\b"
+    r"|(?:conditional|revoked|withdrawn|rescinded)[\s_-]+approval|conditional(?:ly)?[\s_-]+approv\w*|not[\s_-]+an[\s_-]+unconditional[\s_-]+approval"
+    r"|(?:i|we|this[\s_-]+review|the[\s_-]+reviewer)[\s_-]+reject(?:s|ed|ing)?\b"
+    r"|blocked[\s_-]+by\b|do[\s_-]+not[\s_-]+merge|must[\s_-]+not[\s_-]+merge|cannot[\s_-]+merge|not[\s_-]+ready[\s_-]+to[\s_-]+merge"
+    r")\b|不予批准|不能批准|不予通过|拒绝合入|驳回发布|有条件批准|有条件通过|暂不批准|暂缓合入|打回|退回修改|需修改|需要修改)",
     re.IGNORECASE,
 )
 _STANDALONE_VERDICT_TOKENS = frozenset({
@@ -260,7 +266,7 @@ def parse_strict_final_verdict(reply_text: str) -> Tuple[bool, str]:
                 declarations.append(value)
             elif value.upper() in _STANDALONE_VERDICT_TOKENS:
                 declarations.append(value.upper())
-            elif _NEGATIVE_VERDICT_PREFIX_RE.match(value) or _NARRATIVE_CONFLICT_RE.search(value):
+            elif _NEGATIVE_VERDICT_PREFIX_RE.match(value):
                 declarations.append(value)
             continue
         norm_line = _normalize_verdict_value(plain_line)

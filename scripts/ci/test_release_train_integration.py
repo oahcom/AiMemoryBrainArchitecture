@@ -957,10 +957,6 @@ class LocalGitReplayTests(unittest.TestCase):
             self.assertEqual(self._ok(clone, "status", "--porcelain"), "")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
     def test_mid_sentence_conditional_approval_in_conclusion_is_rejected(self):
         reply = (
@@ -1031,3 +1027,30 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
         )
         ok, reason = rt.parse_strict_final_verdict(reply)
         self.assertTrue(ok, reason)
+
+    def test_unlabelled_conditional_approve_if_variants_are_rejected(self):
+        cases = (
+            "I approve this PR if tests pass.\nFinal Verdict: APPROVE\n",
+            "We approve this PR if the migration is complete.\nFinal Verdict: APPROVE\n",
+            "This review approves the change if all checks pass.\nFinal Verdict: APPROVE\n",
+            "The reviewer approved this PR if the follow-up is completed.\nFinal Verdict: APPROVE\n",
+        )
+        for reply in cases:
+            with self.subTest(reply=reply):
+                ok, reason = rt.parse_strict_final_verdict(reply)
+                self.assertFalse(ok)
+                self.assertTrue(reason)
+
+    def test_unlabelled_requests_changes_and_blocked_by_are_rejected(self):
+        cases = (
+            "This review requests changes before merge.\nFinal Verdict: APPROVE\n",
+            "Release is blocked by missing migration rollback test.\nFinal Verdict: APPROVE\n",
+        )
+        for reply in cases:
+            with self.subTest(reply=reply):
+                ok, reason = rt.parse_strict_final_verdict(reply)
+                self.assertFalse(ok)
+                self.assertTrue(reason)
+
+if __name__ == "__main__":
+    unittest.main()
