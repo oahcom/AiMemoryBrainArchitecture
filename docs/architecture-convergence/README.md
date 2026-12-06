@@ -1,3 +1,47 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-06"
+      last_verification_note: "目录导航与文档说明仅提供非规范性阅读指引，不授予 Owner 契约权威，也不代表各文件内容已完成核验。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Non-normative architecture convergence directory navigation, document index, and usage guidance"
+    canonical_scope_id: "architecture-convergence/readme"
+    canonical_scope_keywords:
+      - "architecture-convergence"
+      - "document-index"
+      - "navigation"
+      - "usage-guidance"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # 架构收敛文档 / Architecture Convergence
 
 **基线 / Baseline:** `40afc35eb83761aa0f64dac893198bb064542a49`

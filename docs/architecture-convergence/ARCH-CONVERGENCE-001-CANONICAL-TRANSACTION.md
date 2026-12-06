@@ -1,3 +1,48 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: architecture
+  role: reference
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-06"
+      last_verification_note: "领域语义与事务边界内容属于条件性非规范草案，未获相关 Owner 的完整批准，也不代表事务实现或恢复行为已验证。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "Non-normative canonical domain semantics, transaction boundary proposal, and conditional contract resolution"
+    canonical_scope_id: "architecture-convergence/arch-convergence-001-canonical-transaction"
+    canonical_scope_keywords:
+      - "architecture-convergence"
+      - "canonical-domain"
+      - "transaction-boundary"
+      - "contract-resolution"
+      - "recovery"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
 # ARCH-CONVERGENCE-001 — Canonical Domain & Transaction Contract
 # ARCH-CONVERGENCE-001 — 规范领域模型与事务合同
 
