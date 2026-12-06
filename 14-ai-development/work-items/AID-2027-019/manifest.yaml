@@ -73,8 +73,8 @@ evidence:
       e2ae09cbc9adb05c286af5b4429a37d7cf7b2386.
     verification_status: RECORDED
   - type: local_test
-    description: "Required local checks have not yet been executed on the frozen PR head."
-    verification_status: NOT_RUN
+    description: "Required local checks were executed on the frozen PR head; the per-check results are recorded in implementation.tests."
+    verification_status: VERIFIED
 
 documentation:
   - path: "docs/en/04-memory-compiler/README.md"
@@ -107,9 +107,10 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Base-tree inspection and source-authority correction design completed.
-    Four document edits, work-item packaging, generated index verification,
-    local validation and independent review remain pending.
+    Base-tree inspection, four document edits, work-item packaging and
+    generated-index regeneration are complete. Local validation has run and is
+    recorded per check in this manifest's implementation.tests. Independent
+    exact-HEAD review remains pending.
   files_changed:
     - "docs/en/04-memory-compiler/README.md"
     - "docs/zh-CN/04-memory-compiler/README.md"
