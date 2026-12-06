@@ -1,0 +1,156 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: work-record
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version:
+        scheme: git
+        value: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-06"
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# AID-2027-065 Session Evidence — PR #2870 architecture-breakthrough documentation
+
+## Session role / use case
+
+implementing_ai_session: 6b1586c9-1bd0-83ec-bea9-9340624b54fa
+
+- Role: `implementation_authoring`
+- Implementing AI session: `6b1586c9-1bd0-83ec-bea9-9340624b54fa`
+- Orchestration-side account attribution: `acct1`
+- Session reference status: `RECORDED` (UUID returned by the mounted ChatGPT session registry)
+- Related issue references: `[]`
+- Executed prompt provenance: `VERIFIED`
+
+## Work item and frozen baseline
+
+- Work Item ID: `AID-2027-065`
+- Repository: `oahcom/AiMemoryBrainArchitecture`
+- Pull request: #2870
+- Branch: `docs/pure-arch-m21-reviews-breakthrough-md`
+- Base branch: `main`
+- Base commit: `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb`
+- Original task HEAD: `8bc9df37f6af5fa8decb95f47627c9e6344f19da`
+- Date: `2026-12-06`
+- Owner authorization: Wave 23, 2026-12-06; narrow Session Evidence exception equivalent in scope to PR #2878
+
+## Identifier allocation evidence
+
+- `origin/main` work-item tree was enumerated with `git ls-tree -r --name-only`.
+- All 48 open PRs returned by the repository-scoped GitHub search were inspected for titles, bodies and changed filenames.
+- Highest `AID-2027-*` identifier found in `origin/main` and all 48 open-PR title/body/path evidence: `AID-2027-063`.
+- Additional authoritative claim-ref scan found `AID-2027-064` already permanently claimed and bound to closed PR #2894; claim IDs are never reusable.
+- Allocated identifier: `AID-2027-065` (one above the highest occupied main/open-PR/claim-ref identifier).
+- `check_work_item_id_available.py --work-item-id AID-2027-065 --repository oahcom/AiMemoryBrainArchitecture` returned `AVAILABLE`; no main-tree path or claim ref occupied 065.
+
+## Actual AI input
+
+- Snapshot file: `14-ai-development/work-items/AID-2027-065/prompt-v1.md`
+- SHA-256: `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`
+- Bytes: `2972`
+- Git blob SHA: `1370b6de379bd1e534e1427d73bf6d0f36a38046`
+- The snapshot preserves the operative user instruction, Owner Wave 23 narrow authorization and requested output contract. Integrity values were calculated from the committed candidate bytes, not estimated.
+
+## AI-visible output
+
+This work item records the Round 1 architecture-breakthrough documentation convergence across the eight authorized English/Chinese review documents, together with the narrowly authorized AID-2027-065 evidence package and one INDEX row. The output preserves V3 as normative, labels unvalidated proposals as candidates, and claims neither runtime implementation nor architecture approval.
+
+## Rebase and authorized path boundary
+
+- The PR branch was fetched and rebased onto `origin/main` at `6cbcc2521611c11ef977fb02a85c71eaf3cc02bb` in an isolated worktree.
+- Rebase completed successfully: 7 original commits replayed, zero conflicts.
+- The original eight review documents were retained unchanged by the rebase.
+- Authorized final path set: those eight review documents, this Work Item's three files, and one appended `INDEX.md` row.
+- No other `14-ai-development/**`, `00-governance/**`, `scripts/**`, `.github/**`, or Rust path is authorized or included.
+
+## Exact documentation diff statistics
+
+The eight pre-existing documentation paths have the following `git diff --numstat origin/main...HEAD` values. These are documentation-only figures; they do not misrepresent the new Work Item evidence files as part of the eight-document subtotal.
+
+| Path | Added | Deleted |
+|---|---:|---:|
+| `reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md` | 184 | 173 |
+| `reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md` | 187 | 174 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-en.md` | 198 | 42 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 199 | 43 |
+| `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md` | 209 | 129 |
+| `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
+| **Eight-document subtotal** | **1395** | **752** |
+
+## Six-Question Self-Check & Complexity-Reduction Gate
+
+The repository does not define a separate canonical checklist by that exact name. This execution applies the following six explicit checks against the frozen V3 contract and the repository's `reviews/architecture-breakthrough/complexity-reduction-analysis.md`; this is a documentation-scope gate, not architecture approval.
+
+1. **Normative source of truth:** PASS — V3 remains DECIDED and normative; research documents label the work as CANDIDATE / TO_VALIDATE and do not promote proposals into approved architecture.
+2. **Authority duplication:** PASS — the reports preserve the sole D Fence persistence authority and explicitly keep canonical commit, Forget, authorization and domain ownership outside a proposed IR or allocator.
+3. **Semantic-boundary preservation:** PASS — T1/T2, authority-local cursors/epochs, Canonical Memory / Context / Applied Context, and compiler lifecycle milestones remain distinct; no universal cursor or universal memory object is proposed as a decision.
+4. **Minimum mechanism / scope:** PASS — Memory IR is an internal Compiler candidate; shared resource accounting is a shadow-evaluation candidate; a full Memory OS kernel is REJECTED. No implementation, new service, state store, or runtime contract is introduced by this PR.
+5. **Evidence proportionality:** PASS — historical bounded-model and synthetic results are explicitly bounded; no production performance result or numerical complexity-reduction percentage is claimed. Required structural, coordination, correctness, runtime, retrieval, compiler, context and operations measurements are identified.
+6. **Failure, recovery and reversibility:** PASS — stale/unknown authority fails closed; allocator failure cannot silently grant capacity; reservations are invalidated by authority changes; the IR migration plan retains rollback; full model-to-implementation refinement and production transaction conformance remain TO_VALIDATE.
+
+**Gate result: PASS for the documentation-only research disposition.** This does not mean the candidate mechanisms passed production validation, that architecture approval was granted, or that measured complexity reduction has been demonstrated. The supported conclusion is to preserve the frozen architecture and run only bounded, reversible experiments where measurable benefits can justify added complexity.
+
+## Final `git diff --numstat` ledger
+
+The following table is generated from the final committed tree relative to the exact base commit above. For newly added files, Git reports their complete line count as additions. `INDEX.md` is a one-line append. The self-evidence row records this file's actual final line count.
+
+| Path | Added | Deleted |
+|---|---:|---:|
+| `reviews/architecture-breakthrough/architecture-breakthrough-overview-en.md` | 184 | 173 |
+| `reviews/architecture-breakthrough/architecture-breakthrough-overview-zh-CN.md` | 187 | 174 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-en.md` | 198 | 42 |
+| `reviews/architecture-breakthrough/forget-formal-verification/forget-formal-verification-zh-CN.md` | 199 | 43 |
+| `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-en.md` | 209 | 129 |
+| `reviews/architecture-breakthrough/memory-ir-compiler/memory-ir-compiler-zh-CN.md` | 206 | 130 |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-en.md` | 106 | 30 |
+| `reviews/architecture-breakthrough/memory-operating-system/memory-operating-system-zh-CN.md` | 106 | 31 |
+| `14-ai-development/work-items/AID-2027-065/manifest.yaml` | 154 | 0 |
+| `14-ai-development/work-items/AID-2027-065/prompt-v1.md` | 24 | 0 |
+| `14-ai-development/work-items/AID-2027-065/session-evidence.md` | 156 | 0 |
+| `14-ai-development/work-items/INDEX.md` | 1 | 0 |
+
+## Verification record
+
+- Rebase: PASS, 7 commits replayed, zero conflicts.
+- Exact final path boundary: verified against the authorized 12-path PR scope; this remediation changes only the two evidence files.
+- `git diff --check`: PASS.
+- Manifest parse: 420 parsed, 0 failed; session identity preflight: PASS (1 changed entry, 0 violations); prompt SHA-256/bytes/blob: PASS. Workspace schema scan: 122 pre-existing legacy findings, with no finding for AID-2027-065; blob-pin scan checked 1266/1266 pins with zero mismatch/path-missing/unbound but exited 2 INCOMPLETE on an invalid declaration in the unchanged scripts/ci/manifest-pin-ledger.md.
+- Six-question self-check and complexity-reduction gate: PASS as scoped above.
+- CI and required-check results are evaluated from GitHub Actions runs for the current immutable PR head; this record does not pin mutable run state.
+
+## Acceptance boundary
+
+This record documents the eight research-document changes and their authorized evidence registration. It does not assert architecture approval, production implementation, formal-model completion, production transaction conformance, benchmark improvement, or independent review. Independent review remains pending.

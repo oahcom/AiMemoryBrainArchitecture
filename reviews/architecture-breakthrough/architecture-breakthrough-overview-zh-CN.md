@@ -1,240 +1,253 @@
-# AI 大脑架构突破研究总报告（中文）
 
-- Research ID: ABR-SESSION-0-2026-11-18
-- Status: **CANDIDATE / TO_VALIDATE；非架构批准**
-- Research branch: `research/architecture-breakthrough-session-0-2026-11-18`
-- Baseline: `main@28fb37e21fa4ba2b871f7816fe669128618c063e`
-- Date: 2026-11-18
+# AI Memory Brain — 架构突破研究总览
+
+- 研究编号：ABR-SESSION-0-2026-11-18
+- 修订轮次：M21 Round 1
+- 状态：**CANDIDATE / TO_VALIDATE；不构成架构批准**
+- 审计基线：`40afc35eb83761aa0f64dac893198bb064542a49`
+- 架构权威依据：已批准的 V3 冻结契约
+- 范围：Forget 形式化验证、Memory IR / Compiler、Memory Operating System
 
 ## 1. 执行摘要
 
-本轮研究不是另起炉灶，而是寻找能减少自研机制、减少 Owner 协调、同时不削弱安全不变量的最小替代路径。当前证据支持三个方向：
+本研究评估 Memory Brain 架构中三个可能的简化方向：
 
-1. **Forget：先建立一个跨 D/E/I/Storage 的小型可执行状态模型，而不是继续扩展文字合同。** TLA+ 适合并发状态转移、崩溃/重放和安全/活性性质；Alloy 适合检查目标、来源、派生物、Owner 与 Scope 之间的关系约束。建议先 TLA+，Alloy 只在闭世界库存/血缘关系出现反例时补充。模型通过不等于实现通过。
-2. **Runtime：统一资源管理，不统一领域权威。** F 的请求调度、候选预算、缓存/Working Set 容量与 G 的 Context token/byte budget 确实可共享一个分层资源账本、准入/预留/回收机制；但 D Canonical Memory、F Retrieval/Activation、G ContextVersion、I Permission/Forget 和 H Applied 不能合并成一个“万能 Memory Manager”。
-3. **Compiler：引入窄的、版本化的 Memory IR，而不是再造一套通用编译器平台。** IR 应是编译阶段间稳定的类型化数据契约，承载来源、证据角色、Scope、时间/认知限定、转换版本和派生血缘。LLM 只产生候选 IR；确定性验证与 D Canonical Commit 保持独立。
+1. **Forget 形式化验证：** 验证独立 Owner 所负责的准入、依赖登记、发布、可见性和物理清理机制能否组合成安全协议。
+2. **Memory IR：** 验证类型化、版本化的中间表示能否减少现有 Compiler 阶段之间的重复解释，同时避免创建第二套领域模型或规范权威。
+3. **Runtime 资源管理：** 验证统一资源记账与调度能否减少重复资源策略，同时保留现有领域所有权。
 
-**当前不能声称新架构已优于现架构。** 没有同工作负载下的复杂度、延迟、资源、正确性对照数据。当前能成立的是：有若干可验证的简化假设，以及明确的最小实验路径。
+以上研究方向均不构成实现授权。
 
-## 2. 研究独立性与证据边界
+V3 架构冻结契约是唯一规范性依据。研究建议不得覆盖其中的架构决策、扩大已批准的实现范围，或将尚未验证的要求描述成已完成能力。
 
-本会话作为 Session 0 协调人，直接读取 GitHub 当前 main、Issue #43、指定 PR 元数据，以及 D/E/F/G/I/Storage/C/H 当前 Owner 分支中的相关文件；同时查阅 TLA+/Alloy、PostgreSQL、SQLite、Temporal、Kafka、Lucene、Tantivy、Qdrant、Redis、Linux cgroup 和 OpenTelemetry 的公开技术资料。
+核心结论：
 
-本研究与 A–I Owner 研究会话共享同一仓库及 Issue #43 中记录的历史证据，因此**不是组织意义上的盲审**。但本报告对关键 Owner 工件做了当前分支 HEAD 与 Blob SHA 读回；Issue #43 中的历史摘要只用于定位，不替代实时来源。没有执行 TLA+/Alloy 模型检查，没有运行基准测试，没有部署数据库/服务，也没有做生产故障演练。外部资料只证明成熟产品机制，不证明本项目集成正确。
+**保留冻结的权威模型。只有在可测量收益足以证明新增复杂度合理时，才考虑复用局部机制。**
 
-### 当前基线与 Owner 来源
+## 2. 权威、基线与证据
 
-| 来源 | 当前分支 HEAD | 本轮读取的文件 / Blob SHA |
-|---|---|---|
-| main | `28fb37e21fa4ba2b871f7816fe669128618c063e` | `01-system-architecture/system-overview.md` / `995a1c5a3815d7e7b81b8d7f2ccc546c91d4c256`; 新增 B-02 Phase 8 / `8a0a428ebf9cd8c8fe00562d2267ff490d5c3205` |
-| A | `session-a-integration-2026-11-16` @ `6e05831d264040e0e3b3359245b1e01ea613b46c` | responsibility matrix / `fbeb6935fe874e6c843c25c3a891d6b3242cbfd3`; governance baseline / `a43a8f2fa3d31681d64b79d584364fdae80f8866` |
-| B | `session-b-domain-model-phase3` @ `2faf8ec38f14dba49e7263d7a60804dae1a74ee2` | Fact/Claim ADR / `a1024938ff5baba069cf128c69496a44e143330c`; consumer mapping / `dd45a37199c9b69ab6b68f65e051a484a04691d4` |
-| D | `session-d-memory-brain-2026-11-16` @ `194c4c8d64972547cdbcf3fe64bd806c4d1d6a2f` | Forget contract / `1f0391bc49d007c44ec74165bd33d37412cc7990`; publication gate / `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` |
-| E | `session-e-memory-compiler-2026-11-16` @ `ee098e14747d9915de5b3efb63b3a8dd77f670ed` | producer admission / `e59f517fff161ab882aa0ddc4a5bda513964ae1a`; derived registration / `00e37ba56596e710513c8d0568acd79141d9101b`; evidence/provenance / `38bcacafa89ebe7b3eedb6f38d174e0c6a1f3963` |
-| F | `session-f-memory-runtime` @ `1908ce4d233b20f7cafd00cb679affd01bd15174` | runtime overview / `b7a948f014c3ad882a35a18bfc8ce025b26ab85a`; scheduling / `ca35d8cddd012c1ff067328ee22177f57c40ae36`; working set / `a934491950c876701e8ac592a0e6aaea983b44e3`; activation / `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| G | `session-g-memory-context` @ `763b3d31e910db8fd29c6e4dbaff9273b7fb66b8` | context reconciliation / `87063aceebed1c30b7840045ada8e3f348732688`; context budget and architecture were also read at this HEAD |
-| I | `session-i-security-governance-2026-11-16` @ `0d071bf1ee7cc71912398c6ae57e4496e08f44ab` | global inventory / `9100061fa986fb6676656169de3fcf9fc1c72664`; retention/erasure / `f14cb2149ca3f817229533005ab89dbdc7f0b3a8` |
-| Storage | `session-storage-consistency-forget-atomicity-2026-11-16` @ `830a559bd2f4ec72608f5a51e1a0b43779f2b989` | COC design v3.2.3 / `5cee0d58575adc0fb3dd20a5c7ab68c2a2711792`; topology ADR / `bb544ba2f346bdc130d524bd5c7310d86f367988` |
-| C / H | C @ `71047cdb51139ca4080ac67f451e38a48698859d`; H @ `0d36324457e39bd50ad56ae902d477c4ea765b61` | branch heads verified; Issue #43 records the exact Applied / recovery gaps requiring follow-up |
+### 2.1 规范性依据
 
-注意：Issue #43 中 G 的历史 HEAD 记录为 `3367438...`，但当前 GitHub branch listing 返回 `763b3d...`。本研究采用实时分支 HEAD，而不是沿用 Issue 中旧值。
+V3 架构冻结契约已经获得批准，并具有规范性。
 
-### 指定 PR 快照
+其批准确立了架构决策基线，但不代表实现完成。
 
-截至本轮读取：#46、#49、#55、#69、#70、#71 均 Open / Draft / Unmerged。#71 base 是 Storage 分支，不是 main。PR 状态只表示提交状态，不代表内容批准。
+本研究尤其需要遵守以下约束：
 
-## 3. Workstream A — Forget Model Checking
+- Phase 1 使用单一物理文件 `brain.sqlite`。
+- 所有协调写入使用同一个 `SqliteUnitOfWork`。
+- `memory-event-store-sqlite` 是 D Fence 唯一持久化权威。
+- `memory-runtime` 是 `VerifiedReadAuthority` 唯一验证边界。
+- Forget 严格区分 T1 逻辑抑制与 T2 物理清理。
+- 明文 SQLite 的物理擦除保证最高为 L3。
+- Phase 1 使用最小时间语义及只读 BMCP。
+- 完整双时态查询和 BMCP 写操作保留至 Phase 2。
+- Runtime 校准数值必须保持待实测状态。
 
-### 3.1 问题重新定义
+### 2.2 证据分类
 
-当前核心不是“缺少更多 Forget 状态名称”，而是多个权威的局部状态是否能组合成一个可线性化、可恢复、不会复活的全局过程：
+| 分类 | 含义 |
+|---|---|
+| DECIDED | V3 契约明确确定 |
+| CANDIDATE | 需要 Owner 审查的研究提案 |
+| TO_VALIDATE | 需要可复现实现或实证 |
+| UNRESOLVED | 证据不足或仍存在未决决策 |
+| REJECTED | 与冻结架构冲突或没有合理复杂度收益 |
 
-- D：ForgetOperation、ForgetFence、ProducerWork registration/barrier、依赖库存与最终发布语义；
-- E：编译 work/attempt/lease/retry/DLQ/replay、派生物 staging 和依赖注册调用；
-- I：PermissionEpoch、全局 Producer Domain Inventory、目标库存封存、全局完成标准与例外；
-- Storage：物理事务、Prepared XID、Visibility Pointer、COC、恢复 cutoff；
-- F/G/H：索引/缓存/Working Set、Context 快照/Delta、Adapter 应用与离线重连。
+### 2.3 历史证据限制
 
-必须保持三个不同的结果：逻辑抑制、异步清理、物理擦除。D 的 CanonicalSuppressionComplete 不等于 I 的 Global Forget Completed。
+原始研究报告基于 2026 年 11 月的历史源码快照。
 
-### 3.2 最小形式模型
+历史实验和观察仍然是历史证据，不得将其描述为对 2026 年 12 月 V3 基线的验证。
 
-建议先把模型缩成一个 BrainAuthority、一个目标及其 lineage、两个 producer、两个派生物、一个 index、一个 Context、一个 Adapter、两个并发操作（Forget 与 Publish）。状态只保留：
+特别注意：
 
-- `fenceGeneration`、`permissionEpoch`；
-- `producerRegistered`、`producerTerminal`；
-- `dependencyRegistered`；
-- `artifactPrivate/Visible`；
-- `targetSuppressed`；
-- `inventorySealed`、`barrierClosed`；
-- `restoreGeneration` 与 `adapterAckGeneration`。
+- 有界模型通过不证明实现正确。
+- 合成实验不证明生产性能。
+- 文档定义接口不证明对应实现已经存在。
+- 架构契约获得批准不代表验收测试已经通过。
 
-先检查安全性质，再检查活性。核心不变量：
+## 3. 工作流 A — Forget 形式化验证
 
-1. **NoPostFenceVisibility**：受当前 fence 覆盖的目标或 lineage 不得变为可见。
-2. **RegisterBeforePublish**：每个可见派生物必须存在稳定 ProducerWork 注册与完整依赖注册。
-3. **BarrierSoundness**：BarrierClosed 只能在 fence high-water 内所有 work 都有可验证终结结果、无未解决 lease/DLQ/replay 后成立。
-4. **UnknownIsNotSuccess**：超时、丢失 ACK、状态未知不得转为成功、终结或清理完成。
-5. **RestoreCannotRollbackControl**：恢复后必须先应用当前控制高水位，再开放读写；旧快照不能降低 fence/permission 控制代次。
-6. **NoCrossEpochCompare**：PermissionEpoch、ForgetFenceGeneration、ProducerRegistrationHighWater、CanonicalCommitCursor、IndexWatermark、ContextVersion 不得跨命名空间比较。
+### 3.1 研究问题
 
-反例搜索必须覆盖：注册与 fence 竞态、依赖注册部分成功、可见性提交后 ACK 丢失、旧 Worker lease 过期后继续执行、DLQ 重放、索引 rebuild、Adapter 离线后旧 Context 重连、Restore 回滚、Permission revocation 与 final commit 竞态。
+Forget 协议能否在并发准入、发布、索引、缓存、恢复和物理清理过程中，阻止数据复活及未经授权的可见性？
 
-**当前 TLA+ 文件只是第一阶段骨架，不是上述完整模型：** 它目前只抽象单一目标集、Producer 注册、Fence high-water 捕获、依赖登记、可见性抑制、终结和控制高水位恢复覆盖；尚未编码 ACK 丢失、Lease/Attempt、DLQ/Replay、PermissionEpoch、I 全局库存、索引/Context/Adapter 状态，也尚未运行 TLC。上述场景是下一轮扩展清单，不是本次已验证的覆盖范围。
+关键边界包括：
 
-### 3.3 工具判断
+- D：Canonical Forget Fence 与抑制权威。
+- E：Compiler Work、派生登记和发布。
+- I：授权、Permission 和全局治理。
+- Storage：原子持久化和恢复。
+- F/G/H：检索、Context 和 Adapter 投递及应用。
 
-- **TLA+/TLC：CANDIDATE，优先。** 适合并发状态机与时序性质；可直接检查安全与活性，输出反例轨迹。模型需限制有限状态空间。
-- **Apalache：CANDIDATE，备选。** 符号检查适合有限数据结构下的有界安全验证；其工具文档仍提示实验性质，不把它作为唯一验证器。
-- **Alloy 6：CANDIDATE，补充。** 更适合 producer/target/lineage/Scope/authority 的关系完整性、身份唯一性与小范围时序反例；有界范围内无反例不代表无界证明。
-- **PostgreSQL：CANDIDATE 物理实现机制。** Serializable 能检测无法对应任何串行执行的并发事务并中止其中一个；但它只覆盖同一数据库事务边界内的读写依赖，不能自动原子化外部 COC、Adapter、向量库或云服务。
+这些职责不能被合并成一套可相互替代的状态机。
 
-### 3.4 初步结论
+### 3.2 冻结架构约束
 
-**CANDIDATE：TLA+ 作为主模型，Alloy 作为关系约束补充。** Storage 当前 topology ADR 的 §§8.2–8.7 已将 L1 逻辑拓扑 DECIDED 为每个 BrainAuthorityRef 一个 Serializable Transaction Domain，并要求 D/Storage 共用 CanonicalAuthoritySerializationAnchor；Option B 不是 v1 自动备选，必须有后继 ADR。研究不重新打开 L1 选择，而是验证 D/E/I 对精确契约的采纳、实际 DB/Adapter 是否满足 L4，以及 Fence/Admission/Dependency/Visibility 的物理测试是否与模型一致。
+V3 契约明确：
 
-## 4. Workstream B — Memory Operating System
+1. T1 原子提交逻辑抑制、投影同步、索引失效和持久化清理任务入队。
+2. T2 执行异步物理清理。
+3. T1 不得等待 `VACUUM`、WAL checkpoint 截断或全局连接关闭。
+4. T1 与 T2 具有独立完成条件。
+5. D Fence 只有一个持久化权威。
+6. 参与写入必须遵守共享事务边界。
+7. 未知或过期的权威状态必须 fail closed。
+8. 物理擦除保证不得超过已经验证的 L1–L4 保证等级。
 
-### 4.1 现有边界与重叠
+研究模型不能代替真实数据库、恢复和故障测试。
 
-F 当前已经拥有 Retrieval routing、Activation recommendation、Working Set/cache、Runtime scheduling、Admission、Cancellation、per-request candidate/evidence/latency budgets。G 拥有 Context membership、ContextVersion、ordering、expiry、token/byte budget、sufficiency、snapshot/delta 和 reconciliation。
+### 3.3 研究裁决
 
-这里有真实的资源策略重叠，但没有证据证明需要把两个 Owner 的语义合并。最有价值的突破是把资源控制从散落的策略实现中抽出来，形成**一个 Runtime 内部 Resource Manager（逻辑模块，不是新服务）**：
+<badge color="success">DECIDED</badge> 保留 V3 T1/T2 和权威边界。
 
-- 资源账本：CPU、RAM/VRAM、候选数、证据字节、token、并发槽、deadline；
-- 分层预算：全局 → principal/scope → session/context → request/stage；
-- 资源预留：fan-out、rerank、context expansion 前先 reserve；
-- 调度：交互 Recall 优先、background refresh 可延期，跨 principal 公平；
-- 驻留：Working Set/cache 使用统一 byte/entry accounting；
-- 回收：只回收可重建的派生驻留项；Context 通过 G 的授权操作缩减，不由资源管理器直接改写；
-- 反馈：压力、队列年龄、cache miss、token 预算与 sufficiency 结果驱动 admission。
+<badge color="warning">CANDIDATE</badge> 扩展形式化模型，覆盖并发准入、发布、依赖登记、恢复和重放。
 
-### 4.2 不应统一的部分
+<badge color="warning">TO_VALIDATE</badge> 建立模型与真实 SQLite 事务行为、跨模块执行之间的 refinement 证据。
+
+### 3.4 主要风险
+
+- 依赖登记不完整。
+- 发布与 Fence 推进竞争。
+- Lease 过期后旧 Worker 仍然执行。
+- ACK 丢失。
+- 从控制状态更旧的快照恢复。
+- 物理清理被错误报告为完成。
+- 将本地投影误认为权威 Fence 状态。
+
+## 4. 工作流 B — Memory IR / Compiler
+
+### 4.1 研究问题
+
+共享的类型化中间表示能否减少阶段转换重复，提高 Provenance 完整度，并改善增量重编能力？
+
+现有 Compiler 仍然是执行与转换领域。
+
+IR 不得成为第二套规范数据模型。
+
+### 4.2 冻结架构约束
+
+- `memory-domain` 拥有规范领域值对象。
+- D 拥有 Canonical Commit 和 Forget 权威。
+- Compiler 必须通过批准的 Ports 协作。
+- Compiler 不得建立独立 SQLite 或 D Fence 权威。
+- Evidence 和 Provenance 必须保持可追溯。
+- 必须遵守 V3 时间语义与 Fact/Claim 修订关系。
+- 不得将 Phase 2 能力隐式引入 Phase 1。
+
+已冻结的 Fact/Claim 关系为：
+
+`FactRevision -> ClaimRevision 1:N`
+
+这不再是一个未决的研究决策。
+
+### 4.3 研究裁决
+
+<badge color="warning">CANDIDATE</badge> 在现有 Compiler 内评估轻量、类型化、版本化的 IR。
+
+<badge color="success">DECIDED</badge> Canonical Identity、Lifecycle、Authorization、Forget 和 Canonical Commit 不属于 IR 的权威职责。
+
+<badge color="warning">TO_VALIDATE</badge> 引入额外表示之前，先确认现有 Compiler 契约是否已经提供等价能力。
+
+### 4.4 主要风险
+
+- 重复 Schema 和转换。
+- 混淆候选 Assertion 与规范 Revision。
+- 转换过程丢失 Provenance。
+- 增量重编使用过期 Authorization 或 Fence 证据。
+- 历史 IR 迁移成本。
+- 没有实测收益却引入通用 Compiler Framework。
+
+## 5. 工作流 C — Memory Operating System
+
+### 5.1 研究问题
+
+统一资源记账能否减少重复预算和调度逻辑，同时不合并独立领域权威？
+
+研究目标是资源协调，不是创建新的 Memory OS Kernel。
+
+### 5.2 冻结架构约束
 
 - Canonical Memory 不是可驱逐缓存。
-- Forget/Permission 不是资源策略；任何预算/优先级都不能覆盖它们。
-- RetrievalResult 与 ActivationRecommendation 是 F 的语义；ContextEntry/ContextVersion 是 G 的语义。
-- Context budget 是用户可感知的语义预算，不能简化成 RAM budget。
-- Applied Context 是 Adapter 证据，不是驻留状态。
+- Context Membership 和 Context Version 保留原有所有权。
+- Retrieval 和 Activation 是不同概念。
+- Forget、Permission、Scope 和 Security 是硬门禁。
+- 资源优先级不能建立授权。
+- Applied Context 不等于缓存驻留。
+- Phase 1 架构和验收边界继续由 V3 管理。
 
-### 4.3 成熟机制借鉴
+### 5.3 研究裁决
 
-- Linux cgroup v2 的 `memory.low`、`memory.high`、`memory.max` 分别表达保护、节流压力和硬限制；适合借鉴层级资源控制与压力反馈，不应直接照搬为跨平台应用内部内存算法。
-- Redis 的近似 LRU/LFU 说明精确维护全局访问序列并不总是值得；缓存淘汰策略应通过命中率/CPU/元数据开销实测选择。
-- Qdrant 的 payload index + HNSW 说明检索过滤与向量索引必须协同设计；资源管理器只能调度检索资源，不能替代索引本身的 filter semantics。
-- OpenTelemetry 的 trace context 传播适合为每次预算预留、任务取消、驱逐和 Context 更新建立因果链；高基数 ID 不应成为 metric labels。
+<badge color="warning">CANDIDATE</badge> 评估共享的进程内 Runtime Resource Manager。
 
-### 4.4 初步结论
+可以协调：
 
-**CANDIDATE：单一 Resource Manager 统一资源账本、预算分层、准入/调度/回收；保留 F/G 的领域权威。** 不新增微服务，不把 Context Manager 改名成 OS，不在首个版本引入复杂预测型调度器。
+- 资源记账。
+- 分层预算。
+- 准入和调度。
+- 公平性。
+- 取消与有界资源预留。
+- 可丢弃投影的回收。
 
-## 5. Workstream C — Memory IR / Memory Compiler
+不得拥有：
 
-### 5.1 当前已有基础
+- Canonical Identity。
+- Forget 或 Permission。
+- Context Membership。
+- Canonical Lifecycle。
+- Verified Read。
+- Adapter Application State。
 
-E 已有 durable acceptance、recoverable work item、deterministic normalization、可选模型抽取、Evidence/Provenance、candidate proposals、conflict proposals、canonical commit coordination 等阶段。其 Evidence/Provenance 合同要求 exact source version/digest、locator、support/refute/qualify role、method/model lineage 和 Forget dependency registration。
+### 5.4 主要风险
 
-因此 Memory IR 的目标不是再创建一套新流程，而是将当前阶段间的临时对象收敛成一个稳定、可版本化、可验证的中间契约。
+- 资源协调意外成为授权层。
+- 将缓存驱逐与 Context 缩减混淆。
+- 跨 Owner 状态耦合。
+- 共享分配器成为新的单点故障。
+- 合成公平性改善掩盖检索质量下降。
 
-### 5.2 建议的最小 IR
+## 6. 综合架构评估
 
-顶层 envelope：
-- `ir_version`、`schema_digest`、`producer`、`derivation_run_id`；
-- `source_refs[]`（不可变版本/摘要/定位器）；
-- `scope_refs[]`、`observed_at`、`recorded_at`；
-- `nodes[]`：Fact/Claim/Event/Entity/Relation/Procedure 等 typed candidate；
-- `evidence_links[]`：support/refute/qualify/context-only；
-- `provenance[]`：父节点、transform kind、tool/model/prompt/policy version、input/output digest；
-- `uncertainty[]`、`conflicts[]`、`validation_findings[]`；
-- `forget_dependencies[]`（引用 D receipt，不自创 D 权威字段）。
-
-IR 中的 Fact/Claim 类型必须遵守 B 的 ADR 状态；在 B ADR-BLOCKED 期间只能使用明确的 provisional discriminant 或 opaque proposal，不得冻结 wire/storage schema。
-
-### 5.3 编译 pass 边界
-
-1. Parse/Normalize：确定性，原始 source 不可覆盖。
-2. Extract：模型可选，输出候选和原文 span，不拥有真值。
-3. Type/Scope Validate：确定性硬门，失败即拒绝/隔离。
-4. Evidence/Provenance Attach：精确引用源版本、摘要和转换 lineage。
-5. Conflict/Consolidation Propose：保留冲突，提出而非擅自裁决。
-6. Optimize：只做语义保持的去重、归一化、冗余压缩；每次优化记录输入/输出 digest。
-7. D Commit Request：通过 D 权威提交；IR 不直接写 canonical store。
-8. Projection Publish：在依赖登记、Fence、Permission 和 final visibility gate 满足后发布。
-
-### 5.4 Incremental recompilation
-
-以 `source_digest + parser_version + extraction_policy/model_version + IR_schema_version + transform_versions` 形成 derivation fingerprint。输入或 pass 版本改变时，仅重编受影响的 lineage 子图；不可复用旧的 authorization/fence receipt 作为当前发布许可。历史 derivation 保留可追溯性，新的 DerivationRun 创建新节点，不覆写旧 provenance。
-
-### 5.5 初步结论
-
-**CANDIDATE：引入 Memory IR 作为 E 内部的类型化 stage contract；不新建独立 Compiler Service，不把所有 pass 都做成插件。** 首版只需 5–7 个稳定类型、schema version、source/provenance、validation report 和 deterministic normalization。
-
-## 6. 成熟产品采用边界
-
-| 产品 | 原问题 / 机制 | 对 Memory Brain 的适用性 | 不适用 / 成本 |
+| 研究方向 | 当前裁决 | 已确定内容 | 尚未证明的内容 |
 |---|---|---|---|
-| PostgreSQL | ACID、MVCC、Serializable Snapshot Isolation | canonical transaction、idempotency、outbox、同域线性化候选 | 事务范围必须物理闭合；serialization retry、连接/备份/HA运维成本 |
-| SQLite | 嵌入式事务、WAL、多读单写 | 最小本地单机/单进程垂直切片候选 | WAL 依赖同主机共享内存，不适合网络文件系统/多主机 |
-| Lucene / Tantivy | 倒排索引、immutable segments、后台 merge | lexical retrieval 直接采用成熟库，避免自研全文索引 | index doc IDs/segment 内部身份不可作为 canonical identity；merge 与 rebuild 资源成本 |
-| Qdrant | HNSW + payload indexes + filtered vector search | 数据量/过滤/向量查询需要独立服务时采用 | 增加进程/部署、数据复制、filter schema、版本/删除/Forget 一致性成本 |
-| Temporal | Event History、deterministic replay、Activity 隔离外部副作用 | 若后台流程跨长时间/多服务/多次恢复，再评估采用 | 当前 local-first modular monolith 可能不需要完整 Temporal 服务运营成本 |
-| Kafka | 分区 append log、offset、consumer replay、compaction | 仅在多消费者吞吐/保留/跨节点事件流有量化需求时 | 不作为默认队列；引入 broker、partition ordering 限制、retention/replay/ops |
-| TLA+/Alloy | 并发状态模型/关系约束与反例搜索 | Forget 和授权线性化关键路径 | 模型抽象与真实实现之间仍需 refinement/conformance |
-| OpenTelemetry | trace/metric/log correlation | 直接采用 API/SDK/semantic conventions | 避免高基数标签和敏感内容泄漏 |
+| Forget 验证 | 保留 V3 契约 | T1/T2 和权威边界 | 完整跨模块实现安全性 |
+| Memory IR | Shadow 候选 | 现有 Compiler 权威边界 | 增量和 Provenance 收益 |
+| Resource Manager | Shadow 候选 | 独立领域所有权 | 可测量的性能和复杂度改善 |
+| 完整 Memory OS Kernel | REJECTED | 没有确立引入需求 | 没有证明新增 Kernel 复杂度合理 |
 
-## 7. 对现架构的初步判断
+任何研究建议都不得覆盖 V3 契约。
 
-### 值得保留（DECIDED 基线，不因本研究变更）
+## 7. 后续实验
 
-- Canonical Memory / Memory Context / Applied Context 三层区分。
-- D/I/F/G/H/C 各自权威与 Scope/Permission/Forget 约束。
-- Durable Accepted 与 Compiled/CanonicalCommitted/Indexed/Delivered/Applied 的分离。
-- Evidence/Provenance、typed cursors/epochs、unknown fail-closed。
-- Brain 不承担 Agent planning/tool execution。
+1. **Forget：** 建模 T1/T2、登记、发布、崩溃恢复和 Restore，将反例与实际事务及恢复行为对照。
+2. **Compiler：** 使用相同输入比较现有 Pipeline 与窄范围 Shadow IR，测量确定性输出、Provenance 完整度、转换数量和资源开销。
+3. **Runtime：** 使用相同工作负载比较现有资源管理和共享记账原型，测量公平性、检索质量、尾延迟、资源消耗和饥饿情况。
 
-### 复杂度风险（CANDIDATE，需要实证）
+相关 Owner 批准之前，所有实验必须保留现有生产路径。
 
-- 跨 Owner 重复表达同一条 race/failure contract，版本 bundle 与 exact adoption 反复核对。
-- F 的 request budgets、Working Set limits 与 G 的 Context budgets 可能存在重复记账。
-- E 的多个候选对象/阶段输出若没有统一 IR，可能造成 adapter/schema/provenance 转换重复。
-- COC、Storage Prepared XID、Owner-local gates、receipt/sequencer、recovery cutoff 的多层协议可能形成过高的集成负担；不能仅凭文档数量断言过度设计，需比较最小单事务实现。
-- 复杂状态命名和多个 cursor namespace 本身不是坏复杂度；若它们对应不同权威和不同排序语义，合并反而危险。
+## 8. 未决问题
 
-## 8. 下一阶段三个最值得投入的实验
+**OQ-01 — Forget Refinement**
 
-1. **Forget Model + Counterexample Suite**：将 ProducerRegistration / FenceInstall / DependencyRegister / Publish / LostACK / Restore / Replay 建成最小 TLA+ 模型，输出反例轨迹和模型边界；随后映射到 D/E/Storage API 与 SQL transaction prototype。
-2. **Runtime Resource Manager A/B**：以同一真实任务集比较当前分散预算与统一层级预算；测 p50/p95、token waste、RAM peak、cache hit、partial result、fairness 和 Forget/revocation latency。
-3. **Memory IR Vertical Slice**：固定 20–50 条代表性原始经历，比较当前 stage DTO 与 typed IR；测 schema/adapter 数量、重复解析、determinism、增量重编范围、provenance 完整率和人工复核成本。
+需要哪些精确的模型到实现 refinement 证据，才能证明所有参与模块共同满足 V3 Forget 不变量？
 
-## 9. 当前结论状态
+**OQ-02 — Compiler Representation**
 
-| 结论 | 状态 |
-|---|---|
-| TLA+ 主模型、Alloy 补充 | CANDIDATE |
-| Resource Manager 统一资源账本、不统一 Owner 权威 | CANDIDATE |
-| Memory IR 作为 E 内部 stage contract | CANDIDATE |
-| PostgreSQL/SQLite/Lucene/Tantivy/Qdrant/Temporal/Kafka 具体采用组合 | TO_VALIDATE |
-| 新方案已优于现架构 | UNRESOLVED（无对照实验） |
-| 修改 A–I 权威规范 / ADR | NOT AUTHORIZED |
+当前详细 Compiler 契约是否已经提供等价的类型化中间表示和 Provenance 能力，以至于不再需要独立 IR？
 
-## 10. 外部资料
+**OQ-03 — Resource Coordination**
 
-- TLA+ tools / TLC / Apalache: https://lamport.org/tla/tools.html
-- Alloy 6 model and bounded traces: https://alloytools.org/spec.html
-- PostgreSQL 18 transaction isolation: https://www.postgresql.org/docs/18/transaction-iso.html
-- SQLite WAL constraints: https://sqlite.org/wal.html
-- Temporal Event History and replay: https://docs.temporal.io/encyclopedia/event-history
-- Kafka log design: https://kafka.apache.org/design/
-- Lucene segment model: https://lucene.apache.org/core/10_2_1/core/org/apache/lucene/index/package-summary.html
-- Tantivy architecture: https://docs.rs/tantivy/latest/tantivy/
-- Qdrant indexing: https://qdrant.tech/documentation/manage-data/indexing/
-- Linux cgroup v2 memory controller: https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html
-- Redis eviction: https://redis.io/docs/latest/develop/reference/eviction/
-- OpenTelemetry context propagation: https://opentelemetry.io/docs/concepts/context-propagation/
+共享资源记账能否产生可测量收益，同时不增加可信状态、恢复复杂度和跨 Owner 耦合？
 
+## 9. 最终裁决
 
-## 11. Main 基线增量核验（2026-11-18）
+- V3 架构：DECIDED。
+- Forget 形式化验证扩展：CANDIDATE。
+- Memory IR：CANDIDATE。
+- 共享 Runtime Resource Manager：CANDIDATE。
+- 完整 Memory OS Kernel：REJECTED。
+- 生产实现批准：NOT GRANTED。
+- 生产安全认证：NOT ESTABLISHED。
 
-研究期间 main 从 `b3c666e...` 前进一个提交至 `28fb37e21fa4ba2b871f7816fe669128618c063e`，只新增 A 的 B-02 Phase 8 纠偏报告（Blob `8a0a428ebf9cd8c8fe00562d2267ff490d5c3205`）。研究分支已通过双父 merge commit `a1bf0d0b6d4a79d0690941218bcf57461aa8d258` 纳入该 main 更新，没有覆盖 main。
-
-该报告修正了 H 1.2.15 证据表述：C/I 已对 schema 与纠正后的签发顺序作有条件合同审查；I 生产 Profile/Issuer/Trust 注册仍 OPEN；H 接收端 Validator 存在但独立 Issuer 签发执行链未找到；D 对当前 H 1.2.15 的精确审查仍 OPEN。此项说明合同审查、可执行 Issuer、生产信任注册和 Owner 独立采纳必须分开记账。
+**结论：保留 V3，验证有限范围的改进，在取得 Owner 批准之前，不得将研究候选提升为规范性架构。**
