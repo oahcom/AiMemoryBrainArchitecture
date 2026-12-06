@@ -6,9 +6,8 @@ risk_rationale: >-
   This work item adds only PR-scoped provenance and evidence documents and
   updates the PR description. It does not modify executable code, CI checkers,
   workflow definitions, governance baselines, approval records, or canonical
-  architecture documents. The intended effects are to satisfy the two
-  PR-introduced documentation and session-evidence requirements and to
-  maintain accurate evidence for the resulting verification state.
+  architecture documents. Verification records distinguish the intended
+  PR-level requirements from unrelated repository-level failures.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -32,8 +31,9 @@ scope:
     GOV-DOC-001 bilingual documentation declaration and Session Evidence.
     Supply the explicit bilingual manifest declaration in the PR body and
     maintain a PR-specific work-item evidence package containing a manifest,
-    immutable prompt snapshot, and session evidence record. Keep all
-    verification statements synchronized with the observed frozen-head CI.
+    immutable prompt snapshot, and session evidence record. Keep verification
+    statements tied to the PR head observed at each review, without embedding
+    a mutable head SHA in these evidence artifacts.
   in_scope:
     - "PR #2874 body: add the required bilingual manifest declaration."
     - "PR #2874 body: add Related issue(s), AI-assisted work, and Session evidence reference(s)."
@@ -46,6 +46,7 @@ scope:
   out_of_scope:
     - "14-ai-development/work-items/AID-2026-1013/**: unrelated repository-hygiene review-contract finding."
     - "14-ai-development/work-items/AID-2027-020/**: unrelated invalid claim-ledger record."
+    - "14-ai-development/work-items/AID-2027-063/**: unrelated invalid claim-ledger record."
     - "14-ai-development/work-items/AID-2027-019/**"
     - "14-ai-development/work-items/AID-2027-021/**"
     - "14-ai-development/work-items/AID-2027-022/**"
@@ -61,119 +62,95 @@ scope:
     - "The PR body contains the exact three-column Issue mapping table header required by Session Evidence."
     - "No GitHub Issue is invented; the no-Issue state is explicit."
     - "The PR-specific evidence files reside only under AID-2027-023."
-    - "Prompt SHA-256, byte count, and Git blob SHA remain synchronized with the actual immutable prompt-v1.md bytes."
+    - "Prompt SHA-256, byte count, and Git blob SHA remain synchronized with the immutable prompt-v1.md snapshot."
     - "No unrelated CI failure is represented as introduced or repaired by this work item."
-    - "No review SHA is asserted in the manifest before a review has actually occurred."
+    - "No review SHA is asserted in the manifest before an actual review is recorded."
+    - "A review records its exact PR head SHA in the AIMBA_REVIEW_EVIDENCE comment, not as a mutable literal in this manifest."
 
 evidence:
   - type: ci_api
     description: >-
-      Frozen PR #2874 head 808b5717a8840339f4c18d35573136a47475d912:
-      GitHub check-runs API returned 28 checks, comprising 23 SUCCESS,
-      4 FAILURE, and 1 SKIPPED. This is the check-run count, not the
-      separate workflow-run count.
+      GitHub check-runs API for the PR head observed at review time returned
+      28 individual check runs: 23 SUCCESS, 4 FAILURE, and 1 SKIPPED.
+      This is distinct from the separate workflow-run API count of
+      13 workflow runs: 10 successful and 3 failed. The exact review-time
+      head SHA belongs in the AIMBA_REVIEW_EVIDENCE comment for that review,
+      not in this mutable evidence file.
     verification_status: VERIFIED
 
   - type: ci_api
     description: >-
-      Bilingual documentation gate succeeded on the frozen PR head.
-      The operator additionally supplied the local command result:
-      scripts/check_bilingual_docs.py with BASE_SHA=40afc35e and
-      HEAD_SHA=808b5717 exited 0 and reported:
-      "Bilingual documentation and prompt-library gate: PASS
-      (5 changed paths inspected)".
+      The six required contexts were SUCCESS:
+      BMCP conformance suite (hard gate), GOV-DOC-001 structural checks,
+      Test reachability, crate-layering, rt-gates, and rust-workspace-test.
+      Test reachability is distinct from Test reachability (canary).
     verification_status: VERIFIED
 
   - type: ci_api
     description: >-
-      Session Evidence Gate succeeded on the frozen PR head.
-      The operator additionally supplied the direct validator result:
-      python -m scripts.governance.session_evidence.validate with
-      PR_NUMBER=2874 and AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC=
-      2026-12-01T00:00:00Z exited 0 and reported
-      "AI-SESSION-EVIDENCE: PRESENT".
+      Additional successful contexts included Session Evidence,
+      Work item ID claim, Session identity preflight, Prompt-to-commit trace,
+      Bilingual docs coverage (ratchet), Work Item manifest schema,
+      and Work Item registry validator.
     verification_status: VERIFIED
 
   - type: ci_api
     description: >-
-      Work item ID claim check succeeded on the frozen PR head.
-      The operator supplied the command result:
-      scripts/ci/claim_work_item.py --id AID-2027-023
-      --pull-request 2874 exited 0 and reported
-      "CLAIMED AID-2027-023; A authority; B projection updated".
-    verification_status: VERIFIED
-
-  - type: prompt_pin
-    description: >-
-      The immutable prompt-v1.md snapshot is pinned with SHA-256
-      3aeaa7773cab662cc8b52b5a7fe88e7913ef335743846b23463d7b5d9ddea751,
-      exact byte count 4449, and Git blob SHA
-      1877e4135a632df1c4f4d40bfe8aa53822e610c8. These values were
-      independently checked during the preceding review and agree with
-      the values supplied for this work item.
-    verification_status: VERIFIED
-
-  - type: local_test
-    description: >-
-      The operator supplied the result of
-      scripts/check_document_management.py --require-changed 40afc35e:
-      exit 0, with zero new violations in the two changed mirror documents.
-      This local command result is distinct from the overall
-      Architecture document management gate, whose frozen-head
-      workflow failed at a preceding claim-uniqueness step.
-    verification_status: VERIFIED
-
-  - type: ci_api
-    description: >-
-      Repository hygiene (hard gate) failed on the frozen PR head.
-      Its job log identifies the unrelated review-contract finding:
+      Repository hygiene (hard gate) failed. Its log reports
       14-ai-development/work-items/AID-2026-1013/manifest.yaml:
-      REVIEW_NODE_NOT_MAPPING. The same Repository hygiene check context
-      also failed on base commit 40afc35eb83761aa0f64dac893198bb064542a49.
+      REVIEW_NODE_NOT_MAPPING. The log reports base_findings=1,
+      head_findings=1, and effective baseline entries=0, so the finding
+      is classified as new by the effective baseline policy. The same
+      Repository hygiene context also failed on the base commit.
       This work item does not modify or claim to repair AID-2026-1013.
     verification_status: VERIFIED
 
   - type: ci_api
     description: >-
-      Work-item claim uniqueness failed on the frozen PR head.
-      Its job log identifies:
-      CLAIM_INVALID AID-2027-020, ref
-      refs/heads/aid-claims/AID-2027-020, commit
-      efafff2f6cd35cf0343b7fd4f37140f98ecd9643:
-      exactly one of records/ or attestations/ must exist,
-      while both were absent. This is an unrelated work-item claim
-      record and is not introduced or repaired by AID-2027-023.
+      Work-item claim uniqueness failed. The workflow log reports both
+      CLAIM_INVALID AID-2027-020 and CLAIM_INVALID AID-2027-063.
+      For each claim, exactly one of records/ or attestations/ must exist,
+      but both were absent. These are unrelated claim-ledger records.
+      The separate AID-2027-023 Work item ID claim context succeeded.
     verification_status: VERIFIED
 
   - type: ci_api
     description: >-
-      GOV-DOC-002 metadata checks has an overall FAILURE result because
-      its prerequisite "Enforce work-item uniqueness against the current
-      target base" failed. The subsequent "Validate document metadata
-      (changed files must be classified)" and "Verify approved-status
-      provenance" steps were SKIPPED. Therefore this result does not
-      establish a new metadata violation in the two changed mirrors.
-      The underlying prerequisite failure is the unrelated AID-2027-020
-      invalid claim described above.
+      GOV-DOC-002 metadata checks had an overall FAILURE result because
+      the prerequisite Enforce work-item uniqueness against the current
+      target base failed on the PR head. The subsequent document-metadata
+      validation and approved-status provenance steps were SKIPPED.
+      The base commit also had a failing GOV-DOC-002 context, but its
+      observed failure was in approved-status provenance; it is not
+      represented as the same PR-head prerequisite failure. No metadata
+      validation success is claimed.
     verification_status: VERIFIED
 
   - type: ci_api
     description: >-
-      Test reachability (canary) failed because the unrelated
-      self-test test_noop_rerun_keeps_already_released_today_branch_locked
-      raised TypeError:
-      local_remote_run() got an unexpected keyword argument 'timeout'.
-      The PR changes no test harness or executable code. The base commit
-      has a successful Test reachability context, but that is not the
-      same canary context; this evidence does not claim that the canary
-      failure was reproduced on base.
+      Test reachability (canary) failed because the release-train
+      integration self-test
+      test_noop_rerun_keeps_already_released_today_branch_locked
+      raised TypeError: local_remote_run() got an unexpected keyword
+      argument 'timeout'. The same canary context also failed on the
+      base commit with the same test-helper TypeError. This PR changes
+      no test harness or executable code.
     verification_status: VERIFIED
 
   - type: ci_api
     description: >-
-      Required context drift baseline was SKIPPED on the frozen PR head.
-      It is not counted as a successful check and is not represented as
-      a repaired failure.
+      Required context drift baseline was SKIPPED. It is not counted
+      as a successful check and is not represented as a repaired failure.
+    verification_status: VERIFIED
+
+  - type: prompt_pin
+    description: >-
+      The immutable prompt-v1.md snapshot retains SHA-256
+      3aeaa7773cab662cc8b52b5a7fe88e7913ef335743846b23463d7b5d9ddea751,
+      exact byte count 4449, and Git blob SHA
+      1877e4135a632df1c4f4d40bfe8aa53822e610c8. The fetched prompt file
+      retains the pinned Git blob SHA. The prompt file is not modified
+      by this evidence update.
     verification_status: VERIFIED
 
 documentation:
@@ -202,12 +179,13 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Prepare and maintain the PR-body declarations and dedicated evidence
-    package for AID-2027-023. The two intended PR-level requirements,
-    Bilingual documentation declaration and Session Evidence, pass on the
-    frozen PR head. The remaining failing contexts are separately recorded
-    with their actual job-log causes and are not represented as passing.
-    No unrelated checker, workflow, baseline, or approval record is changed.
+    Maintain the PR-body declarations and dedicated evidence package for
+    AID-2027-023. The two intended PR-level requirements, Bilingual
+    documentation declaration and Session Evidence, have successful
+    check contexts. The remaining failed contexts are recorded individually
+    with their observed causes and are not represented as passing. Mutable
+    review-head identities are captured in review evidence comments rather
+    than repeated in this manifest.
   files_changed:
     - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
     - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
@@ -215,19 +193,30 @@ implementation:
     - "14-ai-development/work-items/AID-2027-023/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-023/session-evidence.md"
   tests:
-    - "PASS: scripts/check_bilingual_docs.py (BASE_SHA=40afc35e HEAD_SHA=808b5717 PR_BODY=<this PR body>) exit 0; operator-supplied output: Bilingual documentation and prompt-library gate: PASS (5 changed paths inspected)."
-    - "PASS: python -m scripts.governance.session_evidence.validate (PR_NUMBER=2874 AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC=2026-12-01T00:00:00Z) exit 0; operator-supplied output: AI-SESSION-EVIDENCE: PRESENT."
-    - "PASS: scripts/ci/claim_work_item.py --id AID-2027-023 --pull-request 2874 exit 0; operator-supplied output: CLAIMED AID-2027-023; A authority; B projection updated."
-    - "PASS: prompt-v1.md pin: 4449 bytes, SHA-256 3aeaa7773cab662cc8b52b5a7fe88e7913ef335743846b23463d7b5d9ddea751, Git blob 1877e4135a632df1c4f4d40bfe8aa53822e610c8; values independently checked in the preceding review."
-    - "PASS: scripts/check_document_management.py --require-changed 40afc35e exit 0; operator-supplied output indicates zero new mirror violations."
-    - "PASS: GitHub Actions Bilingual documentation gate check-run on frozen HEAD 808b5717a8840339f4c18d35573136a47475d912."
-    - "PASS: GitHub Actions Session Evidence Gate check-run on frozen HEAD 808b5717a8840339f4c18d35573136a47475d912."
-    - "NOT PASS: Work-item claim uniqueness; unrelated AID-2027-020 claim record lacks both records/ and attestations/."
-    - "NOT PASS: GOV-DOC-002 workflow; its metadata validation steps were skipped after the preceding AID-2027-020 claim-uniqueness failure."
-    - "NOT PASS: Repository hygiene (hard gate); unrelated AID-2026-1013 review-contract node is not a mapping, and the same check context fails on the base commit."
-    - "NOT PASS: Test reachability (canary); unrelated release-train integration self-test raises TypeError because local_remote_run() does not accept timeout."
+    - "PASS: scripts/check_bilingual_docs.py with BASE_SHA=40afc35eb83761aa0f64dac893198bb064542a49 and HEAD_SHA resolved dynamically from the PR checkout; operator-supplied exit 0 and PASS (5 changed paths inspected)."
+    - "PASS: python -m scripts.governance.session_evidence.validate with PR_NUMBER=2874 and AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC=2026-12-01T00:00:00Z; operator-supplied exit 0 and AI-SESSION-EVIDENCE: PRESENT."
+    - "PASS: scripts/ci/claim_work_item.py --id AID-2027-023 --pull-request 2874; operator-supplied exit 0 and CLAIMED AID-2027-023; A authority; B projection updated."
+    - "PASS: prompt-v1.md pin remains 4449 bytes, SHA-256 3aeaa7773cab662cc8b52b5a7fe88e7913ef335743846b23463d7b5d9ddea751, Git blob 1877e4135a632df1c4f4d40bfe8aa53822e610c8."
+    - "PASS: scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49; operator-supplied exit 0 and zero new violations in the two changed mirror documents."
+    - "PASS: GitHub check-run BMCP conformance suite (hard gate)."
+    - "PASS: GitHub check-run GOV-DOC-001 structural checks."
+    - "PASS: GitHub check-run Test reachability."
+    - "PASS: GitHub check-run crate-layering."
+    - "PASS: GitHub check-run rt-gates."
+    - "PASS: GitHub check-run rust-workspace-test."
+    - "PASS: GitHub check-run Session Evidence."
+    - "PASS: GitHub check-run Work item ID claim."
+    - "PASS: GitHub check-run Session identity preflight."
+    - "PASS: GitHub check-run Prompt-to-commit trace."
+    - "PASS: GitHub check-run Bilingual docs coverage (ratchet)."
+    - "PASS: GitHub check-run Work Item manifest schema."
+    - "PASS: GitHub check-run Work Item registry validator."
+    - "NOT PASS: Repository hygiene (hard gate); unrelated AID-2026-1013 REVIEW_NODE_NOT_MAPPING finding; same context failed on base."
+    - "NOT PASS: Work-item claim uniqueness; unrelated AID-2027-020 and AID-2027-063 claim records both report CLAIM_INVALID."
+    - "NOT PASS: GOV-DOC-002 metadata checks; PR-head uniqueness prerequisite failed and metadata-validation and approved-status provenance steps were skipped."
+    - "NOT PASS: Test reachability (canary); release-train integration test helper raises TypeError because local_remote_run() does not accept timeout; same canary context failed on base."
     - "SKIPPED: Required context drift baseline; not counted as PASS."
-    - "No full historical script suite was rerun as part of preparing this deliverable."
+    - "No full historical script suite was rerun as part of preparing this evidence update."
 
 review:
   required: true
