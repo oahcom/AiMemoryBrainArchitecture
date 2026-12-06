@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -317,5 +317,3 @@ MemoryVersion 是规范版本化对象；其聚合引用和摘要属于可披露
 | 返回部分投影 | 明确标记为非规范，并将其身份、Scope 和 digest 绑定到该投影；不得将其标记为规范 MemoryVersion 或规范 digest | 披露仅限显式投影；隐藏规范身份/digest |
 
 仅允许三种收敛路径：(1) 将每个聚合引用绑定到其 Claim，并分别过滤 Claim 与目标；(2) 在写入期禁止混合 Scope 聚合；或 (3) 暴露具有独立身份和 digest、明确标记为非规范的 Scope 专属投影。每个聚合字段 MUST 至少选择并记录一种路径。只有在每个字段的来源和披露行为仍然明确时，才允许组合使用不同路径。
-
-若规范 `content_digest` 基于隐藏内容计算，或可用于推断该内容的相等性、存在性、成员关系或变化，则 MUST NOT 披露。由获准投影重新计算的 digest 必须标记为投影专属，不得表示为规范 MemoryVersion digest。Scope 未知、Claim 到引用的 lineage 不完整、授权过期或无法安全重算时，均必须 FAIL-CLOSED。

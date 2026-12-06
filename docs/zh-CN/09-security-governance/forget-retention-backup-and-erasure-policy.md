@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -455,5 +455,3 @@ D 是 Forget Fence 状态、generation 以及 cursor/snapshot 语义的唯一逻
 | Restore 或 replay 遇到先前已 Forget 内容 | 隔离恢复数据；加载当前独立 D Forget ledger 和当前授权/撤销状态；在服务、索引、交付或推理前重新应用抑制并协调所有派生目标 | Restore MUST NOT 复活或披露已 Forget 内容；存在不确定性时数据持续隔离 |
 
 Storage 投影只有从 D 的权威、当前且可验证状态重建，才符合可重建要求。重建 MUST 保留 D 目标身份、generation、namespace 和 lineage 覆盖范围。投影丢失或损坏可以降低可用性，但 MUST NOT 削弱抑制；除非 D 证明旧 snapshot 仍为当前状态，否则禁止从旧 snapshot 重建。
-
-跨 owner 顺序是安全协议，不是尽力而为的通知序列：先持久化建立 D fence，再执行 owner 清理；每个 owner 必须先应用抑制再确认；确认必须绑定精确目标和 generation；缺口、重试及新发现的后代均触发协调，不得视为完成。Restore/replay 遵循相同顺序，并 MUST 在任何读取或发布路径恢复可用前应用当前 Forget ledger。

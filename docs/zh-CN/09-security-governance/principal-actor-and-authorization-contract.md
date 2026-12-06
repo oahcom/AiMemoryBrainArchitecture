@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -360,5 +360,3 @@ This addendum does not redefine B's ActorRef/ScopeRef types or H's transport/wir
 | Capability PermissionEpoch 高于 I 的权威 high-watermark，或 watermark 不可用/有歧义 | 必须精确相等；不得接受未来 epoch，也不得从副本/缓存推断授权 | FAIL-CLOSED；禁止受保护读取或游标推进 |
 
 PermissionEpoch 比较采用相等判断，而不只是单调不回退：`capability.permission_epoch == I.authoritative_high_watermark(policy_domain, issuer)`。落后值和超前值均无效。high-watermark MUST 由权威提供，并与 capability 使用相同的 policy domain 和 issuer，且在操作线性化点足够新鲜。缺失、分区、过期、冲突或不可用的 high-watermark 证据均属于 INDETERMINATE，因此必须 DENY。
-
-同一规则适用于普通读取、元数据与聚合读取、change feed 和游标续读、Context 物化/交付、备份恢复及重放。实现不得为内部调用方、服务主体、后台任务或重放 worker 设置较弱路径。有效 I 决策不能替代 D Forget Fence 检查；两个相互独立的权威都必须通过。
