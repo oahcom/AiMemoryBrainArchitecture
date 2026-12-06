@@ -21,7 +21,7 @@ document_metadata:
       last_verified_date: "2026-12-06"
       last_verification_note: null
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -68,9 +68,9 @@ document_metadata:
 implementing_ai_session: 6b151178-41b4-83e8-bd03-56b5b850af6a
 
 - Snapshot file: `14-ai-development/work-items/AID-2027-038/prompt-v1.md`
-- SHA-256: `dd78bd18c5e34789d30a7ccbb83068e991994ede93221bff6b990e1344812062`
-- Bytes: `6171`
-- Git blob SHA: `0be311721312b813b661256d4d39fe1705586538`
+- SHA-256: `edf50790e8db0e2a10de02efdffbb95f71513515cf0f56574049f1600bfd6f08`
+- Bytes: `7032`
+- Git blob SHA: `4bb6a5f1d8b759267c9152a71d9bb02b9b4222ec`
 
 ## AI-visible output
 

@@ -102,3 +102,7 @@ The SHA-256 and byte count in the manifest's top-level prompt fields and in the 
 - The Work Item and its evidence establish traceability and structural provenance; they do not independently prove architecture correctness or reviewer acceptance.
 
 Produce the Work Item prompt snapshot, session evidence, manifest, and the three requested document metadata blocks. Keep the changes within the authorized paths and preserve the existing PR's documentation-only scope.
+
+## Errata and authorization
+
+This prompt snapshot records the bounded M18 documentation-convergence instruction as executed. After the initial draft, the orchestrator was explicitly authorized by the Owner to (1) add the `AID-2027-038` Work Item evidence files under `14-ai-development/work-items/AID-2027-038/`, and (2) record the actual `document_metadata` roles of the three documentation files as `index`, `guide`, and `reference`. Two statements from the initial draft were corrected against the measured tree rather than left stale: the three-document diff subtotal is `+311 -217` (`docs/README.md +70 -61`, `docs/documentation-style-guide.md +141 -118`, `docs/glossary/architecture-glossary.md +100 -38`), and the three documentation bodies are converged in this same PR in addition to receiving front matter. No other acceptance statement was changed.
