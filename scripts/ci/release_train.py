@@ -14,6 +14,7 @@ import fcntl
 import hashlib
 import json
 import os
+import concurrent.futures
 import re
 import subprocess
 import tempfile
@@ -1159,6 +1160,114 @@ def wait_for_required_checks(
         sleep_fn(poll_interval_seconds)
 
 
+DEFAULT_OWNER_CONCURRENCY = 4
+MIN_OWNER_CONCURRENCY = 1
+MAX_OWNER_CONCURRENCY = 16
+ENV_OWNER_CONCURRENCY = "AIMBA_OWNER_CONCURRENCY"
+
+
+def _resolve_owner_concurrency(explicit: Optional[int] = None) -> int:
+    if explicit is not None:
+        if isinstance(explicit, bool) or not isinstance(explicit, int):
+            raise ValueError(
+                f"owner_concurrency must be an integer between {MIN_OWNER_CONCURRENCY} and {MAX_OWNER_CONCURRENCY}"
+            )
+        value = explicit
+    else:
+        raw_env = os.environ.get(ENV_OWNER_CONCURRENCY)
+        if raw_env is not None and raw_env.strip() != "":
+            try:
+                value = int(raw_env.strip())
+            except ValueError as exc:
+                raise ValueError(
+                    f"{ENV_OWNER_CONCURRENCY} must be an integer between {MIN_OWNER_CONCURRENCY} and {MAX_OWNER_CONCURRENCY}"
+                ) from exc
+        else:
+            value = DEFAULT_OWNER_CONCURRENCY
+    if value < MIN_OWNER_CONCURRENCY or value > MAX_OWNER_CONCURRENCY:
+        raise ValueError(
+            f"owner_concurrency must be between {MIN_OWNER_CONCURRENCY} and {MAX_OWNER_CONCURRENCY} (got {value})"
+        )
+    return value
+
+
+def _dispatch_one_owner_eval(
+    dispatch_fn: Any,
+    eval_argv: List[str],
+    oid: str,
+    slot_index: int,
+    prompt: str,
+    prompt_sha256: str,
+) -> Dict[str, Any]:
+    try:
+        try:
+            raw_reply, dispatched_sid = dispatch_fn(
+                list(eval_argv),
+                prompt,
+                require_session_id=True,
+                extra_env={"AIMBA_ACCOUNT_SLOT": str(slot_index)},
+            )
+        except TypeError as exc:
+            if "extra_env" not in str(exc):
+                raise
+            raw_reply, dispatched_sid = dispatch_fn(
+                list(eval_argv),
+                prompt,
+                require_session_id=True,
+            )
+        return {
+            "owner": oid,
+            "slot_index": slot_index,
+            "prompt": prompt,
+            "prompt_sha256": prompt_sha256,
+            "ok": True,
+            "raw_reply": raw_reply,
+            "session_id": dispatched_sid,
+            "error": None,
+        }
+    except Exception as exc:
+        return {
+            "owner": oid,
+            "slot_index": slot_index,
+            "prompt": prompt,
+            "prompt_sha256": prompt_sha256,
+            "ok": False,
+            "raw_reply": "",
+            "session_id": "",
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+
+
+def _dispatch_stage1_module_owners(
+    tasks: List[Any],
+    eval_argv: List[str],
+    *,
+    owner_concurrency: Optional[int] = None,
+    dispatch_fn: Any = None,
+) -> List[Dict[str, Any]]:
+    """Execute pre-built Stage 1 Owner tasks with bounded concurrency and deterministic ordering."""
+    resolved = _resolve_owner_concurrency(owner_concurrency)
+    fn = dispatch_fn if dispatch_fn is not None else ra.dispatch_chatgpt_owner_eval_with_session
+    if not tasks:
+        return []
+    max_workers = min(resolved, len(tasks))
+    if max_workers <= 1:
+        return [
+            _dispatch_one_owner_eval(fn, eval_argv, oid, slot_idx, prompt, prompt_sha)
+            for oid, slot_idx, prompt, prompt_sha in tasks
+        ]
+    outcomes_by_slot: Dict[int, Dict[str, Any]] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_to_slot = {
+            pool.submit(_dispatch_one_owner_eval, fn, eval_argv, oid, slot_idx, prompt, prompt_sha): slot_idx
+            for oid, slot_idx, prompt, prompt_sha in tasks
+        }
+        for fut in concurrent.futures.as_completed(future_to_slot):
+            slot_idx = future_to_slot[fut]
+            outcomes_by_slot[slot_idx] = fut.result()
+    return [outcomes_by_slot[slot_idx] for _, slot_idx, _, _ in tasks]
+
+
 def run_release_train(
     repo: str,
     *,
@@ -1170,6 +1279,7 @@ def run_release_train(
     chatgpt_eval_cmd: Optional[str] = None,
     approval_issue: Optional[int] = None,
     session_db: Optional[str] = DEFAULT_SESSION_DB,
+    owner_concurrency: Optional[int] = None,
 ) -> Dict[str, Any]:
     lock_path = Path(lock_file)
     lock_fd = _open_lock_file(lock_path)
@@ -1569,8 +1679,10 @@ def run_release_train(
                             raise RuntimeError("--chatgpt-eval-cmd requires a readable --session-db for Owner session provenance (Fail-Closed)")
                         os.environ["AIMBA_EXPECTED_MAIN_SHA"] = main_sha
                         eval_argv = shlex.split(chatgpt_eval_cmd)
+                        resolved_owner_concurrency = _resolve_owner_concurrency(owner_concurrency)
                         stage1_ok = True
-                        for oid in impacted_module_owners:
+                        stage1_tasks = []
+                        for slot_idx, oid in enumerate(impacted_module_owners):
                             prompt = ra.build_owner_review_prompt(
                                 Path(tmpdir),
                                 oid,
@@ -1582,9 +1694,35 @@ def run_release_train(
                                 diff_summary=diff_summary,
                                 trusted_ref=main_sha,
                             )
-                            raw_reply, dispatched_sid = ra.dispatch_chatgpt_owner_eval_with_session(
-                                eval_argv, prompt, require_session_id=True
+                            stage1_tasks.append(
+                                (oid, slot_idx, prompt, hashlib.sha256(prompt.encode("utf-8")).hexdigest())
                             )
+                        stage1_outcomes = _dispatch_stage1_module_owners(
+                            stage1_tasks,
+                            eval_argv,
+                            owner_concurrency=resolved_owner_concurrency,
+                        )
+                        for outcome in stage1_outcomes:
+                            oid = outcome["owner"]
+                            if not outcome["ok"]:
+                                diag = {
+                                    "round": _round + 1,
+                                    "source": "chatgpt_eval_cmd",
+                                    "stage": "module",
+                                    "owner": oid,
+                                    "session_id": "",
+                                    "phase": "dispatch",
+                                    "reason": outcome["error"],
+                                }
+                                approval_diagnostics.append(diag)
+                                print(
+                                    f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}",
+                                    file=sys.stderr,
+                                )
+                                stage1_ok = False
+                                continue
+                            raw_reply = outcome["raw_reply"]
+                            dispatched_sid = outcome["session_id"]
                             parsed, parse_reason = ra.parse_owner_approval(
                                 raw_reply,
                                 expected_owner=oid,
@@ -1600,7 +1738,7 @@ def run_release_train(
                                     expected_owner=oid,
                                     expected_approval=parsed,
                                     comment_body=raw_reply,
-                                    expected_prompt_sha256=hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+                                    expected_prompt_sha256=outcome["prompt_sha256"],
                                 )
                                 if not ok_os:
                                     diag = {
@@ -2104,6 +2242,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--chatgpt-eval-cmd", default=None, help="Stateless command reading Owner prompt on stdin and printing ChatGPT response on stdout")
     parser.add_argument("--approval-issue", type=int, default=None, help="GitHub Issue number containing AIMBA_RELEASE_APPROVAL comments")
     parser.add_argument("--session-db", default=DEFAULT_SESSION_DB, help="Read-only path to so-mcp work-items.sqlite3 (mandatory in strict mode)")
+    parser.add_argument("--owner-concurrency", type=int, default=None, help="Max concurrent Phase 2 Stage 1 module Owner evaluations (default: 4 or $AIMBA_OWNER_CONCURRENCY, range 1..16)")
     args = parser.parse_args(argv)
     if args.ensure_locks:
         print(json.dumps(ensure_branch_locks(args.repo, lock_file=args.lock_file), ensure_ascii=False, indent=2))
@@ -2121,6 +2260,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         chatgpt_eval_cmd=args.chatgpt_eval_cmd,
         approval_issue=args.approval_issue,
         session_db=args.session_db,
+        owner_concurrency=args.owner_concurrency,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

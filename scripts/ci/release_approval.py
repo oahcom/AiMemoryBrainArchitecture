@@ -630,9 +630,15 @@ def dispatch_chatgpt_owner_eval_with_session(
     *,
     timeout_seconds: int | None = None,
     require_session_id: bool = True,
+    extra_env: Mapping[str, str] | None = None,
 ) -> tuple[str, str]:
     """Invoke stateless ChatGPT/so-mcp eval command and require verified_conversation_id on stderr (Fail-Closed)."""
     resolved_timeout = _resolve_owner_eval_timeout(timeout_seconds)
+    run_kwargs: dict[str, object] = {}
+    if extra_env:
+        env = os.environ.copy()
+        env.update({str(k): str(v) for k, v in extra_env.items()})
+        run_kwargs["env"] = env
     try:
         proc = subprocess.run(
             list(eval_cmd),
@@ -641,6 +647,7 @@ def dispatch_chatgpt_owner_eval_with_session(
             text=True,
             timeout=resolved_timeout,
             check=True,
+            **run_kwargs,
         )
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or exc.stdout or "").strip()[:800]

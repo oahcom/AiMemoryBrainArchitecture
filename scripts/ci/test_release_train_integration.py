@@ -1384,5 +1384,138 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
                 f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
             )
 
+
+
+class Phase2BoundedConcurrencyRegressionTests(unittest.TestCase):
+    def test_resolve_owner_concurrency_precedence_and_fail_closed(self) -> None:
+        import os
+        from unittest import mock
+        import scripts.ci.release_train as rt
+
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("AIMBA_OWNER_CONCURRENCY", None)
+            self.assertEqual(rt._resolve_owner_concurrency(None), 4)
+            os.environ["AIMBA_OWNER_CONCURRENCY"] = "6"
+            self.assertEqual(rt._resolve_owner_concurrency(None), 6)
+            self.assertEqual(rt._resolve_owner_concurrency(2), 2)
+
+            for bad in (0, -1, 17, True, False, "3"):
+                with self.assertRaises(ValueError):
+                    rt._resolve_owner_concurrency(bad)  # type: ignore[arg-type]
+
+            for bad_env in ("0", "-2", "17", "abc", "2.5"):
+                os.environ["AIMBA_OWNER_CONCURRENCY"] = bad_env
+                with self.assertRaises(ValueError):
+                    rt._resolve_owner_concurrency(None)
+
+    def test_dispatch_chatgpt_owner_eval_extra_env_isolated(self) -> None:
+        import os
+        from unittest import mock
+        import subprocess
+        import scripts.ci.release_approval as ra
+
+        captured_kwargs: dict[str, object] = {}
+
+        def fake_run(cmd, **kwargs):
+            captured_kwargs.clear()
+            captured_kwargs.update(kwargs)
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout="APPROVED", stderr="verified_conversation_id=11111111-1111-4111-8111-111111111111\n"
+            )
+
+        os.environ.pop("AIMBA_ACCOUNT_SLOT", None)
+        with mock.patch.object(ra.subprocess, "run", side_effect=fake_run):
+            out, sid = ra.dispatch_chatgpt_owner_eval_with_session(
+                ["echo", "hi"],
+                "prompt",
+                require_session_id=True,
+                extra_env={"AIMBA_ACCOUNT_SLOT": "3"},
+            )
+        self.assertEqual((out, sid), ("APPROVED", "11111111-1111-4111-8111-111111111111"))
+        self.assertIn("env", captured_kwargs)
+        self.assertEqual(captured_kwargs["env"]["AIMBA_ACCOUNT_SLOT"], "3")  # type: ignore[index]
+        self.assertNotIn("AIMBA_ACCOUNT_SLOT", os.environ)
+
+        with mock.patch.object(ra.subprocess, "run", side_effect=fake_run):
+            ra.dispatch_chatgpt_owner_eval_with_session(
+                ["echo", "hi"],
+                "prompt",
+                require_session_id=True,
+            )
+        self.assertNotIn("env", captured_kwargs)
+
+    def test_stage1_out_of_order_completion_preserves_deterministic_order(self) -> None:
+        import time
+        import scripts.ci.release_train as rt
+
+        owners = ["B", "C", "D", "E", "F"]
+        tasks = [(oid, idx, f"prompt-{oid}", f"sha-{oid}") for idx, oid in enumerate(owners)]
+        delays = {"B": 0.10, "C": 0.08, "D": 0.06, "E": 0.04, "F": 0.01}
+        seen_slots: dict[str, str] = {}
+
+        def fake_dispatch(eval_argv, prompt, *, require_session_id=True, extra_env=None):
+            oid = prompt.split("-")[1]
+            time.sleep(delays[oid])
+            seen_slots[oid] = (extra_env or {}).get("AIMBA_ACCOUNT_SLOT", "")
+            return f"reply-{oid}", f"sid-{oid}"
+
+        serial = rt._dispatch_stage1_module_owners(
+            tasks, ["eval"], owner_concurrency=1, dispatch_fn=fake_dispatch
+        )
+        parallel = rt._dispatch_stage1_module_owners(
+            tasks, ["eval"], owner_concurrency=4, dispatch_fn=fake_dispatch
+        )
+        self.assertEqual([o["owner"] for o in parallel], owners)
+        self.assertEqual(parallel, serial)
+        self.assertEqual(seen_slots, {oid: str(idx) for idx, oid in enumerate(owners)})
+
+    def test_stage1_bounded_concurrency_and_single_owner_exception_isolation(self) -> None:
+        import threading
+        import time
+        import scripts.ci.release_train as rt
+
+        owners = ["B", "C", "D", "E", "F", "G"]
+        tasks = [(oid, idx, f"prompt-{oid}", f"sha-{oid}") for idx, oid in enumerate(owners)]
+        lock = threading.Lock()
+        active = {"cur": 0, "peak": 0}
+
+        def fake_dispatch(eval_argv, prompt, *, require_session_id=True, extra_env=None):
+            oid = prompt.split("-")[1]
+            with lock:
+                active["cur"] += 1
+                active["peak"] = max(active["peak"], active["cur"])
+            try:
+                time.sleep(0.05)
+                if oid == "D":
+                    raise RuntimeError("boom-on-D")
+                return f"reply-{oid}", f"sid-{oid}"
+            finally:
+                with lock:
+                    active["cur"] -= 1
+
+        outcomes = rt._dispatch_stage1_module_owners(
+            tasks, ["eval"], owner_concurrency=2, dispatch_fn=fake_dispatch
+        )
+        self.assertEqual([o["owner"] for o in outcomes], owners)
+        self.assertLessEqual(active["peak"], 2)
+        self.assertGreaterEqual(active["peak"], 2)
+        by_owner = {o["owner"]: o for o in outcomes}
+        self.assertFalse(by_owner["D"]["ok"])
+        self.assertIn("RuntimeError: boom-on-D", by_owner["D"]["error"])
+        for oid in ("B", "C", "E", "F", "G"):
+            self.assertTrue(by_owner[oid]["ok"])
+            self.assertEqual(by_owner[oid]["session_id"], f"sid-{oid}")
+
+        # Legacy mock compatibility: dispatch_fn without extra_env kwarg
+        def legacy_dispatch(eval_argv, prompt, *, require_session_id=True):
+            return f"legacy-{prompt}", "sid-legacy"
+
+        legacy_outcomes = rt._dispatch_stage1_module_owners(
+            tasks[:2], ["eval"], owner_concurrency=2, dispatch_fn=legacy_dispatch
+        )
+        self.assertTrue(all(o["ok"] for o in legacy_outcomes))
+        self.assertEqual([o["owner"] for o in legacy_outcomes], ["B", "C"])
+
+
 if __name__ == "__main__":
     unittest.main()
