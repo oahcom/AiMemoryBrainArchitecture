@@ -5,12 +5,11 @@ risk: R1
 risk_rationale: >-
   This work item corrects provenance wording, a measured line-count convention,
   and a bilingual Owner-status discrepancy in an existing documentation-only
-  change. It must not add or weaken normative requirements; its only
-  requirement-strength change is removing a stale Chinese-only pre-approval
-  Owner-designation clause so the Chinese §8.1 mirrors the canonical English
-  and root text (MUST count 10 to 9, designation recorded as the satisfied
-  fact). The main residual risk is stale or incorrectly generated heading
-  anchors in the bilingual indexes.
+  change. It must not add, weaken, or otherwise alter normative requirements.
+  The original Chinese Part 2 §8.1 pre-implementation Storage/Consistency
+  Owner-designation MUST clause is restored verbatim; the designated Owner is
+  separately evidenced in canonical contract metadata. The main residual risk
+  is stale or incorrectly generated heading anchors in the bilingual indexes.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -71,11 +70,9 @@ scope:
       detail: >-
         Correct the source line-count convention and canonical-source
         terminology; align §8.1's Owner designation with
-        document_metadata.steward, preserve implementation OPEN, and remove
-        the stale ZH-only pre-approval Owner-designation MUST so the Chinese
-        §8.1 MUST count drops from 10 to 9 to mirror the canonical English and
-        root text, stating the designation as the satisfied fact rather than
-        an outstanding precondition.
+        document_metadata.steward, preserve implementation OPEN, and restore
+        the original pre-implementation Owner-designation MUST clause
+        verbatim so requirement strength is unchanged.
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
       detail: "Correct the source line-count convention and canonical-source terminology."
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
@@ -83,7 +80,7 @@ scope:
   untouched:
     - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "The V3 contract and all runtime or implementation files"
-    - "All normative clauses, option text, identifiers, numbering and requirement-strength wording, except the deliberate removal of the stale ZH-only pre-approval Owner-designation MUST in Chinese Part 2 §8.1 (a bilingual-parity correction that drops the Chinese §8.1 MUST count 10 to 9 to match the canonical English and root text; the designation is now stated as the satisfied fact)"
+    - "All normative clauses, option text, identifiers, numbering and requirement-strength wording are preserved; the original Chinese Part 2 §8.1 pre-implementation Owner-designation MUST clause is restored verbatim."
     - "14-ai-development/work-items/INDEX.md (outside the authorized AID-*/ directory scope)"
 evidence: "14-ai-development/work-items/AID-2027-022/session-evidence.md"
 documentation:
@@ -115,43 +112,23 @@ implementation:
   status: IN_PROGRESS
   summary: >-
     GitHub compare confirms that base
-    40afc35eb83761aa0f64dac893198bb064542a49 to historical content-validation
-    commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328 is five commits ahead and
-    contains exactly 13 changed paths: ten bilingual documentation files
-    and the three AID-2027-022 work-item files. The five commits are
-    7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2,
+    40afc35eb83761aa0f64dac893198bb064542a49 to historical local
+    content-validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328
+    is five commits ahead and contains the original 13-path M06 scope.
+    The five historical commits are 7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2,
     dc3e82a2057a9155e608c835562bbb72abeecd5a,
     1c0a7b1374b154a4eee98c7472e40edae6de8ed4,
     511a75501f729b21d4472978abd4a1a290bc5b90, and
-    3ff255fc894e3e0f8c4007b8a774b20628a8e328. The 511a7550 commit
-    records the session-identity and prompt-trace corrections. The
-    3ff255fc historical content-validation commit includes the round-2 corrections:
-    Chinese §8.1 Owner-state alignment, the nine-key review mapping,
-    removal of the cross-work-item documentation reference, frontmatter
-    parser compatibility, steward metadata, and refreshed evidence.
-    Before this evidence-only correction, the PR body's Exact tested Head
-    SHA field identified prior PR HEAD 7ca72b22059fd5e0c36bb5b7eadbff450683513b.
-    The PR body must be refreshed to the resulting carrier commit after push.
-    Local Git comparison confirms
-    that the ten documentation files are byte-identical between historical
-    validation commit 3ff255fc894e3e0f8c4007b8a774b20628a8e328 and frozen
-    PR HEAD 7ca72b22059fd5e0c36bb5b7eadbff450683513b; only the two work-item
-    evidence files changed in the carrier commit.
-    All six required contexts and Session Evidence are successful on the
-    historical content-validation commit. Work Item manifest schema, Session identity
-    preflight and ratchet, Prompt-to-commit trace (ratchet), Work item ID
-    claim, Bilingual docs coverage, Module documentation map, and Schema
-    non-empty audit are also successful. Repository hygiene (hard gate)
-    fails only on the malformed review node in AID-2026-1013; this
-    manifest's review mapping is present in the content/verification
-    head. Work-item claim uniqueness and GOV-DOC-002 report invalid
-    claims for AID-2027-020 and AID-2027-063, outside this 13-file diff.
-    GOV-DOC-002 also has a repository-wide document-metadata backlog
-    affecting ten part documents, including eight -partN.md files; this
-    is not introduced by this diff. Test reachability (canary) fails on
-    the existing release-train integration helper's unexpected timeout
-    keyword argument, outside this diff. PR #2869 remains open and
-    unmerged; review remains PENDING.
+    3ff255fc894e3e0f8c4007b8a774b20628a8e328. Historical local
+    content-validation results remain bound only to 3ff255fc. The prior
+    frozen PR HEAD before this correction was
+    8fc6b1534c8146c529aabdd4a1c48fef9202a3df. This correction restores
+    the original Chinese Part 2 §8.1 Owner-designation MUST clause and
+    updates this manifest and session evidence. The new carrier commit SHA
+    is intentionally not embedded in its own files; the PR body's exact
+    Head SHA field is authoritative for the resulting frozen PR HEAD.
+    No local tests or new-HEAD CI results are claimed for this correction.
+    The review remains PENDING.
   files_changed:
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
@@ -168,14 +145,12 @@ implementation:
     - "14-ai-development/work-items/AID-2027-022/session-evidence.md"
   tests:
     - >-
-      User-reported local documentation checks in Windows PowerShell and
-      Python 3.12: paired heading counts 15/15, 8/8, 18/18 and 9/9; all
-      50 anchors in each bilingual index resolve; zero stale DEREFERENCED
-      or absent-from-main wording; zero 627 and normative-source wording
-      occurrences in the ten documents; Chinese Part 2 §8.1 matches the
-      canonical Owner-designated state and preserves implementation OPEN.
-      These are user-reported local results, not RMC executions in this
-      session.
+      Historical user-reported local documentation checks (Windows
+      PowerShell / Python 3.12) covered paired heading counts, bilingual
+      index anchors, stale provenance wording, line-count terminology,
+      and Owner-state alignment before this MUST-restoration correction.
+      These are user-reported historical results, not RMC executions in
+      this session, and do not validate the restored clause.
     - >-
       GitHub compare API confirms base
       40afc35eb83761aa0f64dac893198bb064542a49 to historical local
@@ -255,3 +230,8 @@ implementation:
       6b1511e2-ae34-83e8-ac4b-11d64201af21 returned status unknown,
       allowed=false and SESSION_OWNERSHIP_UNKNOWN. The conversation
       reference is recorded, but SO does not confirm session ownership.
+    - >-
+      No local tests were run for the requirement-wording restoration or
+      work-item evidence edits in this correction. No GitHub Actions result
+      is claimed for the resulting new frozen PR HEAD; checks must be read
+      from GitHub after the branch update.
