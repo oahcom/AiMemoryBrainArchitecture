@@ -28,6 +28,8 @@ document_metadata:
 
 本登记表是非规范性索引，不取代任何源记录，不独立批准决策，也不改变源记录的权威性。若登记表与源记录不一致，应以源记录为准，并通过独立变更修正登记表。
 
+本登记表新增的核心 ADR 条目仅登记蓝图明确列出的待创建记录及其当前不存在状态。登记这些标识不等于创建 ADR 正文、批准其中的任何方案，或替代蓝图要求的业主评审。
+
 ## 2. 状态词汇
 
 | 状态值 | 含义 |
@@ -40,6 +42,14 @@ document_metadata:
 | `SUPERSEDED` | 已由明确的后续记录取代；历史记录仍可为审计和追踪目的保留。 |
 | `WITHDRAWN` | 已撤回，不应再作为当前建议或有效决定使用。 |
 | `OUT_OF_SCOPE` | 不属于该记录或本分区当前明确界定的范围。 |
+| `NOT_CREATED` | 仅表示计划登记的记录尚未创建：当前没有该 ADR 的正文，也没有可供登记的 ADR 决策内容。它是记录存在性状态，不是决策成熟度状态，不表示方案已提出、评审、批准或冻结。 |
+
+`NOT_CREATED` 与既有状态的关系：
+
+- `NOT_CREATED` 不替代、升级或重新解释 `DECIDED`、`RECOMMENDED`、`CANDIDATE`、`BLOCKED`、`OPEN`、`SUPERSEDED`、`WITHDRAWN` 或 `OUT_OF_SCOPE`。
+- `BLOCKED` 描述已有事项因前置条件而不能完成；`OPEN` 描述已有问题尚未解决；`CANDIDATE` 描述已有候选方案。它们均不能准确表达 ADR 正文尚不存在这一记录事实。
+- `NOT_CREATED` 只应用于蓝图明确要求在业主评审后创建、但当前尚不存在的 ADR 条目。待创建 ADR 的初始建议仍按蓝图原文单独限定，不因登记而变成 ADR 的正式决定。
+- `NOT_CREATED` 不表示创建工作已经获得批准或排期，也不代表任何业主已完成评审。
 
 一条记录可以同时包含多个状态限定。例如，某项语义原则可能已经 `DECIDED`，但其实现算法仍为 `CANDIDATE`，或某项跨分区契约仍然 `BLOCKED`。这些限定必须完整保留，不得简化成单一的已完成状态。
 
@@ -60,11 +70,73 @@ document_metadata:
 | B-DEC-011 | `DECIDED (B delegated L1/L2 semantic boundary); BLOCKED (joint Storage acceptance, fresh A review and L4 evidence)` | B | B 委派的 L1/L2 语义边界已经决定；联合 Storage 接受、重新进行 A 评审及 L4 证据仍是阻塞条件。 | `INDEX_ONLY` |
 | B-DEC-012 | `CANDIDATE / RECOMMENDED (semantic boundary); BLOCKED (production crypto/trust/ingress)` | B | 语义边界仍处于候选/建议状态；生产级密码学、信任与入口条件仍受阻塞。 | `INDEX_ONLY` |
 
+### 3.1 限定语
+
+**B-DEC-001**
+
+语义原则已经在源记录中决定。具体实现 ID 算法仍为候选。
+
+**B-DEC-002**
+
+类型化引用区分被提议用于规范性采纳。现有委派技术证据不构成新的 B 业主接受。
+
+**B-DEC-003**
+
+认识状态与生命周期的分离已经在源记录中决定。
+
+**B-DEC-004**
+
+Fact/Claim 身份仍受阻塞。当前 B 优先的 Option A 是候选方案，不是已批准架构；正式 Architecture Governance 批准仍不存在。
+
+**B-DEC-005**
+
+Source、Evidence 与 Provenance 之间的区分已经决定。每条 Source/Provenance 边的独立身份粒度仍未解决。
+
+**B-DEC-006**
+
+时间区分作为建议保留。精确 schema 及其权威性仍未解决。
+
+**B-DEC-007**
+
+该建议不是对通用 Event Sourcing 架构的正式批准。
+
+**B-DEC-008**
+
+该建议不构成对图数据库或本体的批准。
+
+**B-DEC-009**
+
+语义区分已在源记录中决定。精确的 Applied/JF-10 契约仍受阻塞。
+
+**B-DEC-010**
+
+Forget、Forgotten、Deleted 与 Purged 之间的语义区分已经决定。全局完成状态及物理 purge 证据仍未解决。
+
+**B-DEC-011**
+
+B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合接受或冻结；仍需要新的 A 评审和 L4 证据。
+
+**B-DEC-012**
+
+语义边界仍是候选/建议方向。生产级密码学、信任与入口条件仍受阻塞。
+
 ## 4. B 类 Fact/Claim 身份记录
 
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
 | B-ADR-FACT-CLAIM-001 | `BLOCKED` | B | Fact/Claim 身份记录。Option A 仍是候选方案，尚未成为已决定、已接受或已冻结的模式。C2/Option B 不再作为当前 B 优先候选；该记录不构成对其正式取代关系的新增裁决。 | `INDEX_ONLY` |
+
+### 4.1 限定语
+
+源记录状态为：
+
+`DECISION REQUEST / CANDIDATE — NOT DECIDED, NOT ACCEPTED, NOT SCHEMA-FROZEN`。
+
+当前建议为 Option A——独立的 Fact attestation object 与 Claim proposition thread。该建议状态为 `CANDIDATE / NOT APPROVED`。
+
+历史建议为 C2 / Option B——Fact as a qualified Claim。其仅在“当前 B 优先候选”这一范围内被标记为 `SUPERSEDED`，不表示整个 ADR 已被取代。
+
+本登记表不授权任何 Fact/Claim schema freeze。Fact/Claim 身份记录仍为 `BLOCKED`；本节新增的核心 ADR 登记不改变该状态或其限定。
 
 ## 5. C 类决策记录
 
@@ -93,7 +165,59 @@ document_metadata:
 
 `INDEX_ONLY` 记录仅作为导航引用，不构成独立 Owner 裁决。必须区分权威决策来源与实现/证据引用。历史 Issue 或 PR 引用不得被表述为后续 Owner 裁决的来源。`INDEX_ONLY` 记录不构成实现符合性、检查点闭合或证据接受的证明。
 
-## 6. 跨分区 ADR 索引
+### 5.2 限定语
+
+C-DEC-001 记录 Agent Runtime 位于 Brain 规范域权威之外这一边界原则。
+
+C-DEC-002 记录模型输出是不可信的候选数据；精确处理流水线仍未解决。
+
+C-DEC-003 保留五状态 Provider Handoff 候选：
+
+`HANDOFF_ACCEPTED`、`HANDOFF_REJECTED`、`NOT_INVOKED`、`UNKNOWN` 和 `IN_DOUBT`。联合采纳仍未解决。
+
+C-DEC-004 提出分层 Provider Capability Registry；它不是已批准的实现契约。
+
+C-DEC-005 提出 local-first modular monolith 中的模块化集成层；拓扑批准仍不存在。
+
+C-DEC-006 提出使用 W3C trace context 进行因果可观测性追踪；这不转移 I 的审计或授权权威。
+
+源记录中以下事项仍未解决：
+
+- C crypto profile 与 I trust profile 注册。
+- H 1.2.15 validator/CI 与 Storage successor bundle。
+- G Applied exact predicate 与端到端接受。
+- I tool permission/capability policy。
+- Provider API version 与 SDK/license pins。
+- Runtime repository 与承担责任的 engineering owner。
+
+## 6. 核心架构 ADR 登记
+
+蓝图 `technology-architecture-blueprint.md` 第 15 节要求在业主评审后创建以下 ADR。当前登记仅记录这些 ADR 的标识、蓝图所列主题、初始建议及蓝图状态；这些 ADR 当前尚不存在、尚无正文、未经业主评审。
+
+本节每行的 `NOT_CREATED` 只表示相应 ADR 记录尚未创建。它不表示该 ADR 已经批准、已形成决策、已冻结，或其中列出的初始建议已经成为正式架构要求。初始建议和状态仅按蓝图第 643–660 行所列内容登记；未提供对应初始建议的主题不作推断。
+
+| 标识 | 状态 | 分区 | 主题与限定（蓝图初始建议及状态） | 处置 |
+|---|---|---|---|---|
+| ADR-TEC-001 | `NOT_CREATED` | `13-engineering-decisions/` | Primary transactional database and transaction model。初始建议对应项：SQLite + WAL for single-node prototype，状态 `CANDIDATE / TO_VALIDATE`；PostgreSQL evolution path for multi-writer/remote database，状态 `CANDIDATE`。这些是蓝图初始建议，不是已创建 ADR 的决定。 | `INDEX_ONLY` |
+| ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout。初始建议对应项：content-addressed local filesystem plus metadata，状态 `RECOMMENDED`；versioned SQL migrations and compatibility checks，状态 `RECOMMENDED`；transactional outbox plus durable DB-backed workers initially，状态 `CANDIDATE`。 | `INDEX_ONLY` |
+| ADR-TEC-003 | `NOT_CREATED` | `13-engineering-decisions/` | Lexical search engine selection。初始建议对应项：FTS5 first; Tantivy comparison，状态 `DECIDED / FROZEN`。该状态限定为蓝图表中该项的状态，不表示本登记表创建了 ADR 正文。 | `INDEX_ONLY` |
+| ADR-TEC-004 | `NOT_CREATED` | `13-engineering-decisions/` | Vector index and hybrid retrieval architecture。初始建议对应项：embedded ANN（例如 usearch）versus sqlite-vec，状态 `OPEN`。 | `INDEX_ONLY` |
+| ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend。初始建议对应项：ONNX Runtime where compatible artifacts exist，状态 `CANDIDATE`。 | `INDEX_ONLY` |
+| ADR-TEC-006 | `NOT_CREATED` | `13-engineering-decisions/` | Local generative inference backend and GPU scheduling。初始建议对应项：llama.cpp-compatible backend，状态 `CANDIDATE`。 | `INDEX_ONLY` |
+| ADR-TEC-007 | `NOT_CREATED` | `13-engineering-decisions/` | BMCP encoding, transport, and schema compatibility。初始建议对应项：JSON initial candidate; binary alternative retained，状态 `OPEN / H-owned`；HTTP/local IPC adapter abstraction，状态 `OPEN / H-owned`。 | `INDEX_ONLY` |
+| ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack。初始建议对应项：tracing + metrics facade; OpenTelemetry/Prometheus exporters，状态 `RECOMMENDED`。 | `INDEX_ONLY` |
+| ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model。初始建议对应项：local modular monolith + optional inference worker，状态 `CANDIDATE`。 | `INDEX_ONLY` |
+| ADR-TEC-010 | `NOT_CREATED` | `13-engineering-decisions/` | Backup, restore, encryption, and key management。蓝图初始建议表提供了相关 secrets/crypto 项：OS key store where available; vetted crypto libraries，状态 `OPEN / I-owned`。该初始建议仅覆盖蓝图明确列出的 secrets/crypto 内容；该表未提供独立的 backup/restore 初始建议，本登记不补写或推断。 | `INDEX_ONLY` |
+
+**核心 ADR 的登记边界**
+
+1. 蓝图第 15 节的原文要求是业主评审后创建 ADR；本节据此将十个标识登记为 `NOT_CREATED`，而不是将它们登记为已存在的决策记录。
+2. 蓝图第 643–660 行提供的初始建议及状态只作为主题限定信息。`DECIDED`、`FROZEN`、`RECOMMENDED`、`CANDIDATE`、`OPEN` 及其责任归属均按蓝图原有范围保留，不因本登记而扩张。
+3. 登记表不创建十份 ADR 正文，不替代业主评审，不授予批准或冻结效力，也不将任何初始建议转化为规范性决定。
+4. `ADR-TEC-010` 对应的蓝图初始建议表没有给出独立的 backup/restore 建议；本登记只保留其明确给出的 secrets/crypto 初始建议，不推断备份或恢复方案。
+5. 本节不改变 B 的 Fact/Claim 身份记录状态。`B-ADR-FACT-CLAIM-001` 仍为 `BLOCKED`；蓝图第 91 行关于 Fact/Claim ADR 保持 `ADR-BLOCKED` 的限定继续有效：在其未解决选择确定前，不得冻结依赖该选择的 schema 或 wire field。
+
+## 7. 跨分区 ADR 索引
 
 以下条目属于 `14-ai-development/adr/` 分区。本表仅提供跨分区导航，不修改其正文、状态或治理效力。
 
@@ -104,17 +228,44 @@ document_metadata:
 | ADR-RUN-003 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
 | ADR-RUN-004 | `INDEX_ONLY` | `14-ai-development/adr/` | Agent Runtime 相关 ADR。 | `INDEX_ONLY` |
 
-## 7. 阅读与解释限制
+### 7.1 原始状态保留
+
+ADR-RUN-001：
+
+`PROPOSED — decision pending Owner, I/security and independent review`。
+
+ADR-RUN-002：
+
+`PROPOSED — decision pending`。
+
+ADR-RUN-003：
+
+`PROPOSED — decision pending`。
+
+ADR-RUN-004：
+
+`DRAFT — no independent Owner approval recorded`。
+
+登记表对这四条记录使用的 `CANDIDATE` 是规范化索引分类，不改变其原始批准状态。
+
+ADR-RUN-004 保留其现有 Draft metadata 和 Candidate canonical status。
+
+本登记表不批准任何 RUN 决策。
+
+## 8. 阅读与解释限制
 
 1. 本登记表中的状态是源记录状态的摘要，不是独立的批准或裁决。
 2. `DECIDED` 只适用于其所在行明确写出的决定范围。
 3. 同一行中的 `CANDIDATE`、`RECOMMENDED`、`OPEN` 或 `BLOCKED` 限定不得因存在局部 `DECIDED` 而被省略。
-4. `INDEX_ONLY` 表示本登记表仅提供导航，不表示源文件已被修改、批准或重新分类。
-5. 对于跨分区 ADR，应以 `14-ai-development/adr/` 中的源记录及其治理流程为准。
-6. 如源记录发生变化，应通过独立变更同步更新本登记表，并保持中英文版本的行序、标识和状态限定一致。
+4. `NOT_CREATED` 仅说明 ADR 正文尚不存在，不表示其内容已被决定、批准或冻结。
+5. `INDEX_ONLY` 表示本登记表仅提供导航，不表示源文件已被修改、批准或重新分类。
+6. 对于跨分区 ADR，应以 `14-ai-development/adr/` 中的源记录及其治理流程为准。
+7. 如源记录发生变化，应通过独立变更同步更新本登记表，并保持中英文版本的行序、标识和状态限定一致。
 
-## 8. 当前登记结论
+## 9. 当前登记结论
 
-本登记表记录了 B 类、Fact/Claim、C 类及跨分区 ADR 的导航信息。各项决定仍受其行内限定约束。
+本登记表记录了 B 类、Fact/Claim、C 类、蓝图要求创建但尚未创建的核心架构 ADR，以及跨分区 ADR 的导航信息。各项决定仍受其行内限定约束。
+
+十个核心架构 ADR 当前均为 `NOT_CREATED`：尚无正文，未经业主评审。本登记不构成创建、批准或冻结。
 
 本登记表不提升候选方案或建议的权威性，不将阻塞事项视为已完成，也不对任何源记录建立新的取代关系。
