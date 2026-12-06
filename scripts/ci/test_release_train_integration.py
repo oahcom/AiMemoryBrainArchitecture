@@ -262,9 +262,9 @@ class ReleaseTrainLockLifecycleTests(unittest.TestCase):
 
             real_run = rt.GitHubCLI._run
 
-            def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None):
+            def local_remote_run(self_gh, args, *, input_text=None, cwd=None, env=None, timeout=None):
                 rewritten = [str(bare) if str(arg).startswith("https://github.com/") else arg for arg in args]
-                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env)
+                return real_run(self_gh, rewritten, input_text=input_text, cwd=cwd, env=env, timeout=timeout)
 
             with (
                 mock.patch.object(rt, "daily_release_branches", return_value=(today, nxt)),
