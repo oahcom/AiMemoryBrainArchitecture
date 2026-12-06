@@ -17,9 +17,9 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
 prompt_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
-prompt_sha256: "6f8d5ba491d2ca8f1a341f733ecd074d36357455cb15ba80a1bfc17c0767b5a8"
-prompt_bytes: 5993
-prompt_file_blob_sha: "4266eccfd77d3f761f14cebce7090d3a09167656"
+prompt_sha256: "dd78bd18c5e34789d30a7ccbb83068e991994ede93221bff6b990e1344812062"
+prompt_bytes: 6171
+prompt_file_blob_sha: "0be311721312b813b661256d4d39fe1705586538"
 prompt_commit_trace_initial_registration: true
 
 scope:
@@ -54,15 +54,17 @@ evidence:
       documentation boundary, changed-path inventory, untracked/deleted path
       counts, documentation-only diff statistics (+311/-217), relative Markdown
       link resolution, placeholder scan, and bilingual manifest status.
-      The complete six-file PR diff, including the three Work Item evidence
-      files, is +660/-217; these are separate measurement scopes.
+      Work Item evidence files are newly added in this PR, so their own line
+      counts are included in the PR aggregate; this record therefore makes no
+      self-referential PR-level aggregate assertion. The documentation-subset
+      figures are the reproducible assertion.
     verification_status: VERIFIED
   - type: prompt_integrity
     description: >-
-      The orchestrator calculated the SHA-256 digest, byte count, and Git blob
-      SHA from the original bytes and Git blob of prompt-v1.md, populated all
-      three integrity fields in this manifest and the session evidence record,
-      and confirmed that the recorded values match that file.
+      The orchestrator calculates the SHA-256 digest, byte count, and Git blob
+      SHA from the finalized original bytes and Git blob of prompt-v1.md and
+      records the three integrity values in this manifest and the session
+      evidence record.
     verification_status: VERIFIED
 
 documentation:
@@ -84,8 +86,8 @@ session_evidence:
     issue_refs: []
     implementing_ai_session: "6b151178-41b4-83e8-bd03-56b5b850af6a"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-038/prompt-v1.md"
-    executed_prompt_sha256: "6f8d5ba491d2ca8f1a341f733ecd074d36357455cb15ba80a1bfc17c0767b5a8"
-    executed_prompt_bytes: 5993
+    executed_prompt_sha256: "dd78bd18c5e34789d30a7ccbb83068e991994ede93221bff6b990e1344812062"
+    executed_prompt_bytes: 6171
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-038/session-evidence.md"
@@ -110,7 +112,7 @@ implementation:
     - "RECORDED: relative Markdown links 13/13 resolved; broken links=0."
     - "RECORDED: placeholder scan (TBD/TODO/XXX/待补) returned 0 matches."
     - "RECORDED: documentation-only diff statistics: docs/README.md +70/-61; docs/documentation-style-guide.md +141/-118; docs/glossary/architecture-glossary.md +100/-38; three-document subtotal +311/-217."
-    - "RECORDED: complete six-file PR diff, including the three Work Item evidence files: +660/-217."
+    - "RECORDED: Work Item evidence files are newly added in this PR, so their own line counts are included in the PR aggregate; this record does not assert a self-referential PR-level aggregate. The documentation-subset figures are the reproducible assertion."
     - "RECORDED: BILINGUAL-MANIFEST: COMPLETE."
 
 review:

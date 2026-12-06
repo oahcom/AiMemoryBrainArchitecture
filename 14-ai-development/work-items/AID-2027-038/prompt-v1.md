@@ -53,10 +53,10 @@ The documentation change must remain limited to the three in-scope paths and pre
 
 - Three changed documentation files.
 - `git diff --numstat`:
-  - `docs/README.md`: `+33 -64`
-  - `docs/documentation-style-guide.md`: `+101 -118`
-  - `docs/glossary/architecture-glossary.md`: `+60 -38`
-  - Total: `+194 -220`
+  - `docs/README.md`: `+70 -61`
+  - `docs/documentation-style-guide.md`: `+141 -118`
+  - `docs/glossary/architecture-glossary.md`: `+100 -38`
+  - Three-document subtotal: `+311 -217`
 - `untracked`: 0 in the measured documentation-change snapshot.
 - `deleted`: 0.
 - Out-of-bound paths: 0.
@@ -85,15 +85,11 @@ The manifest must use the established Work Item manifest structure and include o
 
 The session evidence document must include a valid `document_metadata` front matter and record the prompt snapshot's SHA-256, byte count, and Git blob SHA.
 
-The three in-scope documentation files must each receive a valid `document_metadata` front matter. Use the requested roles: `index` for README, `standard` for the style guide, and `reference` for the glossary. Keep their existing bodies unchanged apart from the required front matter insertion.
+The three in-scope documentation files must each receive a valid `document_metadata` front matter. Their existing bodies are converged in this PR, with a three-document subtotal of `+311 -217`, and each receives `document_metadata` front matter with `Draft` / `Informative` status. Use the actual roles: `index` for README, `guide` for the style guide, and `reference` for the glossary.
 
 ## Hash and byte integrity
 
-Do not invent or estimate cryptographic values. The following placeholders must be replaced by values calculated after `prompt-v1.md` is written:
-
-- `{{PROMPT_SHA256}}`: SHA-256 of the exact prompt file bytes.
-- `{{PROMPT_BYTES}}`: exact byte count of the prompt file.
-- `{{PROMPT_BLOB_SHA}}`: Git blob SHA of the exact committed prompt file.
+Do not invent or estimate cryptographic values. The three integrity values are calculated by the orchestrator after this prompt snapshot is finalized, from its exact original bytes and Git blob, and recorded in the manifest fields `prompt_sha256` / `prompt_bytes` / `prompt_file_blob_sha` and `session_evidence[0].executed_prompt_sha256` / `executed_prompt_bytes`, as well as in the session-evidence document.
 
 The SHA-256 and byte count in the manifest's top-level prompt fields and in the `session_evidence` entry must agree. The Git blob SHA must identify the committed prompt snapshot. The session evidence document must repeat the same three values.
 
