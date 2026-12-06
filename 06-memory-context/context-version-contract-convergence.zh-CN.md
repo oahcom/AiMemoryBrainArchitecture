@@ -10,7 +10,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "仅完成规范架构收敛；§6.6 明确限定保留的基线实现证据范围；本次修订未重新运行测试。"
+      last_verification_note: "仅完成规范架构收敛；§6.6 明确限定保留的基线实现证据范围；PR CI 仅重跑了 CI 日志中明确出现名称的基线登记测试，日志中未出现的测试不声明为经 CI 验证。"
     usage_status: Active
     modification_status: Revised
   authority:
@@ -46,7 +46,7 @@ Storage 负责已提交状态和幂等记录的持久化、唯一性约束、事
 | 状态 | 含义 |
 |---|---|
 | SPEC-DEFINED | 规范要求及其验收判据已经定义；不证明实现状态。 |
-| IMPL-VERIFIED | 已通过可复现证据独立验证实现行为符合指定判据。§6.6 中的该状态仅限于各登记条目明确说明的基线测试/证据范围；本 PR 未重新运行这些测试。 |
+| IMPL-VERIFIED | 已通过可复现证据独立验证实现行为符合指定判据。§6.6 中的该状态仅限于各登记条目明确说明的基线测试/证据范围；PR CI 的佐证仅限于 CI 日志中明确出现名称的基线登记测试，不扩大该证据范围。 |
 | IMPL-UNVERIFIED | 尚无充分、当前且可复现的证据证明指定范围内的实现声明。 |
 | SUPERSEDED | 历史声明已被明确标识的现行要求替代。原始声明及其证据仍须可追溯。 |
 
@@ -128,7 +128,7 @@ I 授权独立于 D revision 解析。D 解析成功不得被视为 I 授权；I
 | 精确 canonical revision 无法解析 | `SOURCE_REVISION_UNRESOLVED` |
 | 引用绑定到其他 Entry 或 Context 依赖 | `LINEAGE_BINDING_CONFLICT` |
 | D 当前性或 Forget 决策不可用 | `AUTHORITY_STATE_UNKNOWN` |
-| 必需的 governed unavailable disposition 缺失 | `UNAVAILABLE_DISPOSITION_MISSING` |
+| ChangeSet 声明某 Entry 的 canonical source（其类型属于 Section 2.2）不可用并调用 Section 2.5 例外，但未提供 disposition | `UNAVAILABLE_DISPOSITION_MISSING` |
 | Governed unavailable disposition 结构非法或缺少必需字段 | `UNAVAILABLE_DISPOSITION_MALFORMED` |
 | 权威 D 决策引用缺失或无法解析 | `UNAVAILABLE_DECISION_REFERENCE_INVALID` |
 | 必需的不可变审计字段不完整 | `UNAVAILABLE_AUDIT_INCOMPLETE` |
@@ -181,6 +181,8 @@ G 必须将 disposition 校验失败映射为 Section 2.4 中对应的专用 `UN
 - Entry 绑定不一致 → `UNAVAILABLE_ENTRY_BINDING_CONFLICT`。
 
 不得利用 disposition 掩盖实际存在但尚未解析的 revision、来源可用时缺少必需类型引用、格式错误或绑定不匹配的引用、授权失败，或 Forget 检查失败/状态未知。不得借此建立隐式 latest-reference 回退或提交后修补路径。
+
+Disposition 校验必须遵循以下确定性的逐 Entry 算法：(1) 校验 envelope 是否可解析、声明的 disposition 类型，以及必需的非审计结构字段；D 决策引用、reason code、Entry 绑定和审计记录内容不纳入此 envelope 校验，因为它们的缺失或无效分别映射到 `UNAVAILABLE_DECISION_REFERENCE_INVALID`、`UNAVAILABLE_REASON_NOT_ALLOWED`、`UNAVAILABLE_ENTRY_BINDING_CONFLICT` 和 `UNAVAILABLE_AUDIT_INCOMPLETE`；若 envelope 校验失败，则返回 `UNAVAILABLE_DISPOSITION_MALFORMED` 作为主拒绝码，并停止审计完整性校验；(2) 即使其他检查已失败，仍独立评估 D 引用、reason 和 Entry 绑定的存在性/有效性；(3) 仅当 envelope 校验通过时，才评估审计完整性。若多个已评估检查失败，必须按 `UNAVAILABLE_DISPOSITION_MALFORMED`、`UNAVAILABLE_DECISION_REFERENCE_INVALID`、`UNAVAILABLE_REASON_NOT_ALLOWED`、`UNAVAILABLE_ENTRY_BINDING_CONFLICT`、`UNAVAILABLE_AUDIT_INCOMPLETE` 的优先级仅输出一个主拒绝码。因此，同一 Entry 不得同时产生 `UNAVAILABLE_DISPOSITION_MALFORMED` 和 `UNAVAILABLE_AUDIT_INCOMPLETE`；一个失败也不得抑制其他专用 D 引用/reason/Entry 绑定检查。
 
 **状态：SPEC-DEFINED。** 本节解决 #1120 和 #1121 中的血缘例外要求。
 
@@ -458,13 +460,13 @@ Coverage row 必须区分：
 
 | 历史来源行 | 保留的声明/证据 | 未验证或已被替代的部分 | 现行规范替代 |
 |---|---|---|---|
-| `context-implementation-coverage.md:91` — ContextBudget 边界校验 | `ContextBudget` 的 entry-count 和 rendered-byte 限制，以及 `entry_budget_error_reports_actual_candidate_count`、`byte_budget_error_reports_accumulated_rendered_bytes`、`exact_entry_and_byte_budget_boundaries_succeed` 三个测试，在这一精确基线测试范围内保留为 `IMPL-VERIFIED`。该状态依据基线覆盖记录及其列出的测试证据；本 PR 未重新运行这些测试。 | 该证据仅证明记录中的 entry-count/rendered-byte 边界校验范围，不证明 selector 在选择 candidate 时强制执行 byte budget。 | Sections 6.1 和 6.4：entry-count 与 rendered-byte 约束相互独立；selection enforcement 是单独的判据。 |
-| `context-implementation-coverage.md:91` — BudgetVector 维度 | 独立的 `BudgetVector` 维度 `tokens`、`relation_fan_out`、`provenance_depth`、`latency_micros`、`cpu_micros` 和 `tier_entries`，以及携带 `actual`/`limit` 的类型化 `BudgetVectorError`，在基线覆盖记录所声明的范围内保留为 `IMPL-VERIFIED`。基线记录列出 10 个测试，包括 `dimensions_are_independent_so_satisfying_one_does_not_mask_another_overflow`、`an_exhausted_budget_of_zero_is_not_unbounded` 和 `unlisted_tier_is_unbounded_while_a_listed_tier_is_capped`。本 PR 未重新运行这些测试。 | BudgetVector 维度记账不能证明 selector 层的 byte-constrained candidate selection。 | Sections 6.1 和 6.4：vector budget 维度与 candidate-selection enforcement 是不同关注点。 |
+| `context-implementation-coverage.md:91` — ContextBudget 边界校验 | `ContextBudget` 的 entry-count 和 rendered-byte 限制，以及 `entry_budget_error_reports_actual_candidate_count`、`byte_budget_error_reports_accumulated_rendered_bytes`、`exact_entry_and_byte_budget_boundaries_succeed` 三个测试，在这一精确基线测试范围内保留为 `IMPL-VERIFIED`。该状态依据基线覆盖记录及其列出的测试证据。PR CI 日志出现 `exact_entry_and_byte_budget_boundaries_succeed`，未出现 `entry_budget_error_reports_actual_candidate_count` 或 `byte_budget_error_reports_accumulated_rendered_bytes`；因此，PR CI 的佐证范围仅为基线记录与实际重跑测试的交集。 | 该证据仅证明记录中的 entry-count/rendered-byte 边界校验范围，不证明 selector 在选择 candidate 时强制执行 byte budget。 | Sections 6.1 和 6.4：entry-count 与 rendered-byte 约束相互独立；selection enforcement 是单独的判据。 |
+| `context-implementation-coverage.md:91` — BudgetVector 维度 | 独立的 `BudgetVector` 维度 `tokens`、`relation_fan_out`、`provenance_depth`、`latency_micros`、`cpu_micros` 和 `tier_entries`，以及携带 `actual`/`limit` 的类型化 `BudgetVectorError`，在基线覆盖记录所声明的范围内保留为 `IMPL-VERIFIED`。基线记录列出 10 个测试。PR CI 日志确认 `dimensions_are_independent_so_satisfying_one_does_not_mask_another_overflow`、`an_exhausted_budget_of_zero_is_not_unbounded` 和 `unlisted_tier_is_unbounded_while_a_listed_tier_is_capped`；此处不将其他基线登记测试声明为已重跑。 | BudgetVector 维度记账不能证明 selector 层的 byte-constrained candidate selection。 | Sections 6.1 和 6.4：vector budget 维度与 candidate-selection enforcement 是不同关注点。 |
 | `context-implementation-coverage.md:91` — byte-constrained selection | 没有证据验证 candidate selection 是否在 rendered-byte budget 内选择 candidate。 | Byte-constrained selection 保持 `IMPL-UNVERIFIED`。ContextBudget 边界测试和 BudgetVector 维度测试都不能证明 selector 行为。 | Section 6.4：selection 必须独立强制 rendered-byte budget，并产出 selected 与 omitted candidate 集合。 |
 | `context-implementation-coverage.md:94` — marginal coverage | 历史 marginal-coverage 评分证据仅保留用于 marginal-coverage/ranking 关注点。它不证明准入或 byte-budget 行为。 | 不从保留的证据推导更广泛的实现结论。 | Section 6.3：marginal-coverage 评分不同于 hard-constraint admission 和预算强制执行。 |
 | `context-implementation-coverage.md:94` — hard-constraint admission | 历史 `select_candidates` 或 `selector.rs` 名称不能证明当前实现。已删除符号和历史测试名称不属于实现证据。 | Hard-constraint admission 仍为 `IMPL-UNVERIFIED`。任何声称这些已删除符号实现了 admission 的历史声明均为 `SUPERSEDED`。 | Sections 6.2 和 6.4：权威准入是在 ranking/selection 之前必须满足的独立判据。 |
 
-由第 91 行拆分出的三条登记是相互独立的声明，分别具有独立状态。`IMPL-VERIFIED` 条目仅限于基线覆盖记录所声明的 ContextBudget 和 BudgetVector 证据范围。它们不意味着本 PR 重新运行了测试，也不能证明 byte-constrained candidate selection。
+由第 91 行拆分出的三条登记是相互独立的声明，分别具有独立状态。`IMPL-VERIFIED` 条目仅限于基线覆盖记录所声明的 ContextBudget 和 BudgetVector 证据范围。它们不意味着 PR CI 重新运行了全部基线登记测试，也不将证据范围扩展到 CI 日志中未明确出现名称的测试；它们同样不能证明 byte-constrained candidate selection。
 
 必须保留第 91 行 BudgetVector 证据的可追溯性。ContextBudget 边界测试证据也必须仅在其声明的边界校验范围内保持可追溯。第 94 行相关的 marginal-coverage 证据也必须仅在其实际范围内保持可追溯。上述任何证据都不得泛化为 byte-constrained selection 或 hard-constraint admission 的证明。
 
