@@ -1,0 +1,146 @@
+work_item_id: AID-2027-023
+title: "Repair PR #2874 bilingual documentation declaration and session evidence"
+class: CI-REPAIR
+risk: R1
+risk_rationale: >-
+  This work item adds only PR-scoped provenance and evidence documents and
+  updates the PR description. It does not modify executable code, CI checkers,
+  workflow definitions, governance baselines, approval records, or canonical
+  architecture documents. The only intended effects are to satisfy the two
+  PR-introduced documentation and session-evidence requirements.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: "release/2026-12-06"
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+tracking_issue: "PR #2874; no linked GitHub Issue"
+prompt_file: "14-ai-development/work-items/AID-2027-023/prompt-v1.md"
+prompt_sha256: "3aeaa7773cab662cc8b52b5a7fe88e7913ef335743846b23463d7b5d9ddea751"
+prompt_bytes: 4449
+prompt_file_blob_sha: "1877e4135a632df1c4f4d40bfe8aa53822e610c8"
+prompt_commit_trace_initial_registration: true
+
+scope:
+  objective: >-
+    Resolve the two PR-introduced failing checks on PR #2874:
+    GOV-DOC-001 structural checks and Session Evidence. Supply an explicit
+    bilingual manifest declaration in the PR body and a PR-specific work-item
+    evidence package containing a manifest, prompt snapshot, and session
+    evidence record.
+  in_scope:
+    - "PR #2874 body: add the required bilingual manifest declaration."
+    - "PR #2874 body: add Related issue(s), AI-assisted work, and Session evidence reference(s)."
+    - "PR #2874 body: add the required per-Issue mapping table, with an explicit no-Issue row."
+    - "14-ai-development/work-items/AID-2027-023/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-023/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-023/session-evidence.md"
+  out_of_scope:
+    - "14-ai-development/work-items/AID-2026-1013/**: pre-existing unrelated ratchet finding; do not repair or copy its missing prompt."
+    - "14-ai-development/work-items/AID-2027-019/**"
+    - "14-ai-development/work-items/AID-2027-020/**"
+    - "14-ai-development/work-items/AID-2027-021/**"
+    - "14-ai-development/work-items/AID-2027-022/**"
+    - "scripts/** and .github/**: no checker, workflow, or baseline changes."
+    - "crates/** and benchmarks/**: no implementation or benchmark changes."
+    - "09-security-governance/**: no root canonical-document or approval-record changes."
+    - "Any claim that all seven bilingual documents have been converged."
+    - "Any claim of new Architecture Governance approval, independent review, or implementation conformance."
+  contract:
+    - "The PR body contains the exact standalone line BILINGUAL-MANIFEST: COMPLETE."
+    - "The manifest declaration covers only the English and Chinese principal-actor-and-authorization-contract mirrors changed by this PR."
+    - "The PR body contains Related issue(s), AI-assisted work, and Session evidence reference(s)."
+    - "The PR body contains the exact three-column Issue mapping table header required by Session Evidence."
+    - "No GitHub Issue is invented; the no-Issue state is explicit."
+    - "The PR-specific evidence files reside only under AID-2027-023."
+    - "Prompt SHA-256, byte count, and Git blob SHA are calculated from the actual prompt-v1.md bytes and are not guessed."
+    - "No unrelated pre-existing CI failure is represented as introduced or repaired by this work item."
+
+evidence:
+  - type: ci_api
+    description: >-
+      User-supplied frozen CI snapshot for head 591e10754b11c82127a7ec7db9240c189e3b0dd6:
+      28 checks, 22 SUCCESS, 6 non-success. GOV-DOC-001 and Session Evidence
+      are identified as the two PR-introduced failures.
+    verification_status: VERIFIED
+  - type: ci_api
+    description: >-
+      GOV-DOC-001 failure text states that changed bilingual guide/spec files
+      require BILINGUAL-MANIFEST: COMPLETE or a fully documented approved
+      exception in the PR body.
+    verification_status: VERIFIED
+  - type: ci_api
+    description: >-
+      Session Evidence failure requirements supplied for this task include
+      Related issue(s), AI-assisted work, Session evidence reference(s), the
+      exact three-column per-Issue mapping table, and this PR's own work-item
+      manifest, session-evidence, and prompt snapshot.
+    verification_status: VERIFIED
+  - type: ci_api
+    description: >-
+      The remaining reported non-success checks are pre-existing or skipped
+      and are not modified by this work item.
+    verification_status: VERIFIED
+  - type: prompt_pin
+    description: >-
+      Prompt digest, byte count, and Git blob SHA must be replaced with values
+      computed from the committed prompt-v1.md file.
+    verification_status: PENDING
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-023/manifest.yaml"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-023/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-023/session-evidence.md"
+    relationship: evidence
+  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: reference
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs: []
+    implementing_ai_session: "NOT_RECORDED"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-023/prompt-v1.md"
+    executed_prompt_sha256: "3aeaa7773cab662cc8b52b5a7fe88e7913ef335743846b23463d7b5d9ddea751"
+    executed_prompt_bytes: 4449
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-023/session-evidence.md"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Prepare the PR-body declarations and a dedicated evidence package for
+    AID-2027-023. This work addresses only the two PR-introduced failures
+    identified in the supplied CI snapshot. It does not change the CI
+    implementation or attempt to repair unrelated pre-existing failures.
+  files_changed:
+    - "14-ai-development/work-items/AID-2027-023/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-023/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-023/session-evidence.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+  tests:
+    - "CI API snapshot supplied by the operator: 28 checks; 22 SUCCESS; 6 non-success."
+    - "GOV-DOC-001: pre-change failure reproduced in the supplied CI result; post-change result pending."
+    - "Session Evidence: pre-change failure reproduced in the supplied CI result; post-change result pending."
+    - "Prompt SHA-256, byte count, and Git blob SHA: pending calculation after prompt file is written."
+    - "No full historical script suite was rerun as part of preparing this deliverable."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted authoring; user-authorized operator applies files and performs repository validation"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: "Post-change CI confirmation and prompt pin calculation remain pending."
+  exception_ref: null
+  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+  reviewed_head_sha: "591e10754b11c82127a7ec7db9240c189e3b0dd6"
