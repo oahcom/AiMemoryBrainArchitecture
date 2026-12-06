@@ -20,68 +20,67 @@ document_metadata:
     zh-CN: null
 ---
 
-# M17 Engineering Decision Register
+# M17 — Engineering Decision Register
 
 ## 1. Purpose and interpretation
 
-This document consolidates decision identifiers and their recorded status.
+This register provides navigation and status summaries for engineering decision records under `13-engineering-decisions/`. It helps readers locate records, understand their current status, and identify unresolved qualifications.
 
-It is an index, not a new decision authority.
+This register is a non-normative index. It does not replace any source record, independently approve a decision, or change the authority of a source record. If this register conflicts with a source record, the source record prevails; the register must be corrected through a separate change.
 
-The status of each record is taken from its existing source. Where a source
-contains multiple levels of decision maturity, the distinction is retained
-in the qualification column.
+The core ADR entries added here record only the planned records explicitly listed by the blueprint and their current non-existence. Registering these identifiers does not create ADR bodies, approve any proposal, or replace the Owner review required by the blueprint.
 
-### Status vocabulary
+## 2. Status vocabulary
 
 | Status | Meaning |
 |---|---|
-| DECIDED | The responsible authority has recorded a decision. |
-| RECOMMENDED | The source recommends a direction without establishing approval. |
-| CANDIDATE | A proposed recommendation without completed approval. |
-| BLOCKED | An explicit unresolved dependency prevents closure. |
-| SUPERSEDED | An earlier recommendation has been explicitly replaced. |
-| WITHDRAWN | The responsible authority explicitly withdrew the proposal. |
-| OUT_OF_SCOPE | Not modified or adjudicated by this PR. |
+| `DECIDED` | A decision has been made within the scope expressly qualified in that record; it must not be expanded into implementation approval beyond that scope. |
+| `RECOMMENDED` | A recommendation has been made, but the recommendation itself is not formal approval or normative adoption. |
+| `CANDIDATE` | An option remains under evaluation or awaits validation and must not be treated as an adopted design. |
+| `BLOCKED` | The matter cannot be closed because necessary evidence, review, acceptance, or another prerequisite is missing. |
+| `OPEN` | The question remains unresolved and there is insufficient basis for a final decision. |
+| `SUPERSEDED` | An explicit later record has replaced it; the historical record may remain for audit and traceability. |
+| `WITHDRAWN` | It has been withdrawn and must no longer be used as a current recommendation or effective decision. |
+| `OUT_OF_SCOPE` | It is outside the scope expressly defined for that record or this partition. |
+| `NOT_CREATED` | Indicates only that a planned record has not yet been created: no ADR body or ADR decision content currently exists for it. This is a record-existence status, not a decision-maturity status; it does not mean that a proposal has been made, reviewed, approved, or frozen. |
 
-A qualification such as `semantic principle decided; implementation open`
-must not be shortened to a claim that the entire implementation is decided.
+Relationship of `NOT_CREATED` to the existing status vocabulary:
 
-## 2. B-ADR-001 — Domain Model Decision Record
+- `NOT_CREATED` does not replace, upgrade, or reinterpret `DECIDED`, `RECOMMENDED`, `CANDIDATE`, `BLOCKED`, `OPEN`, `SUPERSEDED`, `WITHDRAWN`, or `OUT_OF_SCOPE`.
+- `BLOCKED` describes an existing matter that cannot be completed because a prerequisite is missing; `OPEN` describes an existing unresolved question; `CANDIDATE` describes an existing candidate option. None accurately describes the fact that an ADR body does not yet exist.
+- `NOT_CREATED` applies only to ADR entries that the blueprint explicitly requires to be created after Owner review but that do not currently exist. Any initial recommendation for such an ADR remains qualified by the blueprint and does not become a formal decision of the ADR through registration.
+- `NOT_CREATED` does not mean that creation has been approved or scheduled, nor that any Owner review has been completed.
 
-Source:
+A record may contain multiple status qualifications. For example, a semantic principle may be `DECIDED` while its implementation algorithm remains `CANDIDATE`, or a cross-partition contract may remain `BLOCKED`. These qualifications must be preserved and must not be collapsed into a single completed status.
 
-`domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`
+## 3. B-class decision records
 
-Decision owner: B.
+Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`. This section indexes `B-DEC-001` through `B-DEC-012` and their statuses only; it does not reproduce the record. Each status is based on the corresponding decision entry's `Status` field in the source record; §3.1 preserves the specific semantic qualifications.
 
-| ID | Status | Decision owner | Evidence anchor | This PR |
+| ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| B-DEC-001 | DECIDED (semantic principle); CANDIDATE (implementation ID algorithm) | B | Core entities Blob `8cb5a674eec8eac1f3c4d83c400dc08d00166f23` | INDEX_ONLY |
-| B-DEC-002 | CANDIDATE | B | B Phase 3.6 typed identity Blob `0a6b78a842e550b58533b797cdfcd2d954ed6826`; I identity trust Blob `0cbf6bb7480db873790c454817593a9b1c5548ba` | INDEX_ONLY |
-| B-DEC-003 | DECIDED | B | Lifecycle Blob `81c48c928cb5f9c76ca29d493fbd9479079e62f7`; epistemic/temporal Blob `8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7` | INDEX_ONLY |
-| B-DEC-004 | BLOCKED | B | Overview Blob `4d1debc0ec19b3917f9e76d04bb66da4df4cd346`; bilingual guide Blobs `a9f53a453aec25c47c58c4aea75adc43c83028d3` and `8a19cebacf5aefb0aded5fdbfeaff406291a5cf1`; A PR #53 | INDEX_ONLY |
-| B-DEC-005 | DECIDED (semantic distinctions); OPEN (identity granularity) | B | Core entities Blob `8cb5a674eec8eac1f3c4d83c400dc08d00166f23`; provenance Blob `e762f84c59f69de7a44baad2123aed46e1ffea16` | INDEX_ONLY |
-| B-DEC-006 | CANDIDATE | B | Epistemic/temporal Blob `8c03a20db1ed54c90db1d5c4c64f5ea7b1324ed7` | INDEX_ONLY |
-| B-DEC-007 | RECOMMENDED | B | Domain decision record, B-DEC-007; Martin Fowler Event Sourcing; Temporal Event History | INDEX_ONLY |
-| B-DEC-008 | RECOMMENDED | B | Domain decision record, B-DEC-008; W3C RDF 1.1, OWL 2, PROV-O | INDEX_ONLY |
-| B-DEC-009 | DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract) | B | G Applied Blob `aa3afa73d8a76cc6f025839c52bfbff6a983046`; C Final Request Blob `fd2f47ba6c89bb270e9f2bec956873cb7ae3592b`; H capability Blob `74be8374a67da385a5f0f8e34c7aef2b38b72bcf`; Storage JF-10 Blob `94679897e84a6f58fd8b9467b5249e1a885cb0b0` | INDEX_ONLY |
-| B-DEC-010 | DECIDED (semantic split); OPEN (global completion and physical proof) | B | D Forget Blob `1f0391bc49d007c44ec74165bd33d37412cc7990`; I Global Forget Blob `9100061fa986fb6676656169de3fcf9fc1c72664`; Storage JF-10 Blob `94679897e84a6f58fd8b9467b5249e1a885cb0b0` | INDEX_ONLY |
-| B-DEC-011 | DECIDED (B delegated L1/L2 semantic boundary); BLOCKED (joint Storage acceptance, fresh A review and L4 evidence) | B | B review Blob `e2bc4c8dde9706bfbe443269b702f1b5aa6965f6`; E review Blob `19d708bc29b6115d7bccb7d320781f452ee28b78`; Storage v3.2.11 manifest Blob `54a4f0dab7ab24f1f6fb01f8cc5c7da292f02c57` | INDEX_ONLY |
-| B-DEC-012 | CANDIDATE / RECOMMENDED (semantic boundary); BLOCKED (production crypto/trust/ingress) | B | C review Blob `8fd6052cabf58a78962cc2e776398b2a40604bcd`; H correction Blob `4ba7e1699215d02224f805a15484b1da2e40c03f`; I review Blob `b6d1ea45825a1c2090abfba42474814f02f073a3`; A blocking review Blob `e12cd7b5c79e2234178014243fd51f2e7d51272e` | INDEX_ONLY |
+| B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | The semantic principle is decided; the concrete implementation ID algorithm remains a candidate. | `INDEX_ONLY` |
+| B-DEC-002 | `CANDIDATE` | B | The decision topic remains a candidate and has not reached a final conclusion that can be treated as adopted. | `INDEX_ONLY` |
+| B-DEC-003 | `DECIDED` | B | A decision has been made within the decision scope expressly qualified by the record. | `INDEX_ONLY` |
+| B-DEC-004 | `BLOCKED / OPEN` | B | The source Status marks the item as both blocked and unresolved; this register normalizes the blocking status to `BLOCKED` and retains `OPEN`, so `BLOCKED / OPEN` expresses both conditions. The current B-preferred Option A is only a `CANDIDATE` and has no formal Architecture Governance approval; no option is decided, accepted, or schema-frozen. | `INDEX_ONLY` |
+| B-DEC-005 | `DECIDED (semantic distinctions); OPEN (identity granularity)` | B | The semantic distinctions among Source, Evidence, and Provenance are decided; the independent identity granularity of each Source/Provenance edge remains unresolved. | `INDEX_ONLY` |
+| B-DEC-006 | `CANDIDATE (recommendation); OPEN (exact schema/authority)` | B | Preserve the distinctions among Event, Observed, Recorded, Valid, and Transaction time; selective bitemporal capability is a candidate recommendation only, not a recommendation for universal bitemporal fields. The exact schema and its authority remain unresolved. | `INDEX_ONLY` |
+| B-DEC-007 | `RECOMMENDED` | B | The record makes a recommendation; the recommendation is not formal approval or normative adoption. | `INDEX_ONLY` |
+| B-DEC-008 | `RECOMMENDED` | B | The record makes a recommendation; the recommendation is not formal approval or normative adoption. | `INDEX_ONLY` |
+| B-DEC-009 | `DECIDED (semantic distinctions); BLOCKED (exact Applied/JF-10 contract)` | B | The semantic distinctions are decided; the exact Applied/JF-10 contract remains blocked. | `INDEX_ONLY` |
+| B-DEC-010 | `DECIDED (semantic split); OPEN (global completion and physical proof)` | B | The semantic distinctions among Forget, Forgotten, Deleted, and Purged are decided; global completion status and physical purge evidence remain unresolved. | `INDEX_ONLY` |
+| B-DEC-011 | `DECIDED (B delegated L1/L2 semantic boundary); BLOCKED (joint Storage acceptance, fresh A review and L4 evidence)` | B | The B-delegated L1/L2 semantic boundary is decided; joint Storage acceptance, a fresh A review, and L4 evidence remain blocking conditions. | `INDEX_ONLY` |
+| B-DEC-012 | `CANDIDATE / RECOMMENDED (semantic boundary); BLOCKED (production crypto/trust/ingress)` | B | The semantic boundary remains a candidate/recommended direction; production cryptography, trust, and ingress conditions remain blocked. | `INDEX_ONLY` |
 
-### 2.1 Qualifications
+### 3.1 Qualifications
 
 **B-DEC-001**
 
-The semantic principle is decided in the source record.
-The concrete implementation ID algorithm remains a candidate.
+The semantic principle is decided in the source record. The concrete implementation ID algorithm remains a candidate.
 
 **B-DEC-002**
 
-Typed reference distinctions are proposed for canonical adoption.
-Existing delegated technical evidence does not establish new B Owner
-acceptance.
+Typed reference distinctions are proposed for canonical adoption. Existing delegated technical evidence does not establish new B Owner acceptance.
 
 **B-DEC-003**
 
@@ -89,26 +88,19 @@ The separation of epistemic status from lifecycle is decided in the source.
 
 **B-DEC-004**
 
-Fact/Claim identity remains blocked.
-
-The current B-preferred Option A is a candidate, not an approved
-architecture. Formal Architecture Governance approval remains absent.
+Fact/Claim identity remains blocked. The current B-preferred Option A is a candidate, not an approved architecture. Formal Architecture Governance approval remains absent.
 
 **B-DEC-005**
 
-The distinction between Source, Evidence and Provenance is decided.
-The independent identity granularity of every Source/Provenance edge
-remains open.
+The distinction between Source, Evidence, and Provenance is decided. The independent identity granularity of every Source/Provenance edge remains open.
 
 **B-DEC-006**
 
-Temporal distinctions are retained as a recommendation.
-The exact schema and its authority remain open.
+Temporal distinctions are retained as a recommendation. The exact schema and its authority remain open.
 
 **B-DEC-007**
 
-The recommendation is not a formally approved universal Event Sourcing
-architecture.
+The recommendation is not a formally approved universal Event Sourcing architecture.
 
 **B-DEC-008**
 
@@ -116,112 +108,86 @@ The recommendation is not approval of a graph database or ontology.
 
 **B-DEC-009**
 
-Semantic distinctions are decided in the source record.
-The exact Applied/JF-10 contract remains blocked.
+Semantic distinctions are decided in the source record. The exact Applied/JF-10 contract remains blocked.
 
 **B-DEC-010**
 
-The semantic distinction between Forget, Forgotten, Deleted and Purged
-is decided. Global completion and physical purge evidence remain open.
+The semantic distinction between Forget, Forgotten, Deleted, and Purged is decided. Global completion and physical purge evidence remain open.
 
 **B-DEC-011**
 
-B's delegated technical approval contains explicit clarifications.
-Storage v3.2.11 has not been jointly accepted or frozen. Fresh A review
-and L4 evidence remain required.
+B's delegated technical approval contains explicit clarifications. Storage v3.2.11 has not been jointly accepted or frozen. Fresh A review and L4 evidence remain required.
 
 **B-DEC-012**
 
-The semantic boundary remains a candidate/recommended direction.
-Production crypto, trust and ingress remain blocked.
+The semantic boundary remains a candidate/recommended direction. Production crypto, trust, and ingress remain blocked.
 
-## 3. B-ADR-FACT-CLAIM-001
+## 4. B-class Fact/Claim identity record
 
-Source:
+Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`. This section indexes that record's identity status and qualifications only; its status is based on the ADR `Status` field, and the relationship between Option A and C2/Option B follows the source record's supersession notice.
 
-`domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`
-
-| ID | Status | Decision owner | Evidence anchor | This PR |
+| ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| B-ADR-FACT-CLAIM-001 | BLOCKED | B / Architecture Governance approval required | ADR sections 1–11; B Owner evidence in §11.1; bilingual domain guides; A PR #53 | INDEX_ONLY |
+| B-ADR-FACT-CLAIM-001 | `BLOCKED` | B | Fact/Claim identity record. Option A remains a candidate and has not become a decided, accepted, or frozen pattern. C2/Option B is no longer the current B-preferred candidate; this record does not constitute a new ruling on its formal supersession. | `INDEX_ONLY` |
 
-Recorded source status:
+### 4.1 Qualifications
+
+The recorded source status is:
 
 `DECISION REQUEST / CANDIDATE — NOT DECIDED, NOT ACCEPTED, NOT SCHEMA-FROZEN`.
 
-Current recommendation:
+The current recommendation is Option A — a separate Fact attestation object and Claim proposition thread. Its recommendation status is `CANDIDATE / NOT APPROVED`.
 
-Option A — separate Fact attestation object and Claim proposition thread.
+The historical recommendation is C2 / Option B — Fact as a qualified Claim. Its `SUPERSEDED` relationship applies only to its status as the current B-preferred candidate; it does not mean that the entire ADR is superseded.
 
-Recommendation status:
+No Fact/Claim schema freeze is authorized by this register. The Fact/Claim identity record remains `BLOCKED`; registration of the core ADRs in this section does not change that status or its qualifications.
 
-`CANDIDATE / NOT APPROVED`.
+## 5. C-class decision records
 
-Historical recommendation:
+Source record: `13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md`. This section indexes `C-DEC-001` through `C-DEC-006` and their statuses only.
 
-C2 / Option B — Fact as a qualified Claim.
-
-Relationship:
-
-`SUPERSEDED` as the current B-preferred candidate only.
-
-This does not mean that the entire ADR is superseded.
-
-No Fact/Claim schema freeze is authorized by this register.
-
-## 4. C Agent Integration Decision Record
-
-Source:
-
-`technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md`
-
-Decision owner: C.
-
-| ID | Status | Decision owner | Evidence anchor | This PR |
+| ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| C-DEC-001 | DECIDED | C | Agent integration decision record; current C overview and responsibility matrix | INDEX_ONLY |
-| C-DEC-002 | DECIDED (boundary principle); OPEN (exact pipeline) | C | Agent integration decision record; B epistemic distinctions and C boundary | INDEX_ONLY |
-| C-DEC-003 | CANDIDATE | C | Historical C Phase 3.8.4; five Provider Handoff outcomes | INDEX_ONLY |
-| C-DEC-004 | CANDIDATE | C | Agent integration decision record; layered Provider Capability Registry proposal | INDEX_ONLY |
-| C-DEC-005 | CANDIDATE | C | Agent integration decision record; A topology approval remains open | INDEX_ONLY |
-| C-DEC-006 | CANDIDATE | C | Agent integration decision record; W3C Trace Context and I audit authority boundary | INDEX_ONLY |
+| C-DEC-001 | `DECIDED (boundary principle; based on existing main C overview and responsibility matrix)` | C | Agent Runtime is outside Brain's domain authority boundary; Brain retains canonical Memory authority. | `INDEX_ONLY` |
+| C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | Model output is untrusted candidate data. Generation does not establish truth, verification, or canonical status; validation/provenance and D/E rules remain mandatory, while the exact pipeline remains open. | `INDEX_ONLY` |
+| C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | Preserve the C Provider Handoff Outcome algebra: `HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`; exact joint adoption remains open. | `INDEX_ONLY` |
+| C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry remains a candidate and is not an approved implementation contract. | `INDEX_ONLY` |
+| C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer, not distributed services; A topology approval remains outstanding. It is a distinct record from blueprint TEC-016 Deployment; the two must not substitute for one another, and each retains the scope and status established by its own source. | `INDEX_ONLY` |
+| C-DEC-006 | `CANDIDATE` | C | Use OTel trace context with W3C Trace Context propagation for causal observability; I is responsible for audit and authorization evidence. | `INDEX_ONLY` |
 
-### 4.2 Phase 1 Owner Rulings (2026-12-01)
+### 5.1 Phase 1 Owner rulings (2026-12-01)
 
 The following five records index explicit Owner decisions with bounded scope. They do not enlarge the decisions beyond their stated scope and do not constitute evidence that implementation or validation has completed.
 
-| ID | Status | Area | Decision, scope qualification and evidence anchor | Phase | Review condition | This PR |
+| ID | Status | Partition | Decision, scope qualification and evidence anchor | Phase | Review condition | Disposition |
 |---|---|---|---|---|---|---|
 | C-DEC-007 | `DECIDED` | C / Architecture | Retain all existing 14 physical Cargo crates without destructive consolidation. Map the four logical pillars to the 12 responsibility crates and list `crates/brain-cli` separately as the `E2E-VS-01` vertical-slice assembly entry. Logical pillars are documentation/architecture-vocabulary units; physical crates remain compilation and dependency units. The current `crates/` directory contains 14 physical crates; `Cargo.toml` has 15 workspace members: 14 `crates/*` crates plus `benchmarks/brain-bench`. Workspace-member count and physical crate-directory count are distinct measures. Evidence: `ARCHITECTURE_ROADMAP.md`; `#1988`, `#2001`, `#2043`. | Phase 1 | Recheck that the physical crate-directory count is 14, Cargo workspace-member count is 15, and the roadmap mapping matches the workspace inventory; any topology change requires a separate ruling. | `INDEX_ONLY` |
-| C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` is the sole `DECIDED` protocol baseline for Phase 1. This decision governs Phase 1 protocol freeze and consistency; it does not adopt protocol capabilities beyond that version. Evidence: `#2062`, `#1999`, `#2022`. | Phase 1 | Recheck that protocol gates, baseline references and related documents point to BMCP `1.2.17`; changing the baseline requires a new explicit Owner decision. | `INDEX_ONLY` |
-| C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` features beyond `1.2.17` are classified as Phase 2 evolution items and MUST NOT block Phase 1 freeze or integration. This changes phase assignment only; it does not pre-approve the final design of any `1.3.0` feature. Evidence: `#2062`, `#1999`, `#2022`. | Phase 2 | Recheck that Phase 1 documents, gates and acceptance criteria do not make `1.3.0` features prerequisites; Phase 2 features require separate review and decision. | `INDEX_ONLY` |
-| C-DEC-010 | `DECIDED` | C / Security & Identity | Silent reinstatement is prohibited in Phase 1. Any restoration MUST be appended as a new Revision/Claim with new provenance, preserving append-only history. `ActorRef`, `ScopeRef` and monotonic `Epoch` in the already-merged `crates/memory-domain` and `crates/memory-authorization` are the authoritative strong-type baseline. External federation and key-rotation details are excluded from this scope. Evidence: `#2022`; `crates/memory-domain`; `crates/memory-authorization`. | Phase 1 | Recheck that reinstatement cannot reactivate or rewrite the revoked Revision/Claim and that the stated strong types are used for identity, Scope and Epoch; federation and key rotation are reviewed separately as Phase 2 work. | `INDEX_ONLY` |
-| C-DEC-011 | `DECIDED` | Storage authority | D is the sole logical Fence/Cursor issuer. Local SQLite AUTOINCREMENT sequences, implicit rowids and other storage-local monotonic counters MUST NOT create competing logical issuance authority. Storage only persists and enforces D-issued values. FTS5 remains an external-content index candidate with `TO_VALIDATE` status until all mandatory promotion conditions pass. Decision source: Owner Ruling 2026-12-01 §4; authoritative contract records: `storage-physical-consistency-contract.md` §6.4 Entry 1 and Entry 2. Historical reference: #2022. Implementation evidence is tracked separately and must not be inferred from this decision record or its historical references. | Architecture governance | Applicable checkpoint and evidence requirements remain independently enforceable; FTS5 promotion requires all mandatory conditions to pass. | Owner ruling reference; no independent implementation or evidence acceptance. |
+| C-DEC-008 | `DECIDED` | C / Protocol | BMCP `1.2.17` is the sole `DECIDED` protocol baseline for Phase 1. This decision governs Phase 1 protocol freeze and consistency; it does not adopt protocol capabilities beyond that version. Evidence: `#2062`, `#1999`, `#2022`. | Phase 1 | Recheck that protocol gates, baseline references, and related documents point to BMCP `1.2.17`; changing the baseline requires a new explicit Owner decision. | `INDEX_ONLY` |
+| C-DEC-009 | `DECIDED` | C / Protocol | BMCP `1.3.0` features beyond `1.2.17` are classified as Phase 2 evolution items and MUST NOT block Phase 1 freeze or integration. This changes phase assignment only; it does not pre-approve the final design of any `1.3.0` feature. Evidence: `#2062`, `#1999`, `#2022`. | Phase 2 | Recheck that Phase 1 documents, gates, and acceptance criteria do not make `1.3.0` features prerequisites; Phase 2 features require separate review and decision. | `INDEX_ONLY` |
+| C-DEC-010 | `DECIDED` | C / Security & Identity | Silent reinstatement is prohibited in Phase 1. Any restoration MUST be appended as a new Revision/Claim with new provenance, preserving append-only history. `ActorRef`, `ScopeRef`, and monotonic `Epoch` in the already-merged `crates/memory-domain` and `crates/memory-authorization` are the authoritative strong-type baseline. External federation and key-rotation details are excluded from this scope. Evidence: `#2022`; `crates/memory-domain`; `crates/memory-authorization`. | Phase 1 | Recheck that reinstatement cannot reactivate or rewrite the revoked Revision/Claim and that the stated strong types are used for identity, Scope, and Epoch; federation and key rotation are reviewed separately as Phase 2 work. | `INDEX_ONLY` |
+| C-DEC-011 | `DECIDED` | Storage authority | D is the sole logical Fence/Cursor issuer. Local SQLite AUTOINCREMENT sequences, implicit rowids, and other storage-local monotonic counters MUST NOT create competing logical issuance authority. Storage only persists and enforces D-issued values. FTS5 remains an external-content index candidate with `TO_VALIDATE` status until all mandatory promotion conditions pass. Here, `TO_VALIDATE` qualifies the specific external-content index implementation and its promotion; it does not change the `DECIDED / FROZEN` status of lexical search engine selection in the blueprint's initial recommendation table for ADR-TEC-003. These are different scopes. Decision source: Owner Ruling 2026-12-01 §4; authoritative contract records: `storage-physical-consistency-contract.md` §6.4 Entry 1 and Entry 2. Historical reference: #2022. Implementation evidence is tracked separately and must not be inferred from this decision record or its historical references. | Architecture governance | Applicable checkpoint and evidence requirements remain independently enforceable; FTS5 promotion requires all mandatory conditions to pass. | Owner ruling reference; no independent implementation or evidence acceptance. |
 
 **INDEX_ONLY authority and evidence clarification**
 
 `INDEX_ONLY` records are navigational references, not independent Owner rulings. The authoritative decision source and its implementation/evidence references MUST be distinguished. Historical issue or PR references MUST NOT be represented as the source of a later Owner ruling. An `INDEX_ONLY` record does not establish implementation conformance, checkpoint closure, or evidence acceptance.
 
-### 4.1 Qualifications
+### 5.2 Qualifications
 
-C-DEC-001 records the boundary principle that Agent Runtime remains
-outside Brain's canonical domain authority.
+C-DEC-001 records the boundary principle that Agent Runtime remains outside Brain's domain authority boundary.
 
-C-DEC-002 records that model output is untrusted candidate data.
-The exact pipeline remains open.
+C-DEC-002 records that model output is untrusted candidate data. The exact pipeline remains open.
 
 C-DEC-003 retains a five-state Provider Handoff candidate:
-HANDOFF_ACCEPTED, HANDOFF_REJECTED, NOT_INVOKED, UNKNOWN and IN_DOUBT.
+
+`HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`.
+
 Exact joint adoption remains open.
 
-C-DEC-004 proposes a layered Provider Capability Registry.
-It is not an approved implementation contract.
+C-DEC-004 proposes a layered Provider Capability Registry. It is not an approved implementation contract.
 
-C-DEC-005 proposes a modular integration layer in a local-first modular
-monolith. A topology approval remains absent.
+C-DEC-005 proposes a modular integration layer in a local-first modular monolith. This wording is directly supported by the C-DEC-005 source Decision: “modular logical layer in a local-first modular monolith; optional isolated inference process.” The item remains `CANDIDATE`, and A topology approval remains absent.
 
-C-DEC-006 proposes W3C trace context for causal observability.
-It does not transfer audit or authorization authority from I.
+C-DEC-006 proposes OTel trace context with W3C Trace Context propagation for causal observability; I is responsible for audit and authorization evidence.
 
 The following remain open in the source record:
 
@@ -232,24 +198,56 @@ The following remain open in the source record:
 - Provider API version and SDK/license pins.
 - Runtime repository and accountable engineering owner.
 
-## 5. ADR-RUN-001 through ADR-RUN-004
+## 6. Core architecture ADR register
 
-These records belong to:
+Section 15 of `technology-architecture-blueprint.md` requires the following ADRs to be created after Owner review. This register records only the identifiers, topics, initial recommendations, and blueprint statuses. These ADRs do not currently exist, have no ADR bodies, and have not undergone Owner review.
 
-`14-ai-development/adr/`
+The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the D/E/Storage atomic-contract qualification at line 90, the Fact/Claim restriction at line 91, and the initial-recommendation table at lines 643–660. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. To reproduce both the blob check and cited line numbers, run the following from the repository root. The command verifies the blob SHA-1 before printing the source lines:
 
-They are included for cross-partition decision reconciliation only.
+set -eu
+commit=40afc35eb83761aa0f64dac893198bb064542a49
+path=13-engineering-decisions/technology-architecture-blueprint.md
+expected=19c469475875afcd9c32038ce037f697a5ee359e
+actual="$(git rev-parse "${commit}:${path}")"
+test "$actual" = "$expected"
+printf 'Verified blob SHA-1: %s\n' "$actual"
+git show "${commit}:${path}" | nl -ba | sed -n '90,91p;643,660p'
 
-They are not modified by this PR.
+For each row, `NOT_CREATED` means only that the corresponding ADR record has not yet been created. It does not mean that the ADR has been approved, that a decision has been made or frozen, or that any initial recommendation listed below has become a formal architecture decision. Initial recommendations and statuses are recorded only as stated in the blueprint's lines 643–660; no recommendation is inferred where the blueprint does not provide one.
 
-| ID | Status | Decision owner | Evidence anchor | This PR |
+| ID | Status | Partition | Topic and qualification (blueprint initial recommendation and status) | Disposition |
 |---|---|---|---|---|
-| ADR-RUN-001 | CANDIDATE (PROPOSED; decision pending) | A; I/security; pilot Owner | `14-ai-development/adr/ADR-RUN-001-durable-store-and-transaction-boundaries.md` | OUT_OF_SCOPE |
-| ADR-RUN-002 | CANDIDATE (PROPOSED; decision pending) | A; I/security/governance; pilot Owner | `14-ai-development/adr/ADR-RUN-002-github-app-webhook-security-and-secrets.md` | OUT_OF_SCOPE |
-| ADR-RUN-003 | CANDIDATE (PROPOSED; decision pending) | A; I/security/governance; pilot Owner; Testing/Quality | `14-ai-development/adr/ADR-RUN-003-owner-worker-isolation-and-execution-boundary.md` | OUT_OF_SCOPE |
-| ADR-RUN-004 | CANDIDATE (DRAFT; no independent Owner approval recorded) | No independent Owner approval recorded; delegated operator recorded the draft | `14-ai-development/adr/ADR-RUN-004-typed-engineering-memory.md`; `ADR-RUN-004-typed-engineering-memory.en.md` | OUT_OF_SCOPE |
+| ADR-TEC-001 | `NOT_CREATED` | `13-engineering-decisions/` | Primary transactional database and transaction model. Corresponding initial recommendations: SQLite + WAL for single-node prototype, status `CANDIDATE / TO_VALIDATE`; PostgreSQL evolution path for multi-writer/remote database, status `CANDIDATE`. These are blueprint initial recommendations, not decisions in a created ADR. | `INDEX_ONLY` |
+| ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout. Corresponding initial recommendations: content-addressed local filesystem plus metadata, status `RECOMMENDED`; versioned SQL migrations and compatibility checks, status `RECOMMENDED`; transactional outbox plus durable DB-backed workers initially, status `CANDIDATE`. Blueprint line 90 separately records that the D/E/Storage atomic producer-admission, fence-installation, dependency-registration, and publication contract remains `OPEN` pending implementable operation semantics and tests; that item is not an initial recommendation for this ADR. | `INDEX_ONLY` |
+| ADR-TEC-003 | `NOT_CREATED` | `13-engineering-decisions/` | Lexical search engine selection. Corresponding initial recommendation: FTS5 first; Tantivy comparison, status `DECIDED / FROZEN`. This status qualification is limited to the blueprint table entry and does not mean this register has created an ADR body. | `INDEX_ONLY` |
+| ADR-TEC-004 | `NOT_CREATED` | `13-engineering-decisions/` | Vector index and hybrid retrieval architecture. Corresponding initial recommendation: embedded ANN (e.g. usearch) versus sqlite-vec, status `OPEN`. | `INDEX_ONLY` |
+| ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend. The blueprint's initial-recommendation table provides a recommendation only for the Embedding inference item: ONNX Runtime where compatible artifacts exist, status `CANDIDATE`. The blueprint provides no separate initial recommendation for the reranker inference backend; this register does not add or infer one. | `INDEX_ONLY` |
+| ADR-TEC-006 | `NOT_CREATED` | `13-engineering-decisions/` | Local generative inference backend and GPU scheduling. Corresponding initial recommendation: llama.cpp-compatible backend, status `CANDIDATE`. | `INDEX_ONLY` |
+| ADR-TEC-007 | `NOT_CREATED` | `13-engineering-decisions/` | BMCP encoding, transport, and schema compatibility. Corresponding initial recommendations: JSON initial candidate; binary alternative retained, status `OPEN / H-owned`; HTTP/local IPC adapter abstraction, status `OPEN / H-owned`. | `INDEX_ONLY` |
+| ADR-TEC-008 | `NOT_CREATED` | `13-engineering-decisions/` | Observability, audit, and diagnostics stack. The blueprint's initial-recommendation table provides a recommendation only for the Observability item: tracing + metrics facade; OpenTelemetry/Prometheus exporters, status `RECOMMENDED`. The blueprint provides no separate initial recommendation for audit or diagnostics; this register does not add or infer one. | `INDEX_ONLY` |
+| ADR-TEC-009 | `NOT_CREATED` | `13-engineering-decisions/` | Local deployment, process boundaries, and upgrade model. Corresponding initial recommendation: local modular monolith + optional inference worker, status `CANDIDATE`. This entry indexes blueprint TEC-016 Deployment; it is a distinct record from C-DEC-005, and the two must not substitute for one another. Each retains the scope and status established by its own source. | `INDEX_ONLY` |
+| ADR-TEC-010 | `NOT_CREATED` | `13-engineering-decisions/` | Backup, restore, encryption, and key management. The blueprint's initial-recommendation table includes a related secrets/crypto item: OS key store where available; vetted crypto libraries, status `OPEN / I-owned`. This initial recommendation covers only the secrets/crypto content expressly listed by the blueprint; the table provides no separate backup/restore initial recommendation, which this register does not invent or infer. | `INDEX_ONLY` |
 
-### 5.1 Original status preservation
+**Core ADR registration boundaries**
+
+1. Section 15 of the blueprint says that these ADRs are to be created after Owner review. Accordingly, this section registers the ten identifiers as `NOT_CREATED`, not as existing decision records.
+2. Initial recommendations and statuses in lines 643–660 of the blueprint are recorded only as topic qualifications. `DECIDED`, `FROZEN`, `RECOMMENDED`, `CANDIDATE`, `OPEN`, and their ownership qualifications retain their original blueprint scope and are not expanded by this register.
+3. This register does not create ten ADR bodies, replace Owner review, grant approval or freeze authority, or convert any initial recommendation into a normative decision.
+4. The blueprint's initial-recommendation table provides no separate backup/restore recommendation for `ADR-TEC-010`. This register retains only the expressly listed secrets/crypto recommendation and does not infer a backup or restore design.
+5. This section does not change the status of B's Fact/Claim identity record. `B-ADR-FACT-CLAIM-001` remains `BLOCKED`. The blueprint's line 91 qualification that the Fact/Claim ADR remains `ADR-BLOCKED` continues to apply: no schema or wire field depending on its unresolved choice may be frozen.
+
+## 7. Cross-partition ADR index
+
+The following entries belong to the `14-ai-development/adr/` partition. This table provides cross-partition navigation only; it does not modify their bodies, statuses, or governance effect.
+
+| ID | Status | Owning partition | Topic | Disposition |
+|---|---|---|---|---|
+| ADR-RUN-001 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+| ADR-RUN-002 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+| ADR-RUN-003 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+| ADR-RUN-004 | `CANDIDATE` | `14-ai-development/adr/` | Agent Runtime-related ADR. | `INDEX_ONLY` |
+
+### 7.1 Original status preservation
 
 ADR-RUN-001:
 
@@ -267,39 +265,26 @@ ADR-RUN-004:
 
 `DRAFT — no independent Owner approval recorded`.
 
-The register's `CANDIDATE` classification for these four entries is
-a normalized index classification, not a change to their original
-approval status.
+The register's `CANDIDATE` classification for these four entries is a normalized index classification, not a change to their original approval status.
 
-ADR-RUN-004 retains its existing Draft metadata and Candidate
-canonical status.
+ADR-RUN-004 retains its existing Draft metadata and Candidate canonical status.
 
 No RUN decision is approved by this register.
 
-## 6. Register change semantics
+## 8. Reading and interpretation limits
 
-The following values are used in the `This PR` column:
+1. Statuses in this register summarize source-record statuses; they are not independent approvals or rulings.
+2. `DECIDED` applies only to the decision scope expressly stated in its row.
+3. `CANDIDATE`, `RECOMMENDED`, `OPEN`, or `BLOCKED` qualifications in the same row must not be omitted because a narrower aspect is `DECIDED`.
+4. `NOT_CREATED` means only that the ADR body does not yet exist; it does not mean that its contents have been decided, approved, or frozen.
+5. `INDEX_ONLY` means that this register provides navigation only; it does not mean that the source file has been modified, approved, or reclassified.
+6. For cross-partition ADRs, the source records and their governance processes under `14-ai-development/adr/` prevail.
+7. When a source record changes, this register must be updated through a separate change, preserving row order, identifiers, and status qualifications between the Chinese and English versions.
 
-- `INDEX_ONLY`: status and evidence are indexed; underlying decision
-  remains unchanged.
-- `OUT_OF_SCOPE`: the record is referenced but not modified.
+## 9. Current register conclusion
 
-This PR does not:
+This register records navigation information for B-class decisions, the Fact/Claim identity record, C-class decisions, core architecture ADRs required by the blueprint but not yet created, and cross-partition ADRs. Each decision remains subject to its row-level qualifications.
 
-- Close any blocked decision.
-- Promote any candidate.
-- Revoke any existing decision.
-- Create any new normative architecture requirement.
-- Change any cross-owner approval boundary.
+All ten core architecture ADRs are currently `NOT_CREATED`: they have no ADR bodies and have not undergone Owner review. This register does not create, approve, or freeze them.
 
-## 7. Register maintenance
-
-Future changes to this register must:
-
-1. Reference the exact source document.
-2. Preserve the source decision identifier.
-3. Preserve the source owner's authority.
-4. Preserve candidate and blocked qualifications.
-5. Record supersession at the narrowest applicable scope.
-6. Never interpret a research-package merge as decision approval.
-7. Never infer an owner decision from silence or implementation activity.
+This register does not elevate the authority of candidates or recommendations, treat blocked matters as completed, or establish a new supersession relationship for any source record.
