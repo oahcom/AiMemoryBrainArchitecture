@@ -103,7 +103,7 @@ All five design documents carry `decision_status: Approved`, `normative_status: 
 
 | ID | Requirement | Current evidence | Status |
 |---|---|---|---|
-| MR-DEV-01 | Runtime activation must respect applicable Forget Fence state | Convergence document exists; code evidence not supplied | NOT ESTABLISHED |
+| MR-DEV-01 | Runtime activation must respect applicable Forget Fence state | Initial fail-closed Fence gate exists; end-to-end Runtime orchestration and conformance are not established | NOT ESTABLISHED |
 | MR-DEV-02 | Retrieval must respect fence-aware currentness | Convergence document exists; executable evidence not supplied | NOT ESTABLISHED |
 | MR-DEV-03 | Runtime behavior must conform to compiler output contracts | Not supplied | NOT ESTABLISHED |
 
@@ -111,7 +111,7 @@ All five design documents carry `decision_status: Approved`, `normative_status: 
 
 | ID | Item | Status | Closure condition |
 |---|---|---|---|
-| MR-OPEN-01 | Runtime module-to-source mapping | UNKNOWN | Source inspection |
+| MR-OPEN-01 | Runtime module-to-source mapping | PARTIAL | Complete mapping for the remaining Runtime/Compiler interfaces |
 | MR-OPEN-02 | Fence-aware activation executable verification | UNKNOWN | Positive and negative tests |
 | MR-OPEN-03 | Fence-aware retrieval executable verification | UNKNOWN | Currentness and stale-data tests |
 | MR-OPEN-04 | Compiler/Runtime integration verification | UNKNOWN | End-to-end integration tests |

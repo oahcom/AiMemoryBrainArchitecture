@@ -62,7 +62,7 @@ evidence:
     description: "python -X utf8 scripts/check_bilingual_docs.py with BASE_SHA=40afc35eb8, PR_BODY carrying BILINGUAL-MANIFEST: COMPLETE: PASS, 4 changed paths inspected, 0 new gaps, exit 0."
     verification_status: VERIFIED
   - type: local_test
-    description: "python -X utf8 scripts/ci/check_pr_body_path_claims.py --head <head>: 9/9 claims verified, 0 violations, exit 0."
+    description: "python -X utf8 scripts/ci/check_pr_body_path_claims.py --head <head>: 24/24 claims verified, 0 violations, exit 0."
     verification_status: VERIFIED
   - type: source_check
     description: "Symbols cited by the changed rows were located in the tree at the base commit: ActivationPolicyEngine::evaluate_candidate, decide_activation, VerifiedReadContext::verify_with_partitions, DerivedIndexWatermark, CandidateRecord, ActivationDecision, plus worker_isolation.rs and tests/retrieval_suppression.rs."
@@ -91,7 +91,7 @@ session_evidence:
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
     executed_prompt_sha256: "4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345"
     executed_prompt_bytes: 6487
-    executed_prompt_provenance: RECORDED_SNAPSHOT
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-044/session-evidence.md"
 
@@ -118,7 +118,7 @@ implementation:
   tests:
     - "PASS: local structural self-check on the exact head (paths, headings, links, encoding)"
     - "PASS: check_bilingual_docs.py on the exact head (exit 0)"
-    - "PASS: check_pr_body_path_claims.py (9/9 claims)"
+    - "PASS: check_pr_body_path_claims.py (24/24 claims)"
 
 review:
   required: true

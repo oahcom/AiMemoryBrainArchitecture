@@ -40,7 +40,7 @@ SHA-256: `4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345`
 
 Bytes: `6487`
 
-Provenance: `RECORDED_SNAPSHOT`
+Provenance: `NOT_VERIFIED`
 
 The prompt's first line is the mandatory tool-discovery reminder
 (`P0 Mandatory Reminder ...`), and the session answered with `CHANNEL: MCP-OK`,
@@ -70,7 +70,7 @@ memory-runtime primitives that exist.
   pairs, 0 broken relative links, UTF-8 without BOM, LF-only.
 - `scripts/check_bilingual_docs.py` with the exact base and head: PASS, 4
   changed paths inspected, 0 new gaps.
-- `scripts/ci/check_pr_body_path_claims.py`: 9/9 claims verified.
+- `scripts/ci/check_pr_body_path_claims.py`: 24/24 claims verified.
 - Source check: every cited symbol and file exists in the tree at the base
   commit.
 

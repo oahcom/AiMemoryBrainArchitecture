@@ -103,7 +103,7 @@ document_metadata:
 
 | ID | 要求 | 当前证据 | 状态 |
 |---|---|---|---|
-| MR-DEV-01 | Runtime 激活必须遵守适用的 Forget Fence 状态 | 已有 Convergence 文档；未提供代码证据 | NOT ESTABLISHED |
+| MR-DEV-01 | Runtime 激活必须遵守适用的 Forget Fence 状态 | 已有初始 fail-closed Fence 门禁；端到端 Runtime 编排与符合性尚未确立 | NOT ESTABLISHED |
 | MR-DEV-02 | 检索必须遵守 Fence-aware Currentness | 已有 Convergence 文档；未提供可执行证据 | NOT ESTABLISHED |
 | MR-DEV-03 | Runtime 行为必须符合 Compiler 输出契约 | 未提供 | NOT ESTABLISHED |
 
@@ -111,7 +111,7 @@ document_metadata:
 
 | ID | 项目 | 状态 | 关闭条件 |
 |---|---|---|---|
-| MR-OPEN-01 | Runtime 模块到源代码的映射 | UNKNOWN | 源代码检查 |
+| MR-OPEN-01 | Runtime 模块到源代码的映射 | PARTIAL | 补全剩余 Runtime/Compiler 接口的映射 |
 | MR-OPEN-02 | Fence-aware 激活的可执行验证 | UNKNOWN | 正向与负向测试 |
 | MR-OPEN-03 | Fence-aware 检索的可执行验证 | UNKNOWN | Currentness 与陈旧数据测试 |
 | MR-OPEN-04 | Compiler/Runtime 集成验证 | UNKNOWN | 端到端集成测试 |
