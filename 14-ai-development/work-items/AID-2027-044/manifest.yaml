@@ -48,6 +48,32 @@ scope:
     - "13-engineering-decisions/rt-evidence-ledger.md and architecture-freeze-v3-contract*"
     - "docs/governance/**, 00-governance/**, 14-ai-development/** except the narrowly scoped Session Evidence registration files 14-ai-development/work-items/AID-2027-044/manifest.yaml and 14-ai-development/work-items/AID-2027-044/session-evidence.md, and the single work-item registration line for AID-2027-044 in 14-ai-development/work-items/INDEX.md; prompt-v1.md is a frozen snapshot and must not be modified"
     - "scripts/**, .github/**"
+  authorization_erratum:
+    source: >-
+      The user-issued M15 第 7 轮 remediation instruction for PR #2873 at
+      frozen head 85db87deee09d628082be458df79fb8268b98692.
+    authority: >-
+      This is task-scoped user authorization for the registration corrections
+      listed below. It is not an Architecture Governance or Owner approval.
+    supersedes: >-
+      The blanket prohibition on modifying 14-ai-development/** in prompt-v1.md
+      is superseded only for the exact registration changes listed here.
+    authorized_registration_changes:
+      - "14-ai-development/work-items/AID-2027-044/manifest.yaml: add this authorization_erratum and maintain the work-item registration."
+      - "14-ai-development/work-items/AID-2027-044/session-evidence.md: maintain this work item's session evidence only."
+      - "14-ai-development/work-items/INDEX.md: modify only the AID-2027-044 registration row."
+    immutable_prompt_snapshot:
+      path: "14-ai-development/work-items/AID-2027-044/prompt-v1.md"
+      role: "Registered executed-prompt snapshot; not an editable work-item artifact."
+      sha256: "4345d99a3e5c5b98c335dc56130ce08c7f52750bc5ca5876d537f368495c9345"
+      bytes: 6487
+      blob_sha: "3f17bc519eea7451e5e654b8f2f1b91bc84c60cb"
+      modification_authorized: false
+    boundary: >-
+      No other path under 14-ai-development/** is authorized by this erratum.
+      No change to prompt-v1.md, 09-security-governance/**, scripts/**,
+      .github/**, crates/**, root 05-memory-runtime/**, or
+      13-engineering-decisions/** is authorized.
   contract:
     - "Every status word in the changed rows is backed by a symbol or file that exists at the declared base commit; PARTIAL is the strongest status claimed."
     - "Heading structure is unchanged from base and identical between the English and Chinese mirrors of each file."
