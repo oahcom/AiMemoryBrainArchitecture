@@ -1,8 +1,8 @@
 use memory_domain::{Memory, MemoryLifecycle, MemoryVersion, OpaqueId, ScopeKind, ScopeRef};
 use memory_storage::{CommitRequest, MemoryStorage};
 use memory_storage_sqlite::{
-    AntiRollbackAnchor, CanonicalFenceTargetKind, RecoveryProfile, RecoveryReport, RestoreOutcome,
-    SqliteMemoryStorage,
+    AnchorAuthKey, AntiRollbackAnchor, CanonicalFenceTargetKind, RecoveryProfile, RecoveryReport,
+    RestoreOutcome, SqliteMemoryStorage,
 };
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
@@ -142,6 +142,10 @@ fn fence_and_bind(store: &mut SqliteMemoryStorage, db: &Path, cursor: u64) -> An
     anchor
 }
 
+fn anchor_key() -> AnchorAuthKey {
+    AnchorAuthKey::new([0x42; 32]).unwrap()
+}
+
 fn prepare_backup(db: &Path, backup: &Path, anchor_file: &Path, count: u64) -> AntiRollbackAnchor {
     let anchor = {
         let mut store = open_store(db);
@@ -150,7 +154,12 @@ fn prepare_backup(db: &Path, backup: &Path, anchor_file: &Path, count: u64) -> A
     };
 
     copy_closed(db, backup);
-    SqliteMemoryStorage::write_anti_rollback_anchor(anchor_file, &anchor).unwrap();
+    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
+        anchor_file,
+        &anchor,
+        &anchor_key(),
+    )
+    .unwrap();
     anchor
 }
 
@@ -164,7 +173,7 @@ fn committed_prefix_survives_backup_restore_with_rpo_zero() {
     let mut live = open_store(&db);
 
     assert_eq!(
-        live.restore_backup_with_gate(&backup, &anchor_file),
+        live.restore_backup_with_authenticated_gate(&backup, &anchor_file, &anchor_key()),
         Ok(RestoreOutcome::Activated)
     );
 
@@ -231,11 +240,16 @@ fn replica_rollback_is_detected_and_refused() {
         fence_and_bind(&mut store, &db, 3)
     };
 
-    SqliteMemoryStorage::write_anti_rollback_anchor(&anchor_file, &anchor).unwrap();
+    SqliteMemoryStorage::write_authenticated_anti_rollback_anchor(
+        &anchor_file,
+        &anchor,
+        &anchor_key(),
+    )
+    .unwrap();
 
     let mut live = open_store(&db);
     assert!(live
-        .restore_backup_with_gate(&old_backup, &anchor_file)
+        .restore_backup_with_authenticated_gate(&old_backup, &anchor_file, &anchor_key())
         .is_err());
 
     assert_eq!(
@@ -265,7 +279,7 @@ fn recovery_evidence_is_repeatable_across_three_identical_runs() {
 
         let mut live = open_store(&db);
         assert_eq!(
-            live.restore_backup_with_gate(&backup, &anchor_file),
+            live.restore_backup_with_authenticated_gate(&backup, &anchor_file, &anchor_key()),
             Ok(RestoreOutcome::Activated)
         );
 
@@ -295,7 +309,7 @@ fn declared_profile_detects_an_out_of_budget_gap() {
 
     let mut live = open_store(&db);
     assert_eq!(
-        live.restore_backup_with_gate(&backup, &anchor_file),
+        live.restore_backup_with_authenticated_gate(&backup, &anchor_file, &anchor_key()),
         Ok(RestoreOutcome::Activated)
     );
 
