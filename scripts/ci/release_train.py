@@ -194,7 +194,7 @@ _GLOBAL_CONFLICT_RE = re.compile(
     re.IGNORECASE,
 )
 _NARRATIVE_CONFLICT_RE = re.compile(
-    r"(?:(?<![A-Za-z\-])(?:request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)|approv(?:e|ed|es|ing|al)[\s_-]+with[\s_-]+(?:changes|conditions|caveats)|approv(?:e|ed|es|ing)\b[^.\n]{0,60}\b(?:only\s+if|provided\s+that|assuming\s+that|contingent\s+(?:on|upon)|if\b|unless\b)|needs?[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|withhold(?:s|ing)?[\s_-]+approval|conditional(?:ly)?[\s_-]+approv\w*|subject[\s_-]+to\b|contingent[\s_-]+(?:on|upon)\b|reject(?:s|ed|ing|ion)?|blocked[\s_-]+by|do[\s_-]+not[\s_-]+merge|cannot[\s_-]+merge|not[\s_-]+ready[\s_-]+to[\s_-]+merge)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准|暂不批准|暂缓合入)",
+    r"(?:(?<![A-Za-z\-])(?:request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)|approv(?:e|ed|es|ing|al)[\s_-]+with[\s_-]+(?:changes|conditions|caveats)|approv(?:e|ed|es|ing)\b[^.\n]{0,60}\b(?:only\s+if|provided\s+that|assuming\s+that|contingent\s+(?:on|upon)|if\b|unless\b)|needs?[\s_-]+changes|not[\s_-]+approve(?:d)?|no[\s_-]+approve|withhold(?:s|ing)?[\s_-]+approval|conditional(?:ly)?[\s_-]+approv\w*|subject[\s_-]+to\b|contingent[\s_-]+(?:on|upon)\b|(?:i|we|this[\s_-]+review|the[\s_-]+reviewer)[\s_-]+reject(?:s|ed|ing)?|blocked[\s_-]+by|do[\s_-]+not[\s_-]+merge|cannot[\s_-]+merge|not[\s_-]+ready[\s_-]+to[\s_-]+merge)\b|驳回|打回|退回修改|需修改|需要修改|不通过|拒绝|有条件通过|有条件批准|暂不批准|暂缓合入)",
     re.IGNORECASE,
 )
 _STANDALONE_VERDICT_TOKENS = frozenset({
@@ -1212,8 +1212,6 @@ def run_release_train(
                         return
                     active_exception = sys.exc_info()[0] is not None
                     try:
-                        if _tx_checkpoint_path(lock_path).exists():
-                            return
                         ckpt = _load_tx_checkpoint(lock_path)
                         if ckpt and str(ckpt.get("today_branch") or "") == today_branch:
                             return
