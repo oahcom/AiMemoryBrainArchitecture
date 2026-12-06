@@ -245,7 +245,7 @@ Recommended architecture entry points:
 - [System Architecture Overview](01-system-architecture/system-overview.md) — mission, boundaries, logical architecture, and data flows.
 - [Component Map](01-system-architecture/component-map.md) — logical subsystem responsibilities and external participants.
 - [Responsibility Matrix](01-system-architecture/responsibility-matrix.md) — architecture ownership and responsibility boundaries.
-- [Architecture Roadmap](ARCHITECTURE_ROADMAP.md) — five architecture-specification milestones and logical module navigation; informative, not an implementation schedule.
+- [Architecture Roadmap](ARCHITECTURE_ROADMAP.md) — the canonical and normative architecture roadmap for strategic direction, five architecture-specification milestones, and logical module navigation within its declared scope; not an implementation schedule.
 - [V3 Architecture Freeze Contract](13-engineering-decisions/architecture-freeze-v3-contract.en.md) — normative V3 architecture decisions within their approved scope.
 - [RT Evidence Ledger](13-engineering-decisions/rt-evidence-ledger.md) — informative validation evidence and outstanding gaps; not a replacement for the V3 contract.
 - [Bilingual Documentation Policy](00-governance/bilingual-documentation-policy.md) — requirements for Chinese/English architecture changes.
@@ -258,7 +258,7 @@ Recommended architecture entry points:
 - [系统架构总览](01-system-architecture/system-overview.md) — 项目使命、边界、逻辑架构和数据流。
 - [组件地图](01-system-architecture/component-map.md) — 逻辑子系统职责和外部参与方。
 - [职责矩阵](01-system-architecture/responsibility-matrix.md) — 架构所有权与职责边界。
-- [架构路线图](ARCHITECTURE_ROADMAP.md) — 五个架构规范里程碑和逻辑模块导航；属于说明性路线图，不是实现排期。
+- [架构路线图](ARCHITECTURE_ROADMAP.md) — 在其声明范围内确立战略方向、五个架构规范里程碑和逻辑模块导航的规范性权威架构路线图；不是实现排期。
 - [V3 架构冻结契约](13-engineering-decisions/architecture-freeze-v3-contract.md) — 在批准范围内具有规范效力的 V3 架构决策。
 - [RT 证据台账](13-engineering-decisions/rt-evidence-ledger.md) — 说明性验证证据与未完成缺口，不替代 V3 契约。
 - [双语文档政策](00-governance/bilingual-documentation-policy.md) — 中英文架构变更要求。

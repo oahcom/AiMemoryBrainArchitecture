@@ -54,7 +54,7 @@ PR: `#2855`
 
 Base commit: `40afc35eb83761aa0f64dac893198bb064542a49`
 
-Frozen head under review: `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`
+Frozen head under review: `691d53df19fa0b100b4a4b1ae84fafdee5268f29`
 
 Scope: documentation-only architecture alignment and Work Item evidence registration.
 
@@ -87,7 +87,8 @@ check_bilingual_docs.py
 The operator reports that BASE_SHA and HEAD_SHA were explicitly supplied:
 
 - BASE_SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
-- HEAD_SHA: `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`
+- HEAD_SHA used by this historical bilingual-check run: `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`
+- This historical check is not evidence of a PASS on the later frozen R1 review target `691d53df19fa0b100b4a4b1ae84fafdee5268f29`.
 
 Reported output:
 
@@ -111,7 +112,8 @@ This failure was reported before adding the Work Item ID field and this evidence
 ## Work performed in this session
 
 1. Confirmed that GitHub MCP, Remote Node MCP, and Session Orchestration MCP were mounted and invoked.
-2. Read the frozen `ARCHITECTURE_ROADMAP.md` at `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`.
+2. Read `ARCHITECTURE_ROADMAP.md` at the earlier inspected PR commit `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`. This earlier read is historical context and is not the frozen R1 review target.
+3. The frozen R1 review target is the immutable PR commit recorded in `review.reviewed_head_sha`.
 3. Read GOV-DOC-001 and confirmed the bilingual documentation requirements.
 4. Prepared the same-file bilingual approach: preserve the English roadmap and append the Chinese §1–§8 counterpart.
 5. Kept all three `bilingual_counterpart` values as `null`; no separate counterpart file is declared.
@@ -126,7 +128,7 @@ The local `oachom-local` worktree inspected during this session was not at the f
 b3afec4ffa9aa80adb5750b437c5431e48b1411a
 ```
 
-It also contained unrelated untracked files. Therefore, no local command result from that worktree is claimed as verification of frozen PR head `d53c1dc11fdd9e5cbf7b12bbe0477904c5b8c0d4`.
+It also contained unrelated untracked files. Therefore, no local command result from that worktree is claimed as verification of frozen PR head `691d53df19fa0b100b4a4b1ae84fafdee5268f29`.
 
 The following values remain pending operator calculation:
 

@@ -1,94 +1,80 @@
----
-document_metadata:
-  steward: "Architecture Governance"
-  domain: ai-development
-  role: work-record
-  lifecycle:
-    approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version:
-        scheme: git
-        value: null
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference: []
-      revocation: null
-    evidence_verification:
-      verification_status: Unverified
-      last_verified_date: "2026-12-06"
-      last_verification_note: "Prompt snapshot for the M01 architecture-roadmap bilingual alignment and evidence-registration work."
-    usage_status: Active
-    modification_status: Modified
-    supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
-    archival:
-      archived_date: null
-      archival_reason: null
-      archival_reference: null
-  authority:
-    canonical_status: Non-Canonical
-    canonical_scope: null
-    canonical_scope_id: null
-    canonical_scope_keywords: []
-    canonical_conflict_status: None
-    canonical_conflict_resolution: null
-    normative_status: Informative
----
-
-# AID-2027-046 prompt v1 — M01 architecture roadmap bilingual alignment and evidence registration
+# AID-2027-046 prompt v1 — M01 architecture roadmap and evidence correction
 
 ## Objective
 
-Resolve the two documentation and evidence-registration findings raised by the independent R1 review of PR #2855, frozen head `28d62748555564208fa6e861913781e022d3bfa0`, based on `40afc35eb83761aa0f64dac893198bb064542a49`.
+Resolve the two P1 findings raised by the independent R1 review of PR #2855:
+
+1. Align the two README descriptions of `ARCHITECTURE_ROADMAP.md` with the roadmap's existing Canonical / Normative authority classification.
+2. Restore the prompt snapshot as raw execution-prompt evidence and correct the prompt and review evidence records without fabricating historical execution or verification facts.
+
+The review target is PR #2855 in `oahcom/AiMemoryBrainArchitecture`, based on `40afc35eb83761aa0f64dac893198bb064542a49`. The exact commit reviewed is bound by the corresponding GitHub review record and the manifest's `review.reviewed_head_sha`; do not hard-code a mutable PR head into this prompt.
 
 ## Scope
 
-1. Preserve the existing English text and structure of `ARCHITECTURE_ROADMAP.md`.
-2. Add a complete Chinese counterpart in the same file, after the English text, separated by `---`, with the heading `# 架构路线图（中文对照）`.
-3. Translate sections §1–§8 in matching order and numbering. Preserve all stable technical identifiers, paths, AID identifiers, field names, enum values, and status tokens exactly.
-4. Preserve the original meaning, authority boundaries, caveats, non-guarantees, milestone exit conditions, and status classifications. Do not introduce commitments or maturity claims absent from the English source.
-5. Keep `bilingual_counterpart.source`, `bilingual_counterpart.en`, and `bilingual_counterpart.zh-CN` as `null`; no independent counterpart file is created.
-6. Add an explicit bilingual-format statement near the beginning of `ARCHITECTURE_ROADMAP.md`, explaining that both language versions are in the same file and that the three counterpart metadata values remain `null`.
-7. Create the three Work Item records under `14-ai-development/work-items/AID-2027-046/`: this prompt snapshot, `manifest.yaml`, and `session-evidence.md`.
-8. Include the implementing session UUID `6b151123-6eb8-83ee-b093-185b1b5e8ce9` in the manifest and evidence record.
-9. Record the reported verification commands and results without representing operator-reported output as a fresh execution by this worker.
-10. Leave the prompt digest, byte count, and Git blob SHA as `__PENDING__` until the operator mechanically calculates and fills them.
+1. Update only the two roadmap descriptions in `README.md`:
+   - The English Architecture Roadmap entry in the repository navigation section.
+   - The corresponding Chinese 架构路线图 entry.
+2. Describe the roadmap as Canonical / Normative within its declared scope. Preserve the distinction between the roadmap's strategic direction and milestone authority and the detailed technical requirements governed by their applicable approved contracts.
+3. Remove the entire `document_metadata` front matter from `14-ai-development/work-items/AID-2027-046/prompt-v1.md`. The prompt file must contain only the raw prompt text, beginning with this heading.
+4. Remove commit-specific frozen-head references from this prompt. Identify the review target by PR #2855 and let the immutable GitHub review record identify the exact reviewed commit.
+5. Correct `manifest.yaml` and `session-evidence.md` so the review target and historical verification records are not conflated.
+6. Preserve all historical operator-reported test results as historical reports. Do not change the commit identifier of a historical test run merely to make it match a later PR head.
+7. Keep prompt digest, byte count, and Git blob SHA pending until the final prompt bytes are persisted and mechanically measured.
 
 ## Boundaries
 
-- Allowed paths: `ARCHITECTURE_ROADMAP.md`, `README.md`, and `14-ai-development/work-items/AID-2027-046/`.
-- Do not create `ARCHITECTURE_ROADMAP.zh-CN.md` or any other new root-level counterpart.
-- Do not modify `scripts/**`, `.github/**`, `00-governance/**`, `crates/**`, `benchmarks/**`, or files belonging to other work items or tracks.
-- You may adjust only `lifecycle.approval.approval_applicability` and `lifecycle.modification_status` when explicitly permitted by Rule L1 and supported by the applicable change context.
-- Do not change `authority.canonical_status`, `authority.normative_status`, or `lifecycle.approval.approved_version`.
-- Do not alter historical approval records, including the recorded approver, decision date, approval scope, evidence references, or revocation history.
-- Do not change architecture contracts, implementation behavior, CI rules, or test logic.
-- Do not invent a bilingual counterpart path, approval, exception, hash, byte count, CI result, or test result.
-- Do not claim that a documentation gate or Session Evidence Gate passed unless its actual output is available after the changes and required mechanical fields are filled.
+- Allowed paths:
+  - `ARCHITECTURE_ROADMAP.md`
+  - `README.md`
+  - `14-ai-development/work-items/AID-2027-046/**`
+- Do not modify `00-governance/**`, `scripts/**`, `.github/**`, `crates/**`, `benchmarks/**`, or files belonging to other work items or tracks.
+- Do not change `authority.canonical_status`, `authority.normative_status`, `lifecycle.approval.approved_version`, or historical approval records.
+- Do not create a separate Chinese roadmap file.
+- Do not change the three `bilingual_counterpart` values from `null`.
+- Do not change architecture contracts, runtime behavior, CI rules, or test logic.
+- Do not invent hashes, byte counts, approvals, evidence exemptions, test results, or review outcomes.
+
+## Prompt evidence integrity
+
+A `prompt-v*.md` file is an immutable execution-prompt snapshot: it is evidence, not an ordinary governed document. It must contain the exact prompt bytes and must not have `document_metadata` prepended.
+
+The sibling manifest must pin the final prompt bytes using:
+- `prompt_sha256`
+- `prompt_bytes`
+- `prompt_file_blob_sha`
+
+The corresponding executed-prompt fields must describe the prompt that was actually executed. Do not claim that a newly authored or edited prompt was executed unless that execution is independently established.
+
+Keep the manifest pin fields as `__PENDING__` until the final prompt text has been persisted and the operator has mechanically calculated the digest, byte count, and Git blob SHA. Then replace the placeholders with the actual measured values. Do not estimate or copy values from an earlier prompt version.
+
+The repository's evidence-exemption policy requires an exact-path entry under `evidence_exemptions` in `00-governance/document-scope-registry.yaml`. This work item does not authorize modifying that governance file. If the exact exemption for `14-ai-development/work-items/AID-2027-046/prompt-v1.md` is absent, report the document-management gate as BLOCKED pending separately authorized governance work. Do not claim a pass and do not broaden this task's scope.
+
+## Review-head and historical-evidence rules
+
+- `review.reviewed_head_sha` identifies the immutable commit actually reviewed. It is not a symbolic reference to the PR's moving head.
+- For this R1 review, use the exact commit SHA associated with the review target recorded by GitHub.
+- A later PR update requires a new review against the new immutable commit. Do not rewrite an earlier review record to imply that it reviewed a commit that did not yet exist.
+- Session evidence must distinguish the frozen review target from earlier reads and historical test runs.
+- Preserve the exact HEAD used by each historical verification command. A check run against an earlier commit is not evidence that the later frozen head passed that check.
+- Use PR #2855 as the stable navigation reference. Use the immutable GitHub review/check record and its commit ID as the exact historical binding.
 
 ## Acceptance criteria
 
-1. English §1–§8 remains intact and in its original order.
-2. Chinese §1–§8 follows the English text and matches its section numbering, structure, tables, status vocabulary, scope, and normative force.
-3. Stable identifiers and paths are unchanged in both language versions.
-4. The bilingual-format statement accurately describes the same-file bilingual layout and null counterpart metadata.
-5. No separate Chinese roadmap file is created.
-6. `manifest.yaml` contains `work_item_id: AID-2027-046`, the required base SHA, `tracking_issue: null`, the implementing session UUID, `session_reference_status: RECORDED`, the prompt path, and the three operator-fillable `__PENDING__` values.
-7. The `session_evidence` entry uses `issue_refs: []`, not a non-empty inline list.
-8. `session-evidence.md` contains the exact line `implementing_ai_session: 6b151123-6eb8-83ee-b093-185b1b5e8ce9` and records the reported commands and outputs accurately.
-9. PR #2855 body contains the Work Item ID field, `Related issue(s): NONE`, the empty per-Issue mapping table with header and separator only, the same-file bilingual declaration, and the six-question review summary.
-10. No implementation, production-readiness, or unverified CI claim is introduced.
+1. The two README roadmap entries describe the roadmap as Canonical / Normative within its declared scope, in both English and Chinese.
+2. Other README classifications, including the README's own informative-entry-point status and the RT Evidence Ledger's informative status, remain unchanged.
+3. `prompt-v1.md` contains only raw prompt text and has no `document_metadata` front matter.
+4. This prompt contains no commit-specific frozen-head SHA.
+5. The manifest records the exact immutable commit reviewed by R1 in `review.reviewed_head_sha`.
+6. Session Evidence distinguishes the R1 review target from earlier document reads and historical test-run commits.
+7. Historical verification commands and outputs are not rewritten to imply they ran against a different commit.
+8. Prompt digest, byte count, and blob SHA are mechanically calculated from the final persisted prompt bytes before prompt-pin verification is claimed.
+9. The exact-path evidence exemption is verified. If it is absent and cannot be added within the authorized scope, the document-management gate is reported BLOCKED.
+10. No out-of-scope file is changed and no unverified gate result is represented as PASS.
 
 ## Verification boundary
 
-The operator reported:
-- `check_document_management.py --require-changed origin/main` → `PASS`.
-- `check_bilingual_docs.py` with explicit BASE_SHA and HEAD_SHA → `PASS (2 changed paths inspected)`, `0 new gaps`.
-- Session Evidence Gate → failed because the PR body lacked a Work Item ID field and no `AID-YYYY-NNN(N)` identifier appeared in its body.
+The operator-reported results already present in the evidence record remain historical reports. They are not fresh verification of the current PR head.
 
-These are operator-reported results. They must not be represented as freshly executed by this worker. The pending prompt metadata must be mechanically filled before claiming prompt-pin verification.
+Run the applicable document-management, bilingual-document, manifest-schema, prompt-blob-pin, and Session Evidence checks against the actual final commit before reporting their outcomes.
+
+Report each check as PASS, FAIL, BLOCKED, or NOT RUN according to its actual result. Do not infer a pass from a prior commit, a drafted replacement block, or an unverified local worktree.
