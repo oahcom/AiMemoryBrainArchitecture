@@ -177,9 +177,17 @@ document_metadata:
 - **超窗语义：** 在达到或超过期限后，携带相同完整元组和裸 Key 的请求 MUST 被拒绝，原因是幂等身份已过期。MUST NOT 将其视为新事件、新 reservation、可披露结果的 Duplicate，或重复副作用的授权。新逻辑操作必须使用新的幂等 Key 和新的逻辑操作身份。不得通过更改 digest 使过期身份重新生效。
 - **期限未定义或不可用：** 如果 owning policy 在 admission 前未定义有限且安全的期限、无法验证其值，或无法建立权威时间基准，H MUST fail-closed 并拒绝 admission。如果 admission 后期限或其执行机制不可用，H MUST NOT 假设已经过期，也不得使用相同元组/Key 接纳新事件；必须保留 reservation/tombstone，并返回不披露信息的 Unknown/Pending 或 policy-unavailable 结果，直到能够进行权威解析。
 
-记录及 replay-protection tombstone MUST 至少保留整个声明期限。Tombstone MUST 保留足够信息，以便在过期后拒绝相同完整元组/Key 的复用。响应正文、telemetry、payload material 或其他非身份数据过期，不允许复用 Key。完整回执的删除或压缩 MUST NOT 移除将过期身份视为新事件的保护。如果策略无法证明 tombstone 可以安全丢弃，则 tombstone 必须继续保留；记录缺失绝不构成旧身份可以重新使用的证据。
+**永久不可复用索引：** 权威 H ledger MUST 为每个已准入的完整 `HIdempotencyIdentity` 维护持久、线性化、不可驱逐的身份占用条目。该条目 MUST 保留精确规范元组编码（或抗碰撞索引值，并且每次命中时强制验证完整元组），以及不可变 admission identity 和 `replay_expires_at`。仅保存无法验证完整元组的 digest 索引不合格。该条目不是有 TTL 的缓存。
 
-本节明确规定的 admission-relative 期限、边界比较、过期 Key 拒绝以及未定义期限时 fail-closed 行为，是本文新增的规范性设计约束。本节不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
+完整回执及其重放保护墓碑 MUST 至少保留整个声明的重放期限。期限结束后，H MAY 将完整回执/墓碑压缩为永久不可复用索引，但 MUST NOT 删除身份占用条目。压缩 MUST 按照先持久化永久索引、后删除完整墓碑或回执的顺序执行。如果存储系统不能原子完成迁移，安全顺序是：先持久写入并验证永久索引条目，再删除较大的记录。如果任一步骤结果未知，必须保留较大的记录并 fail-closed；绝不能根据记录缺失推断迁移已成功。
+
+每次 admission 和 recovery lookup MUST 在创建 reservation 前查询权威索引。若完整元组精确匹配且 `replay_expires_at` 已到达或已超过，则无论 request digest 是否相同、完整回执是否仍然存在，都 MUST 拒绝该过期身份。若精确匹配但尚未到期，只能解析到原 reservation/回执，不能创建第二个操作。非匹配元组依照 §3 属于独立身份，MUST NOT 披露其他条目的信息。
+
+永久索引条目 MUST 跨越重启、副本替换、备份/恢复、ledger 迁移和策略变更而保留。不得将其作为存储优化而驱逐、过期、重置、按分区裁剪或删除。索引规模随历史上准入的不同身份数量增长；本文不声称存在有限的全局存储上界。实现 MAY 使用更紧凑的表示，但 MUST 保留精确身份匹配和永久不可复用语义。如果配额、容量、损坏、复制滞后或索引不可用导致无法可靠查询或持久插入，H MUST fail-closed 并拒绝新 admission，或返回不披露信息的 Unknown/Pending；MUST NOT 驱逐旧条目，也 MUST NOT 将未登记身份视为新身份。
+
+响应正文、telemetry、payload material 或其他非身份数据过期，不允许复用 Key。完整回执的删除或压缩 MUST NOT 移除将过期身份视为新事件的保护。完整回执或墓碑缺失绝不构成身份可复用的证据；永久索引才是既有未过期 reservation 与过期身份的必要正向证据。
+
+本节明确规定的 admission-relative 期限、边界比较、过期 Key 拒绝、永久不可复用索引以及未定义期限时 fail-closed 行为，是本文新增的规范性设计约束。本节不声称 BMCP 1.2.17 此前已经固定重放时长或编码过期状态。
 
 - H 协议回执/重放元数据保存在 H 所有的持久 ledger。业务变更、immutable domain version、CAS、idempotency record 和 canonical commit sequence 由 Storage 所有，并遵循 AID-2026-098。
 - H admission receipt 不证明 Storage 业务提交。Storage prepared receipt 本身也不是 G Applied。
@@ -289,9 +297,9 @@ Conflict 判定在权威 H ledger 执行，必须先完成规范命名空间构�
 
 本文不定义 Storage schema、数据库事务、WAL/fsync profile、COC same-GID 协议、VisibilityPointer 或 PublicationReceipt；这些属于 Storage/AID-2026-098。本文不定义 CSubmitOutcome 或 G Applied 语义、D namespace canonicalization/Fence generation、I policy、密码 Key/签名/hash/canonical JSON/entropy profile，也不设固定去重 TTL。不声称生产多副本线性化、持久重放、崩溃恢复或 runtime conformance。
 
-本次修订定义的命名空间编码、principal/tool 命名空间维度、admission-relative 重放期限及过期 Key 拒绝规则，均是本文提出的新设计约束。它们不修改也不声称已获批准的 BMCP 1.2.17 线缆/Schema 基线。采用这些约束需要适用的 H/I 和跨 Owner 审查及批准。
+本次修订定义的命名空间编码、principal/tool 命名空间维度、admission-relative 重放期限、永久不可复用索引及过期 Key 拒绝规则，均是本文提出的新设计约束。它们不修改也不声称已获批准的 BMCP 1.2.17 线缆/Schema 基线。采用这些约束需要适用的 H/I 和跨 Owner 审查及批准。
 
-未决事项：H/I 接受 Key/receipt profile；AID-2026-098 精确 Storage pin 和保留映射；H Attempt ID ↔ C/G DeliveryAttempt 映射；C/G/H 接受 digest/final-boundary join；D/I replay callback 证据；Owner 接受 H admission 线性化；接受新的命名空间编码及重放期限约束。
+未决事项：H/I 接受 Key/receipt profile；AID-2026-098 精确 Storage pin 和保留映射；H Attempt ID ↔ C/G DeliveryAttempt 映射；C/G/H 接受 digest/final-boundary join；D/I replay callback 证据；Owner 接受 H admission 线性化；永久索引 Schema、精确匹配查找、原子压缩、不可驱逐、容量/背压和备份/恢复行为；永久不可复用不变量跨副本与恢复持续成立的证据；接受新的命名空间编码及重放期限约束。
 
 ## 11. 审查检查点
 
@@ -303,7 +311,7 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 | HIR-02 | Producer 每个逻辑操作生成一个 Key，并在重试中保留 | timeout/reconnect 轮换 Key | DOCUMENTED_ONLY |
 | HIR-03 | Principal 和 tool 是明确的命名空间维度；Session 和 Attempt 不属于命名空间；每次传输执行拥有独立 Attempt | principal/tool 缺失，或 Session/Attempt 将同一逻辑操作拆分 | DOCUMENTED_ONLY |
 | HIR-04 | NFC、大小写敏感的组成部分规则以及带版本、tag 和长度分隔的编码防止拼接歧义；tenant 和 authority 隔离得到执行 | 有歧义拼接、静默规范化、跨 scope 别名或跨 authority 查找 | DOCUMENTED_ONLY |
-| HIR-05 | 去重从 H durable reservation 开始；重放期限以 admission 为起点；tombstone 执行完整期限和过期 Key 拒绝 | 仅内存去重、将未定义期限视为有限期限，或将过期身份接纳为新事件 | EVIDENCE_REQUIRED |
+| HIR-05 | 去重从 H durable reservation 开始；重放期限以 admission 为起点；完整墓碑保留整个期限；压缩后由永久、精确匹配、不可驱逐的身份占用索引拒绝所有过期身份，并在恢复后保留 | 仅内存去重、将未定义期限视为有限期限、期限内删除墓碑、索引条目被驱逐/丢失/无法验证，或过期身份被接纳为新事件 | EVIDENCE_REQUIRED |
 | HIR-06 | Storage mutation、version/CAS、idempotency receipt、commit sequence 遵循 AID-2026-098 原子边界 | H 自创 Storage 原子性或部分写被视为提交 | EVIDENCE_REQUIRED |
 | HIR-07 | H admission LP 是持久唯一 reservation；domain-effect LP 归 Storage | admission 与业务提交混淆 | DOCUMENTED_ONLY |
 | HIR-08 | 并发相同身份的竞争只产生一个逻辑操作和持久回执 | 双赢家或无可恢复赢家 | EVIDENCE_REQUIRED |
@@ -320,6 +328,6 @@ PASS/FAIL 必须针对精确文档版本和证据记录。DOCUMENTED_ONLY 可通
 
 ## 12. 当前处置
 
-**仅为已文档化候选。** 本提案分离 H 幂等、C outcome、G Applied、D Fence、I 授权和 Storage 原子性边界；不证明跨 Owner 接受、不证明 AID-2026-098 已可用/pin，也不证明实现符合。所有 EVIDENCE_REQUIRED 检查点保持 OPEN。本文件不修改 runtime、validator、schema、workflow、部署或 Issue 状态。
+**仅为已文档化候选。** 本提案分离 H 幂等、C outcome、G Applied、D Fence、I 授权和 Storage 原子性边界；不证明跨 Owner 接受、不证明 AID-2026-098 已可用/pin，也不证明实现符合。所有 EVIDENCE_REQUIRED 检查点保持 OPEN。永久不可复用索引及其保留、查找、压缩、容量和恢复行为同样属于 EVIDENCE_REQUIRED，仍保持 OPEN。本文件不修改 runtime、validator、schema、workflow、部署或 Issue 状态。
 
-本次修订提出的命名空间组成与规范编码、principal/tool 身份维度、admission-relative 重放期限、过期身份拒绝及未定义期限时 fail-closed 行为，均仅是本文提出的规范性设计约束。不得将其表述为此前已经批准的 BMCP 1.2.17 事实或已批准的线缆/Schema 变更。
+本次修订提出的命名空间组成与规范编码、principal/tool 身份维度、admission-relative 重放期限、永久不可复用索引、过期身份拒绝及未定义期限时 fail-closed 行为，均仅为本文提出的规范性设计约束。不得将其表述为此前已经批准的 BMCP 1.2.17 事实或已批准的线缆/Schema 变更。
