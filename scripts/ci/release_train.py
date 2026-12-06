@@ -191,8 +191,9 @@ _AUTHORITATIVE_VERDICT_KEYS = frozenset({"final verdict", "verdict", "最终裁�
 _VERDICT_JSON_RE = re.compile(r'"(?:final[\s_-]+)?verdict"\s*:\s*"([^"]+)"', re.IGNORECASE)
 _GLOBAL_CONFLICT_RE = re.compile(
     r"(?:(?<![A-Za-z\-])(?:"
-    r"cannot[\s_-]+approve|do[\s_-]+not[\s_-]+approve|don't[\s_-]+approve|not[\s_-]+approved?|no[\s_-]+approve|unable[\s_-]+to[\s_-]+approve"
+    r"cannot[\s_-]+approve|do[\s_-]+not[\s_-]+approve|don't[\s_-]+approve|not[\s_-]+approved?|no[\s_-]+approv(?:e|ed|al)|unable[\s_-]+to[\s_-]+approve"
     r"|withhold(?:s|ing)?[\s_-]+approval"
+    r"|approval\b[^.\n]{0,40}\b(?:(?:is|was|remains|will[\s_-]+be)[\s_-]+)?(?:not[\s_-]+(?:granted|given|issued|approved)|denied|refused|withheld|revoked)\b"
     r"|request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|needs?[\s_-]+changes"
     r"|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)"
     r"|approv(?:e|ed|es|ing|al)[\s_-]+(?:with[\s_-]+(?:changes|conditions|caveats)|(?:(?:is|was|remains|has[\s_-]+been)[\s_-]+)?(?:conditional|contingent|subject[\s_-]+to|revoked|withdrawn|rescinded))"

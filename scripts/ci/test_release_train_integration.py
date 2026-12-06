@@ -1126,5 +1126,47 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
                 f"unexpected false positive: {benign!r}",
             )
 
+    def test_p1_negative_approval_noun_forms(self):
+        try:
+            from scripts.ci.release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+        except ImportError:
+            from release_train import (
+                _GLOBAL_CONFLICT_RE,
+                parse_strict_final_verdict,
+            )
+
+        for sample in (
+            "Conclusion: No approval is granted until the missing rollback test is added.",
+            "Approval is not granted because the required evidence is missing.",
+            "Approval was withheld pending evidence.",
+        ):
+            self.assertIsNotNone(
+                _GLOBAL_CONFLICT_RE.search(sample),
+                f"expected negative approval conflict match for: {sample!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{sample}\n\nFinal Verdict: APPROVE")
+            self.assertFalse(
+                ok,
+                f"parse_strict_final_verdict should reject: {sample!r} (got ok={ok}, reason={reason!r})",
+            )
+
+        for benign in (
+            "Approval was granted. Missing test is not granted exemption.",
+            "Approval was granted. Tested with conditions in staging.",
+            "Conclusion: Verified that invalid symlinks are rejected by O_NOFOLLOW.",
+        ):
+            self.assertIsNone(
+                _GLOBAL_CONFLICT_RE.search(benign),
+                f"unexpected false positive on benign prose: {benign!r}",
+            )
+            ok, reason = parse_strict_final_verdict(f"{benign}\n\nFinal Verdict: APPROVE")
+            self.assertTrue(
+                ok,
+                f"parse_strict_final_verdict should allow benign prose: {benign!r} (got reason={reason!r})",
+            )
+
 if __name__ == "__main__":
     unittest.main()
