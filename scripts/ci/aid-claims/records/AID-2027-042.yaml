@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-042
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2888
+  source_branch: docs/pure-arch-m12-tech-reality-001c
+  created_at: "2026-12-06T10:05:13Z"
+  expires_at: "2026-12-20T10:05:13Z"
+  nonce: "e9230f229fb01b18a40491751461a0a9"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-042/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-042
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
