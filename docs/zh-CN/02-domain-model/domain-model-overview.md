@@ -271,7 +271,7 @@ FactRevision 是该 Attestation 的不可变版本。
 每个 FactRevision MUST 引用：
 
 - 精确 FactRef 和 FactRevisionRef。
-- 被 Attest 的精确 ClaimRevisionRef。
+- 被 Attest 的一个或多个精确、不可变的 ClaimRevisionRef。
 - 精确 EvidenceRef。
 - 精确 ProvenanceRef。
 - ScopeRef 及适用的可见性约束。
@@ -357,9 +357,9 @@ Attestation Method 身份只能证明调用了哪个声明程序，不能证明�
 | Claim | Domain Model | 具有稳定 ClaimRef 和不可变 ClaimRevision 历史的命题身份 |
 | ClaimRevision | Domain Model / D | 具有精确 Parent、Evidence 和 Provenance 引用的不可变命题状态 |
 | Fact | Domain Model / I Governance | 独立的受治理 Attestation 身份；不是客观真理，也不是 Verified Claim 的别名 |
-| FactRevision | Domain Model / D | 不可变 Attestation 状态，绑定精确 ClaimRevisionRef、Evidence、Provenance、Scope、Attestor、Method/Version 和 I 授权决定 |
+| FactRevision | Domain Model / D | 不可变 Attestation 状态，绑定一个或多个精确、不可变的 ClaimRevisionRef，以及 Evidence、Provenance、Scope、Attestor、Method/Version 和 I 授权决定 |
 
-Claim 与 Fact 具有独立身份。FactRevision 引用精确 ClaimRevision 值，不得使用当前 Claim Head 替代历史引用。
+Claim 与 Fact 具有独立身份。每个 FactRevision 均引用一个或多个精确、不可变的 ClaimRevisionRef，不得使用当前 Claim Head 替代历史引用。
 
 D 拥有规范持久化和 Revision 机制。I 拥有 Attestor 授权和治理策略。B 拥有领域语义。
 
@@ -580,7 +580,7 @@ Claim 与 Fact 的概念区分、稳定 Claim 身份与不可变 ClaimRevision �
 | 保持命题身份的 Revision 之间使用稳定 ClaimRef | DECIDED FOR CONVERGENCE |
 | ClaimRevision 不可变且可通过精确引用寻址 | DECIDED FOR CONVERGENCE |
 | FactRef 和 FactRevisionRef 独立于 Claim 身份 | DECIDED FOR CONVERGENCE |
-| FactRevision 绑定准确 ClaimRevision、Evidence、Provenance、Scope、Attestor 和 Method/Version | DECIDED FOR CONVERGENCE |
+| FactRevision 绑定一个或多个精确、不可变的 ClaimRevisionRef，以及 Evidence、Provenance、Scope、Attestor 和 Method/Version | DECIDED FOR CONVERGENCE |
 | FactRevision 绑定 I AuthorizationDecisionRef | DECIDED FOR CONVERGENCE |
 | Claim 身份分类遵循 §2.4 | DECIDED FOR CONVERGENCE |
 | Fact/Claim 物理 Schema | NOT APPROVED |

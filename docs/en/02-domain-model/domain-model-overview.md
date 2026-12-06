@@ -343,9 +343,9 @@ These values are not interchangeable.
 | Claim | Domain Model | Proposition identity with stable ClaimRef and immutable ClaimRevision history |
 | ClaimRevision | Domain Model / D | Immutable proposition state with exact parent, evidence and provenance references |
 | Fact | Domain Model / I Governance | Independent governed Attestation identity; not objective truth or a Verified Claim alias |
-| FactRevision | Domain Model / D | Immutable Attestation state bound to exact ClaimRevisionRef, Evidence, Provenance, Scope, Attestor, Method/Version and I authorization decision |
+| FactRevision | Domain Model / D | Immutable Attestation state bound to one or more exact immutable ClaimRevisionRef values, Evidence, Provenance, Scope, Attestor, Method/Version and I authorization decision |
  
-Claim and Fact have independent identities. FactRevision references exact ClaimRevision values and never substitutes a current Claim head for a historical reference.
+Claim and Fact have independent identities. Each FactRevision references one or more exact immutable ClaimRevisionRef values and never substitutes a current Claim head for a historical reference.
 
 D owns canonical persistence and revision mechanics. I owns Attestor authorization and governance policy. B owns domain semantics.
 
@@ -589,7 +589,7 @@ This does not freeze any Schema, DDL, public interface or production security co
 | ClaimRef is stable across proposition-preserving revisions | DECIDED FOR CONVERGENCE |
 | ClaimRevision is immutable and exact-reference-addressable | DECIDED FOR CONVERGENCE |
 | FactRef and FactRevisionRef are independent of Claim identity | DECIDED FOR CONVERGENCE |
-| FactRevision binds exact ClaimRevision, Evidence, Provenance, Scope, Attestor and Method/Version | DECIDED FOR CONVERGENCE |
+| FactRevision binds one or more exact immutable ClaimRevisionRef values, Evidence, Provenance, Scope, Attestor and Method/Version | DECIDED FOR CONVERGENCE |
 | FactRevision binds an I AuthorizationDecisionRef | DECIDED FOR CONVERGENCE |
 | Claim identity classification follows §2.4 | DECIDED FOR CONVERGENCE |
 | Fact/Claim physical Schema | NOT APPROVED |

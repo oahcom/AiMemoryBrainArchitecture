@@ -131,7 +131,7 @@ Claim 身份分类遵循 DOMAIN-MODEL-001 §2.4。
 
 Fact 是独立的受治理 Attestation 对象。
 
-FactRevision 不可变，并引用准确的 ClaimRevisionRef、Evidence、Provenance、Scope、Attestor、Method/Version 和 I AuthorizationDecisionRef。
+FactRevision 不可变，并引用一个或多个精确、不可变的 ClaimRevisionRef，以及相关 Evidence、Provenance、Scope、Attestor、Method/Version 和 I AuthorizationDecisionRef 值。
 
 Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
