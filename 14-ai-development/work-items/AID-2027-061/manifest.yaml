@@ -19,6 +19,15 @@ base_branch: main
 base_commit_sha: 40afc35eb83761aa0f64dac893198bb064542a49
 tracking_issues: ["#1872"]
 
+attribution: "user-authorized operator (delegated by account owner); no natural-person Owner signature"
+
+evidence:
+  main_base_sha: 40afc35eb83761aa0f64dac893198bb064542a49
+  repo_checks: "scripts/check_document_management.py --require-changed PASS; scripts/test_check_document_management.py 426/426; scripts/check_bilingual_docs.py PASS; scripts/ci/check_line_endings.py 0 violations"
+  runtime_tests: "NOT RUN; documentation and evidence change only"
+  independent_review: "NOT RECORDED"
+  exact_head_ci: "NOT OBSERVED AT THIS REVISION"
+
 identifier_allocation:
   id_status: PROVISIONAL
   observed_main: 40afc35eb83761aa0f64dac893198bb064542a49
@@ -99,6 +108,22 @@ implementation:
   exact_head_required_checks: NOT_RUN
   exact_head_checks_result: NOT_RUN
   normative_acceptance: PENDING
+  files_changed:
+    - 09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - 09-security-governance/partial-scope-projection-addendum.md
+    - docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/en/09-security-governance/partial-scope-projection-addendum.md
+    - docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md
+    - docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md
+    - 14-ai-development/work-items/AID-2027-061/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-061/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
+    - 14-ai-development/work-items/INDEX.md
+  tests:
+    - "python -X utf8 scripts/test_check_document_management.py -> 426/426;1 skipped, exit 0"
+    - "python -X utf8 scripts/check_document_management.py --require-changed 40afc35eb83761aa0f64dac893198bb064542a49 -> PASS (incremental), exit 0"
+    - "python -X utf8 scripts/check_bilingual_docs.py -> PASS (10 changed paths), exit 0"
+    - "python -X utf8 scripts/ci/check_line_endings.py -> 0 violations, exit 0"
   pull_request_url: https://github.com/oahcom/AiMemoryBrainArchitecture/pull/2865
   summary: >-
     Corrective companion-document and evidence package prepared for PR #2865.
@@ -109,19 +134,13 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_RECORDED
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs:
-    - "conversation:6b1527e7-25f4-83ee-8872-e5ab35e67b93 (Round 1 independent review reference supplied by the operator; direct session readback NOT_VERIFIED)"
-  blocker_reason: >-
-    The local six-file cleanup and new companion files have not yet been
-    pushed. The current GitHub PR readback still shows the previous nine-file
-    state. F-01 requires implementation and fault-injection evidence before
-    runtime conformance can be claimed. Exact-head CI and independent review
-    remain pending.
+  evidence_refs: []
+  blocker_reason: null
   exception_ref: null
   reviewed_base_sha: 40afc35eb83761aa0f64dac893198bb064542a49
-  reviewed_head_sha: NOT_YET_PUSHED
+  reviewed_head_sha: null
 
 acceptance:
   status: NOT_ACCEPTED
@@ -150,14 +169,14 @@ session_evidence:
 
 documentation:
   - path: "09-security-governance/forget-anti-rollback-recovery-addendum.md"
-    relationship: informative-companion
+    relationship: design
   - path: "docs/en/09-security-governance/forget-anti-rollback-recovery-addendum.md"
-    relationship: bilingual-counterpart
+    relationship: reference
   - path: "docs/zh-CN/09-security-governance/forget-anti-rollback-recovery-addendum.md"
-    relationship: bilingual-counterpart
+    relationship: reference
   - path: "09-security-governance/partial-scope-projection-addendum.md"
-    relationship: informative-companion
+    relationship: design
   - path: "docs/en/09-security-governance/partial-scope-projection-addendum.md"
-    relationship: bilingual-counterpart
+    relationship: reference
   - path: "docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md"
-    relationship: bilingual-counterpart
+    relationship: reference
