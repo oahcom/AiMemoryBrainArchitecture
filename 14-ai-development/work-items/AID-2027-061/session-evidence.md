@@ -1,0 +1,138 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "AID-2027-061 session evidence and executed prompt snapshot"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "The prompt snapshot SHA-256 and UTF-8 byte count were measured from the committed prompt-v1.md bytes; source provenance remains NOT_VERIFIED and the implementing session reference remains NOT_RECORDED."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "AID-2027-061 session evidence record"
+    canonical_scope_id: "ai-development/aid-2027-061-session-evidence"
+    canonical_scope_keywords:
+      - session-evidence
+      - work-item
+      - security-governance
+      - pr-2865
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# AID-2027-061 session evidence
+
+- Work Item: AID-2027-061
+- Tracking Issue: #1872
+- Pull Request: #2865
+- Role: CORRECTOR
+- Date: 2026-12-06
+- Attribution: user-authorized operator (delegated by account owner)
+- Implementing AI session identifier: NOT_RECORDED (the original platform session identifier was not captured in the evidence record and cannot be independently recovered from the operator-supplied reference)
+- Executed prompt source: `D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
+- Snapshot repository path: `14-ai-development/work-items/AID-2027-061/prompt-v1.md`
+- Snapshot SHA-256: `7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00`
+- Snapshot UTF-8 bytes: `5255`
+- Snapshot provenance: NOT_VERIFIED (the committed snapshot bytes were measured, but the original external source file was not independently available for byte-for-byte comparison)
+- Round 1 independent reviewer reference: `conversation:6b1527e7-25f4-83ee-8872-e5ab35e67b93` (acct6; reviewer result supplied by the operator; direct session readback NOT_VERIFIED)
+
+## Session role / use case
+
+This session prepared a corrective documentation and evidence plan for the Round 1 independent review findings on PR #2865.
+
+The corrective direction is to preserve the six existing canonical/root/EN/ZH-CN Forget and Scope files at their base versions, and move the new Phase 3.6 Forget anti-rollback and Scope Option B material into six new Non-Canonical, Informative, Draft companion documents.
+
+The work-item package records the prompt snapshot supplied by the operator, the ownership boundary with M08, and the exact distinction between document requirements, Owner direction, formal acceptance, implementation and runtime conformance.
+
+## Actual AI input
+
+The exact executed prompt snapshot is not reproduced in this evidence document. It is stored byte-for-byte from the operator-supplied file:
+
+`D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
+
+at:
+
+`14-ai-development/work-items/AID-2027-061/prompt-v1.md`
+
+The committed snapshot SHA-256 and byte count were measured from the local file bytes and match the manifest. The original external source file was not independently available for byte-for-byte comparison, so source provenance remains NOT_VERIFIED.
+
+## AI-visible repository observations
+
+1. GitHub PR #2865 was read directly through GitHub MCP before this corrective commit.
+   - Remote PR state: Open, non-Draft; head branch: `docs/arch-09-security-convergence-1872`.
+   - At that readback, the PR reported 10 changed files and `mergeable=true`.
+   - The changed-file list comprised the six companion documents, the AID-2027-061 manifest and session evidence, the immutable prompt snapshot, and the generated work-item index.
+   - This evidence deliberately does not freeze a HEAD SHA; the live PR is the source of truth for the current head and its CI runs.
+
+2. Prompt/work-item continuity was verified from the committed snapshot.
+   - The immutable `prompt-v1.md` contains the historical instruction assigning the work to `AID-2027-048`.
+   - The work was subsequently carried forward/reassigned and registered as `AID-2027-061`; the current manifest and this evidence record disclose that relationship.
+   - The snapshot is not edited or retroactively relabeled. Its recorded SHA-256 and UTF-8 byte count remain unchanged; source provenance remains `NOT_VERIFIED`.
+
+3. The work-item record preserves the M08 ownership boundary.
+   - M08 owns the Principal/Actor/Authorization axis.
+   - PR #2865 excludes Principal files and does not claim to close #1136.
+
+4. Historical evidence limits remain explicit.
+   - The original implementing AI session identifier was not captured and remains `NOT_RECORDED`.
+   - The Round 1 reviewer reference was operator-supplied; direct session readback was not established by the original evidence.
+   - No session identifier, Owner approval or external prompt-source provenance is inferred.
+
+## F-02 disposition
+
+The six existing canonical/root/EN/ZH-CN Forget and Scope documents remain outside this corrective change. The six companion documents remain Non-Canonical, Informative and Draft. This update does not fabricate approval or claim a new self-test result.
+
+## F-01 and #1128 direction
+
+- F-01: D remains the sole logical Forget Fence authority. For generation N+1, D durably commits first, then the independent witness durably advances and acknowledges that exact D checkpoint. Until acknowledgement, Forget remains pending and protected reads/recovery remain fail-closed. A crash in the gap requires quarantine and reconciliation against recoverable D-authoritative commit evidence plus the independent witness; generation comparison alone is insufficient. The required fault-injection case restores an older snapshot after a successful D commit but before witness acknowledgement. No implementation or test pass is claimed.
+- #1128: Owner-selected Option B / convergence path (3) is the sole current direction for this work item. Paths (1) and (2) are unselected alternatives and must not be used as its implementation basis. Partial projections filter all Claim-dependent aggregate fields and use separate projection identity/digest. Scope derives from I-validated authorization and is not itself authorization.
+
+## M08 ownership boundary
+
+M08 owns the Principal/Actor/Authorization axis. PR #2874 currently changes the two English and zh-CN Principal mirrors. The root Principal source and the full #1136 axis are handed to M08 for coordinated treatment. PR #2865 excludes all Principal files and does not claim to close #1136.
+
+## AI-visible output
+
+NOT_RECORDED
+
+The complete response from the original implementing session was not captured as a durable transcript or output artifact. Only the factual summary in this record remains; no transcript is reconstructed or fabricated.
+
+## AI-visible output limitations
+
+- The five in-scope files in this corrective update are committed through GitHub MCP directly to the PR branch; no local `git push` is used.
+- No PR body is changed.
+- No CI workflow is rerun by this session; exact-head CI results remain pending until observed on the live PR head.
+- The immutable prompt snapshot is preserved; its external source provenance remains `NOT_VERIFIED`.
+- The implementing AI session identifier remains `NOT_RECORDED`; `review.status` remains `PENDING`.
+- No Owner approval, domain-owner acceptance, runtime implementation/conformance, physical erasure or Global Forget Completion is claimed.
+- The Round 1 reviewer result remains operator-supplied; direct session readback is not newly established here.
+
+## Pending verification
+
+1. Observe the exact-head required-context and non-required workflow results on the live PR head; record only returned run/job identifiers and terminal results.
+2. Obtain independent review of the final PR head.
+3. Obtain the applicable D, Storage/Consistency and I Owner acceptance.
+4. Implement and execute the separately required anti-rollback fault-injection and partial-Scope regression tests in their authorized implementation workstreams; this documentation PR does not claim those results.
