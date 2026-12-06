@@ -75,6 +75,21 @@ scope:
     does not alter any executable gate, any required context, or any platform
     protection. A document may reference another Owner's decision; it may not
     make it.
+    controlling_architecture_basis.document.zh: 13-engineering-decisions/architecture-freeze-v3-contract.md
+    controlling_architecture_basis.document.en: 13-engineering-decisions/architecture-freeze-v3-contract.en.md
+    controlling_architecture_basis.approved_version_scheme.zh: content-hash
+    controlling_architecture_basis.approved_version_scheme.en: content-hash
+    controlling_architecture_basis.approved_version_value.zh: f826f6d1c64327385fffc159ae53a5c126f07375881efe2e1864c06406092c5d
+    controlling_architecture_basis.approved_version_value.en: a41a29aa6ea79712fdb1db9b14ae95a9e61ec400cdd313ce498367670b592a01
+    controlling_architecture_basis.approval_decision_date: 2026-12-02
+    controlling_architecture_basis.approval_scope: Full-document
+    controlling_architecture_basis.approval_applicability: Not-Applicable-To-Current-Version
+    controlling_architecture_basis.current_content_sha256.zh: 10255af3627404fd61ce23531fd1a8b4a65cef48f09c40dbbc25e45a80860371
+    controlling_architecture_basis.current_content_sha256.en: 3f1e1afc893d7a420649a9f1b5e4f189d2a896b04d294080c3cd1238f7777501
+    controlling_architecture_basis.current_git_blob.zh: cee037f007882d9e2fdc55e3509c800dd5a22b37
+    controlling_architecture_basis.current_git_blob.en: 3b49c190779378fbd07922de054089f1da34af9c
+    controlling_architecture_basis.binding_basis: Owner approval record and the 2026-12-06 track instruction establish this as the controlling reference; approval is bound to the approved_version content hashes, and the current contents have not been re-approved.
+    controlling_architecture_basis.not_proven: This work item does not claim that the current V3 contents are approved or that approval applicability has been restored.
 
 evidence:
   - >-
@@ -165,9 +180,13 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: |
-    The seventeen documents were re-baselined onto the V3 contract. Each document
-    now states which evidence layer it belongs to, which Owner decides each
-    clause it references, and what it cannot prove. The English and Chinese
+    The seventeen documents were aligned against the V3 contract as the controlling
+    architecture reference for this work item under the 2026-12-06 track instruction.
+    The 2026-12-02 approval is bound to the language-specific approved_version
+    content hashes; both current files are marked
+    Not-Applicable-To-Current-Version. This work item does not claim that the
+    current V3 contents have been re-approved or that approval applicability has
+    been restored. The English and Chinese
     bodies carry one shared clause numbering so that the two clause sets can be
     compared as sets instead of by keyword counts.
 
