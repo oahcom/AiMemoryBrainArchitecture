@@ -54,7 +54,7 @@ document_metadata:
 - Issue: `#2620`
 - PR: `#2845`
 - Supplied conversation reference: `conversation:6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63`
-- `implementing_ai_session`: `6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63`
+implementing_ai_session: 6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63
 - `session_reference_status`: `RECORDED`
 - Session ownership verification: `NOT_VERIFIED`
 
