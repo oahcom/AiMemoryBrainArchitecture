@@ -10,28 +10,55 @@
 - Base branch: `main`
 - Exact base SHA: `40afc35eb83761aa0f64dac893198bb064542a49`
 - Head branch: `docs/issue-2620-rt-evidence-ledger`
-- Exact PR Head SHA: `e7beb2c11dcd5d38f4674d10c2b67f652ddd58e8`
+- Current PR head: read from GitHub at update time; this record intentionally does not pin a head SHA because each documentation correction changes it
 - PR state at GitHub readback: OPEN, not merged
 
-The PR updates these two documentation artifacts:
+The seven changed paths in this PR are:
 
 - `13-engineering-decisions/rt-evidence-ledger.md`
 - `13-engineering-decisions/rt-evidence-ledger.en.md`
+- `14-ai-development/work-items/AID-2027-018/manifest.yaml`
+- `14-ai-development/work-items/AID-2027-018/prompt-v1.md`
+- `14-ai-development/work-items/AID-2027-018/evidence.md`
+- `14-ai-development/work-items/AID-2027-018/session-evidence.md`
+- `14-ai-development/work-items/INDEX.md`
 
-The PR body read back from GitHub declares `AI-assisted work: YES`, but currently declares `Work Item ID: NONE`. That declaration is the Session Evidence traceability defect addressed by this Work Item.
+The current PR body declares:
+
+- `Work Item ID: AID-2027-018`
+- `AI-assisted work: YES`
+- Session evidence references: the supplied conversation reference and this Work Item's `session-evidence.md`
+
+The Session Evidence Gate is green on the current PR workflow run.
 
 ## 2. Prompt snapshot
 
-The operator supplied the following exact prompt snapshot identity and will place the original bytes at the declared path:
+The prompt snapshot is stored at:
 
-- Path: `14-ai-development/work-items/AID-2027-018/prompt-v1.md`
-- Bytes: `63001`
-- SHA-256: `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`
+`14-ai-development/work-items/AID-2027-018/prompt-v1.md`
+
+Its declared identity is:
+
 - Prompt ID: `AID-2027-018-PROMPT`
 - Version: `v1`
-- Provenance: `NOT_VERIFIED`
+- Bytes: `63001`
+- SHA-256: `f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093`
 
-This session has not independently read and hashed the resulting file. No Git blob SHA, prompt-containing commit SHA, or prompt creation timestamp is asserted here.
+Independent verification on the exact current PR head produced:
+
+```text
+$ wc -c 14-ai-development/work-items/AID-2027-018/prompt-v1.md
+63001 14-ai-development/work-items/AID-2027-018/prompt-v1.md
+
+$ sha256sum 14-ai-development/work-items/AID-2027-018/prompt-v1.md
+f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093  14-ai-development/work-items/AID-2027-018/prompt-v1.md
+```
+
+Prompt file integrity is VERIFIED.
+
+Prompt execution provenance remains `NOT_VERIFIED`. A matching file hash proves the stored snapshot bytes, not that the referenced session executed those exact bytes.
+
+No prompt creation timestamp or independently verified session-to-prompt execution link is asserted.
 
 ## 3. Session reference and ownership
 
@@ -41,7 +68,7 @@ The PR body supplies:
 
 The PR body describes the work as ChatGPT session content with OpenCode lane D performing mechanical application.
 
-SMC was queried for the supplied conversation ID. The returned status was:
+The SMC session deliverability query returned:
 
 - `status: unknown`
 - `work_item_id: null`
@@ -51,13 +78,15 @@ Therefore:
 
 - The supplied conversation reference is recorded as supplied.
 - The conversation reference is not treated as proof of SMC ownership.
-- Session ownership verification is `NOT_VERIFIED`.
-- Prompt execution provenance is `NOT_VERIFIED`.
+- Session ownership verification remains `NOT_VERIFIED`.
+- Prompt execution provenance remains `NOT_VERIFIED`.
 - No claim is made that SMC has linked this session to `AID-2027-018`.
+
+The current PR body declares `Work Item ID: AID-2027-018`, and the current PR workflow reports Session Evidence Gate as successful. That validates the PR's Work Item/session-evidence registration contract; it does not establish SMC session ownership.
 
 ## 4. Audit baseline and registered runner results
 
-All RT verdicts in the ledger are bound to:
+All RT verdicts in the two evidence ledgers are bound to:
 
 `40afc35eb83761aa0f64dac893198bb064542a49`
 
@@ -132,55 +161,154 @@ The Gap Register contains 13 open gaps:
 
 No verdict is promoted by this Work Item registration. The two ledgers remain evidence and adjudication indexes; this registration does not change the V3 contract or either runner's definitions.
 
-## 6. PR checks and baseline failures
+## 6. PR checks and baseline findings
 
-### 6.1 Session Evidence — PR-specific red
+### 6.1 Session Evidence
 
-The operator supplied the following Session Evidence failure output:
-
-```text
-MISSING: PR description: Work Item ID 'N/A (issue-driven architecture review)' is neither AID-YYYY-NNN(N) nor NONE
-MISSING: PR description: Work Item ID NONE is only valid when AI-assisted work is NO with N/A references; a pull request that declares AI-assisted work YES must name a work item, because its session evidence entry is validated against that work item's manifest
-```
-
-The current PR body read back from GitHub confirms the relevant state:
+The current PR body read back from GitHub confirms:
 
 ```text
-Work Item ID: NONE
+Work Item ID: AID-2027-018
 AI-assisted work: YES
-Session evidence reference(s): conversation:6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63
+Session evidence reference(s): conversation:6b14ec09-18bc-83ee-b3e8-a0ee34e2aa63; 14-ai-development/work-items/AID-2027-018/session-evidence.md
 ```
 
-The intended correction is to declare `AID-2027-018` and retain the supplied conversation reference while adding the Work Item's `session-evidence.md` reference. Session ownership must remain explicitly NOT_VERIFIED.
+The current PR workflow reports:
 
-### 6.2 Pre-existing base-branch reds
+- `Session Evidence Gate`: success
 
-The operator reports that these checks were already red on the exact base SHA:
+The previous Work Item ID `NONE` mismatch is no longer the current PR body state. The current Session Evidence Gate result is green.
 
-- `Repository hygiene (hard gate)`
-- `GOV-DOC-002`
+SMC session ownership remains independently unverified as described in Section 3.
+
+### 6.2 Repository hygiene and AID-2026-1013 attribution
+
+The base SHA workflow run contains a failed `Repository hygiene (hard gate)` job:
+
+- Workflow run: `47555737756`
+- Job: `145785424466`
+- Job conclusion: `failure`
+
+The base job log does not contain `REVIEW_NODE_NOT_MAPPING`.
+
+Its actual failure lines are:
+
+```text
+##[error]ratchet regression: PATH_MISSING manifest=14-ai-development/work-items/AID-2026-1013/manifest.yaml field=session_evidence[0].executed_prompt_snapshot_file classification=PATH_MISSING reason=PATH_ABSENT declared=0 actual=<not-queried> algorithm=bytes path=14-ai-development/work-items/AID-2026-1013/prompt-v1.md object_type=not_queried
+
+##[error]ratchet regression: PATH_MISSING manifest=14-ai-development/work-items/AID-2026-1013/manifest.yaml field=session_evidence[0].executed_prompt_snapshot_file classification=PATH_MISSING reason=PATH_ABSENT declared=0000000000000000000000000000000000000000000000000000000000000000 actual=<not-queried> algorithm=sha256 path=14-ai-development/work-items/AID-2026-1013/prompt-v1.md object_type=not_queried
+
+##[error]Process completed with exit code 1.
+```
+
+The base job's step `Self-check the review contract baseline` was `skipped`. Therefore, the base workflow log cannot be cited as having reported the review-contract finding.
+
+The underlying `AID-2026-1013/manifest.yaml` already exists on the base tree and uses a flow-style `review: {...}` mapping. Running the current validator against the exact base/head pair on the remote VM produced:
+
+```text
+::error::review contract regression: '14-ai-development/work-items/AID-2026-1013/manifest.yaml': REVIEW_NODE_NOT_MAPPING
+review_contract_baseline_version=1
+review_contract_base=40afc35eb83761aa0f64dac893198bb064542a49
+review_contract_event_base=40afc35eb83761aa0f64dac893198bb064542a49
+review_contract_head=$HEAD_SHA
+review_contract_baseline_entries=0
+review_contract_base_findings=1
+review_contract_effective_baseline_entries=0
+review_contract_stale_baseline_entries=0
+review_contract_head_findings=1
+review_contract_new_findings=1
+review_contract_baseline_growth=0
+review_contract_scan_complete=true
+```
+
+The actual validator output above was produced against the current PR head.
+
+Attribution:
+
+- The malformed flow-style review node exists in the base tree; it was not introduced by this PR.
+- The base workflow log did not report this review-contract finding because its review-contract self-check step was skipped.
+- The active validator now scans the base and head trees and finds the same malformed node in both.
+- The review-contract baseline inventory has zero entries, so the existing base finding is not grandfathered.
+- The `new_findings=1` result is a baseline/ratchet enforcement issue, not evidence that this PR introduced the malformed manifest.
+
+The current Repository hygiene check is therefore NOT PASS.
+
+### 6.3 Other CI failures
+
+The base and current PR workflow runs both report failures for:
+
+- `GOV-DOC-002` / Architecture document management gate
 - `Test reachability (canary)`
 
-These are reported as existing base-branch failures, not failures introduced by PR #2845.
+These workflow conclusions are red on both base and PR head. Their failure states must not be described as passing. The base workflow's Repository hygiene failure is documented separately in Section 6.2 because its logged failure reason differs from the current review-contract finding.
 
-The PR body separately records that the whole-tree document-management/GOV-DOC-002 check returned exit code 2 on both the base and the PR Head. It reports no new DM-12 finding on base and no new DM-12 or DM-01 finding on the PR Head.
+### 6.4 Bilingual documentation
 
-### 6.3 Reported green checks
+Independent remote command on the exact PR head:
 
-The PR body records:
+```text
+BASE_SHA=40afc35eb83761aa0f64dac893198bb064542a49 HEAD_SHA=$HEAD_SHA PR_BODY='BILINGUAL-MANIFEST: COMPLETE' python3 -X utf8 scripts/check_bilingual_docs.py
+```
 
-- `check_bilingual_docs.py`: PASS
-- Bilingual baseline: 74 frozen, 0 new gaps
-- `GOV-DOC-001`: PASS for the two changed paths
+Result:
 
-The PR body also records that full `cargo test`, `cargo clippy`, and `cargo fmt --check` were not run because this PR changes no Rust files.
+```text
+bilingual baseline: 74 frozen, 0 new gaps
+Bilingual documentation and prompt-library gate: PASS (7 changed paths inspected).
+EXIT_BILINGUAL=0
+```
+
+This is a structural gate result only; semantic parity still requires independent review.
+
+### 6.5 Prompt-to-commit trace
+
+Independent remote command:
+
+```text
+python3 -X utf8 scripts/ci/check_prompt_commit_trace.py --root . --commit $HEAD_SHA --base 40afc35eb83761aa0f64dac893198bb064542a49 --audit-only
+```
+
+Result:
+
+```text
+PROMPT-COMMIT-TRACE manifests=412
+PRIMARY NO_TRACE=382
+PRIMARY DIGEST_UNPINNED=4
+PRIMARY DIGEST_MISMATCH=1
+PRIMARY COMMIT_UNREACHABLE=0
+PRIMARY TRACEABLE=25
+EXIT_PROMPT_TRACE=0
+```
+
+This was an audit-only invocation. Exit code 0 is not a claim that every manifest in the repository is traceable.
+
+### 6.6 Snapshot whitespace
+
+`git diff --check` reports trailing whitespace in `prompt-v1.md` at lines 706 and 771 and a blank line at EOF. The prompt snapshot's independently verified byte count and SHA-256 are recorded in Section 2. Do not normalize or edit this frozen prompt snapshot as part of the documentation corrections unless its snapshot identity is intentionally replaced and re-verified.
 
 ## 7. Verification provenance and limits
 
-The GitHub PR readback independently confirms the PR number, state, base SHA, head branch, head SHA, and the current PR-body declarations.
+GitHub PR readback independently confirms:
 
-The contract and gate runner results, base check-run reds, and exact Session Evidence failure output above are recorded as operator-reported measurements. They have not been rerun by this registration session.
+- PR #2845 is OPEN and not merged.
+- Base branch is `main` at `40afc35eb83761aa0f64dac893198bb064542a49`.
+- Head branch is `docs/issue-2620-rt-evidence-ledger`.
+- Current head was read from GitHub at update time and is not pinned in this file.
+- The PR body declares Work Item ID `AID-2027-018` and AI-assisted work YES.
+- The current Session Evidence Gate is successful.
 
-The prompt bytes and SHA-256 are also operator-supplied and have not been independently recomputed here.
+The prompt snapshot's byte count and SHA-256 were independently recomputed on the exact current PR head.
 
-No merge, Owner acceptance, independent review, session ownership verification, or prompt provenance verification is claimed.
+The following runner results remain operator-reported rather than independently rerun in this registration session:
+
+- RT contract registry: 3 PASS / 17 UNVERIFIED, exit 2.
+- Architecture Gates registry: 20/20 recorded runs Passed, exit 0.
+
+The following checks were independently rerun on the exact frozen PR head:
+
+- Repository hygiene: exit 1; one review-contract finding on AID-2026-1013.
+- Bilingual documentation: PASS; 7 changed paths, 74 frozen, 0 new gaps.
+- Prompt-to-commit trace audit-only: exit 0.
+- Prompt snapshot byte count and SHA-256: match.
+
+The Work Item manifest currently retains `id_status: PROVISIONAL`. No Owner acceptance, independent review, SMC session ownership verification, prompt execution provenance verification, or PR merge is claimed.

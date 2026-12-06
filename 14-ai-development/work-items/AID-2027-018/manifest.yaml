@@ -189,11 +189,16 @@ review:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    The two RT evidence-ledger documents are present in PR #2845. This Work
-    Item packages the evidence and prompt snapshot identity and supplies the
-    missing PR traceability registration. The prompt file placement, session
-    evidence file, INDEX row, immutable A claim, and B claim projection must
-    be completed before this registration is considered fully closed.
+    The two RT evidence-ledger documents and the five Work Item registration
+    artifacts (manifest, prompt snapshot, evidence, session evidence, and
+    INDEX row) are present in PR #2845. The current PR body declares
+    Work Item ID AID-2027-018 while AI-assisted work remains YES, and the
+    current Session Evidence Gate is green. The prompt snapshot byte count
+    and SHA-256 have been independently verified. The Work Item claim status
+    remains PROVISIONAL; no B-ledger registry projection is asserted as
+    independently verified by this evidence. Session ownership and prompt
+    execution provenance remain NOT_VERIFIED. No runtime, schema, or CI
+    behavior is changed by this documentation Work Item.
   files_changed:
     - "13-engineering-decisions/rt-evidence-ledger.md"
     - "13-engineering-decisions/rt-evidence-ledger.en.md"
@@ -204,14 +209,27 @@ implementation:
     - "14-ai-development/work-items/INDEX.md"
   tests:
     - >-
+      VERIFIED: prompt-v1.md contains 63001 bytes and SHA-256
+      f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093.
+    - >-
+      VERIFIED: current GitHub PR body declares Work Item ID AID-2027-018
+      and AI-assisted work YES; Session Evidence Gate is successful.
+    - >-
+      VERIFIED: check_bilingual_docs.py PASS; 7 changed paths inspected,
+      74 frozen documents, 0 new gaps; exit code 0.
+    - >-
+      VERIFIED: check_prompt_commit_trace.py --audit-only exit code 0.
+    - >-
+      FAILED: check_repository_hygiene.py reports one
+      REVIEW_NODE_NOT_MAPPING finding for the pre-existing
+      AID-2026-1013 manifest; base and head findings are both 1,
+      baseline entries are 0, and new_findings is 1.
+    - >-
       REPORTED: check_rt_contract.py returned pass=3 fail=0 unverified=17,
       exit code 2.
     - >-
       REPORTED: check_rt_gates.py recorded 20/20 Passed,
       exit code 0.
-    - >-
-      VERIFIED FROM PR BODY: check_bilingual_docs.py PASS;
-      74 frozen documents and 0 new gaps.
     - >-
       NOT RUN: full cargo test, cargo clippy, and cargo fmt checks for this
       documentation-only PR because no Rust files changed.
