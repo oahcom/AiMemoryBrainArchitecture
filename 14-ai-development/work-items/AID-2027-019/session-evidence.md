@@ -212,29 +212,59 @@ Binding result: PR_BOUND AID-2027-019 -> #2885. The immutable claim record was n
 
 ## Validation status
 
-Repository source inspection: completed.
+### Local validation — parent PR HEAD only
 
-Local document-management validation: PASS. `python scripts/check_document_management.py --require-changed origin/main` returned rc=0 with `PASS (incremental): no GOV-DOC-002 violations`.
+The following local validation commands were executed against parent PR HEAD
+`2482b309df17ece5b532f3253ee168e29688c899`. They are historical parent-HEAD
+results, not claims of local execution on the later INDEX-only commit
+`9fba827f27a48a65347d6ddf1e71f002f119ea97`.
 
-Approved-status provenance validation: pre-existing main-tree findings only. The checker reports `CHANGED`/`NEW` for `01-system-architecture/governance/TYPE_OWNERSHIP{,.en}.md` and `13-engineering-decisions/architecture-freeze-v3-contract{,.en}.md`; the four paths changed by this work item appear only as `RETIRED`, which the checker permits.
+- `python scripts/check_document_management.py --require-changed origin/main` — PASS (rc=0).
+- `python scripts/ci/check_approved_status_provenance.py --baseline-base 40afc35eb83761aa0f64dac893198bb064542a49` — PRE-EXISTING-FINDINGS-ONLY (rc=1); changed paths of this work item are RETIRED and permitted.
+- `python scripts/check_bilingual_docs.py` with `BILINGUAL-MANIFEST: COMPLETE` — PASS (rc=0).
+- `python scripts/ci/check_work_item_manifest_schema.py` — PRE-EXISTING-FINDINGS-ONLY (rc=1); this manifest is not among the findings.
+- `python scripts/render_work_item_index.py --check` — PASS (rc=0).
+- `python scripts/ci/check_markdown_link_integrity.py` — PASS (rc=0).
+- `python scripts/ci/check_owner_governance_traceability.py` — PRE-EXISTING-FINDINGS-ONLY (rc=1); this work item is not among the findings.
+- Session Evidence Gate local check — PASS (`AI-SESSION-EVIDENCE: PRESENT`).
+- `python scripts/ci/check_work_item_uniqueness.py` — PRE-EXISTING-FINDINGS-ONLY (rc=1); the remaining violation names AID-2027-020.
 
-Bilingual documentation validation: PASS with `BILINGUAL-MANIFEST: COMPLETE`; rc=0, `PASS (8 changed paths inspected)`.
+No claim is made that these local commands were rerun on HEAD
+`9fba827f27a48a65347d6ddf1e71f002f119ea97`.
 
-Work-item manifest validation: this manifest is clean. The checker exits non-zero only for pre-existing invalid manifests elsewhere.
+### Hosted CI — follow-up PR HEAD
 
-Generated index validation: PASS, `INDEX.md is up to date`.
+GitHub Actions runs were queried for pull_request event commit
+`9fba827f27a48a65347d6ddf1e71f002f119ea97`. The following workflow
+conclusions were returned:
 
-Markdown link integrity: PASS, `4 pre-existing dangling references`.
+| Workflow | Run ID | Conclusion |
+|---|---:|---|
+| Session Evidence Gate | 47657723464 | success |
+| Bilingual documentation gate | 47657723410 | success |
+| Work item ID claim | 47657722008 | success |
+| BMCP conformance canary | 47657721999 | success |
+| Architecture Gates | 47657722016 | success |
+| Rust Phase 1 Workspace Tests | 47657721979 | success |
+| Required context drift | 47657722050 | success |
+| Existing gates | 47657722051 | success |
+| Branch freshness | 47657721991 | success |
+| Repository hygiene | 47657723370 | failure |
+| Architecture document management gate | 47657721990 | failure |
+| Test reachability canary | 47657722022 | failure |
 
-Owner-governance traceability: this work item is clean. The checker's non-zero exit comes from the pre-existing `01-system-architecture/governance/TYPE_OWNERSHIP.md` finding on the base tree.
+These are hosted workflow results associated with the follow-up HEAD, not local
+test executions. Workflow conclusions are reported as returned; this record
+does not reinterpret failures as passes.
 
-Prompt-to-commit trace: PASS on the reviewed head; the work item is registered under the narrow first-registration exception with an immutable prompt blob pin and no implementation commit.
+Prompt-to-commit trace: the prompt identity is pinned by the snapshot SHA-256,
+byte count and Git blob SHA. The earlier statement that the trace passed "on
+the reviewed head" refers to parent PR HEAD
+`2482b309df17ece5b532f3253ee168e29688c899`, not a review of the follow-up
+commit.
 
-Work-item claim uniqueness: this work item is clean. The remaining violation names `AID-2027-020` only, which is outside this work item's scope.
-
-Session Evidence Gate: PRESENT on the reviewed head.
-
-Independent exact-HEAD review: PENDING.
+Independent exact-HEAD review: PENDING. No reviewer verdict is asserted for
+`9fba827f27a48a65347d6ddf1e71f002f119ea97`.
 
 ## Frozen head
 
