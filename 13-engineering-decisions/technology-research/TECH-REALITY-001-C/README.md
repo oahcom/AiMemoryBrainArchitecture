@@ -32,7 +32,7 @@ The package MUST remain consistent with:
 
 `13-engineering-decisions/architecture-freeze-v3-contract.md`
 
-The V3 architecture contract is normative for its approved scope. Its approval does not automatically approve C research candidates, prove implementation completion, or pass any validation gate.
+The 2026-12-06 AID-2027-042 work-item instruction designates the V3 architecture document as the controlling reference for this task. This designation does not re-approve the current repository file version: approved-version applicability is `Not-Applicable-To-Current-Version`, and `modification_status` is `Pending-Reapproval`. It does not approve C research candidates, prove implementation completion, or pass any validation gate.
 
 ---
 
@@ -98,7 +98,7 @@ Session Evidence is:
 
 Two checks are red on this exact HEAD and are recorded rather than reclassified:
 
-- `GOV-DOC-002 metadata checks` — the gate's `Enforce work-item uniqueness against the current target base` step fails on a pre-existing claim ref for `AID-2027-020` (missing `records/` and `attestations/`), so the metadata step after it never ran. Neither the claim ref nor the work item belongs to this change.
+- `GOV-DOC-002 metadata checks` — the gate's `Enforce work-item uniqueness against the current target base` step fails on a pre-existing claim ref for `AID-2027-020` and `AID-2027-063` (both missing `records/` and `attestations/`), so the metadata step after it never ran. Neither claim ref nor either work item belongs to this change.
 - `Repository hygiene (hard gate)` — `AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING`. The finding is present at the base commit too (`review_contract_base_findings=1`), and the review-contract baseline holds zero entries, so the gate counts it as a new finding and fails. The finding is not in this change's paths.
 
 Every value above is a point-in-time observation of the Head named above, not of a later Head. If the Head moves, these values are stale for that later Head and MUST be re-measured there; the authoritative per-Head conclusions live in the pull request's review-evidence comment. No value here is a prediction.
@@ -109,7 +109,7 @@ No placeholder in this section may be replaced with an invented value.
 
 C owns Agent integration semantics, not the complete Memory Brain authority chain.
 
-The approved V3 architecture remains controlling for:
+The 2026-12-06 AID-2027-042 work-item instruction designates the V3 architecture document as the controlling reference for this task (not as an approval of the current repository file version):
 
 - Domain and type ownership.
 - Canonical lifecycle and Forget.
@@ -156,7 +156,7 @@ Relevant V3 decisions include:
 
 This package MUST:
 
-1. Treat V3 as the controlling approved architecture contract within its scope.
+1. Use V3 as the controlling reference designated by the 2026-12-06 AID-2027-042 work-item instruction, while treating the current repository file version as not re-approved (`applicability: Not-Applicable-To-Current-Version`; `modification_status: Pending-Reapproval`).
 2. Preserve C's integration responsibility without taking over external Owner authority.
 3. Keep Agent integration within the approved workspace dependency boundaries.
 4. Preserve the distinction between Model output, Evidence, authorization, trust, canonical commit, and Applied.
@@ -795,7 +795,7 @@ Independent review, required Owner decisions, implementation evidence, and actua
 
 `13-engineering-decisions/architecture-freeze-v3-contract.md`
 
-V3 架构合同在其批准范围内具有规范性。V3 获批不会自动批准 C 研究候选，不证明实现完成，也不会通过任何验证门禁。
+2026-12-06 AID-2027-042 工作项指令指定 V3 架构文档作为本任务的控制性参考；此指定不构成对当前仓库文件版本的重新批准。当前版本的 applicability 为 `Not-Applicable-To-Current-Version`，`modification_status` 为 `Pending-Reapproval`。这不自动批准 C 研究候选，不证明实现完成，也不会通过任何验证门禁。
 
 ---
 
@@ -861,7 +861,7 @@ Session Evidence：
 
 该精确 HEAD 上另有两项红灯，如实记录、不作重新归类：
 
-- `GOV-DOC-002 metadata checks` — 该门禁的 `Enforce work-item uniqueness against the current target base` 步骤因 `AID-2027-020` 既有 claim ref 缺少 `records/` 与 `attestations/` 而失败，其后的 metadata 步骤从未执行。该 claim ref 与工作项均不属于本次变更。
+- `GOV-DOC-002 metadata checks` — 该门禁的 `Enforce work-item uniqueness against the current target base` 步骤因 `AID-2027-020` 和 `AID-2027-063`（两者均缺少 `records/` 与 `attestations/`） 既有 claim ref 缺少 `records/` 与 `attestations/` 而失败，其后的 metadata 步骤从未执行。该 claim ref 与工作项均不属于本次变更。
 - `Repository hygiene (hard gate)` — `AID-2026-1013/manifest.yaml: REVIEW_NODE_NOT_MAPPING`。该发现在 base 提交上同样存在（`review_contract_base_findings=1`），而 review-contract baseline 条目为零，门禁因此将其计为新增发现并失败。该发现不在本次变更路径内。
 
 以上所有值都是对上方所命名 Head 的时点观察，不是对更晚 Head 的观察。若 Head 变化，这些值对更晚 Head 即失效，必须在那个 Head 上重新实测；每个 Head 的权威结论以 Pull Request 的 review-evidence 评论为准。此处没有任何预测值。
@@ -872,7 +872,7 @@ Session Evidence：
 
 C 负责 Agent 集成语义，而不是完整 Memory Brain 权威链。
 
-获批的 V3 架构继续控制：
+按 2026-12-06 AID-2027-042 工作项指令，V3 架构文档是本任务的控制性参考；这不表示当前仓库文件版本已获重新批准。该版本的 applicability 为 `Not-Applicable-To-Current-Version`，`modification_status` 为 `Pending-Reapproval`：
 
 - 领域与类型所有权。
 - 规范生命周期与 Forget。
@@ -919,7 +919,7 @@ C MUST 保持这些边界。
 
 本研究包 MUST：
 
-1. 在 V3 已批准范围内将 V3 视为控制性架构合同。
+1. 将 2026-12-06 AID-2027-042 工作项指令指定的 V3 作为控制性参考，同时将当前仓库文件版本视为尚未重新获得批准（`applicability: Not-Applicable-To-Current-Version`；`modification_status: Pending-Reapproval`）。
 2. 保留 C 的集成职责，不接管外部 Owner 权威。
 3. 使 Agent 集成保持在批准的 Workspace 依赖边界内。
 4. 保留 Model Output、Evidence、授权、信任、规范 Commit 和 Applied 之间的区别。

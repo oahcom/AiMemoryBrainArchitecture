@@ -15,6 +15,8 @@ from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import bind_gov_doc_001_input as binding
 
 
