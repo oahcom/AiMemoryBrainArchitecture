@@ -11,8 +11,17 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "AI-assisted implementation; no independent review or acceptance is claimed."
 date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
+
 base_branch: release/2026-12-06
 base_commit_sha: 2eb02d619de1c697ce58781d0fc88f802c9b85bb
+
+prompt_id: zz-2856-drift-engine
+prompt_version: "1"
+prompt_file: 14-ai-development/work-items/AID-2026-2856/prompt-v1.md
+prompt_sha256: ca070031ceb773821c373adc227b644b500eca6783c3f478bad43f1a1109c96e
+prompt_bytes: 13593
+prompt_file_blob_sha: ac422d00b170e59fa82665ab8886e77231f73abc
+prompt_commit_trace_initial_registration: true
 
 scope:
   objective: "Resolve Issue #2856 by adding a read-only release-train engine drift preflight and a narrowly scoped Engine Bootstrap Break-Glass operating procedure."
@@ -48,16 +57,30 @@ documentation:
   - path: .github/workflows/test-reachability.yml
     relationship: implementation
 
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+
 session_evidence:
   - role: IMPLEMENTING_SESSION / AUTHOR
     issue_refs:
       - "#2856"
+
     implementing_ai_session: "6b151998-150c-83ee-aa19-84423fa8b9a3"
-    executed_prompt_snapshot_file: NOT_AVAILABLE
-    executed_prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
-    executed_prompt_bytes: 0
-    executed_prompt_provenance: NOT_AVAILABLE
-    session_reference_status: NOT_AVAILABLE
+
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-2856/prompt-v1.md"
+    executed_prompt_sha256: "ca070031ceb773821c373adc227b644b500eca6783c3f478bad43f1a1109c96e"
+    executed_prompt_bytes: 13593
+    executed_prompt_provenance: VERIFIED
+
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2026-2856/session-evidence-01.md"
 
 implementation:

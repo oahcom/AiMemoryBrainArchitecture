@@ -11,22 +11,62 @@
 
 ## Actual AI input
 
-NOT_AVAILABLE
+VERIFIED
 
-The original conversation transcript could not be retrieved from
-the session archive. The conversation UUID is recorded from the
-PR and Issue declarations.
+The executed prompt snapshot is:
 
-No verbatim original prompt or executed prompt snapshot is claimed.
+14-ai-development/work-items/AID-2026-2856/prompt-v1.md
+
+The snapshot is a byte-for-byte copy of the original
+execution prompt delivered as the first prompt in:
+
+conversation:6b151998-150c-83ee-aa19-84423fa8b9a3
+
+Original local source:
+
+D:\code\chatgpt-session-ops\prompts\zz-2856-drift-engine.md
+
+Prompt ID: zz-2856-drift-engine
+Prompt version: 1
+
+SHA-256:
+
+ca070031ceb773821c373adc227b644b500eca6783c3f478bad43f1a1109c96e
+
+Byte count:
+
+13593
+
+Git blob SHA-1:
+
+ac422d00b170e59fa82665ab8886e77231f73abc
+
+The snapshot is intended to preserve the original prompt bytes,
+including LF line endings, without BOM or content rewriting.
+
+The prompt hash and byte count are derived from the original
+local file, not reconstructed from a later conversation summary.
 
 ## AI-visible output
 
-NOT_AVAILABLE
+The implementation artifacts produced for this work item are:
 
-The original archived AI response could not be retrieved.
+1. scripts/ci/check_release_train_drift.py
+2. scripts/ci/test_check_release_train_drift.py
+3. 00-governance/release-train-bootstrap-runbook.md
+4. 00-governance/release-train-bootstrap-runbook.zh-CN.md
+5. .github/workflows/test-reachability.yml
 
-No verbatim assistant response or historical output artifact
-is claimed by this evidence record.
+The implementation work also produced repository and CI
+observations recorded in the PR and associated verification
+history.
+
+The original complete archived assistant response is not
+claimed as independently recovered or reproduced verbatim.
+
+The five implementation artifacts and the observed CI
+results are evidence of delivered work, not a substitute
+for an archived model response transcript.
 
 ## Evidence boundary
 
@@ -56,13 +96,18 @@ commit containing this evidence record.
 - Issue #2856 declares AI-assisted work.
 - The Session Evidence Gate rejected the original PR body
   because Work Item ID was declared as N/A.
-- The original PR head does not contain this manifest or
+- The original PR head did not contain this manifest or
   this evidence document.
+- The original executed prompt exists as a local file in
+  the orchestration environment.
+- Its SHA-256, byte count and Git blob SHA-1 were computed
+  from the original file bytes.
+- The PR body identifies the implementing conversation UUID.
 
 ### Not performed / not claimed
 
-- Original conversation transcript recovery.
-- Original executed prompt snapshot recovery.
+- Recovery of the original complete conversation transcript.
+- Recovery of the original complete assistant response.
 - Independent code review.
 - PR acceptance or merge.
 - Production release execution.
@@ -71,8 +116,14 @@ commit containing this evidence record.
 
 ## Evidence status
 
-NOT_AVAILABLE
+VERIFIED
 
-The original session archive is unavailable. Repository metadata,
-declared conversation identity, and CI observations are kept
-separate from unverified historical conversation content.
+The executed prompt snapshot is content-pinned to the
+original local prompt file.
+
+The conversation identity, prompt snapshot, implementation
+artifacts and CI observations are recorded as separate
+evidence categories.
+
+No independent review, approval, acceptance or merge
+is claimed by this evidence record.
