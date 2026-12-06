@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "权威英文源文件的中文镜像；不代表 Owner 裁决或 Runtime 验证。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
