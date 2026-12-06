@@ -74,7 +74,7 @@ implementing_ai_session: 6b157b95-b668-83ec-a650-f67472ffa95c
 - Allocated identifier: `AID-2027-065` (one above the highest occupied main/open-PR/claim-ref identifier).
 - `check_work_item_id_available.py --work-item-id AID-2027-065 --repository oahcom/AiMemoryBrainArchitecture` returned `AVAILABLE`; no main-tree path or claim ref occupied 065.
 
-## Actual AI input and prompt integrity
+## Actual AI input
 
 - Snapshot file: `14-ai-development/work-items/AID-2027-065/prompt-v1.md`
 - SHA-256: `dcea0808f2540b0099e96c1e7e03f7bfeeb3f3bc92adec014a94755d3080536d`
