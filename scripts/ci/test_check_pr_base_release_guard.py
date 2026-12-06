@@ -16,6 +16,7 @@ import check_pr_base_release_guard as guard
 
 SHA = "a" * 40
 ACTIVE = "release/2026-12-07"
+REPO = "oahcom/AiMemoryBrainArchitecture"
 
 
 def ref(branch: str) -> str:
@@ -27,12 +28,13 @@ def make_event(
     head: str = "feature/example",
     number: int = 42,
     labels: list[str] | None = None,
+    head_repo: str = REPO,
 ) -> dict:
     return {
         "pull_request": {
             "number": number,
-            "base": {"ref": base},
-            "head": {"ref": head},
+            "base": {"ref": base, "repo": {"full_name": REPO}},
+            "head": {"ref": head, "repo": {"full_name": head_repo}},
             "labels": [{"name": x} for x in (labels or [])],
         }
     }
@@ -142,11 +144,38 @@ class GuardTests(unittest.TestCase):
                 self.assertEqual(code, 0)
 
     def test_release_promotion_is_allowed(self) -> None:
-        code, out, _ = self.run_guard(
-            make_event(head="release/2026-12-07"), ref(ACTIVE)
+        for branch in (ACTIVE, "release/2026-12-06"):
+            with self.subTest(branch=branch):
+                code, out, _ = self.run_guard(
+                    make_event(head=branch), ref(ACTIVE)
+                )
+                self.assertEqual(code, 0)
+                self.assertIn("promotion", out)
+
+    def test_release_hotfix_head_is_blocked(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(head="release/hotfix"), ref(ACTIVE)
         )
-        self.assertEqual(code, 0)
-        self.assertIn("promotion", out)
+        self.assertEqual(code, 1)
+        self.assertIn("active release branch", err)
+
+    def test_invalid_date_release_head_is_blocked(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(head="release/2026-02-30"), ref(ACTIVE)
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("active release branch", err)
+
+    def test_fork_release_head_is_blocked(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(
+                head=ACTIVE,
+                head_repo="fork-owner/AiMemoryBrainArchitecture",
+            ),
+            ref(ACTIVE),
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("active release branch", err)
 
     def test_non_main_base_is_allowed_without_git(self) -> None:
         code, out, _ = self.run_guard(
@@ -173,6 +202,13 @@ class GuardTests(unittest.TestCase):
         code, _, err = self.run_guard({"action": "opened"})
         self.assertEqual(code, 2)
         self.assertIn("pull_request", err)
+
+    def test_missing_base_repository_metadata_is_fail_closed(self) -> None:
+        event = make_event()
+        del event["pull_request"]["base"]["repo"]
+        code, _, err = self.run_guard(event)
+        self.assertEqual(code, 2)
+        self.assertIn("base.repo.full_name", err)
 
     def test_malformed_remote_metadata_is_fail_closed(self) -> None:
         with self.assertRaises(guard.MetadataError):
