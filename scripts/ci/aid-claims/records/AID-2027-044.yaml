@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-044
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: null
+  pull_request_number: 2873
+  source_branch: docs/pure-arch-m15-docs-05-runtime
+  created_at: "2026-12-06T09:15:13Z"
+  expires_at: "2026-12-20T09:15:13Z"
+  nonce: "4e8bd27b5214b37a39621d9a480435e6"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-044/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-044
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
