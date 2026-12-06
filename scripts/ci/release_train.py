@@ -340,6 +340,82 @@ def _owner_prompt_matches(prompt_text: str, expected_owner: str) -> bool:
     return bool(re.search(rf"\bOwner\s+{re.escape(oid)}\b", prompt_text or "", re.IGNORECASE))
 
 
+def _verify_cold_start_session_in_sqlite(
+    db_path: Path,
+    session_id: str,
+    release_sha: str,
+    *,
+    expected_prompt_sha256: Optional[str] = None,
+    comment_body: str = "",
+) -> Tuple[Optional[str], Optional[Dict[str, Any]], Optional[str], str]:
+    """Verify one durable cold-start session and resolve its receipt-bound reply."""
+    if not UUID_SESSION_RE.match(session_id or ""):
+        return None, None, None, f"session_id {session_id!r} is not a valid UUID"
+    if not db_path.is_file():
+        return None, None, None, f"session provenance DB missing at {db_path}"
+
+    prompt_text: Optional[str] = None
+    receipt: Optional[Dict[str, Any]] = None
+    uri = f"file:{db_path}?mode=ro"
+    try:
+        con = sqlite3.connect(uri, uri=True, timeout=5.0)
+        try:
+            created = con.execute(
+                "SELECT 1 FROM chatgpt_jobs WHERE conversation_id=? AND operation='session.create' AND status='succeeded' LIMIT 1",
+                (session_id,),
+            ).fetchone()
+            if not created:
+                return None, None, None, f"session {session_id} lacks cold-start session.create in so-mcp"
+            total_row = con.execute(
+                "SELECT COUNT(*) FROM chatgpt_jobs WHERE conversation_id=? AND operation='session.send'",
+                (session_id,),
+            ).fetchone()
+            total_sends = int(total_row[0]) if total_row else 0
+            if total_sends != 1:
+                return None, None, None, f"session {session_id} must have exactly 1 cold-start session.send turn (found {total_sends})"
+            rows = con.execute(
+                "SELECT arguments_json,result_json FROM chatgpt_jobs WHERE conversation_id=? AND operation='session.send' AND status='succeeded' ORDER BY rowid DESC",
+                (session_id,),
+            ).fetchall()
+            if len(rows) != 1:
+                return None, None, None, f"session {session_id} must have exactly 1 succeeded session.send turn (found {len(rows)})"
+            try:
+                args_obj = json.loads(rows[0][0] or "{}")
+                receipt_obj = json.loads(rows[0][1] or "{}")
+            except (TypeError, ValueError, json.JSONDecodeError) as exc:
+                return None, None, None, f"session {session_id} has malformed session.send JSON: {exc}"
+            if not isinstance(args_obj, dict) or not isinstance(receipt_obj, dict):
+                return None, None, None, f"session {session_id} session.send arguments/result must be JSON objects"
+            candidate_prompt = args_obj.get("prompt")
+            if not isinstance(candidate_prompt, str) or not release_sha or release_sha not in candidate_prompt:
+                return None, None, None, f"session {session_id} has no session.send prompt bound to {release_sha[:12]}"
+            prompt_text = candidate_prompt
+            if expected_prompt_sha256 is not None:
+                actual_prompt_sha = hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()
+                if actual_prompt_sha != expected_prompt_sha256:
+                    return None, None, None, f"session {session_id} prompt SHA256 mismatch against canonical prompt"
+            if receipt_obj.get("reply_state") != "captured" or receipt_obj.get("receipt_durable") is not True:
+                return None, None, None, f"session {session_id} latest reply not durably captured"
+            reply_sha = str(receipt_obj.get("reply_sha256") or "").strip()
+            if not reply_sha:
+                return None, None, None, f"session {session_id} missing reply_sha256 in durable receipt"
+            receipt = receipt_obj
+        finally:
+            con.close()
+    except sqlite3.Error as exc:
+        return None, None, None, f"session DB read error: {exc}"
+
+    assert receipt is not None
+    reply_text, source_or_error = _resolve_verified_raw_reply(
+        db_path=db_path, role="owner", sid=session_id,
+        expected_sha256=str(receipt["reply_sha256"]).strip(),
+        res_obj=receipt, evidence={"owner_reply": comment_body},
+    )
+    if reply_text is None:
+        return prompt_text, receipt, None, source_or_error
+    return prompt_text, receipt, reply_text, "ok"
+
+
 def verify_owner_session_in_sqlite(
     db_path: Path,
     session_id: str,
@@ -350,100 +426,60 @@ def verify_owner_session_in_sqlite(
     comment_body: str = "",
     expected_prompt_sha256: Optional[str] = None,
 ) -> Tuple[bool, str]:
-    """Read-only end-to-end verification that an Owner approval session in so-mcp matches owner, SHA, reply_sha256, and real approval block."""
-    if not UUID_SESSION_RE.match(session_id or ""):
-        return False, f"owner session_id {session_id!r} is not a valid UUID"
-    if not db_path.is_file():
-        return False, f"session provenance DB missing at {db_path}"
-    uri = f"file:{db_path}?mode=ro"
-    try:
-        con = sqlite3.connect(uri, uri=True, timeout=5.0)
-        try:
-            cs = con.execute(
-                "SELECT 1 FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.create' AND status = 'succeeded' LIMIT 1",
-                (session_id,),
-            ).fetchone()
-            if not cs:
-                return False, f"owner session {session_id} lacks cold-start session.create in so-mcp"
-            total_sends_row = con.execute(
-                "SELECT COUNT(*) FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send'",
-                (session_id,),
-            ).fetchone()
-            total_sends = int(total_sends_row[0]) if total_sends_row else 0
-            if total_sends != 1:
-                return False, f"owner session {session_id} must have exactly 1 cold-start session.send turn (found {total_sends})"
-            rows = con.execute(
-                "SELECT arguments_json, result_json FROM chatgpt_jobs WHERE conversation_id = ? AND operation = 'session.send' AND status = 'succeeded' ORDER BY rowid DESC",
-                (session_id,),
-            ).fetchall()
-            if len(rows) != 1:
-                return False, f"owner session {session_id} must have exactly 1 succeeded session.send turn (found {len(rows)})"
-            min_sha = release_sha[:12] if len(release_sha) >= 12 else release_sha
-            latest_prompt: Optional[str] = None
-            latest_res_obj: Optional[Dict[str, Any]] = None
-            for raw_args, raw_res in rows:
-                try:
-                    args_obj = json.loads(raw_args or "{}")
-                    res_obj = json.loads(raw_res or "{}")
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(args_obj, dict) or not isinstance(res_obj, dict):
-                    continue
-                prompt_text = str(args_obj.get("prompt") or "")
-                if release_sha in prompt_text:
-                    latest_prompt = prompt_text
-                    latest_res_obj = res_obj
-                    break
-            if latest_res_obj is None or latest_prompt is None:
-                return False, f"owner session {session_id} has no session.send bound to {min_sha}"
-            if not _owner_prompt_matches(latest_prompt, expected_owner):
-                return False, f"owner session {session_id} prompt is not bound to Owner {expected_owner}"
-            if expected_prompt_sha256:
-                actual_p_sha = hashlib.sha256(latest_prompt.encode("utf-8")).hexdigest()
-                if actual_p_sha != expected_prompt_sha256:
-                    return False, f"owner session {session_id} prompt SHA256 mismatch against canonical main_sha prompt"
-            if latest_res_obj.get("reply_state") != "captured" or not latest_res_obj.get("receipt_durable"):
-                return False, f"owner session {session_id} latest reply not durably captured"
-            r_sha = str(latest_res_obj.get("reply_sha256") or "").strip()
-            if not r_sha:
-                return False, f"owner session {session_id} missing reply_sha256 in durable receipt"
-            reply_text, src_or_err = _resolve_verified_raw_reply(
-                db_path=db_path,
-                role="owner",
-                sid=session_id,
-                expected_sha256=r_sha,
-                res_obj=latest_res_obj,
-                evidence={"owner_reply": comment_body},
-            )
-            if reply_text is None:
-                return False, src_or_err
-            real_approval, parse_reason = ra.parse_owner_approval(
-                reply_text,
-                expected_owner=expected_owner,
-                expected_sha=release_sha,
-                expected_session_id=session_id,
-                require_expected_session_id=True,
-            )
-            if real_approval is None:
-                return False, f"owner session {session_id} real reply approval parse failed: {parse_reason}"
-            if (
-                real_approval.owner != expected_approval.owner
-                or real_approval.release_sha != expected_approval.release_sha
-                or real_approval.session_id != expected_approval.session_id
-                or real_approval.verdict != expected_approval.verdict
-                or real_approval.rejected_prs != expected_approval.rejected_prs
-            ):
-                return (
-                    False,
-                    f"owner session {session_id} Issue comment does not match real so-mcp reply "
-                    f"(comment={expected_approval.verdict}/{expected_approval.rejected_prs} vs "
-                    f"real={real_approval.verdict}/{real_approval.rejected_prs})",
-                )
-            return True, "ok"
-        finally:
-            con.close()
-    except sqlite3.Error as exc:
-        return False, f"owner session DB read error: {exc}"
+    """Verify Owner approval against its receipt-bound cold-start session."""
+    prompt, _receipt, reply_text, reason = _verify_cold_start_session_in_sqlite(
+        db_path, session_id, release_sha,
+        expected_prompt_sha256=expected_prompt_sha256, comment_body=comment_body,
+    )
+    if reply_text is None or prompt is None:
+        return False, f"owner session {session_id}: {reason}"
+    if not _owner_prompt_matches(prompt, expected_owner):
+        return False, f"owner session {session_id} prompt is not bound to Owner {expected_owner}"
+    real_approval, parse_reason = ra.parse_owner_approval(
+        reply_text, expected_owner=expected_owner, expected_sha=release_sha,
+        expected_session_id=session_id, require_expected_session_id=True,
+    )
+    if real_approval is None:
+        return False, f"owner session {session_id} real reply approval parse failed: {parse_reason}"
+    if (
+        real_approval.owner != expected_approval.owner
+        or real_approval.release_sha != expected_approval.release_sha
+        or real_approval.session_id != expected_approval.session_id
+        or real_approval.verdict != expected_approval.verdict
+        or real_approval.rejected_prs != expected_approval.rejected_prs
+    ):
+        return False, (
+            f"owner session {session_id} Issue comment does not match real so-mcp reply "
+            f"(comment={expected_approval.verdict}/{expected_approval.rejected_prs} vs "
+            f"real={real_approval.verdict}/{real_approval.rejected_prs})"
+        )
+    return True, "ok"
+
+
+def verify_brake_gate_session_in_sqlite(
+    db_path: Path,
+    session_id: str,
+    release_sha: str,
+    *,
+    expected_prompt_sha256: str,
+    comment_body: str = "",
+) -> Tuple[Optional[ra.BrakeGateResponse], str]:
+    """Verify Brake Gate output against its exact prompt and durable SQLite session."""
+    prompt, _receipt, reply_text, reason = _verify_cold_start_session_in_sqlite(
+        db_path, session_id, release_sha,
+        expected_prompt_sha256=expected_prompt_sha256, comment_body=comment_body,
+    )
+    if reply_text is None or prompt is None:
+        return None, reason
+    if comment_body and reply_text != comment_body:
+        return None, "Brake Gate comment does not match receipt-bound raw reply"
+    parsed, parse_reason = ra.parse_brake_gate_response(
+        reply_text, expected_sha=release_sha,
+        expected_session_id=session_id, require_expected_session_id=True,
+    )
+    if parsed is None:
+        return None, f"Brake Gate durable reply parse failed: {parse_reason}"
+    return parsed, "ok"
 
 
 _REVIEW_PROMPT_INTENT_RE = re.compile(
@@ -1729,12 +1765,84 @@ def run_release_train(
                                 except json.JSONDecodeError:
                                     continue
 
+                    forbidden_sessions = pr_worker_sessions + [a.session_id for a in collected]
+                    if chatgpt_eval_cmd:
+                        prompt = ra.build_brake_gate_prompt(
+                            release_branch=staging_branch, release_sha=last_good_sha,
+                            pr_numbers=accepted, changed_files=changed_files,
+                            diff_summary=diff_summary,
+                        )
+                        prompt_sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+                        try:
+                            output, sid = ra.dispatch_chatgpt_owner_eval_with_session(
+                                shlex.split(chatgpt_eval_cmd), prompt, require_session_id=True,
+                            )
+                            verified, verify_reason = verify_brake_gate_session_in_sqlite(
+                                Path(session_db), sid, last_good_sha,
+                                expected_prompt_sha256=prompt_sha, comment_body=output,
+                            )
+                            if verified is None:
+                                raise RuntimeError(verify_reason)
+                            brake_decision = ra.evaluate_brake_gate(
+                                verified, expected_sha=last_good_sha,
+                                expected_session_id=sid, forbidden_sessions=forbidden_sessions,
+                            )
+                        except Exception as exc:
+                            diag = {"round": _round + 1, "source": "chatgpt_eval_cmd", "stage": "brake_gate", "phase": "sqlite_verify", "reason": str(exc)}
+                            approval_diagnostics.append(diag)
+                            print(f"[release-train] approval diagnostic: {json.dumps(diag, ensure_ascii=False)}", file=sys.stderr)
+                            brake_decision = ra.evaluate_brake_gate(
+                                None, expected_sha=last_good_sha,
+                                parse_error=f"Brake Gate dispatcher/SQLite provenance failed closed: {exc}",
+                            )
+                    elif approval_issue is not None:
+                        brake_decision = ra.evaluate_brake_gate(
+                            None, expected_sha=last_good_sha,
+                            parse_error="approval_issue has no independently verified BRAKE_GATE evidence",
+                        )
+                        prompt = ra.build_brake_gate_prompt(
+                            release_branch=staging_branch, release_sha=last_good_sha,
+                            pr_numbers=accepted, changed_files=changed_files,
+                            diff_summary=diff_summary,
+                        )
+                        prompt_sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+                        verified_brake_blocks = 0
+                        for comment in raw_comments:
+                            body = str(comment.get("body") or "")
+                            parsed, _ = ra.parse_brake_gate_response(body, expected_sha=last_good_sha)
+                            if parsed is None:
+                                continue
+                            verified, _reason = verify_brake_gate_session_in_sqlite(
+                                Path(session_db), parsed.session_id, last_good_sha,
+                                expected_prompt_sha256=prompt_sha, comment_body=body,
+                            )
+                            if verified is None:
+                                continue
+                            verified_brake_blocks += 1
+                            if verified_brake_blocks > 1:
+                                brake_decision = ra.evaluate_brake_gate(
+                                    None, expected_sha=last_good_sha,
+                                    parse_error="multiple independently verified BRAKE_GATE blocks are ambiguous",
+                                )
+                                break
+                            brake_decision = ra.evaluate_brake_gate(
+                                verified, expected_sha=last_good_sha,
+                                expected_session_id=parsed.session_id, forbidden_sessions=forbidden_sessions,
+                            )
+                    else:
+                        brake_decision = ra.evaluate_brake_gate(
+                            None, expected_sha=last_good_sha,
+                            parse_error="Required independent Brake Gate decision is missing",
+                        )
+
                     approval_decision = ra.verify_all_owner_approvals(
                         impacted_module_owners,
                         chief_owner,
                         collected,
                         expected_sha=last_good_sha,
                         forbidden_sessions=pr_worker_sessions,
+                        brake_decision=brake_decision,
+                        require_brake_gate=True,
                     )
                     if approval_decision.approved:
                         break

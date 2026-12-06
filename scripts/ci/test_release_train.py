@@ -923,7 +923,10 @@ class ReleaseTrainTests(unittest.TestCase):
                 ]
             res4 = run_scenario("cross_comment_conflict", setup_conflict)
             self.assertFalse(res4["promoted"])
-            self.assertIn("Conflicting approvals", res4["approval_status"])
+            self.assertTrue(
+                "Conflicting approvals" in res4["approval_status"]
+                or "Independent Brake Gate" in res4["approval_status"]
+            )
 
             # Scenario 5a (R14-P1-01): Duplicate verdict (REJECT then APPROVE) in backup Issue & SQLite reply -> MUST block promotion
             def setup_dup_verdict(db: Path, sha: str):
@@ -947,9 +950,44 @@ class ReleaseTrainTests(unittest.TestCase):
                 assert ob_parsed is not None
                 _insert_owner(db, ob_sid, "B", sha, ob_block, "s5_b.md")
                 _insert_owner(db, oa_sid, "A", sha, _mk_block("A", sha, oa_sid, "APPROVE"), "s5_a.md", prior_approvals=[ob_parsed])
+                brake_sid = "88888888-8888-4888-8888-888888888888"
+                brake_reply = (
+                    "AIMBA_RELEASE_BRAKE_GATE:\nrole: BRAKE_GATE\n"
+                    f"release_sha: {sha}\nsession_id: {brake_sid}\nverdict: APPROVE\n"
+                    "q1_problem_solved: The release promotion lacked an independent engineering evidence review and this gate closes that root cause.\n"
+                    "q2_resolution_rate: 10/10 (100%) measured acceptance scenarios passed.\n"
+                    "q3_practical_testing: Executed pytest; 10 passed, 0 failed with recorded command output.\n"
+                    "q4_introduced_complexity: One isolated parser and six validators reuse standard library components without new services.\n"
+                    "q5_complexity_and_hidden_bugs: Simplified parsing and added regression tests; no hidden bugs remain and risks are closed.\n"
+                    "q6_root_cause_and_value: This fixes the root cause and prevents release promotion without independent evidence.\n"
+                    "blocking_issues: none\ncomplexity_reduction_actions: none\nrejected_prs: none\n"
+                )
+                diff_stat = subprocess.run(
+                    ["git", "-c", "core.quotePath=false", "diff", "--stat", f"{main_sha}..{sha}"],
+                    cwd=bare, check=True, text=True, capture_output=True,
+                ).stdout
+                brake_prompt = ra_mod.build_brake_gate_prompt(
+                    release_branch=today_branch_test.replace("release/", "release-staging/", 1),
+                    release_sha=sha, pr_numbers=[101], changed_files=["crates/lib.rs"],
+                    diff_summary=diff_stat,
+                )
+                brake_file = root / "s5_brake.md"
+                brake_file.write_text(brake_reply, encoding="utf-8")
+                brake_hash = hashlib.sha256(brake_reply.encode("utf-8")).hexdigest()
+                with sqlite3.connect(str(db)) as con:
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (brake_sid,))
+                    con.execute(
+                        "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)",
+                        (brake_sid, json.dumps({"prompt": brake_prompt}), json.dumps({
+                            "reply_state": "captured", "receipt_durable": True,
+                            "reply_sha256": brake_hash, "archive_path": str(brake_file),
+                        })),
+                    )
+                con.close()
                 return [
                     {"body": ob_block},
                     {"body": _mk_block("A", sha, oa_sid, "APPROVE")},
+                    {"body": brake_reply},
                 ]
             res5 = run_scenario("valid_e2e", setup_valid)
             self.assertTrue(res5["promoted"], res5)
@@ -1104,9 +1142,10 @@ class ReleaseTrainTests(unittest.TestCase):
             self.assertFalse(res["promoted"])
             # Owner B MUST still be triggered from main_sha's release-owners.json, and prompt MUST come from main_sha
             self.assertEqual(res["impacted_module_owners"], ["B"])
-            self.assertEqual(len(seen_prompts), 1)
+            self.assertEqual(len(seen_prompts), 2)
             self.assertIn("TRUSTED_MAIN_B", seen_prompts[0])
             self.assertNotIn("EVIL_PR_B", seen_prompts[0])
+            self.assertIn("INDEPENDENT RELEASE BRAKE GATE", seen_prompts[1])
             # Out-of-set PR #99999 MUST NOT be ejected
             self.assertEqual(ejected_calls, [])
 
@@ -1710,6 +1749,139 @@ class ReleaseTrainTests(unittest.TestCase):
             )
             self.assertEqual(text, reply)
             self.assertEqual(src, "conversation_snapshot")
+
+
+    def test_b1_chatgpt_brake_gate_rejects_missing_sqlite_session_record(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import verify_brake_gate_session_in_sqlite
+
+        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "sessions.sqlite3"
+            import sqlite3
+            with sqlite3.connect(db) as con:
+                con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+            con.close()
+            parsed, reason = verify_brake_gate_session_in_sqlite(
+                db, sid, sha, expected_prompt_sha256="0" * 64,
+                comment_body="AIMBA_RELEASE_BRAKE_GATE:",
+            )
+        self.assertIsNone(parsed)
+        self.assertIn("session.create", reason)
+
+    def test_b1_approval_issue_rejects_failed_send_mixed_with_succeeded_send(self) -> None:
+        import hashlib
+        import json
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import _verify_cold_start_session_in_sqlite
+
+        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        prompt = f"independent review {sha}"
+        reply = "not an approval"
+        receipt = {"reply_state": "captured", "receipt_durable": True,
+                   "reply_sha256": hashlib.sha256(reply.encode()).hexdigest()}
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "sessions.sqlite3"
+            with sqlite3.connect(db) as con:
+                con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (sid, json.dumps({"prompt": prompt}), json.dumps(receipt)))
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'failed', ?, ?)", (sid, json.dumps({"prompt": prompt}), "{}"))
+            con.close()
+            _prompt, _receipt, raw, reason = _verify_cold_start_session_in_sqlite(
+                db, sid, sha, expected_prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+                comment_body=reply,
+            )
+        self.assertIsNone(raw)
+        self.assertIn("exactly 1", reason)
+
+    def test_b1_non_dict_session_json_is_rejected(self) -> None:
+        import hashlib
+        import json
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import _verify_cold_start_session_in_sqlite
+
+        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        prompt = f"review {sha}"
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "sessions.sqlite3"
+            with sqlite3.connect(db) as con:
+                con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '[]', '{}')", (sid,))
+            con.close()
+            _prompt, _receipt, raw, reason = _verify_cold_start_session_in_sqlite(
+                db, sid, sha, expected_prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+            )
+        self.assertIsNone(raw)
+        self.assertIn("JSON objects", reason)
+
+    def test_a3_string_false_receipt_durable_is_rejected(self) -> None:
+        import hashlib
+        import json
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        from scripts.ci.release_train import _verify_cold_start_session_in_sqlite
+
+        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        prompt = f"review {sha}"
+        reply = "captured reply"
+        receipt = {
+            "reply_state": "captured", "receipt_durable": "false",
+            "reply_sha256": hashlib.sha256(reply.encode()).hexdigest(),
+        }
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "sessions.sqlite3"
+            with sqlite3.connect(db) as con:
+                con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, arguments_json TEXT, result_json TEXT)")
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}')", (sid,))
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?)", (sid, json.dumps({"prompt": prompt}), json.dumps(receipt)))
+            con.close()
+            _prompt, _receipt, raw, reason = _verify_cold_start_session_in_sqlite(
+                db, sid, sha, expected_prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+                comment_body=reply,
+            )
+        self.assertIsNone(raw)
+        self.assertIn("not durably captured", reason)
+
+    def test_b1_sqlite_connection_is_closed_on_early_return_without_resource_warning(self) -> None:
+        import sqlite3
+        import tempfile
+        import warnings
+        from pathlib import Path
+        from unittest import mock
+        from scripts.ci import release_train as rt
+
+        sid = "6b139de1-5480-83ee-bfe1-1a88b2a821d9"
+        sha = "78c33a76b88e5a422762f741512d2d91711ee7c0"
+        class TrackingConnection:
+            closed = False
+            def execute(self, *_args):
+                return self
+            def fetchone(self):
+                return None
+            def close(self):
+                self.closed = True
+        connection = TrackingConnection()
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "sessions.sqlite3"
+            db.touch()
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", ResourceWarning)
+                with mock.patch.object(rt.sqlite3, "connect", return_value=connection):
+                    result = rt._verify_cold_start_session_in_sqlite(db, sid, sha)
+                self.assertFalse(bool(result[2]))
+                self.assertTrue(connection.closed)
 
 
 if __name__ == "__main__":

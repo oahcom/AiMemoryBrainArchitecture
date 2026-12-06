@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import brake_gate as bg  # noqa: E402
 import release_approval as ra  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -719,6 +720,221 @@ class ReleaseApprovalTestCase(unittest.TestCase):
         self.assertIsNone(parsed_conflict)
         self.assertIn("conflicting", err_conflict.lower())
 
+    def _green_brake_decision(self, session="brake-session"):
+        return ra.BrakeGateDecision(
+            approved=True,
+            verdict="APPROVE",
+            reason="All six engineering questions passed",
+            session_id=session,
+            release_sha=SHA,
+        )
+
+    def _green_owner_approvals(self):
+        return [
+            ra.OwnerApproval(
+                owner="B",
+                release_sha=SHA,
+                session_id="owner-session-b",
+                verdict="APPROVE",
+            ),
+            ra.OwnerApproval(
+                owner="A",
+                release_sha=SHA,
+                session_id="owner-session-a",
+                verdict="APPROVE",
+            ),
+        ]
+
+    def test_brake_gate_required_and_approved(self):
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+            brake_decision=self._green_brake_decision(),
+            require_brake_gate=True,
+        )
+        self.assertTrue(result.approved, result.reason)
+
+    def test_brake_gate_required_but_missing_fails_closed(self):
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+            brake_decision=None,
+            require_brake_gate=True,
+        )
+        self.assertFalse(result.approved)
+        self.assertIn("BRAKE_GATE", result.rejected_owners)
+        self.assertIn("missing", result.reason.lower())
+
+    def test_brake_gate_triggered_blocks_owner_approval(self):
+        brake = ra.BrakeGateDecision(
+            approved=False,
+            verdict="BRAKE",
+            reason="Q5 unresolved hidden bugs",
+            failed_questions=("q5_complexity_and_hidden_bugs",),
+            blocking_issues=("Resolve latent bug risk",),
+            complexity_reduction_directive="Reduce complexity and flatten latent risks.",
+            rejected_prs=(2881,),
+            session_id="brake-session",
+            release_sha=SHA,
+        )
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+            brake_decision=brake,
+            require_brake_gate=True,
+        )
+        self.assertFalse(result.approved)
+        self.assertIn("BRAKE_GATE", result.rejected_owners)
+        self.assertEqual(result.rejected_prs, (2881,))
+
+    def test_brake_gate_session_collides_with_owner_session(self):
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+            brake_decision=self._green_brake_decision("owner-session-b"),
+            require_brake_gate=True,
+        )
+        self.assertFalse(result.approved)
+        self.assertIn("collides", result.reason.lower())
+
+    def test_brake_gate_session_collides_with_worker_session(self):
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+            forbidden_sessions=("worker-session",),
+            brake_decision=self._green_brake_decision("worker-session"),
+            require_brake_gate=True,
+        )
+        self.assertFalse(result.approved)
+        self.assertIn("collides", result.reason.lower())
+
+    def test_brake_gate_sha_mismatch_blocks_promotion(self):
+        brake = ra.BrakeGateDecision(
+            approved=True,
+            verdict="APPROVE",
+            reason="Approved",
+            session_id="brake-session",
+            release_sha="b" * 40,
+        )
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+            brake_decision=brake,
+            require_brake_gate=True,
+        )
+        self.assertFalse(result.approved)
+        self.assertIn("sha mismatch", result.reason.lower())
+
+    def test_brake_gate_optional_preserves_backwards_compatibility(self):
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+        )
+        self.assertTrue(result.approved, result.reason)
+
+    def test_brake_gate_explicitly_disabled_ignores_missing_decision(self):
+        result = ra.verify_all_owner_approvals(
+            ["B"],
+            "A",
+            self._green_owner_approvals(),
+            expected_sha=SHA,
+            brake_decision=None,
+            require_brake_gate=False,
+        )
+        self.assertTrue(result.approved, result.reason)
+
+    def test_run_brake_gate_review_uses_trusted_dispatcher_session(self):
+        answers = {
+            "q1_problem_solved": (
+                "The missing independent release evidence review is now "
+                "enforced by an isolated fail-closed reviewer."
+            ),
+            "q2_resolution_rate": "100% (10/10 measured scenarios passed).",
+            "q3_practical_testing": (
+                "Executed integration tests and regression tests in Linux; "
+                "all recorded test runs passed."
+            ),
+            "q4_introduced_complexity": (
+                "One isolated parser and decision evaluator were added, "
+                "without external runtime dependencies."
+            ),
+            "q5_complexity_and_hidden_bugs": (
+                "Simplified parsing and added regression coverage. "
+                "No unresolved hidden bugs remain."
+            ),
+            "q6_root_cause_and_value": (
+                "All new logic targets the root cause of missing evidence "
+                "and prevents unsupported release promotion."
+            ),
+        }
+        sid = "33333333-3333-4333-8333-333333333333"
+        lines = [
+            bg.BRAKE_GATE_HEADER,
+            "role: BRAKE_GATE",
+            f"release_sha: {SHA}",
+            "session_id: NOT_AVAILABLE",
+            "verdict: APPROVE",
+        ]
+        lines.extend(f"{key}: {value}" for key, value in answers.items())
+        lines.extend([
+            "blocking_issues: none",
+            "complexity_reduction_actions: none",
+            "rejected_prs: none",
+        ])
+        reply = "\n".join(lines) + "\n"
+
+        with patch.object(
+            ra,
+            "dispatch_chatgpt_owner_eval_with_session",
+            return_value=(reply, sid),
+        ) as dispatch:
+            decision = ra.run_brake_gate_review(
+                ["fake-evaluator"],
+                release_branch="release/2026-12-06",
+                release_sha=SHA,
+                pr_numbers=[2881],
+                changed_files=["scripts/ci/brake_gate.py"],
+                diff_summary="Add independent Brake Gate.",
+            )
+
+        self.assertTrue(decision.approved, decision.reason)
+        self.assertEqual(decision.session_id, sid)
+        self.assertEqual(decision.release_sha, SHA)
+        self.assertTrue(dispatch.called)
+
+    def test_run_brake_gate_review_dispatch_failure_fails_closed(self):
+        with patch.object(
+            ra,
+            "dispatch_chatgpt_owner_eval_with_session",
+            side_effect=RuntimeError("dispatcher unavailable"),
+        ):
+            decision = ra.run_brake_gate_review(
+                ["fake-evaluator"],
+                release_branch="release/2026-12-06",
+                release_sha=SHA,
+                pr_numbers=[2881],
+                changed_files=["scripts/ci/brake_gate.py"],
+                diff_summary="Add independent Brake Gate.",
+            )
+
+        self.assertFalse(decision.approved)
+        self.assertEqual(decision.verdict, "BRAKE")
+        self.assertIn("dispatcher", decision.reason.lower())
+        self.assertTrue(decision.complexity_reduction_directive)
 
 if __name__ == "__main__":
     unittest.main()
