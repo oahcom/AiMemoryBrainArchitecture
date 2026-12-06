@@ -25,6 +25,16 @@ _REQUIRED_KEYS = frozenset({
     "blocking_issues", "complexity_reduction_actions", "rejected_prs",
 })
 _KV_RE = re.compile(r"^\s*([a-zA-Z0-9_-]+)\s*:\s*(.*?)\s*$")
+
+def _normalize_newlines(text: str) -> str:
+    """Normalize every supported Unicode/control line separator to LF."""
+    return re.sub(
+        r"\r\n|[\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]",
+        "\n",
+        text or "",
+    )
+
+
 _HEADER_RE = re.compile(
     r"^[ \t]*AIMBA_RELEASE_BRAKE_GATE[ \t]*:[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
@@ -64,8 +74,12 @@ _HIDDEN_BUG_NEGATIVE_RE = re.compile(
 _ROOT_CAUSE_NEGATIVE_RE = re.compile(
     r"临时补丁|权宜之计|绕过根因|偏离根因|非根因|"
     r"治标不治本|猜测性逻辑|投机性逻辑|"
-    r"\b(?:band[- ]?aid|workaround|speculative logic|"
-    r"not root[- ]cause|does not address the root cause)\b",
+    r"\b(?:band[- ]?aid|workaround|speculative logic|not root[- ]cause)\b|"
+    r"\broot\s+cause\s+(?:(?:is|was|are|were)\s+not\s+(?:addressed|fixed|resolved)|"
+    r"(?:isn't|wasn't|aren't|weren't)\s+(?:addressed|fixed|resolved)|remains?\s+unresolved)\b|"
+    r"\b(?:did|do|does|has|have|had)\s+not\s+(?:address|addressed|fix|fixed|resolve|resolved)\s+(?:the\s+)?root\s+cause\b|"
+    r"\b(?:didn't|doesn't|don't|hasn't|haven't|hadn't)\s+(?:address|addressed|fix|fixed|resolve|resolved)\s+(?:the\s+)?root\s+cause\b|"
+    r"(?:没有|未(?:能)?|并未)(?:解决|修复|触及|消除)根因",
     re.IGNORECASE,
 )
 _BODY_CONFLICT_RE = re.compile(
@@ -150,7 +164,7 @@ def strip_non_authoritative_markdown(text: str) -> str:
     Unclosed constructs are stripped through EOF. This intentionally favors
     false negatives over accepting an approval forged in quoted material.
     """
-    text = text or ""
+    text = _normalize_newlines(text)
     # Remove HTML comments, including unclosed comments.
     text = re.sub(r"<!--.*?(?:-->|$)", "", text, flags=re.DOTALL)
     # Remove HTML pre/code elements, including unclosed elements.
@@ -161,7 +175,10 @@ def strip_non_authoritative_markdown(text: str) -> str:
         flags=re.IGNORECASE | re.DOTALL,
     )
 
-    lines = text.splitlines(keepends=True)
+    parts = text.split("\n")
+    lines = [part + "\n" for part in parts[:-1]]
+    if parts[-1]:
+        lines.append(parts[-1])
     kept: list[str] = []
     fence_char = ""
     fence_len = 0
@@ -171,7 +188,7 @@ def strip_non_authoritative_markdown(text: str) -> str:
         stripped = line.lstrip()
         match = re.match(
             r"^[ \t]*(`{3,}|~{3,})(.*)$",
-            line.rstrip("\r\n"),
+            line.rstrip("\n"),
         )
 
         if fence_char:
@@ -358,7 +375,7 @@ def parse_brake_gate_response(
     require_expected_session_id: bool = False,
 ) -> tuple[BrakeGateResponse | None, str]:
     """Parse exactly one authoritative structured block; reject ambiguity."""
-    raw = (text or "").replace("\r\n", "\n").replace("\r", "\n")
+    raw = _normalize_newlines(text)
     if require_expected_session_id and not (expected_session_id and expected_session_id.strip()):
         return None, "missing required dispatcher expected_session_id (Fail-Closed)"
     expected_session_id = expected_session_id.strip() if expected_session_id else None
@@ -375,7 +392,7 @@ def parse_brake_gate_response(
         # swallowing it would erase rejection text before the real block.
         fence_char = ""
         fence_len = 0
-        for line in raw[:trailing.start()].splitlines():
+        for line in raw[:trailing.start()].split("\n"):
             fence_match = re.match(r"^[ \t]*(`{3,}|~{3,})(.*)$", line)
             if fence_char:
                 if (fence_match and fence_match.group(1)[0] == fence_char
@@ -389,7 +406,7 @@ def parse_brake_gate_response(
         if fence_char:
             trailing = None
         inner = trailing.group("body") if trailing is not None else ""
-        if trailing is not None and any(re.match(r"^[ \t]*(?:`{3,}|~{3,})", ln) for ln in inner.splitlines()):
+        if trailing is not None and any(re.match(r"^[ \t]*(?:`{3,}|~{3,})", ln) for ln in inner.split("\n")):
             trailing = None
         if trailing is not None:
             outside = raw[:trailing.start()] + raw[trailing.end():]
@@ -410,8 +427,8 @@ def parse_brake_gate_response(
         )
 
     header = headers[0]
-    tail = block_text[header.end():].lstrip("\r\n")
-    lines = tail.splitlines()
+    tail = block_text[header.end():].lstrip("\n")
+    lines = tail.split("\n")
     values: dict[str, str] = {}
     errors: list[str] = []
     for line_index, line in enumerate(lines):

@@ -253,6 +253,42 @@ class BrakeGateTestCase(unittest.TestCase):
         self.assertFalse(decision.approved)
         self.assertIn("q5_complexity_and_hidden_bugs", decision.failed_questions)
 
+    def test_unicode_and_control_line_separators_cannot_hide_conflicts(self):
+        for separator in ("\u2028", "\u2029", "\x85", "\x0c", "\x1c"):
+            with self.subTest(separator=repr(separator)):
+                after_block = make_response() + "\n" + separator + "verdict: BRAKE\n"
+                parsed, _error = bg.parse_brake_gate_response(
+                    after_block, expected_sha=SHA, expected_session_id=SID,
+                    require_expected_session_id=True,
+                )
+                self.assertIsNone(parsed)
+                self.assertFalse(evaluate(after_block).approved)
+
+                before_block = (
+                    "Review summary:" + separator + "verdict: BRAKE\n\n"
+                    + make_response()
+                )
+                parsed, _error = bg.parse_brake_gate_response(
+                    before_block, expected_sha=SHA, expected_session_id=SID,
+                    require_expected_session_id=True,
+                )
+                self.assertIsNone(parsed)
+                self.assertFalse(evaluate(before_block).approved)
+
+    def test_q6_english_and_chinese_direct_root_cause_denials_fail(self):
+        for statement in (
+            "The root cause is not addressed; therefore the patch only hides the symptom.",
+            "The change did not address the root cause, so it only hides the symptom.",
+            "This is a temporary patch that does not fix the root cause, so it only hides the symptom.",
+            "本次改动其实没有解决根因，因此只避免了表面报错。",
+        ):
+            with self.subTest(statement=statement):
+                answers = dict(ENGLISH)
+                answers["q6_root_cause_and_value"] = statement
+                decision = evaluate(make_response(answers))
+                self.assertFalse(decision.approved)
+                self.assertIn("q6_root_cause_and_value", decision.failed_questions)
+
     def test_q6_band_aid_fails(self):
         answers = dict(ENGLISH)
         answers["q6_root_cause_and_value"] = (
