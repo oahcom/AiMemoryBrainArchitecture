@@ -9,6 +9,8 @@ This session reviewed the repository facts, the failing CI jobs, the metadata
 constraints and the permitted change boundary. It does not claim authorship of
 the architecture addenda and does not assert owner acceptance of them.
 
+implementing_ai_session: 6b1527c4-9148-83ee-b0a9-adbf63d008cb
+
 ## Session evidence reference(s)
 
 - conversation:6b1527c4-9148-83ee-b0a9-adbf63d008cb
