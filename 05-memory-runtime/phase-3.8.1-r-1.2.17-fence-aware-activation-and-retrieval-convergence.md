@@ -13,7 +13,7 @@ document_metadata:
         value: "da8512553f03a2cfff9cd5b6e44016b8a4f1ec69890978271c9ddf9527b8cd07"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
+      approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
         - "Owner F/R design-stage approval 2026-12-02 (sections 3.1-3.6 & 4.1-4.4 approved; implementation unverified)"
       revocation: null
@@ -22,7 +22,7 @@ document_metadata:
       last_verified_date: "2026-12-01"
       last_verification_note: "Owner F/R design-stage approval completed 2026-12-02 (§1.3 closure conditions and implementation remain pending/Unverified)."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
   authority:
     canonical_status: "Non-Canonical"
     normative_status: "Normative"
@@ -41,17 +41,29 @@ document_metadata:
 - **Primary concern:** Runtime consumption and enforcement of D-authoritative Forget Fence state across activation, retrieval, scheduling, Working Set, and cache operations.
 - **Authority boundary:** D owns and issues authoritative Forget Fence state and determines its currentness. F consumes that state and enforces suppression. This document does not grant F authority to issue, advance, reconstruct, or independently certify a D Forget Fence.
 
-This is the first Phase 3.8 amendment document in `05-memory-runtime`. The supplied `05-memory-runtime/README.md` inventory identifies five existing documents and does not list a Phase 3.8 amendment. The README states “All five documents below” at line 65, has its table header at line 67 and separator at line 68, and lists the five existing documents at lines 69–73. Its inventory count `5/15` appears at line 88. The directory index carries no entry for this amendment, so its carrier status in `05-memory-runtime/README.md` is `NOT STATED` (table at lines 67-73; `5/15` at line 88).
+The current root directory inventory contains eight files:
 
-The five existing documents are:
-
-1. `runtime-overview.md`
+1. `README.md`
 2. `activation-policy-engine.md`
-3. `retrieval-engine.md`
-4. `runtime-scheduling.md`
-5. `working-set-and-cache.md`
+3. `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`
+4. `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md`
+5. `retrieval-engine.md`
+6. `runtime-overview.md`
+7. `runtime-scheduling.md`
+8. `working-set-and-cache.md`
 
-The existing documents identify themselves as Draft, Unverified, and Informative. Their presence in the repository does not establish Owner approval, implementation, or conformance to BMCP 1.2.17.
+The directory contains five core Runtime design specifications, one navigation index, and one bilingual Phase 3.8.1-R amendment pair.
+
+The current metadata of the core specifications records Approved / Canonical / Normative status, with evidence verification still Unverified. The Phase 3.8.1-R amendment records Approved (Design Only) / Non-Canonical / Normative status, with implementation and closure evidence still Unverified.
+
+These metadata states must not be conflated:
+
+- Approval of a document is not implementation acceptance.
+- Canonical document status does not grant its Owner authority over another subsystem.
+- A normative consumer requirement does not establish that its producer-side schema or authority has been implemented.
+- Bilingual document presence does not independently establish semantic parity.
+
+The directory index requires a separate consistency correction: its existing descriptive text and inventory count do not consistently represent the eight-file root inventory or the current approval metadata. This amendment does not treat the index as an independent source of subsystem authority.
 
 ### 1.2 Lifecycle and normative interpretation
 
@@ -144,6 +156,226 @@ The requirements apply whether a runtime path is synchronous, asynchronous, cach
 **D-authoritative currentness invariant.** A numeric relationship between a proof generation and a high-water value is not, by itself, proof that the generation is the latest applicable Fence. F MUST NOT infer currentness by locally comparing counters. Only a successful D-authoritative currentness determination, represented by a valid proof whose required bindings and verification checks pass, can establish currentness.
 
 **Three-valued outcome invariant.** Runtime currentness evaluation MUST produce exactly one of `VALID`, `INVALID`, or `UNKNOWN`. Runtime code MUST NOT add a fourth outcome or reinterpret `UNKNOWN` as a successful, stale-but-usable, or best-effort authorization state.
+
+### 2.4 F Sub-Capability Ownership and State Separation
+
+Memory Runtime contains three distinct logical sub-capabilities: Runtime Lifecycle, Retrieval, and Activation.
+
+These are architectural responsibility boundaries, not separate processes, services, crates, or independently deployable components.
+
+#### Runtime Lifecycle
+
+F owns:
+
+- Runtime Session identity binding and session-local execution lifecycle;
+- request admission, execution state, cancellation and termination;
+- bounded request-local coordination state;
+- disposable Working Set lifetime and F-local invalidation generation;
+- execution deadlines, quotas and resource release.
+
+F does not own:
+
+- Canonical Memory, Claim, Entity or Relation identity;
+- canonical Memory Version or lifecycle transitions;
+- ForgetOperation, ForgetFence namespace or authoritative Forget generation;
+- CanonicalCommitCursor or D-issued lifecycle authority;
+- Event acceptance, Event payload custody or compile-outbox terminal state;
+- global retention, authorization policy or security audit authority.
+
+Runtime Session termination is not Canonical Memory deletion, Forget completion, Event rejection, or compilation completion.
+
+#### Retrieval
+
+F Retrieval owns:
+
+- Recall request interpretation and execution planning;
+- scope-constrained channel routing;
+- authorized candidate generation;
+- exact-version canonical revalidation;
+- candidate fusion, deduplication and ranking;
+- per-channel completeness and freshness reporting;
+- immutable RetrievalResult construction.
+
+Retrieval consumes D-owned canonical identity and lifecycle state, E-owned index publication and watermark information, and I-owned authorization decisions.
+
+Retrieval MUST NOT create or mutate Canonical Memory, advance D cursors, publish indexes, issue permission evidence, or mutate G ContextVersion.
+
+#### Activation
+
+F Activation owns:
+
+- eligibility evaluation over already authorized and canonically validated candidates;
+- relevance, utility, temporal suitability and risk assessment;
+- recommendation priority, defer/exclude decisions and reason codes;
+- bounded recommendation and cost estimates;
+- recommendation freshness and revalidation.
+
+Activation MUST NOT establish canonical truth, override permission or Forget gates, adjudicate Claim conflicts, or commit Context changes.
+
+An ActivationRecommendation is advisory output. It is not a Canonical Memory transition, ContextEntry, ChangeSet, ContextVersion, delivery receipt or Applied acknowledgement.
+
+#### Permitted Data Flow
+
+The permitted logical flow is:
+
+1. Runtime Lifecycle establishes an authenticated and authorized request context.
+2. Retrieval obtains and validates eligible candidate references.
+3. Activation evaluates only the authorized and canonically valid Retrieval candidates.
+4. F returns immutable results and recommendations.
+5. G independently revalidates and decides whether to accept any proposal.
+
+Activation MUST NOT invoke an unbounded recursive Retrieval operation.
+
+Retrieval MUST NOT consume an ActivationRecommendation as evidence of canonical eligibility.
+
+Neither capability may mutate Runtime Lifecycle state as a substitute for its own completion or authorization result.
+
+#### State Isolation
+
+The three capabilities MUST NOT create hidden shared mutable authority.
+
+Their internal execution state may be correlated through request IDs, immutable exact-version references, typed authorization evidence, policy epochs and D-issued fence references.
+
+Such references do not transfer ownership.
+
+In particular:
+
+- F-local invalidation generation is not D ForgetFenceGeneration.
+- Retrieval completeness is not index publication authority.
+- Activation eligibility is not I authorization.
+- Runtime Session state is not Canonical Memory lifecycle.
+- Recommendation state is not G Context state.
+
+Unknown or conflicting authority state MUST NOT be resolved through local defaults, counter comparison or inferred ownership.
+
+### 2.5 Event Authorization and Compile-Outbox Ownership Boundary
+
+The Event Store is an E-owned durable ingress and processing boundary. F does not own Event acceptance, Event payload custody, compile-outbox persistence, compilation execution state or terminalization.
+
+#### Event Acceptance Authorization
+
+Before an Event becomes durably accepted, the ingress boundary MUST require an I-issued or I-validated authorization decision.
+
+The decision MUST bind, at minimum:
+
+- authenticated Principal or workload identity;
+- authenticated producer and Actor/source identity;
+- exact producer class and permitted operation;
+- authoritative Scope set;
+- applicable I policy domain and PermissionEpoch;
+- exact EventEnvelope identity and digest;
+- the acceptance decision reference.
+
+Caller-supplied ScopeRefs and producer attribution fields are not authorization evidence.
+
+Authorization MUST be valid at the durable acceptance boundary. The ingress path MUST prevent an authorization receipt from being substituted across Events, producers, operations or Scope sets.
+
+If authorization is denied, missing, stale, mismatched or unavailable:
+
+- the Event MUST NOT be durably accepted;
+- its payload MUST NOT become durably available through the accepted-event path;
+- no eligible compile-outbox intent may be created;
+- the caller receives a fail-closed denial or unavailable outcome without disclosing protected information.
+
+Event, payload, initial accepted-processing state and compile intent MUST share the authorized durable acceptance boundary. Their atomicity and recovery MUST follow the applicable E/Storage transaction contract.
+
+#### Event Status and Payload Reads
+
+Event status, ordered Event reads, payload reads, pending-intent reads and replay are separately protected operations.
+
+Every production read MUST require an I-validated authorization decision bound to:
+
+- authenticated Principal/workload;
+- exact read operation;
+- exact Event ID or cursor/range;
+- authoritative Scope;
+- applicable PermissionEpoch;
+- the requested metadata or payload access.
+
+Payload access MUST NOT be authorized merely because metadata access succeeded.
+
+A caller MUST NOT obtain Event metadata or payload by supplying a matching ScopeRef alone.
+
+Raw Scope-only EventStore interfaces MUST NOT be exposed as production trust boundaries.
+
+Current I authorization and applicable D Forget suppression MUST be revalidated before protected content is disclosed. I/D authority failure MUST fail closed.
+
+#### Compile-Outbox Ownership
+
+E owns the durable compile-outbox state machine and its processing operations.
+
+F MUST NOT:
+
+- claim or lease compile-outbox work;
+- advance Event processing state;
+- mark Events Compiled, Suppressed or DeadLetter;
+- replay dead-lettered compile intents;
+- infer successful compilation from an absent pending row;
+- treat Runtime Session termination as compile completion.
+
+The compile-outbox is durable E-owned work state, not F Working Set state.
+
+#### Proposed State Model — CANDIDATE, Not Owner-Approved
+
+The existing requirement identifies these states:
+
+- `Pending`
+- `Processing`
+- `Compiled`
+- `Suppressed`
+- `DeadLetter`
+
+The following transition model is a candidate for E/D/I review, not a claim that the current V3 contract has already approved every transition:
+
+| Transition | Trigger | Required guard |
+|---|---|---|
+| Pending -> Processing | E atomic claim | Current I authorization, D Forget eligibility, unique attempt and lease |
+| Processing -> Processing | E lease renewal | Same valid lease identity and attempt |
+| Processing -> Pending | Retryable failure or expired lease recovery | Conditional transition fenced against stale workers |
+| Processing -> Compiled | Successful durable publication | Exact Event/WorkItem binding and durable publication evidence |
+| Pending -> Suppressed | Applicable D Forget Fence | Authoritative D fence validation |
+| Processing -> Suppressed | Forget races with processing | Fence validation and rejection of late publication |
+| Processing -> DeadLetter | Permanent validation failure or exhausted retry policy | Durable failure classification and attempt evidence |
+| DeadLetter -> new Pending attempt | Explicit authorized replay | New attempt identity, current I authorization and D Forget revalidation |
+
+`Compiled` and `Suppressed` MUST be irreversible terminal outcomes for the corresponding accepted intent.
+
+`DeadLetter` MUST be excluded from ordinary pending work. Any authorized replay MUST create a separately identifiable attempt and MUST NOT erase the previous attempt's failure evidence.
+
+No retry, replay or recovery operation may reverse Forget suppression or bypass canonical publication idempotency.
+
+#### Required Durability and Recovery Properties
+
+E's eventual contract MUST establish:
+
+1. Stable Event, compile-intent, WorkItem, attempt and lease identities.
+2. Atomic claim and lease acquisition.
+3. Conditional transitions that reject stale workers.
+4. Idempotent completion bound to the exact Event and publication result.
+5. Atomic or otherwise provably recoverable relationship between canonical publication evidence and `Compiled`.
+6. Durable suppression following applicable D Forget state.
+7. Explicit retryable versus permanent failure classification.
+8. Restart recovery from durable state rather than process-local memory.
+9. DLQ replay that preserves prior attempt history.
+10. Queries that exclude Compiled, Suppressed and DeadLetter from ordinary eligible work.
+
+The V3 single-SQLite-file and shared SqliteUnitOfWork constraints apply where these records participate in the same Phase 1 durable transaction. Independent transaction coordinators and false atomicity claims are prohibited.
+
+#### UNRESOLVED — E/D/I Owner Decisions Required
+
+The currently supplied V3 freeze contract and consolidated #1131 requirement do not establish:
+
+- exact lease expiry and renewal policy;
+- retryable/permanent error taxonomy;
+- maximum retry count and backoff policy;
+- authoritative DLQ replay actor and authorization operation;
+- exact publication-completion evidence schema;
+- the complete crash-window proof for publication versus outbox terminalization;
+- the exact serialization contract between D Forget advancement and E processing.
+
+These details MUST NOT be silently promoted from CANDIDATE to Approved.
+
+Until resolved, no implementation or conformance claim may be inferred from this architecture amendment.
 
 ## 3. Normative requirements
 
@@ -331,6 +563,14 @@ This amendment is limited to F's runtime consumption and enforcement of Forget F
 10. **No digest-domain assumption.** It does not define missing canonicalization or digest-domain rules and does not assume that `target_set_digest` and `lineage_manifest_digest` are interchangeable.
 11. **No local currentness authority.** F does not own the ForgetFence namespace, its high-water, the latest-applicable-Fence decision, or the issuance and signing of the authoritative currentness proof.
 12. **No approval-by-presence claim.** The existence of this document, its README index entry, or its inclusion in a repository commit would not by itself establish Owner acceptance or implementation conformance.
+
+13. **No EventStore authority transfer.** This document does not transfer E's Event ingress, durable Event storage, compile-outbox processing or terminalization authority to F.
+
+14. **No I authorization substitution.** A producer identity, ScopeRef, Event ID, cursor, local Runtime Session or cache key is not an I authorization decision.
+
+15. **No implementation claim for outbox transitions.** The candidate state model in §2.5 is not evidence of a durable claim/lease implementation, terminalization, restart recovery or DLQ replay conformance.
+
+16. **No physical Forget claim.** Runtime suppression and Event read denial do not establish physical deletion or global erasure.
 
 Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED`. Any verification not actually executed remains `NOT RUN`.
 
