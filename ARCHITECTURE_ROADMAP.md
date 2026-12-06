@@ -5,22 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
+      decision_status: Draft
+      approver: null
+      decision_date: null
       approved_version:
         scheme: content-hash
-        value: "4d0530c2957aa04ede121c6fdaac934aa51913c549a5669104fb7ef6bedd480f"
+        value: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable
-      evidence_reference:
-        - "14-ai-development/work-items/AID-2026-905/session-evidence.md"
+      approval_applicability: Not Applicable
+      evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-01"
-      last_verification_note: "2026-12-02 design-stage convergence: corrected 14-crate count (including crates/memory-runtime, excluding benchmarks/brain-bench) in §2/§2.1 and added canonical §4 Architecture Implementation Order (DECIDED); implementation verification remains Unverified."
+      last_verified_date: "2026-12-05"
+      last_verification_note: "Architecture-roadmap scope realignment only. No implementation or production verification is claimed."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -32,148 +31,394 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
-    canonical_scope: "Authoritative architecture roadmap and strategic direction"
+    canonical_status: Non-Canonical
+    canonical_scope: "Informative staged architecture roadmap and module navigation. Normative contract authority remains with the applicable approved architecture specifications and decision records."
     canonical_scope_id: "system-architecture/architecture-roadmap"
     canonical_scope_keywords:
       - "architecture-roadmap"
-      - "crate-topology"
-      - "implementation-order"
-      - "vertical-slice"
-      - "storage-consistency"
-      - "owner-rulings"
+      - "architecture-milestones"
+      - "module-navigation"
+      - "contract-authority-separation"
+      - "architecture-status"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: null
     en: null
     zh-CN: null
 ---
+
 # Architecture Roadmap
 
-## 1. Architecture-First Principle
+## 1. Purpose and Architecture-First Principle
 
-Architecture is the single source of truth. Implementation, CI gates, migration plans, and evidence must conform to accepted architecture contracts. Code completion or green CI does not independently establish architectural acceptance.
+This document is an informative roadmap for the architecture-design and specification-convergence work of AI Memory Brain.
 
-## 2. Three Strategic Pillars
+AI Memory Brain is an architecture-first project. Product-level runtime implementation, integrated product delivery, and production validation are outside the completion claims of this roadmap.
 
-### Pillar A — Specification Baseline Convergence
+The roadmap defines:
 
-Consolidate and fold `phase-3.6` through `3.8.x` and BMCP `1.2.0` through `1.2.16` into the `1.2.17` candidate baseline. Preserve provenance, resolve contradictions explicitly, and distinguish accepted requirements from proposals.
+- Architecture-design milestones.
+- The intended order of specification convergence.
+- Logical module navigation.
+- The relationship between normative architecture contracts and implementation-specific mappings.
+- The status vocabulary used to communicate architectural maturity.
 
-### Pillar B — Phase 1 Vertical Slice
+It does not define a Rust implementation schedule, prescribe Cargo compilation order, authorize code changes, or claim that a documented capability has been implemented.
 
-Deliver `E2E-VS-01` through the four logical architecture pillars and the `crates/brain-cli` vertical-slice assembly entry point.
+### 1.1 Architecture Contract Authority
 
-The authoritative mapping from four logical pillars to fourteen physical application crates (under `crates/*`, excluding benchmark member `benchmarks/brain-bench`) is:
+Architecture contract authority belongs to the applicable approved normative specifications and their formally recorded decisions.
 
-| Logical pillar | Physical crates | Note |
-| --- | --- | --- |
-| `brain-ingress` | `crates/bmcp-protocol`, `crates/bmcp-server`, `crates/memory-authorization` | Ingress protocol, server, and authorization responsibilities |
-| `brain-storage` | `crates/memory-storage`, `crates/memory-storage-sqlite`, `crates/memory-event-store`, `crates/memory-event-store-sqlite`, `crates/memory-store` | Storage abstractions, SQLite implementations, event storage, and store responsibilities |
-| `brain-context` | `crates/memory-domain`, `crates/memory-compiler`, `crates/memory-context`, `crates/memory-runtime` | Domain, compilation, context, and runtime retrieval contracts (no DDL) |
-| `brain-adapter-sdk` | `crates/agent-integration` | Agent integration and adapter SDK responsibilities |
-| Vertical-slice assembly | `crates/brain-cli` | `E2E-VS-01` end-to-end executable closure |
+The V3 Architecture Freeze Contract, including its stated scope and authority rules, remains normative for the decisions it covers.
 
-The fourteen physical application crates under `crates/*` remain in `Cargo.toml` (excluding `benchmarks/brain-bench`). The four logical pillars are architectural groupings, not instructions to merge physical crates. No destructive crate merging or code rework is authorized.
+A contract establishes the required semantics, responsibilities, boundaries, invariants, state transitions, and failure behavior within its approved scope.
 
-Ruling date 2026-12-01, OWNER DECIDED, zero code rework.
+This roadmap does not amend, duplicate, or supersede those requirements.
 
-Prove an executable end-to-end path through `crates/brain-cli`. D remains the sole logical Fence/Cursor issuer (`DECIDED`); local SQLite auto-increment sequence divergence is prohibited. Close `SC-04..18` and `TAB-G1..G5` through reproducible evidence. FTS5 remains `TO_VALIDATE` under the storage admission and automatic promotion conditions defined in `10-storage-consistency/`.
+### 1.2 Implementation Mapping
 
-### Pillar C — Minimal CI Governance
+Implementation mapping describes how a particular implementation realizes an architecture contract.
 
-Reduce CI governance to three non-negotiable gates:
+Examples include:
 
-1. Architecture consistency.
-2. Protocol consistency.
-3. Code and regression tests.
+- Physical source-code and package boundaries.
+- Crate dependency graphs.
+- Language-specific module organization.
+- Database adapter placement and DDL ownership.
+- Feature-gated dependencies.
+- Build and compilation ordering.
+- CI jobs, executable tests, and implementation evidence.
 
-Each gate must enforce a defined contract and produce reviewable failure evidence. Do not duplicate governance through overlapping checks.
+These details must not be inferred from logical architecture diagrams or roadmap milestones.
 
-## 2.1 Crate Topology (Owner Ruling 2026-12-01)
+Where an approved normative contract explicitly freezes an implementation boundary, that requirement remains authoritative within its stated scope. This roadmap neither weakens nor independently extends it.
 
-The owner-approved topology distinguishes four logical pillars from the fourteen physical application Cargo crates (excluding `benchmarks/brain-bench`). The logical pillar is the documentation and architecture-vocabulary unit; each physical crate remains an independent compilation and dependency unit.
+Implementation mappings and evidence records cannot create new contract authority, declare a canonical current version, or turn an unverified capability into an accepted architectural fact.
 
-| Logical pillar | Physical crate | Notes |
+### 1.3 Architectural Progression
+
+Progress is measured by the maturity and consistency of architecture specifications, not by the number of crates, source files, tests, or completed engineering tasks.
+
+A milestone is complete only when its architecture-level deliverables have an explicit status, identifiable authority source, documented boundaries, and reviewable acceptance criteria.
+
+Implementation completion and production readiness are separate claims requiring their own evidence.
+
+## 2. Strategic Architecture Pillars
+
+### Pillar A — Architecture and Domain Contract Convergence
+
+Establish consistent domain semantics, system boundaries, ownership, lifecycle rules, and cross-module invariants.
+
+Resolve contradictions between specifications without silently promoting proposals or unresolved decisions into normative requirements.
+
+### Pillar B — Canonical Memory Architecture
+
+Define the conceptual and contractual model for durable memory, events, claims, entities, evidence, provenance, versioning, revision, and conflict handling.
+
+Establish the relationships between canonical memory authority and its derived representations.
+
+### Pillar C — Runtime, Context, and Governance Architecture
+
+Specify retrieval, activation, working context, synchronization, applied-context evidence, forgetting, retention, authorization, consistency, and recovery.
+
+Keep lifecycle and authority invariants independent of any particular implementation language or package layout.
+
+### Pillar D — Interoperability Architecture
+
+Define the boundaries between Memory Brain, BMCP, and external Agent Adapters.
+
+Specify capability negotiation, protocol semantics, versioning, delivery, application acknowledgement, reconciliation, and cross-agent portability.
+
+### 2.1 Logical Module Navigation
+
+The following modules describe architecture responsibilities. They are not physical deployment units, Cargo packages, or dependency-order instructions.
+
+| Logical area | Architecture responsibility | Navigation |
 |---|---|---|
-| `brain-ingress` | `crates/bmcp-protocol` | Protocol ingress and contract types |
-| `brain-ingress` | `crates/bmcp-server` | BMCP server ingress |
-| `brain-ingress` | `crates/memory-authorization` | Authorization boundary |
-| `brain-storage` | `crates/memory-storage` | Storage abstraction |
-| `brain-storage` | `crates/memory-storage-sqlite` | SQLite storage implementation |
-| `brain-storage` | `crates/memory-event-store` | Event-store abstraction |
-| `brain-storage` | `crates/memory-event-store-sqlite` | SQLite event-store implementation |
-| `brain-storage` | `crates/memory-store` | Memory-store boundary |
-| `brain-context` | `crates/memory-domain` | Domain types and identity |
-| `brain-context` | `crates/memory-compiler` | Memory compilation |
-| `brain-context` | `crates/memory-context` | Context lifecycle and operations |
-| `brain-context` | `crates/memory-runtime` | Runtime retrieval contracts (no DDL) |
-| `brain-adapter-sdk` | `crates/agent-integration` | Agent integration SDK |
-| Vertical-slice assembly entry | `crates/brain-cli` | End-to-end assembly entry point; carries `E2E-VS-01` |
+| System architecture | Mission, boundaries, logical components, and data flows | `01-system-architecture/` |
+| Memory domain | Canonical identity, semantics, lifecycle, and evidence | `02-memory-domain/` |
+| Memory compiler | Ingestion, extraction, normalization, and consolidation | `03-memory-compiler/` |
+| Memory runtime | Retrieval, activation, and working-context planning | `04-memory-runtime/` |
+| Agent integration | Context application and adapter boundaries | `07-agent-integration/` |
+| BMCP protocol | Protocol contracts and interoperability | `08-bmcp-protocol/` |
+| Storage consistency | Persistence, transaction semantics, recovery, and consistency | `10-storage-consistency/` |
 
-The physical application crate count under `crates/*` MUST remain fourteen (excluding `benchmarks/brain-bench`); merging logical pillars MUST NOT reduce the number of physical crates. Logical pillars are documentation and architecture-vocabulary units; physical crates are compilation and dependency units.
+The module names are navigation aids. Their detailed responsibilities and normative constraints must be read from the corresponding authoritative specifications.
 
-**Phase boundary:** Phase 1 protocol baseline is BMCP `1.2.17`; `1.3.0` features are Phase 2 evolution items. FTS5 remains `TO_VALIDATE`. D is the sole logical Fence/Cursor issuer.
+## 3. Five Architecture Milestones
 
-## 3. Logical Pillars → Physical Crates (DECIDED)
+The five milestones below correspond directly to the five stages in `README.md` §6.
 
-| Logical Pillar | Physical Crates | Status | Source |
-|---|---|---|---|
-| `brain-ingress` | `crates/bmcp-protocol` + `crates/bmcp-server` + `crates/memory-authorization` | DECIDED | Owner Ruling 2026-12-01 §1 |
-| `brain-storage` | `crates/memory-storage` + `crates/memory-storage-sqlite` + `crates/memory-event-store` + `crates/memory-event-store-sqlite` + `crates/memory-store` | DECIDED | Owner Ruling 2026-12-01 §1 |
-| `brain-context` | `crates/memory-domain` + `crates/memory-compiler` + `crates/memory-context` + `crates/memory-runtime` | DECIDED | Owner Ruling 2026-12-01 §1; Owner Ruling O-6 |
-| `brain-adapter-sdk` | `crates/agent-integration` | DECIDED | Owner Ruling 2026-12-01 §1 |
-| Vertical Slice Assembly Entry | `crates/brain-cli` (`E2E-VS-01`) | DECIDED | Owner Ruling 2026-12-01 §1 |
+They describe specification maturity, not implementation phases or delivery commitments.
 
-All 14 physical Crates defined in the existing `Cargo.toml` are retained without destructive merging. This decision requires zero code rework and preserves the existing physical crate boundaries. `crates/brain-cli` serves as the vertical slice assembly entry point and carries the `E2E-VS-01` end-to-end executable closure.
+### Stage 1 — Architecture and Domain Contracts
 
-DDL ownership is strictly restricted to `crates/memory-storage-sqlite` and `crates/memory-event-store-sqlite`; `crates/memory-runtime` owns runtime retrieval contracts only and holds no DDL.
+**Objective**
 
-## 4. Architecture Implementation Order (DECIDED)
+Converge the foundational architecture and domain contracts.
 
-`ARCHITECTURE_ROADMAP.md` §4 is the single canonical authority for the architecture implementation sequence over the verified 14-crate physical dependency DAG (`crates/*`, excluding benchmark member `benchmarks/brain-bench`). Detailed P0–P8 phase matrices, Owner obligations, and exit-gate evidence live in `docs/architecture-convergence/ARCH-CONVERGENCE-001-IMPLEMENTATION-ROADMAP.md` (`DRAFT`, subordinate to this section).
+**Architecture scope**
 
-### 4.1 Ordering Principles
+- System boundaries and logical responsibilities.
+- Canonical identity and domain semantics.
+- Memory lifecycle and revision principles.
+- Ownership and authority boundaries.
+- Scope, permissions, and critical invariants.
+- Explicit classification of decided and unresolved requirements.
 
-1. **Physical DAG vs. Governance Gates:** Physical dependency layers (Layer 0–Layer 4) govern compilation and integration order; P0–P8 govern semantic, schema, recovery, and acceptance gates. They are cross-referenced, not interchangeable.
-2. **Contract Authority Separation:** Crate implementation responsibility does not transfer architectural contract ownership. D retains sole logical Fence/Cursor and `ForgetFenceGeneration` authority; I owns PEP/`PermissionEpoch`/Authorization; E owns `AcceptedReceipt`/idempotency/compiler; F/R own activation and retrieval (`CanonicalWatermark`/`IndexWatermark` alignment); G owns `ContextVersion`/`Applied`; C/H own BMCP `1.2.17` wire and Adapter ACK; DDL ownership remains strictly restricted to `crates/memory-storage-sqlite` and `crates/memory-event-store-sqlite`.
-3. **Hard Gate Boundaries:** P2 schema work cannot authorize contracts lacking P1 approval. P6 recovery retains P3–P5 plus `JF-10` as hard prerequisites. P7 independent acceptance remains mandatory and cannot be replaced by P0–P6 completion. P8 optimization follows P7 acceptance and cannot weaken established invariants.
-4. **Feature-Gated SQLite Dependency (`crates/memory-compiler`):** `crates/memory-compiler` is placed in Layer 3 because of its optional/feature-gated (`sqlite`) dependency on `crates/memory-event-store-sqlite`; this qualification does not alter its declared DAG placement.
+**Architecture deliverables**
 
-### 4.2 Ordered Build & Gate Sequence (Layer 0 → Layer 4)
+- Consistent system and domain architecture specifications.
+- Traceable ownership and responsibility definitions.
+- Identified contradictions, dependencies, and unresolved decisions.
+- Explicit acceptance criteria for subsequent architecture stages.
 
-| Layer | Physical Crates (`crates/*`) | Hard Prerequisites | Primary Implementation Scope & Exit Gate Alignment |
-| --- | --- | --- | --- |
-| **Layer 0** | `crates/memory-domain`, `crates/bmcp-protocol` | P0 (Source Freeze) | Zero internal deps; freeze domain types/invariants & BMCP `1.2.17` wire contracts (P1) |
-| **Layer 1** | `crates/memory-authorization`, `crates/memory-storage`, `crates/memory-event-store`, `crates/memory-context`, `crates/bmcp-server` | Layer 0 | Logical service/interface foundations preserving I/D/E/G/C/H contract boundaries (P1/P2 entry) |
-| **Layer 2** | `crates/memory-storage-sqlite`, `crates/memory-event-store-sqlite`, `crates/memory-store`, `crates/memory-runtime`, `crates/agent-integration` | Layer 0–1 + P1/P2 | SQLite DDL owners (`*-sqlite`), `memory-store` canonical core (P3), `memory-runtime` safe-read & fence/watermark gate (P4, no DDL), `agent-integration` Context/Applied SDK (P5) |
-| **Layer 3** | `crates/memory-compiler` | Layer 0–2 (`memory-domain`, `memory-context`, `memory-storage`, optional `sqlite` feature: `memory-event-store`, `memory-event-store-sqlite`) | `AcceptedReceipt`/idempotency/compiler integration (P3/P6 prerequisites) |
-| **Layer 4** | `crates/brain-cli` | Layer 0–3 + P0–P6 | `E2E-VS-01` vertical-slice assembly without mocked critical authorities; precedes P7 independent acceptance and P8 measured optimization |
+**Milestone exit condition**
 
-## 5. Normalized Specification Queue
+The foundational contracts are mutually consistent, their authority sources are identifiable, and remaining OPEN or CANDIDATE items are explicitly recorded.
 
-Maintain one indexed queue covering `#1865`–`#1875`, organized into four buckets:
+### Stage 2 — Canonical Memory Architecture
 
-1. **Baseline:** accepted architecture and protocol requirements.
-2. **Implementation:** required changes and migration dependencies.
-3. **Validation:** executable tests and evidence closure.
-4. **Governance:** ownership, acceptance, supersession, and unresolved decisions.
+**Objective**
 
-Every item must have a stable identifier, owner, status, dependencies, and evidence reference.
+Converge the architecture governing canonical memory and its lifecycle.
 
-## 6. Status Vocabulary
+**Architecture scope**
 
-- `DECIDED`: explicitly accepted and authoritative.
-- `CANDIDATE`: proposed; not yet accepted as normative.
-- `TO_VALIDATE`: specified but awaiting reproducible validation evidence.
-- `OPEN`: unresolved; no authoritative decision exists.
+- Event and memory semantics.
+- Claims, entities, relations, evidence, and provenance.
+- Canonical identity and versioning.
+- Revision, supersession, and conflict handling.
+- Canonical commit and authority boundaries.
+- Relationships between canonical records and derived representations.
 
-Phase-2 evolution items are identified as `CANDIDATE (Phase-2)` and are not Phase 1 blocking items.
+**Architecture deliverables**
 
-No status may be upgraded by implementation claims alone. The FTS5 status is `TO_VALIDATE` until all owner-defined promotion conditions pass.
+- Canonical memory conceptual model.
+- Lifecycle and state-transition specifications.
+- Evidence and provenance requirements.
+- Canonical authority and consistency contracts.
 
-## 7. Change Control
+**Milestone exit condition**
 
-Architecture changes require explicit ownership, traceable decisions, impact analysis, and corresponding implementation and evidence updates. This roadmap is the authoritative index of strategic direction; detailed contracts remain authoritative for their respective technical requirements.
+Canonical memory concepts, lifecycle transitions, and authority boundaries are specified consistently, with unresolved semantics explicitly classified.
+
+### Stage 3 — Runtime and Context Application Architecture
+
+**Objective**
+
+Converge the architecture connecting canonical memory to agent execution contexts.
+
+**Architecture scope**
+
+- Retrieval and activation semantics.
+- Working-set and context planning.
+- Context versioning and synchronization.
+- Snapshot and delta semantics.
+- Delivery and application acknowledgement.
+- Adapter application boundaries and reconciliation.
+
+**Architecture deliverables**
+
+- Runtime responsibility and interface contracts.
+- Context lifecycle and synchronization specifications.
+- Applied-context evidence requirements.
+- Explicit failure and reconciliation semantics.
+
+**Milestone exit condition**
+
+The architecture distinguishes context preparation, delivery, application, and acknowledgement, and defines the corresponding authority and version relationships.
+
+### Stage 4 — Governance and Recovery Architecture
+
+**Objective**
+
+Converge the architecture governing memory safety, lifecycle enforcement, and recovery.
+
+**Architecture scope**
+
+- Authorization and scope enforcement.
+- Forgetting and retention semantics.
+- Derived-data invalidation.
+- Publication and consistency boundaries.
+- Recovery and restoration invariants.
+- Auditability and security requirements.
+- Failure, retry, replay, and non-resurrection properties.
+
+**Architecture deliverables**
+
+- Governance and lifecycle contracts.
+- Forget and derived-data consistency specifications.
+- Recovery and failure-state definitions.
+- Security invariants and architecture-level acceptance criteria.
+
+**Milestone exit condition**
+
+The relevant governance and recovery contracts identify their authority sources, failure boundaries, and required evidence without claiming that implementation verification has passed.
+
+### Stage 5 — Interoperability and Adoption Architecture
+
+**Objective**
+
+Converge the architecture needed for independent integrations and cross-agent portability.
+
+**Architecture scope**
+
+- BMCP protocol boundaries and compatibility.
+- Agent Adapter responsibilities.
+- Capability negotiation and version semantics.
+- Delivery, acknowledgement, and reconciliation.
+- Independent conformance requirements.
+- Integration boundaries and portability criteria.
+
+**Architecture deliverables**
+
+- Interoperability architecture specifications.
+- Protocol and adapter responsibility definitions.
+- Versioning and compatibility requirements.
+- Independent conformance and adoption criteria.
+
+**Milestone exit condition**
+
+The architecture defines how independent integrations can use the same canonical memory authority without depending on one model vendor or Agent framework.
+
+A milestone does not declare a BMCP canonical current version, publish a protocol release, or establish production conformance. Those matters remain governed by their respective authority records and acceptance requirements.
+
+## 4. Architecture Authority and Evidence Boundaries
+
+The following hierarchy prevents a roadmap statement, implementation detail, or evidence summary from being mistaken for a normative decision.
+
+| Information category | Authority and permitted use |
+|---|---|
+| Approved normative architecture contracts | Establish binding requirements within their approved scope |
+| Formal architecture and Owner decision records | Establish the decisions and limitations explicitly recorded in those records |
+| This architecture roadmap | Provides informative milestone sequencing and module navigation |
+| Implementation mappings | Describe implementation-specific realization of approved contracts |
+| RT evidence ledger | Records validation evidence and gaps; does not replace the normative V3 contract |
+| README | Provides an informative bilingual project overview and navigation entry point |
+
+### 4.1 Contract Precedence
+
+Where an informative roadmap statement conflicts with an applicable normative contract, the normative contract governs.
+
+Where a decision record explicitly limits its scope or lists exclusions, those exclusions remain effective.
+
+In particular:
+
+- A Phase 1 protocol baseline decision does not independently declare a canonical current schema version.
+- A documented architecture does not establish implementation completeness.
+- A test result does not automatically establish the full acceptance of a contract.
+- An implementation mapping does not independently transfer contract ownership.
+- Documentation-only approval does not replace outstanding implementation-side obligations.
+
+### 4.2 Evidence Separation
+
+Architecture maturity, implementation maturity, and validation maturity must be reported separately.
+
+The following are distinct claims:
+
+1. A requirement has been specified.
+2. A decision has been formally accepted.
+3. An implementation realizes the requirement.
+4. Required tests have been executed.
+5. The acceptance criteria have been satisfied.
+6. Production behavior has been validated.
+
+Evidence for one claim must not be used as a substitute for another.
+
+## 5. Normalized Architecture Specification Queue
+
+Maintain one traceable specification queue organized around architecture questions rather than implementation tasks.
+
+The queue has five categories:
+
+1. **Foundational contracts:** system boundaries, domain semantics, identity, ownership, and authority.
+2. **Lifecycle contracts:** canonical memory, revision, conflict, forgetting, and retention.
+3. **Cross-module contracts:** runtime, context, storage consistency, protocol, and adapter interactions.
+4. **Safety and failure contracts:** authorization, security, concurrency, recovery, and non-resurrection.
+5. **Conformance requirements:** architecture-level acceptance criteria and the evidence needed to establish them.
+
+Every queue item must identify:
+
+- A stable identifier.
+- Its architecture topic and scope.
+- The responsible specification or decision authority.
+- Its current status.
+- Related contracts and dependencies.
+- Its acceptance criteria.
+- Relevant evidence or unresolved questions.
+
+The queue is an index of architecture work. It does not authorize implementation or independently change a source document's authority.
+
+## 6. Architecture Status Vocabulary
+
+Use the following vocabulary consistently.
+
+- `DECIDED`: A decision has been explicitly accepted within a defined scope.
+- `CANDIDATE`: A proposed design awaiting the required decision.
+- `TO_VALIDATE`: A specified property or requirement awaiting the required validation evidence.
+- `OPEN`: An unresolved question without an authoritative decision.
+- `BLOCKED`: Progress is prevented by an identified prerequisite or unresolved dependency.
+
+These labels describe decision or specification status. They do not describe production readiness.
+
+Evidence status must remain separate from architecture status. Where the RT evidence ledger uses `PROVEN`, `PARTIAL`, `NO-TEST-EXISTS`, or `PENDING`, those labels retain their own evidence-specific meanings.
+
+A `DECIDED` contract does not imply that its implementation is complete or validated.
+
+A `TO_VALIDATE` requirement must not be promoted to validated merely because its conceptual design has been documented.
+
+A `CANDIDATE` item must not be represented as an approved requirement.
+
+Phase 2 proposals must remain explicitly distinguished from applicable Phase 1 decisions.
+
+## 7. Architecture Change Control
+
+Changes to this roadmap may update:
+
+- Architecture milestone descriptions.
+- Specification convergence priorities.
+- Logical module navigation.
+- References to applicable normative contracts and decision records.
+- Informative descriptions of architecture maturity.
+
+Such changes must not independently:
+
+- Amend an approved architecture contract.
+- Reassign normative ownership.
+- Change a decision's approval status.
+- Declare a canonical current protocol or schema version.
+- Authorize physical package restructuring.
+- Approve implementation completion or production acceptance.
+- Weaken security, authorization, consistency, forgetting, or recovery invariants.
+
+A substantive contract change must be made in the specification that owns the affected requirement and must follow the applicable decision and approval process.
+
+Implementation mappings must be reconciled with accepted contract changes, but must not be used to redefine those contracts.
+
+The README remains an informative project entry point. Its five-stage roadmap must preserve the same milestone meanings and ordering as this document.
+
+## 8. Reference Documents
+
+The following documents provide the principal navigation and authority references:
+
+- `README.md` — project positioning and the five-stage architecture roadmap.
+- `docs/README.md` — documentation portal and reading paths.
+- `01-system-architecture/system-overview.md` — system mission and boundaries.
+- `01-system-architecture/component-map.md` — logical component responsibilities.
+- `01-system-architecture/responsibility-matrix.md` — responsibility boundaries.
+- `13-engineering-decisions/architecture-freeze-v3-contract.md` — normative V3 architecture decisions.
+- `13-engineering-decisions/rt-evidence-ledger.md` — informative RT validation evidence and outstanding gaps.
+- `14-ai-development/adr/` — formal architecture and engineering decision records.
+
+References are navigation aids. Their presence does not change the approval status or authority of the referenced document.
+
+---
+
+**Document status:** Informative architecture roadmap.
+
+**Implementation status:** Not established by this document.
+
+**Production validation status:** Not established by this document.
