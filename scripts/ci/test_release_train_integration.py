@@ -1102,5 +1102,29 @@ class TestNarrativeConflictAndPrePushGuard(unittest.TestCase):
                 f"unexpected false positive on technical prose: {benign!r}",
             )
 
+    def test_f1a_approval_noun_with_conditions_and_if(self):
+        try:
+            from scripts.ci.release_train import _GLOBAL_CONFLICT_RE
+        except ImportError:
+            from release_train import _GLOBAL_CONFLICT_RE
+
+        for sample in (
+            "Approval was granted with conditions.",
+            "Approval granted if tests pass.",
+        ):
+            self.assertIsNotNone(
+                _GLOBAL_CONFLICT_RE.search(sample),
+                f"expected noun-form conditional approval match for: {sample!r}",
+            )
+
+        for benign in (
+            "Approval was granted. Tested with conditions in staging.",
+            "Conclusion: Verified that invalid symlinks are rejected by O_NOFOLLOW.",
+        ):
+            self.assertIsNone(
+                _GLOBAL_CONFLICT_RE.search(benign),
+                f"unexpected false positive: {benign!r}",
+            )
+
 if __name__ == "__main__":
     unittest.main()

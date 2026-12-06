@@ -196,7 +196,7 @@ _GLOBAL_CONFLICT_RE = re.compile(
     r"|request(?:s|ed|ing)?[\s_-]+changes|changes[\s_-]+requested|needs?[\s_-]+changes"
     r"|accept(?:s|ed|ing)?[\s_-]+with[\s_-]+(?:changes|conditions)"
     r"|approv(?:e|ed|es|ing|al)[\s_-]+(?:with[\s_-]+(?:changes|conditions|caveats)|(?:(?:is|was|remains|has[\s_-]+been)[\s_-]+)?(?:conditional|contingent|subject[\s_-]+to|revoked|withdrawn|rescinded))"
-    r"|approv(?:e|ed|es|ing)\b[^.\n]{0,80}\b(?:with[\s_-]+(?:changes|conditions|caveats)|only[\s_-]+if|provided[\s_-]+that|assuming[\s_-]+that|contingent[\s_-]+(?:on|upon)|subject[\s_-]+to|if|unless)\b"
+    r"|approv(?:e|ed|es|ing|al)\b[^.\n]{0,80}\b(?:with[\s_-]+(?:changes|conditions|caveats)|only[\s_-]+if|provided[\s_-]+that|assuming[\s_-]+that|contingent[\s_-]+(?:on|upon)|subject[\s_-]+to|if|unless)\b"
     r"|(?:conditional|revoked|withdrawn|rescinded)[\s_-]+approval|conditional(?:ly)?[\s_-]+approv\w*|not[\s_-]+an[\s_-]+unconditional[\s_-]+approval"
     r"|(?:i|we|this[\s_-]+review|(?:(?:the|a|an)[\s_-]+)?reviewers?(?:[\s_-]+#?\d+)?)(?:[\s_-]+(?:has|have|is|are|was|were|must|should|would|will))?[\s_-]+reject(?:s|ed|ing)?\b"
     r"|blocked[\s_-]+by\b|do[\s_-]+not[\s_-]+merge|must[\s_-]+not[\s_-]+merge|cannot[\s_-]+merge|not[\s_-]+ready[\s_-]+to[\s_-]+merge"
