@@ -44,7 +44,7 @@ document_metadata:
 
 Work Item ID: AID-2027-046
 
-implementing_ai_session: `6b151123-6eb8-83ee-b093-185b1b5e8ce9`
+implementing_ai_session: 6b151123-6eb8-83ee-b093-185b1b5e8ce9
 
 ## Session role / use case
 
