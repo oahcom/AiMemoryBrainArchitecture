@@ -21,10 +21,11 @@ base_branch: main
 base_commit_sha: 40afc35eb83761aa0f64dac893198bb064542a49
 scope:
   objective: >-
-    Prepare exact replacement blocks for the ten-file M06 documentation scope
-    at PR #2869 head 7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2, correcting the
-    wc -l count, canonical-versus-normative terminology, Chinese Part 2 §8.1
-    Owner state, and both entry indexes without changing normative requirements.
+    Complete the ten-file M06 documentation correction scope and register
+    AID-2027-022 at PR #2869 head
+    1c0a7b1374b154a4eee98c7472e40edae6de8ed4. The scope corrects the wc -l
+    count, canonical-versus-normative terminology, Chinese Part 2 §8.1 Owner
+    state, and both entry indexes without changing normative requirements.
   changes:
     - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
       detail: >-
@@ -73,11 +74,16 @@ documentation:
     relationship: schema
   - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
+# Immutable prompt pin used by the prompt-to-commit trace ratchet.
+prompt_file: "14-ai-development/work-items/AID-2027-022/prompt-v1.md"
+prompt_sha256: "f246e62726be398809fc977886514747943c77099b94a78de5a21bb88b271bcb"
+prompt_file_blob_sha: "1217d6f7b6d8b78a55644f88404d54274d96c1ac"
+prompt_commit_trace_initial_registration: true
 session_evidence:
   - role: "IMPLEMENTATION_SESSION"
     issue_refs:
       - "#2868"
-    implementing_ai_session: "ChatGPT-GPT-6"
+    implementing_ai_session: "6b1511e2-ae34-83e8-ac4b-11d64201af21"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-022/prompt-v1.md"
     executed_prompt_sha256: "f246e62726be398809fc977886514747943c77099b94a78de5a21bb88b271bcb"
     executed_prompt_bytes: 1671
@@ -87,11 +93,73 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Replacement blocks and work-item evidence artifacts are drafted. No target
-    documentation files have been edited by this response, and no post-change
-    validation result is claimed.
-  files_changed: []
+    The ten documentation files and three AID-2027-022 work-item files are
+    present in PR #2869 at head 1c0a7b1374b154a4eee98c7472e40edae6de8ed4
+    (13 changed files). The GitHub PR commits endpoint currently reports
+    three PR commits: 7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2,
+    dc3e82a2057a9155e608c835562bbb72abeecd5a, and
+    1c0a7b1374b154a4eee98c7472e40edae6de8ed4; the separately reported
+    four-commit count is not confirmed by that endpoint. Local anchor,
+    heading and line-count checks are user-reported. The user reports all six
+    required contexts and Session Evidence green; GitHub check-run data
+    confirms Session Evidence success. Non-required checks remain red,
+    including GOV-DOC-002, Prompt-to-commit trace, Repository hygiene,
+    Session identity preflight, Test reachability (canary), Work Item manifest
+    schema, Work item ID claim, and Work-item claim uniqueness. The PR remains
+    unmerged and acceptance is not complete.
+  files_changed:
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "14-ai-development/work-items/AID-2027-022/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-022/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-022/session-evidence.md"
   tests:
-    - "RMC read of the schema and Session Evidence validator source"
-    - "GitHub MCP read of PR #2869 and Issue #2868"
-    - "SO session deliverability lookup returned SESSION_OWNERSHIP_UNKNOWN"
+    - >-
+      User-reported local checks: paired heading counts 15/15, 8/8, 18/18,
+      9/9; all 50 anchors in each bilingual index resolve; zero stale
+      DEREFERENCED / absent-from-main wording; zero 627 and normative-source
+      wording in the ten documents; Chinese §8.1 aligns with the root meaning
+      and preserves implementation OPEN.
+    - >-
+      GitHub PR #2869 at 1c0a7b1374b154a4eee98c7472e40edae6de8ed4:
+      13 changed files. The PR commits endpoint returned three commits,
+      not four.
+    - >-
+      GitHub Actions Session Evidence check: success, run 47632113245.
+    - >-
+      GitHub Actions rust-workspace-test, BMCP conformance suite (hard gate),
+      GOV-DOC-001 structural checks, crate-layering and Test reachability
+      checks have successful check-run results for this PR head.
+    - >-
+      GitHub Actions Session identity preflight: failure on the old manifest
+      value ChatGPT-GPT-6; the checker requires implementing_ai_session to
+      be a UUID, conv_ plus at least 32 hexadecimal characters, or ses_ plus
+      26 alphanumeric characters. The manifest and evidence identity
+      declaration are corrected in this draft; the check has not yet been
+      rerun against these draft contents.
+    - >-
+      GitHub Actions Prompt-to-commit trace (ratchet): failure; the job log
+      reports AID-2027-022 as NO_TRACE with digest_unpinned and commit_absent,
+      and ratchet violation NEW_FINDINGS:AID-2027-022:NO_TRACE.
+    - >-
+      GitHub Actions non-required failures at this head include GOV-DOC-002
+      metadata checks, Repository hygiene, Test reachability (canary),
+      Work Item manifest schema, Work item ID claim, and Work-item claim
+      uniqueness. These remain unresolved.
+    - >-
+      RMC device discovery found oachom-local and vm-43-ubuntu online.
+      The oachom-local search did not find an AiMemoryBrainArchitecture
+      checkout under /home/administrator, /opt or /workspace; no independent
+      local rerun was performed there.
+    - >-
+      SO session deliverability for 6b1511e2-ae34-83e8-ac4b-11d64201af21
+      returned status unknown and SESSION_OWNERSHIP_UNKNOWN; session
+      ownership is not independently asserted.
