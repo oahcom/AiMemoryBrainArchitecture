@@ -5,24 +5,24 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: USER-PRINCIPAL-DELEGATED
-      decision_date: "2026-12-03"
+      decision_status: Draft
+      approver: null
+      decision_date: null
       approved_version:
-        scheme: content-hash
-        value: "520e9b01baa6e3c1c88aea190cfd6f1fdf6a168fbee38d81270e1acbb27650dd"
+        scheme: git
+        value: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -129,7 +129,7 @@ CANDIDATE descriptions are not approved schemas. E emits neutral CandidatePropos
 | E-OPEN-05 | Production integration evidence for the compiler reference crate is absent. | Establish and document production integration, including evidence that the integrated behavior satisfies the applicable acceptance requirements. |
 | E-OPEN-06 | Cross-owner Forget consumer contracts involving B/D/I/H/Storage are absent. | Establish and approve the consumer-side contracts, ownership boundaries, and verification evidence; preserve I ownership of global Forget completion semantics and E ownership of producer-side suppression. |
 | E-OPEN-07 | The canonical root source file `04-memory-compiler/compiler-stage-contract.md` is absent. | Create the root canonical source, reconcile its English and Simplified Chinese mirrors, and update the root reading guide to reference the canonical source. |
-| E-OPEN-08 | Complete bilingual pairing of all eight core specifications is absent. | Complete the Forget Fence and Derived Registration translation pair and update `docs/governance/translation-status.md` to reflect the verified completion state. |
+| E-OPEN-08 | The Simplified Chinese root counterpart exists, but completed bilingual semantic acceptance and canonical counterpart approval have not been established. | The existing translation-status register is outside this workstream. Mirror-file existence alone does not close this item. |
 | E-OPEN-09 | Human ownership assignments for the E module and its cross-module responsibility boundaries are absent. | Obtain explicit human Owner assignments for every responsibility row and record the assignments in the authoritative ownership documentation. |
 
 ## Responsibility and Ownership

@@ -5,24 +5,24 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: USER-PRINCIPAL-DELEGATED
-      decision_date: "2026-12-03"
+      decision_status: Draft
+      approver: null
+      decision_date: null
       approved_version:
-        scheme: content-hash
-        value: "4bc5e1891bed49886e0667978c374a217aa2d31e9ac36bcd534dcb5579fb7ef9"
+        scheme: git
+        value: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
       last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -129,7 +129,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 | E-OPEN-05 | 缺少编译器参考 crate 的生产集成证据。 | 建立并记录生产集成，提供证据证明集成行为满足适用的验收要求。 |
 | E-OPEN-06 | 缺少涉及 B/D/I/H/Storage 的跨 Owner Forget 消费者契约。 | 建立并批准消费者侧契约、所有权边界和验证证据；继续保持 I 对全局 Forget 完成语义的所有权，以及 E 对 producer 侧抑制的所有权。 |
 | E-OPEN-07 | 缺少 canonical 根源文件 `04-memory-compiler/compiler-stage-contract.md`。 | 创建根级 canonical 源文件，协调其英文和简体中文镜像，并更新根阅读指南，使其引用 canonical 源文件。 |
-| E-OPEN-08 | 8 份核心规范尚未全部完成双语配对。 | 完成 Forget Fence and Derived Registration 的双语配对，并更新 `docs/governance/translation-status.md`，反映经过验证的完成状态。 |
+| E-OPEN-08 | 简体中文根级对应文件已经存在，但尚未确立经过验收的双语语义等价关系及规范对应关系批准。 | 现有 translation-status 登记文件不属于本赛道范围。仅有镜像文件不能视为该事项已经关闭。 |
 | E-OPEN-09 | E 模块及其跨模块责任边界缺少人类 Owner 指派。 | 为每一条责任行取得明确的人类 Owner 指派，并将指派记录在权威所有权文档中。 |
 
 ## 责任与所有权
