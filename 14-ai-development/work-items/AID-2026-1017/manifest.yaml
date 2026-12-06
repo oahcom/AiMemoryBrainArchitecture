@@ -1,0 +1,125 @@
+work_item_id: AID-2026-1017
+title: "Align release approval prompts with daily integration and single-turn Owner I review"
+class: CODE/TEST
+risk: R2
+risk_rationale: >-
+  Changes release approval prompt construction, required-check context,
+  Owner I bilingual instructions, regression tests and test reachability.
+  Does not modify the release-train promotion algorithm or release_train.py.
+  The change affects automated review decisions, so regression coverage and
+  preservation of domain rejection authority are required.
+status: DISPATCHED
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-06"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: main
+base_commit_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
+
+scope:
+  objective: >-
+    Correct release approval prompt context for daytime integration branches,
+    distinguish integrated and candidate PRs, inject the exact main required
+    status-check inventory, isolate non-required checks from rejection
+    decisions, and enforce a single-turn automated Release Train review
+    contract with a mandatory structured approval block.
+  in_scope:
+    - "scripts/ci/release_approval.py"
+    - "scripts/ci/test_release_approval_prompts.py"
+    - "14-ai-development/prompts/owners/I/owner-session-v2.md"
+    - ".github/workflows/test-reachability.yml"
+    - "14-ai-development/work-items/AID-2026-1017/"
+  out_of_scope:
+    - "scripts/ci/release_train.py: promotion algorithm and implementation unchanged."
+    - "crates/**: no changes permitted."
+    - "PR #2846: unrelated work, explicitly excluded."
+    - "Release promotion, merge and deployment operations."
+  contract: >-
+    Preserve backward compatibility for existing build_owner_review_prompt
+    callers. Distinguish integrated_prs from candidate_prs without inferring
+    individual PR states when classification is absent. Load required
+    contexts from the trusted main inventory and fail closed on malformed,
+    empty or unavailable inventories. Non-required checks must not
+    independently justify rejection. Genuine domain defects remain valid
+    rejection reasons. Automated single-turn review must always return a
+    valid AIMBA_RELEASE_APPROVAL block, including on REJECT.
+
+evidence:
+  - type: github_ci
+    description: >-
+      PR #2824 head f487629ab6a6d82ad5ec55fb38162bfa8fbdeaaa:
+      Session Evidence self-test (head) completed successfully.
+    verification_status: VERIFIED
+  - type: github_ci
+    description: >-
+      PR #2824 Test reachability completed successfully.
+    verification_status: VERIFIED
+  - type: github_ci
+    description: >-
+      Session Evidence failed because the Issue #2819 body-edit history
+      could not establish that its declaration existed at the PR
+      cross-reference timestamp.
+    verification_status: VERIFIED
+  - type: local_test
+    description: >-
+      PR description reports 65/65 release approval, prompt regression
+      and release train tests passing. Original local test output was
+      not independently retrieved in this review.
+    verification_status: REPORTED
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2026-1017/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-1017/prompt-v1.md"
+    relationship: executed_prompt_snapshot
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#2819"
+      - "#2820"
+    implementing_ai_session: "6b14dff3-6c84-83ec-944c-092ad94f26dd"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1017/prompt-v1.md"
+    executed_prompt_sha256: "1fe3066f67fee1b2b6abf79e7b8b74bdad2179190128b578618ae94b966346b6"
+    executed_prompt_bytes: "6585"
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1017/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Updated release_approval.py with required-context inventory loading,
+    PR-number normalization, explicit integrated/candidate classification,
+    required-check injection and single-turn automated review instructions.
+    Added bilingual Owner I Release Train override instructions.
+    Added dedicated prompt regression tests and registered them in the
+    test-reachability workflow.
+  files_changed:
+    - ".github/workflows/test-reachability.yml"
+    - "14-ai-development/prompts/owners/I/owner-session-v2.md"
+    - "scripts/ci/release_approval.py"
+    - "scripts/ci/test_release_approval_prompts.py"
+  tests:
+    - "REPORTED: 65/65 release approval and release train unit tests passed locally."
+    - "VERIFIED: Test reachability CI check passed."
+    - "VERIFIED: Session Evidence self-test (head) passed."
+    - "PENDING: Session Evidence full gate."
+    - "PENDING: Exact executed-prompt snapshot hash and byte-count backfill."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted authoring; coordinator application and verification"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: >-
+    Session Evidence currently fails its Issue declaration temporal
+    verification. Prompt snapshot digest and byte count must also be
+    populated from the final committed snapshot bytes.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
