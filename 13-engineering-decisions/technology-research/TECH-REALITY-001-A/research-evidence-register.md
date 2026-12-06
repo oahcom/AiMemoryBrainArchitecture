@@ -3,7 +3,7 @@
 
 - Task: `TECH-REALITY-001-A` | Owner A
 - Research snapshot: `2026-11-17` (historical)
-- V3 overlay: `architecture-freeze-v3-contract.md`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`
+- V3 historical approved research baseline: `13-engineering-decisions/architecture-freeze-v3-contract.md` at source commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`. This approval is limited to that historical snapshot; it does not approve the current PR-base contract.
 - Round 2 currentness: **UNVERIFIED**; the reported short commit `dd8a2f5854` was not resolvable through the available GitHub ref lookup in Round 3.
 - Evidence policy: official source first; exact inspected source snapshot recorded; moving branches are not release pins.
 - Brain prototype status in the historical research: **NOT RUN**.
@@ -14,7 +14,7 @@ Use this hierarchy without replacing or recalculating any original source pin:
 
 | Level | Evidence type | What it can establish | What it cannot establish |
 |---|---|---|---|
-| V3-N | V3 normative contract | Approved Phase 1 architecture boundary and Phase 2 reservation | Implementation, RT gate completion, benchmark or production readiness |
+| V3-N (historical) | Historical approved V3 research baseline | Phase 1 architecture boundary and Phase 2 reservation as recorded in the exact approved historical snapshot | Approval of the current PR-base contract, implementation, RT gate completion, benchmark or production readiness |
 | OWNER | Exact owner-owned contract/review | A domain decision or evidence claim within its exact version and authority | Other Owner approval or later-version currentness |
 | SOURCE | Inspected external source tree / exact Blob | Behavior visible in the pinned source snapshot | Brain-specific integration or operational guarantee |
 | DOC | Official technical documentation | The documented mechanism and its stated limits | Project-specific conformance |
@@ -218,9 +218,13 @@ Original manifest evidence boundary:
 
 Qdrant 精确源码路径为 `segments_searcher/mod.rs`，文件 Blob 为 `c2108ce6ff1465e4172401e96369e5d84e65f915`。Mem0、Graphiti、Letta Code、LangGraph PostgreSQL Checkpointer、Temporal Rust Worker、NATS JetStream 和 Tantivy IndexWriter 按 §2 所列精确提交读取。Hermes 在该次刷新中因 GitHub API Rate Limit 未重新读取，不能将旧 Pin 说成本次新核验。PydanticAI 持久执行文档只是 Python 对比证据，不是 Rust 依赖。
 
-## 9. V3 overlay and current verification / V3 叠加与当前核验
+## 9. Historical V3 baseline and current-base status / 历史 V3 基线与当前基线状态
 
-The V3 contract Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37` is the controlling normative source for the current architecture layer. Its relevant decisions are:
+The **historical approved V3 research baseline** is the exact source snapshot at commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37`. Its approval applies only to that historical snapshot. The following decisions summarize that historical baseline; they must not be read as proof that a later/current contract revision is approved.
+
+The **current PR-base V3 contract** is `13-engineering-decisions/architecture-freeze-v3-contract.md` at base commit `80f75fa8a692934648e158a84096e5e3bed26bf8`, Blob `ce60ae0dc55622173c7fc968ffb4b046a5a92e2a`. Its recorded status is `Draft / Not-Applicable-To-Current-Version / Pending-Reapproval`. The historical approval above does not transfer to this current-base Blob; reapproval of the current contract remains pending.
+
+The historical baseline's relevant decisions are:
 
 - Single physical `brain.sqlite` for Phase 1; one shared `SqliteUnitOfWork`; no Phase 1 multi-file SQLite layout.
 - D Fence persistence authority and read verification boundaries as specified by V3.
@@ -230,7 +234,7 @@ The V3 contract Blob `cee037f007882d9e2fdc55e3509c800dd5a22b37` is the controlli
 - BMCP 1.2.17 caller authentication, taint propagation and declarative consistency are in the normative scope.
 - Approval is not acceptance: RT gates require implementation/test evidence.
 
-This V3 overlay does not remove any historical source URL, source SHA, TAR Blob or Storage evidence pin above. It changes only how conflicting recommendations are ranked and interpreted.
+This historical V3 baseline does not remove any historical source URL, source SHA, TAR Blob or Storage evidence pin above. It records how conflicting recommendations were ranked and interpreted in that approved historical snapshot; it does not supersede the current PR-base contract's Draft / Pending-Reapproval status.
 
 **UNVERIFIED in Round 3:** current branch HEADs and changed source Blobs for the B–I owners; present status of TAR reviews; current CI status for H 1.2.13 and later successors; present-day status of the Storage bundle and JF-10 gates; and whether Round 2 changed any research-register text. The historical exact pins remain intact.
 
