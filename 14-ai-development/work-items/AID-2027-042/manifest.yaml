@@ -64,17 +64,33 @@ scope:
     - "Do not modify crates/** or benchmarks/**."
     - "Do not modify Cargo.toml or Cargo.lock."
     - "Do not modify 00-governance/** or docs/{en,zh-CN}/00-governance/**."
-    - "Do not modify 14-ai-development/** other than the AID-2027-042 evidence carrier and its INDEX row."
+    - "Do not modify 14-ai-development/** except the four narrowly defined AID-2027-042 procedural_evidence registration artifacts below; no other path in that tree is in scope."
     - "Do not modify scripts/** or .github/**."
     - "Do not modify the governance document trees docs/governance/** or docs/{en,zh-CN}/14-ai-development/**."
     - "Do not add, remove, or reinterpret a required context."
     - "Do not write branch protection, rulesets, or a merge."
+  procedural_evidence:
+    classification: repository-CI-mandated
+    required_by: ".github/workflows/session-evidence.yml"
+    paths:
+      - "14-ai-development/work-items/AID-2027-042/manifest.yaml"
+      - "14-ai-development/work-items/AID-2027-042/prompt-v1.md"
+      - "14-ai-development/work-items/AID-2027-042/session-evidence.md"
+      - "14-ai-development/work-items/INDEX.md (the single AID-2027-042 row)"
+    purpose: >-
+      These four paths are the narrow repository-CI-mandated procedural_evidence
+      registration artifacts for the Session Evidence gate. They are not
+      business-scope architecture edits and do not constitute an Owner-authorized
+      exception to the immutable prompt.
   change_boundary: >-
-    Every changed file is a Markdown document inside one research directory, plus
-    the work-item record that carries this change's session evidence. The change
-    does not alter any executable gate, any required context, or any platform
-    protection. A document may reference another Owner's decision; it may not
-    make it.
+    Business-scope edits are limited to the seventeen Markdown architecture
+    documents under 13-engineering-decisions/technology-research/TECH-REALITY-001-C/.
+    The four paths listed under procedural_evidence are the separate, narrow
+    repository-CI-mandated registration artifacts required by
+    .github/workflows/session-evidence.yml. No other 14-ai-development path is
+    in scope. The change does not alter executable gates, required contexts, or
+    platform protection. A document may reference another Owner's decision; it
+    may not make it.
   controlling_architecture_basis:
     documents:
       zh: "13-engineering-decisions/architecture-freeze-v3-contract.md"
