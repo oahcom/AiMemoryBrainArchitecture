@@ -5,24 +5,24 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
+      decision_status: Draft
+      approver: null
+      decision_date: null
       approved_version:
-        scheme: content-hash
-        value: "b500bd45a68532298ce5170aedfa30dcc51e58323eb646ca2753d8ee63418505"
+        scheme: git
+        value: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "14-ai-development/work-items/AID-2026-110/restore-evidence.md"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-11-26"
-      last_verification_note: "Existing language mirror; only GOV-DOC-002 frontmatter is added. Body bytes are preserved."
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "语言镜像。本次修订将原先的“规范源不存在”表述替换为指向根目录 Canonical 规范性源的指针，并记录基线版本与基线 Blob；正文其余部分保持不变。独立语义审查尚未完成。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
     supersession:
       supersedes: []
       supersession_reason: null
@@ -49,11 +49,11 @@ document_metadata:
 
 - 文档 ID：E-RECEIPT-001
 - 版本：1.0
-- 源分支：session-e-memory-compiler-2026-11-16
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `5ca77a5b48e69afb3bc81429baf538be7dce4d46`；当前仓库不存在可解析的规范性源文件。
-- 源规范：DEREFERENCED — 原规范源路径 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)（Blob `f2a4007f4b17e33de9bcd183c57ee504cfeef6cd`；仅为对照文本，不是规范性替代源）。
+- Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
+- 基线规范版本：`40afc35eb83761aa0f64dac893198bb064542a49`
+- 基线来源 Blob：`4076c72a26906f0d44395fc80103a4e519f76699`
 - 对应英文：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-- 状态：E 的 CANDIDATE 契约；Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
+- 状态：E 的 CANDIDATE 契约；durable Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
 
 ## 1. 证据必须分离
 

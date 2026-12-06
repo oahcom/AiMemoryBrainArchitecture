@@ -5,24 +5,24 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: USER-PRINCIPAL-DELEGATED
-      decision_date: "2026-12-03"
+      decision_status: Draft
+      approver: null
+      decision_date: null
       approved_version:
-        scheme: content-hash
-        value: "4bc5e1891bed49886e0667978c374a217aa2d31e9ac36bcd534dcb5579fb7ef9"
+        scheme: git
+        value: null
       approval_scope:
         type: Full-document
-      approval_applicability: Applicable-To-Current-Version
+      approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - 14-ai-development/governance-register/GOV-REAPPROVAL-2026-12-03-memory-compiler-context-reapproval.md
       revocation: null
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "R53 superseded Issue #564 comment 7074302216 for the Memory Compiler reading-guide scope: the root README is Canonical / Informative, while this file is a Non-Canonical / Informative language mirror. The historical Issue #564 comment is unchanged. Content acceptance, independent semantic review and CI remain pending."
+      last_verification_note: "R53 已 supersede Issue #564 comment 7074302216 对 Memory Compiler 阅读指南范围的相反分类。根 README 的结构化 frontmatter 声明 normative_status: Normative；依治理优先级，本文 Non-Canonical 简体中文镜像也标记为 Normative。根 README 第 23 行和第 74 行既有的 Informative 验证说明/正文保持不变，因为根文件不在本 PR 范围内。镜像分类遵循根 frontmatter，而非这些范围外的正文表述。历史 Issue #564 评论保持不变。内容验收、独立语义审查和 CI 仍待完成。"
     usage_status: Active
-    modification_status: Unchanged
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "Memory Compiler reading guide: architecture document navigation and source specification index"
@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：E-READING-GUIDE-001
 - 版本：1.2
 - Stage A 冻结快照基线：`c58878fce24528a0842b4f8887c93ddbf465b566`；来源 Blob：`1ce0146bfd4acfccc7c2747a5b1eaf6440002725`。
-- Canonical（Informative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`88f1a451830b4c7b455462edd6453543778793e4`；本文为其 Non-Canonical 简体中文镜像。
+- Canonical（Normative）根目录阅读指南源文件：[`04-memory-compiler/README.md`](../../../04-memory-compiler/README.md)；来源 Blob：`ae40a320a491bf7bd4056830eec8fad769c367d8`；本文为其 Non-Canonical 简体中文镜像。
 
 ## 已完成双语配对的源规范
 
@@ -69,15 +69,15 @@ E 拥有来源接收/编译编排、Candidate 生成、Stage Lineage、Retry/Rep
 
 CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/ExtractionIR；不得签发 ClaimRef/ClaimRevisionRef/FactRef/FactRevisionRef，也不得根据 Confidence 推断 Fact。D 拥有 Canonical Identity/Revision/Currentness/Lifecycle 和 D ForgetFence；I 拥有 Authorization/PermissionEpoch、Attestor Authorization、Retention 和 Global Forget Policy/Completion。精确 B/D/I/H/Storage Consumer Contract、Transaction 和 Compatibility Evidence 仍为 OPEN。未授权 Schema、DDL、Public API、Wire 或 Runtime Freeze。
 
-**源文件/镜像状态：**本文是根目录 Canonical / Informative 阅读指南 `04-memory-compiler/README.md` 的 Non-Canonical 简体中文镜像；英文文件是其 Non-Canonical 配对语言镜像。R53 已针对阅读指南范围 supersede Issue #564 comment 7074302216 中相反的分类；该历史评论保持不变。规范规格各自拥有独立的根目录规范源文件。
+**源文件/镜像状态：**本文是根目录 Canonical / Normative 阅读指南 `04-memory-compiler/README.md` 的 Non-Canonical / Normative 简体中文镜像；英文文件是其 Non-Canonical / Normative 配对语言镜像。根文件结构化 frontmatter 声明 `normative_status: Normative`；依治理优先级，镜像分类遵循该 frontmatter。根 README 第 23 行和第 74 行既有的 Informative 验证说明/正文保持不变，因为根文件不在本 PR 授权范围内。本次 follow-up 仅对齐镜像，不声称已编辑或协调根文件正文。R53 已针对阅读指南范围 supersede Issue #564 comment 7074302216 中相反的分类；该历史评论保持不变。规范规格各自拥有独立的根目录规范源文件。
 
 ## 实现映射
 
 | 实现位置 | 证据 | 状态 |
 |---|---|---|
-| `04-memory-compiler/README.md` | E — Memory Compiler 模块的 Canonical / Informative 阅读指南。 | ASSET PRESENT |
-| `docs/en/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical 英文语言镜像。 | ASSET PRESENT |
-| `docs/zh-CN/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical 简体中文语言镜像。 | ASSET PRESENT |
+| `04-memory-compiler/README.md` | E — Memory Compiler 模块的 Canonical / Normative 阅读指南。 | ASSET PRESENT |
+| `docs/en/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical / Normative 英文语言镜像。 | ASSET PRESENT |
+| `docs/zh-CN/04-memory-compiler/README.md` | 根阅读指南的 Non-Canonical / Normative 简体中文语言镜像。 | ASSET PRESENT |
 | `crates/memory-compiler/src/lib.rs` | 定义编译器核心类型与契约，包括 `StageName`、`StageExecution`、`IngestedEvent`、`ExtractionIR`、`NormalizedIR`、`StagingInput`、`StagedDerivative`、`PublishedDerivative`、`PublicationDisposition`、`WorkerLease`、`PublicationProof`、`PublicationGate`、`MemoryCompiler`、`Provenance` 和 `Identity`；同时提供 `canonical_subject_digest` 和 `accepted_event_from`。 | ASSET PRESENT |
 | `crates/memory-compiler/src/admission.rs` | 实现 WorkItem / Attempt / Lease 准入状态机以及 Retry / Replay 决策。 | ASSET PRESENT |
 | `crates/memory-compiler/src/pipeline.rs` | 实现 `deduplicate`、`invalidate_superseded`、`trim_to_budget` 和 `run_minimal_pipeline` 等参考流水线操作。 | ASSET PRESENT |
@@ -129,7 +129,7 @@ CANDIDATE 描述不是已批准 Schema。E 仅输出中立 CandidateProposition/
 | E-OPEN-05 | 缺少编译器参考 crate 的生产集成证据。 | 建立并记录生产集成，提供证据证明集成行为满足适用的验收要求。 |
 | E-OPEN-06 | 缺少涉及 B/D/I/H/Storage 的跨 Owner Forget 消费者契约。 | 建立并批准消费者侧契约、所有权边界和验证证据；继续保持 I 对全局 Forget 完成语义的所有权，以及 E 对 producer 侧抑制的所有权。 |
 | E-OPEN-07 | 缺少 canonical 根源文件 `04-memory-compiler/compiler-stage-contract.md`。 | 创建根级 canonical 源文件，协调其英文和简体中文镜像，并更新根阅读指南，使其引用 canonical 源文件。 |
-| E-OPEN-08 | 8 份核心规范尚未全部完成双语配对。 | 完成 Forget Fence and Derived Registration 的双语配对，并更新 `docs/governance/translation-status.md`，反映经过验证的完成状态。 |
+| E-OPEN-08 | 规范根源文件 `04-memory-compiler/forget-fence-and-derived-registration.md` 已存在，但其英文和简体中文镜像文件均不存在（HTTP 404）；详细规范的双语配对仍为 7/8，且本文件对是唯一剩余的一对。 | 补齐英文和简体中文镜像，使其与规范根源文件一致，并完成双语语义验收及规范对应关系批准；由负责该登记的工作流更新 translation-status。 |
 | E-OPEN-09 | E 模块及其跨模块责任边界缺少人类 Owner 指派。 | 为每一条责任行取得明确的人类 Owner 指派，并将指派记录在权威所有权文档中。 |
 
 ## 责任与所有权
