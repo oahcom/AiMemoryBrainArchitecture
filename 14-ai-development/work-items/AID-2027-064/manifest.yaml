@@ -48,7 +48,7 @@ documentation:
     relationship: evidence
 session_evidence:
   - role: implementation_authoring
-    issue_refs: ["#2902"]
+    issue_refs: ["#2903"]
     implementing_ai_session: "718b3042-74e3-463e-9de7-1bd66895e852"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-064/prompt-v1.md"
     executed_prompt_sha256: "17996a569c9a6e4588afb3930d4ab4336b704a31de52a9c38322555cea6b7fe1"

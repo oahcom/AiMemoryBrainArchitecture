@@ -61,7 +61,7 @@ implementing_ai_session: 718b3042-74e3-463e-9de7-1bd66895e852
 - Bytes: 2083
 - Git blob: 07396ba79998b5c55f4ddbe63c6bf971723b6171
 - PR: #2894
-- Related Issue: #2902
+- Related Issue: #2903
 
 ## AI-visible output
 
