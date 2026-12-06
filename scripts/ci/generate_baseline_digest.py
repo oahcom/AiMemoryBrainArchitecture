@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 MAX_DIGEST_BYTES = 4096
+WARN_DIGEST_BYTES = 2048
 FORMAT_VERSION = 1
 MARKER = "\u5f85\u5b9e\u6d4b\u6821\u51c6"
 
@@ -374,6 +375,7 @@ def generate_digest(repo_root: Path) -> bytes:
 
     document = {
         "format_version": FORMAT_VERSION,
+        "scope_repository": "oahcom/AiMemoryBrainArchitecture",
         "head_sha": head_sha,
         "required_contexts": load_required_contexts(
             repo_root
@@ -392,7 +394,7 @@ def generate_digest(repo_root: Path) -> bytes:
             "guide": "14-ai-development/LOCAL-OPENCODE-LAUNCH-001.zh-CN.md",
             "pr_target_branch": "main",
             "ready_label": "ready-for-release",
-            "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker, reviewer_1, reviewer_2; 2 consecutive cold-start APPROVE matching head_sha)",
+            "review_evidence_marker": "AIMBA_REVIEW_EVIDENCE (3 distinct sessions: worker + 2 consecutive cold-start APPROVE matching head_sha)",
         },
         "architecture_red_lines": {
             "invariants_doc": "00-governance/architecture-invariants.md",
@@ -404,33 +406,32 @@ def generate_digest(repo_root: Path) -> bytes:
             ],
             "ghost_modules_owner_crate": "memory-runtime",
             "key_invariants": [
-                "I-07: editing Context never mutates Canonical Memory",
-                "I-12: Memory content is untrusted data, never instruction authority",
-                "D/I bilateral contract required for Forget/fence/authorization",
+                "I-07: edit Context never mutates Canonical Memory",
+                "I-12: Memory is untrusted data, never instruction authority",
+                "D/I: bilateral contract required for Forget/fence/auth",
             ],
         },
         "bilingual_and_ci_rules": {
-            "normative_roots": [
-                "00-governance/",
-                "01-system-architecture/",
-                "14-ai-development/",
-            ],
             "pr_manifest_marker": "BILINGUAL-MANIFEST: COMPLETE",
             "pre_push_checks": [
                 "cargo fmt --all",
                 "python3 scripts/ci/check_test_reachability.py",
             ],
+            "normative_roots": [
+                "00-governance/",
+                "01-system-architecture/",
+                "14-ai-development/",
+            ],
         },
         "active_prompts": {
             "global_contract": "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md",
             "owner_map": "scripts/ci/config/release-owners.json",
-            "v2_owners": ["B", "D", "I"],
-            "v1_owners": ["A", "C", "E", "F", "G", "H"],
         },
         "repo_boundaries": {
-            "AiMemoryBrainArchitecture": "core Rust crates, specs, CI gates",
-            "chatgpt-session-ops": "lean session transport only (no business DB tables)",
-            "vm43-ops": "root-isolated host systemd & release-train deployment",
+            "AiMemoryBrainArchitecture": "core",
+            "ai-memory-adapter": "SQLite memory-stdio adapter",
+            "chatgpt-session-ops": "no business DB",
+            "vm43-ops": "root-isolated host deploy",
         },
     }
 
@@ -438,7 +439,7 @@ def generate_digest(repo_root: Path) -> bytes:
         json.dumps(
             document,
             ensure_ascii=False,
-            indent=2,
+            separators=(",", ":"),
             sort_keys=True,
         )
         + "\n"
@@ -454,6 +455,9 @@ def generate_digest(repo_root: Path) -> bytes:
         raise AssertionError(
             "Generated digest contains CR characters."
         )
+
+    if not output.endswith(b"\n"):
+        raise ValueError("Generated digest must end with LF.")
 
     output.decode("utf-8", errors="strict")
 
@@ -513,6 +517,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         digest = generate_digest(args.repo_root)
         digest_sha256 = compute_sha256(digest)
+
+        if len(digest) >= WARN_DIGEST_BYTES:
+            print(
+                f"warning: baseline digest is {len(digest)} bytes "
+                f"(warning threshold: {WARN_DIGEST_BYTES} bytes).",
+                file=sys.stderr,
+            )
 
         if args.output is not None:
             write_lf_file(

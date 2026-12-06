@@ -26,7 +26,7 @@ jobs:
 
       - name: Run offline tests
         working-directory: scripts/ci
-        run: python3 -m unittest -v test_check_protection_fingerprint
+        run: python3 -m unittest -v test_check_protection_fingerprint test_aimba_fingerprint_v1
 
       - name: Check live protection fingerprint
         env:

@@ -8,6 +8,10 @@ from typing import Any, Callable, Dict, List, Mapping, Sequence, Tuple
 _PR_SUBJECT_RE = re.compile(r"\(#([1-9][0-9]*)\)")
 
 
+def _is_strict_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def build_integration_protection_payload(
     required_checks: Sequence[str], *, locked: bool = False
 ) -> Dict[str, Any]:
@@ -180,6 +184,87 @@ def should_keep_release_branch_locked(
     if branch == today_branch:
         return bool(promoted_today)
     return False
+
+
+def sync_release_branch_to_main(
+    gh: Any,
+    branch: str,
+    *,
+    locked: bool = False,
+    base_branch: str = "main",
+) -> Dict[str, Any]:
+    """Safely fast-forward an unlocked release branch when it is behind main."""
+    if locked:
+        return {
+            "branch": branch,
+            "status": "skipped_locked",
+            "fast_forwarded": False,
+            "warning": None,
+        }
+
+    target_sha = str(gh.get_branch_sha(base_branch) or "").strip()
+    if not target_sha:
+        raise RuntimeError(f"Unable to resolve target SHA for {base_branch}")
+
+    comparison = gh.compare_branches(branch, target_sha)
+    if not isinstance(comparison, dict):
+        raise RuntimeError(f"Invalid comparison response for branch {branch}")
+
+    status = comparison.get("status")
+    ahead_by = comparison.get("ahead_by")
+    behind_by = comparison.get("behind_by")
+    if not _is_strict_int(ahead_by) or not _is_strict_int(behind_by):
+        raise RuntimeError(
+            f"Invalid comparison counts for {branch} against {base_branch}: "
+            f"ahead_by={ahead_by!r}, behind_by={behind_by!r}"
+        )
+
+    if status == "identical":
+        return {
+            "branch": branch,
+            "status": "up_to_date",
+            "fast_forwarded": False,
+            "warning": None,
+        }
+
+    if status == "ahead" and behind_by == 0 and ahead_by > 0:
+        gh.fast_forward_branch(branch, target_sha)
+        return {
+            "branch": branch,
+            "status": "fast_forwarded",
+            "fast_forwarded": True,
+            "target_sha": target_sha,
+            "warning": None,
+        }
+
+    if status == "behind" and ahead_by == 0 and behind_by > 0:
+        return {
+            "branch": branch,
+            "status": "ahead_of_main",
+            "fast_forwarded": False,
+            "warning": None,
+        }
+
+    if status == "diverged" or (
+        ahead_by > 0
+        and behind_by > 0
+    ):
+        warning = (
+            f"{branch} diverged from {base_branch} "
+            f"(ahead_by={ahead_by}, behind_by={behind_by}); "
+            "manual/train reconciliation is required; no force-push attempted"
+        )
+        return {
+            "branch": branch,
+            "status": "diverged_warning",
+            "fast_forwarded": False,
+            "warning": warning,
+        }
+
+    raise RuntimeError(
+        f"Unexpected comparison state for {branch} against {base_branch}: "
+        f"status={status!r}, ahead_by={ahead_by!r}, behind_by={behind_by!r}"
+    )
 
 
 def retarget_open_prs(gh: Any, old_base: str, new_base: str) -> List[int]:

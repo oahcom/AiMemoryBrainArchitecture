@@ -276,6 +276,8 @@ categorized_scopes:
       - "14-ai-development/prompts/global/chatgpt-session-contract-v1.md"
       - "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md"
       - "14-ai-development/prompts/global/chatgpt-session-contract-v2.zh-CN.md"
+      - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
+      - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
       - "14-ai-development/prompts/global/independent-reviewer-session-v1.md"
       - "14-ai-development/prompts/owners/2026-11-22-d4-publication-authority-adapter.md"
       - "14-ai-development/prompts/owners/A/owner-session-v1.md"
@@ -290,7 +292,6 @@ categorized_scopes:
       - "14-ai-development/prompts/owners/H/owner-session-v1.md"
       - "14-ai-development/prompts/owners/I/owner-session-v1.md"
       - "14-ai-development/prompts/owners/I/owner-session-v2.md"
-      - "14-ai-development/prompts/owners/README.md"
 
     include:
       - "14-ai-development/prompts/**"
@@ -332,6 +333,11 @@ categorized_scopes:
     reason_zh: "上文已声明为 backlog 的目录中仍未分类的剩余部分。在此登记只说明它属于哪个登记册，并不等于完成它。此处钉住的是成员集合，与上文 backlog 登记的数量不同：后者统计该目录下的全部文档，前者只钉住仍缺元数据的那些。"
 
 excluded:
+
+  ".ai":
+    kind: not-documentation
+    reason: "Repository-level AI agent bootstrap prompt (.ai/BASELINE_PROMPT.md). It summarizes existing governance pointers for coding-agent sessions rather than defining normative architecture contracts; version control is its record."
+    reason_zh: "仓库级 AI 代理引导提示词目录（.ai/BASELINE_PROMPT.md）。仅面向编码代理会话汇总既有治理指针，不定义规范性架构契约；由版本控制记录变更。"
 
   ".github":
     kind: not-documentation

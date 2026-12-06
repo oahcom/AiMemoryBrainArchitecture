@@ -22,7 +22,7 @@ document_metadata:
 
 # Session role / use case
 
-implementing_ai_session: ses_db566e82cffeKzqOG2KDNk36SF
+implementing_ai_session: 6b15b378-9a28-83ee-ba99-49970dda6bb5
 
 This session executes the architecture convergence work for Issue #1866 and PR #2849:
 Fact/Claim identity, immutable revision binding, Evidence and Provenance independence, and
@@ -36,7 +36,7 @@ production implementation, governance policy changes, or historical approval-rec
 
 The executed prompt is snapshotted byte-for-byte in `prompt-v1.md`.
 
-- source: the originating session record of `ses_db566e82cffeKzqOG2KDNk36SF`
+- source: the originating session record of `6b15b378-9a28-83ee-ba99-49970dda6bb5`
 - bytes: 5217
 - sha256: 4a2143d802da8e7defb5f759df8c062588784c94f691a725781065b4498161bc
 - git blob: 052a755261ec63a8cf3b59d95b0f08c0f0dcc536

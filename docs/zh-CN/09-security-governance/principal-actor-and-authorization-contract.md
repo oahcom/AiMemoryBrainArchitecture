@@ -5,23 +5,16 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "14a65279f0221f4f65fd43ad6d48c615a9cfb7ada2b78a7b09b4393dd286b160"
-      approval_scope:
-        type: Full-document
-      approval_applicability: Applicable-To-Current-Version
-      evidence_reference:
-        - "Canonical source blob 03765efac4bb1153f303ce0030f9e277d602e81d on session-i-security-governance-2026-11-16"
-        - "AID-2026-109 bilingual source mirror; translation parity not implied"
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      evidence_reference: []
       revocation: null
     evidence_verification:
-      verification_status: Verified
+      verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English body is preserved; Chinese mirror has a translated summary and retained source text. Full semantic translation parity is NOT_VERIFIED."
+      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录。本文件作为非规范性双语镜像维护，不主张已经获得批准。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,142 +40,204 @@ document_metadata:
 ---
 # Principal、ActorRef 与授权契约
 
-## 中文镜像状态
+- Owner：Session I
+- 文档角色：Informative 双语架构镜像。
+- Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
 
-本文件描述主体与执行者身份、issuer、授权决策及 PermissionEpoch。类型语义与 I 的政策/授权职责应分层理解。
+## 1. 权威来源与决策状态
 
-**翻译状态：** 本镜像目前提供中文标题与摘要；为防止未经审定的政策译文被误认为权威，下方保留英文 canonical 正文。完整中文逐段译文及语义一致性尚未完成独立审核。本文件为 Informative，不得单独作为中文规范性依据。
+本文描述 Principal、ActorRef、Issuer 信任、ProducerIdentity、委派、Scope 绑定和授权决策的安全语义。
 
-- **DECIDED（Phase 1）：** `ActorRef` / `ScopeRef` 强类型及引用语义以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。
-- **DECIDED（Phase 1）：** `PermissionEpoch` MUST 单调校验；授权判定 MUST 使用当前有效 epoch，旧 epoch、过期授权及本地缓存不得覆盖当前权威状态。
-- **CANDIDATE (Phase-2)：** 外部身份联邦、凭证格式、密钥轮换、跨域信任与部署一致性 SLA 属于 Phase 2 演进项，不阻塞 Phase 1。
+根目录契约是唯一 Canonical 来源。本镜像以中文表达相同的架构语义，不构成独立的规范性权威来源。
 
----
+以下 Phase 1 决策继续具有约束力：
 
-## 英文源正文（逐字保留）
+- **DECIDED（Phase 1）：** ActorRef 和 ScopeRef 使用稳定的强类型领域引用及其既定引用语义。
+- **DECIDED（Phase 1）：** PermissionEpoch 必须进行单调校验，必须拒绝 Epoch 回退。
+- **DECIDED（Phase 1）：** 授权决策必须使用当前有效 Epoch。旧 Epoch、过期授权和本地缓存不得覆盖当前权威授权状态。
+- **CANDIDATE（Phase 2）：** 外部身份联邦、凭证格式、密钥轮换、跨域信任和部署一致性 SLA 属于未来演进事项，不阻塞 Phase 1 基线。
 
-# Principal, ActorRef and Authorization Contract
+相关依赖：INT-P0-02、INT-P1-03、INT-P1-04、INT-X-03 和 INT-X-06。
 
-- Owner: Session I
-- Status: **DECIDED**
-- ActorRef / ScopeRef 的强类型定义与引用语义，以 `crates/memory-domain` 和 `crates/memory-authorization` 已合入实现为权威基准。
-- Epoch 必须满足单调性校验；授权判定必须使用当前有效 Epoch，禁止以旧 Epoch、过期授权或本地缓存状态覆盖权威判定。
-- Phase 1 不再以 B/H 联合审批作为上述强类型及 Epoch 核心语义的冻结前置条件。
-- Related: INT-P0-02, INT-P1-03, INT-P1-04, INT-X-03, INT-X-06.
+## 2. 身份模型
 
-## 1. Identity model
+### 2.1 Principal
 
-### 1.1 Principal
+Principal 是由经过认证的 Issuer 建立的稳定、不透明的安全主体。
 
-A Principal is a stable, opaque security subject established by an authenticated issuer. Candidate principal kinds:
+支持的概念主体类别包括：
 
-- `human`: user or administrator;
-- `agent`: logical Agent identity;
-- `agent_instance`: a running or provisioned Agent instance;
-- `service`: Brain subsystem or service workload;
-- `adapter`: registered Adapter instance;
-- `external_recipient`: an explicitly registered downstream processor/copy recipient.
+- `human`：用户或管理员；
+- `agent`：逻辑 Agent 身份；
+- `agent_instance`：正在运行或已配置的 Agent 实例；
+- `service`：子系统或服务工作负载；
+- `adapter`：已注册的 Adapter 实例；
+- `external_recipient`：明确注册的下游处理方或副本接收方。
 
-A Principal identifier is namespaced by issuer and tenant/security domain. Display names, email strings, model names, user-supplied IDs and payload claims are descriptive only. Principal IDs are not reused after retirement.
+Principal 标识符必须由 Issuer 和租户/安全域进行命名空间限定。
 
-### 1.2 ActorRef
+显示名称、电子邮件地址、模型名称、用户提供的标识符和载荷声明只是描述性数据，不能证明身份。
 
-ActorRef identifies the Principal that performed a particular operation and preserves the authority chain. It is a typed domain reference, not a bearer credential.
+Principal 标识符一旦退役，不得重新分配。
 
-Logical shape (illustrative, not wire encoding):
+### 2.2 ActorRef
 
-```text
-ActorRef {
-  principal_ref: PrincipalRef
-  issuer_ref: IssuerRef
-  authentication_context_ref: AuthenticationContextRef
-  producer_identity_ref?: ProducerIdentityRef
-  delegation_chain_ref?: DelegationChainRef
-  acting_for_ref?: PrincipalRef
-  authenticated_at: Instant
-  authn_strength: AuthenticationStrength
-}
-```
+ActorRef 标识执行某项特定操作的 Principal，并保留完整的授权链。
 
-B owns the cross-domain typed-reference meaning and stable reference rules. I defines the security assertions that a valid ActorRef must represent. H binds the authenticated transport principal to the operation; E/D/F/G must not accept a caller-constructed ActorRef as proof of authentication.
+ActorRef 是强类型领域引用，不是 bearer 凭证、认证令牌，也不能替代传输认证。
 
-### 1.3 ProducerIdentity
+其逻辑信息可以包括：
 
-ProducerIdentity binds a source producer to:
-- authenticated Principal and issuer;
-- registered producer/application identity;
-- instance or workload identity where applicable;
-- credential/key identifier and validity;
-- declared source kind and permitted event families;
-- tenant/security domain;
-- revocation status and credential epoch.
+- Principal 引用；
+- Issuer 引用；
+- 认证上下文引用；
+- 可选的 ProducerIdentity 引用；
+- 可选的委派链引用；
+- 可选的 acting-for Principal 引用；
+- 认证时间；
+- 认证强度。
 
-C's telemetry `producer_id` is a payload-level reference that must match or resolve to the authenticated ProducerIdentity. A mismatch is rejected and security-audited without trusting the payload's claimed identity. H owns transport extraction/binding mechanics; I owns policy and trust registry semantics.
+上述字段表达语义，不规定线上的编码格式。
 
-### 1.4 Issuer and trust
+职责边界如下：
 
-An Issuer is accepted only if its trust configuration is active for the relevant tenant, audience, credential type and time. Issuer trust is not transitive by default. Key rotation supports overlap windows, explicit key IDs, revocation and audit. Unknown issuer, unknown key, invalid signature, wrong audience, expired/not-yet-valid credential or revoked credential fails closed.
+- B 负责跨域强类型引用的含义和稳定引用规则。
+- I 定义有效 ActorRef 必须满足的安全断言。
+- H 将经过认证的传输主体绑定到具体操作。
+- E、D、F、G 不得接受调用方自行构造的 ActorRef 作为认证证明。
 
-## 2. Scope binding
+### 2.3 ProducerIdentity
 
-A request carries a resolved scope tuple, not an arbitrary list of strings:
+ProducerIdentity 将源生产者绑定到以下信息：
+
+- 经过认证的 Principal 和 Issuer；
+- 已注册的生产者/应用身份；
+- 适用时的实例或工作负载身份；
+- 凭证/密钥标识符及其有效期；
+- 声明的源类型和允许的事件族；
+- 租户/安全域；
+- 撤销状态和凭证 Epoch。
+
+遥测字段 `producer_id` 是载荷级引用，必须与经过认证的 ProducerIdentity 匹配或解析到该身份。
+
+如果不匹配，必须拒绝请求并记录安全审计，不得信任载荷声明的身份。
+
+H 负责传输提取和绑定机制。I 负责政策和信任注册表语义。
+
+### 2.4 Issuer 与信任
+
+只有在相关租户、受众、凭证类型和时间范围内，信任配置均处于有效状态的 Issuer 才能被接受。
+
+Issuer 信任必须显式配置，默认不得传递继承。
+
+经批准的信任配置如果支持密钥轮换，则必须明确密钥标识符、适用的重叠窗口、撤销机制和审计能力。
+
+以下情况必须 fail-closed：
+
+- 未知 Issuer；
+- 未知密钥；
+- 签名无效；
+- 受众不匹配；
+- 凭证已过期或尚未生效；
+- 凭证已撤销。
+
+## 3. Scope 绑定
+
+请求必须携带已经解析的 Scope 元组，而不是调用方任意提供的字符串列表。
+
+逻辑维度为：
 
 `ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`
 
-Not every operation requires every dimension. Each action/resource class declares required dimensions. Missing required dimension is DENY/INDETERMINATE, never a wildcard.
+**DECIDED（Phase 1）：**
 
-| Dimension | Meaning | Binding source |
+每个 action/resource 类别必须显式声明所需维度。
+
+不得根据所需 Scope 集合、目标构造参数或调用方提供的 Scope 列表推断必需维度。
+
+声明为依赖环境的资源类别必须包含 `environment` 维度。
+
+必需维度声明或绑定缺失、未声明或存在歧义时，必须返回 DENY 或 INDETERMINATE。缺失维度不得被视为通配符。
+
+| 维度 | 含义 | 绑定来源 |
 |---|---|---|
-| tenant | security and administrative boundary | authenticated tenant membership |
-| user | data subject / user-owned partition | authenticated subject or explicit grant |
-| project | project namespace | registered project membership |
-| agent | logical Agent namespace | registered Agent Principal |
-| agent_instance | concrete Agent runtime identity | authenticated workload/instance credential |
-| task | task isolation | Brain-issued or authenticated Agent task binding |
-| session | session isolation | authenticated session binding, expiring |
-| environment | world/save/simulation/tenant environment | authoritative Environment registry / authenticated environment adapter |
+| tenant | 安全与管理边界 | 经过认证的租户成员关系 |
+| user | 数据主体或用户拥有的分区 | 经过认证的主体或显式授权 |
+| project | 项目命名空间 | 已注册的项目成员关系 |
+| agent | 逻辑 Agent 命名空间 | 已注册的 Agent Principal |
+| agent_instance | 具体 Agent 运行时身份 | 经过认证的工作负载/实例凭证 |
+| task | 任务隔离 | Brain 签发或经过认证的 Agent 任务绑定 |
+| session | 会话隔离 | 经过认证且具有过期时间的会话绑定 |
+| environment | 世界、存档、模拟环境或租户环境 | 权威 Environment 注册表或经过认证的环境适配器 |
 
-The tuple is a set of typed bindings with provenance and validity, not a positional wire schema. Environment must be bound whenever a Memory, Event, action or query is environment-dependent. An environment label supplied only in free text is insufficient.
+**DECIDED（Phase 1）：**
 
-### 2.1 Ownership Scope and applicability Scope
+该元组是一组携带来源证明和有效性的强类型绑定，不是位置固定的线协议 Schema。
 
-- **Ownership Scope** identifies the security/domain namespace that owns the object and controls administrative custody.
-- **Applicability Scope** describes contexts in which an object may be relevant or valid (for example, a project or environment).
-- Neither grants access.
-- Sharing is a separately authorized grant; it does not rewrite ownership or union scopes.
-- A child scope is not automatically visible to a parent, sibling or descendant. Inheritance requires an explicit policy rule and a tested direction.
-- Applicability does not imply the object can be dereferenced by a Principal in that scope.
+每项绑定都必须记录其经过认证的来源。允许的来源类别包括：
 
-This preserves B's `ScopeRef` domain semantics and the governance invariant that Scope and Permission are distinct.
+- 经过认证的租户成员关系；
+- 经过认证的主体；
+- 已注册的项目成员关系；
+- 已注册的 Agent Principal；
+- 工作负载凭证；
+- 任务签发；
+- 会话绑定；
+- 环境注册表。
 
-## 3. Delegation
+来自未经认证来源的 Scope 声明必须导致 DENY。
 
-A DelegationGrant is a signed, auditable, bounded grant from a grantor Principal to a delegate Principal. It includes:
-- grant ID and issuer;
-- grantor and delegate PrincipalRefs;
-- allowed actions and resource classes;
-- exact ownership Scope and permitted applicability scopes;
-- audience/recipient;
-- purpose constraints;
-- not-before, expiry and maximum lifetime;
-- parent delegation reference (if chained);
-- grant version/epoch and revocation handle;
-- obligations and approval evidence.
+载荷声明的身份只能作为与已认证身份进行比较的声明，不得替代认证。
 
-Rules:
+有效性必须根据权威注册表中的 `active`、`suspended`、`closed` 或 `revoked` 状态确定。无法确认有效性时，决策必须为 DENY。
 
-1. Delegation is deny-by-default and explicitly opt-in.
-2. A delegate may not exceed the intersection of grantor authority, delegated actions, scopes, audience, purpose and time.
-3. Delegation depth is bounded; cycles are rejected.
-4. A delegate cannot further delegate unless `delegate` is explicitly granted.
-5. Revoking a grantor's underlying authority invalidates dependent delegations.
-6. Expiry or uncertainty about chain validity blocks the operation.
-7. Delegation never transfers ownership or data subject rights.
-8. Human/admin break-glass is a separate, short-lived, reasoned and audited path; it is not implicit superuser access.
+`tenant` 维度必须从 Environment Scope 的 tenant 字段取得。
 
-## 4. Authorization decision contract
+`ScopeKind` 是封闭的八种类型枚举，不得通过增加 `Tenant` 类型进行扩展。
 
-A decision request contains:
+### 3.1 Ownership Scope 与 applicability Scope
+
+- **Ownership Scope（所有权范围）**：标识拥有对象并控制管理托管权的安全/领域命名空间。
+- **Applicability Scope（适用范围）**：描述对象可能相关或有效的上下文，例如项目或环境。
+- 两种 Scope 均不直接授予访问权限。
+- 共享属于单独授权的授予行为，不得改写所有权或合并 Scope。
+- 子 Scope 不会自动对父 Scope、兄弟 Scope 或后代 Scope 可见。
+- 继承必须具有显式政策规则，并且方向经过测试。
+- 对象适用于某个 Scope，不代表该 Scope 中的 Principal 可以解引用该对象。
+
+这保留了 B 的 ScopeRef 领域语义，以及 Scope 与 Permission 相互独立的治理不变量。
+
+## 4. 委派
+
+DelegationGrant 是授予方 Principal 向受托方 Principal 发出的、经过签名、可审计且有边界的授权。
+
+它包括：
+
+- 授权标识符和 Issuer；
+- 授予方与受托方 Principal 引用；
+- 允许的操作和资源类别；
+- 精确的 Ownership Scope 和允许的 Applicability Scope；
+- 受众或接收方；
+- 目的约束；
+- 生效时间、过期时间和最长有效期；
+- 存在委派链时的父级委派引用；
+- 授权版本/Epoch 和撤销句柄；
+- 义务和审批证据。
+
+规则：
+
+1. 委派默认拒绝，必须显式选择启用。
+2. 受托方不得超出授予方权限、委派操作、Scope、受众、目的和有效期的交集。
+3. 委派深度必须受到限制，必须拒绝循环。
+4. 除非明确授予 `delegate` 权限，否则受托方不得再次委派。
+5. 授予方底层权限被撤销时，依赖该权限的委派必须失效。
+6. 过期或无法确认委派链有效性时，必须阻止操作。
+7. 委派永远不转移对象所有权或数据主体权利。
+8. 人工/管理员 break-glass 是独立、短期、有理由且可审计的路径，不是隐式超级用户权限。
+
+## 5. 授权决策契约
+
+授权请求在逻辑上包含：
 
 ```text
 AuthorizationRequest {
@@ -203,7 +258,7 @@ AuthorizationRequest {
 }
 ```
 
-The response is:
+策略响应在逻辑上包含：
 
 ```text
 PolicyDecision {
@@ -224,121 +279,256 @@ PolicyDecision {
 }
 ```
 
-The response is bound to the exact action, resource, scope tuple, audience and epoch. It is not transferable to another resource, purpose, scope or recipient. Decision cache entries must use all bound dimensions and expire no later than the decision, credential, delegation or policy validity.
+响应绑定到精确的操作、资源、Scope 元组、受众和 Epoch。
 
-### 4.1 Decision evaluation order
+响应不得转移到其他资源、目的、Scope 或接收方使用。
 
-1. Verify transport/session authentication and issuer trust.
-2. Resolve authenticated Principal and registered ProducerIdentity.
-3. Compare payload actor/producer claims to authenticated binding.
-4. Resolve ownership and applicability ScopeRefs from authoritative registries.
-5. Validate required tenant/user/project/Agent/task/session/environment dimensions.
-6. Validate delegation chain, purpose, audience, time and revocation.
-7. Check resource lifecycle, retention, legal hold and Forget fence.
-8. Evaluate action/resource policy and obligations.
-9. Return ALLOW only when all mandatory facts are established.
-10. Recheck epoch/fence at the operation's commit or disclosure linearization point.
+决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
 
-### 4.2 Fail-closed rules
+### 5.1 决策评估顺序
 
-- Missing or conflicting identity, unknown issuer, revoked/expired credential: deny.
-- Policy service unavailable or response indeterminate: deny protected read/write/export/delivery.
-- Permission epoch cannot be checked or is stale: do not use cached ALLOW; refresh or deny.
-- Scope dimension required but absent/ambiguous: deny.
-- Delegation chain unavailable, expired, revoked or over-depth: deny.
-- Resource's owner or current lifecycle cannot be established: deny or return disclosure-safe unavailable.
-- Evidence/Provenance target authorization cannot be independently established: do not dereference.
-- A previous ALLOW is not a perpetual capability; leases must be short and revocable.
-- Non-sensitive public metadata may use a separately declared availability policy; this does not weaken protected content checks.
+1. 验证传输/会话认证和 Issuer 信任。
+2. 解析经过认证的 Principal 和已注册的 ProducerIdentity。
+3. 将载荷中的 actor/producer 声明与已认证绑定进行比较。
+4. 从权威注册表解析 Ownership Scope 和 Applicability Scope 引用。
+5. 验证 tenant/user/project/Agent/task/session/environment 必需维度。
+6. 验证委派链、目的、受众、时间和撤销状态。
+7. 检查资源生命周期、保留政策、法律保留和 Forget Fence。
+8. 评估操作/资源政策及其义务。
+9. 只有在全部强制事实均已确认时才返回 ALLOW。
+10. 在操作提交或信息披露的线性化点重新检查 Epoch/Fence。
 
-## 5. Permission epochs and linearization
+### 5.2 Fail-closed 规则
 
-PermissionEpoch is a monotonic generation scoped to a policy domain (at minimum tenant + subject/grant domain; exact partitioning is an implementation decision). A decision records the epoch it evaluated. On grant/revoke/policy change, the authority advances the affected epoch and publishes an invalidation event.
+- 身份缺失或冲突、Issuer 未知、凭证已撤销或过期：DENY。
+- 策略服务不可用或响应为 INDETERMINATE：拒绝受保护的读取、写入、导出和交付。
+- PermissionEpoch 无法验证或已经过期：不得使用缓存 ALLOW，必须刷新或拒绝。
+- 必需 Scope 维度缺失或存在歧义：DENY。
+- 委派链不可用、过期、已撤销或超过深度限制：DENY。
+- 无法确认资源所有权或当前生命周期：DENY，或返回不泄露信息的 unavailable 结果。
+- 无法独立确认 Evidence/Provenance 目标授权：不得解引用。
+- 先前的 ALLOW 不是永久能力。租约必须短期有效并且可以撤销。
+- 非敏感公开元数据可以采用单独声明的可用性政策，但不得削弱受保护内容检查。
 
-Every consumer maintains a high-water mark. A request may proceed only if its decision epoch is current under the declared consistency profile. A delayed invalidation, missing sequence, partition gap or disconnected subscriber means the consumer cannot prove currency: it must synchronously revalidate or fail closed.
+## 6. PermissionEpoch 与线性化
 
-For sensitive disclosure and irreversible mutation, reauthorization must occur at the final linearization point, not only at request admission. In-flight operations carry a cancellation/revocation token and must be checked immediately before commit or disclosure. If an operation has already crossed the defined disclosure/commit point, the system cannot retroactively undo the disclosed bytes; it must stop subsequent work and record the race.
+PermissionEpoch 是作用于某个策略域的单调递增代次。
 
-## 6. Ingress, Accepted and idempotency
+其最小逻辑范围为受影响的 tenant 加 subject/grant 域。精确分区方式仍属于实现决策。
 
-E's Accepted receipt means durable custody, not authorization forever or permission to compile later. At ingress E validates current `event.ingest`, producer binding, source Scope, payload classification and retention obligation before durable acceptance. Each retry/replay revalidates current authorization and Forget fence.
+每个决策必须记录其评估时使用的 Epoch。
 
-The idempotency identity is scoped by authenticated producer + tenant/security domain + operation family + caller idempotency key. Same key/same canonical payload digest returns the original receipt; same key/different digest returns conflict. Do not expose a receipt across principals or scopes. Retention of idempotency metadata must be long enough for the declared retry/replay horizon, but its content is minimized and subject to Forget policy.
+发生授权授予、撤销或策略变化时，权威方必须推进受影响的 Epoch，并发布失效通知事件。
 
-## 7. Error and observability contract
+每个消费者必须维护 high-water mark（高水位标记）。
 
-Suggested logical errors: `UNAUTHENTICATED`, `IDENTITY_MISMATCH`, `ISSUER_UNTRUSTED`, `DELEGATION_INVALID`, `SCOPE_REQUIRED`, `SCOPE_MISMATCH`, `PERMISSION_DENIED`, `POLICY_UNAVAILABLE`, `PERMISSION_EPOCH_STALE`, `FORGET_FENCE_ACTIVE`, `RETENTION_BLOCKED`, `AUDIENCE_MISMATCH`, `AUTHORIZATION_INDETERMINATE`.
+只有当决策 Epoch 在声明的一致性配置下仍为当前有效 Epoch 时，请求才能继续。
 
-Audit the decision ID, policy version, epoch, actor/issuer references, action/resource class, scope fingerprint, result and reason code. Never log credentials, bearer tokens, raw sensitive payloads or hidden prompts. H owns wire error encoding.
+如果失效通知延迟、序列缺失、分区存在缺口或订阅者断开连接，消费者就无法证明状态仍然有效。此时必须同步重新验证或 fail-closed。
 
-## 8. Open decisions / dependencies
+对于敏感信息披露和不可逆变更，重新授权必须发生在最终线性化点，而不只是请求接收时。
 
-- **DECIDED INT-P0-02（Phase 1 类型与授权语义）:** ActorRef / ScopeRef 使用强类型；ScopeRef 的引用语义及授权边界以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。Epoch 使用单调校验，授权判定必须基于当前有效 Epoch。上述核心语义不再处于 OPEN。
-- H transport binding、外部身份联邦及跨域信任协议属于 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
-- **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
-- **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
-- **CANDIDATE (Phase-2):** exact issuer federation、外部 credential federation format、key management、跨域 trust、epoch partitioning 的部署细节及跨域 consistency SLA，待后续安全工程与部署威胁评估冻结；不阻塞 Phase 1。Phase 1 ActorRef / ScopeRef 强类型及 Epoch 单调性仍以 `crates/memory-domain`、`crates/memory-authorization` 为权威。
-- **DECIDED:** B 的 ActorRef / ScopeRef 强类型语义以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准；Epoch 单调性校验及基于当前有效 Epoch 的授权判定一并冻结。Phase 1 不再将其列为待协调的 Candidate。
+进行中的操作必须携带取消/撤销令牌，并且必须在提交或披露之前立即检查。
 
----
+如果操作已经越过定义的披露/提交点，已披露的字节无法被追溯撤回。必须停止后续工作并记录该竞态。
 
-## Phase 3 targeted remediation — authenticated identity and permission binding
+## 7. Ingress、Accepted 与幂等性
 
-**Status: DECIDED — Phase 1 ActorRef / ScopeRef / Epoch / authorization semantics.**
+E 的 Accepted 回执表示已持久接管，不表示永久授权，也不表示以后可以不经重新验证就执行编译。
 
-ActorRef、ScopeRef 强类型及 Epoch 单调性校验以 `crates/memory-domain`、`crates/memory-authorization` 已合入实现为权威基准。授权判定必须使用当前有效 Epoch，并在受保护边界执行重新授权。
+在 Ingress 阶段，E 必须在持久接收之前验证当前 `event.ingest`、生产者绑定、源 Scope、载荷分类和保留义务。
 
-H transport binding、外部身份联邦、密钥轮换及跨域信任协议为 **CANDIDATE (Phase-2)**，不阻塞 Phase 1。
+每次重试和重放都必须重新验证当前授权及当前 Forget Fence。
 
-### 9. Cross-module identity binding
+幂等性身份由以下字段共同限定：
 
-The authorization subject is resolved from a trusted authentication context, never from a payload field. The trust chain is:
+`authenticated producer + tenant/security domain + operation family + caller idempotency key`
 
-`Issuer → authenticated credential/session → Principal → ActorRef → (optional) Delegation chain → ProducerIdentity / AdapterIdentity → action + resource + ScopeRef → PolicyDecision`.
+- 相同 Key 和相同规范化载荷摘要：返回原始回执。
+- 相同 Key 和不同规范化载荷摘要：返回冲突。
+- 回执不得跨 Principal 或 Scope 暴露。
 
-- **Principal:** stable security subject, namespaced by trusted Issuer and tenant/security domain. Retired IDs are never reassigned.
-- **Issuer:** trusted credential/delegation authority with active audience, key, tenant and validity configuration. Trust is explicit, non-transitive by default.
-- **ActorRef:** B-owned typed domain reference identifying the actor for one operation. I requires it to resolve to the authenticated Principal and preserve issuer/authentication provenance. It is not a credential or bearer token.
-- **ProducerIdentity:** registered producer/application/workload instance bound to authenticated Principal, issuer, credential, allowed event families, scope and revocation state.
-- **AdapterIdentity:** registered Adapter Principal plus stable instance identity, issuer, capability registration/version and managed-region/scope coverage. A payload Adapter ID is only a claim to compare.
-- **ScopeRef:** B-owned typed domain reference. I defines its security use: ownership scope and applicability scope are independent of permission and neither grants access by itself.
-- **Delegation:** signed, bounded grant chain from grantor to delegate. Every link is checked for signature/trust, audience, action/resource, scope, purpose, time, depth, parent authority and revocation. Effective authority is the intersection of all links and the grantor's current authority.
-- **PermissionEpoch:** I-owned monotonic authorization generation scoped to a declared policy domain (at minimum the affected tenant + subject/grant domain; finer partitioning is allowed only if the authority publishes an unambiguous mapping). It invalidates decisions, leases and caches. It is not a Forget fence.
-- **RevocationState:** authoritative active/revoked/expired/unknown state for credentials, delegations, principals, producers, adapters and grants. Unknown is not active.
+幂等元数据保留时间必须覆盖声明的重试/重放期限。其内容必须最小化，并继续受 Forget 政策约束。
 
-### 10. Payload claims versus authentication
+## 8. 错误与可观测性契约
 
-Payload `ActorRef`, `producer_id`, `adapter_id`, tenant, project, environment or issuer strings are untrusted claims. The receiving boundary MUST compare each claim with the authenticated transport/session/workload identity and authoritative registries. A match does not replace signature/session verification. A mismatch is rejected and security-audited. Caller-constructed ActorRef is never accepted as proof of identity.
+建议使用以下逻辑错误码：
 
-### 11. Delegation and revocation
+`UNAUTHENTICATED`、`IDENTITY_MISMATCH`、`ISSUER_UNTRUSTED`、`DELEGATION_INVALID`、`SCOPE_REQUIRED`、`SCOPE_MISMATCH`、`PERMISSION_DENIED`、`POLICY_UNAVAILABLE`、`PERMISSION_EPOCH_STALE`、`FORGET_FENCE_ACTIVE`、`RETENTION_BLOCKED`、`AUDIENCE_MISMATCH`、`AUTHORIZATION_INDETERMINATE`。
 
-Delegation validation is online or backed by a verifiably current revocation snapshot. If any parent grantor loses the underlying authority, all dependent grants become invalid. Cycles, excessive depth, missing parent, unknown issuer, invalid signature, audience mismatch, expired/not-yet-valid grant or unresolved revocation state fail closed.
+审计记录包括：
 
-Revocation is a PermissionEpoch-changing policy event. Consumers track the highest contiguous epoch in their declared policy domain. On a gap, offline state or uncertain ordering they stop protected operations, synchronously revalidate, invalidate decisions/caches/leases and resume only after authoritative reconciliation. An old cached ALLOW is never valid merely because its TTL has not elapsed.
+- 决策 ID；
+- 策略版本；
+- PermissionEpoch；
+- Actor 和 Issuer 引用；
+- 操作和资源类别；
+- Scope 绑定指纹；
+- 决策结果；
+- 原因码。
 
-### 12. Epoch separation and final authorization
+不得记录凭证、bearer token、原始敏感载荷或隐藏提示词。
 
-`PermissionEpoch`, `ForgetFenceGeneration`, D producer-registration barrier, I ProducerDomainInventoryEpoch, F IndexWatermark, G ContextVersion and H capability epoch are separate typed namespaces with separate owners and ordering semantics. They MUST NOT be combined into a scalar, numerically compared, or used as substitutes.
+H 负责线上的错误编码。
 
-PermissionEpoch advances for authorization-policy changes. ForgetFenceGeneration advances under D's canonical Forget authority for suppression. A Forget request must be separately authorized under the current PermissionEpoch; revocation can deny the actor's ability to initiate or continue administrative work, but it does not erase the already committed suppression obligation. A valid service/continuity principal may continue cleanup only under explicitly delegated, auditable authority.
+## 9. 未决决策与依赖
 
-Every protected boundary reauthorizes: ingress, compile and every source dereference, derivative publication, canonical commit, retrieval candidate and finalization, cache/Working Set read/write, evidence/provenance dereference, Context mutation/reconciliation, delivery, Adapter apply/reconnect, final inference submission, export, backup and restore. Sensitive disclosure and irreversible mutation recheck at their final linearization point. Unknown identity, untrusted issuer, expired credential/delegation, stale PermissionEpoch, unresolved revocation, missing ScopeRef or unavailable policy service fails closed.
+以下状态区分具有约束力：
 
-### 13. B compatibility guard
+- **DECIDED INT-P0-02（Phase 1）：** ActorRef/ScopeRef 强类型、经过认证的 Principal 绑定及其授权语义已经确定。既有强类型实现基线继续具有权威性。
+- **OPEN INT-P1-03：** C 的生产者/事件身份与环境语义仍需要 H/I 绑定和 E Ingestion 符合性。
+- **OPEN INT-P1-04：** E/H/I/Storage 必须确定 durable Accepted 回执语义及适用的保留期限。
+- **CANDIDATE（Phase 2）：** 外部 Issuer 联邦、凭证格式、密钥轮换和 KMS、Epoch 分区、跨域信任以及一致性 SLA 仍需要安全工程和部署威胁评估。这些事项不得阻塞 Phase 1 基线。
+- **OPEN：** B 的 ActorRef/ScopeRef 强类型细节必须在公开 Schema 冻结之前完成协调。
 
-I does not define or freeze ActorRef/ScopeRef wire or domain types. B owns their stable typed-reference semantics. The logical fields above are semantic assertions only. The Fact/Claim ADR remains **ADR-BLOCKED**; this remediation does not approve Fact, Claim, ClaimRevision, ConflictSet or any canonical schema. H owns transport/wire binding and must consume B/I decisions without treating payload claims as credentials.
+## 10. Phase 3 身份认证与权限绑定
 
+**状态：** 身份认证绑定、Scope 绑定来源证明和 PermissionEpoch 失效机制为 DECIDED（Phase 1）；外部 Issuer 联邦和密钥轮换为 CANDIDATE（Phase 2）。
 
+Phase 1 使用既定的强类型及引用语义、经过认证的 Scope 绑定来源证明，以及 PermissionEpoch 单调校验。
 
-## Phase 3.5 explicit boundary requirements
+不得再将 Phase 1 类型语义和身份认证绑定视为尚待协调或对齐的事项。
 
-The Principal/Permission Mapping and Producer/Recipient inventory reconciliation were historically specified in `phase-3.5-global-identity-forget-governance.md` §§2–3 (unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md)).
+### 10.1 跨模块身份绑定
 
-Normative clarification: each protected operation is independently authorized at its own boundary using the current I policy decision and current PermissionEpoch. A previously authenticated Context, old cached ALLOW, queued-work admission decision, lease, session or accepted receipt is not a reusable grant. Revalidate before protected dereference, sensitive stage commit, dependency registration where protected, canonical commit, final publication, retrieval finalization, Context delivery, Adapter apply/reconnect, final inference submission, export, backup and restore. If current policy/epoch/revocation cannot be established, stop the protected action. B remains the authority for ActorRef/ScopeRef type semantics; H remains the transport binding authority.
+授权主体必须从可信认证上下文解析，绝不能从载荷字段取得。
 
+逻辑信任链为：
 
-## Phase 3.6 trust-chain and revocation closure addendum
+`Issuer → authenticated credential/session → Principal → ActorRef → optional Delegation chain → ProducerIdentity / AdapterIdentity → action + resource + ScopeRef → PolicyDecision`
 
-The end-to-end trust-chain sequence, Issuer Trust Registry requirements, Producer/Agent/Adapter/Runtime Session binding rules, complete authorization tuple, PermissionEpoch contract, revocation race matrix, Governance Decision Register and I36-T01..T20 test specifications were historically specified in `phase-3.6-principal-trust-chain-authorization-revocation.md` (unsubmitted and not restored; see [documentation gaps](../../governance/documentation-gaps.md)).
+- **Principal：** 稳定的安全主体，由可信 Issuer 和租户/安全域进行命名空间限定。退役 ID 永不重新分配。
+- **Issuer：** 可信凭证/委派权威，具有有效的受众、密钥、租户和有效期配置。信任必须显式配置，默认不可传递。
+- **ActorRef：** B 管理的强类型领域引用，标识某次操作的执行者。I 要求它解析到经过认证的 Principal，并保留 Issuer/认证来源证明。它不是凭证或 bearer token。
+- **ProducerIdentity：** 已注册的生产者/应用/工作负载实例，绑定经过认证的 Principal、Issuer、凭证、允许的事件族、Scope 和撤销状态。
+- **AdapterIdentity：** 已注册的 Adapter Principal，加上稳定实例身份、Issuer、能力注册/版本和受管理区域/Scope 覆盖范围。载荷中的 Adapter ID 仅是待比较的声明。
+- **ScopeRef：** B 管理的强类型领域引用。I 定义其安全用途：Ownership Scope 和 Applicability Scope 独立于 Permission，二者均不直接授予访问权。
+- **Delegation：** 从授予方到受托方的签名、有边界的授权链。每一环都必须检查签名/信任、受众、操作/资源、Scope、目的、时间、深度、父级权限和撤销状态。有效权限是所有链条及授予方当前权限的交集。
+- **PermissionEpoch：** I 管理的单调授权代次，作用于声明的策略域，至少包含受影响的 tenant 加 subject/grant 域。只有在权威方发布无歧义映射时才允许更细粒度的分区。它使决策、租约和缓存失效，但不是 Forget Fence。
+- **RevocationState：** 凭证、委派、Principal、生产者、Adapter 和授权授予的权威 active/revoked/expired/unknown 状态。Unknown 不等于 Active。
 
-This addendum does not redefine B's ActorRef/ScopeRef types or H's transport/wire schema. It consumes the currently available B/C/D/E/H branch artifacts as provisional evidence. A's Phase 3.5 closure review still records INT-P0-02 OPEN and no formal cross-owner approval. Separate Phase 3.6 B/H/C owner artifacts were not present in the inspected branch trees; therefore the Phase 3.6 mapping remains **CANDIDATE / GOVERNANCE-BLOCKED**, and no Contract Freeze or implementation conformance is claimed.
+### 10.2 载荷声明与身份认证
+
+载荷中的 ActorRef、`producer_id`、`adapter_id`、tenant、project、environment 和 issuer 字符串都是不可信声明。
+
+接收边界必须将每项声明与经过认证的传输/会话/工作负载身份及权威注册表进行比较。
+
+匹配并不能替代签名/会话验证。
+
+不匹配时必须拒绝并记录安全审计。
+
+绝不能将调用方自行构造的 ActorRef 接受为身份认证证明。
+
+### 10.3 委派与撤销
+
+委派验证必须在线执行，或者使用能够证明为当前有效的撤销快照。
+
+任何父级授予方失去底层权限时，所有依赖该权限的授权授予都必须失效。
+
+出现循环、深度超限、父级缺失、Issuer 未知、签名无效、受众不匹配、授权已过期/尚未生效或撤销状态无法解析时，必须 fail-closed。
+
+撤销属于改变 PermissionEpoch 的策略事件。
+
+消费者跟踪其声明策略域中最高的连续 Epoch。
+
+出现序列缺口、离线状态或顺序不确定时，消费者必须停止受保护操作，同步重新验证，使决策/缓存/租约失效，并且只有在权威状态完成协调后才能恢复。
+
+旧缓存 ALLOW 不会仅仅因为 TTL 尚未到期而继续有效。
+
+### 10.4 Epoch 分离与最终授权
+
+以下是由不同 Owner 管理、具有不同排序语义的独立强类型命名空间：
+
+- PermissionEpoch；
+- ForgetFenceGeneration；
+- D producer-registration barrier；
+- I ProducerDomainInventoryEpoch；
+- F IndexWatermark；
+- G ContextVersion；
+- H capability epoch。
+
+不得将它们合并成一个标量、进行数值比较或相互替代。
+
+PermissionEpoch 因授权策略变化而推进。
+
+ForgetFenceGeneration 由 D 的 Canonical Forget 权威负责推进，用于实现抑制。
+
+Forget 请求必须使用当前 PermissionEpoch 单独授权。
+
+撤销可以拒绝某个执行者发起或继续管理操作的权限，但不能消除已经提交的抑制义务。
+
+只有在具有显式委派且可审计权限的情况下，有效的服务/连续性 Principal 才能继续执行清理。
+
+每个受保护边界都必须重新授权：
+
+- Ingress；
+- Compile 和每次源数据解引用；
+- 派生数据发布；
+- Canonical commit；
+- Retrieval 候选生成与最终确认；
+- Cache/Working Set 读取与写入；
+- Evidence/Provenance 解引用；
+- Context 变更与协调；
+- Delivery；
+- Adapter apply 和 reconnect；
+- 最终推理提交；
+- Export；
+- Backup 和 Restore。
+
+敏感信息披露和不可逆变更必须在最终线性化点重新检查。
+
+身份未知、Issuer 不可信、凭证/委派过期、PermissionEpoch 过期、撤销状态无法解析、ScopeRef 缺失或策略服务不可用时，必须 fail-closed。
+
+### 10.5 B 兼容性边界
+
+I 不定义或冻结 ActorRef/ScopeRef 的线协议或领域类型。
+
+B 负责其稳定的强类型引用语义。
+
+本文中的逻辑字段只表达语义断言。
+
+Fact/Claim ADR 仍然处于 **ADR-BLOCKED** 状态。本文不批准 Fact、Claim、ClaimRevision、ConflictSet 或任何 Canonical Schema。
+
+H 负责传输/线协议绑定，并且必须消费 B/I 的决策，不得将载荷声明当作凭证。
+
+## 11. Phase 3.5 显式边界要求
+
+Principal/Permission Mapping 和 Producer/Recipient inventory reconciliation 曾在 `phase-3.5-global-identity-forget-governance.md` 第 2–3 节中进行历史性描述。该历史文档尚未提交，也未恢复；参见仓库中的 documentation-gaps 记录。
+
+每个受保护操作都必须在其自身边界，使用当前 I 策略决策和当前 PermissionEpoch 独立授权。
+
+先前经过认证的 Context、旧缓存 ALLOW、队列工作接收时的授权决策、租约、会话或 Accepted 回执都不能作为可重复使用的授权。
+
+以下操作之前必须重新验证：
+
+- 受保护数据解引用；
+- 敏感阶段提交；
+- 受保护的依赖注册；
+- Canonical commit；
+- 最终发布；
+- Retrieval 最终确认；
+- Context 交付；
+- Adapter apply/reconnect；
+- 最终推理提交；
+- Export；
+- Backup 和 Restore。
+
+如果无法确认当前策略、Epoch 或撤销状态，必须停止受保护操作。
+
+B 仍然是 ActorRef/ScopeRef 类型语义的权威方。H 仍然是传输绑定的权威方。
+
+## 12. Phase 3.6 信任链与撤销闭环补充条款
+
+端到端信任链顺序、Issuer Trust Registry 要求、Producer/Agent/Adapter/Runtime Session 绑定规则、完整授权元组、PermissionEpoch 契约、撤销竞态矩阵、Governance Decision Register 和 I36-T01..T20 测试规范，曾在 `phase-3.6-principal-trust-chain-authorization-revocation.md` 中进行历史性描述。
+
+该历史文档尚未提交，也未恢复。
+
+本补充条款不重新定义 B 的 ActorRef/ScopeRef 类型，也不重新定义 H 的传输/线协议 Schema。
+
+本文将现有 B/C/D/E/H 分支产物作为临时证据使用。
+
+A 的 Phase 3.5 闭环审查曾在跨 Owner 闭环和批准的语境下将 INT-P0-02 记录为 OPEN。该历史协调状态不撤销第 9 节所述的 Phase 1 语义决策。本文不宣称已经获得正式跨 Owner 批准。
+
+在已检查的分支树中，没有发现独立的 Phase 3.6 B/H/C Owner 产物。
+
+因此，Phase 3.6 映射仍然是 **CANDIDATE / GOVERNANCE-BLOCKED**。本文不宣称 Contract Freeze 或实现符合性已经成立。

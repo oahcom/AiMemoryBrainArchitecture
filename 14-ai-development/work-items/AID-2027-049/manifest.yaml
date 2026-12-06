@@ -100,7 +100,7 @@ documentation:
 session_evidence:
   - role: architecture_authoring
     issue_refs: []
-    implementing_ai_session: ses_db566e82cffeKzqOG2KDNk36SF
+    implementing_ai_session: 6b15b378-9a28-83ee-ba99-49970dda6bb5
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-049/prompt-v1.md"
     executed_prompt_sha256: "4a2143d802da8e7defb5f759df8c062588784c94f691a725781065b4498161bc"
     executed_prompt_bytes: 5217
