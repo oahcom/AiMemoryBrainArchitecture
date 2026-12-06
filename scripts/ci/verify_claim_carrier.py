@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -82,6 +83,100 @@ def _resolve(root: Path, relative: str) -> Path | None:
     return candidate
 
 
+def _source_commit(root: Path, data: Any) -> tuple[bool, str | None]:
+    """Return (is_git_repo, resolved_commit) for the declared source snapshot.
+
+    A non-Git root intentionally uses the filesystem fallback for synthetic
+    tests. Once `root` is inside a Git worktree, however, an absent, malformed,
+    or unavailable declared commit must not silently select the worktree.
+    """
+    try:
+        repository = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError:
+        # Git inspection could not be performed; fail closed rather than
+        # treating an indeterminate root as a synthetic non-Git directory.
+        return True, None
+
+    git_entry_exists = (root / ".git").exists() or (root / ".git").is_symlink()
+
+    if repository.returncode != 0:
+        # Permit filesystem fallback only when Git positively identifies a
+        # non-repository and no .git entry exists at the root.
+        if (
+            "not a git repository" in repository.stderr.lower()
+            and not git_entry_exists
+        ):
+            return False, None
+        return True, None
+
+    if repository.stdout.strip() != "true":
+        return True, None
+
+    source = data.get("source") if isinstance(data, dict) else None
+    commit = source.get("read_at_commit") if isinstance(source, dict) else None
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
+        return True, None
+
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError:
+        return True, None
+    if result.returncode != 0:
+        return True, None
+    resolved = result.stdout.strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", resolved):
+        return True, None
+    return True, resolved
+
+
+def _read_source_lines(
+    root: Path,
+    relative: str,
+    resolved: Path,
+    source_commit: str | None,
+    is_git_repo: bool,
+) -> list[str] | None:
+    """Read a claim source from its declared Git snapshot or the filesystem fallback."""
+    if source_commit is not None:
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(root), "show", f"{source_commit}:{relative}"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+        except OSError:
+            return None
+        if result.returncode != 0:
+            return None
+        return result.stdout.splitlines()
+
+    # Filesystem fallback is reserved for synthetic roots that are not Git
+    # repositories. A Git repository with an invalid/unavailable declared
+    # snapshot must fail closed instead of validating against its worktree.
+    if is_git_repo:
+        return None
+    if not resolved.is_file():
+        return None
+    return resolved.read_text(encoding="utf-8", errors="replace").splitlines()
+
+
 def validate(root: Path, data: Any) -> list[str]:
     """Return every rule violation; an empty list means the carrier holds."""
     problems: list[str] = []
@@ -94,6 +189,15 @@ def validate(root: Path, data: Any) -> list[str]:
         return [_failures("C1_SCHEMA", "carrier", "`claims` is missing or empty")]
 
     claims: list[dict[str, Any]] = [c for c in raw_claims if isinstance(c, dict)]
+    is_git_repo, source_commit = _source_commit(root, data)
+    if is_git_repo and source_commit is None:
+        problems.append(
+            _failures(
+                "C2_PATH_EXISTS",
+                "carrier",
+                "`source.read_at_commit` is missing, malformed, or unavailable in this Git repository",
+            )
+        )
     if len(claims) != len(raw_claims):
         problems.append(
             _failures("C1_SCHEMA", "carrier", "`claims` contains a non-mapping entry")
@@ -165,11 +269,21 @@ def validate(root: Path, data: Any) -> list[str]:
                 _failures("C2_PATH_EXISTS", claim_id, f"path escapes the root: {relative}")
             )
             continue
-        if not resolved.is_file():
-            problems.append(_failures("C2_PATH_EXISTS", claim_id, f"no such file: {relative}"))
+
+        # Do not emit a second per-claim path error or consult the worktree
+        # after the carrier-level fail-closed snapshot-resolution error.
+        if is_git_repo and source_commit is None:
             continue
 
-        lines = resolved.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = _read_source_lines(root, relative, resolved, source_commit, is_git_repo)
+        if lines is None:
+            if source_commit is None:
+                reason = f"no such file: {relative}"
+            else:
+                reason = f"no such file at source commit {source_commit}: {relative}"
+            problems.append(_failures("C2_PATH_EXISTS", claim_id, reason))
+            continue
+
         if number < 1 or number > len(lines):
             problems.append(
                 _failures(

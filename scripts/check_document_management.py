@@ -38,6 +38,19 @@ from collections import defaultdict
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+try:
+    from governance_registry import ParseError, parse_yaml_subset
+except ImportError:
+    try:
+        from .governance_registry import ParseError, parse_yaml_subset
+    except ImportError:
+        import sys
+        from pathlib import Path
+
+        _scripts_dir = str(Path(__file__).resolve().parent)
+        if _scripts_dir not in sys.path:
+            sys.path.insert(0, _scripts_dir)
+        from governance_registry import ParseError, parse_yaml_subset
 # Normative roots come from the bilingual gate, so the two gates can never
 # disagree about which directories are governed. Duplicating the list is
 # how 08-protocols silently stopped existing.
@@ -360,8 +373,6 @@ def required_fields(root: Path | None = None) -> tuple[str, ...]:
     """Every leaf path the schema marks required, in document order."""
     return _required_in(schema(root))
 
-class ParseError(Exception):
-    pass
 
 
 # --------------------------------------------------------------------------
@@ -584,25 +595,6 @@ def _parse_block(tokens, pos: int, indent: int):
     return _parse_map(tokens, pos, indent)
 
 
-def parse_yaml_subset(text: str) -> dict:
-    """Parse a whole file as a mapping in the declared YAML subset.
-
-    Used by the schema file, which is a contract rather than a governed
-    document: same tokeniser, same parser, same rejection rules as the
-    frontmatter path, so the schema cannot be written in syntax the gate
-    itself would refuse.
-    """
-    tokens = _tokens(_lf(text).split("\n"), offset=1)
-    if not tokens:
-        raise ParseError("empty mapping")
-    if tokens[0][1] != 0:
-        raise ParseError(f"line {tokens[0][0]}: top-level key must not be indented")
-    value, pos = _parse_block(tokens, 0, 0)
-    if pos != len(tokens):
-        raise ParseError(f"line {tokens[pos][0]}: unparsed input remains")
-    if not isinstance(value, dict):
-        raise ParseError("top level must be a mapping")
-    return value
 
 def read_metadata(text: str) -> dict | None:
     """Return the parsed document_metadata mapping, or None when absent.
@@ -2086,6 +2078,7 @@ def scan_root(root: Path, name: str, skip: tuple[str, ...] = ()) -> tuple[list[P
     """
     files: list[Path] = []
     problems: list[str] = []
+    _seen_casefold: dict[str, str] = {}
     base = root / name
     if base.is_symlink():
         problems.append(
@@ -2127,12 +2120,18 @@ def scan_root(root: Path, name: str, skip: tuple[str, ...] = ()) -> tuple[list[P
             kept.append(d)
         dirnames[:] = kept
         for f in sorted(filenames):
-            if not f.endswith(".md"):
+            if not f.lower().endswith(".md"):
                 continue
             path = here / f
             rel = path.relative_to(root).as_posix()
             if any(rel == s or rel.startswith(s + "/") for s in skip):
                 continue
+            _rel_posix = rel
+            _folded = _rel_posix.casefold()
+            if _folded in _seen_casefold:
+                problems.append(f"DM-14: case-insensitive duplicate relative path {_rel_posix!r} collides with {_seen_casefold[_folded]!r}")
+            else:
+                _seen_casefold[_folded] = _rel_posix
             if path.is_symlink():
                 problems.append(
                     f"DM-14 {rel} is a symbolic link; a governed document must be "

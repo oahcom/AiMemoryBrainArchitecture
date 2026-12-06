@@ -97,6 +97,17 @@ evidence:
       as the one remaining pair. The EN and ZH reading-guide E-OPEN-08 rows were
       corrected to state these facts; translation-status.md remains unchanged.
     verification_status: VERIFIED
+  - type: repository_inspection
+    description: >-
+      Prompt classification discrepancy — see
+      14-ai-development/work-items/AID-2027-019/session-evidence.md#prompt-classification-discrepancy.
+      Immutable prompt-v1.md line 25 specifies Non-Canonical / Normative mirrors;
+      this manifest and session evidence classify them Non-Canonical / Informative
+      based on the root README prose and last_verification_note. The root
+      README's structured normative_status: Normative conflicts with that prose.
+      The prompt snapshot is not edited and its recorded identity is unchanged.
+      This discrepancy remains unresolved pending authoritative reconciliation.
+    verification_status: VERIFIED
 
 documentation:
   - path: "docs/en/04-memory-compiler/README.md"

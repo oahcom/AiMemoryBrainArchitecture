@@ -134,6 +134,12 @@ The EN and ZH-CN `E-OPEN-08` rows now state the same facts: canonical root sourc
 
 No local tests were executed for this documentation correction. The local validation commands in `implementation.tests` remain historical results from parent PR HEAD `2482b309df17ece5b532f3253ee168e29688c899` only; no subsequent commit is represented as locally tested. Independent review remains PENDING, and `reviewed_head_sha` remains null.
 
+## Prompt classification discrepancy
+
+The immutable executed prompt snapshot `prompt-v1.md` (SHA-256 `801bffd0670dd070b3f4b45110eea8afac93e21575222f15df7eb5dc9adac1bd`, 3986 bytes, Git blob `01260ea86e5b790fe7f5e35cfbddbd90ee0f5ce7`) states in its Required factual corrections section (line 25) that the root reading guide is Canonical / Normative and its language mirrors are Non-Canonical / Normative. The current manifest and this session evidence classify the mirrors as Non-Canonical / Informative, following the root README's source/mirror prose and `last_verification_note`. The root README still has the structured `normative_status: Normative` field, so its structured metadata conflicts with that prose and verification note.
+
+This is an explicit unresolved classification discrepancy, not a resolved authority decision. The prompt snapshot is immutable and is intentionally not edited; its SHA-256, byte count and blob identity remain unchanged. Neither classification is represented here as newly owner-approved. Reconcile the root source's internal conflict through its owning authority before changing the classification; independent review remains pending.
+
 ## Session identity
 
 implementing_ai_session: 6b151cd3-f124-83ec-b0bf-0b46be71fa4b
