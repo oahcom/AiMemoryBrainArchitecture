@@ -23,34 +23,43 @@ scope:
   in_scope:
     - "Allocate AID-2027-047 only after checking the release tree, all open PR body declarations, and authoritative aid-claims refs."
     - "Add a schema-conformant manifest, immutable prompt snapshot, and Session Evidence document with verified prompt provenance and issue_refs #2857."
-    - "Bind the authoritative create-only AID claim to PR #2884 and source branch feat/2857-pure-arch-guard."
+    - "Bind the authoritative create-only AID claim to PR #2884 and source branch feat/2857-pure-arch-guard, including its required B projection."
     - "Add the Work Item ID field to the PR body and synchronize the Work Item index using the repository renderer."
-    - "Verify Session Evidence and Work item ID claim outcomes from actual CI job logs."
+    - "Verify Session Evidence, Work item ID claim, and work-item uniqueness outcomes from actual CI job logs."
   out_of_scope:
     - "Changes to crates/**, benchmarks/**, runtime implementation, or production binaries."
     - "Changes to release-train integration/drift scripts, governance policy under 00-governance/**, workflows under .github/**, or main required-context configuration."
     - "Merging PR #2884, reverting commits, changing protected branches, or changing unrelated Work Items."
   contract:
     - "The AID must be unique in the target tree, open PR declarations, and immutable claim refs."
-    - "The new manifest must pass the individual work-item manifest schema validator."
+    - "The new manifest must pass the individual work-item manifest schema validator and review contract validator."
     - "The prompt SHA-256, byte count, and Git blob SHA must match the exact committed prompt bytes."
     - "Session Evidence must resolve from the PR head tree and its issue_refs must include #2857."
     - "The PR body must explicitly declare Work Item ID: AID-2027-047 in its field block."
 evidence:
   - type: ci_log
-    description: "Read the actual PR #2884 Session Evidence job log: the gate failed because the PR body had no Work Item ID field or AID identifier. The Work item ID claim job returned NOT_APPLICABLE with checked=0, not a duplicate-ID violation."
+    description: "The prior PR #2884 Session Evidence gate failed because the PR body had no Work Item ID field or AID identifier. The prior Work item ID claim gate was NOT_APPLICABLE with checked=0, not a duplicate-ID violation."
     verification_status: VERIFIED
   - type: claim_ref
-    description: "Created and read back refs/heads/aid-claims/AID-2027-047; the immutable claim record binds PR #2884 and feat/2857-pure-arch-guard."
+    description: "Created and read back refs/heads/aid-claims/AID-2027-047; immutable record binds PR #2884 and feat/2857-pure-arch-guard at commit 959891f71329a7a9ba08b7104de1c9b684c308f7."
+    verification_status: VERIFIED
+  - type: claim_projection
+    description: "Used the repository's official claim_work_item.py --repair-projection path; B ledger commit 72f2dbf42dfc3f32860fddee93de876b40a93e and its row bind AID-2027-047 to the same A ref SHA and PR #2884."
     verification_status: VERIFIED
   - type: prompt_integrity
-    description: "Computed prompt SHA-256, byte count, and Git blob SHA from the exact prompt-v1.md bytes on the remote node."
+    description: "Computed prompt SHA-256, byte count, and Git blob SHA from the exact prompt-v1.md bytes on the remote node; values are 654e7319d44e58083cb66dd24768c721a60b99600d6a04a502cb46bb01632dfa, 3485, and ab540cbf7f63dfdead0f5d346d418a51145eafcf."
     verification_status: VERIFIED
   - type: local_validation
-    description: "The individual manifest schema check, documentation link check, Work Item index renderer check, and incremental document-management check all exited 0."
+    description: "Individual manifest schema, review contract, documentation link, Work Item index renderer, incremental document-management, Session Evidence document-shape, and Work Item ID claim checks exited 0."
     verification_status: VERIFIED
   - type: legacy_baseline
     description: "The broad workspace manifest checker reports the same 117 pre-existing legacy findings on base and candidate; compliant count increases from 298 to 299 with AID-2027-047."
+    verification_status: VERIFIED
+  - type: legacy_claim_integrity
+    description: "The dedicated Work-item claim uniqueness CI job still fails on pre-existing AID-2027-020 claim ref efafff2f6cd35cf0343b7fd4f37140f98ecd9643: its commit has neither the expected records nor attestations path, and the tree path contains carriage returns. This is unrelated to AID-2027-047 and is not repaired in this authorized file scope."
+    verification_status: VERIFIED
+  - type: review_contract
+    description: "Repository hygiene initially reported REVIEW_NODE_MISSING for this manifest. Added the required review node with status PENDING, implementation_identity NOT_AVAILABLE, reviewer_identity NOT_ASSIGNED, and no evidence refs; no review approval is asserted."
     verification_status: VERIFIED
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
@@ -76,16 +85,32 @@ session_evidence:
     session_evidence_ref: "14-ai-development/work-items/AID-2027-047/session-evidence.md"
 implementation:
   status: IMPLEMENTED
-  summary: "Registered AID-2027-047 and assembled the prompt/session evidence package for PR #2884, including the PR-body Work Item ID declaration and synchronized index row."
+  summary: "Registered AID-2027-047 and assembled the prompt/session evidence package for PR #2884, including the PR-body Work Item ID declaration, A+B claim projection, and synchronized index row."
   files_changed:
     - "14-ai-development/work-items/AID-2027-047/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-047/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-047/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
     - "PR #2884 body: Work Item ID field"
+    - "Work Item claim projection: refs/heads/work-item-claims"
   tests:
     - "individual manifest schema validation via validate_text: exit 0"
+    - "review contract validation via _review_violation_codes: exit 0"
     - "python3 scripts/ci/check_work_item_documentation_links.py: exit 0"
     - "python3 scripts/render_work_item_index.py --check: exit 0"
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-06: exit 0"
-    - "GitHub Session Evidence Gate and Work item ID claim: pending final PR CI"
+    - "python3 scripts/ci/check_work_item_claims.py: exit 0"
+    - "python3 scripts/ci/claim_work_item.py --id AID-2027-047 --pull-request 2884 --repository oahcom/AiMemoryBrainArchitecture --repair-projection: exit 0"
+    - "GitHub Work item ID claim CI run 47633679608: success"
+    - "GitHub Work-item claim uniqueness CI run 47633679766: failure on pre-existing AID-2027-020 orphan claim ref"
+    - "GitHub Repository hygiene CI run 47633697080: initial failure REVIEW_NODE_MISSING; corrected by the review node in this manifest"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
