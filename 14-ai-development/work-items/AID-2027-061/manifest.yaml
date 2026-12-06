@@ -17,6 +17,10 @@ date: "2026-12-06"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: main
 base_commit_sha: 40afc35eb83761aa0f64dac893198bb064542a49
+prompt_commit_trace_initial_registration: true
+prompt_file: 14-ai-development/work-items/AID-2027-061/prompt-v1.md
+prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
+prompt_file_blob_sha: "878fd3ba2d7e1d954ffe431accb39cd88343ce56"
 tracking_issues: ["#1872"]
 
 attribution: "user-authorized operator (delegated by account owner); no natural-person Owner signature"
@@ -49,7 +53,7 @@ scope:
     Draft companion documents; record the work-item and executed-prompt
     evidence for PR #2865.
   canonical_report: 14-ai-development/work-items/AID-2027-061/session-evidence.md
-  prompt: 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
+  prompt: 14-ai-development/work-items/AID-2027-061/prompt-v1.md
   session_evidence: 14-ai-development/work-items/AID-2027-061/session-evidence.md
   files_to_create:
     - 09-security-governance/forget-anti-rollback-recovery-addendum.md
@@ -60,7 +64,7 @@ scope:
     - docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md
     - 14-ai-development/work-items/AID-2027-061/manifest.yaml
     - 14-ai-development/work-items/AID-2027-061/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
+    - 14-ai-development/work-items/AID-2027-061/prompt-v1.md
   files_to_modify:
     - 14-ai-development/work-items/INDEX.md
   exclusions:
@@ -117,7 +121,7 @@ implementation:
     - docs/zh-CN/09-security-governance/partial-scope-projection-addendum.md
     - 14-ai-development/work-items/AID-2027-061/manifest.yaml
     - 14-ai-development/work-items/AID-2027-061/session-evidence.md
-    - 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
+    - 14-ai-development/work-items/AID-2027-061/prompt-v1.md
     - 14-ai-development/work-items/INDEX.md
   tests:
     - "python -X utf8 scripts/test_check_document_management.py -> 426/426;1 skipped, exit 0"
@@ -160,7 +164,7 @@ session_evidence:
     issue_refs:
       - "#1872"
     implementing_ai_session: NOT_RECORDED
-    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-061/prompt-v1.md
     executed_prompt_sha256: "7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00"
     executed_prompt_bytes: "5255"
     executed_prompt_provenance: USER_SUPPLIED_LOCAL_FILE_NOT_YET_VERIFIED

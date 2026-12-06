@@ -53,7 +53,7 @@ document_metadata:
 - Attribution: user-authorized operator (delegated by account owner)
 - Implementing AI session identifier: NOT_RECORDED
 - Executed prompt source: `D:\code\chatgpt-session-ops\prompts\1872-arch-09-convergence-07.md`
-- Snapshot repository path: `14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md`
+- Snapshot repository path: `14-ai-development/work-items/AID-2027-061/prompt-v1.md`
 - Snapshot SHA-256: `7bf58b2d00afd58331f200bba36502f8a969bbb49176d2fdd209cfa91d550a00`
 - Snapshot UTF-8 bytes: `5255`
 - Snapshot provenance: USER_SUPPLIED_LOCAL_FILE_NOT_YET_VERIFIED
@@ -75,7 +75,7 @@ The exact executed prompt snapshot is not reproduced in this evidence document. 
 
 at:
 
-`14-ai-development/work-items/AID-2027-061/executed-prompt-snapshot.md`
+`14-ai-development/work-items/AID-2027-061/prompt-v1.md`
 
 The SHA-256 and byte count MUST be measured from the committed file bytes and then copied into this document and `manifest.yaml`. No hash or byte count is inferred or fabricated here.
 
