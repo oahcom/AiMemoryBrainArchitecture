@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import claim_issue  # noqa: E402
+import pure_arch_policy as pap  # noqa: E402
 
 
 class FakeClaimClient:
@@ -22,8 +23,10 @@ class FakeClaimClient:
         comments: list[dict] | None = None,
         inject_race_comment: dict | None = None,
         baseline_text: str | None = "# Baseline Digest\nsha=abc123\n",
+        labels: list[dict] | None = None,
     ) -> None:
         self.state = state
+        self.labels = list(labels or [])
         self.comments: list[dict] = list(comments or [])
         self.inject_race_comment = inject_race_comment
         self.baseline_text = baseline_text
@@ -34,7 +37,7 @@ class FakeClaimClient:
 
     def get_issue(self, repo: str, issue_number: int) -> dict:
         del repo
-        return {"number": issue_number, "state": self.state}
+        return {"number": issue_number, "state": self.state, "labels": list(self.labels)}
 
     def list_comments(self, repo: str, issue_number: int) -> list[dict]:
         del repo, issue_number
@@ -86,6 +89,28 @@ class ClaimIssueTestCase(unittest.TestCase):
             self.assertTrue(result.baseline_synced)
             self.assertIn("sha=abc123", dest.read_text(encoding="utf-8"))
             self.assertIn("in-progress", client.labels_added)
+
+    def test_rust_impl_out_of_scope_issue_cannot_be_claimed_even_with_force(self) -> None:
+        for label in (*pap.ABSOLUTE_BLOCKING_LABELS, *(item.upper() for item in pap.ABSOLUTE_BLOCKING_LABELS)):
+            with self.subTest(label=label):
+                client = FakeClaimClient(labels=[{"name": label}])
+                with self.assertRaisesRegex(claim_issue.ClaimError, "blocked by policy label"):
+                    claim_issue.claim_issue(
+                        client, "oahcom/AiMemoryBrainArchitecture", 2857,
+                        "agent", force=True,
+                    )
+                self.assertEqual(client.comments, [])
+                self.assertEqual(client.labels_added, [])
+
+    def test_claim_fails_closed_on_missing_or_malformed_issue_labels(self) -> None:
+        class MalformedClient(FakeClaimClient):
+            def get_issue(self, repo: str, issue_number: int) -> dict:
+                return {"number": issue_number, "state": "open"}
+
+        with self.assertRaisesRegex(claim_issue.ClaimError, "missing or malformed labels"):
+            claim_issue.claim_issue(
+                MalformedClient(), "oahcom/AiMemoryBrainArchitecture", 2857, "agent"
+            )
 
     def test_baseline_sync_failure_is_fail_open(self) -> None:
         client = FakeClaimClient(baseline_text=None)

@@ -16,9 +16,12 @@ from scripts.ci.release_train import (
     evaluate_checks,
     format_release_notes,
     select_eligible_prs,
+    is_forbidden_architecture_path,
+    verify_pure_arch_owner_exemption,
     verify_review_evidence,
     wait_for_required_checks,
 )
+from scripts.ci import pure_arch_policy as pap
 
 
 def _ev_comment(sha: str, w: str = "s-worker", r1: str = "s-rev1", r2: str = "s-rev2", v: str = "APPROVE_2X") -> str:
@@ -27,6 +30,220 @@ def _ev_comment(sha: str, w: str = "s-worker", r1: str = "s-rev1", r2: str = "s-
 
 
 class ReleaseTrainTests(unittest.TestCase):
+
+    def test_pure_arch_blocking_label_and_changed_paths_fail_closed(self) -> None:
+        from scripts.ci.release_train import BLOCKING_LABELS
+        self.assertTrue(pap.ABSOLUTE_BLOCKING_LABELS.issubset(set(BLOCKING_LABELS)))
+        checks = {name: "success" for name in REQUIRED_CHECKS}
+        base = dict(
+            number=2857, title="candidate", head_sha="a" * 40,
+            created_at="2026-12-06T00:00:00Z", is_draft=False,
+            checks=checks, comments=[_ev_comment("a" * 40)],
+        )
+        for label in (*pap.ABSOLUTE_BLOCKING_LABELS, *(item.upper() for item in pap.ABSOLUTE_BLOCKING_LABELS)):
+            pr = CandidatePR(**base, labels=[label])
+            eligible, skipped = select_eligible_prs([pr])
+            self.assertEqual(eligible, [])
+            self.assertIn("blocked by label", skipped[0][1])
+        for root in pap.FORBIDDEN_ROOTS:
+            for path in (f"{root}/lib.rs", f"{root.upper()}/lib.rs", root.upper()):
+                pr = CandidatePR(**base, labels=[], changed_paths=[path])
+                eligible, skipped = select_eligible_prs([pr])
+                self.assertEqual(eligible, [])
+                self.assertIn("path violation", skipped[0][1])
+        for path in (pap.FORBIDDEN_ROOTS[0], f"{pap.FORBIDDEN_ROOTS[0]}/lib.rs", f"{pap.FORBIDDEN_ROOTS[1]}/x"):
+            self.assertTrue(is_forbidden_architecture_path(path))
+        self.assertFalse(is_forbidden_architecture_path("docs/crates.md"))
+        exempt = CandidatePR(**base, labels=[], changed_paths=[f"{pap.FORBIDDEN_ROOTS[0]}/exception.rs"], path_exemption_verified=True)
+        eligible, skipped = select_eligible_prs([exempt])
+        self.assertEqual([item.number for item in eligible], [2857])
+        self.assertEqual(skipped, [])
+
+    def test_list_ready_prs_paginates_changed_files_and_fails_closed_on_incomplete_evidence(self) -> None:
+        import json
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+
+        item = {
+            "number": 2859, "title": "docs", "headRefOid": "a" * 40,
+            "createdAt": "2026-12-06T00:00:00Z", "isDraft": False,
+            "labels": [], "statusCheckRollup": [], "comments": [],
+            "baseRefName": "main", "changedFiles": 101,
+        }
+        files = [{"filename": f"docs/file-{index}.md", "status": "modified"} for index in range(100)]
+        files.append({"filename": "docs/final.md", "status": "modified"})
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        with mock.patch.object(gh, "_run", side_effect=[json.dumps([item]), json.dumps([files[:100], files[100:]])]) as run:
+            pr = gh.list_ready_prs()[0]
+        self.assertTrue(pr.path_evidence_complete)
+        self.assertEqual(len(pr.changed_paths), 101)
+        self.assertEqual(run.call_count, 2)
+
+        mismatch = dict(item, changedFiles=102)
+        with mock.patch.object(gh, "_run", side_effect=[json.dumps([mismatch]), json.dumps([files[:100], files[100:]])]):
+            pr_bad = gh.list_ready_prs()[0]
+        self.assertFalse(pr_bad.path_evidence_complete)
+
+        oversized = dict(item, changedFiles=301)
+        with mock.patch.object(gh, "_run", return_value=json.dumps([oversized])) as run:
+            pr_large = gh.list_ready_prs()[0]
+        self.assertFalse(pr_large.path_evidence_complete)
+        self.assertEqual(run.call_count, 1)
+
+    def test_release_train_owner_exemption_requires_exact_main_blob_restoration(self) -> None:
+        import json
+        from unittest import mock
+        import scripts.ci.release_train as rt
+        from scripts.ci.release_train import GitHubCLI
+
+        head = "a" * 40
+        baseline = "b" * 40
+        path = f"{pap.FORBIDDEN_ROOTS[0]}/legacy.rs"
+        item = {
+            "number": 2860, "title": "restore main baseline", "headRefOid": head,
+            "createdAt": "2026-12-06T00:00:00Z", "isDraft": False,
+            "labels": [{"name": pap.OWNER_EXEMPTION_LABEL}], "statusCheckRollup": [],
+            "comments": [], "baseRefName": "main", "changedFiles": 1,
+        }
+        review = {
+            "state": "APPROVED", "commit_id": head, "submitted_at": "2026-12-06T01:00:00Z",
+            "user": {"login": "oahcom"},
+            "body": f"<!-- PURE_ARCH_EXEMPTION\nhead_sha: {head}\nreason: restore exact baseline\n-->",
+        }
+        record = {"filename": path, "status": "modified", "sha": baseline}
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        responses = [json.dumps([item]), json.dumps([[record]]), json.dumps([[review]]), "c" * 40]
+        with mock.patch.object(gh, "_run", side_effect=responses), \
+             mock.patch.object(gh, "_git_remote") as fetch, \
+             mock.patch.object(rt, "_verify_git_tree_complete"), \
+             mock.patch.object(rt, "_git_blob_at", side_effect=[baseline, baseline]):
+            candidate = gh.list_ready_prs()[0]
+        self.assertTrue(candidate.path_exemption_verified)
+        self.assertEqual(fetch.call_count, 2)
+
+        with mock.patch.object(gh, "_run", side_effect=responses), \
+             mock.patch.object(gh, "_git_remote"), \
+             mock.patch.object(rt, "_verify_git_tree_complete"), \
+             mock.patch.object(rt, "_git_blob_at", side_effect=["d" * 40, baseline]):
+            tampered = gh.list_ready_prs()[0]
+        self.assertFalse(tampered.path_exemption_verified)
+
+    def test_release_train_owner_exemption_fails_closed_on_missing_rename_origin(self) -> None:
+        import json
+        from unittest import mock
+        from scripts.ci.release_train import GitHubCLI
+        item = {
+            "number": 2861, "title": "rename", "headRefOid": "a" * 40,
+            "createdAt": "2026-12-06T00:00:00Z", "isDraft": False,
+            "labels": [], "statusCheckRollup": [], "comments": [],
+            "baseRefName": "main", "changedFiles": 1,
+        }
+        gh = GitHubCLI("oahcom/AiMemoryBrainArchitecture")
+        record = {"filename": "docs/new.md", "status": "renamed", "sha": "b" * 40}
+        with mock.patch.object(gh, "_run", side_effect=[json.dumps([item]), json.dumps([[record]])]):
+            candidate = gh.list_ready_prs()[0]
+        self.assertFalse(candidate.path_evidence_complete)
+
+    def test_owner_exemption_requires_complete_git_tree_traversal(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+        import scripts.ci.release_train as rt
+        with mock.patch.object(rt.subprocess, "run", return_value=SimpleNamespace(returncode=1, stderr=b"missing tree object")):
+            with self.assertRaisesRegex(RuntimeError, "Git tree is incomplete"):
+                rt._verify_git_tree_complete("a" * 40)
+
+    def test_pure_arch_rename_delete_submodule_and_malformed_paths(self) -> None:
+        for root in pap.FORBIDDEN_ROOTS:
+            self.assertTrue(is_forbidden_architecture_path(f"{root}/deleted.rs"))
+        for path in (f"../{pap.FORBIDDEN_ROOTS[0]}/escape.rs", f"/{pap.FORBIDDEN_ROOTS[0]}/absolute.rs", f"C:/{pap.FORBIDDEN_ROOTS[0]}/x.rs", f"{pap.FORBIDDEN_ROOTS[0]}//bad.rs"):
+            with self.assertRaises(ValueError):
+                is_forbidden_architecture_path(path)
+
+    def test_pure_arch_owner_exemption_requires_label_owner_sha_and_reason(self) -> None:
+        head = "a" * 40
+        review = {
+            "state": "APPROVED", "commit_id": head,
+            "user": {"login": "oahcom"},
+            "submitted_at": "2026-12-06T00:00:00Z",
+            "body": f"<!-- PURE_ARCH_EXEMPTION\nhead_sha: {head}\nreason: documented exception\n-->",
+        }
+        self.assertTrue(verify_pure_arch_owner_exemption([pap.OWNER_EXEMPTION_LABEL], [review], head))
+        self.assertFalse(verify_pure_arch_owner_exemption([], [review], head))
+        self.assertFalse(verify_pure_arch_owner_exemption([pap.OWNER_EXEMPTION_LABEL], [review], "b" * 40))
+        bad = dict(review, user={"login": "someone-else"})
+        self.assertFalse(verify_pure_arch_owner_exemption([pap.OWNER_EXEMPTION_LABEL], [bad], head))
+        denied = dict(review, state="CHANGES_REQUESTED", submitted_at="2026-12-06T01:00:00Z")
+        approved = dict(review, submitted_at="2026-12-06T00:00:00Z")
+        self.assertFalse(verify_pure_arch_owner_exemption(
+            [pap.OWNER_EXEMPTION_LABEL], [approved, denied], head
+        ))
+
+    def test_owner_exemption_is_limited_to_deletion_or_exact_main_blob_restoration(self) -> None:
+        root = pap.FORBIDDEN_ROOTS[0]
+        path = f"{root}/old.rs"
+        blob = "a" * 40
+        self.assertTrue(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "D", "paths": [path]}], {}, {}
+        ))
+        self.assertTrue(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "M", "paths": [path]}], {path: blob}, {path: blob}
+        ))
+        self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "A", "paths": [path]}], {}, {path: blob}
+        ))
+        self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "M", "paths": [path]}], {path: blob}, {path: "b" * 40}
+        ))
+        self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "R", "paths": [f"docs/{path}", path]}], {}, {path: blob}
+        ))
+        self.assertTrue(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "R", "paths": [path, f"docs/restored.rs"]}], {}, {}
+        ))
+        self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "R", "paths": [f"../{root}/escape.rs", "docs/restored.rs"]}], {}, {}
+        ))
+        self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+            [{"status": "M", "paths": [path]}], {}, {path: blob}
+        ))
+        for unsupported in ("U", "X", "B"):
+            self.assertFalse(pap.exemption_diff_is_baseline_restoration(
+                [{"status": unsupported, "paths": [path]}], {path: blob}, {path: blob}
+            ))
+
+    def test_absolute_blockers_are_shared_and_malformed_owner_reviews_fail_closed(self) -> None:
+        self.assertTrue(pap.has_absolute_blocker([next(iter(pap.ABSOLUTE_BLOCKING_LABELS)).upper()]))
+        self.assertFalse(pap.has_absolute_blocker(["ready-for-release"]))
+        with self.assertRaises(ValueError):
+            pap.has_absolute_blocker([None])
+        head = "a" * 40
+        malformed = {"state": "APPROVED", "commit_id": head, "user": "oahcom", "body": "reason: yes"}
+        self.assertFalse(pap.verify_owner_exemption([pap.OWNER_EXEMPTION_LABEL], [malformed], head))
+
+    def test_pure_arch_incomplete_changed_file_evidence_is_rejected(self) -> None:
+        pr = CandidatePR(
+            2858, "candidate", "a" * 40, "2026-12-06T00:00:00Z", False,
+            [], {name: "success" for name in REQUIRED_CHECKS}, [_ev_comment("a" * 40)],
+            path_evidence_complete=False,
+        )
+        eligible, skipped = select_eligible_prs([pr])
+        self.assertEqual(eligible, [])
+        self.assertIn("incomplete", skipped[0][1])
+
+    def test_pure_arch_workflow_has_fail_closed_trigger_and_minimum_permissions(self) -> None:
+        from pathlib import Path
+        workflow = Path(__file__).resolve().parents[2] / ".github/workflows/pure-arch-guard.yml"
+        content = workflow.read_text(encoding="utf-8")
+        for required in (
+            "pull_request:", "opened", "synchronize", "reopened", "labeled",
+            "unlabeled", "edited", "contents: read", "pull-requests: read",
+            "cancel-in-progress: true", "timeout-minutes: 5", "fetch-depth: 0",
+            "python3 scripts/ci/release_train.py --check-pure-arch-guard",
+        ):
+            self.assertIn(required, content)
+        self.assertLessEqual(len(content.splitlines()), 40)
+        self.assertNotIn("forbidden(path)", content)
+
     def test_daily_release_branches_and_tag_cst_year_rollover(self) -> None:
         dt = datetime(2026, 12, 31, 14, 0, 0, tzinfo=timezone.utc)
         today, nxt = daily_release_branches(dt)
@@ -707,7 +924,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     "chief_owner": "A",
                     "owners": {
                         "A": {"role": "Chief", "is_chief_owner": True, "prompt_path": "pA.md"},
-                        "B": {"role": "Core", "path_prefixes": ["crates/"], "prompt_path": "pB.md"},
+                        "B": {"role": "Core", "path_prefixes": [f"{pap.FORBIDDEN_ROOTS[0]}/"], "prompt_path": "pB.md"},
                     },
                 }),
                 encoding="utf-8",
@@ -729,7 +946,7 @@ class ReleaseTrainTests(unittest.TestCase):
             subprocess.run(["git", "push", "origin", "main"], cwd=work, check=True, capture_output=True)
             main_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, text=True, capture_output=True).stdout.strip()
 
-            # Create PR #101 branch touching crates/lib.rs -> requires Owner B + Chief Owner A
+            # Create a branch changing the implementation file; owner routing is exercised.
             subprocess.run(["git", "checkout", "-b", "pr-101-branch"], cwd=work, check=True, capture_output=True)
             (work / "crates" / "lib.rs").write_text("// base\n// pr101\n", encoding="utf-8")
             subprocess.run(["git", "add", "."], cwd=work, check=True)
@@ -859,7 +1076,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     release_branch=today_branch_test.replace("release/", "release-staging/", 1),
                     release_sha=sha,
                     pr_numbers=[101],
-                    changed_files=["crates/lib.rs"],
+                    changed_files=[f"{pap.FORBIDDEN_ROOTS[0]}/lib.rs"],
                     diff_summary=diff_stat,
                     prior_module_approvals=prior_approvals,
                     trusted_ref=main_sha,
@@ -1006,7 +1223,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     "chief_owner": "A",
                     "owners": {
                         "A": {"role": "Chief", "is_chief_owner": True, "prompt_path": "pA.md"},
-                        "B": {"role": "Core", "path_prefixes": ["crates/"], "prompt_path": "pB.md"},
+                        "B": {"role": "Core", "path_prefixes": [f"{pap.FORBIDDEN_ROOTS[0]}/"], "prompt_path": "pB.md"},
                     },
                 }),
                 encoding="utf-8",
@@ -1019,7 +1236,7 @@ class ReleaseTrainTests(unittest.TestCase):
             subprocess.run(["git", "commit", "-m", "base"], cwd=work, check=True, capture_output=True)
             subprocess.run(["git", "push", "origin", "main"], cwd=work, check=True, capture_output=True)
 
-            # Candidate PR #202 tries to gut release-owners.json AND tamper pA.md/pB.md while touching crates/lib.rs
+            # Candidate PR #202 tampers with owner routing and implementation content.
             subprocess.run(["git", "checkout", "-b", "pr-202-evil"], cwd=work, check=True, capture_output=True)
             (cfg_dir / "release-owners.json").write_text(
                 json.dumps({"chief_owner": "A", "owners": {"A": {"role": "Chief", "is_chief_owner": True, "prompt_path": "pA.md"}, "B": {"role": "Core", "path_prefixes": [], "prompt_path": "pB.md"}}}),
@@ -1142,7 +1359,7 @@ class ReleaseTrainTests(unittest.TestCase):
                     "chief_owner": "A",
                     "owners": {
                         "A": {"role": "Chief", "is_chief_owner": True, "prompt_path": "pA.md"},
-                        "B": {"role": "Core", "path_prefixes": ["crates/"], "prompt_path": "pB.md"},
+                        "B": {"role": "Core", "path_prefixes": [f"{pap.FORBIDDEN_ROOTS[0]}/"], "prompt_path": "pB.md"},
                     },
                 }),
                 encoding="utf-8",
