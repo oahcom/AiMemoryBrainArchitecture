@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: a8860394-7a2a-46c5-9b72-4529479b548e
+work_item_id: AID-2027-065
+actor: oahcom
+created_at: "2026-12-06T15:35:01Z"
+reason: "Owner Wave 23 narrow Session Evidence registration; bind the new claim to PR #2870"
+related_pr: 2870
+claim_ref_sha: d116a162a6e386e62378d798e7b667e436cc1ff4
+issue_number: null
+source_branch: docs/pure-arch-m21-reviews-breakthrough-md
+repository: oahcom/AiMemoryBrainArchitecture
