@@ -188,16 +188,36 @@ impl Drop for AnchorFileLock {
     }
 }
 
-fn sync_parent_directory(path: &Path) {
-    if let Some(parent) = path.parent() {
+fn sync_parent_directory(path: &Path) -> Result<(), StorageError> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+
+    #[cfg(unix)]
+    {
+        let directory = File::open(parent).map_err(|_| StorageError::TransactionUnavailable)?;
+        directory
+            .sync_all()
+            .map_err(|_| StorageError::TransactionUnavailable)?;
+    }
+
+    #[cfg(not(unix))]
+    {
+        // Preserve the previous best-effort behavior on non-Unix platforms.
         if let Ok(directory) = File::open(parent) {
             let _ = directory.sync_all();
         }
     }
+
+    Ok(())
 }
 
 fn write_anchor_atomically(path: &Path, bytes: &[u8]) -> Result<(), StorageError> {
-    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
     let file_name = path
         .file_name()
         .ok_or(StorageError::InvalidSchema)?
@@ -221,7 +241,7 @@ fn write_anchor_atomically(path: &Path, bytes: &[u8]) -> Result<(), StorageError
 
         fs::rename(&temporary, path).map_err(|_| StorageError::TransactionUnavailable)?;
 
-        sync_parent_directory(path);
+        sync_parent_directory(path)?;
         Ok(())
     })();
 
@@ -914,5 +934,36 @@ impl super::SqliteMemoryStorage {
         }
 
         Ok(receipt)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_parent_directory_returns_error_when_parent_is_missing() {
+        let missing_parent = std::env::temp_dir().join(format!(
+            "restore-gate-missing-parent-{}-{}",
+            std::process::id(),
+            ANCHOR_COUNTER.fetch_add(1, Ordering::SeqCst)
+        ));
+
+        assert!(!missing_parent.exists());
+
+        let path = missing_parent.join("anchor.json");
+
+        assert!(matches!(
+            sync_parent_directory(&path),
+            Err(StorageError::TransactionUnavailable)
+        ));
+    }
+
+    #[test]
+    fn sync_parent_directory_supports_relative_path_without_parent() {
+        let path = Path::new("anchor-relative.json");
+
+        assert!(sync_parent_directory(path).is_ok());
     }
 }
