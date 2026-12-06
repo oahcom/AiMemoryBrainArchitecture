@@ -374,10 +374,30 @@ No gate exemption, allowlist, baseline relaxation or implementation authorizatio
 
 **中文补充说明：**
 
-本补充仅记录 2026-11-18 历史研究与 2026-12-02 Owner 批准 V3 架构之间的关系。V3 优先于本报告中不一致的候选建议。
+**11.1 优先适用的架构依据：** 本补充以 `13-engineering-decisions/architecture-freeze-v3-contract.md` 及 `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md` 为治理依据。本报告的产品建议与已批准的 V3 Phase 1 架构不一致时，以 V3 为准；本报告中的建议仅保留为历史研究证据，不构成替代实施选项。
 
-Phase 1 使用单一 `brain.sqlite`、共享 `SqliteUnitOfWork`，BMCP 采用 Unified `1.2.17`，仅暴露 `ProtocolDiagnostics` 和经过授权的 `MemoryRead`。
+**11.2 收敛处置：**
 
-PostgreSQL、DBOS、Temporal、Restate、Qdrant、Tantivy、Cedar、OPA、OpenFGA、LangGraph、Hermes 和 Letta 的历史研究记录可以保留，但不得据此宣称这些产品已经成为 V3 Phase 1 的批准实施依赖。
+1. SQLite 与 PostgreSQL 主存储 Profile 的比较已被取代：Phase 1 使用单一物理文件 `brain.sqlite` 和共享 `SqliteUnitOfWork`。
+2. PostgreSQL FTS 与 SQLite FTS5 的比较已被取代：FTS5 仍受明确的验证及生产使用限制约束。
+3. pgvector、Qdrant 和外部向量基础设施在 Phase 1 范围内已被排除：外部 ANN/向量数据库及 Embedding Runtime 不属于冻结的初始范围；SQLite 内部向量投影不意味着可以引入外部向量服务。
+4. SQL Job Runner 及 Temporal/Restate/DBOS 的研究结论予以收敛：持久化工作必须遵守单一 SQLite 权威和事务边界；外部 Workflow Engine 不是 Phase 1 架构依赖。
+5. Cedar、OPA 和 OpenFGA 仅保留为历史候选：本研究及 V3 均未批准采用特定产品 PDP；I 的授权权威与 D Fence 权威保持分离。
+6. LangGraph 和外部 Agent Runtime 的选择不再构成 Phase 1 集成承诺：任何产品 Runtime 均不得扩大冻结的 BMCP 接口范围。
+7. MCP 采用建议予以收敛：外部工具互操作不能替代或重新定义 Brain 自有的 BMCP 语义。
 
-本补充不修改规范、不批准 ADR、不改变任何门禁，也不宣称 V3 验收已经完成。
+**11.3 Phase 1 协议边界：** 已批准的 Phase 1 协议基线为 BMCP Unified `1.2.17`。Phase 1 Server 仅开放 `ProtocolDiagnostics` 和经过授权的 `MemoryRead`，其中包括 `memory.search_candidates` 与 `memory.read_verified`。BMCP 写操作、Publish、Principal 切换、管理操作及相关多 Agent Registry/编排能力均保留在 Phase 2。MCP 生态兼容性及外部 Agent 产品能力均不构成开放额外 Phase 1 Server 工具的授权。
+
+**11.4 存储与检索限制：** 单文件 SQLite 方案不能与本报告 §4.2 中的双 Profile 方案互换。共享 UoW 是物理串行化边界；D Fence 持久化权威仍归 D 所有，Storage 中的 Fence 数据只能是 V3 规定的派生只读投影。FTS5 不得被视为不受限制的生产检索后端：在适用的 V3 验证和验收要求通过前，生产检索必须使用规定的有界 Lexical Fallback；FTS5 仅限离线/影子评估。此外，必须保留双阶段 Forget 生命周期及其物理擦除保证边界；明文 SQLite 不得宣称达到 L4 介质级不可恢复性。
+
+**11.5 保留的历史研究结论：**
+
+- Brain 保留规范语义及生命周期权威。
+- 外部 Memory 产品只能提供候选项和派生投影，不能成为 Canonical Truth。
+- 派生索引必须重新验证授权、Scope 和 Forget 状态。
+- Durable Execution 完成不等于 Canonical Commit、Provider Outcome 或 Context Applied 证据。
+- 产品专属策略引擎不能替代 I 的授权、撤销或审计权威。
+- 外部 Agent Runtime 不能替代 BMCP 或 Brain 自有的 Memory 语义。
+- 扩充基础设施必须以已证明的需求和证据为依据。
+
+**11.6 批准边界：** 本补充不将任何候选产品转化为已批准依赖。V3 架构契约获批不代表其实现门禁已经通过；RT-01 至 RT-20 的验证义务仍以实际实现和测试证据为准。本补充不引入任何门禁豁免、Allowlist、Baseline 放宽或实施授权。
