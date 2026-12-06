@@ -137,7 +137,7 @@ review:
   implementation_identity: "6b151cd3-f124-83ec-b0bf-0b46be71fa4b"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs: []
-  blocker_reason: "Actual implementing session identity and independent exact-HEAD review have not been recorded."
+  blocker_reason: "Implementing session identity, claim binding and local validation are recorded; independent exact-HEAD review has not completed."
   exception_ref: null
-  reviewed_base_sha: null
+  reviewed_base_sha: "40afc35eb83761aa0f64dac893198bb064542a49"
   reviewed_head_sha: null

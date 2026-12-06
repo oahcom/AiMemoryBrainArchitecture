@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Session identity and local validation transcript remain to be recorded."
+      last_verification_note: "Implementing session identity, claim binding and local validation results are recorded in this file and the manifest; independent exact-HEAD review has not completed, so document verification remains Unverified."
     usage_status: Active
     modification_status: Modified
     supersession:
