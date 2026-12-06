@@ -47,13 +47,17 @@ AI Agent 正在变得更强，但有价值的知识仍分散在对话、会话�
 
 ## 2. Our positioning / 项目定位
 
-**AI Memory Brain is being designed as an independent memory authority and governance layer—not another Agent framework, chat application, vector database, or prompt-management tool.**
+**AI Memory Brain is an architecture-first project being designed as an independent memory authority and governance layer—not another Agent framework, chat application, vector database, or prompt-management tool.**
 
-Its job is to own the lifecycle of canonical memory and coordinate how task-specific memory context is prepared, delivered, applied, reconciled, and governed. Agents remain responsible for reasoning, planning, tool use, and action execution.
+Its architecture defines the lifecycle and authority of canonical memory and the contracts through which task-specific context is prepared, delivered, applied, reconciled, and governed. Agents remain responsible for reasoning, planning, tool use, and action execution.
 
-**AI Memory Brain 正在被设计为独立的记忆权威与治理层，而不是另一个 Agent 框架、聊天应用、向量数据库或提示词管理工具。**
+The architecture roadmap describes five specification-convergence milestones. It is not a Rust implementation schedule, crate build order, or commitment to deliver a product runtime. Normative contract authority remains with the applicable approved architecture specifications and decision records. Implementation mappings and validation evidence must be kept separate from contract authority.
 
-其目标是管理规范记忆资产的生命周期，并协调任务所需记忆上下文的准备、交付、应用、对账和治理。推理、规划、工具调用与行动执行仍由 Agent 自身负责。
+**AI Memory Brain 是一个架构先行项目，正在被设计为独立的记忆权威与治理层，而不是另一个 Agent 框架、聊天应用、向量数据库或提示词管理工具。**
+
+其架构定义规范记忆的生命周期与权威边界，并定义任务所需上下文在准备、交付、应用、对账和治理过程中的契约。推理、规划、工具调用与行动执行仍由 Agent 自身负责。
+
+架构路线图描述五个规范收敛里程碑，不是 Rust 实现排期、crate 编译顺序，也不构成产品级运行时交付承诺。规范性契约权威仍属于适用的已批准架构规范和决策记录。实现映射、验证证据必须与契约权威分开管理。
 
 ### What the architecture is designed to provide / 架构目标
 
@@ -169,26 +173,47 @@ BMCP 目前仍是**候选的应用层协议契约**，尚未证明其互操作�
 
 ## 6. Roadmap / 后续方向
 
-The intended progression is evidence-driven. Each stage depends on stable contracts and measurable acceptance criteria—not on the number of documents or components.
+The architecture roadmap is specification-driven. Its five stages describe architecture maturity and contract convergence, not implementation delivery or production readiness. Each stage has the same scope and ordering as the corresponding milestone in `ARCHITECTURE_ROADMAP.md` §3.
 
-| Stage | Focus | Evidence required to progress |
+架构路线图以规范收敛为导向。五个阶段描述架构成熟度和契约收敛，不代表实现交付或生产就绪。各阶段的范围和顺序与 `ARCHITECTURE_ROADMAP.md` §3 中对应的里程碑一致。
+
+| Stage | Architecture focus | Architecture-level exit criteria |
 |---|---|---|
-| **1. Architecture and domain contracts** | Freeze core semantics, ownership boundaries, lifecycle, scope, permissions, and critical invariants | Approved decisions, consistent bilingual specifications, explicit open issues |
-| **2. Canonical memory vertical slice** | Implement durable event ingress, canonical memory, evidence/provenance, versioning, and lifecycle | Reproducible tests for identity, idempotency, revisions, conflicts, and persistence |
-| **3. Runtime and context application** | Retrieval, activation, context planning, versioned snapshots/deltas, adapter application | Agent-task evaluations, context-version evidence, latency and resource measurements |
-| **4. Governance and recovery** | Forgetting, retention, derived-data reconciliation, recovery, audit, and failure handling | Concurrency, retry, crash, replay, offline-reconnect, and non-resurrection tests |
-| **5. Interoperability and adoption** | BMCP compatibility, multiple adapters, integrations, operational deployment | Independent conformance evidence, cross-agent portability, real workload and user validation |
+| **1. Architecture and domain contracts** | System boundaries, domain semantics, ownership, lifecycle, scope, permissions, and critical invariants | Consistent foundational specifications, traceable authority sources, and explicitly classified unresolved decisions |
+| **2. Canonical memory architecture** | Event and memory semantics, identity, evidence, provenance, versioning, revision, conflict, and canonical authority | Consistent canonical memory model, lifecycle transitions, and authority contracts |
+| **3. Runtime and context application architecture** | Retrieval, activation, context planning, versioning, delivery, application acknowledgement, and reconciliation | Explicit runtime responsibilities, context state transitions, and Adapter-boundary contracts |
+| **4. Governance and recovery architecture** | Authorization, forgetting, retention, derived-data invalidation, consistency, recovery, audit, and failure behavior | Defined governance invariants, recovery boundaries, failure semantics, and acceptance criteria |
+| **5. Interoperability and adoption architecture** | BMCP, Agent Adapters, capability negotiation, protocol compatibility, and cross-agent portability | Defined interoperability contracts, versioning requirements, and independent conformance criteria |
 
-### Near-term engineering priorities / 近期工程优先级
+| 阶段 | 架构重点 | 架构层退出条件 |
+|---|---|---|
+| **1. 架构与领域契约** | 系统边界、领域语义、所有权、生命周期、作用域、权限和关键不变量 | 基础规范一致，权威来源可追溯，未决事项明确分类 |
+| **2. 规范记忆架构** | Event 与 Memory 语义、身份、证据、来源链、版本、修订、冲突及规范权威 | 规范记忆模型、生命周期转换和权威契约保持一致 |
+| **3. Runtime 与上下文应用架构** | 检索、激活、上下文规划、版本、交付、应用确认和对账 | Runtime 职责、上下文状态转换和 Adapter 边界契约明确 |
+| **4. 治理与恢复架构** | 授权、遗忘、保留、派生数据失效、一致性、恢复、审计和故障行为 | 治理不变量、恢复边界、故障语义和验收条件明确 |
+| **5. 互操作与采用架构** | BMCP、Agent Adapter、能力协商、协议兼容和跨 Agent 迁移 | 互操作契约、版本要求和独立符合性标准明确 |
 
-1. Resolve blocking domain-model and cross-module semantic decisions before treating them as frozen contracts.
-2. Close the end-to-end producer, derivative, storage, publication, and forgetting transaction semantics.
-3. Define executable conformance tests for idempotency, recovery, context application, and lifecycle invariants.
-4. Build a narrow vertical slice before expanding subsystem breadth.
-5. Benchmark representative workloads and publish the environment, dataset, latency, recall, resource use, and failure conditions.
-6. Validate the architecture against multiple agent/model integrations rather than optimizing for one vendor.
+### Architecture convergence priorities / 架构收敛优先级
 
-路线图以可验证证据推进，而不是以文档数量或组件数量衡量进度。近期优先解决领域模型与跨模块语义阻塞、遗忘端到端事务语义、可执行一致性测试，并尽早构建窄而完整的纵向切片。性能结论必须绑定真实工作负载、测试环境和可复现数据。
+1. Resolve foundational domain semantics, authority boundaries, and cross-module contradictions.
+2. Specify canonical memory lifecycle, revision, conflict, and provenance requirements.
+3. Define runtime, context application, and Adapter reconciliation contracts.
+4. Converge forgetting, authorization, consistency, and recovery invariants.
+5. Specify BMCP compatibility and independent Agent Adapter conformance requirements.
+6. Preserve explicit distinctions between DECIDED, CANDIDATE, OPEN, and TO_VALIDATE.
+
+上述优先级均属于架构规范工作：
+
+1. 解决基础领域语义、权威边界和跨模块矛盾。
+2. 明确规范记忆生命周期、修订、冲突和来源链要求。
+3. 定义 Runtime、上下文应用及 Adapter 对账契约。
+4. 收敛遗忘、授权、一致性与恢复不变量。
+5. 明确 BMCP 兼容性及独立 Agent Adapter 符合性要求。
+6. 明确区分 DECIDED、CANDIDATE、OPEN 和 TO_VALIDATE。
+
+These priorities do not authorize implementation work or establish that implementation and validation have been completed.
+
+上述优先级不授权开始实现，也不证明实现或验证已经完成。
 
 ## 7. What success should look like / 如何衡量成功
 
@@ -213,22 +238,35 @@ A successful Memory Brain should demonstrate measurable system properties:
 
 ## 9. Explore the repository / 如何阅读仓库
 
-Start with the [Documentation Portal](docs/README.md). It provides bilingual reading paths, terminology, documentation status, and links to subsystem guides.
+Start with the [Documentation Portal](docs/README.md) for the repository's reading paths, terminology, documentation classifications, and subsystem navigation.
 
-Recommended entry points:
+Recommended architecture entry points:
 
 - [System Architecture Overview](01-system-architecture/system-overview.md) — mission, boundaries, logical architecture, and data flows.
-- [Component Map](01-system-architecture/component-map.md) — subsystem responsibilities and external participants.
-- [Responsibility Matrix](01-system-architecture/responsibility-matrix.md) — ownership and boundaries.
-- [Architecture Roadmap](ARCHITECTURE_ROADMAP.md) — staged design and implementation progression.
+- [Component Map](01-system-architecture/component-map.md) — logical subsystem responsibilities and external participants.
+- [Responsibility Matrix](01-system-architecture/responsibility-matrix.md) — architecture ownership and responsibility boundaries.
+- [Architecture Roadmap](ARCHITECTURE_ROADMAP.md) — the canonical and normative architecture roadmap for strategic direction, five architecture-specification milestones, and logical module navigation within its declared scope; not an implementation schedule.
+- [V3 Architecture Freeze Contract](13-engineering-decisions/architecture-freeze-v3-contract.en.md) — normative V3 architecture decisions within their approved scope.
+- [RT Evidence Ledger](13-engineering-decisions/rt-evidence-ledger.md) — informative validation evidence and outstanding gaps; not a replacement for the V3 contract.
 - [Bilingual Documentation Policy](00-governance/bilingual-documentation-policy.md) — requirements for Chinese/English architecture changes.
 - [Prompt Library](prompts/README.md) — canonical AI development prompts and Owner-specific workflows.
 
-建议从[双语文档入口](docs/README.md)开始，了解阅读路径、术语、文档状态和各子系统指南。之后阅读[系统架构总览](01-system-architecture/system-overview.md)、[组件地图](01-system-architecture/component-map.md)、[职责矩阵](01-system-architecture/responsibility-matrix.md)和[架构路线图](ARCHITECTURE_ROADMAP.md)。
+建议先阅读[双语文档入口](docs/README.md)，了解仓库的阅读路径、术语、文档分类和子系统导航。
+
+推荐的架构入口：
+
+- [系统架构总览](01-system-architecture/system-overview.md) — 项目使命、边界、逻辑架构和数据流。
+- [组件地图](01-system-architecture/component-map.md) — 逻辑子系统职责和外部参与方。
+- [职责矩阵](01-system-architecture/responsibility-matrix.md) — 架构所有权与职责边界。
+- [架构路线图](ARCHITECTURE_ROADMAP.md) — 在其声明范围内确立战略方向、五个架构规范里程碑和逻辑模块导航的规范性权威架构路线图；不是实现排期。
+- [V3 架构冻结契约](13-engineering-decisions/architecture-freeze-v3-contract.md) — 在批准范围内具有规范效力的 V3 架构决策。
+- [RT 证据台账](13-engineering-decisions/rt-evidence-ledger.md) — 说明性验证证据与未完成缺口，不替代 V3 契约。
+- [双语文档政策](00-governance/bilingual-documentation-policy.md) — 中英文架构变更要求。
+- [提示词目录](prompts/README.md) — 规范 AI 开发提示词及 Owner 工作流程。
 
 ### Documentation and decision discipline / 文档与决策纪律
 
-This README contains Chinese and English in a single file; there is no separate Chinese README. **Translation status: PARTIAL.** Chinese coverage includes the project introduction, status explanation, problem summary, positioning, core three-layer model, strategic-value summary, interoperability summary, roadmap priorities summary, repository navigation, and long-term thesis. The following detailed material remains English-only in this revision and is explicitly **NOT_TRANSLATED**: the project-status table; the “What the architecture is designed to provide” and “What we are not” lists; the logical-architecture table; detailed subsections 4.1–4.5; the five-stage roadmap table and six-item near-term priority list; the success-metric list; the target-audience list; and the detailed repository entry-point list.
+This README contains Chinese and English in a single file; there is no separate Chinese README. **Translation status: PARTIAL.** Chinese coverage includes the project introduction, status explanation, problem summary, positioning, core three-layer model, strategic-value summary, interoperability summary, the complete five-stage roadmap table, all six architecture convergence priorities, repository navigation and detailed architecture entry points, and the long-term thesis. The following detailed material remains English-only in this revision and is explicitly **NOT_TRANSLATED**: the project-status table; the “What the architecture is designed to provide” and “What we are not” lists; the logical-architecture table; detailed subsections 4.1–4.5; the success-metric list; and the target-audience list.
 
 The repository's normative architecture documents are maintained in Chinese and English. Both versions must preserve the same meaning, constraints, stable identifiers, decision status, failure cases, and acceptance criteria. A translation must never promote a CANDIDATE, OPEN, or TO_VALIDATE item into a decided requirement.
 
@@ -240,7 +278,7 @@ Significant design statements use explicit status labels such as **DECIDED**, **
 
 Substantive development follows the repository's AI development governance: named accountable Owners, versioned prompts, isolated changes, reproducible verification, independent review, and preservation of the exact prompt version in the Work Item evidence bundle. Every AI session must use the [canonical Prompt Library](prompts/README.md). See [GOV-DOC-001](00-governance/bilingual-documentation-policy.md), the [AI Development Standard](14-ai-development/ai-development-standard.md), and the [Iteration Lifecycle](14-ai-development/iteration-lifecycle.md).
 
-本 README 在同一个文件中包含中英文内容；仓库没有单独的中文 README 文件。**翻译状态：PARTIAL（部分翻译）。** 已有中文内容覆盖项目介绍、状态说明、问题摘要、项目定位、三层核心模型、战略价值摘要、互操作摘要、路线图优先级摘要、仓库导航和长期判断。以下详细内容在本修订中仍仅提供英文，明确标记为 **NOT_TRANSLATED（尚未翻译）**：项目状态表；“架构目标”和“我们不是什么”列表；逻辑架构表；第 4.1–4.5 节详细说明；五阶段路线图表及六项近期优先级清单；成功指标清单；目标读者清单；仓库详细入口清单。
+本 README 在同一个文件中包含中英文内容；仓库没有单独的中文 README 文件。**翻译状态：PARTIAL（部分翻译）。** 已有中文内容覆盖项目介绍、状态说明、问题摘要、项目定位、三层核心模型、战略价值摘要、互操作摘要、完整的五阶段路线图表、六项架构收敛优先级、仓库导航及详细架构入口，以及长期判断。以下详细内容在本修订中仍仅提供英文，明确标记为 **NOT_TRANSLATED（尚未翻译）**：项目状态表；“架构目标”和“我们不是什么”列表；逻辑架构表；第 4.1–4.5 节详细说明；成功指标清单；目标读者清单。
 
 仓库规范性架构文档采用中英双语维护，两种语言必须保持相同的含义、约束、稳定标识、决策状态、故障场景和验收标准。翻译不得把 CANDIDATE、OPEN 或 TO_VALIDATE 提升为已决议要求。
 
