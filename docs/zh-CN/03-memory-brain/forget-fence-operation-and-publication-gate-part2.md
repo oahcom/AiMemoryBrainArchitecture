@@ -60,7 +60,7 @@ Storage & Persistence Owner 已在 canonical contract metadata 中指定（`01-s
 
 必须提供的证据：Isolation/Consistency Model；Transaction Participant；Linearization Point；Idempotency/Uniqueness Constraint；每次 Durable Write 前后注入故障；Crash Recovery；并发 Register/Fence/Publish 测试；Replica/Read Consistency；Backup/Restore 后重新应用 Fence；证明陈旧 Token 无法在更新 Fence 后 Publish。D 不选择或认证特定 Database、Lock Manager 或 Distributed Transaction 产品。
 
-**OPEN：在已审查的契约集合中，尚未找到正式命名的 Storage/Consistency Owner 或实现证据。**
+**OPEN：Storage & Persistence Owner 已指定，且可追溯至 canonical contract metadata 的 `document_metadata.steward`（`01-system-architecture/forget-fence-and-completion-contract.md`，指派于 2026-12-02 获批）；实现证据仍为 OPEN，规定的 Storage/Consistency 一致性验证尚未完成。**
 
 ## 9. Fault/Race Conformance Matrix — 设计预期，NOT RUN
 

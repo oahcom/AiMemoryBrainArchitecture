@@ -5,14 +5,27 @@ risk: R1
 risk_rationale: >-
   This work item corrects provenance wording, a measured line-count convention,
   and a bilingual Owner-status discrepancy in an existing documentation-only
-  change. It must not alter normative clauses, implementation status, or
-  requirement strength. The main residual risk is stale or incorrectly
-  generated heading anchors in the bilingual indexes.
+  change. It must not add or weaken normative requirements; its only
+  requirement-strength change is removing a stale Chinese-only pre-approval
+  Owner-designation clause so the Chinese §8.1 mirrors the canonical English
+  and root text (MUST count 10 to 9, designation recorded as the satisfied
+  fact). The main residual risk is stale or incorrectly generated heading
+  anchors in the bilingual indexes.
 status: DISPATCHED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: USER-PRINCIPAL-DELEGATED
 acceptance_authority: NOT_ASSIGNED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT conversation 6b1511e2-ae34-83e8-ac4b-11d64201af21; coordinator mechanical packaging"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
 attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-06"
 repository:
@@ -22,8 +35,9 @@ base_commit_sha: 40afc35eb83761aa0f64dac893198bb064542a49
 scope:
   objective: >-
     Complete the ten-file M06 documentation correction scope and register
-    AID-2027-022 at PR #2869 head
-    1c0a7b1374b154a4eee98c7472e40edae6de8ed4. The scope corrects the wc -l
+    AID-2027-022 for PR #2869. The PR tip when the verification results below
+    were collected was 511a75501f729b21d4472978abd4a1a290bc5b90; this
+    evidence-recording update follows that tip. The scope corrects the wc -l
     count, canonical-versus-normative terminology, Chinese Part 2 §8.1 Owner
     state, and both entry indexes without changing normative requirements.
   changes:
@@ -51,8 +65,12 @@ scope:
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
       detail: >-
         Correct the source line-count convention and canonical-source
-        terminology; align §8.1's heading and first paragraph to the designated
-        Storage & Persistence Owner while preserving implementation OPEN.
+        terminology; align §8.1's Owner designation with
+        document_metadata.steward, preserve implementation OPEN, and remove
+        the stale ZH-only pre-approval Owner-designation MUST so the Chinese
+        §8.1 MUST count drops from 10 to 9 to mirror the canonical English and
+        root text, stating the designation as the satisfied fact rather than
+        an outstanding precondition.
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
       detail: "Correct the source line-count convention and canonical-source terminology."
     - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
@@ -60,7 +78,7 @@ scope:
   untouched:
     - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "The V3 contract and all runtime or implementation files"
-    - "All normative clauses, option text, identifiers, numbering and requirement-strength wording"
+    - "All normative clauses, option text, identifiers, numbering and requirement-strength wording, except the deliberate removal of the stale ZH-only pre-approval Owner-designation MUST in Chinese Part 2 §8.1 (a bilingual-parity correction that drops the Chinese §8.1 MUST count 10 to 9 to match the canonical English and root text; the designation is now stated as the satisfied fact)"
     - "14-ai-development/work-items/INDEX.md (outside the authorized AID-*/ directory scope)"
 evidence: "14-ai-development/work-items/AID-2027-022/session-evidence.md"
 documentation:
@@ -69,8 +87,6 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-022/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-022/manifest.yaml"
-    relationship: schema
-  - path: "14-ai-development/work-items/work-item-manifest.schema.yaml"
     relationship: schema
   - path: "scripts/governance/session_evidence/validate.py"
     relationship: implementation
@@ -93,20 +109,27 @@ session_evidence:
 implementation:
   status: IN_PROGRESS
   summary: >-
-    The ten documentation files and three AID-2027-022 work-item files are
-    present in PR #2869 at head 1c0a7b1374b154a4eee98c7472e40edae6de8ed4
-    (13 changed files). The GitHub PR commits endpoint currently reports
-    three PR commits: 7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2,
-    dc3e82a2057a9155e608c835562bbb72abeecd5a, and
-    1c0a7b1374b154a4eee98c7472e40edae6de8ed4; the separately reported
-    four-commit count is not confirmed by that endpoint. Local anchor,
-    heading and line-count checks are user-reported. The user reports all six
-    required contexts and Session Evidence green; GitHub check-run data
-    confirms Session Evidence success. Non-required checks remain red,
-    including GOV-DOC-002, Prompt-to-commit trace, Repository hygiene,
-    Session identity preflight, Test reachability (canary), Work Item manifest
-    schema, Work item ID claim, and Work-item claim uniqueness. The PR remains
-    unmerged and acceptance is not complete.
+    The PR tip when verification results were collected was
+    511a75501f729b21d4472978abd4a1a290bc5b90. GitHub confirms 13 changed
+    files and four PR commits: 7a4ce1a728ef17d682cd1fe19e4a8551b32f2ba2,
+    dc3e82a2057a9155e608c835562bbb72abeecd5a,
+    1c0a7b1374b154a4eee98c7472e40edae6de8ed4, and
+    511a75501f729b21d4472978abd4a1a290bc5b90. The evidence-recording
+    update described here follows that verified tip; no later commit SHA is
+    asserted. Six required contexts and Session Evidence are green. Prompt
+    trace, identity preflight and ratchet, Work Item ID claim, bilingual
+    coverage, module documentation map and other named advisory checks are
+    green. Remaining failures include Repository hygiene (this manifest's
+    missing review node at the verified tip, plus an unrelated malformed
+    review node in AID-2026-1013), Work-item claim uniqueness and GOV-DOC-002
+    (both report invalid AID-2027-020 claim records, outside this diff), and
+    Test reachability (canary; user-reported existing release-train helper
+    keyword-argument failure, outside this diff). The manifest schema
+    read-only baseline check reports C3_DOC_EXTERNAL_TO_WORK_ITEMS for the
+    cross-work-item schema path removed from this proposed documentation
+    list. The review mapping and documentation-list correction in this
+    update have not yet been committed or rerun. PR #2869 remains open and
+    unmerged; review is pending.
   files_changed:
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
@@ -123,43 +146,74 @@ implementation:
     - "14-ai-development/work-items/AID-2027-022/session-evidence.md"
   tests:
     - >-
-      User-reported local checks: paired heading counts 15/15, 8/8, 18/18,
-      9/9; all 50 anchors in each bilingual index resolve; zero stale
-      DEREFERENCED / absent-from-main wording; zero 627 and normative-source
-      wording in the ten documents; Chinese §8.1 aligns with the root meaning
-      and preserves implementation OPEN.
+      User-reported local documentation checks: paired heading counts
+      15/15, 8/8, 18/18 and 9/9; all 50 anchors in each bilingual index
+      resolve; no stale DEREFERENCED / absent-from-main wording; no 627 or
+      normative-source wording in the ten documents. These are reported
+      results, not independently rerun by this response.
     - >-
-      GitHub PR #2869 at 1c0a7b1374b154a4eee98c7472e40edae6de8ed4:
-      13 changed files. The PR commits endpoint returned three commits,
-      not four.
+      GitHub compare API confirms base
+      40afc35eb83761aa0f64dac893198bb064542a49 to PR tip
+      511a75501f729b21d4472978abd4a1a290bc5b90 is four commits ahead and
+      has exactly 13 changed paths: ten bilingual documentation files and
+      the three AID-2027-022 work-item files.
     - >-
-      GitHub Actions Session Evidence check: success, run 47632113245.
+      GitHub check-runs for the verified tip show success for all six
+      required contexts: rust-workspace-test, BMCP conformance suite
+      (hard gate), GOV-DOC-001 structural checks, rt-gates, crate-layering,
+      and Test reachability. Session Evidence is also successful.
     - >-
-      GitHub Actions rust-workspace-test, BMCP conformance suite (hard gate),
-      GOV-DOC-001 structural checks, crate-layering and Test reachability
-      checks have successful check-run results for this PR head.
+      GitHub check-runs show success for Prompt-to-commit trace (ratchet),
+      Session identity preflight, Session identity ratchet, Work item ID
+      claim, Bilingual docs coverage (ratchet), Module documentation map
+      (hard gate), and Schema non-empty audit. The prompt snapshot remains
+      pinned at SHA-256
+      f246e62726be398809fc977886514747943c77099b94a78de5a21bb88b271bcb,
+      1671 bytes, Git blob
+      1217d6f7b6d8b78a55644f88404d54274d96c1ac; provenance remains
+      NOT_VERIFIED.
     - >-
-      GitHub Actions Session identity preflight: failure on the old manifest
-      value ChatGPT-GPT-6; the checker requires implementing_ai_session to
-      be a UUID, conv_ plus at least 32 hexadecimal characters, or ses_ plus
-      26 alphanumeric characters. The manifest and evidence identity
-      declaration are corrected in this draft; the check has not yet been
-      rerun against these draft contents.
+      Repository hygiene (hard gate) fails at the verified tip. Its log
+      identifies REVIEW_NODE_MISSING for
+      14-ai-development/work-items/AID-2027-022/manifest.yaml and
+      REVIEW_NODE_NOT_MAPPING for AID-2026-1013/manifest.yaml. The review
+      mapping in this proposed manifest addresses the first finding only;
+      the AID-2026-1013 finding is outside this 13-file diff.
     - >-
-      GitHub Actions Prompt-to-commit trace (ratchet): failure; the job log
-      reports AID-2027-022 as NO_TRACE with digest_unpinned and commit_absent,
-      and ratchet violation NEW_FINDINGS:AID-2027-022:NO_TRACE.
+      Work-item claim uniqueness and GOV-DOC-002 metadata checks fail on
+      CLAIM_INVALID AID-2027-020: the claim branch has neither a records/
+      nor an attestations/ entry (record=False, attestation=False). This
+      claim belongs to another work item and is outside this diff.
     - >-
-      GitHub Actions non-required failures at this head include GOV-DOC-002
-      metadata checks, Repository hygiene, Test reachability (canary),
-      Work Item manifest schema, Work item ID claim, and Work-item claim
-      uniqueness. These remain unresolved.
+      The Work Item manifest schema read-only baseline check reports
+      C3_DOC_EXTERNAL_TO_WORK_ITEMS for the documentation reference to
+      14-ai-development/work-items/work-item-manifest.schema.yaml. This
+      proposed manifest removes that cross-work-item reference; the
+      corrected manifest has not yet been rerun through the schema gate.
+    - >-
+      Test reachability (canary) is reported by the user as failing because
+      test_release_train_integration calls local_remote_run() with an
+      unexpected timeout keyword argument. The ordinary Test reachability
+      check is green. The canary failure is attributed to an existing
+      release-train helper outside this documentation/work-item diff; its
+      exact canary run log was not independently retrieved here.
+    - >-
+      The user reports that three independent second-round cold-start
+      reviews returned REQUEST_CHANGES, each with 0 P0 and 2 P1. The PR
+      reviews endpoint did not expose corresponding submitted review
+      records during this check; the three-session verdict is therefore
+      recorded as user-reported, not independently authenticated.
     - >-
       RMC device discovery found oachom-local and vm-43-ubuntu online.
-      The oachom-local search did not find an AiMemoryBrainArchitecture
-      checkout under /home/administrator, /opt or /workspace; no independent
-      local rerun was performed there.
+      The vm-43-ubuntu checkout at /home/ubuntu/AiMemoryBrainArchitecture
+      is on fix/2803-release-train-stability-hardening at
+      112b3aaf4729e95c239173985f178c3c5232b795, with unrelated modified
+      runtime files; it is not the PR #2869 workspace. The oachom-local
+      search found no AiMemoryBrainArchitecture checkout in the searched
+      /home/administrator paths. No independent local document validation
+      was run in either checkout.
     - >-
-      SO session deliverability for 6b1511e2-ae34-83e8-ac4b-11d64201af21
-      returned status unknown and SESSION_OWNERSHIP_UNKNOWN; session
-      ownership is not independently asserted.
+      SO session deliverability for
+      6b1511e2-ae34-83e8-ac4b-11d64201af21 returned status unknown and
+      SESSION_OWNERSHIP_UNKNOWN. The session reference is recorded, but
+      SO does not confirm ownership.
