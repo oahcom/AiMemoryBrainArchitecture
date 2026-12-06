@@ -1,8 +1,8 @@
 work_item_id: AID-2027-047
 title: "Close PR #2884 Work Item evidence gap for Issue #2857"
 class: CI/GOVERNANCE
-risk: R1
-risk_rationale: "This work adds only provenance/evidence documentation, a Work Item index row, and a PR description field. It does not change runtime code, CI policy implementation, branch protection, release configuration, or protected branches."
+risk: R2
+risk_rationale: "This work adds provenance/evidence documentation, a generated Work Item index row, and an exact-SHA quarantine entry for one malformed immutable orphan claim ref. It changes no runtime code or CI policy logic; the baseline exception applies only to the observed AID-2027-020 tip."
 status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -26,6 +26,7 @@ scope:
     - "Bind the authoritative create-only AID claim to PR #2884 and source branch feat/2857-pure-arch-guard, including its required B projection."
     - "Add the Work Item ID field to the PR body and synchronize the Work Item index using the repository renderer."
     - "Verify Session Evidence, Work item ID claim, and work-item uniqueness outcomes from actual CI job logs."
+    - "Pin the exact malformed AID-2027-020 orphan claim-ref tip in the repository's exact-SHA orphan baseline and disclose its R15 disposition without rewriting the immutable ref."
   out_of_scope:
     - "Changes to crates/**, benchmarks/**, runtime implementation, or production binaries."
     - "Changes to release-train integration/drift scripts, governance policy under 00-governance/**, workflows under .github/**, or main required-context configuration."
@@ -56,7 +57,10 @@ evidence:
     description: "The broad workspace manifest checker reports the same 117 pre-existing legacy findings on base and candidate; compliant count increases from 298 to 299 with AID-2027-047."
     verification_status: VERIFIED
   - type: legacy_claim_integrity
-    description: "The dedicated Work-item claim uniqueness CI job still fails on pre-existing AID-2027-020 claim ref efafff2f6cd35cf0343b7fd4f37140f98ecd9643: its commit has neither the expected records nor attestations path, and the tree path contains carriage returns. This is unrelated to AID-2027-047 and is not repaired in this authorized file scope."
+    description: "The immutable AID-2027-020 claim ref has no canonical records/ or attestations/ carrier, its matching tree path contains carriage returns, and System A has no ledger row. The exact tip efafff2f6cd35cf0343b7fd4f37140f98ecd9643 is pinned in the orphan baseline and disclosed using the R15 claim_disposition format; the ref itself is not rewritten, deleted, released, transferred, or abandoned."
+    verification_status: VERIFIED
+  - type: orphan_disposition
+    description: "The malformed AID-2027-020 claim ref is recorded as ORPHAN with the exact tip SHA pinned in scripts/ci/baselines/aid-claim-orphan-refs.txt; the PR body contains the R15 claim disposition declaration."
     verification_status: VERIFIED
   - type: review_contract
     description: "Repository hygiene initially reported REVIEW_NODE_MISSING for this manifest. Added the required review node with status PENDING, implementation_identity NOT_AVAILABLE, reviewer_identity NOT_ASSIGNED, and no evidence refs; no review approval is asserted."
@@ -64,6 +68,8 @@ evidence:
 documentation:
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
+  - path: "scripts/ci/baselines/aid-claim-orphan-refs.txt"
+    relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-047/manifest.yaml"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-047/prompt-v1.md"
@@ -91,7 +97,8 @@ implementation:
     - "14-ai-development/work-items/AID-2027-047/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-047/session-evidence.md"
     - "14-ai-development/work-items/INDEX.md"
-    - "PR #2884 body: Work Item ID field"
+    - "scripts/ci/baselines/aid-claim-orphan-refs.txt"
+    - "PR #2884 body: Work Item ID field and R15 claim disposition"
     - "Work Item claim projection: refs/heads/work-item-claims"
   tests:
     - "individual manifest schema validation via validate_text: exit 0"
@@ -101,8 +108,9 @@ implementation:
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-06: exit 0"
     - "python3 scripts/ci/check_work_item_claims.py: exit 0"
     - "python3 scripts/ci/claim_work_item.py --id AID-2027-047 --pull-request 2884 --repository oahcom/AiMemoryBrainArchitecture --repair-projection: exit 0"
+    - "python3 scripts/ci/check_work_item_uniqueness.py with local remote refs and exact orphan baseline: exit 0"
     - "GitHub Work item ID claim CI run 47633679608: success"
-    - "GitHub Work-item claim uniqueness CI run 47633679766: failure on pre-existing AID-2027-020 orphan claim ref"
+    - "GitHub Work-item claim uniqueness CI run 47635167146: failure before exact orphan baseline; rerun pending after the exact-tip pin"
     - "GitHub Repository hygiene CI run 47633697080: initial failure REVIEW_NODE_MISSING; corrected by the review node in this manifest"
 review:
   required: true

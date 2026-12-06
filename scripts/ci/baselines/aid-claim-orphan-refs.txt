@@ -27,3 +27,9 @@ AID-2026-960 e3989726f08edc1b078049e0469b641d6c027f1f
 
 # legacy: AID-2026-961 tip carries no records/ or attestations/; created before binding ruleset 28372909, cannot be retrofitted
 AID-2026-961 a8add9322f1c6bc1dd143e50876590c4fce7f211
+
+# orphan: AID-2027-020 claim ref contains no valid records/ or attestations/ carrier;
+# its only matching tree entry has carriage returns in each path component.
+# The exact ref is immutable and has no work-item-claims ledger row; pin only
+# this observed tip so it cannot be mistaken for a valid allocation.
+AID-2027-020 efafff2f6cd35cf0343b7fd4f37140f98ecd9643
