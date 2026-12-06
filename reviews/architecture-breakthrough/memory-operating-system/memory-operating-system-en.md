@@ -1,47 +1,123 @@
+
 # Memory Operating System — Architecture Research
 
-**Disposition: B is the recommended candidate; no formal architecture change is approved.**
+- Revision: M21 Round 1
+- Status: CANDIDATE / TO_VALIDATE
+- Audit baseline: `40afc35eb83761aa0f64dac893198bb064542a49`
+- Governing architecture: V3 architecture freeze
 
-## Thesis
+## 1. Thesis
 
-The project does not need a full Memory OS kernel. It may benefit from a shared resource-control plane that allocates bounded compute, cache, retrieval and context capacity across concurrent tasks. This control plane must not become the authority for memory identity, access, Forget, Context membership or model application.
+No evidence establishes a need for a full Memory OS kernel. Research should focus on a shared resource-control mechanism for bounded compute, retrieval, cache and context capacity across concurrent tasks. It is non-authoritative for Memory identity, lifecycle, Permission, Forget, Context membership, verified reads and Adapter application.
 
-## Findings
+## 2. Findings
 
-1. Retrieval and Activation remain distinct. Retrieval answers "what eligible candidates were found, with what evidence and completeness?" Activation answers "which candidates should be recommended now, deferred, excluded or explicitly recalled?" G owns final Context membership.
-2. Context Budget and cache Eviction share resource accounting concepts but not semantics. G's budget is a task-specific semantic coverage constraint; F eviction reclaims disposable cache/Working Set projections. A common ResourceVector is useful; a shared eviction state machine is not.
-3. Working Memory should remain a Runtime View, not a new canonical store. F Working Set is session-scoped/disposable; G Context is a separately versioned managed inference region; Agent planning state is separate again.
-4. Residency is useful only as ephemeral projection metadata. Do not introduce a durable global residency state machine. Canonical lifecycle, index generation, cache presence, Working Set membership, Context membership and Adapter application are separate dimensions.
-5. Concurrent tasks need per-principal/task reservations, weighted fair scheduling, minimum floors, bounded borrowing, aging, deadlines and cancellation. No task may consume all shared capacity.
-6. One task cannot starve others if the allocator reserves a guaranteed floor and enforces per-task caps. Borrowed capacity must be reclaimable at safe stage boundaries.
-7. Forget, Permission, Security, Scope and Authority are pre-ranking hard gates. Unknown/stale authority state blocks protected use. Resource priority is never permission.
-8. Importance changes should update soft utility and future reservations with hysteresis; never mutate canonical lifecycle or retroactively change already committed immutable Context versions.
-9. Different resource classes need distinct policies: interactive Recall, explicit Recall, context planning, background refresh, cache reclaim, compaction and maintenance.
-10. Module count falls only if the shared allocator replaces duplicated reservation/fairness logic. A full kernel would likely increase trusted complexity and cross-module state coupling.
+### 2.1 Retrieval and Activation
 
-## Three alternatives
+Retrieval finds eligible candidates and reports their evidence and completeness. Activation decides which candidates to recommend, defer, exclude or explicitly recall. Neither transfers canonical authority or final Context membership to the allocator.
 
-- A: retain F/G separate modules. Lowest migration risk; local budgets can drift.
-- B: shared Memory Resource Manager, preserve F/G domain owners. Best balance under contention.
-- C: full Memory OS kernel. Highest complexity, broadest blast radius and new single point of failure.
+### 2.2 Context Budget and Cache Eviction
 
-## Candidate resource contract
+They may share accounting primitives, not semantics: Context Budget limits semantic coverage; cache eviction reclaims disposable projections. Context reduction follows authorized Context operations. Canonical Memory is never an ordinary cache-reclaim target. A shared ResourceVector is a candidate; a shared eviction state machine is unjustified.
 
-MemoryResourceRequest declares typed identity/scope, task class, deadline, freshness, budget vector, min reservation, max cap, cancellation and owner-validated permission/Forget references. ResourceDecision grants/reduces/defers/rejects with reservation, resource vector and explainable fairness trace. It is not an authorization token.
+### 2.3 Working Memory and Residency
 
-## Safety and failure model
+Working Memory remains a runtime view, not a canonical store. Keep distinct: canonical lifecycle, index generation, cache presence, Working Set membership, Context membership and Adapter application. Evidence does not justify durable global Residency state.
 
-The allocator is not authoritative. F/G revalidate D/I at each protected read, Context commit and delivery boundary. If RM is unavailable, new protected work is deferred/rejected unless an explicitly approved bounded static policy applies. No stale grant may outlive permission or Forget changes. Canonical Memory and Context state remain recoverable independently.
+### 2.4 Fairness and Resource Allocation
 
-## Quantitative prototype
+Research per-principal/task reservations, weighted fair scheduling, minimum floors, bounded borrowing, aging, deadlines, cancellation and safe-stage reclaim. No task may exhaust shared capacity; borrowed capacity must be reclaimable without violating active domain operations.
 
-A fixed-seed synthetic experiment with 30 tasks, 720 candidates and 9,000-token shared budget found:
-- Direct Top-K: recall .5333, precision .4741, Jain fairness .8325, one starved task.
-- Rerank+Budget: recall .5417, precision .2863, Jain fairness .8141, no starvation.
-- Unified RM: recall .5083, precision .2699, Jain fairness .8554, no starvation.
+### 2.5 Authority Precedence
 
-RM improved fairness but reduced recall/precision and increased local selection latency (0.324 ms median vs 0.099 ms Top-K). This is a synthetic algorithm experiment only, not real user or production evidence.
+Forget, Permission, Security, Scope and Authority are hard gates independent of resource priority. An allocator grant is not authorization. Stale or unknown authority cannot become usable because resources were reserved.
 
-## Final recommendation
+### 2.6 Resource Classes
 
-Keep A as the current architecture. Advance B only as a shadow-mode candidate after baseline instrumentation and owner review. Do not implement C. Preserve all F/G/D/E/I/H/C authority boundaries and all existing Forget/Permission constraints.
+Scheduling may distinguish interactive Recall, explicit Recall, Context planning, background refresh, cache reclaim, compaction and maintenance. These are scheduling inputs, not domain permissions.
+
+## 3. Three Alternatives
+
+| Alternative | Description | Assessment |
+|---|---|---|
+| A | Retain separate F/G resource mechanisms | Current architecture; lowest migration risk |
+| B | Shared Runtime Resource Manager; preserve F/G authority | CANDIDATE for shadow evaluation |
+| C | Full Memory OS kernel | REJECTED; complexity is unsupported |
+
+### 3.1 Alternative A — Preserve Existing Ownership
+
+Keep policies in existing modules. This minimizes change and preserves authority boundaries, but similar accounting or scheduling may drift.
+
+### 3.2 Alternative B — Shared Resource Manager
+
+Shadow-evaluate an in-process, non-authoritative mechanism for resource ledger, hierarchical budgets, reservations, admission/scheduling, fairness, cancellation and reclaim of disposable projections.
+
+### 3.3 Alternative C — Full Kernel
+
+A kernel adds shared state, coordination and a larger failure domain. No evidence establishes this complexity as necessary; reject it as the current adoption direction.
+
+## 4. Candidate Resource Contract
+
+A narrow prototype may evaluate two conceptual structures.
+
+### 4.1 MemoryResourceRequest
+
+Potential fields: request identity; Principal and Scope references; task class; deadline; freshness requirement; resource-budget vector; minimum reservation; maximum cap; cancellation reference; and references to independently validated Permission and Forget state. None establishes authorization.
+
+### 4.2 ResourceDecision
+
+Outcomes: Grant, Reduce, Defer or Reject. An explanation may include reservation reference, granted resource vector, fairness rationale, and expiry/cancellation conditions. It is not a reusable authorization credential.
+
+## 5. Safety, Failure and Quantitative Evidence
+
+### 5.1 Safety Rules
+
+1. Allocation never overrides Forget or Permission.
+2. Context reduction follows Context ownership.
+3. Canonical Memory is never an ordinary reclaim target.
+4. Reservations do not survive invalidating authority changes.
+5. Unknown protected state fails closed.
+6. Manager failure cannot silently grant unrestricted capacity.
+
+### 5.2 Failure Behavior
+
+If unavailable, defer or reject protected work unless an explicitly approved bounded fallback exists. F/G independently revalidate applicable authority at protected reads, Context commit and delivery boundaries. Canonical Memory and Context remain recoverable independently of allocator state.
+
+### 5.3 Historical Synthetic Experiment
+
+A fixed-seed synthetic experiment reported 30 tasks, 720 candidates and a 9,000-token budget:
+
+| Strategy | Recall | Precision | Jain fairness | Starvation |
+|---|---:|---:|---:|---|
+| Direct Top-K | 0.5333 | 0.4741 | 0.8325 | 1 task |
+| Rerank+Budget | 0.5417 | 0.2863 | 0.8141 | None |
+| Unified RM | 0.5083 | 0.2699 | 0.8554 | None |
+
+Unified RM's reported local selection latency was 0.324 ms median vs 0.099 ms for Direct Top-K. It improved fairness but reduced recall/precision and increased latency. These are historical synthetic results, not production measurements or grounds to replace the architecture.
+
+## 6. Open Questions
+
+**OQ-01 — Accounting Reuse**
+
+Which F/G accounting responsibilities actually overlap, rather than merely sharing terminology?
+
+**OQ-02 — Failure Isolation**
+
+Can a shared allocator fail independently without weakening authorization, Forget, Context or recovery guarantees?
+
+**OQ-03 — Measurable Benefit**
+
+What minimum fairness or resource-efficiency gain justifies added coordination and maintenance without unacceptable retrieval-quality regression?
+
+## 7. Final Recommendation
+
+| Decision | Status |
+|---|---|
+| Preserve existing F/G authority | DECIDED |
+| Canonical Memory is non-evictable | DECIDED |
+| Shared resource accounting | CANDIDATE |
+| Shadow-mode evaluation | RECOMMENDED |
+| Production Resource Manager | NOT APPROVED |
+| Full Memory OS kernel | REJECTED |
+
+Keep the existing architecture. Evaluate a shared mechanism only in shadow mode against measurable quality, fairness, latency and failure-isolation criteria.
