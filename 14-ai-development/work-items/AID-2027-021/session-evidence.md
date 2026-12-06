@@ -46,14 +46,18 @@ Executed prompt snapshot: `14-ai-development/work-items/AID-2027-021/prompt-v1.m
 
 ## Verification boundary
 
-Local gates on the exact head `0754eaa4c8718b9e866e3dbdf628d67addda326d`:
+Local gates on the exact head `e60d2058ad536955d00175bff16225a40f375c8c`:
 
-- `python -X utf8 scripts/check_bilingual_docs.py` → `bilingual baseline: 74 frozen, 0 new gaps`,
-  `PASS (8 changed paths inspected)`, exit 0.
+- `python -X utf8 scripts/check_bilingual_docs.py` → `Bilingual documentation and prompt-library gate: PASS (13 changed paths inspected).`
+  `(exemptions: 22; this is a structural gate only, semantic parity requires independent review)`
+  Exit 0.
 - `python -X utf8 scripts/check_document_management.py --require-changed origin/main` →
-  `PASS (incremental): no GOV-DOC-002 violations; 1533 classified, 122 unclassified`, exit 0.
-- `python -X utf8 scripts/ci/check_markdown_link_integrity.py --tree <head>` →
-  `PASS (4 pre-existing dangling references)`, exit 0.
+  `PASS (incremental): no GOV-DOC-002 violations; 1533 classified, 122 unclassified`
+  Exit 0.
+- `python -X utf8 scripts/ci/check_markdown_link_integrity.py --tree HEAD` →
+  `Markdown link integrity: PASS (4 pre-existing dangling references)`
+  Exit 0.
 
-Static document consistency is not runtime conformance. This record does not claim that RT-01 through
-RT-20 were executed or passed, that any implementation gate passed, or that acceptance was granted.
+The bilingual gate inspected 13 changed paths because the AID-2027-021 prompt-library files are included in its changed-path inspection. The eight documentation files remain unchanged in the delta to this head. The structural gate does not establish semantic translation parity; independent review remains necessary.
+
+Static document consistency is not runtime conformance. RT-01 through RT-20 have not been executed or passed by this documentation work. Runtime conformance has not been verified. This record does not claim that any unmeasured implementation gate passed or that Owner acceptance was granted.

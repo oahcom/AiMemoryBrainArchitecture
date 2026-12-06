@@ -88,18 +88,17 @@ documentation:
 
 evidence:
   - type: local_gate
-    description: "scripts/check_bilingual_docs.py: bilingual baseline 74 frozen, 0 new gaps; PASS (8 changed paths inspected)."
+    description: "At HEAD e60d2058ad536955d00175bff16225a40f375c8c: Bilingual documentation and prompt-library gate: PASS (13 changed paths inspected); (exemptions: 22; this is a structural gate only, semantic parity requires independent review); exit 0."
     verification_status: VERIFIED
   - type: local_gate
-    description: "scripts/check_document_management.py --require-changed origin/main: PASS (incremental), no GOV-DOC-002 violations."
+    description: "At HEAD e60d2058ad536955d00175bff16225a40f375c8c: PASS (incremental): no GOV-DOC-002 violations; 1533 classified, 122 unclassified; exit 0."
     verification_status: VERIFIED
   - type: local_gate
-    description: "scripts/ci/check_markdown_link_integrity.py --tree HEAD: PASS with 4 pre-existing dangling references."
+    description: "At HEAD e60d2058ad536955d00175bff16225a40f375c8c: Markdown link integrity: PASS (4 pre-existing dangling references); exit 0."
     verification_status: VERIFIED
   - type: structural_parity
-    description: "Heading/list/table/code-span counts per EN/ZH pair: 11/49/14/7, 10/30/24/13, 9/29/13/22, 6/21/7/21 on both sides."
+    description: "The eight documentation files are unchanged in the delta to this head. Heading/list/table/code-span counts per EN/ZH pair remain 11/49/14/7, 10/30/24/13, 9/29/13/22, 6/21/7/21 on both sides."
     verification_status: VERIFIED
-
 session_evidence:
   - role: implementation_authoring
     issue_refs: []
@@ -115,9 +114,13 @@ implementation:
   status: IMPLEMENTED
   summary: >-
     Four bilingual mirror pairs were rewritten onto one fact set and then classified under
-    GOV-DOC-002. Local gates run on the exact head: GOV-DOC-001 PASS (74 frozen, 0 new gaps),
-    GOV-DOC-002 PASS (incremental, no violations), markdown link integrity PASS. Independent
-    review, the two-round cold-start review, and Owner acceptance remain outstanding.
+    GOV-DOC-002. The three local gate results below were measured on the exact head
+    e60d2058ad536955d00175bff16225a40f375c8c, after the AID-2027-021 evidence files were
+    included: the bilingual documentation and prompt-library gate inspected 13 changed
+    paths and passed; incremental GOV-DOC-002 classification passed with no violations;
+    markdown link integrity passed with 4 pre-existing dangling references. The bilingual
+    gate is structural only; semantic parity still requires independent review. Independent
+    review and Owner acceptance remain outstanding.
   files_changed:
     - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
     - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
@@ -133,11 +136,10 @@ implementation:
     - "14-ai-development/work-items/AID-2027-021/prompt-v3.md"
     - "14-ai-development/work-items/AID-2027-021/session-evidence.md"
   tests:
-    - "PASS: python -X utf8 scripts/check_bilingual_docs.py (exit 0)."
-    - "PASS: python -X utf8 scripts/check_document_management.py --require-changed origin/main (exit 0)."
-    - "PASS: python -X utf8 scripts/ci/check_markdown_link_integrity.py --tree HEAD (exit 0)."
+    - "PASS at HEAD e60d2058ad536955d00175bff16225a40f375c8c: Bilingual documentation and prompt-library gate: PASS (13 changed paths inspected); exit 0."
+    - "PASS at HEAD e60d2058ad536955d00175bff16225a40f375c8c: PASS (incremental): no GOV-DOC-002 violations; 1533 classified, 122 unclassified; exit 0."
+    - "PASS at HEAD e60d2058ad536955d00175bff16225a40f375c8c: Markdown link integrity: PASS (4 pre-existing dangling references); exit 0."
     - "NOT RUN: runtime conformance; no test is claimed executed by this documentation work."
-
 review:
   required: true
   status: PENDING
