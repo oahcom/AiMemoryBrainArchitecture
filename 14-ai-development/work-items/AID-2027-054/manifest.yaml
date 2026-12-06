@@ -36,6 +36,7 @@ scope:
     - "14-ai-development/work-items/AID-2027-054/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-054/prompt-v2.md"
     - "14-ai-development/work-items/AID-2027-054/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-054/session-evidence-finalization.md"
     - "14-ai-development/work-items/INDEX.md"
   out_of_scope:
     - ".github/**"
@@ -94,6 +95,8 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-054/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-054/session-evidence-finalization.md"
+    relationship: evidence
   - path: "14-ai-development/work-items/INDEX.md"
     relationship: reference
 
@@ -116,7 +119,7 @@ session_evidence:
     prompt_file_blob_sha: "8728d1a3a578e1d8d773e7efb17020a07586eedc"
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-054/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-054/session-evidence-finalization.md"
 
 implementation:
   status: IMPLEMENTED
