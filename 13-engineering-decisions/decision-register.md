@@ -55,6 +55,8 @@ document_metadata:
 
 ## 3. B 类决策记录
 
+来源记录：`13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`。本节仅索引该记录中的 `B-DEC-001` 至 `B-DEC-012` 及其状态，不复制正文。
+
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
 | B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | 语义原则已经决定；具体实现 ID 算法仍为候选。 | `INDEX_ONLY` |
@@ -122,6 +124,8 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 
 ## 4. B 类 Fact/Claim 身份记录
 
+来源记录：`13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`。本节仅索引该记录的身份状态与限定。
+
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
 | B-ADR-FACT-CLAIM-001 | `BLOCKED` | B | Fact/Claim 身份记录。Option A 仍是候选方案，尚未成为已决定、已接受或已冻结的模式。C2/Option B 不再作为当前 B 优先候选；该记录不构成对其正式取代关系的新增裁决。 | `INDEX_ONLY` |
@@ -140,14 +144,16 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 
 ## 5. C 类决策记录
 
+来源记录：`13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md`。本节仅索引该记录中的 `C-DEC-001` 至 `C-DEC-006` 及其状态。
+
 | 标识 | 状态 | 分区 | 主题与限定 | 处置 |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 权限边界之外。 | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED` | C | Agent Runtime 位于 Brain 规范域权威边界之外。 | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | 模型输出是不可信的候选数据。生成本身不建立真实性、验证结果或规范性状态；验证/来源信息及 D/E 规则仍为强制要求，精确处理流水线仍未解决。 | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | 保留 C Provider Handoff Outcome 五态代数：`HANDOFF_ACCEPTED`、`HANDOFF_REJECTED`、`NOT_INVOKED`、`UNKNOWN`、`IN_DOUBT`；精确联合采纳仍未解决。 | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry（分层 Provider Capability Registry）仍为候选方案，尚非已批准的实现契约。 | `INDEX_ONLY` |
 | C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer，而非分布式服务；A 的拓扑批准仍未完成。 | `INDEX_ONLY` |
-| C-DEC-006 | `CANDIDATE` | C | 使用 OTel trace context 进行因果可观测性追踪；该追踪上下文不构成审计权威，也不转移 I 的审计或授权权威。 | `INDEX_ONLY` |
+| C-DEC-006 | `CANDIDATE` | C | 使用 OTel/W3C trace context 进行因果可观测性追踪；审计与授权证据仍保留在 I 之下。 | `INDEX_ONLY` |
 
 ### 5.1 业主 Phase 1 裁决记录（2026-12-01）
 
@@ -167,7 +173,7 @@ B 的委派技术批准包含明确限定。Storage v3.2.11 尚未获得联合�
 
 ### 5.2 限定语
 
-C-DEC-001 记录 Agent Runtime 位于 Brain 规范域权威之外这一边界原则。
+C-DEC-001 记录 Agent Runtime 位于 Brain 规范域权威边界之外这一边界原则。
 
 C-DEC-002 记录模型输出是不可信的候选数据；精确处理流水线仍未解决。
 
@@ -179,7 +185,7 @@ C-DEC-004 提出分层 Provider Capability Registry；它不是已批准的实�
 
 C-DEC-005 提出 local-first modular monolith 中的模块化集成层；拓扑批准仍不存在。
 
-C-DEC-006 提出使用 W3C trace context 进行因果可观测性追踪；这不转移 I 的审计或授权权威。
+C-DEC-006 提出使用 OTel/W3C trace context 进行因果可观测性追踪；审计与授权证据仍保留在 I 之下。
 
 源记录中以下事项仍未解决：
 
@@ -194,14 +200,14 @@ C-DEC-006 提出使用 W3C trace context 进行因果可观测性追踪；这不
 
 蓝图 `technology-architecture-blueprint.md` 第 15 节要求在业主评审后创建以下 ADR。当前登记仅记录这些 ADR 的标识、蓝图所列主题、初始建议及蓝图状态；这些 ADR 当前尚不存在、尚无正文、未经业主评审。
 
-本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、初始建议表第 643–660 行，以及 Fact/Claim 限制第 91 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。
+本节所引用的蓝图来源固定为 commit `40afc35eb83761aa0f64dac893198bb064542a49`，对应文件 `13-engineering-decisions/technology-architecture-blueprint.md` 的 Git blob SHA-1 为 `19c469475875afcd9c32038ce037f697a5ee359e`。引用位置为该文件 §15、初始建议表第 643–660 行，以及 Fact/Claim 限制第 91 行。上述 pin 用于标识本登记所依据的不可变来源，不改变来源文本的含义或权威性。复算方式：`git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` 应返回上述 blob SHA-1。
 
 本节每行的 `NOT_CREATED` 只表示相应 ADR 记录尚未创建。它不表示该 ADR 已经批准、已形成决策、已冻结，或其中列出的初始建议已经成为正式架构要求。初始建议和状态仅按蓝图第 643–660 行所列内容登记；未提供对应初始建议的主题不作推断。
 
 | 标识 | 状态 | 分区 | 主题与限定（蓝图初始建议及状态） | 处置 |
 |---|---|---|---|---|
 | ADR-TEC-001 | `NOT_CREATED` | `13-engineering-decisions/` | Primary transactional database and transaction model。初始建议对应项：SQLite + WAL for single-node prototype，状态 `CANDIDATE / TO_VALIDATE`；PostgreSQL evolution path for multi-writer/remote database，状态 `CANDIDATE`。这些是蓝图初始建议，不是已创建 ADR 的决定。 | `INDEX_ONLY` |
-| ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout。初始建议对应项：content-addressed local filesystem plus metadata，状态 `RECOMMENDED`；versioned SQL migrations and compatibility checks，状态 `RECOMMENDED`；transactional outbox plus durable DB-backed workers initially，状态 `CANDIDATE`。 | `INDEX_ONLY` |
+| ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout。初始建议对应项：content-addressed local filesystem plus metadata，状态 `RECOMMENDED`；versioned SQL migrations and compatibility checks，状态 `RECOMMENDED`；transactional outbox plus durable DB-backed workers initially，状态 `CANDIDATE`。蓝图第 90 行另记：D/E/Storage 的原子 producer-admission、fence-installation、dependency-registration 与 publication 契约仍为 `OPEN`，待可实现的操作语义与测试；该项不是本 ADR 的初始建议。 | `INDEX_ONLY` |
 | ADR-TEC-003 | `NOT_CREATED` | `13-engineering-decisions/` | Lexical search engine selection。初始建议对应项：FTS5 first; Tantivy comparison，状态 `DECIDED / FROZEN`。该状态限定为蓝图表中该项的状态，不表示本登记表创建了 ADR 正文。 | `INDEX_ONLY` |
 | ADR-TEC-004 | `NOT_CREATED` | `13-engineering-decisions/` | Vector index and hybrid retrieval architecture。初始建议对应项：embedded ANN（例如 usearch）versus sqlite-vec，状态 `OPEN`。 | `INDEX_ONLY` |
 | ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend。蓝图初始建议表仅为 Embedding inference 单项提供建议：ONNX Runtime where compatible artifacts exist，状态 `CANDIDATE`。蓝图未为 reranker inference backend 提供独立初始建议，本登记不补写或推断。 | `INDEX_ONLY` |

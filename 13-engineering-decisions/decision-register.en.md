@@ -55,6 +55,8 @@ A record may contain multiple status qualifications. For example, a semantic pri
 
 ## 3. B-class decision records
 
+Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-model-decision-record.md`. This section indexes `B-DEC-001` through `B-DEC-012` and their statuses only; it does not reproduce the record.
+
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
 | B-DEC-001 | `DECIDED (semantic principle); CANDIDATE (implementation ID algorithm)` | B | The semantic principle is decided; the concrete implementation ID algorithm remains a candidate. | `INDEX_ONLY` |
@@ -122,6 +124,8 @@ The semantic boundary remains a candidate/recommended direction. Production cryp
 
 ## 4. B-class Fact/Claim identity record
 
+Source record: `13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr.md`. This section indexes that record's identity status and qualifications only.
+
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
 | B-ADR-FACT-CLAIM-001 | `BLOCKED` | B | Fact/Claim identity record. Option A remains a candidate and has not become a decided, accepted, or frozen pattern. C2/Option B is no longer the current B-preferred candidate; this record does not constitute a new ruling on its formal supersession. | `INDEX_ONLY` |
@@ -140,14 +144,16 @@ No Fact/Claim schema freeze is authorized by this register. The Fact/Claim ident
 
 ## 5. C-class decision records
 
+Source record: `13-engineering-decisions/technology-research/TECH-REALITY-001-C/agent-integration-decision-record.md`. This section indexes `C-DEC-001` through `C-DEC-006` and their statuses only.
+
 | ID | Status | Partition | Topic and qualification | Disposition |
 |---|---|---|---|---|
-| C-DEC-001 | `DECIDED` | C | Agent Runtime is outside the Brain authority boundary. | `INDEX_ONLY` |
+| C-DEC-001 | `DECIDED` | C | Agent Runtime is outside Brain's canonical domain authority boundary. | `INDEX_ONLY` |
 | C-DEC-002 | `DECIDED (B epistemic distinctions + C boundary); OPEN (exact pipeline)` | C | Model output is untrusted candidate data. Generation does not establish truth, verification, or canonical status; validation/provenance and D/E rules remain mandatory, while the exact pipeline remains open. | `INDEX_ONLY` |
 | C-DEC-003 | `CANDIDATE (exact joint adoption OPEN)` | C | Preserve the C Provider Handoff Outcome algebra: `HANDOFF_ACCEPTED`, `HANDOFF_REJECTED`, `NOT_INVOKED`, `UNKNOWN`, and `IN_DOUBT`; exact joint adoption remains open. | `INDEX_ONLY` |
 | C-DEC-004 | `CANDIDATE` | C | Layered Provider Capability Registry remains a candidate and is not an approved implementation contract. | `INDEX_ONLY` |
 | C-DEC-005 | `CANDIDATE (A topology remains unapproved)` | C | Modular Integration Layer, not distributed services; A topology approval remains outstanding. | `INDEX_ONLY` |
-| C-DEC-006 | `CANDIDATE` | C | Use OTel trace context for causal observability; trace context does not confer audit authority or transfer I's audit or authorization authority. | `INDEX_ONLY` |
+| C-DEC-006 | `CANDIDATE` | C | Use OTel/W3C trace context for causal observability; audit and authorization evidence remain under I. | `INDEX_ONLY` |
 
 ### 5.1 Phase 1 Owner rulings (2026-12-01)
 
@@ -181,7 +187,7 @@ C-DEC-004 proposes a layered Provider Capability Registry. It is not an approved
 
 C-DEC-005 proposes a modular integration layer in a local-first modular monolith. A topology approval remains absent.
 
-C-DEC-006 proposes W3C trace context for causal observability. It does not transfer audit or authorization authority from I.
+C-DEC-006 proposes OTel/W3C trace context for causal observability; audit and authorization evidence remain under I.
 
 The following remain open in the source record:
 
@@ -196,14 +202,14 @@ The following remain open in the source record:
 
 Section 15 of `technology-architecture-blueprint.md` requires the following ADRs to be created after Owner review. This register records only the identifiers, topics, initial recommendations, and blueprint statuses. These ADRs do not currently exist, have no ADR bodies, and have not undergone Owner review.
 
-The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the initial-recommendation table at lines 643–660, and the Fact/Claim restriction at line 91. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text.
+The blueprint source cited in this section is pinned to commit `40afc35eb83761aa0f64dac893198bb064542a49`; the Git blob SHA-1 for `13-engineering-decisions/technology-architecture-blueprint.md` at that commit is `19c469475875afcd9c32038ce037f697a5ee359e`. The cited locations are §15, the initial-recommendation table at lines 643–660, and the Fact/Claim restriction at line 91. This pin identifies the immutable source used by this register; it does not change the meaning or authority of that source text. Reproduction: `git rev-parse 40afc35eb83761aa0f64dac893198bb064542a49:13-engineering-decisions/technology-architecture-blueprint.md` must return the blob SHA-1 above.
 
 For each row, `NOT_CREATED` means only that the corresponding ADR record has not yet been created. It does not mean that the ADR has been approved, that a decision has been made or frozen, or that any initial recommendation listed below has become a formal architecture decision. Initial recommendations and statuses are recorded only as stated in the blueprint's lines 643–660; no recommendation is inferred where the blueprint does not provide one.
 
 | ID | Status | Partition | Topic and qualification (blueprint initial recommendation and status) | Disposition |
 |---|---|---|---|---|
 | ADR-TEC-001 | `NOT_CREATED` | `13-engineering-decisions/` | Primary transactional database and transaction model. Corresponding initial recommendations: SQLite + WAL for single-node prototype, status `CANDIDATE / TO_VALIDATE`; PostgreSQL evolution path for multi-writer/remote database, status `CANDIDATE`. These are blueprint initial recommendations, not decisions in a created ADR. | `INDEX_ONLY` |
-| ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout. Corresponding initial recommendations: content-addressed local filesystem plus metadata, status `RECOMMENDED`; versioned SQL migrations and compatibility checks, status `RECOMMENDED`; transactional outbox plus durable DB-backed workers initially, status `CANDIDATE`. | `INDEX_ONLY` |
+| ADR-TEC-002 | `NOT_CREATED` | `13-engineering-decisions/` | Canonical persistence, event/outbox, and blob storage layout. Corresponding initial recommendations: content-addressed local filesystem plus metadata, status `RECOMMENDED`; versioned SQL migrations and compatibility checks, status `RECOMMENDED`; transactional outbox plus durable DB-backed workers initially, status `CANDIDATE`. Blueprint line 90 separately records that the D/E/Storage atomic producer-admission, fence-installation, dependency-registration, and publication contract remains `OPEN` pending implementable operation semantics and tests; that item is not an initial recommendation for this ADR. | `INDEX_ONLY` |
 | ADR-TEC-003 | `NOT_CREATED` | `13-engineering-decisions/` | Lexical search engine selection. Corresponding initial recommendation: FTS5 first; Tantivy comparison, status `DECIDED / FROZEN`. This status qualification is limited to the blueprint table entry and does not mean this register has created an ADR body. | `INDEX_ONLY` |
 | ADR-TEC-004 | `NOT_CREATED` | `13-engineering-decisions/` | Vector index and hybrid retrieval architecture. Corresponding initial recommendation: embedded ANN (e.g. usearch) versus sqlite-vec, status `OPEN`. | `INDEX_ONLY` |
 | ADR-TEC-005 | `NOT_CREATED` | `13-engineering-decisions/` | Embedding and reranker inference backend. The blueprint's initial-recommendation table provides a recommendation only for the Embedding inference item: ONNX Runtime where compatible artifacts exist, status `CANDIDATE`. The blueprint provides no separate initial recommendation for the reranker inference backend; this register does not add or infer one. | `INDEX_ONLY` |
