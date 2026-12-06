@@ -97,11 +97,17 @@ evidence:
 
   - type: prompt_snapshot
     description: >-
-      Operator-supplied prompt-v1.md identity:
-      63001 bytes and SHA-256
-      f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093.
-      The operator will place the original bytes at the declared path.
-      The resulting file has not been independently hashed in this session.
+      Historical snapshot (SUPERSEDED): This entry records the operator's
+      declared state before the prompt snapshot had been placed and
+      independently verified. The prompt file was subsequently aligned with
+      that declaration and independently re-verified at the exact PR head:
+      63001 bytes, SHA-256
+      f01bda1c67c507f905855fcda4a8c46286a2becdb772155267ed11740c5c3093,
+      and Git blob SHA 4223f93812bc68e61947edca96f58b61ade55d15.
+      File integrity and content addressing are verified; this does not
+      establish prompt execution. Prompt execution provenance remains
+      NOT_VERIFIED. See prompt_provenance_note and implementation.tests
+      for the current state.
     verification_status: NOT_VERIFIED
 
   - type: gate_execution
