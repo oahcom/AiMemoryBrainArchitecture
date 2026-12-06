@@ -95,13 +95,11 @@ session_evidence:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    All 18 changed paths are integrated in the frozen PR Head
-    58747f1c32ad1a84da0058386b0f139d389b306f. The prompt-v1.md snapshot exists
-    in that Head with 32995 bytes, SHA-256
-    674b98048056329bd702465080fbe014db57c77c141519985fc01a7190a6601b and Git
-    blob SHA-1 e15da376366d69f1c184a40d08080928c7b4b64f, matching the manifest
-    pins. implementation_commit_sha and merge_commit_sha remain intentionally
-    unpopulated for the initial-registration state.
+    本条记录写于提交 58747f1c32ad1a84da0058386b0f139d389b306f 时；当时记录的 18 个变更路径已全部集成，prompt-v1.md 快照已存在，大小为
+    32995 bytes，SHA-256 为 674b98048056329bd702465080fbe014db57c77c141519985fc01a7190a6601b，Git blob
+    SHA-1 为 e15da376366d69f1c184a40d08080928c7b4b64f，均与 manifest 中的 prompt pins 一致。此后该 PR 的冻结 head 由
+    PR 本身决定；本条记录是提交时点的历史记录，不随每次 push 重写。implementation_commit_sha 和 merge_commit_sha 仍故意留空，维持
+    initial-registration 状态。
   files_changed:
     - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/README.md"
     - "13-engineering-decisions/technology-research/TECH-REALITY-001-A/architecture-complexity-audit.md"
