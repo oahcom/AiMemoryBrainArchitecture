@@ -145,29 +145,40 @@ The diagram is a physical deployment proposal, not an authority merger. I's poli
 
 ### 4.1 What is decided and what is not
 
-- **L1 logical topology DECIDED in Storage ADR §8:** one serializable transaction domain per Canonical Memory authority, with D and Storage semantic ownership distinct.
-- **L4 physical engine/deployment OPEN:** exact product, version, configuration, topology, operator, HA/PITR, read path and restore drills remain unresolved.
-- The Storage ADR does not approve SQLite or PostgreSQL. PRODUCT-FIRST Session 03 recommends PostgreSQL as server candidate and SQLite+WAL as embedded/single-host candidate; both remain candidates.
-- TAB-001 recommends SQLite+WAL for an initial local prototype, but explicitly treats it as conditional and requires PostgreSQL comparison. That recommendation does not supersede the newer Storage L1/L4 boundary.
+- **Phase 1 physical database decision: DECIDED by V3 OD-01.** The system MUST use one physical SQLite file, `brain.sqlite`.
+- The same physical file MUST contain canonical data, D Fence, accepted events, `compile_outbox`, and the admission ledger. One `SqliteUnitOfWork` MUST coordinate the relevant writes through one SQLite write transaction.
+- A multi-file SQLite layout is explicitly rejected for Phase 1 because SQLite WAL does not provide cross-file atomic commit guarantees.
+- The logical transaction and authority boundaries remain distinct: D retains its semantic authority, Storage coordinates the physical transaction, and I retains its authorization authority. A shared file or transaction does not merge these authorities.
+- **Operational details remain open for validation, not database selection.** SQLite version and configuration, WAL operation, lock timeout, bounded busy retry, backup and restore procedures, performance envelopes, and other runtime parameters require implementation evidence and calibration.
+- Any SQLite/PostgreSQL candidate wording elsewhere in this proposal is superseded by this decision and MUST NOT be interpreted as an open Phase 1 database choice. No PostgreSQL Phase 1 profile is authorized by this document.
 
-### 4.2 Candidate profile matrix
+### 4.2 Phase 1 physical storage contract
 
-| Profile | Candidate engine | Best-fit hypothesis | Required proof before use |
-|---|---|---|---|
-| Local embedded | SQLite + WAL | One local Brain authority, single-host, low operational burden | Serializable/write serialization behavior, busy/retry handling, WAL durability, concurrent readers, crash/restart, backup/restore, Forget race and blob consistency |
-| Server | PostgreSQL | Multi-user/multi-process, remote deployment, concurrent writes and operational HA | Exact isolation/locking, anchor-row serialization, failover fencing, synchronous durability, PITR, prepared participant/JF-10, stale replica/cache read exclusion |
-| Other | Not selected | Only if both profiles fail measured requirements | Successor Storage ADR and equivalent linearizability/recovery proof |
+| Concern | Phase 1 decision | Remaining validation |
+|---|---|---|
+| Physical database | One SQLite database file: `brain.sqlite` | Exact supported SQLite version and deployment configuration |
+| Canonical and control state | Co-located in the same physical file | Schema and ownership conformance |
+| D Fence and admission state | Co-located with canonical data; D remains the sole semantic authority | Atomic projection and authority-evidence verification |
+| Accepted events and compile outbox | Co-located in the same physical file | Durable acceptance, idempotency, recovery and replay behavior |
+| Write coordination | One `SqliteUnitOfWork` and one active write transaction for each governed write operation | Locking, bounded retry and rollback behavior |
+| Backup and restore | Must preserve the single-file consistency boundary and Brain control high-waters | Restore fencing, backup integrity and anti-resurrection evidence |
 
-### 4.3 Selection rule
+No alternative database profile is being evaluated for Phase 1. Any future change to the approved physical database decision requires explicit Owner reapproval and a successor architecture decision; operational calibration cannot silently change the selected database.
 
-Do not choose by familiarity or vendor popularity. Select only after:
-1. representative workload and concurrency envelope is defined;
-2. canonical write/Forget/publication race harness runs on each candidate;
-3. crash-before/after-commit and lost-ACK recovery are demonstrated;
-4. restore from a backup older than a ForgetFence is proven RESTORE_FENCED;
-5. exact L1 anchor and protected read path are verified;
-6. operations, backup cost, portability and human on-call ownership are documented;
-7. D, Storage and I accept the exact profile and evidence.
+### 4.3 Validation and acceptance rule
+
+Validation MUST establish that the approved SQLite architecture satisfies the required invariants. It is not a process for choosing between database products.
+
+Required evidence includes:
+
+1. All governed canonical, D Fence, accepted-event, outbox and admission writes use the approved single-file transaction boundary.
+2. No nested transaction, implicit second connection, independent commit or alternate write coordinator can bypass the shared `SqliteUnitOfWork`.
+3. Canonical write, Forget and publication races preserve their required ordering and fail-closed behavior.
+4. Crash-before-commit, crash-after-commit, lost acknowledgement and idempotent recovery produce unambiguous authoritative outcomes.
+5. Backup and restore cannot roll back Forget, authorization or other applicable control high-waters.
+6. The operational configuration and measured limits are recorded as verified or still requiring calibration, without converting unmeasured assumptions into guarantees.
+
+D, Storage and I MUST validate their respective authority and evidence obligations. Their acceptance does not create a second physical database decision or authorize a competing Phase 1 profile.
 
 ## 5. Component/module map / 组件与模块图
 
@@ -186,16 +197,20 @@ Do not choose by familiarity or vendor popularity. Select only after:
 
 ### 5.1 Proposed Rust workspace (minimum) / 建议 Rust Workspace（最小）
 
-Do not create one crate per Owner. Start with four crates; keep Owner boundaries as modules and typed ports.
+The workspace decomposition and dependency graph are frozen by the approved V3 architecture contract, §3.1. That contract is the sole authority for the complete workspace member list, layer assignments, ownership boundaries and permitted dependency edges, including the benchmark workspace member.
 
-| Crate | Contents | Dependency direction |
-|---|---|---|
-| `brain-domain` | Typed IDs, domain types, validators, canonical digest/value types | No storage, network or product dependencies |
-| `brain-core` | Logical Owner modules B–I, state transitions, use cases, ports and invariant checks | Depends on brain-domain |
-| `brain-storage` | SQL migrations, per-authority serialization anchor, repositories, transaction boundary, work/outbox, blob metadata | Implements core ports; depends on domain/core contracts |
-| `brain-app` | Binary, API/CLI, composition root, provider/Agent/MCP/BMCP adapters and local test harness | Wires core + storage + adapters |
+This document does not propose, rename, merge, split or otherwise redefine crates. In particular, it does not establish an alternative four-crate workspace or a supplemental ports crate.
 
-If Rust dependency direction makes `brain-storage` depend on concrete `brain-core` internals, move only the required port traits into a small `brain-ports` crate; do not pre-create a crate per logical Owner. The exact workspace layout is an implementation proposal and must be checked by a compiling dependency graph before freeze.
+All implementation and composition decisions MUST preserve the frozen dependency direction:
+
+- Domain value objects and invariants remain in their contractually assigned ownership layer.
+- Cross-layer collaboration MUST use the Ports, Evidence and constrained Application Facades defined by the frozen architecture.
+- Lower layers MUST NOT acquire dependencies on higher layers or on implementation details outside their permitted dependency edges.
+- Storage adapters MUST implement the assigned contracts without creating alternate semantic authorities.
+- Composition roots MUST assemble the approved components and MUST NOT reimplement canonical, authorization, Forget or verified-read decisions.
+- SQLite writes MUST use the single `SqliteUnitOfWork` coordination model specified by the frozen contract.
+
+The exact crate inventory and dependency edges MUST be read from the frozen V3 contract rather than reconstructed from this proposal. Any implementation layout that conflicts with that graph is non-conforming, regardless of whether it compiles.
 
 ## 6. Minimum vertical slice / 最小垂直切片
 
@@ -286,25 +301,40 @@ Required rules:
 
 ## 9. Development and test environment / 开发与测试环境
 
-Minimum reproducible environment:
-- Rust stable toolchain pinned by `rust-toolchain.toml`; workspace dependencies pinned by lockfile.
-- SQL profile under test: SQLite local and PostgreSQL candidate test profile; no production profile inferred.
-- Local content-addressed blob directory with deterministic test fixtures and explicit retention cleanup.
-- Fake authenticated Principal/PolicyDomain test authority; production I sequencer must be separately integrated before security claims.
-- Deterministic fake Agent/Adapter/runtime that exposes the actual final request submit hook and request ID.
-- Fake Provider that can return ACCEPTED/REJECTED, delay, lose ACK, callback twice and remain IN_DOUBT.
-- Deterministic clock and concurrency scheduler for race tests.
-- Fault hooks around transaction commit, outbox publish, lease renewal, provider dispatch, Applied persistence and restore release.
-- Ephemeral CI environment; no persistent user data.
-- Audit evidence stored separately from debug logs; no forgotten plaintext in traces.
+The development and test environment MUST provide a reproducible way to exercise the approved Phase 1 architecture and its authority boundaries.
 
-No Redis, Kafka, Qdrant, Neo4j, Temporal, Restate, DBOS or Kubernetes is required to run the first test harness.
+Required capabilities:
 
-## 10. Build / run / test acceptance commands / 构建运行测试命令
+- An isolated test instance using the single physical SQLite file `brain.sqlite`, with deterministic initialization and cleanup.
+- Deterministic fixtures for canonical records, accepted events, admission state, outbox state and content-addressed blob references.
+- Test-only identity and policy authorities that clearly distinguish simulated authorization from production I integration; test fixtures MUST NOT be accepted as production authorization evidence.
+- Controllable Agent, Adapter and Provider behavior, including accepted, rejected, delayed, duplicate, lost-acknowledgement and indeterminate outcomes.
+- Deterministic time and concurrency control sufficient to reproduce authorization, Forget, commit, publication, delivery and Applied races.
+- Fault injection at transaction, durable-work, dispatch, evidence-persistence and restore-release boundaries.
+- Isolation from persistent user data and external side effects during tests.
+- Audit evidence separated from diagnostic output; forgotten plaintext MUST NOT be retained in logs, traces or test artifacts.
 
-The repository currently has no Rust implementation workspace. The following are **target commands** for the proposed future workspace; they are not runnable or claimed as passing today.
+The environment MUST be capable of demonstrating the frozen transaction boundary, authority separation, recovery behavior and restore fencing. A simulated environment or test-only authority MUST NOT be used to claim production integration, physical-erasure completion or operational readiness.
 
-```bash
+## 10. Architectural acceptance criteria / 架构验收标准
+
+Command-level build, run and test instructions are outside the scope of this architecture document. This section defines architectural acceptance outcomes only; implementation-specific procedures MUST be maintained with the implementation and MUST NOT be treated as additional architecture decisions.
+
+Acceptance MUST demonstrate:
+
+1. **Frozen topology:** The implementation follows the approved workspace dependency DAG, ownership boundaries and permitted dependency directions.
+2. **Single-file storage:** All Phase 1 canonical and required control state use `brain.sqlite`; governed writes use the single `SqliteUnitOfWork` transaction boundary without nested transactions, implicit second connections or independent commits.
+3. **Authority separation:** D, I, Storage, G and other Owners retain their specified semantic responsibilities. Physical co-location does not merge authorities.
+4. **Durability and idempotency:** Durable acceptance, work execution, outbox handling and canonical commit preserve stable logical identity and recover indeterminate outcomes without converting UNKNOWN into success.
+5. **Forget and authorization safety:** Concurrent reads, writes, indexing, publication and disclosure fail closed when current authorization or Forget evidence is missing, stale or indeterminate.
+6. **Applied correctness:** A Full Applied outcome is supported by the exact required G, C, H, I, D, COC and Storage evidence; dispatch or acknowledgement alone is insufficient.
+7. **Recovery and restore:** Crash recovery and restore establish current control high-waters before workers, projections or serving are released, and cannot resurrect forgotten content.
+8. **Evidence quality:** Fault schedules, durable states, invariant assertions, relevant evidence references and unresolved limitations are reviewable. Skipped or disabled critical scenarios are disclosed.
+
+The acceptance scope remains governed by the minimum vertical slice in §6, durable work and outbox invariants in §7, exit criteria in §12, and applicable frozen V3 requirements and gates.
+
+A successful implementation-level check is supporting evidence only. Acceptance requires review of the asserted invariants and observed durable outcomes; no command result by itself establishes architectural conformance.
+
 # Formatting and static checks
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -350,17 +380,20 @@ A command exiting zero is necessary but not sufficient; independent reviewers mu
 
 ## 12. Exit criteria / 退出条件
 
-This proposal becomes implementation-ready only after:
-1. B Fact/Claim ADR decision or an approved typed neutral candidate boundary for the first slice.
-2. D/Storage exact L1 anchor schema, row ownership, transaction operation and L4 profile acceptance.
-3. I authorization/PermissionEpoch/CommitAuthorizationReceipt integration and fail-closed PEP tests.
-4. D/I/E/F Forget producer inventory, barrier and target completion evidence acceptance.
-5. G/C/H Applied exact binding, CSubmitOutcome and H evidence schema acceptance.
-6. COC/JF-10 same-GID applicability and physical proof contract acceptance.
-7. Bilingual normative parity and source-of-truth publication.
-8. Executable 20-scenario fault matrix and restore anti-rollback tests.
-9. Independent review against all six non-negotiable authorities.
+This proposal may be considered aligned with the approved Phase 1 architecture only when the following conditions are demonstrated:
 
-**Disposition: modular Rust monolith + one per-authority SQL serialization domain + SQL work/outbox + native lexical retrieval is the minimum candidate. No physical database, product stack or production topology is frozen.**
+1. B Fact/Claim semantics have an approved decision or the first slice uses an approved typed neutral-candidate boundary without asserting unresolved canonical semantics.
+2. D and Storage demonstrate the OD-01 single physical `brain.sqlite` layout, exact ownership boundaries, and one coordinated write transaction through `SqliteUnitOfWork`.
+3. The workspace member inventory, ownership and dependency edges conform to the frozen V3 contract; no competing crate decomposition or dependency graph is introduced.
+4. I authorization, PermissionEpoch, commit authorization evidence and fail-closed PEP behavior are integrated and demonstrated at the protected operation boundaries.
+5. D, I, E and F demonstrate Forget producer inventory, admission/fence ordering, barriers, target completion evidence and the required distinction between canonical suppression and physical cleanup.
+6. G, C and H demonstrate exact Applied evidence binding, CSubmitOutcome and authenticated Adapter evidence without treating delivery acknowledgement as Applied.
+7. Applicable COC and Storage recovery and prepared-participant obligations are demonstrated, including indeterminate outcomes and restore fencing.
+8. Bilingual normative parity and source-of-truth publication are established.
+9. The required fault scenarios, concurrency races and restore anti-rollback behavior have executable evidence and independent review.
+10. Independent review confirms conformance with the non-negotiable authority boundaries and the applicable frozen V3 requirements.
 
-**处置结论：模块化 Rust 单体 + 每 Authority 一个 SQL 序列化域 + SQL Work/Outbox + 原生全文检索，是当前最小候选方案。没有冻结物理数据库、产品栈或生产拓扑。**
+The Phase 1 physical database decision is not an exit criterion awaiting selection: OD-01 has already approved one physical SQLite file, `brain.sqlite`. What remains is implementation conformance, operational calibration and evidence-based acceptance. No PostgreSQL or multi-file alternative is implied.
+
+**Disposition: Phase 1 uses one physical SQLite file (`brain.sqlite`), one coordinated SQLite write transaction boundary, and the workspace dependency architecture frozen by V3. Implementation readiness and production claims remain conditional on the required conformance and safety evidence.**
+

@@ -144,14 +144,21 @@ IControlHighWaterProof is accepted as a technical boundary by I, but proof API, 
 
 ### 6.2 Required restore order
 
-1. Restore to isolated target; no public listener, authoritative read/write, cache/index rebuild, Adapter reconnect or content serving.
-2. Verify base backup, timeline and all WAL through exact target LSN; fence old primary before promotion.
-3. Verify and replay current COC committed prefix; gaps or stale epochs block.
-4. Obtain fresh I proofs for every affected PolicyDomainRef and current inventory/target seals; stale epoch, missing seal or registry gap blocks.
-5. Obtain fresh D Forget high-water proof covering all relevant operations, full lineage and producer barriers; open/unknown work blocks.
-6. Enumerate every Storage prepared participant and resolve by the same immutable GID/DB incarnation tuple; never infer terminality from absence in a local prepared-XID view.
-7. Reconcile VisibilityPointer, PublicationReceipt, outcome and outbox; no pointer without exact D/I evidence.
-8. Issue Storage RestoreReconciliationReceipt, then separately revalidate current owner serving gates. A restore receipt alone does not authorize serving.
+A restored environment MUST remain isolated and unavailable for authoritative reads, writes, publication, cache or index serving, Adapter reconnection, and content disclosure until all required restore proofs have been established.
+
+The following conditions are mandatory before serving is permitted:
+
+1. **Backup integrity and recovery boundary:** The restored state MUST be attributable to a verified backup and a complete, consistent recovery boundary. An unfenced former primary or an unverified recovery history MUST NOT become authoritative.
+2. **COC consistency:** The applicable committed COC prefix MUST be established. Missing, conflicting, incomplete or indeterminate commit history MUST block serving.
+3. **I authorization currentness:** Fresh I-issued proofs MUST establish current authorization state for every affected PolicyDomainRef, including applicable inventory and target seals. Stale epochs, missing seals or incomplete registry knowledge MUST block serving.
+4. **D Forget currentness:** Fresh D-issued Forget high-water evidence MUST cover all applicable Forget operations, target lineage and producer barriers. D remains the exclusive authority for Forget fences and commit cursors. Unknown or unresolved work MUST block serving.
+5. **Storage participant resolution:** Every applicable prepared participant MUST have an authoritative terminal resolution bound to its immutable transaction identity and database incarnation. Absence from a local participant view MUST NOT be interpreted as proof of completion or non-participation.
+6. **Visibility consistency:** Any restored visibility or publication state MUST be supported by matching authoritative D and I evidence and applicable transaction outcomes. Unproven visibility MUST remain suppressed.
+7. **Independent serving authorization:** Completion of restore reconciliation MUST NOT itself grant permission to serve. Current owner-specific authorization, Forget visibility and Storage serving conditions MUST independently hold.
+
+Restore MUST NOT resurrect forgotten content, roll back authoritative Forget or revocation state, or treat an unknown recovery outcome as successful.
+
+Canonical suppression and global physical cleanup remain distinct: satisfying D's canonical suppression conditions does not establish global physical erasure or I's global Forget completion.
 
 ## 7. Adversarial race and fault-injection matrix / 对抗性竞争与故障注入矩阵
 

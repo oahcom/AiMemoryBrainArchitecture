@@ -161,3 +161,6 @@ PR #124 合并后的当前 main HEAD 为 `e8d5e5e374627ac0c472d2bb179e8e940cc6a6
 PR #124 已合并修正后的当前性补充记录，合并提交为 `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de`。Draft PR #125 从 #124 合并前的旧基线再次复制该补充文件，存在当前性陈述不一致，现由本主线刷新取代，不应合并。
 
 本次刷新没有新增 Owner 或治理验收。B0-B6 维持 §4.3 所记录状态。H-ADE-001/H-ADE-003 候选代码仍待精确 Head CI 与 Owner 集成验证；H-ADE-002、G 消费者验收、G Applied 持久化/恢复和生产信任仍开放。不得据此批准 Full Applied、Wire Freeze、Gate Release 或生产启用。
+
+**Subsequent review-baseline clarification (2026-12-06):** The review baseline for the present review is `40afc35eb83761aa0f64dac893198bb064542a49`. This is a baseline reference only; none of the repository-tree observations, PR dispositions, CI results, remediation stages, or governance and acceptance statements in this 2026-11-18 addendum have been re-read, re-run, or otherwise revalidated against that baseline. All statements above—including the stated `e8d5e5e374627ac0c472d2bb179e8e940cc6a6de` main HEAD and the dispositions of PRs #89, #99, #101, #103, #104, #106, #107, #118, #119, #120, #121, #122, #124 and #125—remain historical observations bounded to the evidence and snapshot dates recorded in this addendum. They must not be interpreted as assertions of current PR state, current main HEAD, current CI status, or current Owner acceptance. No later status, SHA, or acceptance is asserted here.
+

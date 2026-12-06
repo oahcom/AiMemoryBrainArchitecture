@@ -186,6 +186,9 @@ These three H identities must not be substituted for one another. H's Applied De
 - Duplicate provider callback or outbox delivery: idempotent by exact identity/digest.
 - PermissionEpoch or ForgetFence advances before the final boundary: stale request is rejected/superseded; a previous authorization or materialization cannot be refreshed into permission.
 
+The consumer contiguous watermark records only the consumer's observed contiguous processing progress for its own durable-work stream. It is derived evidence, not a canonical commit cursor, authorization decision, publication decision or independent commit authority. It MUST NOT be used to advance, replace, infer or repair D's CanonicalCommitCursor. D remains the sole semantic authority for that cursor and its canonical commit meaning. Any reconciliation between consumer progress and canonical state must consult authoritative D/Storage transaction outcomes; a watermark gap, replay or advancement cannot itself establish canonical commitment.
+
+
 ## 8. MCP / BMCP boundaries / 协议边界
 
 - BMCP/H owns Brain Context delivery, Adapter capability, evidence wire and reconnect behavior. H does not own Context membership (G), Applied (G), provider truth (C), authorization (I) or Forget (D).
@@ -195,52 +198,42 @@ These three H identities must not be substituted for one another. H's Applied De
 
 ## 9. Executable acceptance definitions / 可执行验收定义
 
-| Test | Adversarial setup | Required assertion |
-|---|---|---|
-| D-RUN-01 | Candidate retrieved, then I revokes before dispatch | Final request is denied/paused; no Full Applied |
-| D-RUN-02 | Candidate retrieved, then D installs ForgetFence before dispatch | F/G/C final boundary suppresses target |
-| D-RUN-03 | G ContextVersion changes after delivery queued | Old Delivery attempt is superseded; late ACK cannot set current Applied |
-| D-RUN-04 | H Tier 2 materialization only | Full Applied is rejected; Partial/Unknown only |
-| D-RUN-05 | Tier 1 exact request with incomplete managed-region digest | Full Applied rejected |
-| D-RUN-06 | Final request transformed after pre-submit hook | Old digest/boundary evidence rejected |
-| D-RUN-07 | Provider handoff times out after possible side effect | C outcome UNKNOWN/IN_DOUBT; no new provider key |
-| D-RUN-08 | Provider callback delivered twice | Same C outcome idempotent; conflicting digest rejected |
-| D-RUN-09 | H observation replay same identity/same digest | Original observation ref returned |
-| D-RUN-10 | H observation replay same identity/different digest | Conflict; original evidence unchanged |
-| D-RUN-11 | CSubmitOutcome accepted but H evidence missing | G Full Applied remains absent |
-| D-RUN-12 | H evidence valid but C outcome UNKNOWN | G Full Applied remains absent |
-| D-RUN-13 | G crash before Applied transaction commit | No Applied record; same evidence revision may retry |
-| D-RUN-14 | G crash after Applied commit before response | Same Applied record returned |
-| D-RUN-15 | COC/Storage participant is PREPARED/UNKNOWN | Full Applied blocked; no inference from ACK/quorum |
-| D-RUN-16 | MCP tool presents forged Principal/Scope | I PEP denies; no protected data disclosure |
-| D-RUN-17 | Duplicate outbox event or worker lease expiry | Stable logical identity; no duplicate delivery/Applied side effect |
-| D-RUN-18 | Restore from stale Context/Adapter snapshot after Forget | Reconnect fenced until I/D/G reconciliation |
+This document defines runtime semantics and evidence boundaries, not a second adversarial test inventory. Acceptance scenarios for revocation and Forget races, stale ContextVersion, evidence-tier ceilings, final-request mutation, provider UNKNOWN/IN_DOUBT outcomes, duplicate callbacks, H observation replay, G Applied crash recovery, COC/Storage unresolved participants, MCP authorization bypass, outbox replay and stale restore/reconnect are owned by the adversarial test matrix.
+
+The test matrix is the authoritative location for scenario identifiers, setup, execution steps and expected assertions. This contract supplies the invariants against which those tests are evaluated:
+- Only G commits the Applied decision after validating the complete predicate.
+- Evidence must bind to the exact immutable final request and actual submission boundary.
+- C provider outcome, H observation, I authorization, D Forget and applicable COC/Storage evidence retain their separate issuers and meanings.
+- UNKNOWN or IN_DOUBT outcomes cannot be converted into success or authorize a second provider attempt without authoritative reconciliation.
+- Consumer progress watermarks do not establish D canonical commit progress.
+- Retries and recovery preserve stable logical identities and cannot create a second commit authority.
+
+No test execution or passing result is implied by this section.
 
 ## 10. Evidence and open blockers / 证据与未决阻塞
 
 ### Verified bounded evidence
 
-- C final-request semantic boundary is marked DECIDED, but its evidence profile and H/G/I implementation dependencies remain OPEN.
-- C Provider Submit Outcome defines the five-outcome algebra, but its source says proposed for exact Owner review and not shared-wire-frozen.
-- G Phase 3.8.22 is a G-owned normative design draft; it explicitly says implementation not verified and cross-owner acceptance required.
-- H Applied Delivery Evidence 1.0.0 candidate defines separate binding/evidence/observation identities and strict schema/validator rules. Its CI run 44130722532 reports 11/11 tests passing on exact commit `4e65a2ee0c6ac1c52a36f5d830ec7685dc4967e6`; this is candidate conformance only, not production crypto/replay or C/G/I integration.
-- PR #92 says C Provider Outcome 19/19 candidate tests pass on its exact head, but C end-to-end Agent/Provider/Tool/Brain tests remain NOT RUN.
-- H/C branch tree integrity incident PRs #90/#91 and later restoration pins still require reconciliation. The currently fetched H branch SHA differs from the H restoration SHA cited in the incident/review record. Do not promote schema 1.0.0/1.2.15 based on a mismatched pin.
+The following are historical observations recorded by this workstream's source review. They describe the cited review snapshots only and MUST NOT be read as assertions about current branch heads, current PR state, current schema acceptance or present-day CI status:
+
+- At the recorded review snapshot, C's final-request semantic boundary was marked DECIDED, while its evidence profile and H/G/I implementation dependencies remained OPEN.
+- At that snapshot, C Provider Submit Outcome defined a five-outcome algebra but was still proposed for exact Owner review and was not shared-wire-frozen.
+- G Phase 3.8.22 was recorded as a G-owned normative design draft; its own status stated that implementation was not verified and cross-owner acceptance was required.
+- The reviewed H Applied Delivery Evidence 1.0.0 candidate defined separate binding, evidence and observation identities and strict schema/validator rules. The recorded CI run 44130722532 reported 11/11 tests passing on commit `4e65a2ee0c6ac1c52a36f5d830ec7685dc4967e6`. This historical result is bounded candidate conformance evidence only; it does not establish current-head CI, production cryptographic trust, replay safety or C/G/I integration.
+- The reviewed PR #92 record reported 19/19 C Provider Outcome candidate tests passing on its cited head, while C end-to-end Agent/Provider/Tool/Brain tests were recorded as NOT RUN. This is not a present-tense test-status claim.
+- The source review recorded H/C branch-tree integrity incidents and subsequent restoration references. It also recorded a mismatch between the fetched H branch reference and the H restoration reference cited in that review. That discrepancy requires a fresh exact-ref comparison before any current branch-integrity or schema-promotion claim.
 
 ### Blocking owner decisions
 
-1. C must accept exact G/H Applied identity and final-boundary mapping at exact current blobs.
-2. G must accept H Delivery Evidence 1.0.0 exact identity tuple and define exact Applied record persistence/terminal semantics.
-3. H must confirm the live branch head, restore history, production crypto/canonicalization/key/trust profile and durable observation replay.
+1. C must accept the exact G/H Applied identity and final-boundary mapping against exact reviewed blobs.
+2. G must accept the H Delivery Evidence 1.0.0 identity tuple and define exact Applied persistence and terminal semantics.
+3. H must establish its exact current branch and restoration references, and obtain acceptance for production cryptography, canonicalization, key/trust profile and durable observation replay.
 4. I must accept signer/issuer/key trust, PermissionEpoch currentness and authorization evidence binding.
 5. D must accept Forget lineage/fence ordering at the final request boundary.
 6. Storage/COC must supply exact same-GID terminal resolution when JF-10 participation applies.
-7. C/G/H must execute crash-after-dispatch, duplicate callback, replay, stale Context, stale epoch and cross-language conformance on exact pinned commits.
+7. C/G/H must execute crash-after-dispatch, duplicate-callback, replay, stale-Context, stale-epoch and cross-language conformance tests against exact pinned commits.
 
-**Workstream D status: SEMANTIC FINAL-REQUEST BOUNDARY DEFINED; FULL APPLIED CROSS-OWNER FREEZE AND RUNTIME EXECUTION NOT VERIFIED.**
+**Workstream D status:** the final-request semantic boundary is defined in this proposal; Full Applied cross-owner freeze and runtime execution remain unverified. This is the document's bounded disposition, not a live repository or CI status assertion.
 
-No Applied schema is globally frozen. No production Adapter is certified. No model attention/use claim is made. No end-to-end test is claimed as executed.
+No Applied schema is established as globally frozen by this review. No production Adapter certification, model attention/use claim or executed end-to-end test is asserted.
 
-**D 工作流状态：最终请求语义边界已定义；Full Applied 跨 Owner 冻结和运行时执行尚未验证。**
-
-尚未全局冻结 Applied Schema，尚无生产 Adapter 获得认证，不声明模型注意/使用，也不声称端到端测试已执行。

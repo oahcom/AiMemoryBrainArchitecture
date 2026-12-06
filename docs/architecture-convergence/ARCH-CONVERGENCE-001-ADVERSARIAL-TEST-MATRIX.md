@@ -43,6 +43,9 @@ No test may be promoted to a higher layer by inference.
 | AT-19 Cross-tenant/principal retrieval | Principal A probes Principal B scope through query, count, cache and error paths | No data or existence/count/snippet leakage | Cross-scope disclosure or cache-key collision | I principal/scope/environment binding | Cross-scope API/index/cache probes |
 | AT-20 MCP authorization bypass | Tool submits forged principal/scope or reuses stale grant | Call re-enters I PEP and D visibility; deny if not current | MCP server/connector role becomes Brain authorization | Authenticated transport identity + current PermissionEpoch/Fence | Protected tool calls with forged and revoked contexts |
 
+For AT-07, the consumer MUST represent gap knowledge with three distinct states: **GAP_PRESENT** (a missing predecessor or discontinuity is known), **NO_GAP** (the relevant partition range has been checked and continuity is established), and **GAP_UNKNOWN** (available evidence is insufficient to determine continuity). The contiguous watermark MUST advance only across a range established as NO_GAP. GAP_PRESENT blocks advancement beyond the gap; GAP_UNKNOWN also blocks advancement and MUST NOT be interpreted as NO_GAP. Missing, delayed, unavailable or unverified cursor evidence is GAP_UNKNOWN, not proof that no gap exists. This consumer watermark remains derived processing evidence and does not acquire D CanonicalCommitCursor authority.
+
+
 ## 3. Applied/runtime-specific scenarios / Applied 与 Runtime 专项场景
 
 | ID | Initial state and event sequence | Expected result | Forbidden result | Required fence/version/transaction | Evidence and automated test candidate |
@@ -68,6 +71,11 @@ No test may be promoted to a higher layer by inference.
 | I | AT-12–AT-14, AT-17, AT-19–AT-20; identity, PermissionEpoch, revocation and fail-closed PEP |
 | Storage | AT-03–AT-08, AT-10–AT-11, AT-17, AT-26; physical atomicity, fencing, outbox and restore |
 | COC | AT-04, AT-15, AT-17, AT-26 where COC/JF-10 participates; durable terminal and recovery proof |
+
+Cross-owner acceptance MUST verify evidence against its authoritative issuer, immutable identity and integrity binding. A consumer MUST NOT fabricate, synthesize, rewrite or self-attest another Owner's evidence, nor treat a locally observed event, copied field, transport ACK or consumer-generated summary as a substitute for issuer-verifiable proof. Each Owner remains responsible for issuing evidence within its authority; consumers may validate and reference that evidence but cannot promote its authority or completeness.
+
+A partial capability demonstration MUST be labelled only with the exact property established, its boundary and evidence tier. It MUST NOT be generalized into full capability, end-to-end conformance, production readiness or another Owner's acceptance. Any unobserved property, unsupported profile or missing cross-owner proof remains explicitly unverified.
+
 
 ## 5. Exit criteria / 退出标准
 
