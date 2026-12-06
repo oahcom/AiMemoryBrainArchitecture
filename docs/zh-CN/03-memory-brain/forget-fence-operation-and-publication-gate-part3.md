@@ -1,10 +1,12 @@
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：DEREFERENCED — 保留历史源 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5`；当前仓库不存在可解析的规范性源文件。
+- 源文件版本：根级规范源 `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前存在（77,668 字节；627 行）。历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 保留为谱系证据，不表示规范源已经缺失。
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
-- 源规范：DEREFERENCED — 原规范源路径 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 在当前 main tree 中不存在；替代物：[英文对照版](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)（Blob `93b9485c21f83e9072f1771df993cff90b4b55a0`；仅为对照文本，不是规范性替代源）。
+- 源规范：本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
+
+# Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
 
 **Owner：** Session D — Memory Brain Principal Architect  
 **状态：** D 拥有的领域语义为 DECIDED；E/Storage 执行、I 授权新鲜度和跨模块一致性为 OPEN。  
