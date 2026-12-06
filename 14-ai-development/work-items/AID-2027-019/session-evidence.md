@@ -202,27 +202,43 @@ Issue #2877 的真实正文也已读取。其三个关键字段确实是：
 我不会修改这个 Issue。
 ```
 
+## Claim binding
+
+Claim reference: refs/heads/aid-claims/AID-2027-019
+
+Binding event: refs/heads/aid-claim-events/AID-2027-019/20261206T100844Z-84397365fbd8
+
+Binding result: PR_BOUND AID-2027-019 -> #2885. The immutable claim record was not modified; the binding is an appended event.
+
 ## Validation status
 
 Repository source inspection: completed.
 
-Local document-management validation: NOT_RUN.
+Local document-management validation: PASS. `python scripts/check_document_management.py --require-changed origin/main` returned rc=0 with `PASS (incremental): no GOV-DOC-002 violations`.
 
-Approved-status provenance validation: NOT_RUN.
+Approved-status provenance validation: pre-existing main-tree findings only. The checker reports `CHANGED`/`NEW` for `01-system-architecture/governance/TYPE_OWNERSHIP{,.en}.md` and `13-engineering-decisions/architecture-freeze-v3-contract{,.en}.md`; the four paths changed by this work item appear only as `RETIRED`, which the checker permits.
 
-Bilingual documentation validation: NOT_RUN.
+Bilingual documentation validation: PASS with `BILINGUAL-MANIFEST: COMPLETE`; rc=0, `PASS (8 changed paths inspected)`.
 
-Work-item manifest validation: NOT_RUN.
+Work-item manifest validation: this manifest is clean. The checker exits non-zero only for pre-existing invalid manifests elsewhere.
 
-Generated index validation: NOT_RUN.
+Generated index validation: PASS, `INDEX.md is up to date`.
 
-Markdown link integrity: NOT_RUN.
+Markdown link integrity: PASS, `4 pre-existing dangling references`.
 
-Owner-governance traceability: NOT_RUN.
+Owner-governance traceability: this work item is clean. The checker's non-zero exit comes from the pre-existing `01-system-architecture/governance/TYPE_OWNERSHIP.md` finding on the base tree.
 
-Session Evidence Gate: NOT_RUN.
+Prompt-to-commit trace: PASS on the reviewed head; the work item is registered under the narrow first-registration exception with an immutable prompt blob pin and no implementation commit.
+
+Work-item claim uniqueness: this work item is clean. The remaining violation names `AID-2027-020` only, which is outside this work item's scope.
+
+Session Evidence Gate: PRESENT on the reviewed head.
 
 Independent exact-HEAD review: PENDING.
+
+## Frozen head
+
+This record is committed inside the head it describes. A committed file cannot contain the 40-character SHA of the commit that contains it, so the frozen head SHA is recorded in PR #2885 and in the review evidence comment, and this section intentionally carries no self-referential SHA.
 
 ## Session role / use case completion
 
