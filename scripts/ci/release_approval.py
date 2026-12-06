@@ -27,6 +27,14 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "release-owners.json"
+DEFAULT_REQUIRED_CONTEXTS_PATH = (
+    Path(__file__).resolve().parent
+    / "config"
+    / "main-required-contexts.json"
+)
+REQUIRED_CONTEXTS_REPO_PATH = (
+    "scripts/ci/config/main-required-contexts.json"
+)
 
 APPROVAL_BLOCK_RE = re.compile(
     r"AIMBA_RELEASE_APPROVAL\s*:\s*(?P<body>(?:(?!\s*AIMBA_RELEASE_APPROVAL\s*:)[^\n]*\n?){1,12})",
@@ -255,6 +263,168 @@ def _read_repo_file(repo_root: Path, rel_path: str, *, trusted_ref: str | None =
     return target.read_text(encoding="utf-8")
 
 
+def _normalize_pr_numbers(values: Sequence[int]) -> tuple[int, ...]:
+    """Normalize positive PR numbers and preserve first-occurrence order."""
+    result: list[int] = []
+    seen: set[int] = set()
+
+    for value in values:
+        if isinstance(value, bool):
+            raise ValueError(f"Invalid PR number: {value!r}")
+
+        if isinstance(value, int):
+            number = value
+        elif isinstance(value, str):
+            match = re.fullmatch(r"#?([1-9][0-9]*)", value.strip())
+            if not match:
+                raise ValueError(f"Invalid PR number: {value!r}")
+            number = int(match.group(1))
+        else:
+            raise ValueError(f"Invalid PR number: {value!r}")
+
+        if number <= 0:
+            raise ValueError(f"Invalid PR number: {value!r}")
+
+        if number not in seen:
+            seen.add(number)
+            result.append(number)
+
+    return tuple(result)
+
+
+def _load_required_status_checks(
+    repo_root: Path,
+    *,
+    trusted_ref: str | None = None,
+) -> tuple[str, ...]:
+    """Load the active main required-context inventory, failing closed on corruption."""
+    rel_path = REQUIRED_CONTEXTS_REPO_PATH
+
+    try:
+        if trusted_ref is not None:
+            ref = trusted_ref.strip()
+            if not ref or ref.startswith("-"):
+                raise ValueError(f"Invalid trusted Git ref: {trusted_ref!r}")
+
+            clean_rel = _validate_repo_relative_path(rel_path)
+            try:
+                proc = subprocess.run(
+                    ["git", "show", f"{ref}:{clean_rel.as_posix()}"],
+                    cwd=str(repo_root),
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+            except subprocess.CalledProcessError:
+                # Fall back only when the Git ref exists but the requested
+                # inventory path does not. An invalid ref remains an error.
+                ref_check = subprocess.run(
+                    ["git", "rev-parse", "--verify", ref],
+                    cwd=str(repo_root),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if ref_check.returncode != 0:
+                    raise
+                raise FileNotFoundError(
+                    f"Missing {rel_path} at trusted ref {ref}"
+                )
+
+            raw = proc.stdout
+        else:
+            clean_rel = _validate_repo_relative_path(
+                rel_path,
+                repo_root=repo_root,
+            )
+            target = repo_root / clean_rel
+            if not target.is_file():
+                raise FileNotFoundError(target)
+            raw = target.read_text(encoding="utf-8")
+
+    except FileNotFoundError:
+        if not DEFAULT_REQUIRED_CONTEXTS_PATH.is_file():
+            raise ValueError(
+                "Required-status-check inventory is missing from both "
+                f"the repository and module fallback: {rel_path}"
+            )
+
+        raw = DEFAULT_REQUIRED_CONTEXTS_PATH.read_text(
+            encoding="utf-8"
+        )
+
+    try:
+        data = json.loads(raw)
+    except (json.JSONDecodeError, TypeError) as exc:
+        raise ValueError(
+            "Invalid main-required-contexts.json JSON"
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise ValueError("Required-context inventory must be an object")
+
+    inventories = data.get("inventories")
+    if not isinstance(inventories, list):
+        raise ValueError("Required-context inventories must be a list")
+
+    active = [
+        item
+        for item in inventories
+        if isinstance(item, dict)
+        and item.get("effective_until") is None
+    ]
+
+    if not active:
+        raise ValueError(
+            "No active required-context inventory (effective_until is null)"
+        )
+
+    if len(active) == 1:
+        selected = active[0]
+    elif all(
+        isinstance(item.get("effective_from"), str)
+        and item["effective_from"].strip()
+        for item in active
+    ):
+        selected = max(active, key=lambda item: item["effective_from"])
+    else:
+        selected = active[-1]
+    contexts = selected.get("contexts")
+
+    if (
+        not isinstance(contexts, list)
+        or not contexts
+        or any(
+            not isinstance(item, str) or not item.strip()
+            for item in contexts
+        )
+    ):
+        raise ValueError(
+            "Active required-context inventory has invalid or empty contexts"
+        )
+
+    # Preserve inventory order while eliminating accidental duplicates.
+    return tuple(dict.fromkeys(item.strip() for item in contexts))
+
+
+def _validate_required_status_checks(
+    values: Sequence[str],
+) -> tuple[str, ...]:
+    """Validate an explicitly supplied required-status-check inventory."""
+    if isinstance(values, (str, bytes)):
+        raise ValueError("required_status_checks must be a non-empty sequence")
+
+    if not isinstance(values, Sequence) or not values:
+        raise ValueError("required_status_checks must be a non-empty sequence")
+
+    if any(not isinstance(item, str) or not item.strip() for item in values):
+        raise ValueError(
+            "required_status_checks must contain only non-empty strings"
+        )
+
+    return tuple(dict.fromkeys(item.strip() for item in values))
+
+
 def load_release_owners(config_path: Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
     data = json.loads(Path(config_path).read_text(encoding="utf-8"))
     if not isinstance(data, dict) or "owners" not in data or "chief_owner" not in data:
@@ -318,10 +488,17 @@ def build_owner_review_prompt(
     diff_summary: str,
     prior_module_approvals: Sequence[OwnerApproval] = (),
     trusted_ref: str | None = None,
+    integrated_prs: Sequence[int] | None = None,
+    candidate_prs: Sequence[int] | None = None,
+    required_status_checks: Sequence[str] | None = None,
 ) -> str:
     """Build a self-contained cold-start ChatGPT prompt reusing the repo baseline prompt."""
     spec = config["owners"][owner_id]
-    baseline_prompt = _read_repo_file(repo_root, spec["prompt_path"], trusted_ref=trusted_ref).strip()
+    baseline_prompt = _read_repo_file(
+        repo_root,
+        spec["prompt_path"],
+        trusted_ref=trusted_ref,
+    ).strip()
 
     role = spec["role"]
     is_chief = bool(spec.get("is_chief_owner"))
@@ -331,20 +508,109 @@ def build_owner_review_prompt(
         else f"MODULE OWNER RELEASE GATE — Owner {owner_id} (Stage 1)"
     )
 
+    # None means not explicitly classified. An empty sequence means
+    # explicitly empty. Preserve this distinction in the generated prompt.
+    included_numbers = _normalize_pr_numbers(pr_numbers)
+
+    integrated_numbers = (
+        None
+        if integrated_prs is None
+        else _normalize_pr_numbers(integrated_prs)
+    )
+    candidate_numbers = (
+        None
+        if candidate_prs is None
+        else _normalize_pr_numbers(candidate_prs)
+    )
+
+    if integrated_numbers is not None and candidate_numbers is not None:
+        overlap = set(integrated_numbers) & set(candidate_numbers)
+        if overlap:
+            raise ValueError(
+                "PRs cannot be both integrated and candidate PRs: "
+                + ", ".join(f"#{number}" for number in sorted(overlap))
+            )
+
+    if required_status_checks is None:
+        required_checks = _load_required_status_checks(
+            repo_root,
+            trusted_ref=trusted_ref,
+        )
+    else:
+        required_checks = _validate_required_status_checks(
+            required_status_checks
+        )
+
+    pr_list = (
+        ", ".join(f"#{n}" for n in included_numbers)
+        if included_numbers
+        else "(none)"
+    )
+
+    if integrated_numbers is None and candidate_numbers is None:
+        pr_classification = (
+            "The Included PRs above may contain either or both of these "
+            "categories; the existing caller supplies no per-PR classification:\n"
+            "- Integrated PRs: PRs already MERGED into the daytime "
+            "`release/YYYY-MM-DD` integration branch and already subject "
+            "to Phase 0 evidence audit. NEVER reject solely because their "
+            "GitHub state is not OPEN.\n"
+            "- Candidate PRs: PRs still OPEN on GitHub and rehearsed for "
+            "integration through `release-staging/YYYY-MM-DD`.\n"
+            "Do not infer an individual PR's category or GitHub state "
+            "without evidence."
+        )
+    else:
+        integrated_text = (
+            ", ".join(f"#{n}" for n in integrated_numbers)
+            if integrated_numbers
+            else "(none — explicitly empty)"
+        )
+        candidate_text = (
+            ", ".join(f"#{n}" for n in candidate_numbers)
+            if candidate_numbers
+            else "(none — explicitly empty)"
+        )
+
+        if integrated_numbers is None:
+            integrated_text = (
+                "(not separately supplied; do not infer classification)"
+            )
+        if candidate_numbers is None:
+            candidate_text = (
+                "(not separately supplied; do not infer classification)"
+            )
+
+        pr_classification = (
+            f"- Integrated PRs: {integrated_text}. These are MERGED into "
+            "`release/YYYY-MM-DD` and have undergone Phase 0 evidence audit. "
+            "Do not reject solely because they are not OPEN.\n"
+            f"- Candidate PRs: {candidate_text}. These remain OPEN on GitHub "
+            "and are rehearsed through `release-staging/YYYY-MM-DD`."
+        )
+
+    required_checks_text = "\n".join(
+        f"- `{context}`" for context in required_checks
+    )
+
     prior_block = ""
     if prior_module_approvals:
         lines = ["## Stage 1 Module Owner Approvals (B-I)"]
         for item in prior_module_approvals:
             lines.append(
                 f"- Owner {item.owner}: `{item.verdict}` "
-                f"(session=`{item.session_id}`, sha=`{item.release_sha[:12]}`) — {item.summary}"
+                f"(session=`{item.session_id}`, "
+                f"sha=`{item.release_sha[:12]}`) — {item.summary}"
             )
         prior_block = "\n".join(lines) + "\n\n"
 
-    pr_list = ", ".join(f"#{n}" for n in pr_numbers) if pr_numbers else "(none)"
-    files_preview = "\n".join(f"- `{f}`" for f in changed_files[:80])
+    files_preview = "\n".join(
+        f"- `{f}`" for f in changed_files[:80]
+    )
     if len(changed_files) > 80:
-        files_preview += f"\n- ... ({len(changed_files) - 80} more files)"
+        files_preview += (
+            f"\n- ... ({len(changed_files) - 80} more files)"
+        )
 
     return (
         f"{baseline_prompt}\n\n"
@@ -354,7 +620,25 @@ def build_owner_review_prompt(
         f"- Candidate Branch: `{release_branch}`\n"
         f"- Candidate HEAD SHA (must match verbatim): `{release_sha}`\n"
         f"- Included PRs: {pr_list}\n\n"
-        f"- Release Train Context: `{release_branch}` is the pre-promotion staging branch already merged with the included PRs and verified green on all required CI checks. Individual PRs intentionally remain OPEN on GitHub until Phase 2 atomic fast-forward promotion after Owner approval.\n\n"
+        f"## Release Train Context\n"
+        f"`release/YYYY-MM-DD` is the daytime integration branch. "
+        f"`release-staging/YYYY-MM-DD` is the rehearsal branch for "
+        f"candidate PR integration. These are distinct branch roles.\n"
+        f"{pr_classification}\n\n"
+        f"## Main Required Status Checks\n"
+        f"The following exact inventory is the configured main "
+        f"`required_status_checks` list:\n"
+        f"{required_checks_text}\n\n"
+        f"Only these listed contexts are treated as main required "
+        f"status checks for this review. Other checks, including "
+        f"`Repository hygiene`, may be useful informational evidence "
+        f"but are not substitutes for domain technical review and "
+        f"must NOT independently justify rejecting the release.\n"
+        f"This separation does NOT weaken review authority: reject any "
+        f"real code, architecture, security, or test defect within "
+        f"your domain, including a real defect in an already MERGED "
+        f"integrated PR. Populate the exact offending PR numbers in "
+        f"`rejected_prs`.\n\n"
         f"{prior_block}"
         f"## Changed Files (`main..{release_branch}`)\n"
         f"{files_preview}\n\n"
@@ -366,6 +650,17 @@ def build_owner_review_prompt(
         f"- Independently verify cross-PR semantic conflicts, architecture and security invariants, edge cases, reversibility/rollback safety, and test blind spots.\n"
         f"- Cite exact repository file paths, symbols, or named invariants in `summary` so the rationale is concrete and auditable.\n"
         f"- Reject and populate exact offending PR numbers in `rejected_prs` if ANY real defect or material unverified risk exists; do not approve on absence of a reproduced failure.\n\n"
+        f"## Single-Turn Automated Release Train Mode Override\n"
+        f"This is a single-turn, stateless automated Release Train Gate review. "
+        f"Use the supplied `release_sha`, `included_prs`, `changed_files`, "
+        f"and `diff_summary` as the authoritative review boundary for this turn. "
+        f"Do not stop for clarification, request additional human input, "
+        f"or output `INPUTS REQUIRED`. Review the available evidence within "
+        f"your assigned authority. If required evidence is genuinely missing, "
+        f"record the exact missing evidence and its impact, and return "
+        f"`verdict: REJECT` in the mandatory approval block. "
+        f"Regardless of APPROVE or REJECT, you MUST end with a valid "
+        f"`AIMBA_RELEASE_APPROVAL:` block. Never omit that block.\n\n"
         f"## Trusted Session ID Handling\n"
         f"If your own `so-mcp` session UUID is not directly visible in-context, write `session_id: NOT_AVAILABLE`. Never fabricate a session UUID; the trusted dispatcher binds your verified `session_id` automatically.\n\n"
         f"## Mandatory Output Contract\n"
