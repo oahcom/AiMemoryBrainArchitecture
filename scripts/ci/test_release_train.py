@@ -115,6 +115,7 @@ class ReleaseTrainTests(unittest.TestCase):
         responses = [json.dumps([item]), json.dumps([[record]]), json.dumps([[review]]), "c" * 40]
         with mock.patch.object(gh, "_run", side_effect=responses), \
              mock.patch.object(gh, "_git_remote") as fetch, \
+             mock.patch.object(rt, "_verify_git_tree_complete"), \
              mock.patch.object(rt, "_git_blob_at", side_effect=[baseline, baseline]):
             candidate = gh.list_ready_prs()[0]
         self.assertTrue(candidate.path_exemption_verified)
@@ -122,6 +123,7 @@ class ReleaseTrainTests(unittest.TestCase):
 
         with mock.patch.object(gh, "_run", side_effect=responses), \
              mock.patch.object(gh, "_git_remote"), \
+             mock.patch.object(rt, "_verify_git_tree_complete"), \
              mock.patch.object(rt, "_git_blob_at", side_effect=["d" * 40, baseline]):
             tampered = gh.list_ready_prs()[0]
         self.assertFalse(tampered.path_exemption_verified)
@@ -141,6 +143,14 @@ class ReleaseTrainTests(unittest.TestCase):
         with mock.patch.object(gh, "_run", side_effect=[json.dumps([item]), json.dumps([[record]])]):
             candidate = gh.list_ready_prs()[0]
         self.assertFalse(candidate.path_evidence_complete)
+
+    def test_owner_exemption_requires_complete_git_tree_traversal(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+        import scripts.ci.release_train as rt
+        with mock.patch.object(rt.subprocess, "run", return_value=SimpleNamespace(returncode=1, stderr=b"missing tree object")):
+            with self.assertRaisesRegex(RuntimeError, "Git tree is incomplete"):
+                rt._verify_git_tree_complete("a" * 40)
 
     def test_pure_arch_rename_delete_submodule_and_malformed_paths(self) -> None:
         for root in pap.FORBIDDEN_ROOTS:

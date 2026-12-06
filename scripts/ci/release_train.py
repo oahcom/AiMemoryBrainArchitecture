@@ -1196,6 +1196,8 @@ class GitHubCLI:
                             raise RuntimeError("main baseline SHA is missing or malformed")
                         self._git_remote(["fetch", "--no-tags", "origin", main_sha])
                         self._git_remote(["fetch", "--no-tags", "origin", head_sha])
+                        _verify_git_tree_complete(main_sha)
+                        _verify_git_tree_complete(head_sha)
                         baseline_blobs: Dict[str, str] = {}
                         head_blobs: Dict[str, str] = {}
                         for entry in forbidden_entries:
@@ -2336,6 +2338,19 @@ def _git_blob_at(commit: str, path: str) -> Optional[str]:
     return value if object_type.returncode == 0 and object_type.stdout.strip() == "blob" else None
 
 
+def _verify_git_tree_complete(commit: str) -> None:
+    """Traverse the full commit tree; a partial tree must never authorize an exemption."""
+    proc = subprocess.run(
+        ["git", "ls-tree", "-r", "-z", commit],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if proc.returncode:
+        detail = proc.stderr.decode("utf-8", "replace").strip()
+        raise RuntimeError(f"Git tree is incomplete for {commit}: {detail}")
+
+
 def _parse_name_status_z(raw: bytes) -> List[Dict[str, Any]]:
     fields = raw.split(b"\x00")
     if fields and fields[-1] == b"":
@@ -2397,6 +2412,8 @@ def _check_pure_arch_guard() -> int:
             raise RuntimeError("main baseline SHA is missing or malformed")
         _run_checked(["git", "fetch", "--no-tags", "origin", main_sha])
         _run_checked(["git", "cat-file", "-e", f"{main_sha}^{{commit}}"] )
+        _verify_git_tree_complete(main_sha)
+        _verify_git_tree_complete(head)
         baseline_blobs: Dict[str, str] = {}
         head_blobs: Dict[str, str] = {}
         for entry in entries:
