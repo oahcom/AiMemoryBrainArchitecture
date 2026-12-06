@@ -451,7 +451,7 @@ OpenTelemetry Rust 支持 Metrics、Logs 和 Traces，但采集时官方状态�
 - Release Tag 与 HEAD 可能不同；Evidence Register 记录了实际检查类型。精确 Dependency Pinning 延后到各 ADR。
 - 上述未验证项保持 **UNVERIFIED**；不得把案头研究、文档阅读或上游项目自身测试描述为 Brain 集成验证、性能通过或安全验收。
 
-## 9. Project Owner technology-review cross-check / 项目 Owner 技术审查交叉核对
+## 10. Project Owner technology-review cross-check / 项目 Owner 技术审查交叉核对
 
 The current B–I Owner branches contain TAR-AI-001 technology review reports. Their recommendations are consistent with the external project research at a high level: typed relational domain core (B), capability-tiered Agent integration and HTTP/local IPC (C), local transactional prototype with strict fence/publication ordering (D), DB outbox/workers rather than Kafka by default (E), structured + FTS5 first and ANN later (F), SQL tables/outbox for Context prototype (G), JSON/JCS + HTTP/IPC as interoperability candidates (H), and I-owned authorization/revocation/key/Forget governance (I).
 
@@ -466,13 +466,13 @@ Storage's current branch adds an important update: its serialization ADR Blob `1
 
 Storage 当前分支有重要更新：序列化 ADR Blob `1ef47d4e5711c7db73a24d249adf1992be1f6aa4` 的 2026-11-17 补充条款选择每个 Canonical Memory Authority 一个逻辑 Serializable Transaction Domain 作为 v1 规范档案，但范围仅限逻辑序列化，不选择数据库产品或实际部署。相同分支的 PostgreSQL 18.7 档案 Blob `0aabf66848dc97deee028c571183c0d7204008c0` 记录了 Prepared-XID 持久化/锁保留/重启、同步故障切换、物理恢复、ACK 丢失和 WAL PITR 的有限 CI PASS 子测试。Gate A 仍 PARTIAL PASS / OPEN；Gate B 修订协议需要聚焦精确 Owner 复审；Gate C 延后；JF-10 runtime P0 仍 OPEN，禁止生产激活。
 
-## 10. 完整中文版本 / Chinese Version
+## 11. 完整中文版本 / Chinese Version
 
-### 10.1 研究方法
+### 11.1 研究方法
 
 本研究直接检查外部项目 GitHub 仓库元数据、默认分支 Tree、关键实现文件、Release 元数据和官方文档。Tree SHA 标识实际检查的源码快照；Release Tag 用于可复现版本参考。滚动 main 不等于发布版本，正式选型必须固定 Tag/Commit。
 
-### 10.2 记忆架构项目
+### 11.2 记忆架构项目
 
 **Mem0**（v2.2.1，Apache-2.0，Python，Tree `f1791daa86d469249c9b002f62644d58a1eb96a0`）：`Memory.add()` 支持 user/agent/run Scope；开启 inference 时先取近期对话、检索旧 Memory，再由 LLM 抽取候选事实并决定 Add/Update/Delete。Embedding 和 Vector Store 通过 Adapter Factory 接入；SQLiteManager 用 SQLite 存历史和消息，核心 Memory Retrieval 由独立 Vector Store 提供。可借鉴分阶段 Extract→Retrieve→Compare→Propose、显式 Scope、向量后端适配；不能把向量行当 Canonical Truth，也不能把 LLM Add/Update/Delete 当生命周期权威。跨 SQL/Vector/Blob/Forget 的原子性未证明。
 
@@ -482,7 +482,7 @@ Storage 当前分支有重要更新：序列化 ADR Blob `1ef47d4e5711c7db73a24d
 
 **Hermes Agent**（v0.23.2+canary，MIT，Python，Tree `7c9b019ab5620d4c64e7b0de4aa45cbc24dea963`）：MemoryManager 管内建 Provider 和至多一个外部 Provider；Provider 按 Profile/Home 绑定，失败隔离；后台写入使用单 Worker Executor 和有界 Shutdown Drain。SQLite Session 持久化、Checkpoint、Backup/Restore 有独立代码和测试，Backup 使用 SQLite Backup API，避免只复制主 DB 而遗漏 WAL。可借鉴 Profile 隔离、有界后台任务、故障降级和真实备份测试；不能把 best-effort Provider Hook 当成 Brain Accepted Event 的持久性保证。
 
-### 10.3 Agent Runtime 与 Durable Workflow
+### 11.3 Agent Runtime 与 Durable Workflow
 
 **LangGraph**（1.2.22，MIT，Python，Tree `02f2c2e6c992ffccce9e9129781fdd04f015c6fa`）：明确区分短期 Thread Checkpoint 与跨 Thread Store；PostgreSQL Checkpointer 有 Checkpoint、Blob、Pending Writes 表、复合键、版本迁移和 Conformance Tests。可借鉴执行状态与长期领域记忆分离、持久化行为契约；不能把 Agent Graph Checkpoint 当 Canonical Memory。
 
@@ -492,13 +492,13 @@ Storage 当前分支有重要更新：序列化 ADR Blob `1ef47d4e5711c7db73a24d
 
 **PydanticAI/Rig**：PydanticAI 是 Python typed Agent/Tool 框架；Rig v0.46.0 是 Rust Agent/LLM 库。两者可用于 Agent 侧集成参考，不是 Brain Durable Workflow 或 Canonical Memory Store。Brain 应拥有自己的 Provider Port 和 Conformance。
 
-### 10.4 Event 与 Message
+### 11.4 Event 与 Message
 
 **NATS JetStream**（v2.15.3，Apache-2.0，Go，Tree `99cd69546eedb8450157ff0d104ffcfb23c69ec3`）：Stream 持久化消息，Consumer 保存 ACK/Delivery 状态，未确认消息可重投，支持 Replay。所谓 Exactly Once 由 Publisher Message-ID 去重窗口和 Consumer Double ACK 组成，是 Broker 交互范围内的保证，不代表任意 SQL/外部副作用 Exactly Once。首版优先 SQL Transactional Outbox + DB Worker；只有独立 Consumer、Replay、复制或实测吞吐需求成立时才引入 JetStream。
 
 Kafka/Redpanda 提供分区日志、Offset、Replay，但不自动解决跨 Brain SQL、Blob、Forget Barrier 的事务。Broker 内事务不能原子提交任意外部数据库业务副作用。
 
-### 10.5 Storage 与 Retrieval
+### 11.5 Storage 与 Retrieval
 
 SQLite WAL 允许 Reader 与 Writer 并行，但仍只有一个 Writer；WAL Index 依赖同主机共享内存，不能放在网络文件系统；长 Reader 可能阻塞 Checkpoint。PostgreSQL 使用 MVCC，并提供显式锁和 Serializable Isolation，但序列化冲突仍需 Retry。两者都不会自动把文件系统 Blob 与 SQL 提交变成同一原子事务。
 
@@ -506,13 +506,13 @@ FTS5 内置于 SQLite，支持 Tokenizer 和 BM25，部署最简单；中文、�
 
 Qdrant v1.20.2 是 Rust Server，支持 Dense/Sparse/Named Vector、Payload Filter、HNSW、Segment、Shard 和分布式部署；适合专用向量检索，不是 Canonical Store。LanceDB v0.42.0-beta.18 支持 Lance Columnar、向量/全文/Hybrid Retrieval，但当前版本 Beta；可作为派生检索库候选，不能替代事务领域数据库。
 
-### 10.6 Security 与 Observability
+### 11.6 Security 与 Observability
 
 Cedar 是 Rust 原生 Policy Language/Evaluator，支持 Schema Validation；适合作为嵌入式策略评估候选，但不负责身份签发、撤销传播、Inventory 或审计。OpenFGA/SpiceDB 是服务化 Zanzibar 风格关系授权，增加 API/DB/网络一致性边界。OPA/Rego/Wasm 可做通用策略分发，但 Host 仍要提供数据和执行环境。首版不应强制部署独立授权服务，I 决定语义。
 
 OpenTelemetry Rust 0.33.1 的 Signals 成熟度不同；当前官方状态需分别看 Metrics、Logs、Tracing。建议先用 Rust `tracing` API，Exporter 作为 Adapter，禁止默认将受保护 Memory 内容写入 Trace/Log。
 
-### 10.7 跨项目结论
+### 11.7 跨项目结论
 
 1. 成熟记忆系统以不同方式分离原始对话/Episode、抽取事实、索引和 Agent Context，没有一个项目直接提供 Brain 的完整 Canonical Authority + Temporal/Provenance + Forget + Applied 语义。
 2. LLM 适合抽取、实体解析和摘要建议；身份、Scope、权限、生命周期、提交顺序和 Forget 必须由确定性代码掌控。
@@ -523,17 +523,17 @@ OpenTelemetry Rust 0.33.1 的 Signals 成熟度不同；当前官方状态需分
 7. Search/Vector 是派生投影，必须可重建、可授权过滤、可 Forget 抑制。
 8. 应借鉴机制和 Conformance，而不是整体照搬单个产品架构。
 
-### 10.8 未验证项
+### 11.8 未验证项
 
 本任务没有运行 Brain 原型，也没有对上述系统进行集成测试、性能基准、跨平台构建或安全审计。所有性能、模型兼容、GPU 和部署结论均需目标硬件验证。以上结论属于历史案头研究；当前性与适用性须在正式选型时复核。
 
-## 11. Focused implementation-boundary verification / 实现边界重点核验
+## 12. Focused implementation-boundary verification / 实现边界重点核验
 
 The following official-document checks sharpen the integration boundaries. They are not Brain integration evidence.
 
 以下官方文档核验用于进一步明确集成边界，不构成 Brain 集成验证或本项目原型通过证据。
 
-### 11.1 PostgreSQL prepared transactions are a powerful but operationally sharp primitive
+### 12.1 PostgreSQL prepared transactions are a powerful but operationally sharp primitive
 
 PostgreSQL documents `PREPARE TRANSACTION` as a mechanism for external transaction managers. A prepared transaction is durable and can later be committed or rolled back from another session, but PostgreSQL warns that leaving prepared transactions open for long periods retains locks and interferes with VACUUM. Therefore a Brain JF-10 implementation would need bounded prepare-to-decision time, durable coordinator ownership, orphan detection, operator recovery and a tested UNKNOWN/private behavior. Merely enabling `max_prepared_transactions` is not a protocol.
 
@@ -542,7 +542,7 @@ Sources: https://www.postgresql.org/docs/18/sql-prepare-transaction.html ; https
 **中文对应**
 PostgreSQL 将 `PREPARE TRANSACTION` 定义为供外部 Transaction Manager 使用的机制。Prepared Transaction 具有持久性，之后可由另一个 Session Commit 或 Rollback；但 PostgreSQL 警告，长期保留 Prepared Transaction 会持有 Lock 并干扰 VACUUM。因此 Brain 的 JF-10 实现必须具备有界的 Prepare-to-Decision 时间、持久 Coordinator Ownership、Orphan Detection、Operator Recovery，以及经过测试的 UNKNOWN/Private 行为。仅启用 `max_prepared_transactions` 并不构成协议。
 
-### 11.2 SQLite WAL is appropriate only inside a narrow physical envelope
+### 12.2 SQLite WAL is appropriate only inside a narrow physical envelope
 
 SQLite WAL allows readers and a writer to overlap but still serializes writers. Its wal-index uses shared memory, requiring all participating processes to be on the same host; WAL is not supported when clients on different machines access a network filesystem. SQLite remains a reasonable local prototype candidate only if Brain's selected Storage topology is single-host and the serialized writer/fence protocol is proven under crash and concurrency tests.
 
@@ -551,7 +551,7 @@ Source: https://www.sqlite.org/wal.html
 **中文对应**
 SQLite WAL 允许 Reader 与 Writer 重叠执行，但仍会串行化 Writer。其 wal-index 使用共享内存，要求所有参与进程位于同一主机；不同机器上的客户端通过 Network Filesystem 访问时不支持 WAL。只有当 Brain 选定的 Storage Topology 是单主机，并且 Serialized Writer/Fence Protocol 已通过 Crash/Concurrency Test 证明时，SQLite 才仍是合理的本地原型候选。
 
-### 11.3 Durable workflow replay requires deterministic workflow code
+### 12.3 Durable workflow replay requires deterministic workflow code
 
 Temporal's Event History is the ordered record used to replay Workflow code and reconstruct state. Decisions must be replay-deterministic; time, randomness and external effects must be mediated by replay-safe APIs or Activities. This is valuable for long-running compilation/maintenance work, but the workflow engine's history does not become Brain's Canonical Memory ledger and does not atomically close the Forget/publication race.
 
@@ -560,7 +560,7 @@ Source: https://docs.temporal.io/workflows
 **中文对应**
 Temporal Event History 是按序记录，用于重放 Workflow Code 并重建状态。决策必须满足 Replay Determinism；时间、随机数和外部副作用必须通过 Replay-safe API 或 Activity 中介。该能力适合长时间编译/维护任务，但 Workflow Engine History 不会因此成为 Brain Canonical Memory Ledger，也不会原子关闭 Forget/Publication Race。
 
-### 11.4 Broker delivery semantics do not eliminate domain idempotency
+### 12.4 Broker delivery semantics do not eliminate domain idempotency
 
 JetStream adds persistence, replay and at-least-once delivery to NATS. Publish acknowledgements and consumer acknowledgements still have failure windows in which a sender may retry or a consumer may receive a message again. The application must keep idempotent operation identity and durable deduplication in the owning transaction domain; a broker's "exactly once" feature label must be scoped to its documented broker boundary.
 
@@ -569,7 +569,7 @@ Source: https://docs.nats.io/concepts/jetstream
 **中文对应**
 JetStream 为 NATS 增加持久化、Replay 和 At-least-once Delivery。Publish ACK 与 Consumer ACK 仍存在失败窗口，发送方可能重试，Consumer 也可能再次收到消息。应用必须在拥有该业务操作的事务域中保存幂等 Operation Identity 和持久化 Deduplication；Broker 的 “Exactly Once” 功能标签必须严格限定在其文档描述的 Broker Boundary 内。
 
-### 11.5 Filtered ANN is a workload-specific retrieval capability, not an access-control boundary
+### 12.5 Filtered ANN is a workload-specific retrieval capability, not an access-control boundary
 
 Qdrant uses HNSW for dense vector search and supports filter-aware indexing through payload indexes and filterable HNSW edges. The docs emphasize indexing fields used in filters and note that strict or combined filters affect query strategy/recall. Brain must test recall under actual Scope/tenant/time/Forget filters and still enforce authorization and visibility in the authoritative read path. A vector store must remain a derived projection.
 
@@ -578,7 +578,7 @@ Sources: https://qdrant.tech/documentation/manage-data/indexing/ ; https://qdran
 **中文对应**
 Qdrant 使用 HNSW 进行 Dense Vector Search，并通过 Payload Index 和可过滤 HNSW Edge 支持 Filter-aware Indexing。官方文档强调应为 Filter 字段建立索引，并指出严格或组合过滤会影响 Query Strategy/Recall。Brain 必须在真实 Scope/Tenant/Time/Forget Filter 下测试 Recall，并仍在权威读取路径执行 Authorization/Visibility Enforcement。Vector Store 必须保持为 Derived Projection，不能成为访问控制边界。
 
-### 11.6 Embedded policy evaluation still depends on host-owned identity and entity data
+### 12.6 Embedded policy evaluation still depends on host-owned identity and entity data
 
 Cedar evaluates authorization using Principal, Action, Resource and Context; default behavior is deny unless a Permit policy grants access. Evaluation errors are diagnostically visible. This makes Cedar a plausible embedded policy engine candidate, not a complete identity or revocation system: Brain still owns trusted identity binding, entity freshness, Scope mapping, revocation and audit evidence.
 
@@ -587,7 +587,7 @@ Source: https://docs.cedarpolicy.com/auth/authorization.html
 **中文对应**
 Cedar 使用 Principal、Action、Resource 和 Context 评估授权；除非 Permit Policy 授予访问，否则默认 Deny。Evaluation Error 可用于诊断。这使 Cedar 成为合理的 Embedded Policy Engine 候选，却不构成完整 Identity/Revocation System：Brain 仍拥有 Trusted Identity Binding、Entity Freshness、Scope Mapping、Revocation 和 Audit Evidence。
 
-### 11.7 Rust observability signals have different maturity levels
+### 12.7 Rust observability signals have different maturity levels
 
 The official OpenTelemetry Rust status page lists Traces as Beta and Metrics/Logs as Stable. Integrations should therefore be selected per signal and exporter, with a stable instrumentation facade and explicit privacy filtering. No protected Memory payload should be emitted by default.
 
@@ -596,7 +596,7 @@ Source: https://opentelemetry.io/docs/languages/rust/
 **中文对应**
 OpenTelemetry Rust 官方状态页将 Traces 列为 Beta，将 Metrics/Logs 列为 Stable。因此应按 Signal 和 Exporter 分别选择集成方式，并使用稳定的 Instrumentation Facade 与明确的隐私过滤。默认不得输出受保护 Memory Payload。
 
-### 11.8 中文综合判断
+### 12.8 中文综合判断
 
 1. PostgreSQL 2PC 是强能力，但同时引入 Prepared-XID 的协调器、超时、孤儿事务、人工恢复和运维责任；不能只把数据库参数打开就宣称 JF-10 完成。
 2. SQLite WAL 适用于同主机、单写者约束可接受的原型；跨主机共享数据库文件不符合 WAL 物理前提。
@@ -610,7 +610,7 @@ No benchmark, integration or fault test was run. All recommendations remain cond
 
 本节没有运行 Benchmark、Integration Test 或 Fault Test。所有建议均为 **条件性候选**，不是 ADR 决策；相关能力和当前性仍为 **UNVERIFIED**，直至在 Brain 目标环境中验证。
 
-## 12. PydanticAI durable execution addendum / PydanticAI 持久执行补充
+## 13. PydanticAI durable execution addendum / PydanticAI 持久执行补充
 
 - Official documentation: https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/
 - Source documentation snapshot consulted: https://github.com/pydantic/pydantic-ai/blob/main/docs/durable_execution/overview.md
