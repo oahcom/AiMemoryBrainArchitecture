@@ -8,7 +8,7 @@ evidence records. This record is distinct from the historical documentation
 implementation session in `session-evidence.md`.
 
 - A previously proposed ChatGPT conversation ID (`6b157671-d3b4-83ee-820b-9f054904717f`) was checked with Session MCP and returned `SESSION_OWNERSHIP_UNKNOWN`; a read-back showed unrelated PR #2869 review content, so it is not attributed to this repair.
-- The current ChatGPT conversation identifier is not exposed by this runtime. No SMC worker-session UUID is asserted; the manifest records `implementing_ai_session: NOT_AVAILABLE` and `session_reference_status: NOT_AVAILABLE` rather than fabricating identity.
+- The current ChatGPT conversation identifier is not exposed by this runtime. No SMC worker-session UUID is asserted; the manifest records `implementing_ai_session: NOT_AVAILABLE` and `session_reference_status: NOT_RECORDED` rather than fabricating identity.
 - The latest remote PR branch head at repair start was
   `25c9d8a51594b78287b6d3d6a006d6cf80d3153b`, which had advanced from the
   originally supplied frozen head `c6f1c0a66ff9d11179f6855b29074919f49cf60e`.
