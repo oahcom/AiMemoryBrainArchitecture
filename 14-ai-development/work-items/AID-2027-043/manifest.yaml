@@ -167,6 +167,8 @@ implementation:
 
     - 'PARTIAL: both immutable prompt snapshot SHA-256/byte-count pins were independently verified; the current Session Evidence validator has not yet been run as a PR event and its GitHub check remains pending.'
     - 'PASS: git diff --check and exact changed-path allowlist inspection (16 paths; zero out-of-scope paths).'
+    - 'PASS: PR #2878 P1-01 source comparison/read-back — Chinese BMCP Purpose includes telemetry, event-ingress references, Context snapshots/deltas, delivery lifecycle, ACK, capability negotiation, Forget/revocation and administrative governance; Recall is not assigned to BMCP. Context Synchronization Engine and Agent Adapter are restored as separate ownership bullets. Documentation commit: 780d4e51be745e5228c3ed50d1a58e2315ae58c0.'
+    - 'PASS: Six-question self-check and complexity-degradation gate for P1-01 recorded in session-evidence-owner-wave22.md; documentation-only, no executable behavior or abstraction added.'
     - 'PENDING: GitHub Session Evidence and six required PR checks must be observed on the final published Head.'
 review:
   required: true
